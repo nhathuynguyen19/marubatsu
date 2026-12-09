@@ -1,0 +1,309 @@
+"""Bản cài đặt Postgres nhóm người dùng & học tập — Database v2 §3.2."""
+
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import (
+    CustomWord,
+    LearningProgress,
+    User,
+    UserStudyState,
+    WordOverride,
+)
+from app.repositories.protocols.users import (
+    CustomWordRepository,
+    LearningProgressRepository,
+    UserRepository,
+    UserStudyStateRepository,
+    WordOverrideRepository,
+)
+from .common import PostgresEntityRepository
+
+
+class PostgresUserRepository(
+    PostgresEntityRepository[User], UserRepository
+):
+    """Tài khoản trong app."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, User)
+
+    async def get_by_email(
+        self,
+        email: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        stmt = select(User).where(User.email == email).where(
+            *self._visibility_filters(
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_refresh_token_hash(
+        self,
+        token_hash: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        stmt = select(User).where(
+            User.refresh_token_hash == token_hash
+        ).where(
+            *self._visibility_filters(
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+
+class PostgresCustomWordRepository(
+    PostgresEntityRepository[CustomWord], CustomWordRepository
+):
+    """Từ tự tạo của mỗi user."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, CustomWord)
+
+    async def get_by_user_pair(
+        self,
+        user_id: UUID,
+        written_form: str,
+        reading: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> CustomWord | None:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.user_id == user_id)
+            .where(CustomWord.written_form == written_form)
+            .where(CustomWord.reading == reading)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.user_id == user_id)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_lesson(
+        self,
+        lesson_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.lesson_id == lesson_id)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+
+class PostgresWordOverrideRepository(
+    PostgresEntityRepository[WordOverride], WordOverrideRepository
+):
+    """Bản sửa của user trên từ Kho (chỉ có is_activated)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, WordOverride)
+
+    async def get_by_user_word(
+        self,
+        user_id: UUID,
+        word_id: UUID,
+        *,
+        include_inactive: bool = False,
+    ) -> WordOverride | None:
+        stmt = (
+            select(WordOverride)
+            .where(WordOverride.user_id == user_id)
+            .where(WordOverride.word_id == word_id)
+            .where(
+                *self._visibility_filters(include_inactive=include_inactive)
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_inactive: bool = False,
+    ) -> list[WordOverride]:
+        stmt = (
+            select(WordOverride)
+            .where(WordOverride.user_id == user_id)
+            .where(
+                *self._visibility_filters(include_inactive=include_inactive)
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_word(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_inactive: bool = False,
+    ) -> list[WordOverride]:
+        stmt = (
+            select(WordOverride)
+            .where(WordOverride.word_id == word_id)
+            .where(
+                *self._visibility_filters(include_inactive=include_inactive)
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+
+class PostgresLearningProgressRepository(
+    PostgresEntityRepository[LearningProgress], LearningProgressRepository
+):
+    """Tiến độ ôn — không có cột cờ, reset là xóa vật lý dòng."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, LearningProgress)
+
+    async def get_by_user_word(
+        self, user_id: UUID, word_id: UUID
+    ) -> LearningProgress | None:
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.user_id == user_id)
+            .where(LearningProgress.word_id == word_id)
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_user_custom_word(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> LearningProgress | None:
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.user_id == user_id)
+            .where(LearningProgress.custom_word_id == custom_word_id)
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        mastery_level: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[LearningProgress]:
+        stmt = select(LearningProgress).where(
+            LearningProgress.user_id == user_id
+        )
+        if mastery_level is not None:
+            stmt = stmt.where(
+                LearningProgress.mastery_level == mastery_level
+            )
+        stmt = stmt.order_by(*self._pk_order()).offset(offset).limit(limit)
+        return list((await self._session.execute(stmt)).scalars().all())
+
+
+class PostgresUserStudyStateRepository(
+    PostgresEntityRepository[UserStudyState], UserStudyStateRepository
+):
+    """Trạng thái học — khóa chính tổ hợp (user_id, scope_key)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, UserStudyState)
+
+    async def get_by_user_scope(
+        self, user_id: UUID, scope_key: str
+    ) -> UserStudyState | None:
+        stmt = (
+            select(UserStudyState)
+            .where(UserStudyState.user_id == user_id)
+            .where(UserStudyState.scope_key == scope_key)
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        stmt = (
+            select(UserStudyState)
+            .where(UserStudyState.user_id == user_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def upsert(self, state: UserStudyState) -> UserStudyState:
+        """Có rồi thì cập nhật toàn bộ trường, chưa có thì thêm."""
+        existing = await self.get_by_user_scope(state.user_id, state.scope_key)
+        if existing is None:
+            return await self.add(state)
+        existing.current_word_id = state.current_word_id
+        existing.checkpoint = state.checkpoint
+        existing.write_mode = state.write_mode
+        existing.sound_on = state.sound_on
+        existing.sound_volume = state.sound_volume
+        await self._session.flush()
+        return existing
+
+
+__all__ = [
+    "PostgresCustomWordRepository",
+    "PostgresLearningProgressRepository",
+    "PostgresUserRepository",
+    "PostgresUserStudyStateRepository",
+    "PostgresWordOverrideRepository",
+]
