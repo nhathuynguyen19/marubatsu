@@ -6,12 +6,28 @@ luật nghiệp vụ; lỗi business trả về {"code", "message" tiếng Việ
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import auth, catalog, study, sync, words
 from app.routers.deps import service_error_handler
 from app.services.errors import ServiceError
 
 app = FastAPI(title="Marubatsu")
+
+# CORS local-dev TẠM (2026-12-10, để thử tính năng viết): trang frontend
+# tĩnh chạy ở :3000 gọi API :8000, kể cả khi chạy trên laptop sau này.
+# Chỉ cho origin local, không mở public.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://192.168.1.61:3000",
+        "http://100.71.127.107:3000",
+    ],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["*"],
+)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 
