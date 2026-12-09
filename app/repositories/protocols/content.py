@@ -1,0 +1,212 @@
+"""Protocol nhóm nội dung dùng chung — Database v2 §3.1.
+
+Bảng: courses, lessons, words, word_occurrences, grammar_points,
+written_characters, kanji, grammar_foundations. Nội dung Kho chỉ
+đọc với user, chỉ pipeline (cào Minato) ghi.
+"""
+
+from uuid import UUID
+
+from app.models import (
+    Course,
+    GrammarFoundation,
+    GrammarPoint,
+    Kanji,
+    Lesson,
+    Word,
+    WordOccurrence,
+    WrittenCharacter,
+)
+from .common import EntityRepository
+
+
+class CourseRepository(EntityRepository[Course]):
+    """Khóa học (vd A1, A2-3) — ``code`` UNIQUE."""
+
+    async def get_by_code(
+        self,
+        code: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Course | None:
+        """Tìm khóa theo mã (vd 'A1', 'A2-3')."""
+        ...
+
+
+class LessonRepository(EntityRepository[Lesson]):
+    """Bài học trong khóa — UNIQUE(course_id, name)."""
+
+    async def list_by_course(
+        self,
+        course_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Lesson]:
+        """Mọi bài của một khóa (sắp theo khóa chính)."""
+        ...
+
+    async def get_by_course_and_name(
+        self,
+        course_id: UUID,
+        name: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Lesson | None:
+        """Tìm bài theo (khóa, tên bài) — cặp UNIQUE."""
+        ...
+
+
+class WordRepository(EntityRepository[Word]):
+    """Từ chính — lưu 1 lần ở lần xuất hiện đầu tiên.
+
+    Định danh từ là cặp (written_form, reading) — UNIQUE theo cặp
+    đó, meaning KHÔNG nằm trong định danh (Q7 đã chốt).
+    """
+
+    async def get_by_pair(
+        self,
+        written_form: str,
+        reading: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Word | None:
+        """Tìm từ Kho theo cặp (mặt chữ, cách đọc)."""
+        ...
+
+    async def list_by_lesson(
+        self,
+        lesson_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        """Từ có lần xuất hiện ĐẦU TIÊN ở bài này (lesson_id của từ)."""
+        ...
+
+
+class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
+    """Lần xuất hiện (từ liên kết) — KHÔNG có cột position, KHÔNG cờ.
+
+    Gỡ lần xuất hiện là xóa vật lý dòng; lập lại được từ dữ liệu gốc.
+    """
+
+    async def get_by_lesson_and_word(
+        self, lesson_id: UUID, word_id: UUID
+    ) -> WordOccurrence | None:
+        """Lần xuất hiện của một từ trong một bài
+        (UNIQUE(lesson_id, word_id))."""
+        ...
+
+    async def list_by_lesson(
+        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        """Mọi lần xuất hiện trong một bài (từ nào xuất hiện ở bài này)."""
+        ...
+
+    async def list_by_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        """Mọi lần xuất hiện của một từ (từ này ở những bài nào)."""
+        ...
+
+
+class GrammarPointRepository(EntityRepository[GrammarPoint]):
+    """Điểm ngữ pháp — id VARCHAR dạng g-uuid, KHÔNG phải UUID."""
+
+    async def list_by_lesson(
+        self,
+        lesson_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[GrammarPoint]:
+        """Mọi điểm ngữ pháp của một bài."""
+        ...
+
+    async def list_by_canonical(
+        self,
+        canonical_point_id: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[GrammarPoint]:
+        """Các điểm ngữ pháp quy về cùng một điểm chuẩn
+        (canonical_point_id)."""
+        ...
+
+
+class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
+    """Ký tự viết (kanji / hiragana / katakana) — chỉ có is_deleted,
+    KHÔNG có is_activated."""
+
+    async def get_by_character(
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+    ) -> WrittenCharacter | None:
+        """Tìm ký tự theo mặt chữ (UNIQUE)."""
+        ...
+
+    async def list_by_type(
+        self,
+        character_type: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+    ) -> list[WrittenCharacter]:
+        """Ký tự theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        ...
+
+
+class KanjiRepository(EntityRepository[Kanji]):
+    """Bảng tương lai — chưa có dữ liệu; chỉ có is_deleted."""
+
+    async def get_by_character(
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+    ) -> Kanji | None:
+        """Tìm chữ kanji theo mặt chữ (UNIQUE)."""
+        ...
+
+
+class GrammarFoundationRepository(EntityRepository[GrammarFoundation]):
+    """Bảng tương lai — kiến thức nền tảng; chỉ có is_deleted."""
+
+    async def list_by_topic(
+        self,
+        topic: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+    ) -> list[GrammarFoundation]:
+        """Kiến thức nền theo chủ đề (vd 'nhóm động từ')."""
+        ...
+
+
+__all__ = [
+    "CourseRepository",
+    "GrammarFoundationRepository",
+    "GrammarPointRepository",
+    "KanjiRepository",
+    "LessonRepository",
+    "WordOccurrenceRepository",
+    "WordRepository",
+    "WrittenCharacterRepository",
+]
