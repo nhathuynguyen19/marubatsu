@@ -1,0 +1,271 @@
+"""Nhóm nội dung dùng chung — Database v2 §3.1.
+
+Bảng: courses, lessons, words, word_occurrences, grammar_points,
+written_characters, kanji, grammar_foundations.
+
+Quy ước từ 02-database-v2.md + database-v2.dbml:
+- Chỉ đọc với user, chỉ pipeline (cào Minato) ghi.
+- words: meaning NULL được; KHÔNG có source/legacy_id/pos_id.
+- word_occurrences: KHÔNG có cột position (đã bỏ 13:53).
+- grammar_points: id VARCHAR PK dạng g-uuid (không phải UUID).
+- kanji, grammar_foundations: bảng tương lai, chưa có dữ liệu.
+- JSON: examples (grammar_points), stroke_data (written_characters) → JSONB.
+"""
+
+import uuid
+
+import sqlalchemy as sa
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base
+
+
+class Course(Base):
+    __tablename__ = "courses"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(10), unique=True, nullable=False)
+    course_id: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    is_activated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+
+    lessons: Mapped[list["Lesson"]] = relationship(
+        "Lesson", back_populates="course"
+    )
+
+
+class Lesson(Base):
+    __tablename__ = "lessons"
+    __table_args__ = (
+        UniqueConstraint(
+            "course_id", "name", name="uq_lessons_course_name"
+        ),
+        CheckConstraint(
+            "book_type IN ('Katsudoo', 'Rikai')",
+            name="ck_lessons_book_type",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    course_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+    lesson_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    book_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    is_activated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+
+    course: Mapped["Course"] = relationship("Course", back_populates="lessons")
+    words: Mapped[list["Word"]] = relationship(
+        "Word", back_populates="first_lesson"
+    )
+    occurrences: Mapped[list["WordOccurrence"]] = relationship(
+        "WordOccurrence", back_populates="lesson"
+    )
+    grammar_points: Mapped[list["GrammarPoint"]] = relationship(
+        "GrammarPoint", back_populates="lesson"
+    )
+    custom_words: Mapped[list["CustomWord"]] = relationship(
+        "CustomWord", back_populates="lesson"
+    )
+
+
+class Word(Base):
+    """Từ chính — lưu 1 lần ở lần xuất hiện đầu tiên."""
+
+    __tablename__ = "words"
+    __table_args__ = (
+        UniqueConstraint(
+            "written_form", "reading", name="uq_words_written_reading"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    lesson_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False
+    )
+    written_form: Mapped[str] = mapped_column(String(50), nullable=False)
+    reading: Mapped[str] = mapped_column(String(50), nullable=False)
+    meaning: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    is_activated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+
+    first_lesson: Mapped["Lesson"] = relationship(
+        "Lesson", back_populates="words"
+    )
+    occurrences: Mapped[list["WordOccurrence"]] = relationship(
+        "WordOccurrence", back_populates="word"
+    )
+    overrides: Mapped[list["WordOverride"]] = relationship(
+        "WordOverride", back_populates="word_obj"
+    )
+    progress_rows: Mapped[list["LearningProgress"]] = relationship(
+        "LearningProgress", back_populates="word"
+    )
+    character_links: Mapped[list["WordCharacter"]] = relationship(
+        "WordCharacter", back_populates="word"
+    )
+
+
+class WordOccurrence(Base):
+    """Lần xuất hiện (từ liên kết). KHÔNG có cột position."""
+
+    __tablename__ = "word_occurrences"
+    __table_args__ = (
+        UniqueConstraint(
+            "lesson_id", "word_id", name="uq_word_occurrences_lesson_word"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    lesson_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False
+    )
+    word_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("words.id"), nullable=False
+    )
+
+    lesson: Mapped["Lesson"] = relationship(
+        "Lesson", back_populates="occurrences"
+    )
+    word: Mapped["Word"] = relationship("Word", back_populates="occurrences")
+
+
+class GrammarPoint(Base):
+    __tablename__ = "grammar_points"
+
+    # Giữ nguyên id live dạng g-uuid, vd g-1bffb4c5-... — KHÔNG phải UUID.
+    id: Mapped[str] = mapped_column(String(38), primary_key=True)
+    lesson_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    pattern: Mapped[str] = mapped_column(String(500), nullable=False)
+    usage: Mapped[str] = mapped_column(Text, nullable=False)
+    examples: Mapped[dict | list] = mapped_column(JSONB, nullable=False)
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    canonical_point_id: Mapped[str | None] = mapped_column(
+        String(38), ForeignKey("grammar_points.id"), nullable=True
+    )
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    is_activated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+
+    lesson: Mapped["Lesson"] = relationship(
+        "Lesson", back_populates="grammar_points"
+    )
+    canonical_point: Mapped["GrammarPoint | None"] = relationship(
+        "GrammarPoint", remote_side="GrammarPoint.id"
+    )
+
+
+class WrittenCharacter(Base):
+    """Ký tự viết — 982 ký tự = 837 kanji / 70 hiragana / 75 katakana."""
+
+    __tablename__ = "written_characters"
+    __table_args__ = (
+        CheckConstraint(
+            "character_type IN ('kanji', 'hiragana', 'katakana')",
+            name="ck_written_characters_type",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    character: Mapped[str] = mapped_column(
+        String(10), unique=True, nullable=False
+    )
+    character_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    stroke_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+
+    word_links: Mapped[list["WordCharacter"]] = relationship(
+        "WordCharacter", back_populates="character"
+    )
+
+
+class Kanji(Base):
+    """Bảng tương lai — chưa có dữ liệu on/kun ở đâu cả."""
+
+    __tablename__ = "kanji"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    character: Mapped[str] = mapped_column(
+        String(10), unique=True, nullable=False
+    )
+    on_reading: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    kun_reading: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    meaning: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+
+
+class GrammarFoundation(Base):
+    """Bảng tương lai — kiến thức nền tảng (nhóm động từ, thể từ điển...)."""
+
+    __tablename__ = "grammar_foundations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    topic: Mapped[str] = mapped_column(String(100), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    example: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
