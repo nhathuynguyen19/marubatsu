@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile check
+        run: python -m compileall app alembic
+      - name: Import models (17 tables)
+        run: >-
+          python -c "from app.models import Base;
+          assert len(Base.metadata.tables) == 17, len(Base.metadata.tables)"
+      - name: Import app
+        run: >-
+          python -c "from app.main import app;
+          print([r.path for r in app.routes])"
