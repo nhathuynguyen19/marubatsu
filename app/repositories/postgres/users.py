@@ -2,22 +2,22 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     CustomWord,
     LearningProgress,
+    RefreshToken,
     User,
     UserStudyState,
-    WordOverride,
 )
 from app.repositories.protocols.users import (
     CustomWordRepository,
     LearningProgressRepository,
+    RefreshTokenRepository,
     UserRepository,
     UserStudyStateRepository,
-    WordOverrideRepository,
 )
 from .common import PostgresEntityRepository
 
@@ -45,20 +45,11 @@ class PostgresUserRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
-    async def get_by_refresh_token_hash(
-        self,
-        token_hash: str,
-        *,
-        include_deleted: bool = False,
-        include_inactive: bool = False,
+    async def get_by_reset_token_hash(
+        self, token_hash: str
     ) -> User | None:
         stmt = select(User).where(
-            User.refresh_token_hash == token_hash
-        ).where(
-            *self._visibility_filters(
-                include_deleted=include_deleted,
-                include_inactive=include_inactive,
-            )
+            User.reset_password_token_hash == token_hash
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
@@ -143,28 +134,19 @@ class PostgresCustomWordRepository(
         return list((await self._session.execute(stmt)).scalars().all())
 
 
-class PostgresWordOverrideRepository(
-    PostgresEntityRepository[WordOverride], WordOverrideRepository
+class PostgresRefreshTokenRepository(
+    PostgresEntityRepository[RefreshToken], RefreshTokenRepository
 ):
-    """Bản sửa của user trên từ Kho (chỉ có is_activated)."""
+    """Phiên đăng nhập — refresh token, 1 dòng / máy-trình duyệt (Đ8)."""
 
     def __init__(self, session: AsyncSession) -> None:
-        super().__init__(session, WordOverride)
+        super().__init__(session, RefreshToken)
 
-    async def get_by_user_word(
-        self,
-        user_id: UUID,
-        word_id: UUID,
-        *,
-        include_inactive: bool = False,
-    ) -> WordOverride | None:
-        stmt = (
-            select(WordOverride)
-            .where(WordOverride.user_id == user_id)
-            .where(WordOverride.word_id == word_id)
-            .where(
-                *self._visibility_filters(include_inactive=include_inactive)
-            )
+    async def get_by_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        stmt = select(RefreshToken).where(
+            RefreshToken.token_hash == token_hash
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
@@ -174,39 +156,22 @@ class PostgresWordOverrideRepository(
         *,
         offset: int = 0,
         limit: int = 100,
-        include_inactive: bool = False,
-    ) -> list[WordOverride]:
+    ) -> list[RefreshToken]:
         stmt = (
-            select(WordOverride)
-            .where(WordOverride.user_id == user_id)
-            .where(
-                *self._visibility_filters(include_inactive=include_inactive)
-            )
+            select(RefreshToken)
+            .where(RefreshToken.user_id == user_id)
             .order_by(*self._pk_order())
             .offset(offset)
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
-    async def list_by_word(
-        self,
-        word_id: UUID,
-        *,
-        offset: int = 0,
-        limit: int = 100,
-        include_inactive: bool = False,
-    ) -> list[WordOverride]:
-        stmt = (
-            select(WordOverride)
-            .where(WordOverride.word_id == word_id)
-            .where(
-                *self._visibility_filters(include_inactive=include_inactive)
-            )
-            .order_by(*self._pk_order())
-            .offset(offset)
-            .limit(limit)
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết phiên của user (đăng xuất mọi máy)."""
+        result = await self._session.execute(
+            delete(RefreshToken).where(RefreshToken.user_id == user_id)
         )
-        return list((await self._session.execute(stmt)).scalars().all())
+        return result.rowcount
 
 
 class PostgresLearningProgressRepository(
@@ -286,6 +251,18 @@ class PostgresUserStudyStateRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def list_by_current_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        stmt = (
+            select(UserStudyState)
+            .where(UserStudyState.current_word_id == word_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         """Có rồi thì cập nhật toàn bộ trường, chưa có thì thêm."""
         existing = await self.get_by_user_scope(state.user_id, state.scope_key)
@@ -303,7 +280,7 @@ class PostgresUserStudyStateRepository(
 __all__ = [
     "PostgresCustomWordRepository",
     "PostgresLearningProgressRepository",
+    "PostgresRefreshTokenRepository",
     "PostgresUserRepository",
     "PostgresUserStudyStateRepository",
-    "PostgresWordOverrideRepository",
 ]

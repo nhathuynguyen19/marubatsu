@@ -135,9 +135,6 @@ class Word(Base):
     occurrences: Mapped[list["WordOccurrence"]] = relationship(
         "WordOccurrence", back_populates="word"
     )
-    overrides: Mapped[list["WordOverride"]] = relationship(
-        "WordOverride", back_populates="word_obj"
-    )
     progress_rows: Mapped[list["LearningProgress"]] = relationship(
         "LearningProgress", back_populates="word"
     )

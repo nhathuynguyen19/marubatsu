@@ -1,0 +1,297 @@
+"""GradingService — lưu kết quả chấm — Marubatsu (Phần 3 §3).
+
+Chia việc theo §1.1 (ràng buộc "không dồn tải lên DB"):
+- Trình duyệt tính FSRS (difficulty / stability) bằng JS rồi gửi lên;
+  server KHÔNG tính FSRS, chỉ lưu đúng các số trình duyệt gửi.
+- Máy trạng thái (§3.2) + luật từ chối (§3.4) chạy Ở SERVER, không
+  tin số trình duyệt gửi cho 3 trường này: `mastery_level`, `reps`,
+  `ever_known` luôn do service suy ra từ dòng cũ + mức chấm.
+
+Bảng chuyển trạng thái (§3.2):
+- Chưa chấm: Again → unknown/reps 0; Hard → half/reps 1;
+  Good → known/reps 1, everKnown=true.
+- everKnown=false: Again → unknown/reps 0; Hard → half/reps+1;
+  Good → known/reps+1, everKnown=true.
+- everKnown=true: Again → forgotten/reps 0 (lapse, L26);
+  Good → known/reps+1; Hard → TỪ CHỐI (§3.4, nút 50-50 ẩn hẳn
+  với từ đã từng thuộc).
+
+Mọi thay đổi tiến độ đi qua service này (§1). Reset tiến độ = xóa
+vật lý dòng (không có dòng nghĩa là "chưa đánh dấu").
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import CustomWord, LearningProgress, Word
+from app.repositories.protocols import (
+    CustomWordRepository,
+    LearningProgressRepository,
+    WordRepository,
+)
+from .common import GRADES, Grade, MasteryLevel, ServiceBase
+from .errors import (
+    ForbiddenError,
+    GradingRejectedError,
+    NotFoundError,
+    ValidationError,
+)
+
+
+class GradingService(Protocol):
+    """Nhận mức chấm, cập nhật tiến độ (FSRS đơn giản hóa, §3)."""
+
+    async def grade_word(
+        self,
+        *,
+        user_id: UUID,
+        word_id: UUID,
+        grade: Grade,
+        difficulty: float,
+        stability: float,
+        now: datetime | None = None,
+    ) -> LearningProgress:
+        """Chấm một từ Kho. `difficulty`/`stability` là số trình duyệt
+        đã tính theo FSRS (§2.5); service kiểm tra khoảng rồi lưu."""
+        ...
+
+    async def grade_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        custom_word_id: UUID,
+        grade: Grade,
+        difficulty: float,
+        stability: float,
+        now: datetime | None = None,
+    ) -> LearningProgress:
+        """Chấm một từ tự tạo (luật chấm giống hệt từ Kho)."""
+        ...
+
+    async def get_progress(
+        self, user_id: UUID, word_id: UUID
+    ) -> LearningProgress | None:
+        """Tiến độ của user trên một từ Kho (None = chưa chấm)."""
+        ...
+
+    async def get_custom_word_progress(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> LearningProgress | None:
+        """Tiến độ của user trên một từ tự tạo."""
+        ...
+
+    async def reset_progress(self, *, user_id: UUID, word_id: UUID) -> None:
+        """Xóa tiến độ một từ Kho (về trạng thái chưa chấm)."""
+        ...
+
+    async def reset_custom_word_progress(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> None:
+        """Xóa tiến độ một từ tự tạo."""
+        ...
+
+
+class DefaultGradingService(ServiceBase):
+    """Bản cài đặt duy nhất — máy trạng thái §3.2 chạy ở đây."""
+
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        progress: LearningProgressRepository,
+        words: WordRepository,
+        custom_words: CustomWordRepository,
+    ) -> None:
+        super().__init__(session)
+        self._progress = progress
+        self._words = words
+        self._custom_words = custom_words
+
+    # -- API ----------------------------------------------------------
+
+    async def grade_word(
+        self,
+        *,
+        user_id: UUID,
+        word_id: UUID,
+        grade: Grade,
+        difficulty: float,
+        stability: float,
+        now: datetime | None = None,
+    ) -> LearningProgress:
+        word = await self._words.get_by_id(word_id)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        existing = await self._progress.get_by_user_word(user_id, word_id)
+        return await self._grade(
+            user_id=user_id,
+            existing=existing,
+            grade=grade,
+            difficulty=difficulty,
+            stability=stability,
+            now=now,
+            word_id=word_id,
+        )
+
+    async def grade_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        custom_word_id: UUID,
+        grade: Grade,
+        difficulty: float,
+        stability: float,
+        now: datetime | None = None,
+    ) -> LearningProgress:
+        custom = await self._custom_words.get_by_id(custom_word_id)
+        if custom is None:
+            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+        if custom.user_id != user_id:
+            raise ForbiddenError("từ tự tạo này không phải của user")
+        existing = await self._progress.get_by_user_custom_word(
+            user_id, custom_word_id
+        )
+        return await self._grade(
+            user_id=user_id,
+            existing=existing,
+            grade=grade,
+            difficulty=difficulty,
+            stability=stability,
+            now=now,
+            custom_word_id=custom_word_id,
+        )
+
+    async def get_progress(
+        self, user_id: UUID, word_id: UUID
+    ) -> LearningProgress | None:
+        return await self._progress.get_by_user_word(user_id, word_id)
+
+    async def get_custom_word_progress(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> LearningProgress | None:
+        return await self._progress.get_by_user_custom_word(
+            user_id, custom_word_id
+        )
+
+    async def reset_progress(self, *, user_id: UUID, word_id: UUID) -> None:
+        try:
+            row = await self._progress.get_by_user_word(user_id, word_id)
+            if row is not None:
+                await self._progress.hard_delete(row)
+            await self._commit()
+        except Exception:
+            await self._rollback()
+            raise
+
+    async def reset_custom_word_progress(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> None:
+        try:
+            row = await self._progress.get_by_user_custom_word(
+                user_id, custom_word_id
+            )
+            if row is not None:
+                await self._progress.hard_delete(row)
+            await self._commit()
+        except Exception:
+            await self._rollback()
+            raise
+
+    # -- Máy trạng thái (§3.2) ----------------------------------------
+
+    async def _grade(
+        self,
+        *,
+        user_id: UUID,
+        existing: LearningProgress | None,
+        grade: Grade,
+        difficulty: float,
+        stability: float,
+        now: datetime | None,
+        word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+    ) -> LearningProgress:
+        marked_at = now or datetime.now(timezone.utc)
+        try:
+            self._validate_inputs(grade, difficulty, stability)
+            ever_known = existing.ever_known if existing is not None else False
+            if grade == "hard" and ever_known:
+                # §3.4: nút 50-50 chỉ dành cho từ chưa từng thuộc.
+                raise GradingRejectedError(
+                    "từ đã từng thuộc không chấm được 50-50"
+                )
+            mastery, reps, ever_known = self._transition(
+                existing=existing, grade=grade
+            )
+            if existing is None:
+                row = LearningProgress(
+                    user_id=user_id,
+                    word_id=word_id,
+                    custom_word_id=custom_word_id,
+                    mastery_level=mastery,
+                    last_marked_at=marked_at,
+                    reps=reps,
+                    difficulty=difficulty,
+                    stability=stability,
+                    ever_known=ever_known,
+                )
+                row = await self._progress.add(row)
+            else:
+                existing.mastery_level = mastery
+                existing.last_marked_at = marked_at
+                existing.reps = reps
+                existing.difficulty = difficulty
+                existing.stability = stability
+                existing.ever_known = ever_known
+                row = await self._progress.update(existing)
+            await self._commit()
+            return row
+        except Exception:
+            await self._rollback()
+            raise
+
+    @staticmethod
+    def _validate_inputs(
+        grade: Grade, difficulty: float, stability: float
+    ) -> None:
+        if grade not in GRADES:
+            raise ValidationError(f"mức chấm không hợp lệ: {grade!r}")
+        if not 1.0 <= difficulty <= 10.0:
+            raise ValidationError(
+                f"difficulty phải trong [1, 10], nhận {difficulty}"
+            )
+        if not stability > 0:
+            raise ValidationError(
+                f"stability phải > 0, nhận {stability}"
+            )
+
+    @staticmethod
+    def _transition(
+        *, existing: LearningProgress | None, grade: Grade
+    ) -> tuple[MasteryLevel, int, bool]:
+        """Bảng chuyển trạng thái §3.2 → (mastery_level, reps, ever_known)."""
+        if existing is None:
+            mastery: MasteryLevel = {
+                "again": "unknown",
+                "hard": "half",
+                "good": "known",
+            }[grade]
+            return mastery, (0 if grade == "again" else 1), grade == "good"
+        if existing.ever_known:
+            # Đã từng thuộc: Again → forgotten (lapse L26); Good → known.
+            # Hard đã bị từ chối ở trên, không tới được đây.
+            if grade == "again":
+                return "forgotten", 0, True
+            return "known", existing.reps + 1, True
+        mastery = {
+            "again": "unknown",
+            "hard": "half",
+            "good": "known",
+        }[grade]
+        reps = 0 if grade == "again" else existing.reps + 1
+        return mastery, reps, grade == "good"

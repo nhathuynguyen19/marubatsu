@@ -1,6 +1,6 @@
 """Protocol nhóm người dùng & học tập — Database v2 §3.2.
 
-Bảng: users, custom_words, word_overrides, learning_progress,
+Bảng: users, custom_words, refresh_tokens, learning_progress,
 user_study_state. Mọi protocol đều kế thừa ``EntityRepository[T]``
 nên đã có sẵn CRUD chung + nạp kèm + thêm loạt (xem common.py).
 """
@@ -10,9 +10,9 @@ from uuid import UUID
 from app.models import (
     CustomWord,
     LearningProgress,
+    RefreshToken,
     User,
     UserStudyState,
-    WordOverride,
 )
 from .common import EntityRepository
 
@@ -30,14 +30,12 @@ class UserRepository(EntityRepository[User]):
         """Tìm user theo email (UNIQUE — khóa đăng nhập)."""
         ...
 
-    async def get_by_refresh_token_hash(
-        self,
-        token_hash: str,
-        *,
-        include_deleted: bool = False,
-        include_inactive: bool = False,
+    async def get_by_reset_token_hash(
+        self, token_hash: str
     ) -> User | None:
-        """Tìm user theo hash của refresh token (cột có index riêng)."""
+        """Tìm user theo hash token đặt lại mật khẩu (cột
+        ``reset_password_token_hash`` — tra cứu được vì SHA-256 là
+        hàm xác định, §7.7/§7.8)."""
         ...
 
 
@@ -82,22 +80,17 @@ class CustomWordRepository(EntityRepository[CustomWord]):
         ...
 
 
-class WordOverrideRepository(EntityRepository[WordOverride]):
-    """Bản sửa của user trên từ Kho — tối đa 1 bản / user / từ.
+class RefreshTokenRepository(EntityRepository[RefreshToken]):
+    """Phiên đăng nhập — refresh token, 1 dòng / máy-trình duyệt (Đ8).
 
-    Bảng này CHỈ có ``is_activated`` (không có ``is_deleted``):
-    đọc mặc định lọc ``is_activated = true``; Reset đặt false,
-    KHÔNG bao giờ xóa dòng (xem §3.7).
+    Chỉ lưu HASH (SHA-256 hex), không lưu token gốc. Xoay token chỉ
+    đổi dòng của máy đó; đăng xuất mọi máy = xóa hết dòng của user.
     """
 
-    async def get_by_user_word(
-        self,
-        user_id: UUID,
-        word_id: UUID,
-        *,
-        include_inactive: bool = False,
-    ) -> WordOverride | None:
-        """Bản sửa của user trên một từ Kho (UNIQUE(user_id, word_id))."""
+    async def get_by_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        """Tìm dòng refresh token theo hash (UNIQUE(token_hash))."""
         ...
 
     async def list_by_user(
@@ -106,20 +99,12 @@ class WordOverrideRepository(EntityRepository[WordOverride]):
         *,
         offset: int = 0,
         limit: int = 100,
-        include_inactive: bool = False,
-    ) -> list[WordOverride]:
-        """Mọi bản sửa đang bật của một user."""
+    ) -> list[RefreshToken]:
+        """Mọi phiên đăng nhập của một user (mọi máy-trình duyệt)."""
         ...
 
-    async def list_by_word(
-        self,
-        word_id: UUID,
-        *,
-        offset: int = 0,
-        limit: int = 100,
-        include_inactive: bool = False,
-    ) -> list[WordOverride]:
-        """Mọi bản sửa (của các user khác nhau) trên một từ Kho."""
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết phiên của một user (đăng xuất mọi máy) — trả về số dòng đã xóa."""
         ...
 
 
@@ -176,6 +161,15 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
         """Mọi trạng thái học của một user (mọi phạm vi)."""
         ...
 
+    async def list_by_current_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        """Mọi trạng thái học đang trỏ `current_word_id` tới từ này
+        (mọi user, mọi phạm vi). Dùng khi xóa hẳn từ Kho (phương án (b),
+        điểm lưu ý 2/4): gỡ vị trí đang học trước để FK không chặn
+        lệnh xóa."""
+        ...
+
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         """Ghi trạng thái học: có rồi thì cập nhật, chưa có thì thêm.
         Dùng cho checkpoint/vị trí đang học (ghi đè toàn bộ dòng)."""
@@ -185,7 +179,7 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
 __all__ = [
     "CustomWordRepository",
     "LearningProgressRepository",
+    "RefreshTokenRepository",
     "UserRepository",
     "UserStudyStateRepository",
-    "WordOverrideRepository",
 ]

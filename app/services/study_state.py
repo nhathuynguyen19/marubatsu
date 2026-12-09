@@ -1,0 +1,161 @@
+"""StudyStateService — vị trí đang học + tùy chọn — Marubatsu (Phần 3 §4.6).
+
+`user_study_state`: PK (user_id, scope_key); không có dòng nghĩa là
+trạng thái mới; reset = xóa vật lý dòng. `current_idx` đã bỏ —
+resume bằng `current_word_id` + `checkpoint` (§4.6).
+
+Mở lại phạm vi: tìm `current_word_id` trong deck mới — thấy thì bắt
+đầu từ đó, không thấy thì bắt đầu từ đầu deck (luật này ở trình duyệt
+khi xây deck, §4.4 — service chỉ lưu/trả trạng thái).
+"""
+
+from __future__ import annotations
+
+from typing import Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import UserStudyState
+from app.repositories.protocols import UserStudyStateRepository
+from .common import ServiceBase, atomic
+from .errors import NotFoundError, ValidationError
+
+# Sentinel phân biệt "không truyền" với "truyền None (= xóa giá trị)".
+_UNSET: object = object()
+
+
+class StudyStateService(Protocol):
+    """Vị trí đang học + tùy chọn, đồng bộ theo tài khoản (§4.6)."""
+
+    async def get_state(
+        self, user_id: UUID, scope_key: str
+    ) -> UserStudyState | None:
+        """Trạng thái học của user trong một phạm vi (None = chưa có)."""
+        ...
+
+    async def list_states(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        """Mọi trạng thái học của một user (mọi phạm vi)."""
+        ...
+
+    async def save_state(
+        self,
+        user_id: UUID,
+        scope_key: str,
+        *,
+        current_word_id: UUID | None | object = _UNSET,
+        checkpoint: dict | None | object = _UNSET,
+        write_mode: str | None | object = _UNSET,
+        sound_on: bool | None | object = _UNSET,
+        sound_volume: float | None | object = _UNSET,
+    ) -> UserStudyState:
+        """Ghi trạng thái học: chỉ đổi các trường được truyền (truyền
+        None nghĩa là xóa giá trị đó); chưa có dòng thì tạo mới."""
+        ...
+
+    async def reset_state(self, user_id: UUID, scope_key: str) -> None:
+        """Xóa trạng thái một phạm vi (về trạng thái mới)."""
+        ...
+
+
+class DefaultStudyStateService(ServiceBase):
+    """Bản cài đặt duy nhất — upsert qua repository."""
+
+    def __init__(
+        self, session: AsyncSession, *, study_states: UserStudyStateRepository
+    ) -> None:
+        super().__init__(session)
+        self._study_states = study_states
+
+    async def get_state(
+        self, user_id: UUID, scope_key: str
+    ) -> UserStudyState | None:
+        return await self._study_states.get_by_user_scope(user_id, scope_key)
+
+    async def list_states(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        return await self._study_states.list_by_user(
+            user_id, offset=offset, limit=limit
+        )
+
+    @atomic
+    async def save_state(
+        self,
+        user_id: UUID,
+        scope_key: str,
+        *,
+        current_word_id: UUID | None | object = _UNSET,
+        checkpoint: dict | None | object = _UNSET,
+        write_mode: str | None | object = _UNSET,
+        sound_on: bool | None | object = _UNSET,
+        sound_volume: float | None | object = _UNSET,
+    ) -> UserStudyState:
+        if write_mode is not _UNSET and write_mode not in (
+            None,
+            "guide",
+            "free",
+        ):
+            raise ValidationError(
+                f"write_mode phải là 'guide' hoặc 'free', nhận {write_mode!r}"
+            )
+        if (
+            sound_volume is not _UNSET
+            and sound_volume is not None
+            and not 0.0 <= sound_volume <= 1.0
+        ):
+            raise ValidationError(
+                f"sound_volume phải trong [0, 1], nhận {sound_volume}"
+            )
+        if checkpoint is not _UNSET and checkpoint is not None:
+            if not isinstance(checkpoint, dict):
+                raise ValidationError("checkpoint phải là dict")
+        existing = await self._study_states.get_by_user_scope(
+            user_id, scope_key
+        )
+        if existing is None:
+            state = UserStudyState(
+                user_id=user_id,
+                scope_key=scope_key,
+                current_word_id=(
+                    current_word_id
+                    if current_word_id is not _UNSET
+                    else None
+                ),
+                checkpoint=(
+                    checkpoint if checkpoint is not _UNSET else None
+                ),
+                write_mode=(
+                    write_mode if write_mode is not _UNSET else None
+                ),
+                sound_on=(sound_on if sound_on is not _UNSET else None),
+                sound_volume=(
+                    sound_volume if sound_volume is not _UNSET else None
+                ),
+            )
+        else:
+            state = existing
+            if current_word_id is not _UNSET:
+                state.current_word_id = current_word_id
+            if checkpoint is not _UNSET:
+                state.checkpoint = checkpoint
+            if write_mode is not _UNSET:
+                state.write_mode = write_mode
+            if sound_on is not _UNSET:
+                state.sound_on = sound_on
+            if sound_volume is not _UNSET:
+                state.sound_volume = sound_volume
+        return await self._study_states.upsert(state)
+
+    @atomic
+    async def reset_state(self, user_id: UUID, scope_key: str) -> None:
+        state = await self._study_states.get_by_user_scope(
+            user_id, scope_key
+        )
+        if state is None:
+            raise NotFoundError(
+                f"không có trạng thái học {user_id} / {scope_key}"
+            )
+        await self._study_states.hard_delete(state)

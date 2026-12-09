@@ -2,7 +2,7 @@
 
 17 bảng: users, courses, lessons, words, word_occurrences,
 grammar_points, written_characters, kanji, grammar_foundations,
-custom_words, word_overrides, learning_progress, user_study_state,
+custom_words, refresh_tokens, learning_progress, user_study_state,
 lesson_kanji, word_kanji, word_characters, foundation_grammar_points.
 """
 
@@ -26,9 +26,9 @@ from .links import (
 from .users import (
     CustomWord,
     LearningProgress,
+    RefreshToken,
     User,
     UserStudyState,
-    WordOverride,
 )
 
 __all__ = [
@@ -42,12 +42,12 @@ __all__ = [
     "LearningProgress",
     "Lesson",
     "LessonKanji",
+    "RefreshToken",
     "User",
     "UserStudyState",
     "Word",
     "WordCharacter",
     "WordKanji",
     "WordOccurrence",
-    "WordOverride",
     "WrittenCharacter",
 ]

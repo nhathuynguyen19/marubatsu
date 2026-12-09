@@ -45,18 +45,33 @@ app/
   db.py              # async engine + session
   models/
     base.py          # Base declarative
-    users.py         # users, custom_words, word_overrides,
+    users.py         # users, custom_words, refresh_tokens,
                      # learning_progress, user_study_state
     content.py       # courses, lessons, words, word_occurrences,
                      # grammar_points, written_characters, kanji,
                      # grammar_foundations
     links.py         # lesson_kanji, word_kanji, word_characters,
                      # foundation_grammar_points
+  repositories/      # tầng Adapter: protocols + cài đặt Postgres
+  services/          # tầng Service (Phần 3 Business, Phần 5):
+                     # catalog (chỉ đọc Kho), grading (máy trạng thái
+                     # chấm §3.2), words (từ tự tạo/link/bầu cử/xóa
+                     # §5: Đ4-a, Đ5, Đ16–Đ18, Đ22–Đ23), study_state
+                     # (§4.6), sync (delta + toàn bộ §1.1), auth
+                     # (đăng ký/xác minh/đăng nhập/JWT/refresh/quên
+                     # mật khẩu/quản trị user §7: Đ6–Đ9, Đ14, Đ15).
+                     # KHÔNG có: ImportService, routers,
+                     # tính FSRS phía server (§1.1).
+  tests/             # unit test service (fake repository) + test tích
+                     # hợp Postgres thật (pgserver tạm, dọn sau chạy):
+                     # pytest tests/ — 103 test (96 unit + 7 tích hợp).
 alembic/             # migration (env.py nối vào app.models)
 ```
 
 ## Ghi chú
 
 - `.env` thật không commit — chỉ có `.env.example` (placeholder).
-- Chưa có migration nào: chạy `alembic revision --autogenerate`
-  sau khi DB chạy để sinh migration đầu tiên từ 17 bảng.
+- Migration: V1 (`56e7b21bd64e`, 17 bảng ban đầu) + V2 (`c163c3d482ca`,
+  refresh_tokens + users.role, bỏ word_overrides). Chạy
+  `alembic upgrade head` sau khi DB chạy; `alembic downgrade -1`
+  để về V1.

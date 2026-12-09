@@ -1,0 +1,228 @@
+"""CatalogService — đọc nội dung Kho (chỉ đọc) — Marubatsu.
+
+Nội dung Kho chỉ đọc với user, chỉ pipeline import/build mới ghi
+(§1, §7.9). Service này KHÔNG có thao tác ghi nào, KHÔNG cần session.
+
+Thứ tự liệt kê: sau khi bỏ cột `position` (08/12 ~13:53), thứ tự
+gốc trong bài không còn trong DB — Tra cứu liệt kê theo thứ tự
+không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
+"""
+
+from __future__ import annotations
+
+from typing import Protocol
+from uuid import UUID
+
+from app.models import (
+    Course,
+    GrammarPoint,
+    Lesson,
+    Word,
+    WordCharacter,
+    WordOccurrence,
+    WrittenCharacter,
+)
+from app.repositories.protocols import (
+    CourseRepository,
+    GrammarPointRepository,
+    LessonRepository,
+    WordCharacterRepository,
+    WordOccurrenceRepository,
+    WordRepository,
+    WrittenCharacterRepository,
+)
+
+
+class CatalogService(Protocol):
+    """Đọc catalog: khóa / bài / từ / ngữ pháp / ký tự viết."""
+
+    async def list_courses(
+        self, *, offset: int = 0, limit: int = 100
+    ) -> list[Course]:
+        """Mọi khóa học đang hiển thị."""
+        ...
+
+    async def get_course(self, course_id: UUID) -> Course | None:
+        """Một khóa theo id."""
+        ...
+
+    async def get_course_by_code(self, code: str) -> Course | None:
+        """Một khóa theo mã (vd 'A2-3')."""
+        ...
+
+    async def list_lessons(
+        self, course_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Lesson]:
+        """Mọi bài của một khóa."""
+        ...
+
+    async def get_lesson(self, lesson_id: UUID) -> Lesson | None:
+        """Một bài theo id."""
+        ...
+
+    async def list_words_in_lesson(
+        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Word]:
+        """Mọi từ trong một bài: từ chính của bài + từ liên kết qua
+        `word_occurrences` (mỗi từ 1 lần, không trùng). Thứ tự không
+        xác định (xem ghi chú đầu file)."""
+        ...
+
+    async def get_word(self, word_id: UUID) -> Word | None:
+        """Một từ Kho theo id."""
+        ...
+
+    async def find_word_by_pair(
+        self, written_form: str, reading: str
+    ) -> Word | None:
+        """Tìm từ Kho theo cặp (mặt chữ, cách đọc) — định danh Q7."""
+        ...
+
+    async def list_occurrences_of_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        """Mọi lần xuất hiện của một từ — "Xuất hiện ở" (Tra cứu)."""
+        ...
+
+    async def list_grammar_in_lesson(
+        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[GrammarPoint]:
+        """Mọi điểm ngữ pháp của một bài."""
+        ...
+
+    async def get_grammar_point(
+        self, grammar_point_id: str
+    ) -> GrammarPoint | None:
+        """Một điểm ngữ pháp theo id dạng g-uuid."""
+        ...
+
+    async def list_characters(
+        self, character_type: str, *, offset: int = 0, limit: int = 100
+    ) -> list[WrittenCharacter]:
+        """Ký tự viết theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        ...
+
+    async def get_character(
+        self, character: str
+    ) -> WrittenCharacter | None:
+        """Một ký tự viết theo mặt chữ (kèm stroke_data)."""
+        ...
+
+    async def list_characters_of_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordCharacter]:
+        """Ký tự của một từ, theo đúng thứ tự vị trí trong từ."""
+        ...
+
+
+class DefaultCatalogService:
+    """Bản cài đặt duy nhất — chỉ đọc qua repository protocols."""
+
+    def __init__(
+        self,
+        *,
+        courses: CourseRepository,
+        lessons: LessonRepository,
+        words: WordRepository,
+        occurrences: WordOccurrenceRepository,
+        grammar_points: GrammarPointRepository,
+        characters: WrittenCharacterRepository,
+        word_characters: WordCharacterRepository,
+    ) -> None:
+        self._courses = courses
+        self._lessons = lessons
+        self._words = words
+        self._occurrences = occurrences
+        self._grammar_points = grammar_points
+        self._characters = characters
+        self._word_characters = word_characters
+
+    async def list_courses(
+        self, *, offset: int = 0, limit: int = 100
+    ) -> list[Course]:
+        return await self._courses.list(offset=offset, limit=limit)
+
+    async def get_course(self, course_id: UUID) -> Course | None:
+        return await self._courses.get_by_id(course_id)
+
+    async def get_course_by_code(self, code: str) -> Course | None:
+        return await self._courses.get_by_code(code)
+
+    async def list_lessons(
+        self, course_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Lesson]:
+        return await self._lessons.list_by_course(
+            course_id, offset=offset, limit=limit
+        )
+
+    async def get_lesson(self, lesson_id: UUID) -> Lesson | None:
+        return await self._lessons.get_by_id(lesson_id)
+
+    async def list_words_in_lesson(
+        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Word]:
+        # Từ chính của bài + từ liên kết (occurrences) — gộp, khử trùng.
+        seen: set[UUID] = set()
+        result: list[Word] = []
+        for word in await self._words.list_by_lesson(
+            lesson_id, offset=0, limit=limit
+        ):
+            if word.id not in seen:
+                seen.add(word.id)
+                result.append(word)
+        for occ in await self._occurrences.list_by_lesson(
+            lesson_id, offset=0, limit=limit
+        ):
+            if occ.word_id in seen:
+                continue
+            word = await self._words.get_by_id(occ.word_id)
+            if word is not None:
+                seen.add(word.id)
+                result.append(word)
+        return result[offset : offset + limit] if offset else result[:limit]
+
+    async def get_word(self, word_id: UUID) -> Word | None:
+        return await self._words.get_by_id(word_id)
+
+    async def find_word_by_pair(
+        self, written_form: str, reading: str
+    ) -> Word | None:
+        return await self._words.get_by_pair(written_form, reading)
+
+    async def list_occurrences_of_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        return await self._occurrences.list_by_word(
+            word_id, offset=offset, limit=limit
+        )
+
+    async def list_grammar_in_lesson(
+        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[GrammarPoint]:
+        return await self._grammar_points.list_by_lesson(
+            lesson_id, offset=offset, limit=limit
+        )
+
+    async def get_grammar_point(
+        self, grammar_point_id: str
+    ) -> GrammarPoint | None:
+        return await self._grammar_points.get_by_id(grammar_point_id)
+
+    async def list_characters(
+        self, character_type: str, *, offset: int = 0, limit: int = 100
+    ) -> list[WrittenCharacter]:
+        return await self._characters.list_by_type(
+            character_type, offset=offset, limit=limit
+        )
+
+    async def get_character(
+        self, character: str
+    ) -> WrittenCharacter | None:
+        return await self._characters.get_by_character(character)
+
+    async def list_characters_of_word(
+        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[WordCharacter]:
+        return await self._word_characters.list_by_word(
+            word_id, offset=offset, limit=limit
+        )

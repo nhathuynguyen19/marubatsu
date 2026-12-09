@@ -1,16 +1,18 @@
 """Nhóm người dùng & học tập — Database v2 §3.2.
 
-Bảng: users, custom_words, word_overrides, learning_progress,
+Bảng: users, custom_words, refresh_tokens, learning_progress,
 user_study_state.
 
 Quy ước từ 02-database-v2.md + database-v2.dbml:
 - users: tài khoản trong app là chính, password_hash NOT NULL (BCrypt),
-  KHÔNG có google_sub; refresh/reset token chỉ lưu hash + hạn.
+  KHÔNG có google_sub; role user/admin (Đ15 sửa đổi), CHECK (user, admin);
+  refresh token KHÔNG lưu trên users mà ở bảng refresh_tokens riêng (Đ8).
 - custom_words: model riêng, KHÔNG FK tới words.
-- word_overrides: chỉ có is_activated (mặc định True), KHÔNG có is_deleted.
+- refresh_tokens: 1 dòng / máy-trình duyệt; chỉ lưu HASH (SHA-256 hex).
 - learning_progress: FSRS đơn giản hóa — KHÔNG có ef/interval/due_at,
   chỉ stability + difficulty; CHECK đúng 1 trong 2 FK khác NULL.
 - user_study_state: PK (user_id, scope_key); KHÔNG có current_idx.
+- KHÔNG còn word_overrides (bỏ override hẳn, Đ24 09/12 ~10:35).
 """
 
 import uuid
@@ -36,12 +38,25 @@ from .base import Base
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        # Đ15 sửa đổi: chỉ 2 vai trò user/admin; admin mặc định chỉ anh Huy.
+        CheckConstraint(
+            "role IN ('user', 'admin')",
+            name="ck_users_role",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(60), nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        server_default=sa.text("'user'"),
+        default="user",
+    )
     email_verified_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -59,12 +74,7 @@ class User(Base):
     last_login_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    refresh_token_hash: Mapped[str | None] = mapped_column(
-        String(64), nullable=True, index=True
-    )
-    refresh_token_expired_at: Mapped[DateTime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    # Refresh token KHÔNG lưu ở đây nữa (Đ8): xem bảng refresh_tokens.
     reset_password_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True
     )
@@ -81,8 +91,8 @@ class User(Base):
     custom_words: Mapped[list["CustomWord"]] = relationship(
         "CustomWord", back_populates="user"
     )
-    word_overrides: Mapped[list["WordOverride"]] = relationship(
-        "WordOverride", back_populates="user"
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
+        "RefreshToken", back_populates="user"
     )
     progress_rows: Mapped[list["LearningProgress"]] = relationship(
         "LearningProgress", back_populates="user"
@@ -137,39 +147,40 @@ class CustomWord(Base):
     )
 
 
-class WordOverride(Base):
-    """Bản sửa của user trên từ Kho — tối đa 1 bản / user / từ."""
+class RefreshToken(Base):
+    """Phiên đăng nhập — refresh token, 1 dòng / máy-trình duyệt (Đ8).
 
-    __tablename__ = "word_overrides"
-    __table_args__ = (
-        UniqueConstraint(
-            "user_id", "word_id", name="uq_word_overrides_user_word"
-        ),
-    )
+    Chỉ lưu HASH (SHA-256 hex) của refresh token, KHÔNG lưu token gốc.
+    Xoay token chỉ đổi dòng của máy đó; đăng xuất 1 máy chỉ xóa dòng
+    của máy đó; đăng xuất mọi máy = xóa hết dòng của user.
+    """
+
+    __tablename__ = "refresh_tokens"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
-    word_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("words.id"), nullable=False
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False
     )
-    word: Mapped[str] = mapped_column(String(50), nullable=False)
-    reading: Mapped[str] = mapped_column(String(50), nullable=False)
-    meaning: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    edited_at: Mapped[DateTime] = mapped_column(
+    device_label: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # Hạn = lúc cấp + 7 ngày (refresh trượt — Đ7).
+    expires_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    # Chỉ có is_activated, KHÔNG có is_deleted (02-database-v2.md §3.7).
-    # Reset đặt false, KHÔNG xóa dòng; sửa lại dùng lại dòng đó, bật true.
-    is_activated: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=sa.true(), default=True
+    last_used_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="word_overrides")
-    word_obj: Mapped["Word"] = relationship("Word", back_populates="overrides")
+    user: Mapped["User"] = relationship("User", back_populates="refresh_tokens")
 
 
 class LearningProgress(Base):

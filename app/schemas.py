@@ -1,0 +1,283 @@
+"""Schema Pydantic cho HTTP API — Marubatsu (Phần 5).
+
+Quy ước: response dùng ``from_attributes`` để serialize thẳng model
+SQLAlchemy; request là model riêng, validate ở đây rồi mới đưa vào
+service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
+``app/routers/deps.py`` — handler map ServiceError sang mã HTTP).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# -- Catalog ------------------------------------------------------------
+
+
+class CourseOut(_Out):
+    id: UUID
+    code: str
+    course_id: str | None = None
+    name: str
+
+
+class LessonOut(_Out):
+    id: UUID
+    course_id: UUID
+    name: str
+    lesson_number: int
+    book_type: str
+    url: str | None = None
+
+
+class WordOut(_Out):
+    id: UUID
+    lesson_id: UUID
+    written_form: str
+    reading: str
+    meaning: str | None = None
+    created_at: datetime | None = None
+    edited_at: datetime | None = None
+
+
+class WordOccurrenceOut(_Out):
+    id: UUID
+    lesson_id: UUID
+    word_id: UUID
+
+
+class GrammarPointOut(_Out):
+    id: str
+    lesson_id: UUID
+    title: str
+    pattern: str
+    usage: str
+    examples: dict | list
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class WrittenCharacterOut(_Out):
+    id: UUID
+    character: str
+    character_type: str
+    stroke_data: dict
+
+
+class WordCharacterOut(_Out):
+    word_id: UUID
+    character_id: UUID
+    position_in_word: int
+
+
+# -- Words --------------------------------------------------------------
+
+
+class CustomWordOut(_Out):
+    id: UUID
+    user_id: UUID
+    lesson_id: UUID
+    written_form: str
+    reading: str
+    meaning: str | None = None
+    created_at: datetime | None = None
+    edited_at: datetime | None = None
+
+
+class CustomWordDuplicateOut(BaseModel):
+    old_custom_word: CustomWordOut
+    new_written_form: str
+    new_reading: str
+    new_meaning: str | None = None
+    new_lesson_id: UUID
+
+
+class CustomWordResultOut(BaseModel):
+    kind: str
+    custom_word: CustomWordOut | None = None
+    word: WordOut | None = None
+    occurrence: WordOccurrenceOut | None = None
+    duplicate: CustomWordDuplicateOut | None = None
+
+
+class ElectionResultOut(BaseModel):
+    kind: str
+    word_id: UUID
+    new_lesson_id: UUID | None = None
+
+
+class CustomWordIn(BaseModel):
+    lesson_id: UUID
+    written_form: str
+    reading: str
+    meaning: str | None = None
+    custom_duplicate_choice: str | None = None
+    meaning_choice: str = "new"
+    kho_same_lesson_admin_choice: str | None = None
+
+
+class CustomWordUpdateIn(BaseModel):
+    written_form: str
+    reading: str
+    meaning: str | None = None
+    custom_duplicate_choice: str | None = None
+    meaning_choice: str = "new"
+    kho_same_lesson_admin_choice: str | None = None
+
+
+class UpdateKhoWordIn(BaseModel):
+    written_form: str
+    reading: str
+    meaning: str | None = None
+
+
+# -- Study --------------------------------------------------------------
+
+
+class LearningProgressOut(_Out):
+    id: UUID
+    user_id: UUID
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    mastery_level: str
+    last_marked_at: datetime
+    reps: int
+    difficulty: float | None = None
+    stability: float | None = None
+    ever_known: bool
+
+
+class GradeWordIn(BaseModel):
+    word_id: UUID
+    grade: str
+    difficulty: float
+    stability: float
+
+
+class GradeCustomWordIn(BaseModel):
+    custom_word_id: UUID
+    grade: str
+    difficulty: float
+    stability: float
+
+
+class UserStudyStateOut(_Out):
+    user_id: UUID
+    scope_key: str
+    current_word_id: UUID | None = None
+    checkpoint: dict | None = None
+    write_mode: str | None = None
+    sound_on: bool | None = None
+    sound_volume: float | None = None
+    updated_at: datetime | None = None
+
+
+class SaveStateIn(BaseModel):
+    current_word_id: UUID | None = None
+    checkpoint: dict | None = None
+    write_mode: str | None = None
+    sound_on: bool | None = None
+    sound_volume: float | None = None
+
+
+# -- Sync ---------------------------------------------------------------
+
+
+class DeltaOut(BaseModel):
+    since: datetime
+    now: datetime
+    courses: list[CourseOut] = []
+    lessons: list[LessonOut] = []
+    words: list[WordOut] = []
+    deleted_word_ids: list[UUID] = []
+    custom_words: list[CustomWordOut] = []
+    deleted_custom_word_ids: list[UUID] = []
+    progress: list[LearningProgressOut] = []
+    study_states: list[UserStudyStateOut] = []
+
+
+class FullCatalogOut(BaseModel):
+    courses: list[CourseOut] = []
+    lessons: list[LessonOut] = []
+    words: list[WordOut] = []
+    occurrences: list[WordOccurrenceOut] = []
+    grammar_points: list[GrammarPointOut] = []
+    custom_words: list[CustomWordOut] = []
+    progress: list[LearningProgressOut] = []
+    study_states: list[UserStudyStateOut] = []
+
+
+# -- Auth ---------------------------------------------------------------
+
+
+class RegisterIn(BaseModel):
+    email: str
+    password: str = Field(min_length=8)
+    name: str
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+    device_label: str | None = None
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    access_expires_at: datetime
+    refresh_expires_at: datetime
+    user_id: UUID
+    roles: list[str]
+
+
+class ResendVerificationIn(BaseModel):
+    email: str
+
+
+class ForgotPasswordIn(BaseModel):
+    email: str
+
+
+class ResetPasswordIn(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8)
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class SetRoleIn(BaseModel):
+    role: str
+
+
+class SetActivatedIn(BaseModel):
+    is_activated: bool
+
+
+class UserOut(_Out):
+    id: UUID
+    email: str
+    name: str
+    role: str
+    email_verified_at: datetime | None = None
+    avatar_url: str | None = None
+    created_at: datetime | None = None
+
+
+class MessageOut(BaseModel):
+    message: str

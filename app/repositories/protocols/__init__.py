@@ -24,9 +24,9 @@ from .links import (
 from .users import (
     CustomWordRepository,
     LearningProgressRepository,
+    RefreshTokenRepository,
     UserRepository,
     UserStudyStateRepository,
-    WordOverrideRepository,
 )
 
 __all__ = [
@@ -43,13 +43,13 @@ __all__ = [
     "LearningProgressRepository",
     "LessonKanjiRepository",
     "LessonRepository",
+    "RefreshTokenRepository",
     "T",
     "UserRepository",
     "UserStudyStateRepository",
     "WordCharacterRepository",
     "WordKanjiRepository",
     "WordOccurrenceRepository",
-    "WordOverrideRepository",
     "WordRepository",
     "WrittenCharacterRepository",
 ]

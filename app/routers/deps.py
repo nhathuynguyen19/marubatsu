@@ -1,0 +1,214 @@
+"""Dependencies cho routers — tiêm service thật (Postgres) + auth.
+
+- Service được dựng từ ``AsyncSession`` theo request (``app.db``).
+- ``DevMailer`` + ``LoginAttemptTracker`` dùng chung một instance
+  trong tiến trình (mailer dev ghi log, xem ``app.services.auth``;
+  SMTP thật cắm ở đây sau — thay ``_mailer`` bằng bản cài SMTP,
+  KHÔNG đổi router).
+- Lỗi nghiệp vụ (``ServiceError``) được map sang mã HTTP + thông
+  báo tiếng Việt ở ``service_error_handler`` (đăng ký trong
+  ``app.main``).
+"""
+
+from __future__ import annotations
+
+from fastapi import Depends
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.responses import JSONResponse
+
+from app.config import settings
+from app.db import get_session
+from app.models import User
+from app.repositories.postgres import (
+    PostgresCourseRepository,
+    PostgresCustomWordRepository,
+    PostgresGrammarPointRepository,
+    PostgresLearningProgressRepository,
+    PostgresLessonRepository,
+    PostgresRefreshTokenRepository,
+    PostgresUserRepository,
+    PostgresUserStudyStateRepository,
+    PostgresWordCharacterRepository,
+    PostgresWordKanjiRepository,
+    PostgresWordOccurrenceRepository,
+    PostgresWordRepository,
+    PostgresWrittenCharacterRepository,
+)
+from app.services.auth import (
+    AccessClaims,
+    AuthService,
+    DefaultAuthService,
+    DevMailer,
+    LoginAttemptTracker,
+)
+from app.services.catalog import CatalogService, DefaultCatalogService
+from app.services.errors import (
+    AccountLockedError,
+    AuthenticationError,
+    ForbiddenError,
+    GradingRejectedError,
+    NotFoundError,
+    ServiceError,
+    ValidationError,
+)
+from app.services.grading import DefaultGradingService, GradingService
+from app.services.study_state import (
+    DefaultStudyStateService,
+    StudyStateService,
+)
+from app.services.sync import DefaultSyncService, SyncService
+from app.services.words import DefaultWordService, WordService
+
+# Mailer dev (ghi log) + bộ đếm đăng nhập sai — dùng chung tiến trình.
+_mailer = DevMailer()
+_attempts = LoginAttemptTracker()
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+
+# -- Map lỗi nghiệp vụ → HTTP --------------------------------------------
+
+
+_ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
+    NotFoundError: (404, "not_found"),
+    ForbiddenError: (403, "forbidden"),
+    ValidationError: (422, "validation_error"),
+    GradingRejectedError: (422, "grading_rejected"),
+    AuthenticationError: (401, "authentication_error"),
+    AccountLockedError: (423, "account_locked"),
+    ServiceError: (400, "service_error"),
+}
+
+
+async def service_error_handler(request, exc: ServiceError):
+    """Mọi lỗi business → {"code", "message" tiếng Việt}."""
+    status, code = (400, "service_error")
+    for cls in type(exc).__mro__:
+        if cls in _ERROR_MAP:
+            status, code = _ERROR_MAP[cls]
+            break
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    return JSONResponse(
+        status_code=status,
+        content={"code": code, "message": str(exc)},
+        headers=headers,
+    )
+
+
+# -- Service factories ----------------------------------------------------
+
+
+def get_auth_service(
+    session: AsyncSession = Depends(get_session),
+) -> AuthService:
+    return DefaultAuthService(
+        session,
+        users=PostgresUserRepository(session),
+        refresh_tokens=PostgresRefreshTokenRepository(session),
+        mailer=_mailer,
+        secret_key=settings.secret_key,
+        attempts=_attempts,
+    )
+
+
+def get_catalog_service(
+    session: AsyncSession = Depends(get_session),
+) -> CatalogService:
+    return DefaultCatalogService(
+        courses=PostgresCourseRepository(session),
+        lessons=PostgresLessonRepository(session),
+        words=PostgresWordRepository(session),
+        occurrences=PostgresWordOccurrenceRepository(session),
+        grammar_points=PostgresGrammarPointRepository(session),
+        characters=PostgresWrittenCharacterRepository(session),
+        word_characters=PostgresWordCharacterRepository(session),
+    )
+
+
+def get_word_service(
+    session: AsyncSession = Depends(get_session),
+) -> WordService:
+    return DefaultWordService(
+        session,
+        words=PostgresWordRepository(session),
+        occurrences=PostgresWordOccurrenceRepository(session),
+        lessons=PostgresLessonRepository(session),
+        courses=PostgresCourseRepository(session),
+        custom_words=PostgresCustomWordRepository(session),
+        progress=PostgresLearningProgressRepository(session),
+        study_states=PostgresUserStudyStateRepository(session),
+        word_characters=PostgresWordCharacterRepository(session),
+        word_kanji=PostgresWordKanjiRepository(session),
+    )
+
+
+def get_grading_service(
+    session: AsyncSession = Depends(get_session),
+) -> GradingService:
+    return DefaultGradingService(
+        session,
+        progress=PostgresLearningProgressRepository(session),
+        words=PostgresWordRepository(session),
+        custom_words=PostgresCustomWordRepository(session),
+    )
+
+
+def get_study_state_service(
+    session: AsyncSession = Depends(get_session),
+) -> StudyStateService:
+    return DefaultStudyStateService(
+        session, study_states=PostgresUserStudyStateRepository(session)
+    )
+
+
+def get_sync_service(
+    session: AsyncSession = Depends(get_session),
+) -> SyncService:
+    return DefaultSyncService(
+        courses=PostgresCourseRepository(session),
+        lessons=PostgresLessonRepository(session),
+        words=PostgresWordRepository(session),
+        occurrences=PostgresWordOccurrenceRepository(session),
+        grammar_points=PostgresGrammarPointRepository(session),
+        custom_words=PostgresCustomWordRepository(session),
+        progress=PostgresLearningProgressRepository(session),
+        study_states=PostgresUserStudyStateRepository(session),
+    )
+
+
+# -- Auth: user hiện tại / admin ------------------------------------------
+
+
+async def get_current_claims(
+    token: str = Depends(oauth2_scheme),
+    auth: AuthService = Depends(get_auth_service),
+) -> AccessClaims:
+    """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError)."""
+    return auth.decode_access_token(token=token)
+
+
+async def get_current_user(
+    claims: AccessClaims = Depends(get_current_claims),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    """User đang đăng nhập — đọc lại từ DB để bắt tài khoản bị xóa/khóa
+    sau khi token đã cấp."""
+    user = await PostgresUserRepository(session).get_by_id(claims.user_id)
+    if user is None:
+        raise AuthenticationError("Tài khoản không còn tồn tại.")
+    if user.is_activated is False:
+        raise AccountLockedError(
+            "Tài khoản đã bị khóa — liên hệ quản trị viên."
+        )
+    return user
+
+
+async def require_admin(
+    claims: AccessClaims = Depends(get_current_claims),
+) -> AccessClaims:
+    """Chặn non-admin — role lấy từ claims JWT (đổi role có hiệu lực
+    chậm nhất ở lần refresh sau, Đ15)."""
+    if "admin" not in claims.roles:
+        raise ForbiddenError("Chỉ admin mới được làm việc này.")
+    return claims

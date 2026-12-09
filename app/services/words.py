@@ -1,0 +1,819 @@
+"""WordService — từ tự tạo, liên kết, bầu cử, xóa — Marubatsu (Phần 3 §5).
+
+Luật đã duyệt áp ở đây:
+- Đ16 (§5.2): custom trùng custom → BÁO TRƯỚC KHI LƯU, user chọn
+  giữ cũ hay lấy cách viết + nghĩa mới (hộp chọn hiện cả 2 bản dịch,
+  mặc định lấy bản dịch mới); trùng Kho bài khác → thêm link (không
+  chặn); trùng Kho cùng bài → user thường CHẶN, admin 2 lựa chọn
+  (giữ Kho thành link / sửa thẳng từ Kho). Chưa rõ: admin có 2 lựa
+  chọn cả ở bài khác không — KHÔNG tự chốt, mặc định admin ở bài
+  khác cũng chỉ thêm link như user (xem ghi chú ở
+  `create_custom_word`).
+- Đ4-a (§5.2 (b)): thành link thì GỘP tiến độ — từ Kho giữ tiến độ
+  của nó nếu đã có; chỉ khi chưa có thì lấy nguyên dòng của từ tự tạo.
+- Đ17 (§5.2 (c), sửa lại ~10:35): thành link thì nghĩa tự tạo BỎ
+  như live — link chỉ hiện nghĩa từ gốc.
+- Đ18 (§5.2 (d1)): trùng tiềm ẩn xuất hiện sau (khôi phục từ xóa mềm
+  / Kho thêm mới / admin sửa Kho thành cặp đã có) → chuyển thành
+  link NGAY lúc đó.
+- Đ5 (§5.3): gỡ occurrence gốc mà còn link → BẦU CỬ (link sớm nhất
+  theo L2 thành gốc mới, giữ id, chỉ đổi `lesson_id`); hết link →
+  xóa hẳn từ + tiến độ. Xóa mềm / xóa hẳn khỏi Kho / xóa hẳn từ
+  đang xóa mềm đều KHÔNG bầu cử.
+- Đ22 (§5.3 (a)): xóa mềm từ gốc — KHÔNG bầu cử, link giữ nguyên.
+- Đ23 (§5.3 (c)): user xóa từ tự tạo — XÓA MỀM, giữ tiến độ.
+
+Luồng trùng 2 bước: lần gọi đầu KHÔNG kèm lựa chọn thì service chỉ
+KIỂM TRA rồi trả về kết quả mô tả xung đột (không lưu gì) để giao
+diện hiện hộp chọn; lần gọi sau kèm lựa chọn thì áp dụng.
+
+Quyền admin: service nhận cờ `is_admin` (router sau này suy ra từ
+claims JWT, §7.9); service kiểm tra lại cờ trước mọi thao tác admin.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Literal, Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import (
+    Course,
+    CustomWord,
+    Lesson,
+    Word,
+    WordOccurrence,
+)
+from app.repositories.protocols import (
+    CourseRepository,
+    CustomWordRepository,
+    LearningProgressRepository,
+    LessonRepository,
+    UserStudyStateRepository,
+    WordCharacterRepository,
+    WordKanjiRepository,
+    WordOccurrenceRepository,
+    WordRepository,
+)
+from .common import ServiceBase, atomic
+from .errors import (
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
+
+CustomDuplicateChoice = Literal["keep", "replace"]
+KhoSameLessonAdminChoice = Literal["link", "edit_kho"]
+MeaningChoice = Literal["new", "old"]
+
+
+@dataclass
+class CustomWordDuplicateInfo:
+    """Thông tin hộp chọn trùng custom (Đ16): hiện cả bản cũ + mới."""
+
+    old_custom_word: CustomWord
+    new_written_form: str
+    new_reading: str
+    new_meaning: str | None
+    new_lesson_id: UUID
+
+
+@dataclass
+class CustomWordResult:
+    """Kết quả tạo/sửa từ tự tạo.
+
+    kind:
+    - "created": đã lưu từ tự tạo mới.
+    - "linked": đã thành link tới từ Kho (thêm occurrence nếu chưa có).
+    - "blocked": trùng Kho cùng bài, user thường — không lưu gì.
+    - "duplicate_custom": trùng từ tự tạo khác — chưa lưu, cần user
+      chọn (xem `duplicate`); gọi lại kèm `custom_duplicate_choice`.
+    - "kept_custom": user chọn giữ từ tự tạo cũ — không đổi gì.
+    - "replaced_custom": user chọn lấy cách viết + nghĩa mới — đã
+      cập nhật dòng cũ (bài giữ nguyên bài cũ).
+    - "kho_updated": admin chọn sửa thẳng từ Kho — đã cập nhật từ Kho.
+    - "updated": sửa từ tự tạo thành công (không trùng gì).
+    - "restored": khôi phục từ tự tạo đã xóa mềm thành công.
+    """
+
+    kind: str
+    custom_word: CustomWord | None = None
+    word: Word | None = None
+    occurrence: WordOccurrence | None = None
+    duplicate: CustomWordDuplicateInfo | None = None
+
+
+@dataclass
+class ElectionResult:
+    """Kết quả gỡ occurrence gốc (Đ5).
+
+    kind: "elected" (đã bầu gốc mới, giữ id) / "deleted" (hết link,
+    đã xóa hẳn từ + tiến độ).
+    """
+
+    kind: str
+    word_id: UUID
+    new_lesson_id: UUID | None = None
+
+
+def course_order_key(code: str) -> tuple[int, int, str]:
+    """Thứ tự khóa theo L2: A1-1 → A1-2 → A2-1 → ... (so số, không
+    so chuỗi — "A2-10" phải sau "A2-9"). Mã lạ thì xếp cuối."""
+    m = re.fullmatch(r"A(\d+)-(\d+)", code.strip())
+    if m:
+        return (int(m.group(1)), int(m.group(2)), "")
+    return (999, 0, code)
+
+
+class WordService(Protocol):
+    """Từ tự tạo / liên kết / bầu cử / xóa (Phần 3 §5)."""
+
+    async def create_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        lesson_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+        custom_duplicate_choice: CustomDuplicateChoice | None = None,
+        meaning_choice: MeaningChoice = "new",
+        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
+    ) -> CustomWordResult:
+        """Tạo từ tự tạo — chạy kiểm trùng Kho + trùng custom (§5.2).
+        Chưa kèm lựa chọn mà gặp trùng custom / trùng Kho cùng bài
+        (admin) thì trả kết quả xung đột, KHÔNG lưu gì."""
+        ...
+
+    async def update_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        custom_word_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+        custom_duplicate_choice: CustomDuplicateChoice | None = None,
+        meaning_choice: MeaningChoice = "new",
+        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
+    ) -> CustomWordResult:
+        """Sửa từ tự tạo — cùng luật trùng như tạo mới; từ đã lưu mà
+        sửa thành trùng Kho cùng bài thì user thường giữ nguyên từ cũ."""
+        ...
+
+    async def list_custom_words(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[CustomWord]:
+        """Mọi từ tự tạo của một user."""
+        ...
+
+    async def get_custom_word(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWord | None:
+        """Một từ tự tạo của user (None nếu không có / không phải của user)."""
+        ...
+
+    async def soft_delete_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWord:
+        """User xóa từ của mình — XÓA MỀM, giữ tiến độ (Đ23)."""
+        ...
+
+    async def restore_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWordResult:
+        """Khôi phục từ tự tạo đã xóa mềm. Nếu lúc này cặp của nó đã
+        trùng từ Kho (xuất hiện sau) thì chuyển thành link (Đ18)."""
+        ...
+
+    async def hard_delete_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> None:
+        """Xóa hẳn từ tự tạo + tiến độ của nó (chỉ khi xóa tài khoản
+        cascade hoặc thao tác xóa hẳn riêng — Đ23)."""
+        ...
+
+    async def update_kho_word(
+        self,
+        *,
+        word_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+    ) -> Word:
+        """Admin sửa trực tiếp dữ liệu Kho (Đ15). Từ tự tạo nào trùng
+        cặp mới thì chuyển thành link ngay (Đ18)."""
+        ...
+
+    async def soft_delete_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> Word:
+        """Xóa mềm từ gốc — KHÔNG bầu cử (Đ22). Chỉ admin."""
+        ...
+
+    async def restore_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> Word:
+        """Khôi phục từ gốc đã xóa mềm — trở lại đúng như cũ (Đ22),
+        rồi chuyển các từ tự tạo trùng cặp thành link (Đ18)."""
+        ...
+
+    async def remove_origin_occurrence(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> ElectionResult:
+        """Gỡ từ khỏi bài gốc — bầu cử nếu còn link, xóa hẳn nếu hết
+        link (Đ5). Chỉ admin / pipeline."""
+        ...
+
+    async def delete_word_from_kho(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> None:
+        """Xóa hẳn từ khỏi Kho hoàn toàn — KHÔNG bầu cử (Đ5)."""
+        ...
+
+    async def convert_custom_words_matching_kho_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> list[CustomWordResult]:
+        """Đ18: chuyển mọi từ tự tạo đang trùng cặp với từ Kho này
+        thành link ngay. Import pipeline gọi khi thêm từ Kho mới;
+        `restore_word` / `update_kho_word` gọi nội bộ."""
+        ...
+
+
+class DefaultWordService(ServiceBase):
+    """Bản cài đặt duy nhất — luật §5 chạy ở đây."""
+
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        words: WordRepository,
+        occurrences: WordOccurrenceRepository,
+        lessons: LessonRepository,
+        courses: CourseRepository,
+        custom_words: CustomWordRepository,
+        progress: LearningProgressRepository,
+        study_states: UserStudyStateRepository,
+        word_characters: WordCharacterRepository,
+        word_kanji: WordKanjiRepository,
+    ) -> None:
+        super().__init__(session)
+        self._words = words
+        self._occurrences = occurrences
+        self._lessons = lessons
+        self._courses = courses
+        self._custom_words = custom_words
+        self._progress = progress
+        self._study_states = study_states
+        self._word_characters = word_characters
+        self._word_kanji = word_kanji
+
+    # -- Tạo / sửa từ tự tạo ------------------------------------------
+
+    @atomic
+    async def create_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        lesson_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+        custom_duplicate_choice: CustomDuplicateChoice | None = None,
+        meaning_choice: MeaningChoice = "new",
+        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
+    ) -> CustomWordResult:
+        return await self._save_custom_word(
+            user_id=user_id,
+            lesson_id=lesson_id,
+            written_form=written_form,
+            reading=reading,
+            meaning=meaning,
+            existing=None,
+            is_admin=is_admin,
+            custom_duplicate_choice=custom_duplicate_choice,
+            meaning_choice=meaning_choice,
+            kho_same_lesson_admin_choice=kho_same_lesson_admin_choice,
+        )
+
+    @atomic
+    async def update_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        custom_word_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+        custom_duplicate_choice: CustomDuplicateChoice | None = None,
+        meaning_choice: MeaningChoice = "new",
+        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
+    ) -> CustomWordResult:
+        existing = await self._load_own_custom_word(user_id, custom_word_id)
+        return await self._save_custom_word(
+            user_id=user_id,
+            lesson_id=existing.lesson_id,
+            written_form=written_form,
+            reading=reading,
+            meaning=meaning,
+            existing=existing,
+            is_admin=is_admin,
+            custom_duplicate_choice=custom_duplicate_choice,
+            meaning_choice=meaning_choice,
+            kho_same_lesson_admin_choice=kho_same_lesson_admin_choice,
+        )
+
+    async def _save_custom_word(
+        self,
+        *,
+        user_id: UUID,
+        lesson_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None,
+        existing: CustomWord | None,
+        is_admin: bool,
+        custom_duplicate_choice: CustomDuplicateChoice | None,
+        meaning_choice: MeaningChoice,
+        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None,
+    ) -> CustomWordResult:
+        written_form = written_form.strip()
+        reading = reading.strip()
+        if not written_form or not reading:
+            raise ValidationError("mặt chữ và cách đọc không được trống")
+        lesson = await self._lessons.get_by_id(lesson_id)
+        if lesson is None:
+            raise NotFoundError(f"không có bài {lesson_id}")
+        now = datetime.now(timezone.utc)
+
+        kho = await self._words.get_by_pair(written_form, reading)
+        if kho is not None:
+            if kho.lesson_id == lesson_id:
+                # (a1) Trùng Kho cùng bài.
+                occ = await self._occurrences.get_by_lesson_and_word(
+                    lesson_id, kho.id
+                )
+                if not is_admin:
+                    return CustomWordResult(
+                        kind="blocked", word=kho, occurrence=occ
+                    )
+                if kho_same_lesson_admin_choice is None:
+                    # Chưa chọn — trả về để giao diện hiện 2 lựa chọn.
+                    return CustomWordResult(
+                        kind="blocked", word=kho, occurrence=occ
+                    )
+                if kho_same_lesson_admin_choice == "link":
+                    if existing is not None:
+                        occ = await self._convert_custom_to_link(
+                            user_id, existing, kho
+                        )
+                    return CustomWordResult(
+                        kind="linked", word=kho, occurrence=occ
+                    )
+                # edit_kho: sửa thẳng từ Kho (Đ15).
+                kho.written_form = written_form
+                kho.reading = reading
+                if meaning_choice == "new":
+                    kho.meaning = meaning
+                kho.edited_at = now
+                await self._words.update(kho)
+                if existing is not None:
+                    await self._merge_progress_on_link(
+                        user_id, existing, kho
+                    )
+                    await self._repoint_study_states(
+                        user_id, existing.id, kho.id
+                    )
+                    await self._custom_words.hard_delete(existing)
+                await self._convert_matching(kho)
+                return CustomWordResult(kind="kho_updated", word=kho)
+            # (b) Trùng Kho bài khác → thêm link (Đ16), nghĩa bỏ (Đ17).
+            if existing is not None:
+                occ = await self._convert_custom_to_link(
+                    user_id, existing, kho
+                )
+            else:
+                occ = await self._occurrences.get_by_lesson_and_word(
+                    lesson_id, kho.id
+                )
+                if occ is None:
+                    occ = await self._occurrences.add(
+                        WordOccurrence(lesson_id=lesson_id, word_id=kho.id)
+                    )
+            return CustomWordResult(kind="linked", word=kho, occurrence=occ)
+
+        # Không trùng Kho → kiểm trùng từ tự tạo của chính user (a2).
+        other = await self._custom_words.get_by_user_pair(
+            user_id, written_form, reading
+        )
+        if other is not None and (
+            existing is None or other.id != existing.id
+        ):
+            if custom_duplicate_choice is None:
+                return CustomWordResult(
+                    kind="duplicate_custom",
+                    duplicate=CustomWordDuplicateInfo(
+                        old_custom_word=other,
+                        new_written_form=written_form,
+                        new_reading=reading,
+                        new_meaning=meaning,
+                        new_lesson_id=lesson_id,
+                    ),
+                )
+            if custom_duplicate_choice == "keep":
+                return CustomWordResult(
+                    kind="kept_custom", custom_word=other
+                )
+            # replace: cặp giống nhau nên chỉ nghĩa đổi được; bài giữ nguyên.
+            if meaning_choice == "new":
+                other.meaning = meaning
+            other.edited_at = now
+            await self._custom_words.update(other)
+            return CustomWordResult(
+                kind="replaced_custom", custom_word=other
+            )
+
+        if existing is not None:
+            existing.written_form = written_form
+            existing.reading = reading
+            existing.meaning = meaning
+            existing.edited_at = now
+            await self._custom_words.update(existing)
+            return CustomWordResult(kind="updated", custom_word=existing)
+        row = CustomWord(
+            user_id=user_id,
+            lesson_id=lesson_id,
+            written_form=written_form,
+            reading=reading,
+            meaning=meaning,
+        )
+        row = await self._custom_words.add(row)
+        return CustomWordResult(kind="created", custom_word=row)
+
+    # -- Đọc / xóa mềm / khôi phục từ tự tạo ---------------------------
+
+    async def list_custom_words(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[CustomWord]:
+        return await self._custom_words.list_by_user(
+            user_id, offset=offset, limit=limit
+        )
+
+    async def get_custom_word(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWord | None:
+        row = await self._custom_words.get_by_id(custom_word_id)
+        if row is None or row.user_id != user_id:
+            return None
+        return row
+
+    @atomic
+    async def soft_delete_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWord:
+        row = await self._load_own_custom_word(user_id, custom_word_id)
+        # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
+        row.edited_at = datetime.now(timezone.utc)
+        await self._custom_words.delete(row)  # Đ23: xóa mềm, giữ tiến độ.
+        return row
+
+    @atomic
+    async def restore_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWordResult:
+        row = await self._custom_words.get_by_id(
+            custom_word_id, include_deleted=True
+        )
+        if row is None or row.user_id != user_id:
+            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+        if not row.is_deleted:
+            return CustomWordResult(kind="updated", custom_word=row)
+        kho = await self._words.get_by_pair(row.written_form, row.reading)
+        if kho is not None:
+            # Đ18: lúc này cặp đã trùng từ Kho → thành link ngay.
+            occ = await self._convert_custom_to_link(user_id, row, kho)
+            return CustomWordResult(kind="linked", word=kho, occurrence=occ)
+        row.edited_at = datetime.now(timezone.utc)
+        await self._custom_words.restore(row)
+        return CustomWordResult(kind="restored", custom_word=row)
+
+    @atomic
+    async def hard_delete_custom_word(
+        self, *, user_id: UUID, custom_word_id: UUID
+    ) -> None:
+        row = await self._custom_words.get_by_id_with_includes(
+            custom_word_id, "progress_rows", include_deleted=True
+        )
+        if row is None or row.user_id != user_id:
+            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+        for progress_row in list(row.progress_rows or []):
+            await self._progress.hard_delete(progress_row)
+        await self._custom_words.hard_delete(row)
+
+    # -- Admin sửa Kho trực tiếp (Đ15) ----------------------------------
+
+    @atomic
+    async def update_kho_word(
+        self,
+        *,
+        word_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+    ) -> Word:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới sửa được dữ liệu Kho")
+        written_form = written_form.strip()
+        reading = reading.strip()
+        if not written_form or not reading:
+            raise ValidationError("mặt chữ và cách đọc không được trống")
+        word = await self._words.get_by_id(word_id)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        other = await self._words.get_by_pair(written_form, reading)
+        if other is not None and other.id != word.id:
+            raise ValidationError(
+                "cặp (mặt chữ, cách đọc) này đã có từ Kho khác"
+            )
+        word.written_form = written_form
+        word.reading = reading
+        word.meaning = meaning
+        word.edited_at = datetime.now(timezone.utc)
+        await self._words.update(word)
+        # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành link ngay.
+        await self._convert_matching(word)
+        return word
+
+    # -- Xóa mềm / khôi phục / xóa hẳn từ gốc --------------------------
+
+    @atomic
+    async def soft_delete_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> Word:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới xóa được từ gốc")
+        word = await self._words.get_by_id(word_id)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
+        word.edited_at = datetime.now(timezone.utc)
+        await self._words.delete(word)  # Đ22: xóa mềm, KHÔNG bầu cử.
+        return word
+
+    @atomic
+    async def restore_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> Word:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới khôi phục được từ gốc")
+        word = await self._words.get_by_id(word_id, include_deleted=True)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        word.edited_at = datetime.now(timezone.utc)
+        await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
+        await self._convert_matching(word)  # Đ18.
+        return word
+
+    @atomic
+    async def remove_origin_occurrence(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> ElectionResult:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin / pipeline mới gỡ từ gốc")
+        word = await self._words.get_by_id(word_id)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        origin = None
+        remaining: list[WordOccurrence] = []
+        for occ in await self._occurrences.list_by_word(
+            word_id, offset=0, limit=500
+        ):
+            if occ.lesson_id == word.lesson_id and origin is None:
+                origin = occ
+            else:
+                remaining.append(occ)
+        if origin is None:
+            raise NotFoundError(
+                f"từ {word_id} không còn occurrence gốc để gỡ"
+            )
+        await self._occurrences.hard_delete(origin)
+        if not remaining:
+            # Luật 3 (Đ5): hết link → xóa hẳn từ + tiến độ.
+            await self._hard_delete_word_rows(word)
+            return ElectionResult(kind="deleted", word_id=word.id)
+        # Luật 1–2 (Đ5): link sớm nhất theo L2 thành gốc mới, giữ id.
+        new_lesson_id = await self._earliest_lesson_id(remaining)
+        word.lesson_id = new_lesson_id
+        await self._words.update(word)
+        return ElectionResult(
+            kind="elected", word_id=word.id, new_lesson_id=new_lesson_id
+        )
+
+    @atomic
+    async def delete_word_from_kho(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> None:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới xóa hẳn từ khỏi Kho")
+        word = await self._words.get_by_id(word_id, include_deleted=True)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        await self._hard_delete_word_rows(word)
+
+    # -- Đ18: chuyển trùng tiềm ẩn thành link --------------------------
+
+    @atomic
+    async def convert_custom_words_matching_kho_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> list[CustomWordResult]:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin / pipeline mới chạy Đ18")
+        word = await self._words.get_by_id(word_id)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        return await self._convert_matching(word)
+
+    # -- Hàm phụ ---------------------------------------------------------
+
+    async def _load_own_custom_word(
+        self, user_id: UUID, custom_word_id: UUID
+    ) -> CustomWord:
+        row = await self._custom_words.get_by_id(custom_word_id)
+        if row is None:
+            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+        if row.user_id != user_id:
+            raise ForbiddenError("từ tự tạo này không phải của user")
+        return row
+
+    async def _merge_progress_on_link(
+        self, user_id: UUID, custom: CustomWord, kho_word: Word
+    ) -> None:
+        """Gộp tiến độ Đ4-a: Kho giữ tiến độ của nó nếu đã có; chỉ khi
+        Kho chưa có dòng thì lấy nguyên dòng của từ tự tạo."""
+        kho_progress = await self._progress.get_by_user_word(
+            user_id, kho_word.id
+        )
+        custom_progress = await self._progress.get_by_user_custom_word(
+            user_id, custom.id
+        )
+        if kho_progress is not None:
+            if custom_progress is not None:
+                await self._progress.hard_delete(custom_progress)
+        elif custom_progress is not None:
+            custom_progress.word_id = kho_word.id
+            custom_progress.custom_word_id = None
+            await self._progress.update(custom_progress)
+
+    async def _repoint_study_states(
+        self, user_id: UUID, old_custom_id: UUID, new_word_id: UUID
+    ) -> None:
+        """Trỏ lại vị trí/checkpoint từ id tự tạo cũ sang id từ Kho
+        (§5.2 (b)) — chỉ quét trạng thái của chính user đó."""
+        states = await self._study_states.list_by_user(
+            user_id, offset=0, limit=500
+        )
+        for state in states:
+            changed = False
+            if state.current_word_id == old_custom_id:
+                state.current_word_id = new_word_id
+                changed = True
+            checkpoint = state.checkpoint
+            if (
+                isinstance(checkpoint, dict)
+                and checkpoint.get("id") is not None
+                and str(checkpoint.get("id")) == str(old_custom_id)
+            ):
+                checkpoint = dict(checkpoint)
+                checkpoint["id"] = str(new_word_id)
+                state.checkpoint = checkpoint
+                changed = True
+            if changed:
+                await self._study_states.update(state)
+
+    async def _convert_custom_to_link(
+        self, user_id: UUID, custom: CustomWord, kho_word: Word
+    ) -> WordOccurrence:
+        """Một từ tự tạo thành link tới từ Kho: thêm occurrence (nếu
+        chưa có), gộp tiến độ Đ4-a, trỏ lại vị trí, xóa dòng custom.
+        Nghĩa tự tạo BỎ (Đ17) — link hiện nghĩa từ gốc."""
+        occ = await self._occurrences.get_by_lesson_and_word(
+            custom.lesson_id, kho_word.id
+        )
+        if occ is None:
+            occ = await self._occurrences.add(
+                WordOccurrence(
+                    lesson_id=custom.lesson_id, word_id=kho_word.id
+                )
+            )
+        await self._merge_progress_on_link(user_id, custom, kho_word)
+        await self._repoint_study_states(user_id, custom.id, kho_word.id)
+        await self._custom_words.hard_delete(custom)
+        return occ
+
+    async def _convert_matching(
+        self, kho_word: Word
+    ) -> list[CustomWordResult]:
+        """Quét mọi từ tự tạo trùng cặp với từ Kho rồi chuyển thành link.
+        Thu thập đủ danh sách trước rồi mới đổi (tránh lệch phân trang
+        khi xóa dòng giữa chừng)."""
+        matches: list[CustomWord] = []
+        offset = 0
+        while True:
+            page = await self._custom_words.list(
+                offset=offset, limit=500
+            )
+            if not page:
+                break
+            for row in page:
+                if (
+                    row.written_form == kho_word.written_form
+                    and row.reading == kho_word.reading
+                ):
+                    matches.append(row)
+            offset += len(page)
+        results: list[CustomWordResult] = []
+        for custom in matches:
+            occ = await self._convert_custom_to_link(
+                custom.user_id, custom, kho_word
+            )
+            results.append(
+                CustomWordResult(kind="linked", word=kho_word, occurrence=occ)
+            )
+        return results
+
+    async def _earliest_lesson_id(
+        self, occurrences: list[WordOccurrence]
+    ) -> UUID:
+        """Link sớm nhất theo L2: khóa → số bài → Katsudoo trước Rikai."""
+        best: tuple[tuple[int, int, str], int, int, UUID] | None = None
+        for occ in occurrences:
+            lesson = await self._lessons.get_by_id(occ.lesson_id)
+            if lesson is None:
+                continue
+            course = await self._courses.get_by_id(lesson.course_id)
+            if course is None:
+                continue
+            key = (
+                course_order_key(course.code),
+                lesson.lesson_number,
+                0 if lesson.book_type == "Katsudoo" else 1,
+                lesson.id,
+            )
+            if best is None or key < best:
+                best = key
+        if best is None:
+            raise NotFoundError("không còn link nào có bài hợp lệ")
+        return best[3]
+
+    async def _hard_delete_word_rows(self, word: Word) -> None:
+        """Xóa hẳn từ Kho: occurrences + tiến độ + ký tự + kanji + từ.
+        KHÔNG bầu cử. Phương án (b) — điểm lưu ý 2/4 (duyệt 09/12):
+        gỡ trước `current_word_id` của mọi trạng thái học đang trỏ
+        tới từ này (đặt NULL, giữ nguyên dòng state) để FK
+        `user_study_state.current_word_id` không chặn lệnh xóa;
+        follow-up Đ25 (duyệt 09/12 ~14:48): gỡ luôn `checkpoint["id"]`
+        của các state đó — giữ `course`/`lesson`, checkpoint NULL thì
+        để yên. User mở lại thì học từ đầu deck (luật resume §4.6/§4.4)."""
+        # Gỡ vị trí đang học TRƯỚC khi xóa từ (giới hạn 500 như các
+        # truy vấn khác trong hàm này).
+        for state in await self._study_states.list_by_current_word(
+            word.id, offset=0, limit=500
+        ):
+            state.current_word_id = None
+            if isinstance(state.checkpoint, dict) and "id" in state.checkpoint:
+                # Gán dict mới (không sửa tại chỗ) để SQLAlchemy nhận
+                # ra JSONB đã đổi — checkpoint là JSONB thường, không
+                # dùng MutableDict.
+                state.checkpoint = {
+                    key: value
+                    for key, value in state.checkpoint.items()
+                    if key != "id"
+                }
+            await self._study_states.update(state)
+        for occ in await self._occurrences.list_by_word(
+            word.id, offset=0, limit=500
+        ):
+            await self._occurrences.hard_delete(occ)
+        loaded = await self._words.get_by_id_with_includes(
+            word.id, "progress_rows", "character_links", include_deleted=True
+        )
+        if loaded is not None:
+            for row in list(loaded.progress_rows or []):
+                await self._progress.hard_delete(row)
+            for link in list(loaded.character_links or []):
+                await self._word_characters.hard_delete(link)
+        for link in await self._word_kanji.list_by_word(
+            word.id, offset=0, limit=500
+        ):
+            await self._word_kanji.hard_delete(link)
+        await self._words.hard_delete(word)

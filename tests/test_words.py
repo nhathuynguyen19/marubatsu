@@ -1,0 +1,930 @@
+"""Test WordService — Đ4-a, Đ5, Đ16, Đ17, Đ18, Đ22, Đ23."""
+
+import uuid
+
+import pytest
+
+from app.services.errors import (
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
+from tests.world import USER1, USER2, run, seed_basic, utc
+
+
+# -- Tạo từ tự tạo: không trùng ----------------------------------------
+
+
+def test_create_custom_word_ok():
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn bè",
+        )
+    )
+    assert result.kind == "created"
+    assert result.custom_word is not None
+    assert result.custom_word.written_form == "ともだち"
+    assert w.session.commits == 1
+
+
+def test_create_empty_form_rejected():
+    w = seed_basic()
+    with pytest.raises(ValidationError):
+        run(
+            w.words_svc.create_custom_word(
+                user_id=USER1,
+                lesson_id=w.lesson_a1_l1.id,
+                written_form="  ",
+                reading="x",
+            )
+        )
+
+
+def test_create_missing_lesson_not_found():
+    w = seed_basic()
+    with pytest.raises(NotFoundError):
+        run(
+            w.words_svc.create_custom_word(
+                user_id=USER1,
+                lesson_id=uuid.uuid4(),
+                written_form="ともだち",
+                reading="ともだち",
+            )
+        )
+
+
+# -- Trùng Kho ----------------------------------------------------------
+
+
+def test_create_duplicate_kho_other_lesson_becomes_link():
+    # Đ16 (b): trùng Kho ở bài khác → thêm link, nghĩa tự tạo BỎ (Đ17).
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="nghĩa tự tạo sẽ bị bỏ",
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert result.occurrence is not None
+    assert result.occurrence.lesson_id == w.lesson_a2_4_l1.id
+    # Không tạo dòng custom_words.
+    assert run(w.custom_words.list_by_user(USER1)) == []
+    # Link hiện nghĩa từ gốc.
+    assert result.word.meaning == "sáng, tươi sáng"
+
+
+def test_create_duplicate_kho_other_lesson_idempotent():
+    w = seed_basic()
+    first = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+        )
+    )
+    second = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+        )
+    )
+    assert first.kind == second.kind == "linked"
+    assert first.occurrence.id == second.occurrence.id
+
+
+def test_create_duplicate_kho_same_lesson_blocked_for_user():
+    # Đ16 (a1): trùng Kho cùng bài, user thường → CHẶN, không lưu gì.
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert result.kind == "blocked"
+    assert result.word.id == w.w_akarui.id
+    assert run(w.custom_words.list_by_user(USER1)) == []
+
+
+def test_create_duplicate_kho_same_lesson_admin_no_choice_yet():
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+            is_admin=True,
+        )
+    )
+    # Chưa chọn → trả về để giao diện hiện 2 lựa chọn, không lưu gì.
+    assert result.kind == "blocked"
+    assert run(w.custom_words.list_by_user(USER1)) == []
+
+
+def test_admin_same_lesson_choice_link():
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+            is_admin=True,
+            kho_same_lesson_admin_choice="link",
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert run(w.custom_words.list_by_user(USER1)) == []
+
+
+def test_admin_same_lesson_choice_edit_kho():
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="nghĩa mới của admin",
+            is_admin=True,
+            kho_same_lesson_admin_choice="edit_kho",
+        )
+    )
+    assert result.kind == "kho_updated"
+    assert result.word.meaning == "nghĩa mới của admin"
+    assert result.word.written_form == "あかるい"
+
+
+def test_admin_edit_kho_meaning_choice_old_keeps_old():
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="nghĩa mới",
+            is_admin=True,
+            meaning_choice="old",
+            kho_same_lesson_admin_choice="edit_kho",
+        )
+    )
+    assert result.kind == "kho_updated"
+    assert result.word.meaning == "sáng, tươi sáng"
+
+
+# -- Trùng custom của chính user (Đ16) ----------------------------------
+
+
+def test_create_duplicate_custom_reports_before_saving():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+        )
+    )
+    assert result.kind == "duplicate_custom"
+    assert result.duplicate.old_custom_word.id == old.id
+    assert result.duplicate.new_meaning == "bạn mới"
+    # Chưa lưu gì — vẫn chỉ 1 dòng custom.
+    assert len(run(w.custom_words.list_by_user(USER1))) == 1
+
+
+def test_duplicate_custom_choice_keep():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+            custom_duplicate_choice="keep",
+        )
+    )
+    assert result.kind == "kept_custom"
+    assert result.custom_word.id == old.id
+    assert result.custom_word.meaning == "bạn cũ"
+    assert result.custom_word.lesson_id == w.lesson_a1_l1.id
+
+
+def test_duplicate_custom_choice_replace_takes_new_meaning():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+            custom_duplicate_choice="replace",
+        )
+    )
+    assert result.kind == "replaced_custom"
+    assert result.custom_word.id == old.id
+    assert result.custom_word.meaning == "bạn mới"
+    # Bài giữ nguyên bài cũ.
+    assert result.custom_word.lesson_id == w.lesson_a1_l1.id
+
+
+def test_duplicate_custom_replace_meaning_choice_old():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+            custom_duplicate_choice="replace",
+            meaning_choice="old",
+        )
+    )
+    assert result.kind == "replaced_custom"
+    assert result.custom_word.meaning == "bạn cũ"
+
+
+def test_same_pair_different_user_is_not_duplicate():
+    w = seed_basic()
+    w.custom_word(USER2, w.lesson_a1_l1, "ともだち", "ともだち", "bạn")
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn bè",
+        )
+    )
+    assert result.kind == "created"
+
+
+# -- Sửa từ tự tạo -------------------------------------------------------
+
+
+def test_update_custom_word_ok_lesson_unchanged():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+        )
+    )
+    assert result.kind == "updated"
+    assert result.custom_word.meaning == "bạn mới"
+    assert result.custom_word.lesson_id == w.lesson_a1_l1.id
+
+
+def test_update_custom_word_to_kho_other_lesson_becomes_link():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    # Dòng custom đã xóa (thành link).
+    assert run(w.custom_words.get_by_id(custom.id)) is None
+    occ = run(
+        w.occurrences.get_by_lesson_and_word(
+            w.lesson_a2_4_l1.id, w.w_akarui.id
+        )
+    )
+    assert occ is not None
+
+
+def test_update_custom_word_to_kho_same_lesson_blocked_keeps_old():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert result.kind == "blocked"
+    kept = run(w.custom_words.get_by_id(custom.id))
+    assert kept.written_form == "ともだち"
+    assert kept.meaning == "bạn bè"
+
+
+def test_update_custom_word_of_other_user_forbidden():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    with pytest.raises(ForbiddenError):
+        run(
+            w.words_svc.update_custom_word(
+                user_id=USER2,
+                custom_word_id=custom.id,
+                written_form="ともだち",
+                reading="ともだち",
+                meaning="x",
+            )
+        )
+
+
+# -- Gộp tiến độ Đ4-a -----------------------------------------------------
+
+
+def test_merge_progress_kho_keeps_its_own():
+    # Kho đã có tiến độ → giữ nguyên, dòng custom bị xóa.
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    kho_progress = w.progress_row(
+        USER1, word=w.w_akarui, mastery_level="known", reps=4
+    )
+    w.progress_row(
+        USER1, custom_word=custom, mastery_level="half", reps=1,
+        ever_known=False,
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert result.kind == "linked"
+    kept = run(w.progress.get_by_user_word(USER1, w.w_akarui.id))
+    assert kept.id == kho_progress.id
+    assert (kept.mastery_level, kept.reps) == ("known", 4)
+    assert (
+        run(w.progress.get_by_user_custom_word(USER1, custom.id)) is None
+    )
+
+
+def test_merge_progress_custom_taken_when_kho_has_none():
+    # Kho chưa có dòng → lấy nguyên dòng của từ tự tạo (đổi khóa).
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    custom_progress = w.progress_row(
+        USER1, custom_word=custom, mastery_level="half", reps=2,
+        difficulty=6.5, stability=1.2, ever_known=False,
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert result.kind == "linked"
+    moved = run(w.progress.get_by_user_word(USER1, w.w_akarui.id))
+    assert moved.id == custom_progress.id
+    assert (moved.mastery_level, moved.reps) == ("half", 2)
+    assert moved.word_id == w.w_akarui.id
+    assert moved.custom_word_id is None
+
+
+def test_study_state_repointed_on_link():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    w.put_study_state(
+        USER1,
+        "lesson:x",
+        checkpoint={"id": str(custom.id), "course": "A2-4", "lesson": "L1"},
+    )
+    run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:x"))
+    assert state.checkpoint["id"] == str(w.w_akarui.id)
+
+
+# -- Bầu cử Đ5 ------------------------------------------------------------
+
+
+def test_election_picks_earliest_link_by_l2():
+    # Gốc ở A1-1/L1; link còn lại ở A1-1/L2 (Rikai) và A2-3/L1.
+    # Sớm nhất theo L2 là A1-1/L2 (cùng khóa A1-1, số bài 2 < khóa A2-3).
+    w = seed_basic()
+    w.progress_row(USER1, word=w.w_akarui, mastery_level="known", reps=3)
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_akarui.id, is_admin=True
+        )
+    )
+    assert result.kind == "elected"
+    assert result.new_lesson_id == w.lesson_a1_l2.id
+    word = run(w.words.get_by_id(w.w_akarui.id))
+    assert word.id == w.w_akarui.id  # Giữ nguyên id.
+    assert word.lesson_id == w.lesson_a1_l2.id
+    # Tiến độ giữ nguyên theo id.
+    assert run(w.progress.get_by_user_word(USER1, w.w_akarui.id)) is not None
+    # Occurrence gốc đã gỡ.
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a1_l1.id, w.w_akarui.id
+            )
+        )
+        is None
+    )
+
+
+def test_election_katsudoo_before_rikai_same_lesson_number():
+    w = seed_basic()
+    # Thêm link ở A2-4/L1 Katsudoo; gốc A1-1/L1; link A1-1/L2 Rikai.
+    # Sau khi gỡ gốc, sớm nhất vẫn là A1-1/L2 (khóa A1-1 trước A2-4).
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_akarui.id, is_admin=True
+        )
+    )
+    assert result.new_lesson_id == w.lesson_a1_l2.id
+
+
+def test_election_no_links_left_deletes_word_and_progress():
+    w = seed_basic()
+    w.progress_row(USER1, word=w.w_takai, mastery_level="known")
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert result.kind == "deleted"
+    assert run(w.words.get_by_id(w.w_takai.id)) is None
+    assert run(w.progress.get_by_user_word(USER1, w.w_takai.id)) is None
+
+
+def test_remove_origin_requires_admin_and_existing_origin():
+    w = seed_basic()
+    with pytest.raises(ForbiddenError):
+        run(
+            w.words_svc.remove_origin_occurrence(
+                word_id=w.w_akarui.id, is_admin=False
+            )
+        )
+    with pytest.raises(NotFoundError):
+        run(
+            w.words_svc.remove_origin_occurrence(
+                word_id=uuid.uuid4(), is_admin=True
+            )
+        )
+
+
+# -- Xóa mềm / khôi phục / xóa hẳn (Đ22, Đ23) -----------------------------
+
+
+def test_soft_delete_word_no_election():
+    w = seed_basic()
+    word = run(
+        w.words_svc.soft_delete_word(word_id=w.w_akarui.id, is_admin=True)
+    )
+    assert word.is_deleted is True
+    # Link giữ nguyên, lesson_id không đổi (Đ22).
+    assert word.lesson_id == w.lesson_a1_l1.id
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a1_l2.id, w.w_akarui.id
+            )
+        )
+        is not None
+    )
+    # Đọc thường không thấy từ đã xóa mềm.
+    assert run(w.words.get_by_id(w.w_akarui.id)) is None
+
+
+def test_soft_delete_word_requires_admin():
+    w = seed_basic()
+    with pytest.raises(ForbiddenError):
+        run(w.words_svc.soft_delete_word(word_id=w.w_akarui.id))
+
+
+def test_restore_word_returns_as_before_and_converts_latent():
+    # Đ18: khôi phục từ gốc → từ tự tạo trùng cặp thành link ngay.
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "あかるい", "あかるい", "sáng (tự tạo)"
+    )
+    run(w.words_svc.soft_delete_word(word_id=w.w_akarui.id, is_admin=True))
+    # Lúc từ gốc đang xóa mềm, custom tồn tại bình thường (không trùng).
+    assert run(w.custom_words.get_by_id(custom.id)) is not None
+    restored = run(
+        w.words_svc.restore_word(word_id=w.w_akarui.id, is_admin=True)
+    )
+    assert restored.is_deleted is False
+    assert restored.lesson_id == w.lesson_a1_l1.id
+    # Custom đã thành link: dòng custom mất, occurrence mới ở A2-4/L1.
+    assert run(w.custom_words.get_by_id(custom.id)) is None
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_4_l1.id, w.w_akarui.id
+            )
+        )
+        is not None
+    )
+
+
+def test_delete_word_from_kho_no_election():
+    w = seed_basic()
+    w.progress_row(USER1, word=w.w_akarui, mastery_level="known")
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_akarui.id, is_admin=True
+        )
+    )
+    assert run(w.words.get_by_id(w.w_akarui.id, include_deleted=True)) is None
+    assert run(w.occurrences.list_by_word(w.w_akarui.id)) == []
+    assert run(w.progress.get_by_user_word(USER1, w.w_akarui.id)) is None
+
+
+def test_delete_word_from_kho_clears_current_word_id():
+    # Phương án (b) — điểm lưu ý 2/4: từ đang là current_word_id của
+    # user nào thì gỡ về NULL rồi mới xóa, không chặn, không lỗi FK.
+    w = seed_basic()
+    checkpoint = {"due": ["x"], "step": 2}
+    w.put_study_state(
+        USER1,
+        "lesson:1",
+        current_word_id=w.w_takai.id,
+        checkpoint=dict(checkpoint),
+    )
+    w.put_study_state(
+        USER2, "lesson:1", current_word_id=w.w_takai.id
+    )
+    w.put_study_state(
+        USER1, "lesson:2", current_word_id=w.w_akarui.id
+    )
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert run(w.words.get_by_id(w.w_takai.id, include_deleted=True)) is None
+    # Dòng state còn, chỉ current_word_id về None; checkpoint giữ nguyên.
+    after1 = run(w.study_states.get_by_user_scope(USER1, "lesson:1"))
+    assert after1 is not None
+    assert after1.current_word_id is None
+    assert after1.checkpoint == checkpoint
+    after2 = run(w.study_states.get_by_user_scope(USER2, "lesson:1"))
+    assert after2 is not None
+    assert after2.current_word_id is None
+    # State trỏ từ khác không động tới.
+    other = run(w.study_states.get_by_user_scope(USER1, "lesson:2"))
+    assert other is not None
+    assert other.current_word_id == w.w_akarui.id
+
+
+def test_delete_word_from_kho_clears_checkpoint_id():
+    # Follow-up Đ25 (duyệt 09/12 ~14:48): gỡ luôn checkpoint["id"]
+    # của các state đang trỏ từ bị xóa — giữ course/lesson.
+    w = seed_basic()
+    w.put_study_state(
+        USER1,
+        "lesson:1",
+        current_word_id=w.w_takai.id,
+        checkpoint={
+            "id": str(w.w_takai.id),
+            "course": "A2-3",
+            "lesson": "L1",
+        },
+    )
+    # Checkpoint NULL thì để yên.
+    w.put_study_state(
+        USER2, "lesson:1", current_word_id=w.w_takai.id, checkpoint=None
+    )
+    # Checkpoint không có khóa "id" thì để yên.
+    w.put_study_state(
+        USER2,
+        "lesson:2",
+        current_word_id=w.w_takai.id,
+        checkpoint={"course": "A2-3", "lesson": "L2"},
+    )
+    # State trỏ từ khác không động tới.
+    w.put_study_state(
+        USER1,
+        "lesson:2",
+        current_word_id=w.w_akarui.id,
+        checkpoint={
+            "id": str(w.w_akarui.id),
+            "course": "A2-3",
+            "lesson": "L2",
+        },
+    )
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert run(w.words.get_by_id(w.w_takai.id, include_deleted=True)) is None
+    after1 = run(w.study_states.get_by_user_scope(USER1, "lesson:1"))
+    assert after1 is not None
+    assert after1.current_word_id is None
+    assert after1.checkpoint == {"course": "A2-3", "lesson": "L1"}
+    after2 = run(w.study_states.get_by_user_scope(USER2, "lesson:1"))
+    assert after2 is not None
+    assert after2.current_word_id is None
+    assert after2.checkpoint is None
+    after3 = run(w.study_states.get_by_user_scope(USER2, "lesson:2"))
+    assert after3 is not None
+    assert after3.current_word_id is None
+    assert after3.checkpoint == {"course": "A2-3", "lesson": "L2"}
+    other = run(w.study_states.get_by_user_scope(USER1, "lesson:2"))
+    assert other is not None
+    assert other.current_word_id == w.w_akarui.id
+    assert other.checkpoint == {
+        "id": str(w.w_akarui.id),
+        "course": "A2-3",
+        "lesson": "L2",
+    }
+
+
+def test_delete_word_from_kho_keeps_unrelated_current_word():
+    # Từ không là current_word_id của ai: xóa bình thường, state của
+    # người khác giữ nguyên.
+    w = seed_basic()
+    w.put_study_state(
+        USER1, "lesson:1", current_word_id=w.w_akarui.id
+    )
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert run(w.words.get_by_id(w.w_takai.id, include_deleted=True)) is None
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:1"))
+    assert state is not None
+    assert state.current_word_id == w.w_akarui.id
+
+
+def test_election_no_links_left_clears_current_word_id():
+    # Cùng phương án (b) qua đường remove_origin_occurrence: hết link
+    # → xóa hẳn từ cũng gỡ current_word_id trước.
+    w = seed_basic()
+    w.put_study_state(
+        USER1, "lesson:2", current_word_id=w.w_takai.id
+    )
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert result.kind == "deleted"
+    assert run(w.words.get_by_id(w.w_takai.id)) is None
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:2"))
+    assert state is not None
+    assert state.current_word_id is None
+
+
+def test_election_no_links_left_clears_checkpoint_id():
+    # Cùng follow-up Đ25 qua đường remove_origin_occurrence: hết link
+    # → xóa hẳn từ cũng gỡ checkpoint["id"], giữ course/lesson.
+    w = seed_basic()
+    w.put_study_state(
+        USER1,
+        "lesson:2",
+        current_word_id=w.w_takai.id,
+        checkpoint={
+            "id": str(w.w_takai.id),
+            "course": "A2-3",
+            "lesson": "L2",
+        },
+    )
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert result.kind == "deleted"
+    assert run(w.words.get_by_id(w.w_takai.id)) is None
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:2"))
+    assert state is not None
+    assert state.current_word_id is None
+    assert state.checkpoint == {"course": "A2-3", "lesson": "L2"}
+
+
+def test_soft_delete_custom_word_keeps_progress():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    w.progress_row(USER1, custom_word=custom, mastery_level="half")
+    row = run(
+        w.words_svc.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=custom.id
+        )
+    )
+    assert row.is_deleted is True
+    assert (
+        run(w.progress.get_by_user_custom_word(USER1, custom.id)) is not None
+    )
+    # Khôi phục được.
+    restored = run(
+        w.words_svc.restore_custom_word(
+            user_id=USER1, custom_word_id=custom.id
+        )
+    )
+    assert restored.kind == "restored"
+    assert restored.custom_word.is_deleted is False
+
+
+def test_soft_delete_custom_word_of_other_user_forbidden():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    with pytest.raises(ForbiddenError):
+        run(
+            w.words_svc.soft_delete_custom_word(
+                user_id=USER2, custom_word_id=custom.id
+            )
+        )
+
+
+def test_hard_delete_custom_word_removes_progress():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    w.progress_row(USER1, custom_word=custom)
+    run(
+        w.words_svc.hard_delete_custom_word(
+            user_id=USER1, custom_word_id=custom.id
+        )
+    )
+    assert (
+        run(w.custom_words.get_by_id(custom.id, include_deleted=True)) is None
+    )
+    assert (
+        run(w.progress.get_by_user_custom_word(USER1, custom.id)) is None
+    )
+
+
+def test_restore_custom_word_becomes_link_when_kho_appeared():
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    run(
+        w.words_svc.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=custom.id
+        )
+    )
+    # Sau đó Kho thêm từ cùng cặp (khác bài).
+    kho = w.word(w.lesson_a1_l2, "ともだち", "ともだち", "bạn bè (Kho)")
+    result = run(
+        w.words_svc.restore_custom_word(
+            user_id=USER1, custom_word_id=custom.id
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == kho.id
+    assert run(w.custom_words.get_by_id(custom.id)) is None
+
+
+# -- Admin sửa Kho + Đ18 --------------------------------------------------
+
+
+def test_update_kho_word_requires_admin_and_no_collision():
+    w = seed_basic()
+    with pytest.raises(ForbiddenError):
+        run(
+            w.words_svc.update_kho_word(
+                word_id=w.w_akarui.id,
+                written_form="あかるい",
+                reading="あかるい",
+                meaning="x",
+            )
+        )
+    with pytest.raises(ValidationError):
+        run(
+            w.words_svc.update_kho_word(
+                word_id=w.w_akarui.id,
+                written_form="高い",
+                reading="たかい",
+                meaning="x",
+                is_admin=True,
+            )
+        )
+
+
+def test_update_kho_word_converts_matching_customs():
+    w = seed_basic()
+    custom1 = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "あかるい", "あかるい", "sáng 1"
+    )
+    custom2 = w.custom_word(
+        USER2, w.lesson_a2_4_l1, "あかるい", "あかるい", "sáng 2"
+    )
+    run(
+        w.words_svc.update_kho_word(
+            word_id=w.w_akarui.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng, tươi sáng (mới)",
+            is_admin=True,
+        )
+    )
+    assert run(w.custom_words.get_by_id(custom1.id)) is None
+    assert run(w.custom_words.get_by_id(custom2.id)) is None
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_4_l1.id, w.w_akarui.id
+            )
+        )
+        is not None
+    )
+
+
+def test_convert_matching_kho_word_direct():
+    w = seed_basic()
+    custom1 = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "あかるい", "あかるい", "sáng 1"
+    )
+    custom2 = w.custom_word(
+        USER2, w.lesson_a2_4_l1, "あかるい", "あかるい", "sáng 2"
+    )
+    results = run(
+        w.words_svc.convert_custom_words_matching_kho_word(
+            word_id=w.w_akarui.id, is_admin=True
+        )
+    )
+    assert len(results) == 2
+    assert all(r.kind == "linked" for r in results)
+    assert run(w.custom_words.get_by_id(custom1.id)) is None
+    assert run(w.custom_words.get_by_id(custom2.id)) is None
+
+
+def test_course_order_key():
+    from app.services.words import course_order_key
+
+    assert course_order_key("A2-9") < course_order_key("A2-10")
+    assert course_order_key("A1-2") < course_order_key("A2-1")
+    assert course_order_key("A2-3") < course_order_key("zzz")

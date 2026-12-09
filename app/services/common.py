@@ -1,0 +1,63 @@
+"""Kiểu dùng chung + lớp nền cho service — Marubatsu.
+
+Quy ước (theo tầng repository):
+- Repository KHÔNG commit — service mới commit, sau khi mọi thay đổi
+  trong một thao tác đã xong; lỗi giữa chừng thì rollback.
+- Service chỉ phụ thuộc Protocol của repository, KHÔNG phụ thuộc bản
+  cài đặt Postgres — unit test tiêm fake repository vào.
+- Service KHÔNG tính FSRS (§1.1): trình duyệt tính difficulty /
+  stability rồi gửi lên; service chỉ áp máy trạng thái (§3.2) +
+  kiểm tra luật (§3.4) rồi lưu.
+"""
+
+from __future__ import annotations
+
+import functools
+from typing import Literal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+# 3 mức chấm của trang → FSRS (§2.4): Again / Hard / Good.
+# Easy (G=4) không dùng — trang không có nút "quá dễ".
+Grade = Literal["again", "hard", "good"]
+
+# Trạng thái mastery_level (§3.2, Đ2): forgotten là giá trị riêng.
+MasteryLevel = Literal["known", "half", "unknown", "forgotten"]
+
+GRADES: tuple[Grade, Grade, Grade] = ("again", "hard", "good")
+
+
+class ServiceBase:
+    """Lớp nền: giữ session để commit/rollback sau mỗi thao tác ghi.
+
+    Service chỉ đọc (Catalog, Sync) không cần session nên không kế
+    thừa lớp này.
+    """
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def _commit(self) -> None:
+        await self._session.commit()
+
+    async def _rollback(self) -> None:
+        await self._session.rollback()
+
+
+def atomic(fn):
+    """Decorator cho thao tác ghi: xong thì commit, lỗi thì rollback.
+
+    Chỉ dùng cho method của lớp kế thừa ServiceBase.
+    """
+
+    @functools.wraps(fn)
+    async def wrapper(self: ServiceBase, *args, **kwargs):
+        try:
+            result = await fn(self, *args, **kwargs)
+            await self._commit()
+            return result
+        except Exception:
+            await self._rollback()
+            raise
+
+    return wrapper

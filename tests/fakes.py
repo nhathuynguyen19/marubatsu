@@ -1,0 +1,834 @@
+"""Fake repository (in-memory) cho unit test service — Marubatsu.
+
+Cài đặt các Protocol ở ``app.repositories.protocols`` bằng dict, KHÔNG
+chạm DB. Ép một số UNIQUE như DB thật (cặp từ Kho, cặp custom của
+user, occurrence (bài, từ), tiến độ (user, từ)) để bắt lỗi service
+thêm trùng — lỗi ném ra là ValueError (test chỉ cần thấy thất bại).
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, Generic, TypeVar
+
+from app.models import (
+    Course,
+    CustomWord,
+    GrammarPoint,
+    LearningProgress,
+    Lesson,
+    RefreshToken,
+    User,
+    UserStudyState,
+    Word,
+    WordCharacter,
+    WordKanji,
+    WordOccurrence,
+    WrittenCharacter,
+)
+from app.repositories.protocols.common import EntityId, Include, T
+
+ModelT = TypeVar("ModelT")
+
+
+class FakeSession:
+    """Session giả — chỉ đếm commit/rollback (service tự commit)."""
+
+    def __init__(self) -> None:
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def commit(self) -> None:
+        self.commits += 1
+
+    async def rollback(self) -> None:
+        self.rollbacks += 1
+
+
+class FakeStore:
+    """Kho bảng chung — mọi fake repo cùng đọc/ghi một store."""
+
+    def __init__(self) -> None:
+        self.tables: dict[type, dict[Any, Any]] = {}
+
+    def table(self, model: type[ModelT]) -> dict[Any, ModelT]:
+        return self.tables.setdefault(model, {})
+
+    @staticmethod
+    def pk(entity: Any) -> Any:
+        values = tuple(
+            getattr(entity, col.name)
+            for col in entity.__table__.primary_key.columns
+        )
+        return values[0] if len(values) == 1 else values
+
+
+def _visible(entity: Any, *, include_deleted: bool, include_inactive: bool) -> bool:
+    # None = chưa set (default chỉ chạy lúc INSERT) → coi như giá trị
+    # mặc định của DB: is_deleted=False, is_activated=True.
+    if getattr(entity, "is_deleted", False) is True and not include_deleted:
+        return False
+    if (
+        getattr(entity, "is_activated", True) is False
+        and not include_inactive
+    ):
+        return False
+    return True
+
+
+def _page(rows: list, *, offset: int, limit: int) -> list:
+    return rows[offset : offset + limit]
+
+
+class FakeEntityRepository(Generic[T]):
+    """CRUD chung trên dict — theo đúng ngữ nghĩa CommonRepository."""
+
+    def __init__(self, store: FakeStore, model: type[T]) -> None:
+        self._store = store
+        self._model = model
+
+    # -- CRUD chung ----------------------------------------------------
+
+    def _rows(self) -> list[T]:
+        return list(self._store.table(self._model).values())
+
+    def _sorted(self, rows: list[T]) -> list[T]:
+        return sorted(rows, key=lambda e: self._store.pk(e))
+
+    async def get_by_id(
+        self,
+        entity_id: EntityId,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> T | None:
+        key = entity_id if isinstance(entity_id, tuple) else (entity_id,)
+        row = self._store.table(self._model).get(
+            key[0] if len(key) == 1 else key
+        )
+        if row is None:
+            return None
+        if not _visible(
+            row,
+            include_deleted=include_deleted,
+            include_inactive=include_inactive,
+        ):
+            return None
+        return row
+
+    async def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[T]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def add(self, entity: T) -> T:
+        self._assign_id(entity)
+        self._check_unique(entity, exclude=None)
+        self._store.table(self._model)[self._store.pk(entity)] = entity
+        return entity
+
+    async def update(self, entity: T) -> T:
+        self._store.table(self._model)[self._store.pk(entity)] = entity
+        return entity
+
+    async def delete(self, entity: T) -> None:
+        row = self._store.table(self._model)[self._store.pk(entity)]
+        if hasattr(row, "is_deleted"):
+            row.is_deleted = True
+        elif hasattr(row, "is_activated"):
+            row.is_activated = False
+        else:
+            del self._store.table(self._model)[self._store.pk(entity)]
+
+    async def hard_delete(self, entity: T) -> None:
+        self._store.table(self._model).pop(self._store.pk(entity), None)
+
+    async def restore(self, entity: T) -> T:
+        row = self._store.table(self._model)[self._store.pk(entity)]
+        if hasattr(row, "is_deleted"):
+            row.is_deleted = False
+        return row
+
+    async def count(
+        self,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> int:
+        return len(
+            [
+                r
+                for r in self._rows()
+                if _visible(
+                    r,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            ]
+        )
+
+    async def exists(
+        self,
+        entity_id: EntityId,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> bool:
+        return await self.get_by_id(
+            entity_id,
+            include_deleted=include_deleted,
+            include_inactive=include_inactive,
+        ) is not None
+
+    # -- Nạp kèm + thêm loạt -------------------------------------------
+
+    async def get_by_id_with_includes(
+        self,
+        entity_id: EntityId,
+        *relationships: Include,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> T | None:
+        row = await self.get_by_id(
+            entity_id,
+            include_deleted=include_deleted,
+            include_inactive=include_inactive,
+        )
+        if row is not None:
+            self._load_includes(row, relationships)
+        return row
+
+    async def get_list_with_includes(
+        self,
+        *relationships: Include,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[T]:
+        rows = await self.list(
+            offset=offset,
+            limit=limit,
+            include_deleted=include_deleted,
+            include_inactive=include_inactive,
+        )
+        for row in rows:
+            self._load_includes(row, relationships)
+        return rows
+
+    async def add_range(self, entities: list[T]) -> list[T]:
+        for entity in entities:
+            await self.add(entity)
+        return entities
+
+    # -- Mở rộng cho subclass ------------------------------------------
+
+    def _assign_id(self, entity: T) -> None:
+        pk_cols = list(entity.__table__.primary_key.columns)
+        if len(pk_cols) == 1 and getattr(entity, pk_cols[0].name) is None:
+            setattr(entity, pk_cols[0].name, uuid.uuid4())
+
+    def _check_unique(self, entity: T, exclude: Any) -> None:
+        """Ép UNIQUE như DB — subclass ghi đè."""
+
+    def _load_includes(self, row: T, relationships: tuple) -> None:
+        """Nạp quan hệ từ store — subclass ghi đè khi service cần.
+        Mặc định không làm gì (tránh chạm relationship chưa nạp trên
+        instance tách khỏi session)."""
+        return None
+
+
+# -- Nhóm nội dung ------------------------------------------------------
+
+
+class FakeCourseRepository(FakeEntityRepository[Course]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Course)
+
+    async def get_by_code(
+        self,
+        code: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Course | None:
+        for row in self._rows():
+            if row.code == code and _visible(
+                row,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            ):
+                return row
+        return None
+
+
+class FakeLessonRepository(FakeEntityRepository[Lesson]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Lesson)
+
+    async def list_by_course(
+        self,
+        course_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Lesson]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.course_id == course_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def get_by_course_and_name(
+        self,
+        course_id,
+        name: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Lesson | None:
+        for row in self._rows():
+            if (
+                row.course_id == course_id
+                and row.name == name
+                and _visible(
+                    row,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            ):
+                return row
+        return None
+
+
+class FakeWordRepository(FakeEntityRepository[Word]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Word)
+
+    def _check_unique(self, entity: Word, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if (
+                row.written_form == entity.written_form
+                and row.reading == entity.reading
+            ):
+                raise ValueError("UNIQUE(written_form, reading)")
+
+    async def get_by_pair(
+        self,
+        written_form: str,
+        reading: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> Word | None:
+        for row in self._rows():
+            if (
+                row.written_form == written_form
+                and row.reading == reading
+                and _visible(
+                    row,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            ):
+                return row
+        return None
+
+    async def list_by_lesson(
+        self,
+        lesson_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.lesson_id == lesson_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    def _load_includes(self, row: Word, relationships: tuple) -> None:
+        for rel in relationships:
+            name = rel if isinstance(rel, str) else rel.key
+            if name == "progress_rows":
+                row.progress_rows = [
+                    p
+                    for p in self._store.table(LearningProgress).values()
+                    if p.word_id == row.id
+                ]
+            elif name == "character_links":
+                row.character_links = [
+                    c
+                    for c in self._store.table(WordCharacter).values()
+                    if c.word_id == row.id
+                ]
+
+
+class FakeWordOccurrenceRepository(FakeEntityRepository[WordOccurrence]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, WordOccurrence)
+
+    def _check_unique(self, entity: WordOccurrence, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if (
+                row.lesson_id == entity.lesson_id
+                and row.word_id == entity.word_id
+            ):
+                raise ValueError("UNIQUE(lesson_id, word_id)")
+
+    async def get_by_lesson_and_word(
+        self, lesson_id, word_id
+    ) -> WordOccurrence | None:
+        for row in self._rows():
+            if row.lesson_id == lesson_id and row.word_id == word_id:
+                return row
+        return None
+
+    async def list_by_lesson(
+        self, lesson_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.lesson_id == lesson_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_word(
+        self, word_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordOccurrence]:
+        rows = [r for r in self._sorted(self._rows()) if r.word_id == word_id]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, GrammarPoint)
+
+    async def list_by_lesson(
+        self,
+        lesson_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[GrammarPoint]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.lesson_id == lesson_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_canonical(
+        self,
+        canonical_point_id: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[GrammarPoint]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.canonical_point_id == canonical_point_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, WrittenCharacter)
+
+    async def get_by_character(
+        self, character: str, *, include_deleted: bool = False
+    ) -> WrittenCharacter | None:
+        for row in self._rows():
+            if row.character == character and _visible(
+                row, include_deleted=include_deleted, include_inactive=True
+            ):
+                return row
+        return None
+
+    async def list_by_type(
+        self,
+        character_type: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+    ) -> list[WrittenCharacter]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.character_type == character_type
+            and _visible(
+                r, include_deleted=include_deleted, include_inactive=True
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, WordCharacter)
+
+    async def get(
+        self, word_id, character_id, position_in_word: int
+    ) -> WordCharacter | None:
+        for row in self._rows():
+            if (
+                row.word_id == word_id
+                and row.character_id == character_id
+                and row.position_in_word == position_in_word
+            ):
+                return row
+        return None
+
+    async def list_by_word(
+        self, word_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordCharacter]:
+        rows = sorted(
+            [r for r in self._rows() if r.word_id == word_id],
+            key=lambda r: r.position_in_word,
+        )
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_character(
+        self, character_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordCharacter]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.character_id == character_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeWordKanjiRepository(FakeEntityRepository[WordKanji]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, WordKanji)
+
+    async def get(self, word_id, kanji_id) -> WordKanji | None:
+        for row in self._rows():
+            if row.word_id == word_id and row.kanji_id == kanji_id:
+                return row
+        return None
+
+    async def list_by_word(
+        self, word_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordKanji]:
+        rows = [r for r in self._sorted(self._rows()) if r.word_id == word_id]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_kanji(
+        self, kanji_id, *, offset: int = 0, limit: int = 100
+    ) -> list[WordKanji]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.kanji_id == kanji_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+# -- Nhóm người dùng & học tập -------------------------------------------
+
+
+class FakeCustomWordRepository(FakeEntityRepository[CustomWord]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, CustomWord)
+
+    def _check_unique(self, entity: CustomWord, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if (
+                row.user_id == entity.user_id
+                and row.written_form == entity.written_form
+                and row.reading == entity.reading
+            ):
+                raise ValueError("UNIQUE(user_id, written_form, reading)")
+
+    async def get_by_user_pair(
+        self,
+        user_id,
+        written_form: str,
+        reading: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> CustomWord | None:
+        for row in self._rows():
+            if (
+                row.user_id == user_id
+                and row.written_form == written_form
+                and row.reading == reading
+                and _visible(
+                    row,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            ):
+                return row
+        return None
+
+    async def list_by_user(
+        self,
+        user_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.user_id == user_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_lesson(
+        self,
+        lesson_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.lesson_id == lesson_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    def _load_includes(self, row: CustomWord, relationships: tuple) -> None:
+        for rel in relationships:
+            name = rel if isinstance(rel, str) else rel.key
+            if name == "progress_rows":
+                row.progress_rows = [
+                    p
+                    for p in self._store.table(LearningProgress).values()
+                    if p.custom_word_id == row.id
+                ]
+
+
+class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, LearningProgress)
+
+    def _check_unique(self, entity: LearningProgress, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if (
+                entity.word_id is not None
+                and row.user_id == entity.user_id
+                and row.word_id == entity.word_id
+            ):
+                raise ValueError("UNIQUE(user_id, word_id)")
+            if (
+                entity.custom_word_id is not None
+                and row.user_id == entity.user_id
+                and row.custom_word_id == entity.custom_word_id
+            ):
+                raise ValueError("UNIQUE(user_id, custom_word_id)")
+
+    async def get_by_user_word(
+        self, user_id, word_id
+    ) -> LearningProgress | None:
+        for row in self._rows():
+            if row.user_id == user_id and row.word_id == word_id:
+                return row
+        return None
+
+    async def get_by_user_custom_word(
+        self, user_id, custom_word_id
+    ) -> LearningProgress | None:
+        for row in self._rows():
+            if (
+                row.user_id == user_id
+                and row.custom_word_id == custom_word_id
+            ):
+                return row
+        return None
+
+    async def list_by_user(
+        self,
+        user_id,
+        *,
+        mastery_level: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[LearningProgress]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.user_id == user_id
+            and (mastery_level is None or r.mastery_level == mastery_level)
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, UserStudyState)
+
+    async def get_by_user_scope(
+        self, user_id, scope_key: str
+    ) -> UserStudyState | None:
+        return self._store.table(UserStudyState).get((user_id, scope_key))
+
+    async def list_by_user(
+        self, user_id, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.user_id == user_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_current_word(
+        self, word_id, *, offset: int = 0, limit: int = 100
+    ) -> list[UserStudyState]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.current_word_id == word_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def upsert(self, state: UserStudyState) -> UserStudyState:
+        self._store.table(UserStudyState)[(state.user_id, state.scope_key)] = (
+            state
+        )
+        return state
+
+
+class FakeUserRepository(FakeEntityRepository[User]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, User)
+
+    def _check_unique(self, entity: User, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if row.email == entity.email:
+                raise ValueError("UNIQUE(email)")
+
+    async def get_by_email(
+        self,
+        email: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        for row in self._rows():
+            if row.email == email and _visible(
+                row,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            ):
+                return row
+        return None
+
+    async def get_by_reset_token_hash(
+        self, token_hash: str
+    ) -> User | None:
+        for row in self._rows():
+            if row.reset_password_token_hash == token_hash:
+                return row
+        return None
+
+
+class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, RefreshToken)
+
+    def _check_unique(self, entity: RefreshToken, exclude: Any) -> None:
+        for row in self._rows():
+            if row is exclude or row.id == entity.id:
+                continue
+            if row.token_hash == entity.token_hash:
+                raise ValueError("UNIQUE(token_hash)")
+
+    async def get_by_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        for row in self._rows():
+            if row.token_hash == token_hash:
+                return row
+        return None
+
+    async def list_by_user(
+        self,
+        user_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[RefreshToken]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.user_id == user_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(RefreshToken)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)

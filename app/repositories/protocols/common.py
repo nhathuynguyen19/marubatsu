@@ -68,8 +68,8 @@ class CommonRepository(Protocol[T]):
         đặt cờ đó (KHÔNG động vào ``is_activated`` — hàng đang tắt
         mà bị xóa rồi khôi phục thì vẫn phải tắt; việc tắt kèm khi
         xóa tài khoản, §5.2, là của service); chỉ có ``is_activated``
-        (word_overrides) thì đặt false — KHÔNG xóa dòng; không có cờ
-        nào thì xóa vật lý."""
+        (hiện không còn bảng nào như vậy sau Đ24 — bỏ override) thì
+        đặt false — KHÔNG xóa dòng; không có cờ nào thì xóa vật lý."""
         ...
 
     async def hard_delete(self, entity: T) -> None:

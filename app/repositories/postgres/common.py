@@ -149,7 +149,8 @@ class PostgresEntityRepository(Generic[T]):
             # trách nhiệm của service, không phải repository chung.
             managed.is_deleted = True  # type: ignore[attr-defined]
         elif hasattr(self._model, "is_activated"):
-            # word_overrides: chỉ tắt, KHÔNG xóa dòng.
+            # Bảng chỉ có is_activated (hiện không còn bảng nào như
+            # vậy sau Đ24 — bỏ override): chỉ tắt, KHÔNG xóa dòng.
             managed.is_activated = False  # type: ignore[attr-defined]
         else:
             await self._session.delete(managed)

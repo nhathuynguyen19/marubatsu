@@ -1,0 +1,199 @@
+"""Router Catalog — đọc nội dung Kho (chỉ đọc, không cần đăng nhập).
+
+Nội dung Kho là dữ liệu chung, user nào cũng đọc được (§1, §7.9);
+chỉ pipeline import/build mới ghi (không có endpoint ghi ở đây).
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+
+from app.schemas import (
+    CourseOut,
+    GrammarPointOut,
+    LessonOut,
+    WordCharacterOut,
+    WordOccurrenceOut,
+    WordOut,
+    WrittenCharacterOut,
+)
+from app.services.catalog import CatalogService
+from app.services.errors import NotFoundError
+from .deps import get_catalog_service
+
+router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+@router.get("/courses", response_model=list[CourseOut])
+async def list_courses(
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_courses(offset=offset, limit=limit)
+
+
+@router.get("/courses/by-code/{code}", response_model=CourseOut)
+async def get_course_by_code(
+    code: str, catalog: CatalogService = Depends(get_catalog_service)
+):
+    course = await catalog.get_course_by_code(code)
+    if course is None:
+        raise NotFoundError(f"không có khóa {code}")
+    return course
+
+
+@router.get("/courses/{course_id}", response_model=CourseOut)
+async def get_course(
+    course_id: UUID,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    course = await catalog.get_course(course_id)
+    if course is None:
+        raise NotFoundError(f"không có khóa {course_id}")
+    return course
+
+
+@router.get(
+    "/courses/{course_id}/lessons", response_model=list[LessonOut]
+)
+async def list_lessons(
+    course_id: UUID,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_lessons(
+        course_id, offset=offset, limit=limit
+    )
+
+
+@router.get("/lessons/{lesson_id}", response_model=LessonOut)
+async def get_lesson(
+    lesson_id: UUID,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    lesson = await catalog.get_lesson(lesson_id)
+    if lesson is None:
+        raise NotFoundError(f"không có bài {lesson_id}")
+    return lesson
+
+
+@router.get(
+    "/lessons/{lesson_id}/words", response_model=list[WordOut]
+)
+async def list_words_in_lesson(
+    lesson_id: UUID,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_words_in_lesson(
+        lesson_id, offset=offset, limit=limit
+    )
+
+
+@router.get(
+    "/lessons/{lesson_id}/grammar",
+    response_model=list[GrammarPointOut],
+)
+async def list_grammar_in_lesson(
+    lesson_id: UUID,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_grammar_in_lesson(
+        lesson_id, offset=offset, limit=limit
+    )
+
+
+@router.get("/words/by-pair", response_model=WordOut)
+async def find_word_by_pair(
+    written_form: str = Query(...),
+    reading: str = Query(...),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    word = await catalog.find_word_by_pair(written_form, reading)
+    if word is None:
+        raise NotFoundError(
+            f"không có từ Kho ({written_form}, {reading})"
+        )
+    return word
+
+
+@router.get("/words/{word_id}", response_model=WordOut)
+async def get_word(
+    word_id: UUID,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    word = await catalog.get_word(word_id)
+    if word is None:
+        raise NotFoundError(f"không có từ Kho {word_id}")
+    return word
+
+
+@router.get(
+    "/words/{word_id}/occurrences",
+    response_model=list[WordOccurrenceOut],
+)
+async def list_occurrences_of_word(
+    word_id: UUID,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_occurrences_of_word(
+        word_id, offset=offset, limit=limit
+    )
+
+
+@router.get(
+    "/words/{word_id}/characters",
+    response_model=list[WordCharacterOut],
+)
+async def list_characters_of_word(
+    word_id: UUID,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_characters_of_word(
+        word_id, offset=offset, limit=limit
+    )
+
+
+@router.get("/grammar/{grammar_point_id}", response_model=GrammarPointOut)
+async def get_grammar_point(
+    grammar_point_id: str,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    point = await catalog.get_grammar_point(grammar_point_id)
+    if point is None:
+        raise NotFoundError(f"không có điểm ngữ pháp {grammar_point_id}")
+    return point
+
+
+@router.get("/characters", response_model=list[WrittenCharacterOut])
+async def list_characters(
+    type: str = Query(..., pattern="^(kanji|hiragana|katakana)$"),
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.list_characters(
+        type, offset=offset, limit=limit
+    )
+
+
+@router.get("/characters/{character}", response_model=WrittenCharacterOut)
+async def get_character(
+    character: str,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    row = await catalog.get_character(character)
+    if row is None:
+        raise NotFoundError(f"không có ký tự {character}")
+    return row

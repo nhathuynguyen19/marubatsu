@@ -1,0 +1,406 @@
+"""Test routers qua TestClient — service giả từ World (fakes).
+
+Override dependency của app bằng service của World nên không cần
+Postgres thật; token JWT ký bằng TEST_SECRET_KEY như World.
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.services.auth import AccessClaims, create_access_token
+from tests.world import TEST_SECRET_KEY, USER1, run, seed_basic, utc
+
+
+def _app():
+    """Import app lười — để fixture tích hợp Postgres được đặt
+    DATABASE_URL trước khi app.config đọc settings lần đầu (xem
+    alembic/env.py: settings là singleton, import sớm sẽ đóng băng
+    URL .env và làm alembic nối sai DB)."""
+    from app.main import app
+
+    return app
+
+
+def _deps():
+    from app.routers import deps as deps_mod
+
+    return deps_mod
+
+
+def _make_user(w, email, role="user"):
+    res = run(
+        w.auth.register(email=email, password="password123", name="Test")
+    )
+    assert res.user_id is not None
+    token = w.mailer.sent[-1].token
+    run(w.auth.verify_email(token=token))
+    user = run(w.users.get_by_email(email))
+    assert user is not None
+    if role != "user":
+        user.role = role
+        run(w.users.update(user))
+    return user
+
+
+def _token(user, role=None):
+    return create_access_token(
+        user_id=user.id,
+        role=role or user.role,
+        secret_key=TEST_SECRET_KEY,
+        expires_at=utc(2027, 1, 1),
+    )
+
+
+@pytest.fixture
+def client():
+    w = seed_basic()
+    user = _make_user(w, "user@example.com")
+    admin = _make_user(w, "admin@example.com", role="admin")
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    _app().dependency_overrides[_deps().get_catalog_service] = lambda: w.catalog
+    _app().dependency_overrides[_deps().get_word_service] = lambda: w.words_svc
+    _app().dependency_overrides[_deps().get_grading_service] = lambda: w.grading
+    _app().dependency_overrides[
+        _deps().get_study_state_service
+    ] = lambda: w.study_state
+    _app().dependency_overrides[_deps().get_sync_service] = lambda: w.sync
+
+    async def _me():
+        return await w.users.get_by_id(USER1)
+
+    # get_current_user mặc định trả user thường; test admin ghi đè
+    # riêng bằng claims admin (require_admin) khi cần.
+    async def _current_user():
+        return user
+
+    async def _admin_claims():
+        return AccessClaims(
+            user_id=admin.id,
+            roles=["admin"],
+            issued_at=utc(2026, 12, 1),
+            expires_at=utc(2027, 1, 1),
+        )
+
+    _app().dependency_overrides[_deps().get_current_user] = _current_user
+    _app().dependency_overrides[_deps().require_admin] = _admin_claims
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.world = w
+        c.user = user
+        c.admin = admin
+        c.headers.update({"Authorization": f"Bearer {_token(user)}"})
+        yield c
+    _app().dependency_overrides.clear()
+
+
+# -- Auth -----------------------------------------------------------------
+
+
+def test_register_sends_verification_mail():
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.post(
+                "/auth/register",
+                json={
+                    "email": "new@example.com",
+                    "password": "password123",
+                    "name": "New",
+                },
+            )
+            assert r.status_code == 201, r.text
+            assert "xác minh" in r.json()["message"]
+            assert w.mailer.sent[-1].kind == "verification"
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_login_blocked_before_verify():
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        run(
+            w.auth.register(
+                email="nv@example.com",
+                password="password123",
+                name="NV",
+            )
+        )
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.post(
+                "/auth/login",
+                json={"email": "nv@example.com", "password": "password123"},
+            )
+            assert r.status_code == 403, r.text
+            assert r.json()["code"] == "forbidden"
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_verify_then_login_and_me(client):
+    # user đã xác minh ở fixture → login được, /me trả đúng user.
+    r = client.post(
+        "/auth/login",
+        json={"email": "user@example.com", "password": "password123"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["token_type"] == "bearer"
+    assert body["access_token"] and body["refresh_token"]
+    r = client.get("/auth/me")
+    assert r.status_code == 200, r.text
+    assert r.json()["email"] == "user@example.com"
+
+
+def test_me_requires_auth():
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        r = c.get("/auth/me")
+        assert r.status_code == 401, r.text
+
+
+def test_refresh_and_logout(client):
+    r = client.post(
+        "/auth/login",
+        json={"email": "user@example.com", "password": "password123"},
+    )
+    refresh = r.json()["refresh_token"]
+    r = client.post("/auth/refresh", json={"refresh_token": refresh})
+    assert r.status_code == 200, r.text
+    new_refresh = r.json()["refresh_token"]
+    assert new_refresh != refresh
+    r = client.post("/auth/logout", json={"refresh_token": new_refresh})
+    assert r.status_code == 204, r.text
+    r = client.post("/auth/refresh", json={"refresh_token": new_refresh})
+    assert r.status_code == 401, r.text
+
+
+def test_forgot_reset_flow(client):
+    r = client.post(
+        "/auth/forgot-password", json={"email": "user@example.com"}
+    )
+    assert r.status_code == 200, r.text
+    token = client.world.mailer.sent[-1].token
+    r = client.post(
+        "/auth/reset-password",
+        json={"token": token, "new_password": "newpassword123"},
+    )
+    assert r.status_code == 200, r.text
+    r = client.post(
+        "/auth/login",
+        json={"email": "user@example.com", "password": "newpassword123"},
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_admin_list_users(client):
+    r = client.get("/auth/admin/users")
+    assert r.status_code == 200, r.text
+    assert len(r.json()) == 2
+
+
+# -- Catalog --------------------------------------------------------------
+
+
+def test_list_courses(client):
+    r = client.get("/catalog/courses")
+    assert r.status_code == 200, r.text
+    assert {c["code"] for c in r.json()} == {"A1-1", "A2-3", "A2-4"}
+
+
+def test_get_course_404_shape(client):
+    from uuid import uuid4
+
+    r = client.get(f"/catalog/courses/{uuid4()}")
+    assert r.status_code == 404, r.text
+    assert r.json() == {
+        "code": "not_found",
+        "message": r.json()["message"],
+    }
+    assert r.json()["message"]
+
+
+def test_list_words_in_lesson(client):
+    w = client.world
+    r = client.get(f"/catalog/lessons/{w.lesson_a1_l1.id}/words")
+    assert r.status_code == 200, r.text
+    forms = {x["written_form"] for x in r.json()}
+    assert "あかるい" in forms
+
+
+def test_find_word_by_pair(client):
+    r = client.get(
+        "/catalog/words/by-pair",
+        params={"written_form": "高い", "reading": "たかい"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["meaning"] == "cao"
+
+
+# -- Words ----------------------------------------------------------------
+
+
+def test_create_custom_word_created(client):
+    w = client.world
+    r = client.post(
+        "/custom-words",
+        json={
+            "lesson_id": str(w.lesson_a1_l1.id),
+            "written_form": "あたらしい",
+            "reading": "あたらしい",
+            "meaning": "mới",
+        },
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["kind"] == "created"
+
+
+def test_create_custom_word_duplicate_returns_dialog(client):
+    w = client.world
+    run(
+        w.words_svc.create_custom_word(
+            user_id=client.user.id,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あたらしい",
+            reading="あたらしい",
+            meaning="mới",
+        )
+    )
+    r = client.post(
+        "/custom-words",
+        json={
+            "lesson_id": str(w.lesson_a1_l1.id),
+            "written_form": "あたらしい",
+            "reading": "あたらしい",
+            "meaning": "mới toanh",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["kind"] == "duplicate_custom"
+    assert r.json()["duplicate"]["new_meaning"] == "mới toanh"
+
+
+def test_create_custom_word_blocked_same_lesson_kho(client):
+    w = client.world
+    r = client.post(
+        "/custom-words",
+        json={
+            "lesson_id": str(w.lesson_a1_l1.id),
+            "written_form": "あかるい",
+            "reading": "あかるい",
+            "meaning": "sáng",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["kind"] == "blocked"
+
+
+def test_admin_update_kho_word(client):
+    w = client.world
+    r = client.patch(
+        f"/kho/words/{w.w_takai.id}",
+        json={
+            "written_form": "高い",
+            "reading": "たかい",
+            "meaning": "cao, đắt",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["meaning"] == "cao, đắt"
+
+
+# -- Study ----------------------------------------------------------------
+
+
+def test_grade_word_good_then_reset(client):
+    w = client.world
+    r = client.post(
+        "/study/grade-word",
+        json={
+            "word_id": str(w.w_takai.id),
+            "grade": "good",
+            "difficulty": 5.0,
+            "stability": 3.0,
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["mastery_level"] == "known"
+    r = client.get(f"/study/progress/word/{w.w_takai.id}")
+    assert r.status_code == 200, r.text
+    r = client.delete(f"/study/progress/word/{w.w_takai.id}")
+    assert r.status_code == 204, r.text
+    r = client.get(f"/study/progress/word/{w.w_takai.id}")
+    assert r.status_code == 404, r.text
+
+
+def test_grade_hard_on_ever_known_rejected(client):
+    w = client.world
+    run(
+        w.grading.grade_word(
+            user_id=client.user.id,
+            word_id=w.w_takai.id,
+            grade="good",
+            difficulty=5.0,
+            stability=3.0,
+        )
+    )
+    r = client.post(
+        "/study/grade-word",
+        json={
+            "word_id": str(w.w_takai.id),
+            "grade": "hard",
+            "difficulty": 5.0,
+            "stability": 3.0,
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "grading_rejected"
+
+
+def test_save_state_partial_update(client):
+    r = client.put(
+        "/study/states/lesson-A1-1",
+        json={"current_word_id": str(client.world.w_takai.id)},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["scope_key"] == "lesson-A1-1"
+    r = client.put(
+        "/study/states/lesson-A1-1", json={"sound_on": True}
+    )
+    assert r.status_code == 200, r.text
+    # Chỉ đổi sound_on — current_word_id giữ nguyên (exclude_unset).
+    assert r.json()["current_word_id"] == str(client.world.w_takai.id)
+    assert r.json()["sound_on"] is True
+
+
+# -- Sync -----------------------------------------------------------------
+
+
+def test_delta_and_full_catalog(client):
+    w = client.world
+    run(
+        w.grading.grade_word(
+            user_id=client.user.id,
+            word_id=w.w_takai.id,
+            grade="good",
+            difficulty=5.0,
+            stability=3.0,
+        )
+    )
+    r = client.get(
+        "/sync/delta", params={"since": "2026-12-01T00:00:00Z"}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["courses"]) == 3
+    assert len(body["progress"]) == 1
+    # Đ26: reset xong thì full catalog không còn dòng progress đó.
+    run(w.grading.reset_progress(user_id=client.user.id, word_id=w.w_takai.id))
+    r = client.get("/sync/full")
+    assert r.status_code == 200, r.text
+    assert r.json()["progress"] == []
