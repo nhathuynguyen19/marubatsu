@@ -1,10 +1,10 @@
 """Dependencies cho routers — tiêm service thật (Postgres) + auth.
 
 - Service được dựng từ ``AsyncSession`` theo request (``app.db``).
-- ``DevMailer`` + ``LoginAttemptTracker`` dùng chung một instance
-  trong tiến trình (mailer dev ghi log, xem ``app.services.auth``;
-  SMTP thật cắm ở đây sau — thay ``_mailer`` bằng bản cài SMTP,
-  KHÔNG đổi router).
+- Mailer + ``LoginAttemptTracker`` dùng chung một instance trong
+  tiến trình (``BrevoMailer`` khi đã đặt BREVO_API_KEY +
+  BREVO_SENDER_EMAIL, không thì ``DevMailer`` ghi log — xem
+  ``app.services.auth``; KHÔNG đổi router khi đổi mailer).
 - Lỗi nghiệp vụ (``ServiceError``) được map sang mã HTTP + thông
   báo tiếng Việt ở ``service_error_handler`` (đăng ký trong
   ``app.main``).
@@ -38,6 +38,7 @@ from app.repositories.postgres import (
 from app.services.auth import (
     AccessClaims,
     AuthService,
+    BrevoMailer,
     DefaultAuthService,
     DevMailer,
     LoginAttemptTracker,
@@ -60,8 +61,20 @@ from app.services.study_state import (
 from app.services.sync import DefaultSyncService, SyncService
 from app.services.words import DefaultWordService, WordService
 
-# Mailer dev (ghi log) + bộ đếm đăng nhập sai — dùng chung tiến trình.
-_mailer = DevMailer()
+# Mailer dùng chung tiến trình + bộ đếm đăng nhập sai.
+# Brevo nếu đã đặt đủ key + địa chỉ gửi, không thì DevMailer (ghi log).
+def _build_mailer():
+    if settings.brevo_api_key and settings.brevo_sender_email:
+        return BrevoMailer(
+            api_key=settings.brevo_api_key,
+            sender_email=settings.brevo_sender_email,
+            sender_name=settings.brevo_sender_name,
+            base_url=settings.app_base_url,
+        )
+    return DevMailer(base_url=settings.app_base_url)
+
+
+_mailer = _build_mailer()
 _attempts = LoginAttemptTracker()
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
