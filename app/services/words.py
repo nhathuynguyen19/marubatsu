@@ -4,11 +4,14 @@ Luật đã duyệt áp ở đây:
 - Đ16 (§5.2): custom trùng custom → BÁO TRƯỚC KHI LƯU, user chọn
   giữ cũ hay lấy cách viết + nghĩa mới (hộp chọn hiện cả 2 bản dịch,
   mặc định lấy bản dịch mới); trùng Kho bài khác → thêm link (không
-  chặn); trùng Kho cùng bài → user thường CHẶN, admin 2 lựa chọn
-  (giữ Kho thành link / sửa thẳng từ Kho). Chưa rõ: admin có 2 lựa
-  chọn cả ở bài khác không — KHÔNG tự chốt, mặc định admin ở bài
-  khác cũng chỉ thêm link như user (xem ghi chú ở
-  `create_custom_word`).
+  chặn) — nếu user đã có từ tự tạo trùng cặp thì chuyển nó thành
+  link luôn (không để vừa custom vừa link), thêm link ở cả bài đang
+  tạo khi khác bài cũ; trùng Kho cùng bài → user thường CHẶN, admin
+  2 lựa chọn (giữ Kho thành link / sửa thẳng từ Kho); admin ở bài
+  khác CHỈ thêm link tự động (đã chốt 09/12 ~11:46).
+- Đ23: tạo lại từ tự tạo đã xóa mềm cùng cặp → khôi phục dòng cũ
+  (giữ tiến độ), không chèn dòng mới — UNIQUE (user_id,
+  written_form, reading) cấm 2 dòng cùng cặp kể cả dòng đã xóa mềm.
 - Đ4-a (§5.2 (b)): thành link thì GỘP tiến độ — từ Kho giữ tiến độ
   của nó nếu đã có; chỉ khi chưa có thì lấy nguyên dòng của từ tự tạo.
 - Đ17 (§5.2 (c), sửa lại ~10:35): thành link thì nghĩa tự tạo BỎ
@@ -372,9 +375,16 @@ class DefaultWordService(ServiceBase):
                         kind="blocked", word=kho, occurrence=occ
                     )
                 if kho_same_lesson_admin_choice == "link":
-                    if existing is not None:
-                        occ = await self._convert_custom_to_link(
-                            user_id, existing, kho
+                    # Đã có từ tự tạo trùng cặp (ở bài khác) thì chuyển
+                    # nó thành link luôn — không để vừa custom vừa link.
+                    target = existing
+                    if target is None:
+                        target = await self._custom_words.get_by_user_pair(
+                            user_id, written_form, reading
+                        )
+                    if target is not None:
+                        await self._convert_custom_to_link(
+                            user_id, target, kho
                         )
                     return CustomWordResult(
                         kind="linked", word=kho, occurrence=occ
@@ -397,10 +407,30 @@ class DefaultWordService(ServiceBase):
                 await self._convert_matching(kho)
                 return CustomWordResult(kind="kho_updated", word=kho)
             # (b) Trùng Kho bài khác → thêm link (Đ16), nghĩa bỏ (Đ17).
-            if existing is not None:
-                occ = await self._convert_custom_to_link(
-                    user_id, existing, kho
+            # Nếu user đã có từ tự tạo trùng cặp thì chuyển nó thành
+            # link luôn (gộp tiến độ Đ4-a) — không để vừa custom vừa
+            # link. Từ được thêm vào bài đang tạo nên cũng thêm link
+            # ở bài đó khi khác bài của từ tự tạo cũ.
+            target = existing
+            if target is None:
+                target = await self._custom_words.get_by_user_pair(
+                    user_id, written_form, reading
                 )
+            if target is not None:
+                occ = await self._convert_custom_to_link(
+                    user_id, target, kho
+                )
+                if target.lesson_id != lesson_id:
+                    occ_here = await self._occurrences.get_by_lesson_and_word(
+                        lesson_id, kho.id
+                    )
+                    if occ_here is None:
+                        occ_here = await self._occurrences.add(
+                            WordOccurrence(
+                                lesson_id=lesson_id, word_id=kho.id
+                            )
+                        )
+                    occ = occ_here
             else:
                 occ = await self._occurrences.get_by_lesson_and_word(
                     lesson_id, kho.id
@@ -449,6 +479,20 @@ class DefaultWordService(ServiceBase):
             existing.edited_at = now
             await self._custom_words.update(existing)
             return CustomWordResult(kind="updated", custom_word=existing)
+        # Từ tự tạo đã xóa mềm mà thêm lại cùng cặp: khôi phục dòng cũ
+        # (giữ tiến độ — Đ23) thay vì chèn dòng mới — UNIQUE (user_id,
+        # written_form, reading) cấm 2 dòng cùng cặp kể cả dòng đã
+        # xóa mềm nên chèn mới sẽ lỗi. Bài + nghĩa lấy theo lần thêm
+        # này.
+        deleted = await self._custom_words.get_by_user_pair(
+            user_id, written_form, reading, include_deleted=True
+        )
+        if deleted is not None and deleted.is_deleted:
+            deleted.lesson_id = lesson_id
+            deleted.meaning = meaning
+            deleted.edited_at = now
+            await self._custom_words.restore(deleted)
+            return CustomWordResult(kind="restored", custom_word=deleted)
         row = CustomWord(
             user_id=user_id,
             lesson_id=lesson_id,

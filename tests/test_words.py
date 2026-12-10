@@ -105,6 +105,150 @@ def test_create_duplicate_kho_other_lesson_idempotent():
     assert first.occurrence.id == second.occurrence.id
 
 
+def test_create_kho_other_lesson_converts_existing_custom():
+    # Đ16 (b) + Đ4-a: đã có từ tự tạo trùng cặp mà thêm lại khi Kho
+    # đã có ở bài khác → chuyển từ tự tạo thành link, gộp tiến độ,
+    # không để vừa custom vừa link.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+    )
+    assert created.kind == "created"
+    custom_progress = w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="half",
+        reps=2,
+        difficulty=6.5,
+        stability=1.2,
+        ever_known=False,
+    )
+    kho = w.word(
+        w.lesson_a1_l1, "さくら", "さくら", "cây anh đào"
+    )
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+    )
+    assert linked.kind == "linked"
+    assert linked.word.id == kho.id
+    moved = run(w.progress.get_by_user_word(USER1, kho.id))
+    assert moved.id == custom_progress.id
+    assert moved.custom_word_id is None
+    assert (
+        run(
+            w.custom_words.get_by_user_pair(USER1, "さくら", "さくら")
+        )
+        is None
+    )
+
+
+def test_create_kho_other_lesson_links_both_lessons():
+    # Từ tự tạo ở bài A, thêm lại ở bài B khi Kho ở bài C → link ở
+    # cả bài A (của từ cũ) lẫn bài B (đang tạo), chung 1 tiến độ.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_3_l1.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+    )
+    assert created.kind == "created"
+    w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="known",
+        reps=1,
+    )
+    kho = w.word(w.lesson_a1_l1, "ほん", "ほん", "quyển sách")
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+    )
+    assert linked.kind == "linked"
+    assert linked.word.id == kho.id
+    assert linked.occurrence.lesson_id == w.lesson_a1_l2.id
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_3_l1.id, kho.id
+            )
+        )
+        is not None
+    )
+    assert (
+        run(w.progress.get_by_user_word(USER1, kho.id)) is not None
+    )
+    assert (
+        run(w.custom_words.get_by_user_pair(USER1, "ほん", "ほん"))
+        is None
+    )
+
+
+def test_create_same_pair_after_soft_delete_restores():
+    # Đ23: xóa mềm từ tự tạo rồi thêm lại cùng cặp → khôi phục dòng
+    # cũ (giữ tiến độ), không chèn dòng mới (UNIQUE cấm).
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="かぜ",
+            reading="かぜ",
+            meaning="gió",
+        )
+    )
+    assert created.kind == "created"
+    w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="known",
+        reps=1,
+    )
+    run(
+        w.words_svc.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=created.custom_word.id
+        )
+    )
+    revived = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="かぜ",
+            reading="かぜ",
+            meaning="cảm lạnh",
+        )
+    )
+    assert revived.kind == "restored"
+    assert revived.custom_word.id == created.custom_word.id
+    assert revived.custom_word.meaning == "cảm lạnh"
+    kept = run(
+        w.progress.get_by_user_custom_word(
+            USER1, created.custom_word.id
+        )
+    )
+    assert kept is not None and kept.mastery_level == "known"
+
+
 def test_create_duplicate_kho_same_lesson_blocked_for_user():
     # Đ16 (a1): trùng Kho cùng bài, user thường → CHẶN, không lưu gì.
     w = seed_basic()
@@ -155,6 +299,56 @@ def test_admin_same_lesson_choice_link():
     assert result.kind == "linked"
     assert result.word.id == w.w_akarui.id
     assert run(w.custom_words.list_by_user(USER1)) == []
+
+
+def test_admin_same_lesson_link_converts_existing_custom():
+    # Admin chọn link ở bài trùng Kho, mà user đã có từ tự tạo trùng
+    # cặp ở bài khác → chuyển từ đó thành link luôn, không để sót.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+    )
+    assert created.kind == "created"
+    w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="half",
+        reps=1,
+    )
+    kho = w.word(w.lesson_a1_l2, "ほん", "ほん", "quyển sách")
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+            is_admin=True,
+            kho_same_lesson_admin_choice="link",
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == kho.id
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_4_l1.id, kho.id
+            )
+        )
+        is not None
+    )
+    moved = run(w.progress.get_by_user_word(USER1, kho.id))
+    assert moved is not None and moved.custom_word_id is None
+    assert (
+        run(w.custom_words.get_by_user_pair(USER1, "ほん", "ほん"))
+        is None
+    )
 
 
 def test_admin_same_lesson_choice_edit_kho():
