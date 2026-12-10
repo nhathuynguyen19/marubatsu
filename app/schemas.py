@@ -9,7 +9,7 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -65,6 +65,33 @@ class GrammarPointOut(_Out):
     canonical_point_id: str | None = None
 
 
+class FoundationIn(BaseModel):
+    """Admin tạo kiến thức nền mới trong Kho."""
+
+    topic: str
+    content: str
+    example: str | None = None
+
+
+class FoundationUpdateIn(BaseModel):
+    """Admin sửa kiến thức nền trong Kho (chỉ sửa trường được gửi
+    lên — trường nào không gửi thì giữ nguyên). `is_deleted=False`
+    để khôi phục mục đã xóa mềm; `example` rỗng thì xóa ví dụ."""
+
+    topic: str | None = None
+    content: str | None = None
+    example: str | None = None
+    is_deleted: bool | None = None
+
+
+class FoundationOut(_Out):
+    id: UUID
+    topic: str
+    content: str
+    example: str | None = None
+    is_deleted: bool = False
+
+
 class WrittenCharacterOut(_Out):
     id: UUID
     character: str
@@ -76,6 +103,20 @@ class WordCharacterOut(_Out):
     word_id: UUID
     character_id: UUID
     position_in_word: int
+
+
+T = TypeVar("T")
+
+
+class PageOut(BaseModel, Generic[T]):
+    """Envelope phân trang cho danh sách Admin (đã chốt với Giám đốc):
+    `{items, total, limit, offset}`. Không truyền limit thì trả tất
+    cả — khi đó `limit` là null."""
+
+    items: list[T]
+    total: int
+    limit: int | None = None
+    offset: int = 0
 
 
 # -- Words --------------------------------------------------------------

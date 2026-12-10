@@ -27,6 +27,7 @@ from app.repositories.postgres import (
     PostgresCourseRepository,
     PostgresCustomWordRepository,
     PostgresFeedbackRepository,
+    PostgresGrammarFoundationRepository,
     PostgresGrammarPointRepository,
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
@@ -188,11 +189,13 @@ def get_catalog_service(
     session: AsyncSession = Depends(get_session),
 ) -> CatalogService:
     return DefaultCatalogService(
+        session,
         courses=PostgresCourseRepository(session),
         lessons=PostgresLessonRepository(session),
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
     )

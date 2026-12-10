@@ -16,6 +16,7 @@ from app.models import (
     Course,
     CustomWord,
     Feedback,
+    GrammarFoundation,
     GrammarPoint,
     LearningProgress,
     Lesson,
@@ -627,6 +628,38 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+
+class FakeGrammarFoundationRepository(
+    FakeEntityRepository[GrammarFoundation]
+):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, GrammarFoundation)
+
+    async def add(self, entity: GrammarFoundation) -> GrammarFoundation:
+        # Áp giá trị mặc định phía server như Postgres (server_default):
+        # is_deleted=False — service không set.
+        if entity.is_deleted is None:
+            entity.is_deleted = False
+        return await super().add(entity)
+
+    async def list_by_topic(
+        self,
+        topic: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+    ) -> list[GrammarFoundation]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.topic == topic
+            and _visible(
+                r, include_deleted=include_deleted, include_inactive=True
             )
         ]
         return _page(rows, offset=offset, limit=limit)
