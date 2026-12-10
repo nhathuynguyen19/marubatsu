@@ -15,6 +15,9 @@
   để client thay cache 1 lần (anh dặn 12:35, 10/12 — chấm thì lưu
   cache, bấm Sync / reload khi đã đăng nhập thì đẩy rồi sync về).
   Cần đăng nhập (guest chỉ lưu cache, không đồng bộ được).
+  `mode="merge"` (Q4, §6.4.1): tiến độ gộp theo từng trường, chỉ
+  dùng cho lần đồng bộ lúc đăng nhập qua modal; trạng thái vẫn
+  newer-wins ở cả 2 mode.
 """
 
 from __future__ import annotations
@@ -94,9 +97,12 @@ async def push_progress(
     service: SyncService = Depends(get_sync_service),
 ):
     """Đẩy tiến độ + trạng thái từ cache client lên để gộp, rồi trả
-    toàn bộ FullCatalog đã gộp (client thay cache 1 lần)."""
+    toàn bộ FullCatalog đã gộp (client thay cache 1 lần).
+    `mode="merge"` (Q4): tiến độ gộp theo từng trường — chỉ dùng cho
+    lần đồng bộ lúc đăng nhập qua modal."""
     return await service.push(
         user_id=user.id,
+        mode=body.mode,
         progress=[
             ProgressPushItem(
                 word_id=item.word_id,

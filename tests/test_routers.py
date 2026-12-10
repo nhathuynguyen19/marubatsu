@@ -1002,6 +1002,48 @@ def test_sync_push_invalid_422(client):
     assert r.status_code == 422, r.text
 
 
+def test_sync_push_merge_mode_200(client):
+    # Q4 (§6.4.1): mode="merge" gop theo tung truong — chi dung cho
+    # lan dong bo luc dang nhap qua modal.
+    w = client.world
+    w.progress_row(
+        USER1,
+        word=w.w_akarui,
+        mastery_level="known",
+        last_marked_at=utc(2026, 12, 1),
+        reps=7,
+        ever_known=True,
+    )
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "forgotten",
+                    "last_marked_at": "2026-12-06T00:00:00Z",
+                    "reps": 0,
+                    "ever_known": True,
+                }
+            ],
+            "states": [],
+            "mode": "merge",
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["progress"]) == 1
+    # Ngoai le forgotten: reps ve 0 theo ben moi nhat, khong lay MAX 7.
+    assert body["progress"][0]["mastery_level"] == "forgotten"
+    assert body["progress"][0]["reps"] == 0
+    # Mode sai -> 422 (Literal o SyncPushIn).
+    r = client.post(
+        "/sync/push",
+        json={"progress": [], "states": [], "mode": "sai"},
+    )
+    assert r.status_code == 422, r.text
+
+
 def test_sync_version_no_auth():
     # GET /sync/version: công khai — kiểm tra nhẹ version Kho trước
     # khi lấy delta, không cần đăng nhập.
