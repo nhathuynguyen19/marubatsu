@@ -45,13 +45,21 @@ class PostgresEntityRepository(Generic[T]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Any]:
-        """Điều kiện loại hàng đã xóa/tắt — chỉ thêm khi bảng có cột."""
+        """Điều kiện loại hàng đã xóa/tắt — chỉ thêm khi bảng có cột.
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``) — chỉ thêm khi bảng có cột
+        (bảng Kho); mặc định False để admin vẫn thấy dòng nháp.
+        """
         filters: list[Any] = []
         if hasattr(self._model, "is_deleted") and not include_deleted:
             filters.append(self._model.is_deleted.is_(False))
         if hasattr(self._model, "is_activated") and not include_inactive:
             filters.append(self._model.is_activated.is_(True))
+        if only_public and hasattr(self._model, "is_public"):
+            filters.append(self._model.is_public.is_(True))
         return filters
 
     def _pk_filter(self, entity_id: EntityId) -> Any:
@@ -79,7 +87,7 @@ class PostgresEntityRepository(Generic[T]):
         return options
 
     async def _version_stats(
-        self, timestamp_expr
+        self, timestamp_expr, *, only_public: bool = False
     ) -> tuple[datetime | None, int]:
         """COUNT + MAX tổng hợp cho cache-delta (GET /sync/version):
         (timestamp thay đổi mới nhất, số dòng visible).
@@ -92,17 +100,28 @@ class PostgresEntityRepository(Generic[T]):
         gọi delta (đã kiểm chứng: xóa mềm từ xong version vẫn đứng
         yên ở mốc cũ). COUNT chỉ đếm dòng visible — giống `list`
         mặc định. Trả None khi chưa có timestamp nào (service đổi
-        thành epoch 1970)."""
+        thành epoch 1970).
+
+        Q2 cache server (V10): ``only_public=True`` thì MAX + COUNT
+        chỉ tính trên dòng công khai — sửa dòng nháp không làm
+        version nhích, COUNT khớp số dòng trong /catalog/full.
+        MAX vẫn tính cả dòng công khai đã xóa mềm (xóa mềm từ công
+        khai phải nhích version để client lấy `deleted_word_ids`).
+        """
         max_stmt = select(func.max(timestamp_expr)).select_from(
             self._model
         )
+        if only_public and hasattr(self._model, "is_public"):
+            max_stmt = max_stmt.where(self._model.is_public.is_(True))
         max_ts = (await self._session.execute(max_stmt)).scalar_one()
         count_stmt = (
             select(func.count())
             .select_from(self._model)
             .where(
                 *self._visibility_filters(
-                    include_deleted=False, include_inactive=False
+                    include_deleted=False,
+                    include_inactive=False,
+                    only_public=only_public,
                 )
             )
         )
@@ -121,6 +140,7 @@ class PostgresEntityRepository(Generic[T]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> T | None:
         stmt = (
             select(self._model)
@@ -129,6 +149,7 @@ class PostgresEntityRepository(Generic[T]):
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
         )
@@ -141,6 +162,7 @@ class PostgresEntityRepository(Generic[T]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[T]:
         stmt = (
             select(self._model)
@@ -148,6 +170,7 @@ class PostgresEntityRepository(Generic[T]):
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
             .order_by(*self._pk_order())

@@ -40,8 +40,13 @@ class CommonRepository(Protocol[T]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> T | None:
-        """Lấy 1 dòng theo khóa chính (mặc định loại hàng đã xóa/tắt)."""
+        """Lấy 1 dòng theo khóa chính (mặc định loại hàng đã xóa/tắt).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``) — chỉ áp cho bảng Kho có cột
+        đó; mặc định False để admin vẫn thấy dòng nháp."""
         ...
 
     async def list(
@@ -51,8 +56,12 @@ class CommonRepository(Protocol[T]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[T]:
-        """Liệt kê theo thứ tự khóa chính (phân trang offset/limit)."""
+        """Liệt kê theo thứ tự khóa chính (phân trang offset/limit).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def add(self, entity: T) -> T:

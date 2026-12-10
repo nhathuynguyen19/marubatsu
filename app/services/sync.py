@@ -205,12 +205,15 @@ class DefaultSyncService(ServiceBase):
         self._study_states = study_states
 
     async def get_versions(self) -> CatalogVersions:
+        # Q2 cache server (V10): version/count phần Kho chỉ tính trên
+        # dòng công khai — sửa dòng nháp không làm version nhích.
         return await compute_catalog_versions(
             courses=self._courses,
             lessons=self._lessons,
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            only_public=True,
         )
 
     async def get_delta(self, *, user_id: UUID, since: datetime) -> Delta:
@@ -228,6 +231,7 @@ class DefaultSyncService(ServiceBase):
             grammar_points=self._grammar_points,
             since=since,
             now=now,
+            only_public=True,
         )
 
         custom_words: list[CustomWord] = []
@@ -471,28 +475,43 @@ class DefaultSyncService(ServiceBase):
         return edited_at is not None and edited_at >= since
 
     async def _all_courses(self) -> list[Course]:
-        return await self._page(lambda o, l: self._courses.list(offset=o, limit=l))
+        return await self._page(
+            lambda o, l: self._courses.list(
+                offset=o, limit=l, only_public=True
+            )
+        )
 
     async def _all_lessons(self) -> list[Lesson]:
-        return await self._page(lambda o, l: self._lessons.list(offset=o, limit=l))
+        return await self._page(
+            lambda o, l: self._lessons.list(
+                offset=o, limit=l, only_public=True
+            )
+        )
 
     async def _all_words(
         self, *, include_deleted: bool = False
     ) -> list[Word]:
         return await self._page(
             lambda o, l: self._words.list(
-                offset=o, limit=l, include_deleted=include_deleted
+                offset=o,
+                limit=l,
+                include_deleted=include_deleted,
+                only_public=True,
             )
         )
 
     async def _all_occurrences(self) -> list[WordOccurrence]:
         return await self._page(
-            lambda o, l: self._occurrences.list(offset=o, limit=l)
+            lambda o, l: self._occurrences.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def _all_grammar_points(self) -> list[GrammarPoint]:
         return await self._page(
-            lambda o, l: self._grammar_points.list(offset=o, limit=l)
+            lambda o, l: self._grammar_points.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def _all_custom_words(self, user_id: UUID) -> list[CustomWord]:

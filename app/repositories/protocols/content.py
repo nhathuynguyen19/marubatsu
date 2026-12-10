@@ -30,17 +30,24 @@ class CourseRepository(EntityRepository[Course]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Course | None:
-        """Tìm khóa theo mã (vd 'A1', 'A2-3')."""
+        """Tìm khóa theo mã (vd 'A1', 'A2-3').
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
         MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
         (xóa mềm đã đóng dấu `edited_at` nên phải làm version
         nhích); COUNT chỉ đếm dòng visible. None khi chưa có
-        timestamp nào."""
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai."""
         ...
 
 
@@ -55,8 +62,12 @@ class LessonRepository(EntityRepository[Lesson]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Lesson]:
-        """Mọi bài của một khóa (sắp theo khóa chính)."""
+        """Mọi bài của một khóa (sắp theo khóa chính).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def get_by_course_and_name(
@@ -70,13 +81,16 @@ class LessonRepository(EntityRepository[Lesson]):
         """Tìm bài theo (khóa, tên bài) — cặp UNIQUE."""
         ...
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
         MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
         (xóa mềm đã đóng dấu `edited_at` nên phải làm version
         nhích); COUNT chỉ đếm dòng visible. None khi chưa có
-        timestamp nào."""
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai."""
         ...
 
 
@@ -94,8 +108,13 @@ class WordRepository(EntityRepository[Word]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Word | None:
-        """Tìm từ Kho theo cặp (mặt chữ, cách đọc)."""
+        """Tìm từ Kho theo cặp (mặt chữ, cách đọc).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ khớp dòng
+        Kho công khai (``is_public = true``) — dòng nháp không tính
+        là trùng Kho."""
         ...
 
     async def list_by_lesson(
@@ -106,8 +125,12 @@ class WordRepository(EntityRepository[Word]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
-        """Từ có lần xuất hiện ĐẦU TIÊN ở bài này (lesson_id của từ)."""
+        """Từ có lần xuất hiện ĐẦU TIÊN ở bài này (lesson_id của từ).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def list_by_ids(
@@ -116,19 +139,23 @@ class WordRepository(EntityRepository[Word]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
         """Nhiều từ theo danh sách id — 1 query batch (tránh N+1 khi
         gộp từ liên kết trong `list_words_in_lesson`). Thứ tự trả về
         không đảm bảo; bên gọi tự sắp lại theo thứ tự cần."""
         ...
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta:
         MAX(COALESCE(edited_at, created_at))); MAX tính trên mọi
         dòng kể cả đã xóa mềm (xóa mềm đã đóng dấu `edited_at`
         nên phải làm version nhích); COUNT chỉ đếm dòng visible.
-        None khi chưa có timestamp nào."""
+        None khi chưa có timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai."""
         ...
 
 
@@ -146,22 +173,41 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
         ...
 
     async def list_by_lesson(
-        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+        self,
+        lesson_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
-        """Mọi lần xuất hiện trong một bài (từ nào xuất hiện ở bài này)."""
+        """Mọi lần xuất hiện trong một bài (từ nào xuất hiện ở bài này).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def list_by_word(
-        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
-        """Mọi lần xuất hiện của một từ (từ này ở những bài nào)."""
+        """Mọi lần xuất hiện của một từ (từ này ở những bài nào).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng) — COUNT + MAX tổng
         hợp cho GET /sync/version (cache-delta, V5: MAX(edited_at));
         occurrences không có cờ xóa mềm nên count là toàn bộ dòng;
-        None khi chưa có timestamp nào."""
+        None khi chưa có timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai."""
         ...
 
 
@@ -176,8 +222,12 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[GrammarPoint]:
-        """Mọi điểm ngữ pháp của một bài."""
+        """Mọi điểm ngữ pháp của một bài.
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def list_by_canonical(
@@ -193,13 +243,16 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         (canonical_point_id)."""
         ...
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
         MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
         (xóa mềm đã đóng dấu `edited_at` nên phải làm version
         nhích); COUNT chỉ đếm dòng visible. None khi chưa có
-        timestamp nào."""
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai."""
         ...
 
 
@@ -212,8 +265,12 @@ class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
         character: str,
         *,
         include_deleted: bool = False,
+        only_public: bool = False,
     ) -> WrittenCharacter | None:
-        """Tìm ký tự theo mặt chữ (UNIQUE)."""
+        """Tìm ký tự theo mặt chữ (UNIQUE).
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def list_by_type(
@@ -223,12 +280,20 @@ class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
         offset: int = 0,
         limit: int = 100,
         include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
-        """Ký tự theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        """Ký tự theo loại ('kanji' | 'hiragana' | 'katakana').
+
+        Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
+        công khai (``is_public = true``)."""
         ...
 
     async def list_by_lesson(
-        self, lesson_id: UUID, *, include_deleted: bool = False
+        self,
+        lesson_id: UUID,
+        *,
+        include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
         """Ký tự viết (kèm stroke_data) của MỘT bài — mỗi ký tự chỉ
         1 lần dù dùng chung ở nhiều từ trong bài (tải hết 1 lần khi

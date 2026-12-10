@@ -358,7 +358,13 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(f"không có bài {lesson_id}")
         now = datetime.now(timezone.utc)
 
-        kho = await self._words.get_by_pair(written_form, reading)
+        # Q2 cache server (V10): kiểm tra trùng Kho chỉ khớp dòng Kho
+        # CÔNG KHAI (is_public=true). Dòng Kho nháp/riêng
+        # (is_public=false) KHÔNG tính là trùng Kho — code rơi xuống
+        # nhánh trùng custom (a2) / tạo mới như thường.
+        kho = await self._words.get_by_pair(
+            written_form, reading, only_public=True
+        )
         if kho is not None:
             if kho.lesson_id == lesson_id:
                 # (a1) Trùng Kho cùng bài.
@@ -549,7 +555,11 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
         if not row.is_deleted:
             return CustomWordResult(kind="updated", custom_word=row)
-        kho = await self._words.get_by_pair(row.written_form, row.reading)
+        # Q2 cache server (V10): Đ18 chỉ áp khi cặp đã trùng từ Kho
+        # CÔNG KHAI — từ Kho nháp không ép thành link.
+        kho = await self._words.get_by_pair(
+            row.written_form, row.reading, only_public=True
+        )
         if kho is not None:
             # Đ18: lúc này cặp đã trùng từ Kho → thành link ngay.
             occ = await self._convert_custom_to_link(user_id, row, kho)

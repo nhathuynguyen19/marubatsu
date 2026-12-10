@@ -149,13 +149,18 @@ async def compute_catalog_versions(
     words: "WordRepository",
     occurrences: "WordOccurrenceRepository",
     grammar_points: "GrammarPointRepository",
+    only_public: bool = False,
 ) -> CatalogVersions:
     """Version 5 nhóm Kho bằng COUNT + MAX tổng hợp (không fetch hết
     dòng). Mỗi version_stats trả (timestamp mới nhất hoặc None,
-    số dòng visible); None → epoch."""
+    số dòng visible); None → epoch.
+
+    Q2 cache server (V10): ``only_public=True`` thì MAX + COUNT chỉ
+    tính trên dòng công khai — sửa dòng nháp không làm version nhích,
+    COUNT khớp số dòng trong /catalog/full."""
 
     async def _group(repo) -> GroupVersion:
-        latest, count = await repo.version_stats()
+        latest, count = await repo.version_stats(only_public=only_public)
         return GroupVersion(
             version=latest if latest is not None else EPOCH,
             count=count,
@@ -179,27 +184,36 @@ async def compute_catalog_delta(
     grammar_points: "GrammarPointRepository",
     since: datetime,
     now: datetime,
+    only_public: bool = False,
 ) -> CatalogDelta:
-    """Phần thay đổi của Kho kể từ `since` (xem ghi chú đầu file)."""
+    """Phần thay đổi của Kho kể từ `since` (xem ghi chú đầu file).
+
+    Q2 cache server (V10): ``only_public=True`` thì delta chỉ chứa
+    dòng công khai — dòng nháp không xuất hiện trong delta."""
     versions = await compute_catalog_versions(
         courses=courses,
         lessons=lessons,
         words=words,
         occurrences=occurrences,
         grammar_points=grammar_points,
+        only_public=only_public,
     )
 
     delta_courses = [
         row
         for row in await _page(
-            lambda o, l: courses.list(offset=o, limit=l)
+            lambda o, l: courses.list(
+                offset=o, limit=l, only_public=only_public
+            )
         )
         if _changed_by_edited_at(row.edited_at, since)
     ]
     delta_lessons = [
         row
         for row in await _page(
-            lambda o, l: lessons.list(offset=o, limit=l)
+            lambda o, l: lessons.list(
+                offset=o, limit=l, only_public=only_public
+            )
         )
         if _changed_by_edited_at(row.edited_at, since)
     ]
@@ -208,7 +222,10 @@ async def compute_catalog_delta(
     deleted_word_ids: list[UUID] = []
     for word in await _page(
         lambda o, l: words.list(
-            offset=o, limit=l, include_deleted=True
+            offset=o,
+            limit=l,
+            include_deleted=True,
+            only_public=only_public,
         )
     ):
         if word.is_deleted:
@@ -221,7 +238,10 @@ async def compute_catalog_delta(
     deleted_grammar_ids: list[str] = []
     for row in await _page(
         lambda o, l: grammar_points.list(
-            offset=o, limit=l, include_deleted=True
+            offset=o,
+            limit=l,
+            include_deleted=True,
+            only_public=only_public,
         )
     ):
         if row.is_deleted:
@@ -240,7 +260,9 @@ async def compute_catalog_delta(
     )
     delta_occurrences = (
         await _page(
-            lambda o, l: occurrences.list(offset=o, limit=l)
+            lambda o, l: occurrences.list(
+                offset=o, limit=l, only_public=only_public
+            )
         )
         if include_occurrences
         else []
