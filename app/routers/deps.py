@@ -2,8 +2,8 @@
 
 - Service được dựng từ ``AsyncSession`` theo request (``app.db``).
 - Mailer + ``LoginAttemptTracker`` dùng chung một instance trong
-  tiến trình (``BrevoMailer`` khi đã đặt BREVO_API_KEY +
-  BREVO_SENDER_EMAIL, không thì ``DevMailer`` ghi log — xem
+  tiến trình (tạm ``DevMailer`` ghi log — mailer thật Gmail SMTP
+  chưa làm xong; Brevo đã bỏ hẳn 2026-12-10 — xem
   ``app.services.auth``; KHÔNG đổi router khi đổi mailer).
 - Lỗi nghiệp vụ (``ServiceError``) được map sang mã HTTP + thông
   báo tiếng Việt ở ``service_error_handler`` (đăng ký trong
@@ -39,7 +39,6 @@ from app.repositories.postgres import (
 from app.services.auth import (
     AccessClaims,
     AuthService,
-    BrevoMailer,
     DefaultAuthService,
     DevMailer,
     LoginAttemptTracker,
@@ -63,16 +62,10 @@ from app.services.sync import DefaultSyncService, SyncService
 from app.services.words import DefaultWordService, WordService
 
 # Mailer dùng chung tiến trình + bộ đếm đăng nhập sai.
-# Brevo nếu đã đặt đủ key + địa chỉ gửi, không thì DevMailer (ghi log).
+# Tạm dùng DevMailer (ghi log) — mailer thật Gmail SMTP chưa làm
+# xong; Brevo đã bỏ hẳn 2026-12-10, không giữ làm dự phòng.
 # Link trong email tro ve trang web (frontend_base_url), khong phai API.
 def _build_mailer():
-    if settings.brevo_api_key and settings.brevo_sender_email:
-        return BrevoMailer(
-            api_key=settings.brevo_api_key,
-            sender_email=settings.brevo_sender_email,
-            sender_name=settings.brevo_sender_name,
-            base_url=settings.frontend_base_url,
-        )
     return DevMailer(base_url=settings.frontend_base_url)
 
 
