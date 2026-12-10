@@ -9,12 +9,13 @@ thêm trùng — lỗi ném ra là ValueError (test chỉ cần thấy thất b�
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Generic, TypeVar
 
 from app.models import (
     Course,
     CustomWord,
+    Feedback,
     GrammarPoint,
     LearningProgress,
     Lesson,
@@ -30,6 +31,10 @@ from app.models import (
 from app.repositories.protocols.common import EntityId, Include, T
 
 ModelT = TypeVar("ModelT")
+
+# Mốc "rất xưa" để xếp dòng chưa có created_at xuống cuối khi sắp
+# mới nhất trước (fake không có server_default như Postgres).
+_MIN_DT = datetime.min.replace(tzinfo=timezone.utc)
 
 
 class FakeSession:
@@ -858,6 +863,66 @@ class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
             state
         )
         return state
+
+
+
+class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
+    """Feedback (bảng feedbacks, V4) — mới nhất trước."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Feedback)
+
+    def _newest(self, rows: list[Feedback]) -> list[Feedback]:
+        return sorted(
+            rows,
+            key=lambda r: (r.created_at or _MIN_DT, r.id),
+            reverse=True,
+        )
+
+    async def add(self, entity: Feedback) -> Feedback:
+        # Áp giá trị mặc định phía server như Postgres (server_default):
+        # status='new', created_at/updated_at=now — service không set.
+        now = datetime.now(timezone.utc)
+        if entity.status is None:
+            entity.status = "new"
+        if entity.created_at is None:
+            entity.created_at = now
+        if entity.updated_at is None:
+            entity.updated_at = now
+        return await super().add(entity)
+
+    async def list_by_user(
+        self, user_id, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        rows = [r for r in self._rows() if r.user_id == user_id]
+        return _page(self._newest(rows), offset=offset, limit=limit)
+
+    async def list_by_status(
+        self, status: str, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        rows = [r for r in self._rows() if r.status == status]
+        return _page(self._newest(rows), offset=offset, limit=limit)
+
+    async def count_by_status(self, status: str) -> int:
+        return len([r for r in self._rows() if r.status == status])
+
+    async def list_filtered(
+        self,
+        *,
+        status: str | None = None,
+        type: str | None = None,
+        user_id=None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Feedback]:
+        rows = [
+            r
+            for r in self._rows()
+            if (status is None or r.status == status)
+            and (type is None or r.type == type)
+            and (user_id is None or r.user_id == user_id)
+        ]
+        return _page(self._newest(rows), offset=offset, limit=limit)
 
 
 class FakeUserRepository(FakeEntityRepository[User]):

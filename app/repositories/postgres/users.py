@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     CustomWord,
+    Feedback,
     LearningProgress,
     RefreshToken,
     User,
@@ -14,6 +15,7 @@ from app.models import (
 )
 from app.repositories.protocols.users import (
     CustomWordRepository,
+    FeedbackRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
     UserRepository,
@@ -292,8 +294,74 @@ class PostgresUserStudyStateRepository(
         return existing
 
 
+
+class PostgresFeedbackRepository(
+    PostgresEntityRepository[Feedback], FeedbackRepository
+):
+    """Phản hồi của user gửi cho admin (bảng feedbacks, V4)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, Feedback)
+
+    async def list_by_user(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        stmt = (
+            select(Feedback)
+            .where(Feedback.user_id == user_id)
+            .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_status(
+        self, status: str, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        stmt = (
+            select(Feedback)
+            .where(Feedback.status == status)
+            .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def count_by_status(self, status: str) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(Feedback)
+            .where(Feedback.status == status)
+        )
+        return int((await self._session.execute(stmt)).scalar_one())
+
+    async def list_filtered(
+        self,
+        *,
+        status: str | None = None,
+        type: str | None = None,
+        user_id: UUID | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Feedback]:
+        stmt = (
+            select(Feedback)
+            .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        if status is not None:
+            stmt = stmt.where(Feedback.status == status)
+        if type is not None:
+            stmt = stmt.where(Feedback.type == type)
+        if user_id is not None:
+            stmt = stmt.where(Feedback.user_id == user_id)
+        return list((await self._session.execute(stmt)).scalars().all())
+
+
 __all__ = [
     "PostgresCustomWordRepository",
+    "PostgresFeedbackRepository",
     "PostgresLearningProgressRepository",
     "PostgresRefreshTokenRepository",
     "PostgresUserRepository",

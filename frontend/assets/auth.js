@@ -162,9 +162,26 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: rt })
     }).then(function (res) {
-      if (!res.ok) { clearTokens(); return false; }
+      /* CHI xoa token khi 401 (token that su het han/khong hop le).
+       * Loi tam thoi (429/500/502/503/...) thi GIU token, chi tra false —
+       * lan refresh sau (tai lai trang / API call ke) se thu lai duoc.
+       * Truoc day: bat ky !res.ok nao cung xoa token -> loi tam thoi
+       * (vd Koyeb free instance dang ngu, refresh timeout) lam mat han
+       * phien (anh bao 15:44; Code Business xac nhan BE dung 11/12 ~04:55). */
+      if (res.status === 401) {
+        /* Bao ve chong xoay token o tab/context khac (Kiem thu tai hien
+         * vong 1: 401 tren token VUA MOI cap vai giay truoc — kho giai
+         * thich bang "het han"; co the tab/context khac da refresh/xoay
+         * token trong luc request nay dang chay): neu localStorage da co
+         * token KHAC token vua dung (tab khac da xoay thanh cong) thi
+         * 401 nay la do token CU da bi xoay — KHONG xoa token moi.
+         * Chi xoa khi token da luu van la token vua dung (that su sai). */
+        if (storedRefresh() !== rt) { return false; }
+        clearTokens(); return false;
+      }
+      if (!res.ok) { return false; }
       return res.json().then(function (data) { applyTokens(data); return true; });
-    }).catch(function () { return false; })
+    }).catch(function () { return false; })   /* loi mang/timeout: GIU token */
       .then(function (ok) { refreshPromise = null; return ok; });
     return refreshPromise;
   }

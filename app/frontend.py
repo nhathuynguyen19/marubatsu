@@ -48,10 +48,13 @@ ROUTES = {
     "/lookup": "tra-cuu.html",  # Tra cuu
     "/add-words": "bo-sung-tu-vung.html",  # Bo sung tu vung
     "/kana": "bang-chu-cai.html",  # Bang chu cai
+    "/kanji": "kanji.html",  # Hoc — Kanji
+    "/ranking": "xep-hang.html",  # Hoc — Xep hang
     "/login": "dang-nhap.html",  # Dang nhap
     "/register": "dang-ky.html",  # Dang ky
     "/forgot-password": "quen-mat-khau.html",  # Quen mat khau
     "/reset-password": "dat-lai-mat-khau.html",  # Dat lai mat khau
+    "/verify-email": "xac-minh-email.html",  # Xac minh email (Đ6 duoc khoi phuc)
     "/profile": "ho-so.html",  # Ho so
     "/admin": "quan-tri.html",  # Quan tri
 }
@@ -62,8 +65,6 @@ OLD_ROUTES = {
     "/tra-cuu": "/lookup",
     "/bo-sung-tu-vung": "/add-words",
     "/bang-chu-cai": "/kana",
-    # Xac minh email da bo (Đ6, 10/12) — link cu trong email cu ve trang dang nhap.
-    "/verify-email": "/login",
 }
 FILE_TO_ROUTE = {v: k for k, v in ROUTES.items()}
 

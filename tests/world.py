@@ -14,6 +14,7 @@ from typing import Callable
 from app.models import (
     Course,
     CustomWord,
+    Feedback,
     GrammarPoint,
     LearningProgress,
     Lesson,
@@ -29,6 +30,7 @@ from app.services.auth import (
     LoginAttemptTracker,
 )
 from app.services.catalog import DefaultCatalogService
+from app.services.feedback import DefaultFeedbackService
 from app.services.grading import DefaultGradingService
 from app.services.study_state import DefaultStudyStateService
 from app.services.sync import DefaultSyncService
@@ -36,6 +38,7 @@ from app.services.words import DefaultWordService
 from tests.fakes import (
     FakeCourseRepository,
     FakeCustomWordRepository,
+    FakeFeedbackRepository,
     FakeGrammarPointRepository,
     FakeLearningProgressRepository,
     FakeLessonRepository,
@@ -85,6 +88,7 @@ class World:
         self.study_states = FakeUserStudyStateRepository(self.store)
         self.users = FakeUserRepository(self.store)
         self.refresh_tokens = FakeRefreshTokenRepository(self.store)
+        self.feedbacks = FakeFeedbackRepository(self.store)
         self.mailer = DevMailer()
         self.attempts = LoginAttemptTracker()
         self.auth = DefaultAuthService(
@@ -125,6 +129,9 @@ class World:
         )
         self.study_state = DefaultStudyStateService(
             self.session, study_states=self.study_states
+        )
+        self.feedback_svc = DefaultFeedbackService(
+            self.session, feedbacks=self.feedbacks
         )
         self.sync = DefaultSyncService(
             self.session,
@@ -293,6 +300,30 @@ class World:
                 word_id=word.id,
                 character_id=character.id,
                 position_in_word=position,
+            )
+        )
+
+
+    def feedback(
+        self,
+        user_id,
+        *,
+        type: str = "bug",
+        content: str = "lỗi",
+        status: str = "new",
+        admin_reply: str | None = None,
+        created_at: datetime | None = None,
+    ) -> Feedback:
+        return self.put(
+            Feedback(
+                id=uuid.uuid4(),
+                user_id=user_id,
+                type=type,
+                content=content,
+                status=status,
+                admin_reply=admin_reply,
+                created_at=created_at or utc(2026, 12, 5),
+                updated_at=created_at or utc(2026, 12, 5),
             )
         )
 

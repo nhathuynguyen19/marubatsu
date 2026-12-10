@@ -950,3 +950,169 @@ def test_sync_delta_and_full_have_versions(client):
 # chung): quyen admin lay tu role trong JWT — user thuong goi
 # GET /feedback thi 403, admin thi 200. get_current_user ghi de
 # de doc user tu World thay vi Postgres that.
+
+
+@pytest.fixture
+def feedback_client():
+    w = seed_basic()
+    user = _make_user(w, "user@example.com")
+    admin = _make_user(w, "admin@example.com", role="admin")
+    other = _make_user(w, "other@example.com")
+    holder = {"user": user}
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    _app().dependency_overrides[_deps().get_feedback_service] = (
+        lambda: w.feedback_svc
+    )
+
+    async def _current_user():
+        return holder["user"]
+
+    _app().dependency_overrides[_deps().get_current_user] = _current_user
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.world = w
+        c.user = user
+        c.admin = admin
+        c.other = other
+
+        def as_user(u):
+            holder["user"] = u
+            c.headers.update({"Authorization": f"Bearer {_token(u)}"})
+
+        c.as_user = as_user
+        as_user(user)
+        yield c
+    _app().dependency_overrides.clear()
+
+
+def _post_feedback(client, **json):
+    return client.post("/feedback", json=json)
+
+
+def test_post_feedback_unauthenticated_401(feedback_client):
+    client = feedback_client
+    # Gỡ ghi đè get_current_user để oauth2_scheme thật chạy — không
+    # có header Authorization thì 401 trước khi chạm service.
+    overrides = _app().dependency_overrides
+    saved = overrides.pop(_deps().get_current_user, None)
+    try:
+        with TestClient(_app(), raise_server_exceptions=False) as c:
+            r = c.post(
+                "/feedback", json={"type": "bug", "content": "lỗi"}
+            )
+            assert r.status_code == 401, r.text
+    finally:
+        if saved is not None:
+            overrides[_deps().get_current_user] = saved
+
+
+def test_post_feedback_valid_201(feedback_client):
+    client = feedback_client
+    r = _post_feedback(client, type="bug", content="nút bấm bị lỗi")
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["type"] == "bug"
+    assert body["content"] == "nút bấm bị lỗi"
+    assert body["status"] == "new"
+    assert body["admin_reply"] is None
+    assert body["user_id"] == str(client.user.id)
+    assert body["created_at"] and body["updated_at"]
+
+
+def test_post_feedback_invalid_422(feedback_client):
+    client = feedback_client
+    r = _post_feedback(client, type="khong-co", content="x")
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+    r = _post_feedback(client, type="bug", content="")
+    assert r.status_code == 422, r.text
+    r = _post_feedback(client, type="bug", content="   ")
+    assert r.status_code == 422, r.text
+    r = _post_feedback(client, type="bug", content="x" * 5001)
+    assert r.status_code == 422, r.text
+
+
+def test_list_mine_returns_own_only(feedback_client):
+    client = feedback_client
+    _post_feedback(client, type="bug", content="của tôi")
+    client.as_user(client.other)
+    _post_feedback(client, type="suggestion", content="của người khác")
+    client.as_user(client.user)
+    r = client.get("/feedback/mine")
+    assert r.status_code == 200, r.text
+    assert [x["content"] for x in r.json()] == ["của tôi"]
+
+
+def test_list_all_as_user_403(feedback_client):
+    client = feedback_client
+    r = client.get("/feedback")
+    assert r.status_code == 403, r.text
+    assert r.json()["code"] == "forbidden"
+
+
+def test_list_all_as_admin_with_filters(feedback_client):
+    client = feedback_client
+    w = client.world
+    run(
+        w.feedback_svc.create_feedback(
+            client.user.id, type="bug", content="a"
+        )
+    )
+    run(
+        w.feedback_svc.create_feedback(
+            client.other.id, type="suggestion", content="b"
+        )
+    )
+    client.as_user(client.admin)
+    r = client.get("/feedback")
+    assert r.status_code == 200, r.text
+    assert len(r.json()) == 2
+    r = client.get("/feedback", params={"type": "bug"})
+    assert [x["content"] for x in r.json()] == ["a"]
+    r = client.get(
+        "/feedback", params={"user_id": str(client.other.id)}
+    )
+    assert [x["content"] for x in r.json()] == ["b"]
+    r = client.get("/feedback", params={"status": "closed"})
+    assert r.json() == []
+    r = client.get("/feedback", params={"status": "khong-co"})
+    assert r.status_code == 422, r.text
+
+
+def test_get_feedback_other_user_403_and_missing_404(feedback_client):
+    client = feedback_client
+    r = _post_feedback(client, type="bug", content="của tôi")
+    fid = r.json()["id"]
+    client.as_user(client.other)
+    r = client.get(f"/feedback/{fid}")
+    assert r.status_code == 403, r.text
+    client.as_user(client.admin)
+    r = client.get(f"/feedback/{fid}")
+    assert r.status_code == 200, r.text
+    r = client.get(f"/feedback/{uuid4()}")
+    assert r.status_code == 404, r.text
+    assert r.json()["code"] == "not_found"
+
+
+def test_patch_feedback_admin_then_get(feedback_client):
+    client = feedback_client
+    r = _post_feedback(client, type="bug", content="lỗi")
+    fid = r.json()["id"]
+    client.as_user(client.user)
+    r = client.patch(
+        f"/feedback/{fid}", json={"status": "resolved"}
+    )
+    assert r.status_code == 403, r.text
+    client.as_user(client.admin)
+    r = client.patch(
+        f"/feedback/{fid}",
+        json={"status": "in_progress", "admin_reply": "đang xem"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "in_progress"
+    assert r.json()["admin_reply"] == "đang xem"
+    r = client.get(f"/feedback/{fid}")
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "in_progress"
+    assert r.json()["admin_reply"] == "đang xem"
+    r = client.patch(f"/feedback/{fid}", json={"status": "khong-co"})
+    assert r.status_code == 422, r.text
