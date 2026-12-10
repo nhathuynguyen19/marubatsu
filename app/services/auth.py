@@ -27,8 +27,9 @@ khỏi phải migration xóa cột; có thể dọn ở migration sau.
 Mail qua ``Mailer`` (Protocol) — chỉ còn mail đặt lại mật khẩu + nhắc
 tài khoản đã tồn tại (xác minh email đã bỏ 2026-12-10).
 ``DevMailer`` ghi link ra log + giữ bản sao trong bộ nhớ để test lấy
-link — CHỈ dùng local/test; ``BrevoMailer`` gửi thật qua Brevo
-Transactional API (Phần 5) và KHÔNG log link/token (Đ14). Router
+link — CHỈ dùng local/test; mailer thật (Gmail SMTP) chưa làm xong,
+sẽ thay DevMailer sau — Brevo đã bỏ hẳn 2026-12-10, không giữ làm
+dự phòng. Router
 (Phần 5) truyền ``settings.secret_key`` vào đây; các hằng thời hạn
 dưới đây lấy từ Đ7, KHÔNG đọc ``settings`` (mặc định
 ``access_token_expire_minutes = 60`` trong ``app/config.py`` là số cũ,
@@ -52,7 +53,6 @@ from typing import Literal, Protocol
 from uuid import UUID, uuid4
 
 import bcrypt
-import httpx
 import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -180,7 +180,7 @@ def _decode_jwt(token: str, secret_key: str) -> dict:
 
 class Mailer(Protocol):
     """Gửi email đặt lại mật khẩu / nhắc tài khoản đã tồn tại.
-    Bản thật: BrevoMailer (Phần 5)."""
+    Bản thật (Gmail SMTP) chưa làm xong — tạm dùng DevMailer."""
 
     async def send_password_reset(self, *, email: str, token: str) -> None:
         """Gửi link đặt lại mật khẩu (token trong link, hạn 1 giờ)."""
@@ -228,142 +228,6 @@ class DevMailer:
             "DEV mailer — account-exists notice for %s", email
         )
         self.sent.append(SentMail("account_exists", email, None, None))
-
-
-class BrevoMailer:
-    """Mailer thật qua Brevo Transactional API (Phần 5).
-
-    Gửi bằng HTTP API (httpx — đã có trong requirements), không cần
-    SMTP. KHÔNG log link/token (Đ14): chỉ log loại mail + địa chỉ
-    nhận + messageId Brevo trả về. Lỗi gửi (mạng / Brevo từ chối)
-    thì raise ServiceError để @atomic rollback việc tạo user —
-    đăng ký thất bại sạch, thử lại sau.
-    """
-
-    _API_URL = "https://api.brevo.com/v3/smtp/email"
-
-    def __init__(
-        self,
-        *,
-        api_key: str,
-        sender_email: str,
-        sender_name: str = "Marubatsu",
-        base_url: str = "http://localhost:3000",
-        client: httpx.AsyncClient | None = None,
-    ) -> None:
-        if not api_key:
-            raise ValueError(
-                "BREVO_API_KEY chưa đặt "
-                "(lấy ở Brevo → SMTP & API → API Keys)."
-            )
-        if not sender_email:
-            raise ValueError(
-                "BREVO_SENDER_EMAIL chưa đặt "
-                "(địa chỉ đã xác minh trên Brevo)."
-            )
-        self._api_key = api_key
-        self._sender_email = sender_email
-        self._sender_name = sender_name
-        self.base_url = base_url.rstrip("/")
-        self._client = client
-        self._log = logging.getLogger("marubatsu.auth.brevo_mailer")
-
-    async def send_password_reset(self, *, email: str, token: str) -> None:
-        url = f"{self.base_url}/reset-password?token={token}"
-        await self._send(
-            email=email,
-            kind="password_reset",
-            subject="Đặt lại mật khẩu — Marubatsu",
-            html=(
-                "<p>Chào bạn,</p>"
-                "<p>Bấm vào link dưới đây để đặt lại mật khẩu Marubatsu. "
-                "Link có hiệu lực trong 1 giờ.</p>"
-                f'<p><a href="{url}">Đặt lại mật khẩu</a></p>'
-                "<p>Nếu bạn không yêu cầu đặt lại mật khẩu thì cứ bỏ "
-                "qua email này.</p>"
-            ),
-            text=(
-                "Chào bạn,\n\n"
-                "Bấm vào link dưới đây để đặt lại mật khẩu Marubatsu. "
-                "Link có hiệu lực trong 1 giờ.\n\n"
-                f"{url}\n\n"
-                "Nếu bạn không yêu cầu đặt lại mật khẩu thì cứ bỏ "
-                "qua email này.\n"
-            ),
-        )
-
-    async def send_account_exists_notice(self, *, email: str) -> None:
-        await self._send(
-            email=email,
-            kind="account_exists",
-            subject="Đã có tài khoản Marubatsu với email này",
-            html=(
-                "<p>Chào bạn,</p>"
-                "<p>Ai đó vừa thử đăng ký Marubatsu bằng email này, "
-                "nhưng email này đã có tài khoản rồi.</p>"
-                "<p>Nếu đó là bạn thì cứ đăng nhập như thường. "
-                "Nếu không phải bạn thì cứ bỏ qua email này.</p>"
-            ),
-            text=(
-                "Chào bạn,\n\n"
-                "Ai đó vừa thử đăng ký Marubatsu bằng email này, "
-                "nhưng email này đã có tài khoản rồi.\n\n"
-                "Nếu đó là bạn thì cứ đăng nhập như thường. "
-                "Nếu không phải bạn thì cứ bỏ qua email này.\n"
-            ),
-        )
-
-    async def _send(
-        self,
-        *,
-        email: str,
-        kind: str,
-        subject: str,
-        html: str,
-        text: str,
-    ) -> None:
-        payload = {
-            "sender": {"name": self._sender_name, "email": self._sender_email},
-            "to": [{"email": email}],
-            "subject": subject,
-            "htmlContent": html,
-            "textContent": text,
-        }
-        client = self._client or httpx.AsyncClient(timeout=15.0)
-        try:
-            resp = await client.post(
-                self._API_URL,
-                headers={
-                    "api-key": self._api_key,
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                },
-                json=payload,
-            )
-        except httpx.HTTPError as exc:
-            raise ServiceError(
-                "Không gửi được email — kiểm tra lại mạng rồi thử lại."
-            ) from exc
-        finally:
-            if self._client is None:
-                await client.aclose()
-        if resp.status_code not in (200, 201):
-            raise ServiceError(
-                "Không gửi được email — Brevo từ chối gửi. "
-                "Kiểm tra lại API key và địa chỉ gửi đã xác minh."
-            )
-        try:
-            message_id = resp.json().get("messageId")
-        except Exception:
-            message_id = None
-        # Chỉ log loại mail + người nhận + messageId — KHÔNG log
-        # link/token (Đ14).
-        self._log.info(
-            "Brevo mailer — sent %s to %s (messageId=%s)",
-            kind,
-            email,
-            message_id,
-        )
 
 
 # -- Đếm lần đăng nhập sai (Đ14) ------------------------------------------
@@ -990,7 +854,6 @@ __all__ = [
     "AccountLockedError",
     "AuthenticationError",
     "AuthService",
-    "BrevoMailer",
     "DefaultAuthService",
     "DevMailer",
     "LoginAttemptTracker",
