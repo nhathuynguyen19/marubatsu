@@ -307,9 +307,6 @@
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div class="mt-5 min-w-0">
           <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
-          <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
-               "🔗 Link từ bài X" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
-          <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
         </div>
 
@@ -2284,7 +2281,6 @@
         var lk0 = $("lessonLink"); if (lk0) lk0.textContent = "…";
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
-      var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
       resetGradeUI(); // khong co tu: ve trang thai chua cham
       return;
     }
@@ -2296,24 +2292,6 @@
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
     if (wf) wf.textContent = w.written_form;
-    /* (chặng gộp, mục (2) 10/12) nhãn loại từ: từ tự tạo / từ link (tên bài
-     * gốc) / từ Kho đúng bài gốc thì ẩn. */
-    var kindTag = $("wordKindTag");
-    if (kindTag) {
-      var wKind = wordKind(w);
-      var homeId = linkHomeLessonId(w);
-      if (wKind && wKind.kind === "custom") {
-        kindTag.textContent = "✎ Từ tự tạo";
-        kindTag.classList.remove("hidden");
-      } else if (homeId) {
-        var homeName = linkHomeLessonName(homeId);
-        kindTag.textContent = homeName ? ("🔗 Link từ bài " + homeName) : "🔗 Link từ bài khác";
-        kindTag.classList.remove("hidden");
-      } else {
-        kindTag.textContent = "";
-        kindTag.classList.add("hidden");
-      }
-    }
     renderReadingLine(); // ca dong cach doc – romaji – nghia an cho toi khi cham (hinh duyet 12:54)
     resetGradeUI(); // tu moi: status "Chua cham", 3 nut cham hien lai, nut next ve binh thuong
     var pv = $("prevWord"), nx = $("nextWord");
@@ -2522,14 +2500,6 @@
       for (var i = 0; i < words.length; i++) { if (words[i].id === opts.deepLinkWord.id) { already = true; break; } }
       if (!already) words.push(opts.deepLinkWord);
     }
-    /* (chặng gộp, mục (2) 10/12) nạp toàn bộ từ tự tạo của bài này vào deck:
-     * customWordsCache lấy từ custom_words trong /sync/full mà restoreOnOpen
-     * đã gọi (mở trang đã có trước lần selectLesson đầu tiên). Gộp vào bản
-     * sao deck ĐÃ XÁO, theo id — từ nào đã có (vd qua deep link) thì không
-     * thêm trùng; không động wordsByLesson nên không lệch số đếm kệ sách /
-     * mẫu số thẻ tiến độ (quyết LOW-3). Từ tự tạo thêm trong phiên chỉ hiện
-     * sau reload (customWordsCache nạp 1 lần lúc mở trang). */
-    mergeCustomWordsIntoDeck(ls.id);
     curIdx = 0;
     renderBookshelf();
     if (opts.restoreTarget) {
@@ -2576,47 +2546,6 @@
   function mapCustomWordToDeck(cw) {
     return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
       written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
-  }
-  /* (chặng gộp, mục (2) 10/12) gộp từ tự tạo của bài vào deck đã xáo:
-   * từ nào đã có trong deck (theo id) thì bỏ qua — không trùng. */
-  function mergeCustomWordsIntoDeck(lessonId) {
-    if (!customWordsCache || !customWordsCache.length) return;
-    for (var i = 0; i < customWordsCache.length; i++) {
-      var cw = customWordsCache[i];
-      if (!cw || cw.lesson_id !== lessonId) continue;
-      var deckWord = mapCustomWordToDeck(cw);
-      var already = false;
-      for (var j = 0; j < words.length; j++) { if (words[j].id === deckWord.id) { already = true; break; } }
-      if (!already) words.push(deckWord);
-    }
-  }
-  /* (chặng gộp, mục (2) 10/12) từ link: từ Kho xuất hiện ở bài này qua
-   * occurrence nhưng bài gốc (w.lesson_id) là bài khác. Backend không có
-   * trường link riêng — khi custom trùng Kho ở bài khác thì chuyển thành
-   * link bằng cách thêm WordOccurrence + XÓA HẲN dòng custom, nên phía
-   * trang Học chỉ nhận biết link qua lesson_id của từ Kho so với bài đang
-   * mở. Trả về id bài gốc, hoặc null nếu không phải link (từ tự tạo, từ
-   * Kho đúng bài gốc, hoặc không rõ bài gốc — mock cũ không có lesson_id).
-   * Chấm link KHÔNG cần code riêng: wordKind trả kind "kho" nên postGrade
-   * đã đi /study/grade-word với key w:<id> của từ Kho đích — tiến độ
-   * chung là tự động; chỉ cần hiển thị rõ. */
-  function linkHomeLessonId(w) {
-    if (!w || w.custom_word_id) return null;
-    if (!w.lesson_id) return null;
-    if (!curLesson || w.lesson_id === curLesson.id) return null;
-    return w.lesson_id;
-  }
-  /* Tên bài gốc của từ link (tìm trong các khóa đã tải: khóa hiện tại +
-   * các khóa preload); không tìm thấy thì trả null (hiển thị "bài khác"). */
-  function linkHomeLessonName(homeLessonId) {
-    var all = lessons || [];
-    for (var i = 0; i < all.length; i++) { if (all[i] && all[i].id === homeLessonId) return all[i].name; }
-    var cids = Object.keys(lessonsByCourse || {});
-    for (var j = 0; j < cids.length; j++) {
-      var ls = lessonsByCourse[cids[j]] || [];
-      for (var k = 0; k < ls.length; k++) { if (ls[k] && ls[k].id === homeLessonId) return ls[k].name; }
-    }
-    return null;
   }
 
   function loadCourses() {
