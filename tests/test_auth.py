@@ -232,20 +232,61 @@ def test_login_success_sets_last_login_at():
 # -- Refresh / đăng xuất ---------------------------------------------------------
 
 
-def test_refresh_rotates_and_old_token_dies():
+def test_refresh_old_token_grace_then_dies():
+    """Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ xoay tiếp
+    được trong 60 giây, hết grace thì 401; mỗi mã cũ chỉ đổi được
+    1 lần."""
     w = World()
-    register_user(w, "xoay@x.co")
-    first = login_ok(w, "xoay@x.co", device="Laptop")
-    second = run(w.auth.refresh(refresh_token=first.refresh_token))
+    register_user(w, "grace@x.co")
+    t0 = datetime.now(timezone.utc)
+    first = run(w.auth.login(email="grace@x.co", password=PASSWORD, now=t0))
+    second = run(w.auth.refresh(refresh_token=first.refresh_token, now=t0))
     assert second.refresh_token != first.refresh_token
     assert second.access_token != first.access_token
     assert second.roles == ["user"]
-    # Token cũ mất hiệu lực ngay sau khi xoay.
-    with pytest.raises(AuthenticationError):
-        run(w.auth.refresh(refresh_token=first.refresh_token))
-    # Token mới xoay tiếp được.
-    third = run(w.auth.refresh(refresh_token=second.refresh_token))
+    # Mã cũ xoay tiếp được trong grace (30 giây sau).
+    third = run(
+        w.auth.refresh(
+            refresh_token=first.refresh_token, now=t0 + timedelta(seconds=30)
+        )
+    )
     assert third.refresh_token != second.refresh_token
+    assert third.refresh_token != first.refresh_token
+    # Mã cũ đã đổi 1 lần thì chết luôn (dù vẫn trong grace của lần
+    # xoay sau — mỗi mã cũ chỉ đổi được 1 lần).
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.refresh(
+                refresh_token=first.refresh_token,
+                now=t0 + timedelta(seconds=45),
+            )
+        )
+    # Mã vừa bị thay thế (second) vẫn xoay tiếp được trong grace
+    # của nó (hết grace lúc t0+90s).
+    fourth = run(
+        w.auth.refresh(
+            refresh_token=second.refresh_token,
+            now=t0 + timedelta(seconds=45),
+        )
+    )
+    assert fourth.refresh_token != third.refresh_token
+    # Hết grace (200 giây sau, previous hết hạn lúc t0+105s) thì
+    # mã cũ 401.
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.refresh(
+                refresh_token=third.refresh_token,
+                now=t0 + timedelta(seconds=200),
+            )
+        )
+    # Token hiện tại vẫn sống sau grace.
+    fifth = run(
+        w.auth.refresh(
+            refresh_token=fourth.refresh_token,
+            now=t0 + timedelta(seconds=200),
+        )
+    )
+    assert fifth.refresh_token != fourth.refresh_token
 
 
 def test_refresh_expired_and_unknown():

@@ -153,6 +153,11 @@ class RefreshToken(Base):
     Chỉ lưu HASH (SHA-256 hex) của refresh token, KHÔNG lưu token gốc.
     Xoay token chỉ đổi dòng của máy đó; đăng xuất 1 máy chỉ xóa dòng
     của máy đó; đăng xuất mọi máy = xóa hết dòng của user.
+
+    Grace period (anh chốt 10/12 16:49, 60 giây): sau khi xoay, hash
+    cũ giữ trong `previous_token_hash` tới `previous_token_expires_at`
+    — request mang mã cũ trong khoảng đó được xoay tiếp thay vì 401,
+    để 2 tab refresh cùng lúc không đá nhau ra ngoài.
     """
 
     __tablename__ = "refresh_tokens"
@@ -177,6 +182,14 @@ class RefreshToken(Base):
         DateTime(timezone=True), nullable=False
     )
     last_used_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Grace period (60 giây): hash của token vừa bị thay thế + lúc
+    # hết grace. NULL khi phiên chưa xoay lần nào.
+    previous_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    previous_token_expires_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 

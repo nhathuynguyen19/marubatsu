@@ -653,15 +653,71 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         assert login.roles == ["user"] and login.access_token
         claims = auth.decode_access_token(token=login.access_token)
         assert claims.user_id == result.user_id
-        # Xoay refresh: token cũ chết, token mới sống.
+        # Xoay refresh: token mới sống; token cũ còn xoay tiếp được
+        # trong 60 giây grace period (anh chốt 10/12 16:49).
         rotated = await auth.refresh(refresh_token=login.refresh_token)
         assert rotated.refresh_token != login.refresh_token
-        with pytest.raises(AuthenticationError):
-            await auth.refresh(refresh_token=login.refresh_token)
+        graced = await auth.refresh(refresh_token=login.refresh_token)
+        assert graced.refresh_token != rotated.refresh_token
+        assert graced.refresh_token != login.refresh_token
         # Đăng xuất: refresh còn lại cũng chết.
-        await auth.logout(refresh_token=rotated.refresh_token)
+        await auth.logout(refresh_token=graced.refresh_token)
         with pytest.raises(AuthenticationError):
-            await auth.refresh(refresh_token=rotated.refresh_token)
+            await auth.refresh(refresh_token=graced.refresh_token)
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_auth_refresh_grace_concurrent_real_db(pg_uri):
+    """Grace period trên Postgres thật: 2 refresh cùng lúc bằng 1
+    token cũ đều 200 (khóa dòng + grace, anh chốt 10/12 16:49)."""
+
+    async def body(session):
+        from app.services.errors import AuthenticationError
+
+        repos, svc = _services(session)
+        auth = svc["auth"]
+        await auth.register(
+            email="grace-dong-thoi@marubatsu.local",
+            password="Matkhau123",
+            name="Grace",
+        )
+        login = await auth.login(
+            email="grace-dong-thoi@marubatsu.local",
+            password="Matkhau123",
+            device_label="pytest",
+        )
+        # Phiên thứ 2 (session riêng) trên cùng DB để refresh đồng thời.
+        from sqlalchemy.ext.asyncio import (
+            AsyncSession,
+            async_sessionmaker,
+            create_async_engine,
+        )
+
+        engine2 = create_async_engine(pg_uri)
+        maker2 = async_sessionmaker(
+            engine2, class_=AsyncSession, expire_on_commit=False
+        )
+        session2 = maker2()
+        try:
+            _, svc2 = _services(session2)
+            auth2 = svc2["auth"]
+            first, second = await asyncio.gather(
+                auth.refresh(refresh_token=login.refresh_token),
+                auth2.refresh(refresh_token=login.refresh_token),
+            )
+            assert first.refresh_token != login.refresh_token
+            assert second.refresh_token != login.refresh_token
+            assert first.refresh_token != second.refresh_token
+            # Cả 2 token mới đều dùng được (một là current, một là
+            # previous còn trong grace).
+            third = await auth.refresh(refresh_token=first.refresh_token)
+            fourth = await auth.refresh(refresh_token=second.refresh_token)
+            assert third.refresh_token != first.refresh_token
+            assert fourth.refresh_token != second.refresh_token
+        finally:
+            await session2.close()
+            await engine2.dispose()
 
     asyncio.run(_run_test(pg_uri, body))
 

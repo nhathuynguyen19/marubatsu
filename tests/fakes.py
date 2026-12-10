@@ -869,6 +869,14 @@ class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
                 return row
         return None
 
+    async def get_by_previous_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        for row in self._rows():
+            if row.previous_token_hash == token_hash:
+                return row
+        return None
+
     async def list_by_user(
         self,
         user_id,
