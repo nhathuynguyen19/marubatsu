@@ -62,6 +62,44 @@ def test_grammar_in_lesson():
     assert run(w.catalog.get_grammar_point(g.id)).title == "thể て"
 
 
+def test_public_full_catalog_returns_everything_over_pages():
+    # Tải trước đầy đủ vào cache (§1.1): 1.050 từ vượt 2 trang 500 —
+    # endpoint public phải trả đủ, không cắt ngắn; từ xóa mềm thì ẩn.
+    w = seed_basic()
+    lesson = w.lesson_a1_l1
+    for i in range(1050):
+        w.word(lesson, f"単語{i:04d}", f"たんご{i:04d}", "nghĩa")
+    for title in ("thể て", "thể た", "thể ない"):
+        w.grammar_point(lesson, title)
+    deleted = w.word(lesson, "消えた", "きえた", "đã xóa")
+    run(w.words_svc.soft_delete_word(word_id=deleted.id, is_admin=True))
+    full = run(w.catalog.get_full_catalog())
+    assert len(full.words) == 1050 + 2  # seed có あかるい + 高い
+    assert "消えた" not in {x.written_form for x in full.words}
+    assert len(full.courses) == 3
+    assert len(full.lessons) == 4
+    assert len(full.occurrences) == 4  # seed: あかるい × 3 + 高い × 1
+    assert len(full.grammar_points) == 3
+    assert {p.title for p in full.grammar_points} == {
+        "thể て",
+        "thể た",
+        "thể ない",
+    }
+
+
+def test_sync_full_catalog_returns_everything_over_pages():
+    # Đường đăng nhập (GET /sync/full) cũng phải trả đủ, không cắt
+    # ngắn — cùng luật quét trang như public catalog.
+    w = seed_basic()
+    lesson = w.lesson_a1_l1
+    for i in range(1050):
+        w.word(lesson, f"単語{i:04d}", f"たんご{i:04d}", "nghĩa")
+    full = run(w.sync.get_full_catalog(user_id=USER1))
+    assert len(full.words) == 1050 + 2
+    assert len(full.occurrences) == 4
+    assert full.custom_words == [] and full.progress == []
+
+
 # -- StudyState -----------------------------------------------------------
 
 

@@ -267,8 +267,13 @@ class UserStudyState(Base):
         UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True
     )
     scope_key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    # Từ đang học dở — id từ Kho HOẶC id từ tự tạo (deck §4.2 gồm cả
+    # 2 loại). KHÔNG FK: một cột không FK được sang 2 bảng; FK cũ
+    # sang words.id chặn lưu state khi đang học từ tự tạo (bỏ ở
+    # migration V3, 10/12). Mất id trỏ tới cũng không lỗi: resume
+    # §4.6 bắt đầu từ đầu deck khi không tìm thấy từ.
     current_word_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("words.id"), nullable=True
+        UUID(as_uuid=True), nullable=True
     )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
@@ -284,4 +289,3 @@ class UserStudyState(Base):
     )
 
     user: Mapped["User"] = relationship("User", back_populates="study_states")
-    current_word: Mapped["Word | None"] = relationship("Word")

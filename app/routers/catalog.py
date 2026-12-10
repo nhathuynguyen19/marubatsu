@@ -14,6 +14,7 @@ from app.schemas import (
     CourseOut,
     GrammarPointOut,
     LessonOut,
+    PublicCatalogOut,
     WordCharacterOut,
     WordOccurrenceOut,
     WordOut,
@@ -24,6 +25,17 @@ from app.services.errors import NotFoundError
 from .deps import get_catalog_service
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+@router.get("/full", response_model=PublicCatalogOut)
+async def get_full_catalog(
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    # Tải trước đầy đủ 1 lần (§1.1): tra cứu/lọc/ngữ pháp chạy trong
+    # cache, không gọi DB mỗi lần; không cần đăng nhập, không có dữ
+    # liệu cá nhân. Đã đăng nhập thì dùng GET /sync/full để kèm thêm
+    # dữ liệu cá nhân (từ tự tạo, tiến độ, state học).
+    return await catalog.get_full_catalog()
 
 
 @router.get("/courses", response_model=list[CourseOut])

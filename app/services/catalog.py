@@ -10,6 +10,7 @@ không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID
 
@@ -31,6 +32,21 @@ from app.repositories.protocols import (
     WordRepository,
     WrittenCharacterRepository,
 )
+
+_PAGE = 500
+
+
+@dataclass
+class PublicCatalog:
+    """Toàn bộ Kho công khai để trình duyệt tải trước vào cache —
+    không cần đăng nhập, không có dữ liệu cá nhân (§1.1: tra cứu /
+    lọc / ngữ pháp tìm trong cache, không gọi DB mỗi lần)."""
+
+    courses: list[Course] = field(default_factory=list)
+    lessons: list[Lesson] = field(default_factory=list)
+    words: list[Word] = field(default_factory=list)
+    occurrences: list[WordOccurrence] = field(default_factory=list)
+    grammar_points: list[GrammarPoint] = field(default_factory=list)
 
 
 class CatalogService(Protocol):
@@ -112,6 +128,12 @@ class CatalogService(Protocol):
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[WordCharacter]:
         """Ký tự của một từ, theo đúng thứ tự vị trí trong từ."""
+        ...
+
+    async def get_full_catalog(self) -> PublicCatalog:
+        """Toàn bộ Kho công khai (không dữ liệu cá nhân) — trình duyệt
+        tải 1 lần khi mở trang rồi tra cứu/lọc/ngữ pháp trong cache
+        (§1.1)."""
         ...
 
 
@@ -226,3 +248,35 @@ class DefaultCatalogService:
         return await self._word_characters.list_by_word(
             word_id, offset=offset, limit=limit
         )
+
+    async def get_full_catalog(self) -> PublicCatalog:
+        return PublicCatalog(
+            courses=await self._page(
+                lambda o, l: self._courses.list(offset=o, limit=l)
+            ),
+            lessons=await self._page(
+                lambda o, l: self._lessons.list(offset=o, limit=l)
+            ),
+            words=await self._page(
+                lambda o, l: self._words.list(offset=o, limit=l)
+            ),
+            occurrences=await self._page(
+                lambda o, l: self._occurrences.list(offset=o, limit=l)
+            ),
+            grammar_points=await self._page(
+                lambda o, l: self._grammar_points.list(offset=o, limit=l)
+            ),
+        )
+
+    @staticmethod
+    async def _page(fetch) -> list:
+        # Quét toàn bộ theo trang 500 — giống SyncService._page.
+        result: list = []
+        offset = 0
+        while True:
+            batch = await fetch(offset, _PAGE)
+            if not batch:
+                break
+            result.extend(batch)
+            offset += len(batch)
+        return result

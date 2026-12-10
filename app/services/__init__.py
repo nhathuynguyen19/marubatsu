@@ -42,7 +42,7 @@ from .auth import (
     SentMail,
     create_access_token,
 )
-from .catalog import CatalogService, DefaultCatalogService
+from .catalog import CatalogService, DefaultCatalogService, PublicCatalog
 from .common import GRADES, Grade, MasteryLevel, ServiceBase, atomic
 from .errors import (
     ForbiddenError,
@@ -103,6 +103,7 @@ __all__ = [
     "MeaningChoice",
     "NotFoundError",
     "PASSWORD_RESET_EXPIRE_HOURS",
+    "PublicCatalog",
     "REFRESH_TOKEN_EXPIRE_DAYS",
     "RegisterResult",
     "SentMail",

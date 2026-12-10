@@ -214,6 +214,18 @@ class FullCatalogOut(BaseModel):
     study_states: list[UserStudyStateOut] = []
 
 
+class PublicCatalogOut(BaseModel):
+    """Toàn bộ Kho công khai (GET /catalog/full) — không dữ liệu cá
+    nhân, trình duyệt tải 1 lần khi mở trang để tra cứu/lọc/ngữ pháp
+    trong cache (§1.1)."""
+
+    courses: list[CourseOut] = []
+    lessons: list[LessonOut] = []
+    words: list[WordOut] = []
+    occurrences: list[WordOccurrenceOut] = []
+    grammar_points: list[GrammarPointOut] = []
+
+
 # -- Auth ---------------------------------------------------------------
 
 
