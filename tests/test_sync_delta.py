@@ -27,6 +27,8 @@ def test_empty_db_versions_are_epoch():
         versions.words,
         versions.occurrences,
         versions.grammar_points,
+        versions.kanji,
+        versions.foundations,
     ):
         assert group.version == EPOCH
         assert group.count == 0
@@ -49,7 +51,63 @@ def test_seed_versions():
     assert versions.occurrences.count == 4
     assert versions.grammar_points.version == EPOCH
     assert versions.grammar_points.count == 0
+    # V11 (Q8): seed_basic chưa seed kanji/foundations → epoch/0.
+    assert versions.kanji.version == EPOCH
+    assert versions.kanji.count == 0
+    assert versions.foundations.version == EPOCH
+    assert versions.foundations.count == 0
     assert versions.catalog_version == utc(2026, 12, 1)
+
+
+def test_kanji_and_foundations_versions_move_with_edited_at():
+    """V11 (Q8): chèn 1 dòng kanji/foundation có edited_at thì
+    version nhóm đó nhích đúng mốc, count = 1, và catalog_version
+    lấy max của 7 nhóm; nhóm còn lại vẫn epoch/0."""
+    from app.models import GrammarFoundation, Kanji
+
+    w = World()
+    ts_kanji = utc(2026, 12, 11)
+    ts_found = utc(2026, 12, 10)
+    w.put(
+        Kanji(
+            character="水",
+            on_reading="スイ",
+            kun_reading="みず",
+            meaning="water",
+            han_viet="Thủy",
+            edited_at=ts_kanji,
+        )
+    )
+    w.put(
+        GrammarFoundation(
+            topic="nhóm động từ",
+            content="Động từ kết thúc bằng -u.",
+            example="買う",
+            edited_at=ts_found,
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.kanji.version == ts_kanji
+    assert versions.kanji.count == 1
+    assert versions.foundations.version == ts_found
+    assert versions.foundations.count == 1
+    # catalog_version = max 7 nhóm = mốc kanji mới nhất.
+    assert versions.catalog_version == ts_kanji
+    # CatalogService dùng chung logic tính version.
+    assert run(w.catalog.get_versions()) == versions
+
+
+def test_kanji_version_stays_epoch_without_edited_at():
+    """V11 (Q8): dòng kanji chưa có edited_at (NULL) thì version
+    nhóm vẫn epoch — giống quy ước nhóm rỗng hiện có (None → epoch),
+    nhưng count vẫn đếm dòng visible."""
+    from app.models import Kanji
+
+    w = World()
+    w.put(Kanji(character="水", meaning="water"))
+    versions = run(w.sync.get_versions())
+    assert versions.kanji.version == EPOCH
+    assert versions.kanji.count == 1
 
 
 def test_editing_one_word_moves_only_words_version():

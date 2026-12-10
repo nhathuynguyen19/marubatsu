@@ -18,6 +18,7 @@ from app.models import (
     Feedback,
     GrammarFoundation,
     GrammarPoint,
+    Kanji,
     LearningProgress,
     Lesson,
     RefreshToken,
@@ -633,6 +634,14 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         return _page(rows, offset=offset, limit=limit)
 
 
+class FakeKanjiRepository(FakeEntityRepository[Kanji]):
+    """Fake kanji — version_stats kế thừa từ FakeEntityRepository
+    (đọc `edited_at`, V11)."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Kanji)
+
+
 class FakeGrammarFoundationRepository(
     FakeEntityRepository[GrammarFoundation]
 ):
@@ -663,7 +672,6 @@ class FakeGrammarFoundationRepository(
             )
         ]
         return _page(rows, offset=offset, limit=limit)
-
 
 class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
     def __init__(self, store: FakeStore) -> None:

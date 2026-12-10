@@ -42,6 +42,7 @@ from tests.fakes import (
     FakeFeedbackRepository,
     FakeGrammarFoundationRepository,
     FakeGrammarPointRepository,
+    FakeKanjiRepository,
     FakeLearningProgressRepository,
     FakeLessonRepository,
     FakeRefreshTokenRepository,
@@ -83,6 +84,7 @@ class World:
         self.words = FakeWordRepository(self.store)
         self.occurrences = FakeWordOccurrenceRepository(self.store)
         self.grammar_points = FakeGrammarPointRepository(self.store)
+        self.kanji = FakeKanjiRepository(self.store)
         self.foundations = FakeGrammarFoundationRepository(self.store)
         self.characters = FakeWrittenCharacterRepository(self.store)
         self.word_characters = FakeWordCharacterRepository(self.store)
@@ -116,6 +118,7 @@ class World:
             words=self.words,
             occurrences=self.occurrences,
             grammar_points=self.grammar_points,
+            kanji=self.kanji,
             foundations=self.foundations,
             characters=self.characters,
             word_characters=self.word_characters,
@@ -151,6 +154,8 @@ class World:
             words=self.words,
             occurrences=self.occurrences,
             grammar_points=self.grammar_points,
+            kanji=self.kanji,
+            foundations=self.foundations,
             custom_words=self.custom_words,
             progress=self.progress,
             study_states=self.study_states,

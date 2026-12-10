@@ -311,8 +311,11 @@ class GroupVersionOut(BaseModel):
 
 
 class CatalogVersionsOut(BaseModel):
-    """Version 5 nhóm Kho + mốc chung `catalog_version` — client lấy
-    mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`."""
+    """Version 7 nhóm Kho + mốc chung `catalog_version` — client lấy
+    mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`.
+
+    V11 (Q8): thêm 2 nhóm kanji + foundations (timestamp-max,
+    `edited_at` từ migration V11)."""
 
     catalog_version: datetime
     courses: GroupVersionOut
@@ -320,6 +323,8 @@ class CatalogVersionsOut(BaseModel):
     words: GroupVersionOut
     occurrences: GroupVersionOut
     grammar_points: GroupVersionOut
+    kanji: GroupVersionOut
+    foundations: GroupVersionOut
 
 
 class SyncVersionOut(BaseModel):
@@ -333,6 +338,8 @@ class SyncVersionOut(BaseModel):
     words: GroupVersionOut
     occurrences: GroupVersionOut
     grammar_points: GroupVersionOut
+    kanji: GroupVersionOut
+    foundations: GroupVersionOut
 
 
 class CatalogDeltaOut(BaseModel):
