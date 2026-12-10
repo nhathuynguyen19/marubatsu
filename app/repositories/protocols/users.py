@@ -1,7 +1,7 @@
 """Protocol nhóm người dùng & học tập — Database v2 §3.2.
 
 Bảng: users, custom_words, refresh_tokens, learning_progress,
-user_study_state. Mọi protocol đều kế thừa ``EntityRepository[T]``
+user_study_state, feedbacks (V4). Mọi protocol đều kế thừa ``EntityRepository[T]``
 nên đã có sẵn CRUD chung + nạp kèm + thêm loạt (xem common.py).
 """
 
@@ -9,6 +9,7 @@ from uuid import UUID
 
 from app.models import (
     CustomWord,
+    Feedback,
     LearningProgress,
     RefreshToken,
     User,
@@ -185,8 +186,48 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
         ...
 
 
+
+class FeedbackRepository(EntityRepository[Feedback]):
+    """Phản hồi của user gửi cho admin (bảng feedbacks, V4 10/12).
+
+    KHÔNG có cột cờ: xóa feedback là xóa vật lý (theo §3.7).
+    user_id NULL được — feedback còn lại khi tài khoản bị xóa vật lý
+    (FK ON DELETE SET NULL). Mọi danh sách đều mới nhất trước.
+    """
+
+    async def list_by_user(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        """Feedback của một user, mới nhất trước."""
+        ...
+
+    async def list_by_status(
+        self, status: str, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        """Feedback theo trạng thái, mới nhất trước (hàng đợi admin)."""
+        ...
+
+    async def count_by_status(self, status: str) -> int:
+        """Đếm feedback theo trạng thái (vd số 'new' chờ xử lý)."""
+        ...
+
+    async def list_filtered(
+        self,
+        *,
+        status: str | None = None,
+        type: str | None = None,
+        user_id: UUID | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Feedback]:
+        """Danh sách admin: mới nhất trước, lọc tùy chọn theo
+        status/type/user_id (bộ lọc nào None thì bỏ qua)."""
+        ...
+
+
 __all__ = [
     "CustomWordRepository",
+    "FeedbackRepository",
     "LearningProgressRepository",
     "RefreshTokenRepository",
     "UserRepository",

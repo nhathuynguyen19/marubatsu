@@ -443,3 +443,27 @@ class UserOut(_Out):
 
 class MessageOut(BaseModel):
     message: str
+
+
+# -- Feedback -----------------------------------------------------------
+
+
+class FeedbackCreateIn(BaseModel):
+    type: str
+    content: str = Field(min_length=1, max_length=5000)
+
+
+class FeedbackUpdateIn(BaseModel):
+    status: str | None = None
+    admin_reply: str | None = None
+
+
+class FeedbackOut(_Out):
+    id: UUID
+    user_id: UUID | None = None
+    type: str
+    content: str
+    status: str
+    admin_reply: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None

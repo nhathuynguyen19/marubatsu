@@ -100,6 +100,9 @@ class User(Base):
     study_states: Mapped[list["UserStudyState"]] = relationship(
         "UserStudyState", back_populates="user"
     )
+    feedbacks: Mapped[list["Feedback"]] = relationship(
+        "Feedback", back_populates="user"
+    )
 
 
 class CustomWord(Base):

@@ -50,7 +50,17 @@ from .catalog_versions import (
     compute_catalog_delta,
     compute_catalog_versions,
 )
-from .common import GRADES, Grade, MasteryLevel, ServiceBase, atomic
+from .common import (
+    FEEDBACK_STATUSES,
+    FEEDBACK_TYPES,
+    GRADES,
+    FeedbackStatus,
+    FeedbackType,
+    Grade,
+    MasteryLevel,
+    ServiceBase,
+    atomic,
+)
 from .errors import (
     ForbiddenError,
     GradingRejectedError,
@@ -58,6 +68,7 @@ from .errors import (
     ServiceError,
     ValidationError,
 )
+from .feedback import DefaultFeedbackService, FeedbackService
 from .grading import DefaultGradingService, GradingService
 from .study_state import DefaultStudyStateService, StudyStateService
 from .sync import DefaultSyncService, Delta, FullCatalog, SyncService
@@ -91,6 +102,7 @@ __all__ = [
     "CustomWordResult",
     "DefaultAuthService",
     "DefaultCatalogService",
+    "DefaultFeedbackService",
     "DefaultGradingService",
     "DefaultStudyStateService",
     "DefaultSyncService",
@@ -98,6 +110,11 @@ __all__ = [
     "Delta",
     "DevMailer",
     "ElectionResult",
+    "FEEDBACK_STATUSES",
+    "FEEDBACK_TYPES",
+    "FeedbackService",
+    "FeedbackStatus",
+    "FeedbackType",
     "ForbiddenError",
     "FullCatalog",
     "GRADES",

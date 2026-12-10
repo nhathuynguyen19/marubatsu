@@ -27,6 +27,24 @@ MasteryLevel = Literal["known", "half", "unknown", "forgotten"]
 GRADES: tuple[Grade, Grade, Grade] = ("again", "hard", "good")
 
 
+# Loại phản hồi (bảng feedbacks, V4) + trạng thái xử lý của admin.
+FeedbackType = Literal["bug", "suggestion", "question", "other"]
+FeedbackStatus = Literal["new", "in_progress", "resolved", "closed"]
+
+FEEDBACK_TYPES: tuple[FeedbackType, ...] = (
+    "bug",
+    "suggestion",
+    "question",
+    "other",
+)
+FEEDBACK_STATUSES: tuple[FeedbackStatus, ...] = (
+    "new",
+    "in_progress",
+    "resolved",
+    "closed",
+)
+
+
 class ServiceBase:
     """Lớp nền: giữ session để commit/rollback sau mỗi thao tác ghi.
 

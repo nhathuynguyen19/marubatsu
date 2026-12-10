@@ -1,9 +1,10 @@
 """Tất cả models Database v2 — import ở đây để Alembic gom đủ metadata.
 
-17 bảng: users, courses, lessons, words, word_occurrences,
+18 bảng: users, courses, lessons, words, word_occurrences,
 grammar_points, written_characters, kanji, grammar_foundations,
 custom_words, refresh_tokens, learning_progress, user_study_state,
-lesson_kanji, word_kanji, word_characters, foundation_grammar_points.
+lesson_kanji, word_kanji, word_characters, foundation_grammar_points,
+feedbacks (thêm ở V4, 10/12).
 """
 
 from .base import Base
@@ -17,6 +18,7 @@ from .content import (
     WordOccurrence,
     WrittenCharacter,
 )
+from .feedback import Feedback
 from .links import (
     FoundationGrammarPoint,
     LessonKanji,
@@ -35,6 +37,7 @@ __all__ = [
     "Base",
     "Course",
     "CustomWord",
+    "Feedback",
     "FoundationGrammarPoint",
     "GrammarFoundation",
     "GrammarPoint",
