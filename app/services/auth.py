@@ -1,10 +1,11 @@
-"""AuthService — đăng ký / xác minh email / đăng nhập / JWT / refresh /
+"""AuthService — đăng ký / đăng nhập / JWT / refresh /
 quên mật khẩu / quản trị user — Marubatsu (Phần 3 §7).
 
 Chỉ làm theo quyết định đã duyệt, không bịa luật mới:
-- Đ6: CHẶN đăng nhập tới khi xác minh email xong.
-- Đ7: access JWT 15 phút, refresh 7 ngày (trượt), link xác minh 24 giờ,
-  link reset 1 giờ.
+- Đ6 ĐÃ BỎ (anh quyết 2026-12-10): KHÔNG còn xác minh email khi đăng
+  ký — đăng ký xong đăng nhập được ngay; web dùng được không cần tài
+  khoản, chỉ cần đăng nhập khi muốn lưu tiến độ.
+- Đ7: access JWT 15 phút, refresh 7 ngày (trượt), link reset 1 giờ.
 - Đ8: refresh token ở bảng refresh_tokens riêng (1 dòng / máy).
 - Đ9: mật khẩu BCrypt (VARCHAR(60)), token SHA-256 hex (VARCHAR(64)).
 - Đ14: mật khẩu tối thiểu 8 ký tự (không yêu cầu hoa/số/ký tự đặc
@@ -14,17 +15,22 @@ Chỉ làm theo quyết định đã duyệt, không bịa luật mới:
   role có hiệu lực chậm nhất ở lần refresh sau; admin khóa/mở tài
   khoản qua is_activated; admin không tự khóa/tự hạ cấp mình; luôn
   còn ít nhất 1 admin.
-- §7.2: email đã tồn tại vẫn báo "đã gửi link xác minh" như thường
-  (không tiết lộ qua giao diện), đồng thời gửi email nhắc tài khoản
-  đã tồn tại.
+- §7.2: email đã tồn tại vẫn báo đăng ký xong như thường (không tiết
+  lộ qua giao diện), đồng thời gửi email nhắc tài khoản đã tồn tại.
 - §7.7: token reset lưu SHA-256 hash + hạn trên users, dùng 1 lần;
   đặt lại xong thu hồi toàn bộ refresh token.
 
-Mail qua ``Mailer`` (Protocol). ``DevMailer`` ghi link ra log +
-giữ bản sao trong bộ nhớ để test lấy link — CHỈ dùng local/test;
-``BrevoMailer`` gửi thật qua Brevo Transactional API (Phần 5) và
-KHÔNG log link/token (Đ14). Router (Phần 5) truyền ``settings.secret_key`` vào đây; các
-hằng thời hạn dưới đây lấy từ Đ7, KHÔNG đọc ``settings`` (mặc định
+Cột ``users.email_verified_at`` còn lại trong DB nhưng KHÔNG còn dùng
+làm điều kiện gì nữa (luôn NULL với tài khoản mới) — giữ lại chỉ để
+khỏi phải migration xóa cột; có thể dọn ở migration sau.
+
+Mail qua ``Mailer`` (Protocol) — chỉ còn mail đặt lại mật khẩu + nhắc
+tài khoản đã tồn tại (xác minh email đã bỏ 2026-12-10).
+``DevMailer`` ghi link ra log + giữ bản sao trong bộ nhớ để test lấy
+link — CHỈ dùng local/test; ``BrevoMailer`` gửi thật qua Brevo
+Transactional API (Phần 5) và KHÔNG log link/token (Đ14). Router
+(Phần 5) truyền ``settings.secret_key`` vào đây; các hằng thời hạn
+dưới đây lấy từ Đ7, KHÔNG đọc ``settings`` (mặc định
 ``access_token_expire_minutes = 60`` trong ``app/config.py`` là số cũ,
 không áp cho auth).
 
@@ -72,7 +78,6 @@ MAX_PASSWORD_BYTES = 72
 # Đ7: hạn token.
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
-EMAIL_VERIFY_EXPIRE_HOURS = 24
 PASSWORD_RESET_EXPIRE_HOURS = 1
 # Đ14: khóa đăng nhập sau 5 lần sai liên tiếp, trong 15 phút.
 MAX_FAILED_LOGINS = 5
@@ -159,28 +164,6 @@ def create_access_token(
     return jwt.encode(payload, secret_key, algorithm="HS256")
 
 
-def create_email_verification_token(
-    *,
-    user_id: UUID,
-    secret_key: str,
-    expires_at: datetime,
-    issued_at: datetime | None = None,
-) -> str:
-    """Link xác minh email — JWT stateless, purpose=email_verify (§7.2).
-
-    Có jti để hai link gửi trong cùng 1 giây không trùng nhau.
-    """
-    now = _now(issued_at)
-    payload = {
-        "sub": str(user_id),
-        "purpose": "email_verify",
-        "iat": int(now.timestamp()),
-        "exp": int(expires_at.timestamp()),
-        "jti": str(uuid4()),
-    }
-    return jwt.encode(payload, secret_key, algorithm="HS256")
-
-
 def _decode_jwt(token: str, secret_key: str) -> dict:
     try:
         return jwt.decode(token, secret_key, algorithms=["HS256"])
@@ -196,11 +179,8 @@ def _decode_jwt(token: str, secret_key: str) -> dict:
 
 
 class Mailer(Protocol):
-    """Gửi email xác minh / đặt lại mật khẩu. Bản thật: BrevoMailer (Phần 5)."""
-
-    async def send_verification(self, *, email: str, token: str) -> None:
-        """Gửi link xác minh email (token trong link, hạn 24 giờ)."""
-        ...
+    """Gửi email đặt lại mật khẩu / nhắc tài khoản đã tồn tại.
+    Bản thật: BrevoMailer (Phần 5)."""
 
     async def send_password_reset(self, *, email: str, token: str) -> None:
         """Gửi link đặt lại mật khẩu (token trong link, hạn 1 giờ)."""
@@ -216,7 +196,7 @@ class Mailer(Protocol):
 class SentMail:
     """Một email DevMailer đã "gửi" — test đọc link từ đây."""
 
-    kind: Literal["verification", "password_reset", "account_exists"]
+    kind: Literal["password_reset", "account_exists"]
     email: str
     token: str | None
     url: str | None
@@ -231,20 +211,13 @@ class DevMailer:
     link/token (Đ14 cấm log token/secret/mật khẩu).
     """
 
-    def __init__(self, *, base_url: str = "http://localhost:8000") -> None:
+    def __init__(self, *, base_url: str = "http://localhost:3000") -> None:
         self.base_url = base_url.rstrip("/")
         self.sent: list[SentMail] = []
         self._log = logging.getLogger("marubatsu.auth.dev_mailer")
 
-    async def send_verification(self, *, email: str, token: str) -> None:
-        url = f"{self.base_url}/auth/verify-email?token={token}"
-        self._log.info("DEV mailer — verification link for %s: %s", email, url)
-        self.sent.append(
-            SentMail("verification", email, token, url)
-        )
-
     async def send_password_reset(self, *, email: str, token: str) -> None:
-        url = f"{self.base_url}/auth/reset-password?token={token}"
+        url = f"{self.base_url}/reset-password?token={token}"
         self._log.info("DEV mailer — password reset link for %s: %s", email, url)
         self.sent.append(
             SentMail("password_reset", email, token, url)
@@ -275,7 +248,7 @@ class BrevoMailer:
         api_key: str,
         sender_email: str,
         sender_name: str = "Marubatsu",
-        base_url: str = "http://localhost:8000",
+        base_url: str = "http://localhost:3000",
         client: httpx.AsyncClient | None = None,
     ) -> None:
         if not api_key:
@@ -295,32 +268,8 @@ class BrevoMailer:
         self._client = client
         self._log = logging.getLogger("marubatsu.auth.brevo_mailer")
 
-    async def send_verification(self, *, email: str, token: str) -> None:
-        url = f"{self.base_url}/auth/verify-email?token={token}"
-        await self._send(
-            email=email,
-            kind="verification",
-            subject="Xác minh email — Marubatsu",
-            html=(
-                "<p>Chào bạn,</p>"
-                "<p>Bấm vào link dưới đây để xác minh email và kích hoạt "
-                "tài khoản Marubatsu. Link có hiệu lực trong 24 giờ.</p>"
-                f'<p><a href="{url}">Xác minh email</a></p>'
-                "<p>Nếu bạn không đăng ký Marubatsu thì cứ bỏ qua "
-                "email này.</p>"
-            ),
-            text=(
-                "Chào bạn,\n\n"
-                "Bấm vào link dưới đây để xác minh email và kích hoạt "
-                "tài khoản Marubatsu. Link có hiệu lực trong 24 giờ.\n\n"
-                f"{url}\n\n"
-                "Nếu bạn không đăng ký Marubatsu thì cứ bỏ qua "
-                "email này.\n"
-            ),
-        )
-
     async def send_password_reset(self, *, email: str, token: str) -> None:
-        url = f"{self.base_url}/auth/reset-password?token={token}"
+        url = f"{self.base_url}/reset-password?token={token}"
         await self._send(
             email=email,
             kind="password_reset",
@@ -471,9 +420,9 @@ class LoginAttemptTracker:
 
 @dataclass(frozen=True)
 class RegisterResult:
-    """Kết quả đăng ký — router luôn báo "đã gửi link xác minh" như
-    nhau dù email đã tồn tại (§7.2); ``already_exists`` chỉ để
-    service/test biết, không hiện ra giao diện."""
+    """Kết quả đăng ký — router luôn báo đăng ký xong như nhau dù email
+    đã tồn tại (§7.2); ``already_exists`` chỉ để service/test biết,
+    không hiện ra giao diện."""
 
     user_id: UUID | None
     email: str
@@ -506,7 +455,7 @@ class AccessClaims:
 
 
 class AuthService(Protocol):
-    """Đăng ký, xác minh email, đăng nhập, JWT, refresh, đăng xuất,
+    """Đăng ký, đăng nhập, JWT, refresh, đăng xuất,
     quên mật khẩu, quản trị user — Phần 3 §7."""
 
     async def register(
@@ -517,20 +466,8 @@ class AuthService(Protocol):
         name: str,
         now: datetime | None = None,
     ) -> RegisterResult:
-        """Đăng ký tài khoản mới (role 'user', chưa xác minh)."""
-        ...
-
-    async def verify_email(
-        self, *, token: str, now: datetime | None = None
-    ) -> User:
-        """Bấm link xác minh → đặt email_verified_at = now."""
-        ...
-
-    async def resend_verification(
-        self, *, email: str, now: datetime | None = None
-    ) -> None:
-        """Gửi lại link xác minh (email chưa tồn tại / đã xác minh thì
-        im lặng, không tiết lộ)."""
+        """Đăng ký tài khoản mới (role 'user') — dùng được ngay,
+        không cần xác minh email (Đ6 đã bỏ 2026-12-10)."""
         ...
 
     async def login(
@@ -541,8 +478,8 @@ class AuthService(Protocol):
         device_label: str | None = None,
         now: datetime | None = None,
     ) -> LoginResult:
-        """Đăng nhập — Đ6 chặn user chưa xác minh; Đ14 khóa 15 phút
-        sau 5 lần sai liên tiếp."""
+        """Đăng nhập — không chặn vì chưa xác minh email (Đ6 đã bỏ);
+        Đ14 khóa 15 phút sau 5 lần sai liên tiếp."""
         ...
 
     async def refresh(
@@ -655,7 +592,7 @@ class DefaultAuthService(ServiceBase):
         self._secret_key = secret_key
         self._attempts = attempts or LoginAttemptTracker()
 
-    # -- Đăng ký + xác minh -------------------------------------------------
+    # -- Đăng ký ------------------------------------------------------------
 
     @atomic
     async def register(
@@ -677,7 +614,7 @@ class DefaultAuthService(ServiceBase):
         )
         if existing is not None:
             # §7.2: không tiết lộ email đã có tài khoản — chỉ gửi
-            # email nhắc, router vẫn báo "đã gửi link xác minh".
+            # email nhắc, router vẫn báo đăng ký xong như thường.
             await self._mailer.send_account_exists_notice(email=email)
             return RegisterResult(
                 user_id=None, email=email, already_exists=True
@@ -687,65 +624,18 @@ class DefaultAuthService(ServiceBase):
             password_hash=_hash_password(password),
             name=name.strip(),
             role="user",
+            # email_verified_at: cột còn lại nhưng không dùng nữa
+            # (Đ6 đã bỏ 2026-12-10) — luôn NULL.
             email_verified_at=None,
             is_deleted=False,
             is_activated=True,
         )
         await self._users.add(user)
-        token = create_email_verification_token(
-            user_id=user.id,
-            secret_key=self._secret_key,
-            expires_at=ts + timedelta(hours=EMAIL_VERIFY_EXPIRE_HOURS),
-            issued_at=ts,
-        )
-        await self._mailer.send_verification(email=email, token=token)
+        # Không gửi mail xác minh nữa (Đ6 đã bỏ) — tài khoản dùng
+        # được ngay, không gửi mail nào khi đăng ký mới.
         return RegisterResult(
             user_id=user.id, email=email, already_exists=False
         )
-
-    @atomic
-    async def verify_email(
-        self, *, token: str, now: datetime | None = None
-    ) -> User:
-        claims = _decode_jwt(token, self._secret_key)
-        if claims.get("purpose") != "email_verify":
-            raise AuthenticationError(
-                "Link không phải link xác minh email."
-            )
-        try:
-            user_id = UUID(str(claims["sub"]))
-        except (KeyError, ValueError, AttributeError):
-            raise AuthenticationError(
-                "Link xác minh không hợp lệ."
-            ) from None
-        user = await self._users.get_by_id(
-            user_id, include_inactive=True
-        )
-        if user is None:
-            raise NotFoundError("Không tìm thấy tài khoản.")
-        if user.email_verified_at is None:
-            user.email_verified_at = _now(now)
-            await self._users.update(user)
-        return user
-
-    @atomic
-    async def resend_verification(
-        self, *, email: str, now: datetime | None = None
-    ) -> None:
-        ts = _now(now)
-        user = await self._users.get_by_email(
-            _normalize_email(email), include_inactive=True
-        )
-        if user is None or user.email_verified_at is not None:
-            return None
-        token = create_email_verification_token(
-            user_id=user.id,
-            secret_key=self._secret_key,
-            expires_at=ts + timedelta(hours=EMAIL_VERIFY_EXPIRE_HOURS),
-            issued_at=ts,
-        )
-        await self._mailer.send_verification(email=user.email, token=token)
-        return None
 
     # -- Đăng nhập / refresh / đăng xuất -------------------------------------
 
@@ -779,12 +669,6 @@ class DefaultAuthService(ServiceBase):
         if not _check_password(password, user.password_hash):
             self._attempts.record_failure(email, ts)
             raise AuthenticationError("Email hoặc mật khẩu không đúng.")
-        if user.email_verified_at is None:
-            # Đ6: chặn đăng nhập tới khi xác minh email.
-            raise ForbiddenError(
-                "Chưa xác minh email — kiểm tra hộp thư để bấm link "
-                "xác minh trước khi đăng nhập."
-            )
         self._attempts.record_success(email)
         user.last_login_at = ts
         await self._users.update(user)
@@ -1097,7 +981,6 @@ class DefaultAuthService(ServiceBase):
 
 __all__ = [
     "ACCESS_TOKEN_EXPIRE_MINUTES",
-    "EMAIL_VERIFY_EXPIRE_HOURS",
     "LOGIN_LOCK_MINUTES",
     "MAX_FAILED_LOGINS",
     "MIN_PASSWORD_LENGTH",
@@ -1116,5 +999,4 @@ __all__ = [
     "RegisterResult",
     "SentMail",
     "create_access_token",
-    "create_email_verification_token",
 ]

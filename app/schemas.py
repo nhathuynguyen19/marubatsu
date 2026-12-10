@@ -221,12 +221,14 @@ class RegisterIn(BaseModel):
     email: str
     password: str = Field(min_length=8)
     name: str
+    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
 
 
 class LoginIn(BaseModel):
     email: str
     password: str
     device_label: str | None = None
+    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
 
 
 class RefreshIn(BaseModel):
@@ -241,10 +243,6 @@ class TokenOut(BaseModel):
     refresh_expires_at: datetime
     user_id: UUID
     roles: list[str]
-
-
-class ResendVerificationIn(BaseModel):
-    email: str
 
 
 class ForgotPasswordIn(BaseModel):
@@ -276,6 +274,7 @@ class UserOut(_Out):
     role: str
     email_verified_at: datetime | None = None
     avatar_url: str | None = None
+    is_activated: bool = True
     created_at: datetime | None = None
 
 

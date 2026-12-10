@@ -382,12 +382,257 @@ def test_sync_delta_real_db(pg_uri):
     asyncio.run(_run_test(pg_uri, body))
 
 
-def test_auth_register_verify_login_refresh_real_db(pg_uri):
-    """Auth end-to-end trên Postgres thật: đăng ký → xác minh → đăng
-    nhập → xoay refresh → đăng xuất (Đ6/Đ7/Đ8/Đ9)."""
+def test_bosung_duplicate_real_db(pg_uri):
+    """Kiểm tra trùng khi thêm từ ở Bổ sung, trên Postgres thật:
+    trùng Kho cùng bài → chặn (không tạo occurrence thứ 2); trùng từ
+    tự tạo khác → hộp chọn + thay nghĩa mới; từ Kho đã xóa mềm thì
+    không tính là trùng (Đ18 d1); trùng Kho bài khác → thành link,
+    gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
 
     async def body(session):
-        from app.services.errors import AuthenticationError, ForbiddenError
+        from app.models import Word
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        words = svc["words"]
+
+        # 1. Trùng Kho cùng bài (あかるい đã có ở L1) → chặn.
+        blocked = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l1"].id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+        assert blocked.kind == "blocked"
+        assert blocked.word.id == seed["word"].id
+        occs_l1 = await repos["occurrences"].list_by_lesson(seed["l1"].id)
+        assert len(
+            [o for o in occs_l1 if o.word_id == seed["word"].id]
+        ) == 1  # không tạo occurrence thứ 2
+        assert await repos["custom_words"].list_by_user(USER1) == []
+
+        # 2. Trùng từ tự tạo khác → hộp chọn, rồi chọn thay nghĩa mới.
+        first = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn bè",
+        )
+        assert first.kind == "created"
+        dup = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn thân",
+        )
+        assert dup.kind == "duplicate_custom"
+        assert dup.duplicate.old_custom_word.meaning == "bạn bè"
+        assert dup.duplicate.new_meaning == "bạn thân"
+        replaced = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn thân",
+            custom_duplicate_choice="replace",
+            meaning_choice="new",
+        )
+        assert replaced.kind == "replaced_custom"
+        assert replaced.custom_word.meaning == "bạn thân"
+        customs = await repos["custom_words"].list_by_user(USER1)
+        assert len(customs) == 1  # vẫn 1 dòng, không tạo dòng thứ 2
+
+        # 3. Từ Kho đã xóa mềm thì không tính là trùng (Đ18 d1).
+        takai = Word(
+            id=uuid.uuid4(),
+            lesson_id=seed["l1"].id,
+            written_form="高い",
+            reading="たかい",
+            meaning="cao",
+            created_at=utc(2026, 12, 1),
+        )
+        await repos["words"].add(takai)
+        await session.commit()
+        await words.soft_delete_word(word_id=takai.id, is_admin=True)
+        created = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="高い",
+            reading="たかい",
+            meaning="đắt",
+        )
+        assert created.kind == "created"
+        assert created.custom_word is not None
+
+        # 4. Trùng Kho bài khác → thành link, gộp tiến độ Đ4-a.
+        sakura = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+        assert sakura.kind == "created"
+        await svc["grading"].grade_custom_word(
+            user_id=USER1,
+            custom_word_id=sakura.custom_word.id,
+            grade="good",
+            difficulty=5.28,
+            stability=3.17,
+            now=utc(2026, 12, 9),
+        )
+        kho_sakura = Word(
+            id=uuid.uuid4(),
+            lesson_id=seed["l1"].id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="cây anh đào",
+            created_at=utc(2026, 12, 1),
+        )
+        await repos["words"].add(kho_sakura)
+        await session.commit()
+        linked = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+        assert linked.kind == "linked"
+        assert linked.word.id == kho_sakura.id
+        occ = await repos["occurrences"].get_by_lesson_and_word(
+            seed["l2"].id, kho_sakura.id
+        )
+        assert occ is not None  # occurrence link ở bài của từ tự tạo
+        progress = await repos["progress"].get_by_user_word(
+            USER1, kho_sakura.id
+        )
+        assert progress is not None  # tiến độ gộp sang id từ Kho
+        assert progress.custom_word_id is None
+        assert float(progress.stability) == 3.17
+        assert progress.mastery_level == "known"
+        gone = await repos["custom_words"].get_by_user_pair(
+            USER1, "さくら", "さくら"
+        )
+        assert gone is None  # dòng custom đã xóa, nghĩa tự tạo bỏ (Đ17)
+
+        # 5. Từ tự tạo ở bài khác + trùng Kho bài khác nữa: thêm vào
+        # bài đang tạo thì link ở cả 2 bài, tiến độ gộp 1 mối.
+        from app.models import Lesson
+
+        l3 = Lesson(
+            id=uuid.uuid4(),
+            course_id=seed["course"].id,
+            name="L3 Katsudoo",
+            lesson_number=3,
+            book_type="Katsudoo",
+        )
+        await repos["lessons"].add(l3)
+        await session.commit()
+        hon = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=l3.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+        assert hon.kind == "created"
+        await svc["grading"].grade_custom_word(
+            user_id=USER1,
+            custom_word_id=hon.custom_word.id,
+            grade="good",
+            difficulty=5.28,
+            stability=3.17,
+            now=utc(2026, 12, 9),
+        )
+        kho_hon = Word(
+            id=uuid.uuid4(),
+            lesson_id=seed["l1"].id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="quyển sách",
+            created_at=utc(2026, 12, 1),
+        )
+        await repos["words"].add(kho_hon)
+        await session.commit()
+        linked2 = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+        assert linked2.kind == "linked"
+        assert linked2.word.id == kho_hon.id
+        assert (
+            await repos["occurrences"].get_by_lesson_and_word(
+                seed["l2"].id, kho_hon.id
+            )
+            is not None
+        )  # link ở bài đang tạo
+        assert (
+            await repos["occurrences"].get_by_lesson_and_word(
+                l3.id, kho_hon.id
+            )
+            is not None
+        )  # link ở bài của từ tự tạo cũ
+        progress2 = await repos["progress"].get_by_user_word(
+            USER1, kho_hon.id
+        )
+        assert progress2 is not None and progress2.custom_word_id is None
+        assert (
+            await repos["custom_words"].get_by_user_pair(USER1, "ほん", "ほん")
+            is None
+        )  # không còn vừa custom vừa link
+
+        # 6. Xóa mềm từ tự tạo rồi thêm lại cùng cặp → khôi phục dòng
+        # cũ (giữ tiến độ), không chèn dòng mới (UNIQUE cấm).
+        kaze = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="かぜ",
+            reading="かぜ",
+            meaning="gió",
+        )
+        assert kaze.kind == "created"
+        await svc["grading"].grade_custom_word(
+            user_id=USER1,
+            custom_word_id=kaze.custom_word.id,
+            grade="good",
+            difficulty=5.28,
+            stability=3.17,
+            now=utc(2026, 12, 9),
+        )
+        await words.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=kaze.custom_word.id
+        )
+        revived = await words.create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="かぜ",
+            reading="かぜ",
+            meaning="cảm lạnh",
+        )
+        assert revived.kind == "restored"
+        assert revived.custom_word.id == kaze.custom_word.id
+        assert revived.custom_word.meaning == "cảm lạnh"
+        kept = await repos["progress"].get_by_user_custom_word(
+            USER1, kaze.custom_word.id
+        )
+        assert kept is not None and kept.mastery_level == "known"
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_auth_register_login_refresh_real_db(pg_uri):
+    """Auth end-to-end trên Postgres thật: đăng ký → đăng nhập →
+    xoay refresh → đăng xuất (Đ7/Đ8/Đ9 — Đ6 xác minh email đã bỏ)."""
+
+    async def body(session):
+        from app.services.errors import AuthenticationError
 
         repos, svc = _services(session)
         auth = svc["auth"]
@@ -397,14 +642,8 @@ def test_auth_register_verify_login_refresh_real_db(pg_uri):
             name="Tích hợp",
         )
         assert result.user_id is not None and not result.already_exists
-        # Đ6: chưa xác minh thì không đăng nhập được.
-        with pytest.raises(ForbiddenError):
-            await auth.login(
-                email="tich-hop@marubatsu.local", password="matkhau123"
-            )
-        token = svc["mailer"].sent[-1].token
-        user = await auth.verify_email(token=token)
-        assert user.email_verified_at is not None
+        # Đăng ký xong đăng nhập được ngay (không cần xác minh).
+        assert svc["mailer"].sent == []
         login = await auth.login(
             email="tich-hop@marubatsu.local",
             password="matkhau123",
@@ -412,7 +651,7 @@ def test_auth_register_verify_login_refresh_real_db(pg_uri):
         )
         assert login.roles == ["user"] and login.access_token
         claims = auth.decode_access_token(token=login.access_token)
-        assert claims.user_id == user.id
+        assert claims.user_id == result.user_id
         # Xoay refresh: token cũ chết, token mới sống.
         rotated = await auth.refresh(refresh_token=login.refresh_token)
         assert rotated.refresh_token != login.refresh_token
@@ -440,8 +679,6 @@ def test_auth_password_reset_real_db(pg_uri):
             password="matkhau123",
             name="Quên",
         )
-        token = svc["mailer"].sent[-1].token
-        await auth.verify_email(token=token)
         login = await auth.login(
             email="quen@marubatsu.local", password="matkhau123"
         )

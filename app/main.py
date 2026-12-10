@@ -19,11 +19,15 @@ from app.routers import auth, catalog, study, sync, words
 from app.routers.deps import service_error_handler
 from app.services.errors import ServiceError
 from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 app = FastAPI(title="Marubatsu")
 
-# Chống spam request (slowapi): giới hạn theo IP cho endpoint auth.
+# Chống spam request (slowapi): giới hạn theo IP cho mọi endpoint
+# (middleware — không có nó thì default_limits 50/phút không chạy,
+# decorator @limiter.limit chỉ kiểm tra giới hạn riêng từng route).
 app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # CORS local-dev TẠM (2026-12-10, để thử tính năng viết): trang frontend

@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.auth import AccessClaims, create_access_token
+from tests.conftest import solve_captcha
 from tests.world import TEST_SECRET_KEY, USER1, run, seed_basic, utc
 
 
@@ -34,8 +35,6 @@ def _make_user(w, email, role="user"):
         w.auth.register(email=email, password="password123", name="Test")
     )
     assert res.user_id is not None
-    token = w.mailer.sent[-1].token
-    run(w.auth.verify_email(token=token))
     user = run(w.users.get_by_email(email))
     assert user is not None
     if role != "user":
@@ -97,7 +96,7 @@ def client():
 # -- Auth -----------------------------------------------------------------
 
 
-def test_register_sends_verification_mail():
+def test_register_sends_no_mail():
     w = seed_basic()
     _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
     try:
@@ -110,24 +109,23 @@ def test_register_sends_verification_mail():
                     "email": "new@example.com",
                     "password": "password123",
                     "name": "New",
+                    "captcha": solve_captcha(c),
                 },
             )
             assert r.status_code == 201, r.text
-            assert "xác minh" in r.json()["message"]
-            assert w.mailer.sent[-1].kind == "verification"
+            assert "đăng nhập được ngay" in r.json()["message"]
+            assert w.mailer.sent == []
     finally:
         _app().dependency_overrides.clear()
 
 
-def test_login_blocked_before_verify():
+def test_register_then_login_via_router():
     w = seed_basic()
     _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
     try:
         run(
             w.auth.register(
-                email="nv@example.com",
-                password="password123",
-                name="NV",
+                email="nv@example.com", password="password123", name="NV"
             )
         )
         with TestClient(
@@ -135,19 +133,27 @@ def test_login_blocked_before_verify():
         ) as c:
             r = c.post(
                 "/auth/login",
-                json={"email": "nv@example.com", "password": "password123"},
+                json={
+                    "email": "nv@example.com",
+                    "password": "password123",
+                    "captcha": solve_captcha(c),
+                },
             )
-            assert r.status_code == 403, r.text
-            assert r.json()["code"] == "forbidden"
+            assert r.status_code == 200, r.text
+            assert r.json()["access_token"]
     finally:
         _app().dependency_overrides.clear()
 
 
-def test_verify_then_login_and_me(client):
-    # user đã xác minh ở fixture → login được, /me trả đúng user.
+def test_login_and_me(client):
+    # user đã đăng ký ở fixture → login được, /me trả đúng user.
     r = client.post(
         "/auth/login",
-        json={"email": "user@example.com", "password": "password123"},
+        json={
+            "email": "user@example.com",
+            "password": "password123",
+            "captcha": solve_captcha(client),
+        },
     )
     assert r.status_code == 200, r.text
     body = r.json()
@@ -167,7 +173,11 @@ def test_me_requires_auth():
 def test_refresh_and_logout(client):
     r = client.post(
         "/auth/login",
-        json={"email": "user@example.com", "password": "password123"},
+        json={
+            "email": "user@example.com",
+            "password": "password123",
+            "captcha": solve_captcha(client),
+        },
     )
     refresh = r.json()["refresh_token"]
     r = client.post("/auth/refresh", json={"refresh_token": refresh})
@@ -193,9 +203,122 @@ def test_forgot_reset_flow(client):
     assert r.status_code == 200, r.text
     r = client.post(
         "/auth/login",
-        json={"email": "user@example.com", "password": "newpassword123"},
+        json={
+            "email": "user@example.com",
+            "password": "newpassword123",
+            "captcha": solve_captcha(client),
+        },
     )
     assert r.status_code == 200, r.text
+
+
+# -- CAPTCHA --------------------------------------------------------------
+
+
+def test_captcha_challenge_shape(client):
+    import time
+
+    r = client.get("/auth/captcha-challenge")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["parameters"]["algorithm"] == "PBKDF2/SHA-256"
+    assert body["parameters"]["salt"]
+    assert body["parameters"]["expiresAt"] > int(time.time())
+    assert body["signature"]
+
+
+def test_register_missing_captcha_422(client):
+    r = client.post(
+        "/auth/register",
+        json={"email": "a@example.com", "password": "password123", "name": "A"},
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_register_bad_captcha_422(client):
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": "khong-phai-base64-hop-le",
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+
+
+def test_login_valid_captcha_wrong_password_401(client):
+    r = client.post(
+        "/auth/login",
+        json={
+            "email": "user@example.com",
+            "password": "sai-mat-khau",
+            "captcha": solve_captcha(client),
+        },
+    )
+    assert r.status_code == 401, r.text
+
+
+def test_captcha_replay_rejected(client):
+    captcha = solve_captcha(client)
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": captcha,
+        },
+    )
+    assert r.status_code == 201, r.text
+    # Dùng lại đúng lời giải đó cho tài khoản khác → 422.
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "b@example.com",
+            "password": "password123",
+            "name": "B",
+            "captcha": captcha,
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+
+
+def test_captcha_expired_rejected(client):
+    import time
+
+    from altcha import (
+        Payload,
+        create_challenge,
+        derive_key_pbkdf2,
+        solve_challenge,
+    )
+
+    verifier = _deps().get_captcha_verifier()
+    challenge = create_challenge(
+        algorithm="PBKDF2/SHA-256",
+        cost=5000,
+        derive_key=derive_key_pbkdf2,
+        hmac_secret=verifier.hmac_secret,
+        expires_at=int(time.time()) - 10,
+    )
+    solution = solve_challenge(challenge, derive_key=derive_key_pbkdf2)
+    assert solution is not None
+    payload = Payload(challenge, solution).to_base64()
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": payload,
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
 
 
 def test_admin_list_users(client):

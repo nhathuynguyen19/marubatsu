@@ -13,6 +13,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.captcha import AltchaCaptcha
 from app.models import User
 from app.rate_limit import (
     FORGOT_PASSWORD_LIMIT,
@@ -34,7 +35,13 @@ from app.schemas import (
     UserOut,
 )
 from app.services.auth import AccessClaims, AuthService, LoginResult
-from .deps import get_auth_service, get_current_user, require_admin
+from app.services.errors import ValidationError
+from .deps import (
+    get_auth_service,
+    get_captcha_verifier,
+    get_current_user,
+    require_admin,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -50,12 +57,26 @@ def _token_out(result: LoginResult) -> TokenOut:
     )
 
 
+@router.get("/captcha-challenge")
+async def captcha_challenge(
+    verifier: AltchaCaptcha = Depends(get_captcha_verifier),
+):
+    """Thử thách CAPTCHA mới cho widget ALTCHA (không cần đăng nhập)."""
+    return verifier.create_challenge()
+
+
 @router.post("/register", status_code=201, response_model=MessageOut)
 @limiter.limit(REGISTER_LIMIT)
 async def register(
     request: Request,
-    body: RegisterIn, auth: AuthService = Depends(get_auth_service)
+    body: RegisterIn,
+    auth: AuthService = Depends(get_auth_service),
+    verifier: AltchaCaptcha = Depends(get_captcha_verifier),
 ):
+    if not verifier.verify(body.captcha):
+        raise ValidationError(
+            "Xác minh CAPTCHA không thành công — tải lại trang và thử lại."
+        )
     result = await auth.register(
         email=body.email, password=body.password, name=body.name
     )
@@ -68,8 +89,14 @@ async def register(
 @limiter.limit(LOGIN_LIMIT)
 async def login(
     request: Request,
-    body: LoginIn, auth: AuthService = Depends(get_auth_service)
+    body: LoginIn,
+    auth: AuthService = Depends(get_auth_service),
+    verifier: AltchaCaptcha = Depends(get_captcha_verifier),
 ):
+    if not verifier.verify(body.captcha):
+        raise ValidationError(
+            "Xác minh CAPTCHA không thành công — tải lại trang và thử lại."
+        )
     result = await auth.login(
         email=body.email,
         password=body.password,

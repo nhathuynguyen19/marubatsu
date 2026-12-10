@@ -1,4 +1,4 @@
-"""Test chặn spam request (slowapi) cho 4 endpoint auth.
+"""Test chặn spam request (slowapi) cho 3 endpoint auth.
 
 Mỗi test bắt đầu với bộ đếm sạch (conftest reset trước mỗi test).
 Dùng email khác nhau cho mỗi lần gọi để không dính khóa theo email
@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.conftest import solve_captcha
 from tests.world import seed_basic
 
 
@@ -52,13 +53,21 @@ def test_login_limited_after_5(client):
     for i in range(5):
         r = client.post(
             "/auth/login",
-            json={"email": f"spam{i}@example.com", "password": "wrong-password"},
+            json={
+                "email": f"spam{i}@example.com",
+                "password": "wrong-password",
+                "captcha": solve_captcha(client),
+            },
         )
         assert r.status_code == 401, r.text
     _assert_blocked(
         client.post(
             "/auth/login",
-            json={"email": "spam5@example.com", "password": "wrong-password"},
+            json={
+                "email": "spam5@example.com",
+                "password": "wrong-password",
+                "captcha": solve_captcha(client),
+            },
         )
     )
 
@@ -71,6 +80,7 @@ def test_register_limited_after_5(client):
                 "email": f"new{i}@example.com",
                 "password": "password123",
                 "name": "New",
+                "captcha": solve_captcha(client),
             },
         )
         assert r.status_code == 201, r.text
@@ -81,6 +91,7 @@ def test_register_limited_after_5(client):
                 "email": "new5@example.com",
                 "password": "password123",
                 "name": "New",
+                "captcha": solve_captcha(client),
             },
         )
     )
@@ -97,31 +108,37 @@ def test_forgot_password_limited_after_3(client):
     )
 
 
-def test_resend_verification_limited_after_3(client):
-    for i in range(3):
-        r = client.post(
-            "/auth/resend-verification", json={"email": f"user{i}@example.com"}
-        )
-        assert r.status_code == 200, r.text
-    _assert_blocked(
-        client.post(
-            "/auth/resend-verification", json={"email": "user3@example.com"}
-        )
-    )
-
-
 def test_other_endpoints_not_limited(client):
     """Chạm giới hạn login rồi — endpoint khác vẫn chạy bình thường."""
     for i in range(5):
         client.post(
             "/auth/login",
-            json={"email": f"spam{i}@example.com", "password": "wrong-password"},
+            json={
+                "email": f"spam{i}@example.com",
+                "password": "wrong-password",
+                "captcha": solve_captcha(client),
+            },
         )
     assert client.post(
         "/auth/login",
-        json={"email": "spam5@example.com", "password": "wrong-password"},
+        json={
+            "email": "spam5@example.com",
+            "password": "wrong-password",
+            "captcha": solve_captcha(client),
+        },
     ).status_code == 429
     r = client.get("/health")
     assert r.status_code == 200, r.text
     r = client.get("/auth/me")
     assert r.status_code == 401, r.text
+
+
+def test_global_limit_50_per_minute(client):
+    for _ in range(50):
+        r = client.get("/health")
+        assert r.status_code == 200, r.text
+    r = client.get("/health")
+    assert r.status_code == 429, r.text
+    assert r.json()["code"] == "rate_limited"
+    assert r.headers.get("Retry-After") == "60"
+    assert "1 phút" in r.json()["message"]

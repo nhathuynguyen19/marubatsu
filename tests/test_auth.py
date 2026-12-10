@@ -1,9 +1,10 @@
 """Unit test AuthService — fake repository (Phần 3 §7).
 
-Bao phủ Đ6 (chặn đăng nhập tới khi xác minh), Đ7 (hạn token),
-Đ8 (refresh riêng theo máy), Đ9 (BCrypt + SHA-256), Đ14 (mật khẩu
-8 ký tự, khóa 15 phút sau 5 lần sai), Đ15 (admin: role, khóa/mở,
-không tự khóa/tự hạ cấp, còn ít nhất 1 admin).
+Bao phủ Đ7 (hạn token), Đ8 (refresh riêng theo máy), Đ9 (BCrypt +
+SHA-256), Đ14 (mật khẩu 8 ký tự, khóa 15 phút sau 5 lần sai), Đ15
+(admin: role, khóa/mở, không tự khóa/tự hạ cấp, còn ít nhất 1
+admin). Đ6 (xác minh email) đã bỏ 2026-12-10 — đăng ký xong đăng
+nhập được ngay.
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models import User
-from app.services.auth import create_email_verification_token
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
@@ -27,20 +27,20 @@ from tests.world import TEST_SECRET_KEY, World, run, utc
 PASSWORD = "matkhau123"
 
 
-def register_verified(w: World, email: str, *, name: str = "Người dùng") -> User:
-    """Đăng ký + xác minh xong — trả về user."""
+def register_user(w: World, email: str, *, name: str = "Người dùng") -> User:
+    """Đăng ký xong — trả về user (không còn bước xác minh)."""
     result = run(
         w.auth.register(email=email, password=PASSWORD, name=name)
     )
     assert result.user_id is not None and not result.already_exists
-    token = w.mailer.sent[-1].token
-    assert token is not None
-    return run(w.auth.verify_email(token=token))
+    user = run(w.users.get_by_id(result.user_id))
+    assert user is not None
+    return user
 
 
 def seed_admin(w: World, email: str) -> User:
-    """Admin có sẵn (đăng ký + xác minh rồi gán role admin trực tiếp)."""
-    user = register_verified(w, email)
+    """Admin có sẵn (đăng ký rồi gán role admin trực tiếp)."""
+    user = register_user(w, email)
     user.role = "admin"
     return user
 
@@ -54,7 +54,7 @@ def login_ok(w: World, email: str, *, device: str | None = None):
 # -- Đăng ký -----------------------------------------------------------------
 
 
-def test_register_creates_unverified_user():
+def test_register_creates_user_usable_at_once():
     w = World()
     result = run(
         w.auth.register(
@@ -66,17 +66,14 @@ def test_register_creates_unverified_user():
     assert not result.already_exists
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
-    assert user.email_verified_at is None
     assert user.role == "user"
     assert user.is_activated is True
     assert user.password_hash != PASSWORD
     assert len(user.password_hash) == 60  # BCrypt — Đ9
-    # Email xác minh đã gửi, link chứa JWT đúng mục đích.
-    mail = w.mailer.sent[-1]
-    assert mail.kind == "verification" and mail.email == "huy@example.com"
-    claims = run(w.auth.verify_email(token=mail.token))
-    assert claims.id == result.user_id
-    assert claims.email_verified_at is not None
+    # Không gửi mail nào khi đăng ký — và đăng nhập được ngay.
+    assert w.mailer.sent == []
+    ok = run(w.auth.login(email="huy@example.com", password=PASSWORD))
+    assert ok.user_id == result.user_id and ok.access_token
 
 
 def test_register_short_password_rejected():
@@ -105,7 +102,7 @@ def test_register_empty_name_rejected():
 
 def test_register_existing_email_sends_notice_only():
     w = World()
-    first = register_verified(w, "trung@x.co")
+    first = register_user(w, "trung@x.co")
     second = run(
         w.auth.register(
             email="trung@x.co", password="matkhau-khac", name="Khác"
@@ -113,7 +110,7 @@ def test_register_existing_email_sends_notice_only():
     )
     assert second.already_exists and second.user_id is None
     assert run(w.users.count()) == 1
-    # Chỉ gửi email nhắc "đã tồn tại", không gửi thêm link xác minh.
+    # Chỉ gửi email nhắc "đã tồn tại", không gửi mail nào khác.
     assert w.mailer.sent[-1].kind == "account_exists"
     assert w.mailer.sent[-1].email == "trung@x.co"
     assert first.id is not None
@@ -133,82 +130,21 @@ def test_short_secret_key_rejected():
         )
 
 
-# -- Xác minh email ------------------------------------------------------------
-
-
-def test_verify_email_expired_token_rejected():
-    w = World()
-    result = run(
-        w.auth.register(email="het@x.co", password=PASSWORD, name="Hết")
-    )
-    expired = create_email_verification_token(
-        user_id=result.user_id,
-        secret_key=TEST_SECRET_KEY,
-        expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
-    )
-    with pytest.raises(AuthenticationError):
-        run(w.auth.verify_email(token=expired))
-
-
-def test_verify_email_wrong_purpose_rejected():
-    w = World()
-    user = register_verified(w, "dung@x.co")
-    from app.services.auth import create_access_token
-
-    access = create_access_token(
-        user_id=user.id,
-        role="user",
-        secret_key=TEST_SECRET_KEY,
-        expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
-    )
-    with pytest.raises(AuthenticationError):
-        run(w.auth.verify_email(token=access))
-
-
-def test_verify_email_twice_is_idempotent():
-    w = World()
-    result = run(
-        w.auth.register(email="hai@x.co", password=PASSWORD, name="Hai")
-    )
-    token = w.mailer.sent[-1].token
-    first = run(w.auth.verify_email(token=token))
-    second = run(w.auth.verify_email(token=token))
-    assert first.id == second.id == result.user_id
-    assert second.email_verified_at == first.email_verified_at
-
-
-def test_resend_verification():
-    w = World()
-    run(w.auth.register(email="gui@x.co", password=PASSWORD, name="Gửi"))
-    assert len(w.mailer.sent) == 1
-    run(w.auth.resend_verification(email="gui@x.co"))
-    assert len(w.mailer.sent) == 2
-    assert w.mailer.sent[-1].kind == "verification"
-    # Đã xác minh rồi thì gửi lại không làm gì.
-    token = w.mailer.sent[-1].token
-    run(w.auth.verify_email(token=token))
-    run(w.auth.resend_verification(email="gui@x.co"))
-    assert len(w.mailer.sent) == 2
-    # Email chưa tồn tại thì im lặng.
-    run(w.auth.resend_verification(email="khong-co@x.co"))
-    assert len(w.mailer.sent) == 2
-
-
 # -- Đăng nhập -------------------------------------------------------------------
 
 
-def test_login_blocked_before_verify():
-    """Đ6: chưa xác minh thì không đăng nhập được."""
+def test_login_works_right_after_register():
+    """Đ6 đã bỏ: đăng ký xong đăng nhập được ngay, không cần xác minh."""
     w = World()
     run(w.auth.register(email="chua@x.co", password=PASSWORD, name="Chưa"))
-    with pytest.raises(ForbiddenError):
-        run(w.auth.login(email="chua@x.co", password=PASSWORD))
-    assert run(w.refresh_tokens.count()) == 0  # không cấp token nào
+    ok = run(w.auth.login(email="chua@x.co", password=PASSWORD))
+    assert ok.user_id is not None and ok.access_token
+    assert run(w.refresh_tokens.count()) == 1  # đã cấp token
 
 
 def test_login_wrong_password_and_unknown_email():
     w = World()
-    register_verified(w, "sai@x.co")
+    register_user(w, "sai@x.co")
     with pytest.raises(AuthenticationError):
         run(w.auth.login(email="sai@x.co", password="sai-mat-khau"))
     assert w.attempts.failures("sai@x.co") == 1
@@ -221,7 +157,7 @@ def test_login_wrong_password_and_unknown_email():
 def test_login_lockout_after_5_failures():
     """Đ14: 5 lần sai liên tiếp → khóa 15 phút, hết khóa thì lại được."""
     w = World()
-    register_verified(w, "khoa@x.co")
+    register_user(w, "khoa@x.co")
     t0 = utc(2026, 12, 9)
     for _ in range(5):
         with pytest.raises(AuthenticationError):
@@ -246,7 +182,7 @@ def test_login_lockout_after_5_failures():
 
 def test_login_success_resets_failure_count():
     w = World()
-    register_verified(w, "reset@x.co")
+    register_user(w, "reset@x.co")
     t0 = utc(2026, 12, 9)
     for _ in range(4):
         with pytest.raises(AuthenticationError):
@@ -286,7 +222,7 @@ def test_login_success_resets_failure_count():
 
 def test_login_success_sets_last_login_at():
     w = World()
-    user = register_verified(w, "lan@x.co")
+    user = register_user(w, "lan@x.co")
     assert user.last_login_at is None
     login_ok(w, "lan@x.co")
     fresh = run(w.users.get_by_id(user.id))
@@ -298,7 +234,7 @@ def test_login_success_sets_last_login_at():
 
 def test_refresh_rotates_and_old_token_dies():
     w = World()
-    register_verified(w, "xoay@x.co")
+    register_user(w, "xoay@x.co")
     first = login_ok(w, "xoay@x.co", device="Laptop")
     second = run(w.auth.refresh(refresh_token=first.refresh_token))
     assert second.refresh_token != first.refresh_token
@@ -314,7 +250,7 @@ def test_refresh_rotates_and_old_token_dies():
 
 def test_refresh_expired_and_unknown():
     w = World()
-    register_verified(w, "hethan@x.co")
+    register_user(w, "hethan@x.co")
     login = login_ok(w, "hethan@x.co")
     future = datetime.now(timezone.utc) + timedelta(days=8)
     with pytest.raises(AuthenticationError):
@@ -327,7 +263,7 @@ def test_refresh_reads_fresh_role():
     """Đ15: đổi role có hiệu lực chậm nhất ở lần refresh sau."""
     w = World()
     admin = seed_admin(w, "admin@x.co")
-    user = register_verified(w, "len@x.co")
+    user = register_user(w, "len@x.co")
     login = login_ok(w, "len@x.co")
     claims = w.auth.decode_access_token(token=login.access_token)
     assert claims.roles == ["user"]
@@ -344,7 +280,7 @@ def test_refresh_reads_fresh_role():
 
 def test_logout_revokes_only_one_device():
     w = World()
-    register_verified(w, "may@x.co")
+    register_user(w, "may@x.co")
     laptop = login_ok(w, "may@x.co", device="Laptop")
     phone = login_ok(w, "may@x.co", device="Điện thoại")
     run(w.auth.logout(refresh_token=laptop.refresh_token))
@@ -357,7 +293,7 @@ def test_logout_revokes_only_one_device():
 
 def test_logout_everywhere():
     w = World()
-    user = register_verified(w, "moi@x.co")
+    user = register_user(w, "moi@x.co")
     first = login_ok(w, "moi@x.co", device="Laptop")
     second = login_ok(w, "moi@x.co", device="Điện thoại")
     count = run(w.auth.logout_everywhere(user_id=user.id))
@@ -378,7 +314,7 @@ def test_request_reset_unknown_email_is_silent():
 
 def test_reset_password_flow():
     w = World()
-    user = register_verified(w, "quen@x.co")
+    user = register_user(w, "quen@x.co")
     login_ok(w, "quen@x.co")
     run(w.auth.request_password_reset(email="quen@x.co"))
     mail = w.mailer.sent[-1]
@@ -407,7 +343,7 @@ def test_reset_password_flow():
 
 def test_reset_password_expired():
     w = World()
-    register_verified(w, "het1h@x.co")
+    register_user(w, "het1h@x.co")
     run(w.auth.request_password_reset(email="het1h@x.co"))
     token = w.mailer.sent[-1].token
     future = datetime.now(timezone.utc) + timedelta(hours=2)
@@ -419,7 +355,7 @@ def test_reset_password_expired():
 
 def test_reset_password_revokes_all_refresh_tokens():
     w = World()
-    register_verified(w, "thuhoi@x.co")
+    register_user(w, "thuhoi@x.co")
     login = login_ok(w, "thuhoi@x.co")
     run(w.auth.request_password_reset(email="thuhoi@x.co"))
     token = w.mailer.sent[-1].token
@@ -430,7 +366,7 @@ def test_reset_password_revokes_all_refresh_tokens():
 
 def test_change_password():
     w = World()
-    user = register_verified(w, "doi@x.co")
+    user = register_user(w, "doi@x.co")
     login = login_ok(w, "doi@x.co")
     with pytest.raises(AuthenticationError):
         run(
@@ -470,7 +406,7 @@ def test_change_password():
 def test_admin_list_users_requires_admin():
     w = World()
     admin = seed_admin(w, "admin@x.co")
-    user = register_verified(w, "thuong@x.co")
+    user = register_user(w, "thuong@x.co")
     with pytest.raises(ForbiddenError):
         run(w.auth.list_users(admin_id=user.id))
     rows = run(w.auth.list_users(admin_id=admin.id))
@@ -480,7 +416,7 @@ def test_admin_list_users_requires_admin():
 def test_admin_promote_and_demote():
     w = World()
     admin = seed_admin(w, "admin@x.co")
-    user = register_verified(w, "len2@x.co")
+    user = register_user(w, "len2@x.co")
     promoted = run(
         w.auth.set_user_role(
             admin_id=admin.id, user_id=user.id, role="admin"
@@ -529,7 +465,7 @@ def test_admin_cannot_demote_or_lock_self():
 def test_admin_lock_revokes_tokens_and_blocks_login():
     w = World()
     admin = seed_admin(w, "admin@x.co")
-    user = register_verified(w, "khoa@x.co")
+    user = register_user(w, "khoa@x.co")
     login = login_ok(w, "khoa@x.co")
     locked = run(
         w.auth.set_user_activated(
@@ -576,7 +512,7 @@ def test_admin_demote_second_admin_keeps_one_admin():
 
 def test_decode_access_token_claims():
     w = World()
-    user = register_verified(w, "jwt@x.co")
+    user = register_user(w, "jwt@x.co")
     login = login_ok(w, "jwt@x.co")
     claims = w.auth.decode_access_token(token=login.access_token)
     assert claims.user_id == user.id

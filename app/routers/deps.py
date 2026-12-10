@@ -17,6 +17,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
 
+from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
 from app.db import get_session
 from app.models import User
@@ -63,19 +64,22 @@ from app.services.words import DefaultWordService, WordService
 
 # Mailer dùng chung tiến trình + bộ đếm đăng nhập sai.
 # Brevo nếu đã đặt đủ key + địa chỉ gửi, không thì DevMailer (ghi log).
+# Link trong email tro ve trang web (frontend_base_url), khong phai API.
 def _build_mailer():
     if settings.brevo_api_key and settings.brevo_sender_email:
         return BrevoMailer(
             api_key=settings.brevo_api_key,
             sender_email=settings.brevo_sender_email,
             sender_name=settings.brevo_sender_name,
-            base_url=settings.app_base_url,
+            base_url=settings.frontend_base_url,
         )
-    return DevMailer(base_url=settings.app_base_url)
+    return DevMailer(base_url=settings.frontend_base_url)
 
 
 _mailer = _build_mailer()
 _attempts = LoginAttemptTracker()
+# CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
+_captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -110,6 +114,11 @@ async def service_error_handler(request, exc: ServiceError):
 
 
 # -- Service factories ----------------------------------------------------
+
+
+def get_captcha_verifier() -> AltchaCaptcha:
+    """Bộ kiểm tra CAPTCHA dùng chung tiến trình."""
+    return _captcha
 
 
 def get_auth_service(
