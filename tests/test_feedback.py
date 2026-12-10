@@ -23,7 +23,9 @@ from tests.world import run, seed_basic, utc
 
 def _make_user(w, email, role="user"):
     res = run(
-        w.auth.register(email=email, password="password123", name="Test")
+        w.auth.register(
+            email=email, password="password123", name="Test", consent=True
+        )
     )
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
