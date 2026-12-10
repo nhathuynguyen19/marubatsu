@@ -1,0 +1,2268 @@
+<!-- @@TITLE@@ -->Học — Từ vựng · Marubatsu
+<!-- @@HEAD@@ -->
+<meta name="referrer" content="no-referrer">
+<style>
+  /* Ô lưới viết: 1 cỡ CỐ ĐỊNH 140px mọi màn hình (anh chốt 10/12, tăng từ 112px) */
+  .write-cell { position: relative; width: 140px; height: 140px; flex: none; touch-action: pan-y; cursor: crosshair; }
+  /* Thẻ học: chừa chỗ cho header sticky khi cuộn lên đầu sau bấm next/prev. */
+  #studyCard { scroll-margin-top: 76px; }
+  .write-cell .cross-h { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #D8D5CE; pointer-events: none; }
+  .dark .write-cell .cross-h { border-color: #333333; }
+  .write-cell .cross-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #D8D5CE; pointer-events: none; }
+  .dark .write-cell .cross-v { border-color: #333333; }
+  /* Canvas vẽ của từng ô: phủ kín ô, 600x600 nội bộ (hiển thị 140px) */
+  .write-cell canvas.wcell-cv { position: absolute; inset: 0; width: 140px; height: 140px; display: block; touch-action: pan-y; }
+  /* Ô đang viết: viền cam (thay cho khung cam vẽ trên canvas trang cũ) */
+  .write-cell.cell-active { border-color: #C93A1D !important; box-shadow: 0 0 0 2px rgba(201, 58, 23, .35); }
+  /* Nút grade đang chọn (JS toggle class grade-selected; !important để thắng class Tailwind mặc định của nút) */
+  .grade-btn.grade-selected { background-color: #2F4B7C !important; color: #fff !important; border-color: #2F4B7C !important; }
+  /* Nút chế độ viết đang chọn (setWriteMode toggle class active;
+   * !important để thắng class Tailwind; nút chưa chọn dùng viền xám như
+   * modeFree — KHÔNG để class tĩnh bg-brand trong HTML quyết trạng thái). */
+  .mode-btn.active { background-color: #2F4B7C !important; color: #fff !important; border-color: #2F4B7C !important; }
+  /* Sách đang chọn trên kệ (renderBookshelf gắn class active): viền ring
+   * 3px đậm + quầng mờ ngoài, thấy rõ cả 2 theme. */
+  .book.active { box-shadow: 0 0 0 3px #2F4B7C, 0 0 0 5px rgba(47,75,124,.35); }
+  /* (anh 12:47) ten khoa: mobile chi hien ma gon (.course-code), desktop
+     (md+) hien ten day du (.course-full) va an ma. Chi doi hien thi, khong
+     doi bo cuc. */
+  .course-full { display: none; }
+  @media (min-width: 768px) {
+    .course-full { display: inline; }
+    .course-code { display: none; }
+  }
+  /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
+     cham xam; sau khi cham doi mau theo nut vua bam — Da thuoc xanh,
+     Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
+  .grade-status { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .grade-status--none { background-color: #F1F3F5; color: #6B7280; }
+  .grade-status--good { background-color: #DBEAFE; color: #1D4ED8; }
+  .grade-status--half { background-color: #FEF3C7; color: #B45309; }
+  .grade-status--bad { background-color: #FEE2E2; color: #B91C1C; }
+  .dark .grade-status--none { background-color: #262626; color: #9CA3AF; }
+  .dark .grade-status--good { background-color: #1E3A5F; color: #93C5FD; }
+  .dark .grade-status--half { background-color: #451A03; color: #FCD34D; }
+  .dark .grade-status--bad { background-color: #450A0A; color: #FCA5A5; }
+  /* Dong cach doc – romaji – nghia an truoc khi cham: chi con gach cham. */
+  .reading-hidden { border-bottom: 2px dotted #D8D5CE; min-height: 1.5em; }
+  .dark .reading-hidden { border-color: #3A3A3A; }
+  /* Nut "Tu tiep theo" dam len sau khi cham (noi bat de sang tu sau). */
+  .next-graded { background-color: #2F4B7C !important; color: #fff !important; }
+  /* Kệ sách desktop: cột cố định 80px, dồn về trái — sách khít nhau (gap 8px),
+   * không dàn đều theo 1fr (trước đây cách nhau ~42px). */
+  @media (min-width: 768px){
+    #bookGrid { grid-template-columns: repeat(8, 80px); justify-content: start; }
+  }
+  /* Trỏ chuột cây cọ — chỉ chế độ viết theo thứ tự nét (port từ trang cũ) */
+  .write-cell.brush-cursor { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M20.1 2.4 L23.9 5.6 L14.9 16.6 L11.1 13.4 Z' fill='%23b5763a' stroke='%235d3a17' stroke-width='0.8'/%3E%3Cpath d='M13.3 10.7 L17.2 13.8 L16.3 14.9 L12.4 11.8 Z' fill='%23c93a1d'/%3E%3Cpath d='M10.6 13.2 L15.4 16.8 L12.4 20.8 L7.6 17.2 Z' fill='%23d8d8d8' stroke='%23888888' stroke-width='0.5'/%3E%3Cpath d='M12.4 20.8 C10.5 23.5 8 25.5 6 27 C7.5 24.5 8 21 7.6 17.2 Z' fill='%231d1a13' stroke='%23e8e0cc' stroke-width='0.7'/%3E%3C/svg%3E") 6 27, crosshair; }
+  /* Lưới viết (ý 15, anh 10/12 — sửa 10/12 theo kiểm live: cột cố định
+   * 140px, dồn về trái như kệ sách (#bookGrid: repeat(8, 80px),
+   * justify-content: start), KHÔNG dàn đều theo 1fr (trước đây từ 2 ô
+   * bị cách xa nhau dạng space-around); ô 140px vẫn cố định. */
+  #wgrid { display: grid; gap: 8px; justify-content: start; }
+  /* Màn hẹp: lưới tràn nhẹ vào padding của thẻ để vừa 2 ô 140px ở 390px
+   * (2×140+8=288px). */
+  @media (max-width: 480px) { #writeGrid { margin-left: -9px; margin-right: -9px; } }
+  /* Sidebar thu gọn (nút thu gọn trên desktop) */
+  /* Dropdown */
+  .dropdown-menu { display: none; }
+  .dropdown.open .dropdown-menu { display: block; }
+  .dropdown.open .dropdown-chevron { transform: rotate(180deg); }
+  .dropdown-chevron { transition: transform .15s ease; }
+</style>
+<!-- @@CONTENT@@ -->
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+
+
+      <!-- Thẻ tiến độ (khôi phục 10/12 theo đính chính của anh: chỉ bỏ tiêu đề,
+           giữ lại số liệu + thanh tiến độ. Số liệu tĩnh như bản mock gốc:
+           0/0/0/2426; thẻ vốn tĩnh, không có JS nào cập nhật số liệu nên
+           chấm/đổi bài không lỗi null.) -->
+      <section id="todayStats" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
+          <div>
+            <p class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đã thuộc</p>
+          </div>
+          <div>
+            <p class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thuộc 50-50</p>
+          </div>
+          <div>
+            <p class="text-[28px] md:text-[32px] leading-none font-bold text-brand">0</p>
+            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đến hạn ôn</p>
+          </div>
+          <div>
+            <p class="text-[28px] md:text-[32px] leading-none font-bold">2426</p>
+            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tổng số từ</p>
+          </div>
+        </div>
+        <div class="mt-4 space-y-3">
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="text-[13px] font-semibold">Tiến độ bài</p>
+              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn</p>
+            </div>
+            <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
+              <div class="h-full bg-[#C93A1D]" style="width:0%"></div>
+              <div class="h-full bg-[#EAB308]" style="width:0%"></div>
+              <div class="h-full bg-[#EA580C]" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="text-[13px] font-semibold">Tiến độ tổng</p>
+              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng 2426 từ</p>
+            </div>
+            <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
+              <div class="h-full bg-[#C93A1D]" style="width:0%"></div>
+              <div class="h-full bg-[#EAB308]" style="width:0%"></div>
+              <div class="h-full bg-[#EA580C]" style="width:0%"></div>
+            </div>
+          </div>
+          <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#C93A1D]"></span>Đến hạn</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EAB308]"></span>Thuộc 50-50</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>Đã thuộc</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Thẻ Kệ sách -->
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <!-- Tiêu đề kệ (anh yêu cầu hiện lại 10/12) -->
+          <h2 class="text-lg font-bold min-w-0 truncate" id="shelfTitle">Kệ sách</h2>
+          <!-- Dropdown Khóa (gọn, cùng hàng với tiêu đề kệ, góc phải) -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabel" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Đang tải khóa học… | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+        </div>
+        <div id="bookGrid" class="grid grid-cols-5 md:grid-cols-8 gap-2 md:gap-2">
+        </div>
+        <!-- Gáy kệ -->
+        <div class="h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-3"></div>
+        <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3">Bấm vào một quyển sách để mở ra học.</p>
+      </section>
+
+      <!-- Thẻ học -->
+      <section id="studyCard" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+        <!-- Thanh công cụ thẻ học: 2 hàng riêng, mỗi hàng gọn trên 1 hàng (wrap an toàn) -->
+        <!-- Hàng 1: thông tin bài (chip, link tới bài, dropdown lọc, số đếm) -->
+        <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
+          <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
+          <span class="flex min-w-0 items-center gap-1.5 text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF]">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg>
+            <span id="lessonLink" class="truncate max-w-[80px] md:max-w-[180px]">Từ bài …</span>
+          </span>
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative flex shrink-0 items-center gap-1.5 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[96px] | DROPDOWN_LABEL_CLASS: dropdown-label | DROPDOWN_LABEL: Tất cả | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS: <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Tất cả">Tất cả</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn ôn">Đến hạn ôn</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa từng thuộc">Chưa từng thuộc</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa từng gặp">Chưa từng gặp</button></li> -->
+          <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
+               goc phai tren cua the hoc. -->
+          <span class="ml-auto flex items-center gap-1.5">
+            <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
+            <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
+          </span>
+        </div>
+        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
+        <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
+          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            Theo thứ tự nét
+          </button>
+          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            Viết tự do
+          </button>
+          <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
+          <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span id="listenLabel">Nghe</span>
+          </button>
+        </div>
+
+        <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
+        <div class="mt-5 min-w-0">
+          <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
+          <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
+        </div>
+
+        <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
+             760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
+        <div id="writeGrid" class="mt-5">
+          <div id="wgrid"></div>
+          <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+        </div>
+
+        <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
+
+        <!-- Điều hướng từ -->
+        <div class="flex gap-2.5 mt-4">
+          <button type="button" id="prevWord" class="flex-1 rounded-lg px-4 py-2.5 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-40">← Từ trước</button>
+          <button type="button" id="nextWord" class="flex-1 rounded-lg px-4 py-2.5 text-[15px] font-semibold bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-white hover:brightness-105 disabled:opacity-40">Từ tiếp theo →</button>
+        </div>
+
+        <!-- Nút đánh giá (anh 12:54, hinh duyet: an luon sau khi cham, hien
+             lai khi sang tu moi) -->
+        <div id="gradeRow" class="flex flex-col sm:flex-row gap-2.5 mt-4">
+          <button type="button" class="grade-btn flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Chưa thuộc">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            Chưa thuộc
+          </button>
+          <button type="button" class="grade-btn flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Thuộc 50-50">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/><path d="m15.5 8.5-7 7"/></svg>
+            Thuộc 50-50
+          </button>
+          <button type="button" class="grade-btn grade-selected flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Đã thuộc">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
+            Đã thuộc
+          </button>
+        </div>
+        <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
+      </section>
+
+    </main>
+<!-- @@MODALS@@ -->
+<!-- @@SCRIPTS@@ -->
+<script>
+(function () {
+  "use strict";
+  /* =====================================================================
+   * Marubatsu — trang Học: lưới viết nối dữ liệu thật (DB) + engine viết cũ
+   * Hướng anh chốt 10/12: phần viết là quan trọng nhất; ô ly 1 cỡ CỐ ĐỊNH
+   * 140px mọi màn hình (tăng từ 112px theo yêu cầu 10/12); dữ liệu từ vựng
+   * thật từ API backend; thử tính năng viết cũ (theo thứ tự nét + viết tự
+   * do) với dữ liệu thật đó.
+   * Engine viết port từ trang cũ (marugoto-vocab/index.html): giữ nguyên
+   * thuật toán (chiếu lên đường tâm nét, hoàn thiện nét, tiến độ phiên
+   * writeProg), chỉ đổi cách vẽ: mỗi ô 1 canvas riêng (600x600 nội bộ,
+   * hiển thị 140px) thay cho 1 canvas chung cả khung. Từ 10/12 (ý 11,
+   * anh chốt): mắc nét ngay khi chạm trong ô, không cần đúng dấu chấm.
+   * ===================================================================== */
+  /* API lay theo host cua trang (localhost / LAN / Tailscale) de cung 1 code chay
+     duoc tren laptop va tren dien thoai — khong hardcode localhost nua.
+     Same-origin khi frontend + API chung origin (Koyeb); rieng cong 8000
+     chi khi frontend chay rieng o :3000 (serve.py, dev). */
+  var API_BASE = window.location.port === '3000'
+    ? 'http://' + window.location.hostname + ':8000'
+    : '';
+  var CELL = 140, GAP = 8, CV = 600, SCALE = CV / CELL; // ô 140px, canvas nội bộ 600px
+  /* Bán kính mắc nét của CHUỘT (ý 14a, đúng quy tắc M1 cũ của trang cũ:
+   * max(3.2px, 3% ô)/ô = 4.2px trên ô 140px = 0.03 ô; tester đã đo
+   * 4.06px gắn / 4.34px không gắn). Cảm ứng không dùng cổng này (ý 11). */
+  var HIT_R = Math.max(3.2, CELL * 0.03) / CELL;
+  var DEBOUNCE_MS = 80;
+
+  /* ---- Thứ tự từ trong bài theo vocab.json (TẠM) ----
+   * API /catalog/lessons/{id}/words hiện trả từ theo thứ tự UUID (đã kiểm
+   * chứng: ổn định giữa các lần gọi nhưng không phải thứ tự bài học; DB
+   * không có cột position). Map này là hoán vị: LESSON_ORDER["A1-1|L1
+   * Katsudoo"] = [chỉ số trong danh sách API trả về, theo thứ tự file].
+   * Sinh từ vocab.json + API live ngày 10/12 (66 bài, 3471 từ). Khi backend
+   * thêm ORDER BY theo vị trí thì bỏ map này, dùng thẳng thứ tự API. Nếu
+   * dữ liệu đổi khiến map không còn là hoán vị đúng thì tự rơi về thứ tự
+   * API + cảnh báo console (xem orderLessonWords). */
+  var LESSON_ORDER = {"A2-1|L10 Rikai":[41,38,21,28,2,9,16,8,11,12,10,13,7,14,6,4,29,30,33,1,22,27,35,34,3,43,24,36,37,40,5,32,17,18,31,19,39,0,42,23,26,20,25,15],"A2-1|L2 Rikai":[30,26,45,7,20,43,39,2,32,10,23,48,52,22,50,17,29,25,58,19,3,8,34,13,0,60,36,54,1,40,14,4,42,35,38,16,5,18,57,6,53,49,46,44,21,11,28,61,24,37,51,9,55,47,41,15,33,12,27,59,31,56],"A2-1|L3 Rikai":[46,6,2,38,29,18,59,5,1,21,14,15,49,43,57,13,3,17,45,11,48,44,28,10,9,33,31,7,42,36,41,52,4,24,23,50,39,40,0,16,30,34,32,47,58,51,56,35,53,22,8,25,26,19,37,20,54,12,27,55],"A2-1|L4 Rikai":[28,15,41,43,12,4,42,29,44,22,47,30,46,14,26,8,35,19,3,9,6,17,13,36,48,21,2,10,18,25,54,0,39,20,38,7,37,45,24,1,11,33,27,40,34,32,51,52,31,23,16,50,49,53,55,5],"A2-1|L1 Rikai":[15,23,60,49,13,7,29,35,0,46,33,43,22,56,39,31,12,57,61,28,45,3,41,9,2,25,47,62,50,11,4,20,1,6,30,52,19,51,38,59,40,17,16,34,55,53,21,26,5,18,36,27,58,10,37,32,54,24,8,14,42,48,44],"A2-1|L9 Rikai":[6,31,20,21,11,15,35,10,33,3,13,25,9,4,17,8,23,0,1,22,14,2,29,7,16,34,12,27,24,36,18,5,26,37,30,32,19,28],"A2-1|L7 Rikai":[30,6,26,12,24,27,22,4,25,7,10,9,3,16,5,1,23,11,20,19,28,29,15,13,18,2,21,8,14,17,0],"A2-1|L5 Rikai":[18,6,0,16,7,10,34,21,25,11,23,30,20,17,29,36,32,28,38,37,2,19,1,31,13,5,26,15,24,8,3,9,27,4,33,14,12,22,35],"A2-1|L6 Rikai":[26,25,10,17,19,27,15,7,33,22,20,21,6,13,8,34,9,23,18,30,11,24,31,29,16,4,14,3,2,28,32,5,1,0,12],"A2-1|L8 Rikai":[22,21,9,19,1,8,7,0,10,13,16,26,15,3,25,17,11,14,2,24,18,5,6,12,23,4,20],"A2-2|L5 Rikai":[52,39,11,37,40,46,35,20,34,5,28,25,50,47,51,30,44,15,26,38,24,49,22,12,4,7,14,19,13,23,31,10,33,45,41,16,27,0,48,3,21,43,1,6,36,17,2,42,29,8,18,32,9],"A2-2|L4 Rikai":[5,10,2,9,14,23,26,27,18,22,13,6,1,24,12,7,21,3,15,4,8,17,25,16,20,0,19,11],"A2-2|L6 Rikai":[6,21,20,2,9,11,3,13,5,18,4,23,8,16,17,15,12,0,7,22,10,24,19,1,14],"A2-2|L2 Rikai":[8,10,14,15,31,27,29,18,21,25,1,26,13,22,4,20,6,16,19,3,23,30,11,24,28,0,17,7,2,32,5,12,9],"A2-2|L1 Rikai":[28,6,44,27,30,38,14,1,16,9,40,26,45,10,3,22,4,31,20,42,5,43,29,19,12,25,37,0,41,46,35,39,32,21,33,18,17,36,2,24,13,15,34,7,8,11,23],"A2-2|L8 Rikai":[8,12,13,9,26,11,24,21,1,19,3,10,2,25,18,14,16,20,15,22,4,23,17,0,7,6,5],"A2-2|L7 Rikai":[6,23,16,5,9,0,30,26,11,20,7,8,2,17,1,28,21,29,19,15,4,12,10,14,25,13,18,22,27,3,24],"A2-2|L3 Rikai":[50,18,14,5,29,52,38,48,16,35,28,42,39,9,1,15,31,20,27,4,30,51,19,32,34,0,26,36,12,21,17,40,49,13,46,7,10,37,43,45,6,3,47,22,23,41,33,24,44,8,2,25,11],"A2-4|L4 Rikai":[12,30,14,16,23,3,2,42,17,37,5,35,34,27,24,31,25,39,9,11,13,40,36,10,41,33,38,4,32,19,29,20,6,26,22,15,7,18,8,1,44,21,43,28,0],"A2-4|L2 Rikai":[17,1,4,13,3,2,10,24,15,25,8,23,12,19,22,0,28,14,9,21,27,5,29,7,18,16,6,11,20,26],"A2-4|L3 Rikai":[34,22,18,37,35,40,30,20,38,41,21,6,8,39,10,11,42,43,12,15,14,7,27,17,25,3,24,1,29,32,4,33,13,28,0,5,36,9,44,23,19,2,26,31,16],"A2-4|L1 Rikai":[30,13,12,31,24,23,29,40,20,3,10,17,21,7,28,36,38,14,25,2,34,0,22,16,1,18,5,33,15,32,41,27,4,6,19,8,39,9,26,37,35,11],"A2-4|L7 Rikai":[21,20,32,37,43,6,15,31,36,30,9,19,10,14,5,16,2,11,35,23,44,45,33,18,47,3,13,12,25,34,7,24,41,46,38,27,28,40,42,29,1,26,22,17,0,8,4,39],"A2-4|L6 Rikai":[0,20,22,28,30,33,31,18,9,17,15,5,3,14,7,24,1,11,16,12,10,4,2,29,23,32,6,26,25,27,8,13,19,21],"A2-4|L5 Rikai":[31,25,13,29,22,21,32,28,7,18,19,26,0,3,20,2,30,27,8,4,9,5,12,1,11,24,6,15,16,10,14,23,17],"A2-4|L8 Rikai":[7,10,14,18,15,0,1,12,6,13,5,3,4,17,19,2,16,8,9,11],"A2-3|L9 Katsudoo":[12,93,86,70,25,69,64,47,59,28,61,73,90,62,52,20,89,24,23,44,39,42,94,29,55,46,27,34,16,5,35,11,65,0,15,77,14,19,68,6,81,18,75,88,49,56,79,22,2,92,10,32,17,66,43,87,85,3,4,21,48,38,51,80,50,60,72,82,41,53,54,91,37,31,45,1,9,40,13,83,71,84,8,33,36,57,7,76,58,26,74,63,95,78,30,67],"A2-3|L4 Katsudoo":[3,20,73,48,21,62,16,54,18,68,37,29,4,32,14,45,6,75,28,7,31,60,58,42,82,78,39,38,5,24,74,47,9,30,22,27,52,40,13,43,44,11,70,8,23,76,51,17,36,46,77,81,56,0,1,35,67,34,26,55,64,80,61,66,57,50,25,12,15,2,10,41,79,63,71,59,53,49,72,65,69,33,19],"A2-3|L5 Katsudoo":[58,40,1,50,21,59,9,47,35,13,27,7,23,3,56,45,43,16,6,24,41,55,53,39,31,33,12,14,48,26,46,22,4,36,38,34,57,5,30,28,18,25,49,8,10,42,0,20,52,37,19,17,32,51,29,2,11,54,15,44],"A2-3|L10 Rikai":[117,149,143,49,18,165,147,15,2,67,93,26,71,72,65,75,66,21,42,161,57,3,39,118,5,152,35,4,105,122,120,8,64,29,9,77,151,22,115,36,7,0,130,53,158,99,56,63,48,60,55,132,24,108,6,111,54,41,102,30,140,37,34,16,73,153,25,81,80,133,11,155,101,104,110,145,91,148,121,97,163,86,125,156,123,119,87,19,74,13,62,20,28,51,52,47,78,144,31,32,44,114,33,23,12,89,100,1,68,69,109,27,139,94,46,96,138,92,82,154,70,128,141,95,88,83,10,98,146,131,136,159,129,14,150,124,135,84,157,50,61,160,38,17,112,79,164,59,126,43,113,103,45,85,90,40,58,127,162,106,76,107,116,142,134,137],"A2-3|L8 Rikai":[16,20,18,19,12,15,33,2,13,11,14,9,28,7,3,31,1,5,17,29,0,4,32,27,10,21,26,23,30,24,8,25,22,6],"A2-3|L6 Katsudoo":[46,24,0,13,41,27,45,26,11,17,5,31,34,47,51,40,32,1,15,25,29,7,33,48,10,20,44,8,6,22,35,9,43,3,2,37,21,23,28,50,30,16,14,52,18,12,42,36,49,4,39,38,19],"A2-3|L3 Rikai":[21,63,69,59,36,0,53,23,12,61,55,38,42,8,33,35,14,28,40,46,39,66,2,71,68,41,5,58,29,13,18,67,43,57,52,6,34,31,16,32,9,47,19,56,7,15,44,50,54,45,26,64,11,65,20,24,25,10,17,4,1,51,60,30,22,37,62,70,49,3,27,48],"A2-3|L7 Katsudoo":[42,36,31,49,58,63,67,21,12,65,24,66,5,50,55,19,47,0,22,34,25,20,17,10,8,48,32,46,4,3,45,53,41,9,29,23,60,13,54,40,56,27,14,30,15,7,57,35,2,37,51,6,61,44,28,38,33,1,39,43,26,52,16,18,11,62,64,59],"A2-3|L5 Rikai":[69,73,39,57,24,22,63,81,6,23,9,85,77,66,29,10,67,84,34,71,27,46,75,48,38,31,56,36,72,1,86,61,50,91,47,19,26,45,74,42,78,68,65,53,55,40,44,49,59,28,17,0,76,15,89,33,41,32,87,30,25,3,8,5,16,14,13,12,4,60,90,62,18,11,70,52,43,35,2,83,21,79,80,82,20,58,51,37,64,54,7,88],"A2-3|L1 Rikai":[84,34,11,58,75,89,97,76,98,24,83,4,15,85,65,73,77,80,62,46,49,53,6,61,57,39,48,30,19,20,0,95,72,93,45,79,9,44,64,16,36,78,102,99,92,70,33,60,5,66,54,56,13,7,3,50,42,91,31,90,82,43,71,8,81,103,2,18,101,68,29,96,35,55,59,87,47,28,12,52,74,27,17,23,32,26,25,86,67,40,38,14,1,37,10,51,69,22,100,94,41,63,88,21],"A2-3|L7 Rikai":[63,72,50,81,22,39,76,29,2,16,80,32,52,11,46,58,74,73,35,15,59,71,44,67,41,24,42,90,45,33,43,28,20,25,78,17,36,65,10,62,49,30,68,9,61,60,85,86,70,64,40,3,69,88,1,89,47,87,7,37,57,66,0,4,56,75,48,23,79,12,91,5,34,53,77,13,27,82,84,31,8,6,26,21,14,51,38,54,19,18,83,55],"A2-3|L2 Rikai":[32,40,4,52,15,42,28,25,19,27,13,14,33,1,49,7,31,10,17,3,36,47,39,8,20,9,12,29,16,50,18,48,44,30,6,41,22,2,46,11,24,21,0,26,34,56,23,54,55,38,45,37,43,53,35,5,51],"A2-3|L3 Katsudoo":[95,80,51,14,103,123,94,117,64,71,105,118,17,31,74,100,90,39,22,6,37,49,46,101,10,98,57,47,79,32,13,45,16,85,102,122,67,3,24,72,107,69,44,18,106,41,38,48,77,127,8,40,99,81,116,63,111,91,113,76,34,12,88,93,33,20,36,108,126,89,104,110,112,86,109,114,97,0,66,55,25,65,121,73,5,60,119,115,19,128,124,78,84,62,82,61,83,59,1,30,50,70,35,9,15,68,27,75,11,58,26,21,23,28,52,43,42,29,120,7,53,56,92,2,96,87,54,125,4],"A2-3|L10 Katsudoo":[21,38,72,0,74,5,34,64,69,61,51,11,4,37,12,73,43,31,25,67,7,54,22,52,47,44,16,17,18,80,50,29,15,46,49,79,70,76,13,24,41,36,30,65,14,23,48,45,68,66,3,33,39,77,82,28,40,75,53,55,20,6,2,9,19,57,8,1,35,63,71,26,81,62,58,60,56,27,78,59,10,42,32],"A2-3|L8 Katsudoo":[35,11,15,25,6,24,4,29,8,30,19,2,27,0,9,5,18,20,1,33,31,16,3,22,36,17,13,21,23,28,10,32,26,7,14,12,34],"A2-3|L1 Katsudoo":[119,112,133,118,73,100,111,22,142,98,7,18,121,82,93,131,76,105,99,102,141,16,96,26,44,25,120,52,68,94,126,114,86,49,127,63,80,95,83,101,36,13,91,77,75,137,103,20,122,43,61,125,10,104,130,64,97,92,29,106,89,143,0,71,41,42,85,146,90,46,2,53,144,70,55,107,31,78,128,84,87,124,113,74,116,109,81,123,15,135,79,139,11,69,138,4,30,32,62,38,28,47,45,37,50,57,129,33,27,3,17,14,65,72,34,60,12,54,48,115,134,51,23,132,66,136,1,140,9,108,58,19,21,24,40,88,145,6,8,35,59,39,5,117,56,67,110],"A2-3|L4 Rikai":[37,34,51,54,39,4,71,57,79,18,38,62,68,63,27,23,12,42,78,31,22,11,32,47,40,25,0,3,7,13,44,29,50,75,67,74,60,73,46,58,17,65,19,35,55,52,41,24,72,43,53,33,45,66,8,15,1,36,76,10,28,26,56,49,70,14,5,48,6,21,9,16,2,69,64,20,77,59,61,30],"A2-3|L9 Rikai":[75,43,33,0,123,56,32,48,63,110,128,40,82,37,113,21,116,85,25,27,18,124,30,131,138,71,26,36,120,90,87,106,6,125,28,72,100,12,136,51,38,127,13,84,1,105,24,31,118,3,134,47,79,54,109,61,22,139,52,16,119,7,34,41,4,20,69,5,14,70,11,78,50,83,91,97,108,88,68,99,126,55,135,53,98,9,115,81,93,107,64,129,8,10,117,42,46,17,60,101,66,76,62,95,15,114,58,112,39,67,96,45,92,103,86,77,132,121,44,49,59,80,130,23,137,19,29,111,57,65,89,73,2,74,133,122,35,102,94,104],"A2-3|L2 Katsudoo":[113,95,115,33,88,105,116,19,69,83,117,119,108,61,73,75,63,92,21,43,111,23,121,120,37,32,77,38,20,6,24,68,94,122,78,11,56,118,106,91,71,5,114,15,12,90,17,62,25,22,36,13,34,1,54,66,14,28,64,82,72,3,112,96,18,97,103,7,58,27,87,84,85,51,0,16,48,31,9,44,65,50,57,45,74,86,8,100,104,4,102,10,93,52,2,67,79,110,26,46,42,60,40,55,30,47,70,81,109,76,99,49,89,59,41,39,35,107,98,53,29,101,80],"A2-3|L6 Rikai":[52,47,19,61,43,29,2,15,35,9,6,22,18,0,26,24,3,23,50,56,48,4,25,59,34,46,27,42,7,49,13,21,58,11,10,37,5,68,62,54,32,14,20,8,28,53,1,63,33,67,30,45,17,38,57,64,44,31,65,66,51,40,60,36,41,16,55,39,12,69],"A1-1|L2 Katsudoo":[18,58,23,2,6,26,55,43,44,59,9,37,1,24,5,34,45,36,56,17,35,38,52,50,10,8,40,0,19,48,57,15,11,20,13,33,49,53,31,22,54,32,14,39,42,21,7,27,3,12,47,16,25,41,30,46,51,29,28,4],"A1-1|L8 Katsudoo":[32,18,20,22,29,4,15,27,9,41,6,1,36,0,30,24,10,26,25,12,5,35,21,14,23,40,13,7,16,37,28,3,33,38,34,2,31,8,19,17,11,39],"A1-1|L5 Rikai":[2,3,1,0],"A1-1|L7 Katsudoo":[18,21,11,25,2,23,22,9,17,3,15,5,19,10,13,0,8,24,4,14,6,7,20,1,16,12],"A1-1|L1 Rikai":[6,23,5,9,15,16,20,0,26,10,24,19,7,3,8,22,17,21,25,4,1,18,13,11,14,2,12],"A1-1|L9 Katsudoo":[40,34,42,35,8,13,21,2,12,38,32,30,0,31,15,7,45,29,22,16,17,24,26,25,36,1,37,5,18,27,41,11,10,6,19,33,39,43,20,3,4,9,28,44,23,14],"A1-1|L7 Rikai":[14,4,5,3,11,0,7,10,12,8,15,1,9,2,13,6],"A1-1|L6 Katsudoo":[24,2,8,21,32,35,39,4,30,19,7,18,40,3,20,13,38,34,22,16,27,37,11,25,33,36,14,26,15,29,12,17,28,1,31,9,10,5,23,6,0],"A1-1|L5 Katsudoo":[21,12,11,20,30,7,23,0,17,22,14,19,25,1,29,18,8,9,15,26,10,6,2,16,27,3,28,4,24,13,5],"A1-1|L2 Rikai":[40,5,41,19,3,32,10,1,12,39,16,8,24,30,34,17,7,14,22,37,20,35,38,23,9,11,36,25,13,2,6,4,29,15,0,18,21,33,27,26,28,31],"A1-1|L10 Rikai":[0,15,5,3,13,12,17,11,8,2,6,16,19,7,10,4,1,14,9,18],"A1-1|L3 Rikai":[11,6,20,19,12,18,9,0,5,8,16,1,10,13,4,22,7,3,21,15,17,2,23,14],"A1-1|L4 Katsudoo":[29,19,33,30,36,6,34,3,10,1,22,27,17,2,18,14,13,4,15,23,21,8,0,7,35,20,25,9,32,11,28,12,5,24,26,31,16],"A1-1|L10 Katsudoo":[48,15,36,22,26,17,31,13,38,34,39,54,41,4,8,50,33,9,53,14,6,51,49,10,19,46,12,45,20,16,21,37,29,24,11,7,35,32,42,28,1,5,3,18,30,0,47,23,25,27,2,44,40,43,52],"A1-1|L3 Katsudoo":[42,6,43,41,45,53,24,18,29,0,52,30,2,32,55,10,21,51,22,54,50,39,5,3,26,38,4,36,11,13,9,27,48,12,1,28,40,8,46,23,31,25,35,16,33,7,14,49,19,17,44,15,20,37,34,47],"A1-1|L1 Katsudoo":[1,13,5,0,10,2,19,15,17,18,7,16,21,8,12,20,23,14,3,22,11,6,9,4],"A1-1|L4 Rikai":[15,10,22,13,11,14,9,7,1,18,23,20,0,8,19,16,6,4,21,2,3,5,12,17],"A1-1|L6 Rikai":[5,7,3,0,13,6,10,1,8,4,15,9,2,14,12,16,11],"A1-1|L8 Rikai":[9,6,10,1,8,3,7,5,2,4,0],"A1-1|L9 Rikai":[14,18,27,13,10,12,8,21,24,15,6,9,28,25,20,4,23,32,7,5,0,3,19,16,1,22,11,26,2,17,31,29,30]};
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function debounce(fn, ms) {
+    var t = null;
+    return function () {
+      var a = arguments, th = this;
+      if (t) clearTimeout(t);
+      t = setTimeout(function () { fn.apply(th, a); }, ms);
+    };
+  }
+
+  /* ---------- romaji (port từ trang cũ, chỉ để hiện cách đọc) ---------- */
+  var ROMA_KANA = { "あ":"a","い":"i","う":"u","え":"e","お":"o","か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko","さ":"sa","し":"shi","す":"su","せ":"se","そ":"so","た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to","な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no","は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho","ま":"ma","み":"mi","む":"mu","め":"me","も":"mo","や":"ya","ゆ":"yu","よ":"yo","ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa","を":"wo","ん":"n","が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go","ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo","だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do","ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo","ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po","ゔ":"vu","ぁ":"a","ぃ":"i","ぅ":"u","ぇ":"e","ぉ":"o" };
+  var ROMA_DIGRAPH = { "きゃ":"kya","きゅ":"kyu","きょ":"kyo","しゃ":"sha","しゅ":"shu","しょ":"sho","ちゃ":"cha","ちゅ":"chu","ちょ":"cho","にゃ":"nya","にゅ":"nyu","にょ":"nyo","ひゃ":"hya","ひゅ":"hyu","ひょ":"hyo","みゃ":"mya","みゅ":"myu","みょ":"myo","りゃ":"rya","りゅ":"ryu","りょ":"ryo","ぎゃ":"gya","ぎゅ":"gyu","ぎょ":"gyo","じゃ":"ja","じゅ":"ju","じょ":"jo","ぢゃ":"ja","ぢゅ":"ju","ぢょ":"jo","びゃ":"bya","びゅ":"byu","びょ":"byo","ぴゃ":"pya","ぴゅ":"pyu","ぴょ":"pyo" };
+  function kanaToRomaji(text) {
+    var s = String(text || ""), out = "", i = 0;
+    function toHira(ch) {
+      var c = ch.charCodeAt(0);
+      if (c >= 0x30A1 && c <= 0x30F6) return String.fromCharCode(c - 0x60);
+      return ch;
+    }
+    function moraRomajiAt(pos) {
+      if (pos >= s.length) return "";
+      var ch1 = toHira(s[pos]);
+      var ch2 = (pos + 1 < s.length) ? toHira(s[pos + 1]) : "";
+      if ((ch2 === "ゃ" || ch2 === "ゅ" || ch2 === "ょ") && ROMA_DIGRAPH[ch1 + ch2]) return ROMA_DIGRAPH[ch1 + ch2];
+      return ROMA_KANA[ch1] || "";
+    }
+    while (i < s.length) {
+      var ch = toHira(s[i]);
+      if (ch === "っ") {
+        var nx = moraRomajiAt(i + 1);
+        if (nx) {
+          if (nx.slice(0, 2) === "ch") out += "t";
+          else if (nx.slice(0, 2) === "sh") out += "s";
+          else out += nx.charAt(0);
+        }
+        i++; continue;
+      }
+      if (ch === "ー") {
+        var m = out.match(/[aeiou]$/);
+        if (m) out += m[0];
+        i++; continue;
+      }
+      var nxt = (i + 1 < s.length) ? toHira(s[i + 1]) : "";
+      if ((nxt === "ゃ" || nxt === "ゅ" || nxt === "ょ") && ROMA_DIGRAPH[ch + nxt]) {
+        out += ROMA_DIGRAPH[ch + nxt]; i += 2; continue;
+      }
+      if (ROMA_KANA[ch]) { out += ROMA_KANA[ch]; i++; continue; }
+      i++;
+    }
+    return out;
+  }
+
+  /* Mặt chữ để viết: biến thể đầu nếu có "／", bỏ ngoặc/khoảng trắng (như trang cũ) */
+  function writeForm(w) {
+    return String(w || "").split("／")[0].replace(/[()（）\s]/g, "");
+  }
+
+  /* ---------- API ---------- */
+  function apiGet(path) {
+    /* Co mang: goi API binh thuong. Mat mang: MarubatsuOffline tra du lieu da luu
+       local / file du phong (neu co); neu chua nap helper thi goi fetch nhu cu. */
+    if (window.MarubatsuOffline) return window.MarubatsuOffline.fetchJSON(path);
+    return fetch(API_BASE + path).then(function (res) {
+      if (!res.ok) throw new Error("API " + res.status + " " + path);
+      return res.json();
+    });
+  }
+  var strokeCache = {}; // ký tự -> {p, m} | null (không có dữ liệu nét)
+  function fetchStroke(ch) {
+    if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
+    if (window.MarubatsuOffline) {
+      return window.MarubatsuOffline.fetchStroke(ch).then(function (sd) {
+        strokeCache[ch] = sd;
+        return sd;
+      });
+    }
+    return fetch(API_BASE + "/catalog/characters/" + encodeURIComponent(ch)).then(function (res) {
+      if (!res.ok) { strokeCache[ch] = null; return null; }
+      return res.json().then(function (d) {
+        var sd = d && d.stroke_data ? d.stroke_data : null;
+        strokeCache[ch] = (sd && sd.p && sd.m) ? sd : null;
+        return strokeCache[ch];
+      });
+    }).catch(function () { strokeCache[ch] = null; return null; });
+  }
+
+  /* ---------- Trạng thái dữ liệu ---------- */
+  var courses = [], lessons = [], wordsByLesson = {}; // lessonId -> [word] đã sắp theo file
+  var lessonsByCourse = {}; // courseId -> [lesson] đã sắp (đã tải sẵn, anh 12:47)
+  var courseDataPromise = {}; // courseId -> promise đang tải dở (chống fetch trùng)
+  var loadErrors = {}; // lessonId -> true nếu tải từ của bài đó lỗi (L5)
+  var curCourse = null, curLesson = null, words = [], curIdx = 0;
+  var curWord = function () { return words[curIdx] || null; };
+
+  /* =====================================================================
+   * LƯU / KHÔI PHỤC VỊ TRÍ HỌC (ý 17, anh 12:35 + 13:23, nối thật 13:24,
+   * theo HỢP ĐỒNG ENDPOINT Code Business 13:40)
+   * - Guest: chỉ cache client (localStorage), không động database.
+   * - Đã đăng nhập: chấm thì POST grade lên server + lưu cache; đổi
+   *   bài/từ thì PUT /study/states/study; mở trang thì GET /sync/full
+   *   để khôi phục rồi gộp 2 chiều (mới-hơn-thắng).
+   * - KHÔNG gọi POST /sync/push: endpoint này CHƯA CÓ trên main (mới
+   *   làm local ở Code Business) — đường lưu là PUT state + POST grade
+   *   trực tiếp, chỉ khi đã đăng nhập; 401 thì giữ cache.
+   * - Nút Sync: UI thuộc Code UI (dropdown avatar, layout/header) —
+   *   trang Học KHÔNG tự tạo nút; chỉ mở window.MarubatsuStudySync.pushNow
+   *   để Code UI gọi khi nút sẵn sàng (đẩy các mục cache chưa đẩy lên
+   *   DB bằng đúng endpoint grade/state, rồi PUT state).
+   * - KHÔNG lưu nét viết dở (Q1, anh chốt lại 13:13): chỉ lưu vị trí.
+   * - Dữ liệu không mất (anh 13:23): mọi lần gộp đều mới-hơn-thắng,
+   *   không xóa/xóa đè tiến độ hiện có; offline thì fallback cache.
+   * ===================================================================== */
+  var STUDY_SCOPE = "study"; // scope DUY NHẤT (hợp đồng 13:40; backend không kiểm tra định dạng, tối đa 100 ký tự).
+  // 1 scope "study" cho vị trí đang học toàn trang, checkpoint mang
+  // course_id/lesson_id/word_id/word_index.
+  var STATE_CACHE_KEY = "marubatsu-study-state-v1"; // vị trí học (cache client)
+  var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1"; // tiến độ chấm (cache client, để Sync đẩy lên DB)
+  var studyState = null; // {course_id, lesson_id, word_id, word_index, write_mode, updated_at}
+  var gradeCache = {}; // "w:<wordId>" | "c:<customWordId>" -> {word_id?, custom_word_id?, mastery_level, last_marked_at, reps, difficulty, stability, ever_known, grade, pushed}
+  // grade: mức chấm API ("again"|"hard"|"good") đã gửi/chưa gửi — để Sync
+  // POST lại đúng mức khi mục chưa đẩy; pushed: true khi server đã nhận
+  // (dòng server trả về / gộp từ server), false khi chỉ mới ở cache.
+  var lastPutStateJson = ""; // dedup PUT state: chỉ PUT khi payload đổi
+  var suppressStateSave = false; // true trong lúc loadCourses khôi phục vị trí (không ghi đè state bằng bài/từ mặc định)
+  function lsGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { window.localStorage.setItem(key, val); } catch (e) {} }
+  function lsRemove(key) { try { window.localStorage.removeItem(key); } catch (e) {} }
+  function loadLocalCaches() {
+    try { var s = JSON.parse(lsGet(STATE_CACHE_KEY) || "null"); if (s && typeof s === "object") studyState = s; } catch (e) {}
+    try { var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null"); if (g && typeof g === "object") gradeCache = g; } catch (e) {}
+  }
+  function persistLocalCaches() {
+    lsSet(STATE_CACHE_KEY, JSON.stringify(studyState || null));
+    lsSet(GRADE_CACHE_KEY, JSON.stringify(gradeCache));
+  }
+  loadLocalCaches();
+  /* Gọi API cần đăng nhập qua cơ chế auth hiện có (MarubatsuAuth.api: tự
+   * gắn Bearer + refresh khi 401). Nếu auth.js chưa nạp (môi trường test)
+   * thì dùng fetch trần không kèm token để mock đếm được — ở trình duyệt
+   * thật auth.js (defer) luôn chạy trước DOMContentLoaded nên không rơi
+   * vào nhánh này. */
+  function authedApi(path, opts) {
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+      return window.MarubatsuAuth.api(path, opts || {});
+    }
+    var method = (opts && opts.method) || "GET";
+    return fetch(API_BASE + path, {
+      method: method,
+      headers: { "Content-Type": "application/json" },
+      body: (opts && opts.body) ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      if (res.status === 204) return null;
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) { var err = new Error("API " + res.status); err.status = res.status; err.data = data; throw err; }
+        return data;
+      });
+    });
+  }
+  function isLoggedIn() {
+    if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(false);
+    return window.MarubatsuAuth.currentUser().then(function (u) { return !!u; }).catch(function () { return false; });
+  }
+  /* Nhãn nút chấm -> mức chấm API (grading.py: GRADES = again/hard/good). */
+  var GRADE_API = { "Chưa thuộc": "again", "Thuộc 50-50": "hard", "Đã thuộc": "good" };
+  var MASTERY_BY_GRADE = { again: "unknown", hard: "half", good: "known" };
+  /* Tính mastery/reps/ever_known cục bộ giống máy trạng thái server
+   * (grading.py _transition) để cache khớp với những gì server sẽ lưu.
+   * Riêng hard + ever_known (§3.4): server TỪ CHỐI (422) nhưng cache
+   * vẫn GIỮ mức chấm của user như bình thường (local-first, hợp đồng
+   * 13:40 — không lỗi UI, không xóa cache); lần Sync sau POST lại vẫn
+   * 422 thì vẫn giữ nguyên. */
+  function localGradeResult(gradeLabel, existing) {
+    var g = GRADE_API[gradeLabel] || gradeLabel;
+    if (g !== "again" && g !== "hard" && g !== "good") return null;
+    var everKnown = existing ? !!existing.ever_known : false;
+    var mastery, reps;
+    if (!existing) { mastery = MASTERY_BY_GRADE[g]; reps = (g === "again" ? 0 : 1); everKnown = (g === "good"); }
+    else if (everKnown) {
+      if (g === "again") { mastery = "forgotten"; reps = 0; }
+      else if (g === "hard") { mastery = "half"; reps = existing.reps + 1; } // local-first: server 422 nhưng cache vẫn giữ
+      else { mastery = "known"; reps = existing.reps + 1; }
+    } else {
+      mastery = MASTERY_BY_GRADE[g];
+      reps = (g === "again" ? 0 : existing.reps + 1);
+      if (g === "good") everKnown = true;
+    }
+    return { grade: g, mastery: mastery, reps: reps, everKnown: everKnown };
+  }
+  /* FSRS-5 (Phần 3 đã duyệt Đ1 08/12 ~17:08; 03-business-v2.md §2.1–§2.6).
+   * 19 tham số mặc định w0–w18; mục tiêu nhớ 90% (Rd=0.9); DECAY=-0.5,
+   * FACTOR=19/81; interval* = round(S) kẹp [1, 36500]; không fuzz.
+   * Trình duyệt tính difficulty/stability rồi gửi lên, server chỉ kiểm
+   * tra khoảng difficulty [1,10], stability > 0 rồi lưu đúng số gửi.
+   * Chỉ difficulty + stability, 3 mức Again/Hard/Good (không Easy),
+   * không tự lật. Chấm lại trong ngày (t < 1 ngày) có công thức riêng.
+   * - Lần chấm đầu: S0 = w[G-1] (Again 0.40255 / Hard 1.18385 /
+   *   Good 3.173), D0 = clamp(w4 - e^(w5*(G-1)) + 1, 1, 10)
+   *   (Again 7.1949 / Hard 6.4883 / Good 5.2824).
+   * - R(t,S) = (1 + (19/81)*t/S)^(-0.5).
+   * - D: D' = D + (-w6*(G-3))*(10-D)/9; D'' = w7*D0(4) + (1-w7)*D'
+   *   (kéo về D0 của Easy = 3.2245), kẹp [1,10].
+   * - S nhớ được (t>=1): S' = S*(1 + e^w8*(11-D)*S^(-w9)*
+   *   (e^(w10*(1-R)) - 1)*h*b), h = w15 nếu Hard, b = 1.
+   * - S quên (t>=1): S_f = w11*D^(-w12)*((S+1)^w13 - 1)*e^(w14*(1-R));
+   *   S' = min(S_f, S).
+   * - S trong ngày (t<1): S' = S*e^(w17*(G-3+w18)), kẹp S' >= S khi
+   *   G>=2; D dùng đúng công thức D trên. */
+  var FSRS_W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+  var FSRS_GRADE_NUM = { again: 1, hard: 2, good: 3 };
+  function fsrsD0(g) { // độ khó ban đầu của mức G (§2.5): clamp(w4 - e^(w5*(G-1)) + 1, 1, 10)
+    return Math.min(10, Math.max(1, FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1));
+  }
+  function fsrsInterval(S) { // interval* = round(S) kẹp [1, 36500] (Rd=0.9, §2.5)
+    return Math.max(1, Math.min(36500, Math.round(S)));
+  }
+  function fsrsNext(existing, gradeLabel) {
+    var grade = GRADE_API[gradeLabel] || gradeLabel;
+    if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
+    var w = FSRS_W, g = FSRS_GRADE_NUM[grade];
+    if (!existing || typeof existing.stability !== "number" || typeof existing.difficulty !== "number") {
+      // Lần chấm đầu của từ này (§2.5): S0 = w[G-1] (kẹp tối thiểu 0.1).
+      var s0 = Math.max(w[g - 1], 0.1);
+      return { difficulty: fsrsD0(g), stability: s0, intervalDays: fsrsInterval(s0) };
+    }
+    var D = existing.difficulty, S = existing.stability;
+    var elapsedMs = Date.now() - Date.parse(existing.last_marked_at || 0);
+    var t = isNaN(elapsedMs) ? 1 : elapsedMs / 86400000; // số ngày thực, KHÔNG kẹp >= 1 (t<1: nhánh trong ngày)
+    // Độ khó — dùng cho cả 2 nhánh (§2.5): D' = D + (-w6*(G-3))*(10-D)/9;
+    // D'' = w7*D0(4) + (1-w7)*D' (kéo về D0 của Easy = 3.2245), kẹp [1,10].
+    var dPrime = D + (-w[6] * (g - 3)) * (10 - D) / 9;
+    var dNext = Math.min(10, Math.max(1, w[7] * fsrsD0(4) + (1 - w[7]) * dPrime));
+    var sNext;
+    if (t < 1) {
+      // Chấm lại trong ngày (§2.5): S' = S*e^(w17*(G-3+w18)), kẹp S' >= S khi G>=2.
+      sNext = S * Math.exp(w[17] * (g - 3 + w[18]));
+      if (g >= 2) sNext = Math.max(sNext, S);
+    } else {
+      var R = Math.pow(1 + (19 / 81) * t / S, -0.5); // R(t,S) = (1 + FACTOR*t/S)^DECAY
+      if (grade === "again") {
+        // Quên: S_f = w11*D^(-w12)*((S+1)^w13 - 1)*e^(w14*(1-R)); S' = min(S_f, S).
+        var sF = w[11] * Math.pow(D, -w[12]) * (Math.pow(S + 1, w[13]) - 1) * Math.exp(w[14] * (1 - R));
+        sNext = Math.min(sF, S);
+      } else {
+        // Nhớ được: S' = S*(1 + e^w8*(11-D)*S^(-w9)*(e^(w10*(1-R)) - 1)*h*b), h = w15 nếu Hard, b = 1.
+        var h = grade === "hard" ? w[15] : 1;
+        sNext = S * (1 + Math.exp(w[8]) * (11 - D) * Math.pow(S, -w[9]) * (Math.exp(w[10] * (1 - R)) - 1) * h);
+      }
+    }
+    return { difficulty: dNext, stability: sNext, intervalDays: fsrsInterval(sNext) };
+  }
+  function wordKind(w) {
+    /* Từ Kho: id UUID từ /catalog; từ custom: dữ liệu mang custom_word_id.
+       Trang Học hiện chỉ tải từ Kho qua /catalog/lessons/{id}/words nên
+       luôn là Kho — nhánh custom chỉ chạy khi dữ liệu mang theo cờ đó. */
+    if (!w) return null;
+    if (w.custom_word_id) return { kind: "custom", id: w.custom_word_id };
+    return { kind: "kho", id: w.id };
+  }
+  function gradeCacheKey(kind) { return (kind.kind === "custom" ? "c:" : "w:") + kind.id; }
+  /* Chấm: lưu cache TRƯỚC, đồng thời POST grade lên server (nếu đăng nhập).
+   * - POST lỗi mạng/offline/401 -> GIỮ cache (pushed=false) để Sync đẩy sau.
+   * - POST bị server từ chối 422 (§3.4 hard + ever_known) -> GIỮ cache như
+   *   bình thường (local-first, hợp đồng 13:40): không xóa mục, không lỗi
+   *   UI; lần Sync sau POST lại vẫn 422 thì vẫn giữ nguyên.
+   * - Guest -> chỉ cache (pushed=false). */
+  function postGrade(w, gradeLabel) {
+    var kind = wordKind(w);
+    if (!kind || !kind.id) return Promise.resolve(null);
+    var key = gradeCacheKey(kind);
+    var existing = gradeCache[key] || null;
+    var calc = localGradeResult(gradeLabel, existing);
+    if (!calc) return Promise.resolve(null);
+    var fsrs = fsrsNext(existing, gradeLabel);
+    if (!fsrs) return Promise.resolve(null);
+    var nowIso = new Date().toISOString();
+    gradeCache[key] = {
+      word_id: kind.kind === "kho" ? kind.id : null,
+      custom_word_id: kind.kind === "custom" ? kind.id : null,
+      mastery_level: calc.mastery, last_marked_at: nowIso,
+      reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
+      ever_known: calc.everKnown, grade: calc.grade, pushed: false
+    };
+    persistLocalCaches(); // lưu cache TRƯỚC (anh 12:35)
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn) return null;
+      var path = kind.kind === "custom" ? "/study/grade-custom-word" : "/study/grade-word";
+      var body = kind.kind === "custom"
+        ? { custom_word_id: kind.id, grade: calc.grade, difficulty: fsrs.difficulty, stability: fsrs.stability }
+        : { word_id: kind.id, grade: calc.grade, difficulty: fsrs.difficulty, stability: fsrs.stability };
+      return authedApi(path, { method: "POST", body: body }).then(function (row) {
+        // Server trả LearningProgressOut (chuẩn xác nhất): thay cache bằng dòng server trả.
+        if (row) {
+          gradeCache[key] = {
+            word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
+            mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
+            reps: row.reps, difficulty: row.difficulty, stability: row.stability,
+            ever_known: row.ever_known, grade: calc.grade, pushed: true
+          };
+          persistLocalCaches();
+        }
+        return row;
+      }).catch(function (err) {
+        if (err && err.status === 422) {
+          // §3.4: server từ chối nhưng cache GIỮ NGUYÊN (local-first) — không xóa, không lỗi UI.
+          console.warn("[write] server từ chối chấm (luật §3.4) — giữ cache như thường:", err);
+          return null;
+        }
+        if (err && err.status === 401) { console.warn("[write] chấm: chưa đăng nhập, chỉ lưu cache"); return null; }
+        console.warn("[write] chấm: không gửi được lên server, giữ cache để Sync sau:", err);
+        return null;
+      });
+    });
+  }
+  /* Lưu vị trí đang học (bài + từ) vào cache, rồi PUT lên server nếu đăng nhập. */
+  function saveStudyState() {
+    if (suppressStateSave) return; // đang khôi phục vị trí: không ghi đè
+    if (!curLesson || !curWord()) return;
+    studyState = {
+      course_id: curCourse ? curCourse.id : null,
+      lesson_id: curLesson.id,
+      word_id: curWord().id,
+      word_index: curIdx,
+      write_mode: writeMode,
+      updated_at: new Date().toISOString()
+    };
+    persistLocalCaches();
+    putStudyState();
+  }
+  function statePutBody() {
+    if (!studyState) return null;
+    return {
+      current_word_id: studyState.word_id || null,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      write_mode: studyState.write_mode || "guide",
+      sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
+    };
+  }
+  function putStudyState() {
+    if (!studyState) return Promise.resolve(null);
+    var body = statePutBody();
+    var key = JSON.stringify(body);
+    if (key === lastPutStateJson) return Promise.resolve(null); // không đổi -> không PUT lại
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn) return null;
+      return authedApi("/study/states/" + STUDY_SCOPE, { method: "PUT", body: body }).then(function (row) {
+        lastPutStateJson = key;
+        return row;
+      }).catch(function (err) {
+        if (err && err.status === 401) return null; // guest -> chỉ cache
+        console.warn("[write] PUT state thất bại (giữ cache):", err);
+        return null;
+      });
+    });
+  }
+  /* Chuẩn hóa 1 dòng trạng thái (hàng server UserStudyStateOut hoặc cache
+   * cục bộ) về dạng chung {course_id, lesson_id, word_id, word_index,
+   * write_mode, updated_at}. */
+  function normalizeStateRow(row) {
+    if (!row) return null;
+    var cp = row.checkpoint || {};
+    return {
+      course_id: cp.course_id || row.course_id || null,
+      lesson_id: cp.lesson_id || row.lesson_id || null,
+      word_id: row.current_word_id || cp.word_id || row.word_id || null,
+      word_index: (typeof cp.word_index === "number") ? cp.word_index : (typeof row.word_index === "number" ? row.word_index : 0),
+      write_mode: row.write_mode || "guide",
+      updated_at: row.updated_at || null
+    };
+  }
+  /* Gộp tiến độ server vào gradeCache (mới-hơn-thắng theo last_marked_at);
+   * mục chỉ có ở local thì GIỮ (chưa đẩy lên) — không xóa. Dòng server
+   * gộp vào được đánh pushed=true (server đã có nó); mục local thắng thì
+   * giữ nguyên cờ pushed/grade của nó. */
+  function mergeServerProgress(serverProgress) {
+    (serverProgress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (!key) return;
+      var local = gradeCache[key];
+      if (!local || (row.last_marked_at && (!local.last_marked_at || row.last_marked_at > local.last_marked_at))) {
+        gradeCache[key] = {
+          word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
+          mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
+          reps: row.reps, difficulty: row.difficulty, stability: row.stability,
+          ever_known: row.ever_known, grade: undefined, pushed: true
+        };
+      }
+    });
+    persistLocalCaches();
+  }
+  /* Mở trang: nếu đăng nhập thì GET /sync/full để khôi phục tiến độ/state
+   * từ server rồi gộp với cache (mới-hơn-thắng); guest thì chỉ đọc cache
+   * cục bộ. KHÔNG đẩy cache lên trước (không có /sync/push trên main —
+   * hợp đồng 13:40): mục cache chưa đẩy vẫn nằm trong cache và được Sync
+   * đẩy sau bằng endpoint grade/state. Trả về target {course_id,
+   * lesson_id, word_id, word_index} hoặc null. Lỗi mạng/401 -> fallback
+   * cache, không phá trang. */
+  function restoreOnOpen() {
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn) return studyState ? normalizeStateRow(studyState) : null;
+      return authedApi("/sync/full").catch(function (err) {
+        if (err && err.status === 401) return null;
+        console.warn("[write] khôi phục từ server thất bại (dùng cache):", err);
+        return null;
+      }).then(function (full) {
+        if (!full) return studyState ? normalizeStateRow(studyState) : null;
+        mergeServerProgress(full.progress);
+        var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+        var target = srv ? normalizeStateRow(srv) : null;
+        if (target && studyState) {
+          var sTs = Date.parse(target.updated_at || 0) || 0;
+          var lTs = Date.parse(studyState.updated_at || 0) || 0;
+          if (lTs > sTs) target = normalizeStateRow(studyState); // local mới hơn -> giữ local
+        } else if (!target) {
+          target = studyState ? normalizeStateRow(studyState) : null;
+        }
+        if (target) studyState = target; // giữ bản thắng để PUT sau không ghi đè ngược
+        persistLocalCaches();
+        return target;
+      });
+    }).catch(function () { return studyState ? normalizeStateRow(studyState) : null; });
+  }
+  /* Áp vị trí đã khôi phục lên bài đang chọn: tìm current_word_id trong
+   * deck mới (thứ tự đã xáo) — thấy thì bắt đầu từ đó, KHÔNG thấy thì học
+   * từ đầu deck (hợp đồng 13:40; không dùng word_index đã lưu làm dự phòng).
+   * Bài trống thì thôi. */
+  function applyRestoredPosition(target) {
+    if (!target || !curLesson || target.lesson_id !== curLesson.id || !words.length) return false;
+    var idx = 0;
+    if (target.word_id) {
+      for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; break; } }
+    }
+    curIdx = idx;
+    renderWord();
+    saveStudyState();
+    return true;
+  }
+  /* Nút Sync (Code UI làm UI trong dropdown avatar ở layout/header): trang
+   * Học không có nút này nên KHÔNG tự tạo; chỉ mở hàm syncNow để Code UI
+   * gọi khi nút sẵn sàng. syncNow đẩy các mục cache CHƯA ĐẨY lên DB bằng
+   * đúng endpoint đã có trên main (POST grade-word/grade-custom-word cho
+   * từng mục chấm, rồi PUT state cho vị trí) — KHÔNG dùng /sync/push
+   * (chưa có trên main). Mục nào server 422 (§3.4) thì giữ nguyên trong
+   * cache (local-first); mục nào lỗi mạng thì để lại lần Sync sau. Trả về
+   * {pushed, skipped422, loggedIn}. */
+  function syncNow() {
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn) return { pushed: 0, skipped422: 0, loggedIn: false };
+      var keys = Object.keys(gradeCache).filter(function (k) {
+        var e = gradeCache[k];
+        return e && e.pushed === false && e.grade;
+      });
+      keys.sort(function (a, b) {
+        return (Date.parse(gradeCache[a].last_marked_at || 0) || 0) - (Date.parse(gradeCache[b].last_marked_at || 0) || 0);
+      });
+      var pushed = 0, skipped422 = 0;
+      var chain = Promise.resolve();
+      keys.forEach(function (k) {
+        chain = chain.then(function () {
+          var e = gradeCache[k];
+          if (!e || e.pushed !== false || !e.grade) return;
+          var path = e.custom_word_id ? "/study/grade-custom-word" : "/study/grade-word";
+          var body = e.custom_word_id
+            ? { custom_word_id: e.custom_word_id, grade: e.grade, difficulty: e.difficulty, stability: e.stability }
+            : { word_id: e.word_id, grade: e.grade, difficulty: e.difficulty, stability: e.stability };
+          return authedApi(path, { method: "POST", body: body }).then(function (row) {
+            if (row) {
+              gradeCache[k] = {
+                word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
+                mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
+                reps: row.reps, difficulty: row.difficulty, stability: row.stability,
+                ever_known: row.ever_known, grade: e.grade, pushed: true
+              };
+              pushed++;
+            }
+          }).catch(function (err) {
+            if (err && err.status === 422) { skipped422++; return; } // §3.4: giữ cache, không lỗi
+            if (err && err.status === 401) return;
+            console.warn("[write] Sync: không đẩy được mục " + k + ", để lại lần sau:", err);
+          });
+        });
+      });
+      return chain.then(function () {
+        persistLocalCaches();
+        return putStudyState().then(function () { return { pushed: pushed, skipped422: skipped422, loggedIn: true }; });
+      });
+    });
+  }
+  window.MarubatsuStudySync = { pushNow: syncNow };
+
+  function sortLessons(ls) {
+    return ls.slice().sort(function (a, b) {
+      if (a.lesson_number !== b.lesson_number) return a.lesson_number - b.lesson_number;
+      var ka = a.book_type === "Katsudoo" ? 0 : 1, kb = b.book_type === "Katsudoo" ? 0 : 1;
+      return ka - kb;
+    });
+  }
+  /* Áp thứ tự file (LESSON_ORDER) lên danh sách API; sai map thì về thứ tự API */
+  function orderLessonWords(apiWords, courseCode, lessonName) {
+    var key = courseCode + "|" + lessonName;
+    var perm = LESSON_ORDER[key];
+    if (!perm) { console.warn("[write] LESSON_ORDER thiếu bài " + key + " — dùng thứ tự API"); return apiWords.slice(); }
+    if (perm.length !== apiWords.length) {
+      console.warn("[write] LESSON_ORDER không khớp bài " + key + " — dùng thứ tự API");
+      return apiWords.slice();
+    }
+    var seen = {}, ok = true;
+    for (var i = 0; i < perm.length; i++) {
+      if (typeof perm[i] !== "number" || perm[i] < 0 || perm[i] >= apiWords.length || seen[perm[i]]) { ok = false; break; }
+      seen[perm[i]] = true;
+    }
+    if (!ok) { console.warn("[write] LESSON_ORDER không phải hoán vị đúng cho bài " + key + " — dùng thứ tự API"); return apiWords.slice(); }
+    return perm.map(function (idx) { return apiWords[idx]; });
+  }
+  /* (ý 16, anh 10/12) thứ tự học xáo trộn — shuffle-only: xáo 1 lần khi
+     tải bài, giữ nguyên thứ tự đã xáo trong phiên học, đổi bài xáo lại.
+     Chỉ xáo bản sao khi chọn bài; wordsByLesson giữ thứ tự gốc theo
+     file (kệ sách đếm số từ theo đó). */
+  var shuffledWordsByLesson = {}; // lessonId -> [word] đã xáo (ổn định trong phiên)
+  function shuffleArray(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function shuffledWordsForLesson(lessonId) {
+    if (!shuffledWordsByLesson[lessonId]) {
+      shuffledWordsByLesson[lessonId] = shuffleArray(wordsByLesson[lessonId] || []);
+    }
+    return shuffledWordsByLesson[lessonId];
+  }
+  function setStatus(text) {
+    var st = $("writeStatus");
+    if (!st) return;
+    if (text) { st.textContent = text; st.classList.remove("hidden"); }
+    else { st.textContent = ""; st.classList.add("hidden"); }
+  }
+
+  /* =====================================================================
+   * ENGINE VIẾT — port từ trang cũ (chỉ đổi cách vẽ: mỗi ô 1 canvas riêng)
+   * Mọi hàm vẽ dùng biến toàn cục `ctx` (canvas của ô đang vẽ) + rect
+   * {x:0, y:0, s:CELL} trong hệ 140px (CSS); canvas nội bộ 600x600 nên
+   * ctx được setTransform(SCALE) trước khi vẽ — mọi công thức cũ (theo px
+   * CSS) giữ nguyên, không cần đổi hệ số.
+   * ===================================================================== */
+  var ctx = null; // ctx của ô đang vẽ (đặt trong drawCell trước khi vẽ)
+  var writeMode = "guide"; // "guide" = theo thứ tự nét | "free" = viết tự do
+  var G = null;            // guided session của từ hiện tại
+  var writeProg = {};      // tiến độ viết dở từng từ, CHỈ TRONG PHIÊN (như trang cũ)
+  var freeProg = {};       // mực tự do từng từ, CHỈ TRONG PHIÊN: wordId -> [ [nét...] mỗi ô ]
+  var INK = "#1d1a13", ACCENT = "#c93a1d", TRACE = "rgba(190,58,23,0.55)",
+      GRIDSTRONG = "rgba(110,110,110,0.5)", PAPERLINE = "rgba(0,0,0,0.14)",
+      GOOD = "#2e7d4f", INKSOFT = "#57534a", PAPER = "#ffffff";
+  /* Màu ở dark mode (anh báo 10/12: nét + số thứ tự nét ở dark mode tối quá,
+   * khó thấy trên nền ô tối #1C1C1E): bộ sáng hơn, chỉ dùng khi html.dark.
+   * Tương phản trên nền #1C1C1E: INK_D ~15:1, INKSOFT_D ~11:1, TRACE_D
+   * (nét hiện tại, alpha 0.8) ~3.9:1, nét tương lai (alpha 0.45) ~2.2:1
+   * (cố ý mờ như light mode). Light mode giữ nguyên đúng mã màu cũ. */
+  var INK_D = "#f5f1e8", ACCENT_D = "#ff6b4a", TRACE_D = "rgba(255,150,110,0.75)",
+      GOOD_D = "#58c98a", INKSOFT_D = "#d6d3cd", PAPER_D = "#1c1c1e";
+  function isDarkMode() {
+    try { return !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("dark")); } catch (e) { return false; }
+  }
+  function inkC() { return isDarkMode() ? INK_D : INK; }
+  function accentC() { return isDarkMode() ? ACCENT_D : ACCENT; }
+  function traceC() { return isDarkMode() ? TRACE_D : TRACE; }
+  function goodC() { return isDarkMode() ? GOOD_D : GOOD; }
+  function inkSoftC() { return isDarkMode() ? INKSOFT_D : INKSOFT; }
+  function paperC() { return isDarkMode() ? PAPER_D : PAPER; }
+  var JP_FONT = '"Klee One", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif';
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  var pathCache = {};
+  function kvgPath(d) {
+    if (!pathCache[d]) pathCache[d] = new Path2D(d);
+    return pathCache[d];
+  }
+  function strokePathIn(d, rect) {
+    ctx.save();
+    ctx.translate(rect.x, rect.y);
+    ctx.scale(rect.s / 109, rect.s / 109);
+    ctx.lineWidth = 3.3;
+    ctx.stroke(kvgPath(d));
+    ctx.restore();
+  }
+  function flatToPts(flat) {
+    var pts = [];
+    for (var i = 0; i + 1 < flat.length; i += 2) pts.push({ x: flat[i] / 1000, y: flat[i + 1] / 1000 });
+    return pts;
+  }
+  function drawPtsLine(pts, rect) {
+    if (!rect || !pts.length) return;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.6, rect.s * 0.034);
+    ctx.beginPath();
+    ctx.moveTo(rect.x + pts[0].x * rect.s, rect.y + pts[0].y * rect.s);
+    if (pts.length === 1) ctx.lineTo(rect.x + pts[0].x * rect.s + 0.01, rect.y + pts[0].y * rect.s + 0.01);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(rect.x + pts[i].x * rect.s, rect.y + pts[i].y * rect.s);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* Số thứ tự nét: dời sang bên cạnh điểm bắt đầu, theo hướng cách xa
+   * đường tâm nét nhất (thử 8 hướng) — port nguyên từ trang cũ. */
+  function drawStrokeNumber(rect, medPts, num, color, mode) {
+    if (!medPts || !medPts.length) return;
+    var startPt = medPts[0];
+    var fs = Math.max(8, Math.min(10, rect.s * 0.085));
+    var sx = rect.x + startPt.x * rect.s, sy = rect.y + startPt.y * rect.s;
+    var off = fs * 1.25;
+    var best = null, bestScore = -1;
+    for (var a = 0; a < 8; a++) {
+      var ang = a * Math.PI / 4;
+      var cx = sx + Math.cos(ang) * off, cy = sy + Math.sin(ang) * off;
+      if (cx < rect.x + fs * 0.55 || cx > rect.x + rect.s - fs * 0.55 ||
+          cy < rect.y + fs * 0.6 || cy > rect.y + rect.s - fs * 0.45) continue;
+      var minD = 1e9;
+      for (var k = 0; k < medPts.length; k++) {
+        var ddx = cx - (rect.x + medPts[k].x * rect.s), ddy = cy - (rect.y + medPts[k].y * rect.s);
+        var dd = Math.hypot(ddx, ddy);
+        if (dd < minD) minD = dd;
+      }
+      if (minD > bestScore) { bestScore = minD; best = { x: cx, y: cy }; }
+    }
+    if (!best) best = { x: Math.min(Math.max(sx - off, rect.x + fs * 0.55), rect.x + rect.s - fs * 0.55),
+                        y: Math.min(Math.max(sy - off, rect.y + fs * 0.6), rect.y + rect.s - fs * 0.45) };
+    var x = best.x, y = best.y;
+    ctx.save();
+    if (mode === "current") { ctx.globalAlpha = 1; ctx.font = "700 " + fs + "px 'Be Vietnam Pro', sans-serif"; }
+    else if (mode === "done") { ctx.globalAlpha = 0.85; ctx.font = "600 " + fs + "px 'Be Vietnam Pro', sans-serif"; }
+    /* Nét tương lai: light mode mờ 0.38 như cũ; dark mode nâng lên 0.55
+     * cho số rõ hơn trên nền tối (anh báo số ở dark mode không rõ). */
+    else { ctx.globalAlpha = isDarkMode() ? 0.55 : 0.38; ctx.font = "500 " + fs + "px 'Be Vietnam Pro', sans-serif"; }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = paperC();
+    ctx.strokeText(String(num), x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(String(num), x, y);
+    ctx.restore();
+  }
+  function drawPartialMedian(pts, rect, frac, color) {
+    if (!pts.length) return;
+    var px = pts.map(function (p) { return { x: rect.x + p.x * rect.s, y: rect.y + p.y * rect.s }; });
+    var segs = [], total = 0, i, l;
+    for (i = 1; i < px.length; i++) { l = Math.hypot(px[i].x - px[i - 1].x, px[i].y - px[i - 1].y); segs.push(l); total += l; }
+    var target = total * frac, acc = 0, head = px[0];
+    var sub = [px[0]];
+    for (i = 1; i < px.length; i++) {
+      if (acc + segs[i - 1] <= target) { sub.push(px[i]); acc += segs[i - 1]; head = px[i]; }
+      else {
+        var t = segs[i - 1] === 0 ? 0 : (target - acc) / segs[i - 1];
+        head = { x: px[i - 1].x + (px[i].x - px[i - 1].x) * t, y: px[i - 1].y + (px[i].y - px[i - 1].y) * t };
+        sub.push(head);
+        break;
+      }
+    }
+    ctx.save();
+    ctx.strokeStyle = color || inkC(); ctx.lineWidth = Math.max(1.7, rect.s * 0.034);
+    ctx.beginPath(); ctx.moveTo(sub[0].x, sub[0].y);
+    if (sub.length === 2) { ctx.lineTo(sub[1].x, sub[1].y); }
+    else if (sub.length > 2) {
+      for (i = 1; i < sub.length - 1; i++) {
+        var mx2 = (sub[i].x + sub[i + 1].x) / 2, my2 = (sub[i].y + sub[i + 1].y) / 2;
+        ctx.quadraticCurveTo(sub[i].x, sub[i].y, mx2, my2);
+      }
+      ctx.lineTo(sub[sub.length - 1].x, sub[sub.length - 1].y);
+    }
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(1.6, rect.s * 0.02), 0, Math.PI * 2);
+    ctx.fillStyle = color || inkC(); ctx.fill();
+    ctx.restore();
+  }
+  function drawStartDot(rect, pt, isCurrent) {
+    if (!pt || !isCurrent) return;
+    var x = rect.x + pt.x * rect.s, y = rect.y + pt.y * rect.s;
+    var hot = G && (G.engaged || G.hoverNear);
+    var r = hot ? Math.max(4, rect.s * 0.04) : Math.max(3.2, rect.s * 0.03);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = (G && G.engaged) ? goodC() : accentC();
+    ctx.fill();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = paperC(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r + 2.2, 0, Math.PI * 2);
+    ctx.globalAlpha = hot ? 0.9 : 0.55; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = (G && G.engaged) ? goodC() : accentC(); ctx.stroke();
+    ctx.restore();
+  }
+  /* Nét vẽ tự do trong 1 ô: điểm chuẩn hoá 0..1, nối cong bậc hai qua điểm giữa */
+  function drawFreeStroke(s, rect) {
+    if (!s.length) return;
+    ctx.save();
+    ctx.strokeStyle = inkC(); ctx.lineWidth = Math.max(3.5, rect.s / 200);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    if (s.length === 1) {
+      ctx.moveTo(rect.x + s[0].x * rect.s, rect.y + s[0].y * rect.s);
+      ctx.lineTo(rect.x + s[0].x * rect.s + 0.01, rect.y + s[0].y * rect.s + 0.01);
+    } else {
+      ctx.moveTo(rect.x + s[0].x * rect.s, rect.y + s[0].y * rect.s);
+      for (var i = 1; i < s.length - 1; i++) {
+        var mx = rect.x + (s[i].x + s[i + 1].x) / 2 * rect.s;
+        var my = rect.y + (s[i].y + s[i + 1].y) / 2 * rect.s;
+        ctx.quadraticCurveTo(rect.x + s[i].x * rect.s, rect.y + s[i].y * rect.s, mx, my);
+      }
+      ctx.lineTo(rect.x + s[s.length - 1].x * rect.s, rect.y + s[s.length - 1].y * rect.s);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function ptsLen(pts) {
+    var L = 0;
+    for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    return L;
+  }
+  /* Chiếu điểm con trỏ lên đường tâm nét, chỉ xét cửa sổ quanh tiến độ
+   * hiện tại (chặn lỗi nhảy đoạn ở nét tự giao nhau) — port nguyên. */
+  function projectOnMedian(pt, pts, loFrac, hiFrac) {
+    var total = ptsLen(pts);
+    var best = { frac: 0, dist: 1e9 };
+    if (!total || pts.length < 2) {
+      if (pts.length === 1) best.dist = Math.hypot(pt.x - pts[0].x, pt.y - pts[0].y);
+      return best;
+    }
+    if (typeof loFrac !== "number") loFrac = 0;
+    if (typeof hiFrac !== "number") hiFrac = 1;
+    var acc = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      var vx = b.x - a.x, vy = b.y - a.y;
+      var seg = Math.hypot(vx, vy);
+      var f0 = acc / total, f1 = (acc + seg) / total;
+      if (seg > 0 && f1 >= loFrac && f0 <= hiFrac) {
+        var t = ((pt.x - a.x) * vx + (pt.y - a.y) * vy) / (seg * seg);
+        var tLo = Math.max(0, (loFrac - f0) / (f1 - f0));
+        var tHi = Math.min(1, (hiFrac - f0) / (f1 - f0));
+        t = Math.max(tLo, Math.min(tHi, t));
+        var qx = a.x + vx * t, qy = a.y + vy * t;
+        var d = Math.hypot(pt.x - qx, pt.y - qy);
+        if (d < best.dist) best = { frac: (acc + seg * t) / total, dist: d };
+      }
+      acc += seg;
+    }
+    return best;
+  }
+  /* Điểm trên đường tâm nét tại tiến độ frac (0..1) — dùng khi gắn nét
+   * ngay từ vị trí chạm (ý 11). */
+  function pointAtFrac(pts, frac) {
+    if (!pts || !pts.length) return { x: 0, y: 0 };
+    var total = ptsLen(pts), target = total * Math.max(0, Math.min(1, frac));
+    var acc = 0, cur = pts[0];
+    for (var i = 1; i < pts.length; i++) {
+      var seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      if (acc + seg >= target) {
+        var t = seg === 0 ? 0 : (target - acc) / seg;
+        cur = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+        break;
+      }
+      acc += seg;
+    }
+    return cur;
+  }
+
+  /* ---------- dựng khung hướng dẫn cho 1 từ (port từ buildGuide) ----------
+   * Chỉ các ký tự CÓ dữ liệu nét mới thành ô (ký tự số/Latin/dấu câu bị bỏ
+   * qua lặng — đúng hành vi trang cũ). total===0: không có ô nào, trạng
+   * thái ghi chú ở dòng trạng thái (xem renderWord). */
+  function buildGuide(w) {
+    var text = writeForm(w.written_form);
+    var chars = Array.from(text);
+    var cells = [], total = 0;
+    chars.forEach(function (ch) {
+      var sd = strokeCache[ch];
+      if (sd) {
+        total += sd.p.length;
+        cells.push({ ch: ch, paths: sd.p.slice(), med: sd.m.map(function (f) { return flatToPts(f); }) });
+      }
+    });
+    var prog = writeProg[w.id];
+    var hadProg = !!prog; // có tiến độ đã lưu = quay lại từ viết dở
+    var progMap = {};
+    if (prog) {
+      prog.forEach(function (p, i) {
+        if (i < cells.length) progMap[i] = Math.min(cells[i].paths.length, Math.max(0, p || 0));
+      });
+    }
+    /* Q5 (anh chốt 06/12): lần đầu mở từ -> ô hiện tại = ô đầu chưa viết
+     * xong; quay lại từ viết dở -> KHÔNG tự chọn ô nào (ci = -1). */
+    var firstUnfinished = -1;
+    for (var fi = 0; fi < cells.length; fi++) {
+      if ((progMap[fi] || 0) < cells[fi].paths.length) { firstUnfinished = fi; break; }
+    }
+    var doneStrokes = 0;
+    for (var i = 0; i < cells.length; i++) doneStrokes += (progMap[i] || 0);
+    var free = freeProg[w.id];
+    if (!free) { free = []; for (var k = 0; k < cells.length; k++) free.push([]); freeProg[w.id] = free; }
+    G = {
+      word: w, cells: cells, total: total, done: doneStrokes,
+      prog: progMap, ci: hadProg ? -1 : firstUnfinished, progFrac: 0, engaged: false, hoverNear: false,
+      gesture: null, // phân loại cử chỉ chạm hiện tại: null | "draw" | "scroll" (M1, 10/12)
+      curPt: null, anim: null, failFade: null, free: free, devSum: 0, devN: 0, stray: 0,
+      rects: cells.map(function () { return { x: 0, y: 0, s: CELL }; })
+    };
+    /* Tiến độ phiên được giữ trong writeProg (chỉ trong bộ nhớ). */
+    preloadAudioData();
+  }
+  function curCell() { return G && G.ci >= 0 ? G.cells[G.ci] : null; }
+  /* Bấm ô nào viết ô đó (chỉ chế độ theo nét; ô đã viết xong không chọn được). */
+  function selectGuideCell(i) {
+    if (!G || writeMode !== "guide") return;
+    if (i < 0 || i >= G.cells.length) return;
+    if (G.prog[i] >= G.cells[i].paths.length) return; // ô đã xong: không chọn
+    G.ci = i; G.progFrac = 0; G.engaged = false; G.hoverNear = false; G.curPt = null;
+    G.gesture = null;
+    G.devSum = 0; G.devN = 0; G.stray = 0;
+    redrawAll();
+  }
+  function advanceCell() {
+    if (!G || !G.cells.length) return;
+    if (G.done >= G.total) { G.ci = -1; return; }
+    /* Quét VÒNG từ chính ô hiện tại (kể cả ô đó — nét sau của cùng ô
+     * vẫn ở đó), như trang cũ: ô chưa xong hết nét thì ở lại ô đó. */
+    var start = (G.ci >= 0) ? G.ci : 0, k, idx;
+    for (k = 0; k < G.cells.length; k++) {
+      idx = (start + k) % G.cells.length;
+      if ((G.prog[idx] || 0) < G.cells[idx].paths.length) {
+        G.ci = idx; G.progFrac = 0; G.engaged = false; G.hoverNear = false; G.curPt = null;
+        G.gesture = null;
+        return;
+      }
+    }
+    G.ci = -1; G.progFrac = 0; G.engaged = false; G.hoverNear = false; G.curPt = null;
+    G.gesture = null;
+  }
+  function saveWriteProg() {
+    var w = G && G.word; if (!w) return;
+    var arr = [];
+    for (var i = 0; i < G.cells.length; i++) arr.push(G.prog[i] || 0);
+    if (G.done <= 0) delete writeProg[w.id]; else writeProg[w.id] = arr;
+  }
+  function resetGuide() {
+    if (!G) return;
+    for (var i = 0; i < G.cells.length; i++) G.prog[i] = 0;
+    G.done = 0; G.ci = G.cells.length ? 0 : -1; G.progFrac = 0;
+    G.engaged = false; G.hoverNear = false; G.curPt = null;
+    G.gesture = null;
+    G.devSum = 0; G.devN = 0; G.stray = 0;
+    G.anim = null; G.failFade = null;
+    saveWriteProg();
+    redrawAll();
+  }
+  /* Nút Reset: xóa nét theo thứ tự + mực tự do của từ hiện tại. */
+  function resetWriting() {
+    var w = curWord();
+    if (G) resetGuide();
+    if (w) {
+      freeProg[w.id] = [];
+      /* G.free giữ tham chiếu tới mảng cũ — phải trỏ sang mảng mới thì
+       * mực tự do mới biến mất ngay trong từ hiện tại, không đợi đổi từ. */
+      if (G && G.word === w) G.free = freeProg[w.id];
+    }
+    redrawAll();
+  }
+  /* Không khôi phục dòng đếm / thông báo trạng thái cũ (anh chốt: bỏ) */
+  function setGuideMsg() {}
+  function clearStrokeInfo() {}
+  function updateStrokeInfo() {}
+
+  /* ---------- vẽ 1 ô (canvas riêng 600x600, hệ 140px) ---------- */
+  var cellRect = { x: 0, y: 0, s: CELL };
+  function drawCell(i) {
+    var cv = $("wcell-" + i);
+    if (!cv || !G) return;
+    var c = cv.getContext("2d");
+    ctx = c;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, CV, CV);
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    var cell = G.cells[i];
+    var isCur = (i === G.ci);
+    var doneCount = G.prog[i] || 0;
+    /* Chữ hướng dẫn: CHỈ vẽ trên canvas (nét mờ TRACE) như trang cũ — không
+     * còn span DOM .char (trước đây span + nét TRACE vẽ chồng nhau thành 2
+     * hình mờ). Viết tự do: chỉ mực người dùng, không chữ hướng dẫn. */
+    if (writeMode === "free") {
+      /* Viết tự do: chỉ mực người dùng, không chữ hướng dẫn, không nét mẫu. */
+      var fs = G.free[i] || [];
+      for (var k = 0; k < fs.length; k++) drawFreeStroke(fs[k], cellRect);
+      ctx = null; return;
+    }
+    /* Chế độ theo thứ tự nét — như trang cũ: nét xong = mực INK đen,
+     * nét hiện tại / tương lai = nét mờ TRACE; không còn màu từng nét. */
+    var j, doneFrac, fp, flash, frac;
+    var finished = doneCount >= cell.paths.length;
+    for (j = 0; j < cell.paths.length; j++) {
+      var isDone = j < doneCount;
+      var isCurStroke = isCur && j === doneCount;
+      if (isDone) {
+        ctx.save();
+        ctx.strokeStyle = inkC();
+        strokePathIn(cell.paths[j], cellRect);
+        ctx.restore();
+      } else if (isCurStroke) {
+        ctx.save();
+        ctx.globalAlpha = 0.8; ctx.strokeStyle = traceC();
+        strokePathIn(cell.paths[j], cellRect);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.45; ctx.strokeStyle = traceC();
+        strokePathIn(cell.paths[j], cellRect);
+        ctx.restore();
+      }
+    }
+    /* Số thứ tự nét: hiện cho ô chưa viết xong — cả nét đã xong (mờ 0.85),
+     * nét đang viết và nét sau; màu INKSOFT. Ô đã viết xong thì hết số. */
+    if (!finished) {
+      for (j = 0; j < cell.paths.length; j++) {
+        var mode = j < doneCount ? "done" : (isCur && j === doneCount ? "current" : "future");
+        drawStrokeNumber(cellRect, cell.med[j], j + 1, inkSoftC(), mode);
+      }
+      var curSp = cell.med[doneCount];
+      if (isCur) {
+        drawStartDot(cellRect, curSp && curSp[0], true);
+        if (G.progFrac > 0 && G.engaged) {
+          ctx.save();
+          ctx.strokeStyle = inkC(); ctx.fillStyle = inkC();
+          drawPartialMedian(cell.med[doneCount], cellRect, G.progFrac, inkC());
+          ctx.restore();
+        }
+      }
+    }
+    /* Hiệu ứng: nét vừa hoàn thành chớp mờ dần ra 300ms (màu INK). */
+    if (G.anim && G.anim.ci === i) {
+      fp = REDUCED ? 1 : Math.min(1, (performance.now() - G.anim.t) / 300);
+      var aStroke = cell.paths[G.anim.stroke];
+      if (aStroke) {
+        ctx.save();
+        ctx.globalAlpha = (1 - fp) * 0.75; ctx.strokeStyle = inkC();
+        strokePathIn(aStroke, cellRect);
+        ctx.restore();
+      }
+      if (fp >= 1) G.anim = null;
+    }
+    if (G.failFade && G.failFade.ci === i) {
+      frac = REDUCED ? 1 : Math.min(1, (performance.now() - G.failFade.t) / 450);
+      if (frac < 1) {
+        ctx.save();
+        ctx.globalAlpha = 0.6 * (1 - frac); ctx.strokeStyle = accentC();
+        drawPartialMedian(cell.med[G.failFade.stroke], cellRect, G.failFade.frac || 0, accentC());
+        ctx.restore();
+      } else G.failFade = null;
+    }
+    ctx = null;
+  }
+  function redrawAll() {
+    if (!G) return;
+    for (var i = 0; i < G.cells.length; i++) drawCell(i);
+    /* Viền ô hiện tại: class DOM (canvas không vẽ viền được nữa). */
+    for (var k = 0; k < G.cells.length; k++) {
+      var cv = $("wcell-" + k);
+      if (cv) cv.parentElement.classList.toggle("cell-active", writeMode === "guide" && k === G.ci);
+    }
+    if (G.anim || G.failFade) ensureAnim();
+  }
+  var rafId = null;
+  function ensureAnim() { if (rafId === null) rafId = requestAnimationFrame(animTick); }
+  function animTick() {
+    rafId = null;
+    redrawAll();
+    if (G && (G.anim || G.failFade)) rafId = requestAnimationFrame(animTick);
+  }
+
+  /* Đổi theme giữa chừng thì tô lại mực đã vẽ (L1, 10/12): layout.js bật/tắt
+   * class dark trên <html>; canvas là bitmap nên mực cũ giữ màu theme cũ
+   * cho tới lần vẽ lại sau (light→dark: mực tối #1d1a13 gần như tàng hình
+   * trên nền ô tối #1C1C1E). MutationObserver theo dõi attribute class của
+   * documentElement, chỉ redraw khi class dark thực sự đổi (không redraw
+   * vô ích khi class khác đổi; redraw không đổi class nên không lặp).
+   * redrawAll() đã guard G null. Guard typeof để không lỗi trong sandbox
+   * harness (ở đó không có MutationObserver); khi đó themeChangedRedraw
+   * vẫn gọi trực tiếp được từ hook test. */
+  var _themeDark = null;
+  function themeChangedRedraw() {
+    var d = isDarkMode();
+    if (d === _themeDark) return;
+    _themeDark = d;
+    redrawAll();
+  }
+  if (typeof MutationObserver !== "undefined") {
+    _themeDark = isDarkMode();
+    new MutationObserver(function (muts) {
+      for (var mi = 0; mi < muts.length; mi++) {
+        if (muts[mi].attributeName === "class") { themeChangedRedraw(); break; }
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  /* ---------- mắc nét / viết theo thứ tự nét (port từ trang cũ) ---------- */
+  function cellPt(e, cv) {
+    var r = (cv || e.currentTarget).getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+  /* Gắn nét ngay khi con trỏ ở trong ô hiện tại (ý 11, anh chốt 10/12) —
+   * phân biệt loại con trỏ (ý 14a, anh chốt 10/12): chuột/bút chính xác
+   * nên chỉ gắn khi tới trong hitR (~0.03 ô) của chấm đầu nét — đúng quy
+   * tắc M1 cũ của trang cũ (chưa tới chấm thì không nhận, không vẽ);
+   * cảm ứng gắn ngay khi chạm trong ô (chấm 4px gần như không chạm trúng
+   * được bằng ngón tay). Không có pointerType (lời gọi synthetic không
+   * kèm loại) thì coi như chuột — quy tắc cũ là mặc định an toàn, sự kiện
+   * thật luôn có pointerType. Tiến độ khởi tạo bằng phép chiếu vị trí con
+   * trỏ lên đường tâm nét (tối đa 0.9 để không hoàn thành nét ngay tức thì
+   * khi chạm gần cuối nét). */
+  function tryAttachImmediate(e, cv) {
+    if (!G || writeMode !== "guide") return;
+    var cell = curCell(); if (!cell) return;
+    if (G.engaged) return;
+    var p = cellPt(e, cv);
+    var done = G.prog[G.ci] || 0;
+    if (done >= cell.paths.length) { advanceCell(); return; }
+    var med = cell.med[done];
+    if (!med || !med.length) return;
+    /* Chỉ gắn khi con trỏ ở trong/lân cận ô (tự động gắn nét sau của
+     * completeDragStroke truyền tọa độ con trỏ thật; ngoài ô thì thôi). */
+    if (p.x < -0.1 || p.x > 1.1 || p.y < -0.1 || p.y > 1.1) return;
+    /* Chuột/bút: cổng chấm. Cảm ứng: gắn ngay. */
+    if (e.pointerType !== "touch") {
+      var d0 = Math.hypot(p.x - med[0].x, p.y - med[0].y);
+      if (d0 > HIT_R) return;
+    }
+    var proj = projectOnMedian(p, med, 0, 1);
+    G.engaged = true;
+    G.gesture = "draw";
+    G.progFrac = Math.max(0, Math.min(0.9, proj.frac));
+    G.curPt = pointAtFrac(med, G.progFrac);
+    G.devSum = 0; G.devN = 0; G.stray = 0;
+    paperOff();
+    G.hoverNear = true;
+    var cvEl = $("wcell-" + G.ci);
+    if (cvEl) cvEl.classList.add("brush-cursor");
+    drawCell(G.ci);
+  }
+  function guideDrag(e, cv) {
+    if (!G || writeMode !== "guide" || G.ci < 0) return;
+    var cell = curCell(); if (!cell) return;
+    var done = G.prog[G.ci] || 0;
+    if (done >= cell.paths.length) return;
+    var p = cellPt(e, cv);
+    var med = cell.med[done];
+    if (!med || !med.length) return;
+    if (G.engaged) {
+      var prog = G.progFrac, proj;
+      var totalLen = ptsLen(med);
+      /* Nhánh 1 (đường chính): chiếu trong cửa sổ quanh tiến độ hiện tại
+       * (gate dist <= 0.36), tiến tối đa +0.15 mỗi sự kiện — không nhảy
+       * đoạn ở nét tự giao nhau. */
+      if (totalLen === 0) { proj = { frac: 1, dist: 0 }; }
+      else proj = projectOnMedian(p, med, Math.max(0, prog - 0.03), Math.min(1, prog + 0.22));
+      if (proj.dist <= 0.36) {
+        if (proj.frac > prog) prog = Math.min(proj.frac, prog + 0.15);
+        G.devSum += proj.dist; G.devN++;
+        G.gesture = "draw"; // con trỏ đang đi gần đường tâm: cử chỉ này là vẽ (M1)
+        paperOn(brushSpeedNow(e.clientX, e.clientY), Math.hypot(p.x - med[0].x, p.y - med[0].y) <= 0.18);
+      } else {
+        /* Nhánh 2 (fallback): con trỏ đã vượt khỏi cửa sổ — chiếu toàn nét.
+         * (1) Ngay trên nét phía trước (dist <= 0.10): bắt kịp luôn, không
+         * giới hạn +0.35 (không thì nét chết hẳn khi đã vượt quá prog+0.35).
+         * (2) Gần nét phía trước (dist <= 0.22): nhảy tối đa +0.35. */
+        var prFull = projectOnMedian(p, med, 0, 1);
+        if (prFull.dist <= 0.10 && prFull.frac > prog) {
+          prog = prFull.frac;
+          G.devSum += prFull.dist; G.devN++;
+          G.gesture = "draw"; // bắt kịp nét phía trước: cử chỉ này là vẽ (M1)
+          paperOn(brushSpeedNow(e.clientX, e.clientY), Math.hypot(p.x - med[0].x, p.y - med[0].y) <= 0.18);
+        } else if (prFull.dist <= 0.22 && prFull.frac > prog && prFull.frac <= prog + 0.35) {
+          prog = Math.min(prFull.frac, prog + 0.35);
+          G.devSum += prFull.dist; G.devN++;
+          G.gesture = "draw"; // gần nét phía trước: cử chỉ này là vẽ (M1)
+          paperOn(brushSpeedNow(e.clientX, e.clientY), Math.hypot(p.x - med[0].x, p.y - med[0].y) <= 0.18);
+        } else {
+          G.stray = (G.stray || 0) + 1;
+        }
+      }
+      if (prog >= 0.985) { completeDragStroke(); return; }
+      if (prog !== G.progFrac) {
+        G.progFrac = prog;
+        G.curPt = null;
+        var total2 = totalLen, acc3 = 0, target2 = total2 * prog, cur2 = med[0];
+        for (var i2 = 1; i2 < med.length; i2++) {
+          var seg2 = Math.hypot(med[i2].x - med[i2 - 1].x, med[i2].y - med[i2 - 1].y);
+          if (acc3 + seg2 >= target2) {
+            var t2 = seg2 === 0 ? 0 : (target2 - acc3) / seg2;
+            cur2 = { x: med[i2 - 1].x + (med[i2].x - med[i2 - 1].x) * t2, y: med[i2 - 1].y + (med[i2].y - med[i2 - 1].y) * t2 };
+            break;
+          }
+          acc3 += seg2;
+        }
+        G.curPt = cur2;
+        drawCell(G.ci);
+      }
+      return;
+    }
+    /* Chưa mắc: gắn nét (ý 11/14a, anh chốt 10/12) — phân biệt loại con trỏ:
+     * - Chuột/bút (chính xác, như trang cũ): chỉ gắn khi con trỏ tới trong
+     *   hitR (~0.03 ô) của chấm đầu nét. Chưa tới chấm thì không nhận,
+     *   không vẽ. Không có pointerType thì coi như chuột (mặc định an toàn).
+     * - Cảm ứng: gắn ngay khi chạm/kéo trong ô (chấm 4px gần như không chạm
+     *   trúng được bằng ngón tay); tiến độ khởi tạo bằng phép chiếu vị trí
+     *   chạm lên đường tâm nét (tối đa 0.9). Vuốt dọc để cuộn trang vẫn
+     *   được: phân loại cử chỉ ở MỌI lần di sớm (chưa có tiến độ vẽ thật)
+     *   — vuốt chủ yếu dọc + vượt ~16px mà xa đường tâm nét thì coi là
+     *   cuộn, không gắn (M1); chạm gần đường tâm (dist <= 0.10) thì coi
+     *   là vẽ, gắn ngay; chưa phân loại được (độ dời nhỏ, xa đường tâm)
+     *   thì chờ thêm, chưa gắn. */
+    var proj0 = projectOnMedian(p, med, 0, 1);
+    var inCell = p.x >= -0.1 && p.x <= 1.1 && p.y >= -0.1 && p.y <= 1.1;
+    if (e.pointerType === "touch") {
+      if (downInfo && downInfo.cell === G.ci) {
+        if (G.gesture === "scroll") return; // đã quyết là cuộn: không gắn nữa
+        if (G.gesture !== "draw") {
+          var ddx = e.clientX - downInfo.x, ddy = e.clientY - downInfo.y;
+          var moved = Math.hypot(ddx, ddy);
+          if (moved > 16 && Math.abs(ddy) > Math.abs(ddx) * 1.5 && proj0.dist > 0.10) {
+            G.gesture = "scroll";
+            return;
+          }
+          if (proj0.dist <= 0.10) {
+            G.gesture = "draw";
+          } else if (moved <= 16) {
+            return; // chưa phân loại được: chờ lần di sau, chưa gắn
+          } else {
+            /* Đã di chuyển > 16px nhưng không thỏa điều kiện cuộn (đi ngang,
+             * hoặc đi dọc nhưng vẫn gần đường tâm): coi là vẽ. */
+            G.gesture = "draw";
+          }
+        }
+      }
+    } else {
+      /* Chuột/bút (kể cả khi pointerType thiếu): cổng chấm. */
+      var d0 = Math.hypot(p.x - med[0].x, p.y - med[0].y);
+      if (d0 > HIT_R) return;
+      G.gesture = "draw";
+    }
+    if (inCell) {
+      G.engaged = true;
+      G.progFrac = Math.max(0, Math.min(0.9, proj0.frac));
+      G.curPt = pointAtFrac(med, G.progFrac);
+      G.devSum = 0; G.devN = 0; G.stray = 0;
+      drawCell(G.ci);
+      guideDrag(e, cv); // xử lý luôn sự kiện này như khi đã mắc
+    }
+  }
+  function completeDragStroke() {
+    if (!G) return;
+    var ci = G.ci;
+    var cell = curCell(); if (!cell) return;
+    G.prog[ci] = (G.prog[ci] || 0) + 1;
+    G.done++;
+    G.anim = { ci: ci, stroke: G.prog[ci] - 1, t: performance.now() };
+    G.engaged = false; G.progFrac = 0; G.curPt = null;
+    G.devSum = 0; G.devN = 0; G.stray = 0;
+    paperOff();
+    saveWriteProg();
+    advanceCell();
+    /* Con trỏ đã nằm sẵn trên chấm của nét sau ngay lúc này: mắc luôn
+     * nét sau ngay tại chỗ, khỏi chờ di chuột thêm. */
+    if (G.ci >= 0 && lastPointerClient) {
+      var cvNext = $("wcell-" + G.ci);
+      if (cvNext) tryAttachImmediate({ clientX: lastPointerClient.x, clientY: lastPointerClient.y, pointerType: lastPointerType }, cvNext);
+    }
+    redrawAll();
+    ensureAnim();
+  }
+
+  /* ---------- âm thanh cọ giấy (port từ trang cũ; tiếng viết thật, lặp 1s) ---------- */
+  var _audioCtx = null, _noiseBuf = null, _noiseSrc = null, _noiseGain = null, _noiseFilter = null;
+  var soundVol = 1.5;
+  var soundOn = true;
+  var _lastMoveT = 0, _lastMoveX = 0, _lastMoveY = 0, _brushSpeed = 0;
+  function ensureAudioCtx() {
+    try {
+      if (!_audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        _audioCtx = new AC();
+      }
+      if (_audioCtx.state === "suspended") _audioCtx.resume();
+      return _audioCtx;
+    } catch (e) { return null; }
+  }
+  function ensurePaper() {
+    try {
+      var ac = ensureAudioCtx();
+      if (!ac) return;
+      if (!_noiseBuf) {
+        var len = ac.sampleRate;
+        _noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+        var d = _noiseBuf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (!_noiseSrc) {
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1200; bp.Q.value = 0.5;
+        var hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 700;
+        var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200;
+        _noiseGain = ac.createGain(); _noiseGain.gain.value = 0;
+        _noiseSrc = ac.createBufferSource();
+        _noiseSrc.buffer = _noiseBuf; _noiseSrc.loop = true;
+        _noiseSrc.connect(bp); bp.connect(hp); hp.connect(lp); lp.connect(_noiseGain);
+        _noiseGain.connect(ac.destination);
+        _noiseSrc.start();
+        _noiseFilter = bp;
+      }
+      if (!_noiseFilter) _noiseFilter = null;
+    } catch (e) { /* lặng */ }
+  }
+  function preloadAudioData() { ensurePaper(); }
+  var _paperOffTimer = null;
+  function paperOn(speedPx, nearDot) {
+    /* Port đúng trang cũ: độ to + độ sáng bám tốc độ tay (norm = tốc độ /
+     * 18.2 px/khung, tối đa 1); còn gần chấm đầu nét thì chặn norm <= 0.35;
+     * gain = (0.006 + norm*0.05) * soundVol; lọc 850 + norm*2400 Hz. */
+    try {
+      if (!soundOn) { paperOff(); return; }
+      ensurePaper();
+      var ac = _audioCtx;
+      if (!ac || !_noiseGain) return;
+      var norm = Math.max(0, Math.min(1, (speedPx || 0) / 18.2));
+      if (nearDot) norm = Math.min(norm, 0.35);
+      var vol = (typeof soundVol === "number" && soundVol > 0) ? soundVol : 0;
+      var t = ac.currentTime;
+      _noiseGain.gain.setTargetAtTime((0.006 + norm * 0.05) * vol, t, 0.06);
+      if (_noiseFilter) _noiseFilter.frequency.setTargetAtTime(850 + norm * 2400, t, 0.06);
+      if (_paperOffTimer) { clearTimeout(_paperOffTimer); _paperOffTimer = null; }
+      _paperOffTimer = setTimeout(paperOff, 140);
+    } catch (e) { /* lặng */ }
+  }
+  function paperOff() {
+    try {
+      if (_paperOffTimer) { clearTimeout(_paperOffTimer); _paperOffTimer = null; }
+      var ac = _audioCtx;
+      if (!ac || !_noiseGain) return;
+      _noiseGain.gain.setTargetAtTime(0, ac.currentTime, 0.05);
+    } catch (e) { /* lặng */ }
+  }
+  function brushSpeedNow(cx, cy) {
+    /* Port đúng trang cũ: tốc độ tay tính theo px/khung (~16.7ms), làm
+     * mượt hàm mũ hệ số 0.35 — không trả px/giây thô. */
+    var now = performance.now();
+    if (_lastMoveT && cx !== null && cy !== null && typeof cx === "number" && typeof cy === "number") {
+      var dt = Math.max(1, now - _lastMoveT);
+      var d = Math.hypot(cx - _lastMoveX, cy - _lastMoveY);
+      var inst = d / dt * 16.7;
+      _brushSpeed = _brushSpeed + (inst - _brushSpeed) * 0.35;
+    }
+    _lastMoveT = now;
+    if (cx !== null && cy !== null && typeof cx === "number" && typeof cy === "number") { _lastMoveX = cx; _lastMoveY = cy; }
+    return _brushSpeed;
+  }
+
+  /* ---------- nghe cách đọc (Google TTS trực tiếp + fallback speechSynthesis) ----------
+   * Như trang cũ: phát cách đọc kana của từ đang học (không đưa mặt chữ
+   * kanji cho máy tự đoán). KHÔNG làm lại cache IndexedDB — phát trực tiếp
+   * từ Google TTS; lỗi thì dùng giọng ja-JP của trình duyệt. Cần
+   * <meta name="referrer" content="no-referrer"> ở <head> vì Google trả
+   * 404 khi request mang Referer (đã kiểm chứng ở trang cũ). */
+  var _ttsAudio = null;
+  function ttsUrlFor(text) {
+    return "https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=" + encodeURIComponent(text);
+  }
+  function japaneseOnlyText(t) {
+    return String(t || "")
+      .replace(/[^\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3005\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A0-9\s]/g, "")
+      .replace(/\s+/g, " ").trim();
+  }
+  function pickJaVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    var vs = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < vs.length; i++) {
+      if ((vs[i].lang || "").toLowerCase().indexOf("ja") === 0) return vs[i];
+    }
+    return null;
+  }
+  function speakTextForWord(w) {
+    if (!w) return "";
+    var t = japaneseOnlyText(w.reading || "");
+    if (!t) t = japaneseOnlyText(writeForm(w.written_form));
+    return t;
+  }
+  function stopSpeaking() {
+    try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+    var lb = $("listenBtn"), ll = $("listenLabel");
+    if (lb) lb.disabled = false;
+    if (ll) ll.textContent = "Nghe";
+  }
+  function speakWord() {
+    var w = curWord();
+    var lb = $("listenBtn"), ll = $("listenLabel");
+    function done(msg) {
+      if (ll) ll.textContent = msg || "Nghe";
+      if (lb) lb.disabled = false;
+      if (msg) setTimeout(function () { if (ll) ll.textContent = "Nghe"; }, 2600);
+    }
+    if (!w) { done("Chưa có từ"); return; }
+    var text = speakTextForWord(w);
+    if (!text) { done("Chưa có cách đọc"); return; }
+    if (navigator.onLine === false) { done("Không có mạng"); return; }
+    stopSpeaking();
+    if (lb) lb.disabled = true;
+    if (ll) ll.textContent = "Đang phát…";
+    function fallback() {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      var v = pickJaVoice();
+      if (v) u.voice = v;
+      u.rate = 0.85;
+      u.onend = function () { done(); };
+      u.onerror = function () { done("Chưa phát được"); };
+      try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { done("Chưa phát được"); }
+    }
+    try {
+      if (!_ttsAudio) _ttsAudio = new Audio();
+      _ttsAudio.onended = function () { done(); };
+      _ttsAudio.onerror = function () { fallback(); };
+      _ttsAudio.src = ttsUrlFor(text);
+      var pr = _ttsAudio.play();
+      if (pr && pr.catch) pr.catch(function () { fallback(); });
+    } catch (e) { fallback(); }
+  }
+
+  /* ---------- pointer trên từng ô ---------- */
+  var drawing = null;        // nét tự do đang vẽ: {cell, pts}
+  var freePen = false, freeCell = -1;
+  var freeScroll = false;    // cử chỉ hiện tại đã quyết là cuộn (chế độ tự do): bỏ nét tạm, không vẽ nữa
+  var lastPointerClient = null;
+  var lastPointerType = null; // loại con trỏ của lần di gần nhất (mouse/pen/touch) — cho auto-attach nét sau (ý 14a)
+  var downInfo = null;       // {cell, x, y, t} cho bấm-chọn ô (tap < 10px)
+
+  function normPt(e, cv) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+  /* Chạm có gần chấm đầu nét của ô i không (để chặn cuộn khi bắt đầu viết) —
+   * dùng cùng điểm bắt đầu nét với guideDrag/tryAttachImmediate nhưng bán
+   * kính rộng 0.25 ô cho vừa ngón tay (hitR mắc nét chỉ ~0.03 ô). */
+  function nearStartDot(e, cv, i) {
+    if (!G || writeMode !== "guide" || G.ci !== i) return false;
+    var cell = G.cells[i]; if (!cell) return false;
+    var done = G.prog[i] || 0;
+    if (done >= cell.paths.length) return false;
+    var med = cell.med[done];
+    if (!med || !med.length) return false;
+    var p = normPt(e, cv);
+    return Math.hypot(p.x - med[0].x, p.y - med[0].y) <= 0.25;
+  }
+  function attachCellHandlers(cellBtn, i) {
+    var cv = cellBtn.querySelector("canvas");
+    cv.addEventListener("pointerdown", function (e) {
+      if (writeMode === "guide") {
+        if (G && G.ci === i) { /* mắc nét xảy ra khi di chuột, không cần giữ */ }
+        if (G) G.gesture = null; // chạm mới: phân loại lại vẽ/cuộn từ đầu (M1)
+        downInfo = { cell: i, x: e.clientX, y: e.clientY, t: performance.now() };
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      /* free mode: bắt đầu 1 nét tự do trong ô này */
+      if (!G || !G.cells.length) return;
+      var p = normPt(e, cv);
+      drawing = { cell: i, pts: [p] };
+      freePen = true; freeCell = i;
+      if (!G.free[i]) G.free[i] = [];
+      G.free[i].push(drawing.pts);
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    cv.addEventListener("pointermove", function (e) {
+      lastPointerClient = { x: e.clientX, y: e.clientY };
+      lastPointerType = e.pointerType;
+      if (writeMode === "guide") {
+        /* Chỉ mắc nét khi con trỏ đang ở chính ô hiện tại — gọi với canvas
+         * ô khác sẽ tính sai tọa độ (chấm của ô hiện tại so trên canvas
+         * ô khác, có thể mắc nét sai lúc con trỏ không ở ô đang viết). */
+        if (G && G.ci === i) guideDrag(e, cv);
+        return;
+      }
+      /* free mode */
+      if (freeScroll) return;
+      if (!freePen || !drawing || drawing.cell !== i) return;
+      var p = normPt(e, cv);
+      /* Quyết ở lần di chuyển đầu tiên của nét: vuốt chủ yếu dọc và vượt
+       * ngưỡng (~16px) thì đây là cuộn trang, không phải vẽ — bỏ nét tạm
+       * (mới chỉ có điểm bắt đầu) rồi để trình duyệt cuộn (pointercancel
+       * sẽ tới). Nét đã bắt đầu rồi mới đi dọc thì vẫn vẽ tiếp như cũ. */
+      if (drawing.pts.length === 1) {
+        var s0 = drawing.pts[0];
+        var mdx = p.x - s0.x, mdy = p.y - s0.y;
+        if (Math.hypot(mdx, mdy) > 16 / CELL && Math.abs(mdy) > Math.abs(mdx) * 1.5) {
+          var arr2 = G && G.free[i];
+          if (arr2) { var k2 = arr2.indexOf(drawing.pts); if (k2 >= 0) arr2.splice(k2, 1); }
+          drawing = null; freePen = false; freeCell = -1; freeScroll = true; paperOff();
+          if (G) drawCell(i);
+          return;
+        }
+      }
+      if (p.x < -0.02 || p.x > 1.02 || p.y < -0.02 || p.y > 1.02) {
+        drawing = null; freePen = false; paperOff(); return;
+      }
+      var last = drawing.pts[drawing.pts.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) < 0.0015) return;
+      drawing.pts.push(p);
+      drawCell(i);
+      var sp = brushSpeedNow(e.clientX, e.clientY);
+      paperOn(sp, false);
+    });
+    cv.addEventListener("pointerup", function (e) {
+      if (writeMode === "guide") {
+        /* Bấm (tap < 10px) vào 1 ô → chọn ô đó (chế độ theo nét). */
+        if (downInfo && downInfo.cell === i &&
+            Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 10) {
+          selectGuideCell(i);
+        }
+        downInfo = null;
+        if (G) G.gesture = null; // cử chỉ kết thúc
+        paperOff();
+        return;
+      }
+      drawing = null; freePen = false; freeCell = -1; freeScroll = false; paperOff();
+    });
+    cv.addEventListener("pointerleave", function () {
+      if (writeMode === "guide") {
+        if (G) { G.hoverNear = false; }
+        var cvEl = G ? $("wcell-" + (G.ci >= 0 ? G.ci : i)) : null;
+        if (cvEl) cvEl.classList.remove("brush-cursor");
+      }
+    });
+    /* Vuốt/cuộn (anh báo 10/12): canvas dùng touch-action: pan-y nên vuốt
+     * dọc để trình duyệt cuộn trang. Chỉ chặn cuộn khi chạm này bắt đầu
+     * vẽ ở chế độ theo nét (gần chấm đầu nét của ô hiện tại). Chế độ Viết
+     * tự do KHÔNG chặn ở touchstart nữa: quyết ở pointermove đầu tiên
+     * (vuốt chủ yếu dọc + vượt ngưỡng thì bỏ nét tạm, để cuộn); nét dở
+     * bị giành làm cuộn thì pointercancel gỡ khỏi G.free. Tap (<10px)
+     * vẫn chọn ô qua pointerup như cũ; nét dọc bắt đầu từ chấm vẫn vẽ
+     * được. Từ 10/12 (ý 11 + M1): chế độ theo nét phân loại vẽ/cuộn ở
+     * MỌI lần di sớm — chạm gần đường tâm thì gắn ngay + chặn cuộn,
+     * vuốt dọc xa đường tâm thì coi là cuộn, chưa phân loại được thì
+     * chờ thêm (không gắn, không chặn). Chuột thì cổng chấm (ý 14a). */
+    cv.addEventListener("touchstart", function (e) {
+      var claim = false;
+      if (nearStartDot(e, cv, i)) claim = true;
+      if (claim && e.cancelable !== false) e.preventDefault();
+    }, { passive: false });
+    /* touchmove (M1, 10/12): chỉ chặn cuộn khi cử chỉ đã PHÂN LOẠI là vẽ
+     * (G.gesture === "draw": con trỏ gần đường tâm hoặc tiến độ đã tiến
+     * thêm). Chạm mới gắn (engaged) nhưng chưa phân loại thì chưa chặn —
+     * vuốt chậm từ giữa ô xa đường tâm vẫn cuộn được, không bị kẹt thành
+     * vẽ. downInfo bị xóa ở pointerup nên vẽ xong, nhấc ngón rồi vuốt lại
+     * vẫn cuộn bình thường. (Trước đây chỉ cần engaged là chặn, nên bước
+     * di nhỏ đầu tiên 3–5px đã gắn nét ngay rồi chặn luôn touchmove —
+     * trình duyệt không bao giờ được cuộn.) */
+    cv.addEventListener("touchmove", function (e) {
+      if (writeMode !== "guide" || !G || !G.engaged || G.ci !== i) return;
+      if (!downInfo || downInfo.cell !== i) return;
+      if (G.gesture !== "draw") return;
+      if (e.cancelable !== false) e.preventDefault();
+    }, { passive: false });
+    cv.addEventListener("pointercancel", function () {
+      /* Trình duyệt giành cử chỉ để cuộn (vuốt dọc): hủy trạng thái vẽ dở.
+       * Chỉ xóa phân loại cử chỉ — KHÔNG xóa engaged/progFrac để giữ tiến
+       * độ nét đang viết dở (người dùng chạm lại sẽ vẽ tiếp từ đó). */
+      if (writeMode === "guide") { downInfo = null; if (G) G.gesture = null; paperOff(); return; }
+      /* Chế độ tự do: gỡ nét đang vẽ dở khỏi G.free (đã push ở
+       * pointerdown) rồi vẽ lại ô, không để lại chấm/mẩu mực lạ. */
+      if (drawing && G && G.free[drawing.cell]) {
+        var arr = G.free[drawing.cell];
+        var k = arr.indexOf(drawing.pts);
+        if (k >= 0) { arr.splice(k, 1); drawCell(drawing.cell); }
+      }
+      drawing = null; freePen = false; freeCell = -1; freeScroll = false; paperOff();
+    });
+  }
+  /* Fallback: pointer rời khỏi canvas đang giữ (ví dụ chuột ra ngoài) */
+  window.addEventListener("pointermove", function (e) {
+    lastPointerClient = { x: e.clientX, y: e.clientY };
+    lastPointerType = e.pointerType;
+    if (writeMode === "guide" && G && G.engaged && G.ci >= 0) {
+      var cv = $("wcell-" + G.ci);
+      if (cv && !cv.contains(e.target)) guideDrag(e, cv);
+    }
+  });
+  window.addEventListener("pointerup", function () {
+    if (writeMode === "free") { drawing = null; freePen = false; freeCell = -1; freeScroll = false; paperOff(); }
+    downInfo = null;
+  });
+
+  /* ---------- dựng lưới ô + layout cột ---------- */
+  function renderGrid() {
+    var wgrid = $("wgrid");
+    wgrid.innerHTML = "";
+    if (!G) return;
+    wgrid.classList.toggle("free-mode", writeMode === "free");
+    for (var i = 0; i < G.cells.length; i++) {
+      var cell = G.cells[i];
+      var btn = el("button", "write-cell rounded-md border border-[#D8D5CE] dark:border-[#333333] bg-white dark:bg-[#1C1C1E] flex items-center justify-center");
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Viết ký tự " + cell.ch);
+      var ch1 = el("span", "cross-h"); var ch2 = el("span", "cross-v");
+      var cv = el("canvas", "wcell-cv");
+      cv.id = "wcell-" + i;
+      cv.width = CV; cv.height = CV;
+      btn.appendChild(ch1); btn.appendChild(ch2); btn.appendChild(cv);
+      attachCellHandlers(btn, i);
+      wgrid.appendChild(btn);
+    }
+    layoutGrid();
+    redrawAll();
+  }
+  function layoutGrid() {
+    var wgrid = $("wgrid");
+    if (!wgrid || !G) return;
+    var W = wgrid.clientWidth || 0;
+    var perRow = Math.max(1, Math.floor((W + GAP) / (CELL + GAP)));
+    var cols = Math.min(Math.max(G.cells.length, 1), perRow);
+    /* (ý 15 — sửa 10/12 theo kiểm live) cột cố định 140px như kệ sách,
+     * không dùng 1fr (1fr dàn đều ô ra: từ 2 ô bị cách xa nhau). */
+    wgrid.style.gridTemplateColumns = "repeat(" + cols + ", " + CELL + "px)";
+  }
+  var layoutGridDebounced = debounce(layoutGrid, DEBOUNCE_MS);
+  window.addEventListener("resize", layoutGridDebounced);
+
+  /* ---------- hiện 1 từ thật ---------- */
+  /* Nghĩa ẩn mặc định, chỉ hiện khi chấm (ý 13, anh đính chính 10/12 thay
+   * ý 8 tự chuyển từ: bấm chấm xong CHỈ hiện bản dịch nghĩa; bấm nút
+   * "Từ tiếp theo" mới qua từ sau. Đây cũng là đáp án câu hỏi (a) từ
+   * 07/12: nghĩa ẩn mặc định là đúng ý anh. Không có nút lật tay nào —
+   * cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ nguyên: không có
+   * nút hiện nghĩa bằng tay). (Đính chính 12:54, hinh duyet) TRƯỚC khi chấm
+   * thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn, chỉ còn gạch chấm;
+   * bấm chấm xong mới hiện cả dòng — tức quyết định (b) "ẩn luôn cả cách
+   * đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn theo hình duyệt. */
+  var meaningShown = false;
+  function revealMeaning() {
+    if (!curWord()) return;
+    meaningShown = true;
+    renderReadingLine();
+  }
+  function renderReadingLine() {
+    var w = curWord(); if (!w) return;
+    var rl = $("readingLine");
+    if (!rl) return;
+    if (!meaningShown) {
+      /* (anh 12:54, hinh duyet) truoc khi cham: chi hien chu viet; dong
+         cach doc – romaji – nghia an, chi con gach cham. */
+      rl.textContent = "";
+      rl.classList.add("reading-hidden");
+      return;
+    }
+    var roma = kanaToRomaji(w.reading || "");
+    var parts = [];
+    if (w.reading) parts.push(w.reading);
+    if (roma && roma !== w.reading) parts.push(roma);
+    if (w.meaning) parts.push(w.meaning);
+    rl.textContent = parts.join(" · ") || "—";
+    rl.classList.remove("reading-hidden");
+  }
+  /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
+     cham (xam); sau khi cham doi chu + mau theo nut vua bam — Da thuoc
+     xanh, Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
+  function setGradeStatus(grade) {
+    var st = $("gradeStatus");
+    if (!st) return;
+    st.classList.remove("grade-status--none", "grade-status--good", "grade-status--half", "grade-status--bad");
+    if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
+    st.textContent = "● " + grade;
+    st.classList.add(grade === "Đã thuộc" ? "grade-status--good" : grade === "Thuộc 50-50" ? "grade-status--half" : "grade-status--bad");
+  }
+  /* Reset trang thai cham cua tu hien tai ve "chua cham": status xam, 3 nut
+     cham hien lai, nut "Tu tiep theo" ve binh thuong. Dong cach doc an lai
+     nho renderReadingLine (meaningShown = false). */
+  function resetGradeUI() {
+    setGradeStatus(null);
+    var gr = $("gradeRow");
+    if (gr) gr.classList.remove("hidden");
+    var nx = $("nextWord");
+    if (nx) nx.classList.remove("next-graded");
+  }
+  function renderWord() {
+    /* Đổi từ thì nghĩa ẩn lại (ý 13); dừng tiếng đang phát của từ cũ. */
+    meaningShown = false;
+    stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
+    var w = curWord();
+    if (!w) {
+      /* Phân biệt bài trống thật với bài tải lỗi (L5). Dọn sạch giao diện
+       * như khi đổi từ — không để nguyên từ cũ hiển thị. */
+      if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
+      else setStatus("Bài này chưa có từ.");
+      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "…";
+      var rl0 = $("readingLine"); if (rl0) rl0.textContent = "…";
+      var ct0 = $("wordCounter"); if (ct0) ct0.textContent = "Từ – / –";
+      var pv0 = $("prevWord"), nx0 = $("nextWord");
+      if (pv0) pv0.disabled = true;
+      if (nx0) nx0.disabled = true;
+      document.querySelectorAll(".grade-btn").forEach(function (b) { b.disabled = true; });
+      var wg0 = $("wgrid"); if (wg0) wg0.innerHTML = "";
+      G = null;
+      /* Không còn bài nào được chọn (vd tải bài của khóa mới lỗi — thẻ học
+       * đã dọn ở selectCourse): badge/link cũng về "…" để không hiện bài
+       * của khóa cũ. Bài trống thật thì curLesson vẫn có nên badge/link
+       * giữ nguyên (bài vẫn đang được chọn, chỉ là bài trống). */
+      if (!curLesson) {
+        var bg0 = $("lessonBadge"); if (bg0) bg0.textContent = "…";
+        var lk0 = $("lessonLink"); if (lk0) lk0.textContent = "…";
+      }
+      var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
+      resetGradeUI(); // khong co tu: ve trang thai chua cham
+      return;
+    }
+    var badge = $("lessonBadge");
+    if (badge && curLesson) badge.textContent = curCourse.code + " · " + curLesson.name;
+    var link = $("lessonLink");
+    if (link && curLesson) link.textContent = "Từ bài " + curLesson.name + " · " + curCourse.code;
+    var counter = $("wordCounter");
+    if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
+    var wf = $("wordForm");
+    if (wf) wf.textContent = w.written_form;
+    renderReadingLine(); // ca dong cach doc – romaji – nghia an cho toi khi cham (hinh duyet 12:54)
+    resetGradeUI(); // tu moi: status "Chua cham", 3 nut cham hien lai, nut next ve binh thuong
+    var pv = $("prevWord"), nx = $("nextWord");
+    if (pv) pv.disabled = curIdx <= 0;
+    if (nx) nx.disabled = curIdx >= words.length - 1;
+    document.querySelectorAll(".grade-btn").forEach(function (b) { b.disabled = false; });
+    var gradeNote = $("gradeNote");
+    if (gradeNote) { gradeNote.textContent = ""; gradeNote.classList.add("hidden"); }
+    /* Hiện lưới NGAY bằng dữ liệu nét đã có trong cache (anh báo bấm
+     * "Từ tiếp theo" bị lỗi: trước đây đầu từ đổi ngay nhưng lưới chỉ dựng
+     * sau khi fetch xong — mạng chậm thì lưới từ cũ còn hiện, trông như nút
+     * không chạy; fetch xong dựng lại đầy đủ bên dưới). */
+    buildGuide(w);
+    renderGrid();
+    /* Lấy dữ liệu nét cho từng ký tự riêng của từ (404 = không có → bỏ qua). */
+    var chars = Array.from(new Set(Array.from(writeForm(w.written_form))));
+    Promise.all(chars.map(fetchStroke)).then(function () {
+      if (curWord() !== w) return; // người dùng đã chuyển từ khác trong lúc chờ
+      buildGuide(w);
+      renderGrid();
+      if (!G.cells.length) {
+        setStatus("Từ này không có dữ liệu thứ tự nét — dùng Viết tự do nhé.");
+      } else {
+        setStatus("");
+      }
+    }).catch(function (err) {
+      /* Lưới đã dựng ở trên bằng cache nên từ vẫn viết được; chỉ ghi log. */
+      console.warn("[write] không tải được dữ liệu nét", err);
+    });
+  }
+
+  /* (anh 12:47) ten khoa: 2 span — .course-code (ma gon, hien tren mobile),
+     .course-full (ten day du lay dung tu API course.name, hien tu md tro
+     len; chua co name thi dung ma). prefix: text dung truoc ten
+     (vd "Kệ sách – "), hoac "" cho nhan dropdown. */
+  function setCourseNameSpans(container, course, prefix) {
+    if (!container || !course) return;
+    container.innerHTML = "";
+    if (prefix) { var pre = el("span", ""); pre.textContent = prefix; container.appendChild(pre); }
+    var code = el("span", "course-code"); code.textContent = course.code;
+    var full = el("span", "course-full"); full.textContent = course.name || course.code;
+    container.appendChild(code);
+    container.appendChild(full);
+  }
+  /* ---------- nạp khóa / bài / từ ---------- */
+  function renderCourseMenu() {
+    var menu = $("courseMenu");
+    menu.innerHTML = "";
+    courses.forEach(function (c) {
+      var li = el("li");
+      var b = el("button", "dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]", c.code);
+      if (curCourse && c.id === curCourse.id) b.classList.add("font-semibold");
+      b.type = "button";
+      b.addEventListener("click", function () {
+        menu.classList.remove("open");
+        var dd = menu.closest(".dropdown");
+        if (dd) dd.classList.remove("open");
+        var btn = dd ? dd.querySelector(".dropdown-btn") : null;
+        if (btn) btn.classList.remove("open");
+        selectCourse(c);
+      });
+      li.appendChild(b);
+      menu.appendChild(li);
+    });
+    var label = $("courseLabel");
+    if (label && curCourse) setCourseNameSpans(label, curCourse, "");
+  }
+  function renderBookshelf() {
+    var grid = $("bookGrid");
+    grid.innerHTML = "";
+    var title = $("shelfTitle");
+    if (title && curCourse) setCourseNameSpans(title, curCourse, "Kệ sách – ");
+    var order = { "Katsudoo": 0, "Rikai": 1 };
+    lessons.forEach(function (ls) {
+      var count = (wordsByLesson[ls.id] || []).length;
+      var short = "L" + ls.lesson_number + "-" + (ls.book_type === "Katsudoo" ? "KD" : "RK");
+      var b = el("button", "book rounded-lg px-1.5 py-6 md:px-2 md:py-0 md:w-20 md:h-28 md:mx-auto md:flex md:flex-col md:items-center md:justify-center text-white hover:brightness-110 transition " + (ls.book_type === "Katsudoo" ? "bg-[#22355C]" : "bg-[#3E5F8F]"));
+      b.type = "button";
+      if (curLesson && ls.id === curLesson.id) b.classList.add("active");
+      b.appendChild(el("span", "block font-bold text-xs md:text-sm leading-tight", short));
+      b.appendChild(el("span", "block text-[10px] md:text-xs opacity-90 mt-0.5", count + " từ"));
+      b.addEventListener("click", function () { selectLesson(ls); });
+      grid.appendChild(b);
+    });
+  }
+  /* (anh 12:47) tai du lieu 1 khoa: bai + tu cua tung bai. UI-free: tra ve
+     promise resolve [lesson] da sap; loi tai bai thi reject (de selectCourse
+     xu ly nhu cu); loi tai tu 1 bai thi ghi loadErrors + tu = [] nhu cu.
+     Ket qua + promise dang chay deu duoc cache theo khoa de khong fetch
+     trung khi doi khoa / tai san. */
+  function fetchCourseData(c) {
+    if (lessonsByCourse[c.id]) return Promise.resolve(lessonsByCourse[c.id]);
+    if (courseDataPromise[c.id]) return courseDataPromise[c.id];
+    var p = apiGet("/catalog/courses/" + c.id + "/lessons?limit=100").then(function (ls) {
+      var sorted = sortLessons(ls);
+      return Promise.all(sorted.map(function (ls2) {
+        return apiGet("/catalog/lessons/" + ls2.id + "/words?limit=500").then(function (ws) {
+          delete loadErrors[ls2.id];
+          wordsByLesson[ls2.id] = orderLessonWords(ws, c.code, ls2.name);
+        }).catch(function (err) {
+          console.warn("[write] không tải được từ bài " + ls2.name, err);
+          loadErrors[ls2.id] = true;
+          wordsByLesson[ls2.id] = [];
+        });
+      })).then(function () { return sorted; });
+    }).then(function (sorted) {
+      lessonsByCourse[c.id] = sorted;
+      delete courseDataPromise[c.id];
+      return sorted;
+    }).catch(function (err) {
+      delete lessonsByCourse[c.id];
+      delete courseDataPromise[c.id];
+      throw err;
+    });
+    courseDataPromise[c.id] = p;
+    return p;
+  }
+  var PRELOAD_RETRY_MS = 2000; // (ý 18 — sửa 10/12 theo kiểm live) delay thử lại 1 lần khi tải sẵn lỗi
+  var preloadRetried = {}; // courseId -> true (mỗi khóa chỉ thử lại 1 lần / lần tải trang)
+  /* (anh 12:47 — sửa 10/12 theo kiểm live) tải sẵn các khóa còn lại: kích
+     NGAY khi biết danh sách khóa (song song với tải khóa hiện tại) để lần
+     chuyển khóa nhanh cũng kịp cache; khóa hiện tại render sau khi fetch
+     của chính nó xong, không chờ preload khóa khác (selectCourse không
+     await preload). Lỗi tải sẵn (offline / API / 429) thì thử lại 1 lần
+     sau PRELOAD_RETRY_MS thay vì nuốt lặng — cache không được để trống
+     tới lúc user chuyển khóa; vẫn không báo lỗi, không xóa thẻ đang hiện. */
+  function preloadOtherCourses() {
+    courses.forEach(function (c) {
+      if (curCourse && c.id === curCourse.id) return;
+      fetchCourseData(c).catch(function () {
+        if (preloadRetried[c.id]) return; // chỉ thử lại 1 lần
+        preloadRetried[c.id] = true;
+        setTimeout(function () {
+          fetchCourseData(c).catch(function () { /* lần 2 vẫn lỗi: để đổi khóa tải theo nhu cầu */ });
+        }, PRELOAD_RETRY_MS);
+      });
+    });
+  }
+  /* Hook cho harness: xoa cache 1 khoa (hoac tat ca) de test mo phong loi
+     tai lai tu dau. */
+  function clearCourseCache(courseId) {
+    if (courseId) { delete lessonsByCourse[courseId]; delete courseDataPromise[courseId]; delete preloadRetried[courseId]; }
+    else { lessonsByCourse = {}; courseDataPromise = {}; preloadRetried = {}; }
+    shuffledWordsByLesson = {}; // ý 16: dữ liệu tải lại thì xáo lại từ đầu
+  }
+  /* ý 17: khôi phục bài theo restoreTarget.lesson_id (không thì bài đầu).
+   * Không thấy bài đó trong danh sách thì fallback bài đầu, rồi
+   * applyRestoredPosition sẽ render từ đầu bài (lesson_id không khớp). */
+  function restoreLesson(list, opts) {
+    var target = opts && opts.restoreTarget;
+    if (target && target.lesson_id) {
+      for (var i = 0; i < list.length; i++) { if (list[i].id === target.lesson_id) return list[i]; }
+    }
+    return list[0];
+  }
+  function selectCourse(c, opts) {
+    if (!c) { setStatus("Chưa có khóa học."); return Promise.resolve(); }
+    curCourse = c;
+    renderCourseMenu();
+    /* (anh 12:47) du lieu da tai san thi dung ngay, khong fetch lai. */
+    if (lessonsByCourse[c.id]) {
+      lessons = lessonsByCourse[c.id];
+      renderBookshelf();
+      if (lessons.length) selectLesson(restoreLesson(lessons, opts), opts);
+      else setStatus("Khóa này chưa có bài học.");
+      return Promise.resolve();
+    }
+    setStatus("Đang tải bài học…");
+    return fetchCourseData(c).then(function (sorted) {
+      lessons = sorted;
+      renderBookshelf();
+      if (lessons.length) selectLesson(restoreLesson(lessons, opts), opts);
+      else setStatus("Khóa này chưa có bài học.");
+    }).catch(function (err) {
+      console.error("[write] lỗi tải khóa học", err);
+      /* Kệ trống theo khóa mới — không hiện bài khóa cũ dưới nhãn khóa mới. */
+      lessons = []; renderBookshelf();
+      /* Dọn luôn thẻ học như nhánh !w của renderWord: không để từ/badge/
+       * số đếm/nút prev-next của khóa cũ còn hiện dưới nhãn khóa mới.
+       * renderWord() TRƯỚC setStatus để thông báo lỗi API không bị
+       * renderWord ghi đè bằng "Bài này chưa có từ." */
+      words = []; curIdx = 0; curLesson = null; renderWord();
+      setStatus("Không tải được dữ liệu từ API (" + err.message + "). Kiểm tra backend ở cổng 8000.");
+    });
+  }
+  function selectLesson(ls, opts) {
+    opts = opts || {};
+    curLesson = ls;
+    words = shuffledWordsForLesson(ls.id); // ý 16: thứ tự đã xáo, ổn định trong phiên
+    curIdx = 0;
+    renderBookshelf();
+    if (opts.restoreTarget) {
+      if (!applyRestoredPosition(opts.restoreTarget)) renderWord();
+    } else {
+      renderWord();
+    }
+    if (!suppressStateSave && !opts.restoreTarget) saveStudyState();
+  }
+  function loadCourses() {
+    setStatus("Đang tải khóa học…");
+    /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
+     * để trang nháy sang A1-1 rồi mới nhảy về bài đã lưu). */
+    return restoreOnOpen().then(function (target) {
+      return apiGet("/catalog/courses").then(function (cs) {
+        courses = (cs || []).slice().sort(function (a, b) {
+          return (a.code || "").localeCompare(b.code || "");
+        });
+        var initial = null;
+        if (target && target.course_id) {
+          initial = courses.filter(function (c) { return c.id === target.course_id; })[0];
+        }
+        var a11 = courses.filter(function (c) { return c.code === "A1-1"; })[0];
+        /* (anh 12:47 — sửa 10/12 theo kiểm live) tải sẵn các khóa khác
+           NGAY từ đây (song song với tải khóa hiện tại) thay vì chờ khóa
+           hiện tại xong — lần chuyển khóa nhanh cũng kịp cache. Khóa hiện
+           tại vẫn fetch riêng qua selectCourse (dùng chung promise nếu
+           preload đã khởi động nó); render khóa hiện tại không chờ
+           preload khóa khác. */
+        preloadOtherCourses();
+        suppressStateSave = true; // đang khôi phục: không ghi đè state bằng vị trí mặc định
+        return selectCourse(initial || a11 || courses[0], { restoreTarget: target }).then(function () {
+          suppressStateSave = false;
+        });
+      });
+    }).catch(function (err) {
+      suppressStateSave = false;
+      console.error("[write] lỗi tải khóa học", err);
+      setStatus("Không kết nối được API ở " + (API_BASE || window.location.origin) + " (" + err.message + ").");
+    });
+  }
+
+  /* ---------- chế độ viết / đánh giá / UI tĩnh (giữ giao diện mock) ---------- */
+  function setWriteMode(mode) {
+    if (mode !== "guide" && mode !== "free") return;
+    writeMode = mode;
+    var ms = $("modeStroke"), mf = $("modeFree");
+    if (ms) ms.classList.toggle("active", mode === "guide");
+    if (mf) mf.classList.toggle("active", mode === "free");
+    var wgrid = $("wgrid");
+    if (wgrid) wgrid.classList.toggle("free-mode", mode === "free");
+    if (mode === "guide" && G) {
+      /* Về chế độ theo nét: nếu chưa chọn ô thì chọn ô đầu chưa viết xong. */
+      if (G.ci < 0 && G.cells.length) {
+        var first = -1;
+        for (var i = 0; i < G.cells.length; i++) {
+          if (G.prog[i] < G.cells[i].paths.length) { first = i; break; }
+        }
+        G.ci = first;
+      }
+    }
+    if (mode === "free") paperOff();
+    redrawAll();
+    saveStudyState(); // ý 17: đổi chế độ viết cũng lưu vào state
+  }
+
+  /* ---------- khởi tạo ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    /* Dropdown chung (nút Lọc + nút khóa học; item khóa học gắn riêng) */
+    document.querySelectorAll(".dropdown-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var dd = btn.closest(".dropdown");
+        var menu = dd ? dd.querySelector(".dropdown-menu") : null;
+        /* Nguồn thật duy nhất là class "open" trên CONTAINER .dropdown —
+         * CSS chỉ đọc .dropdown.open .dropdown-menu (trước đây JS chỉ thêm
+         * open lên menu + nút nên menu mãi display:none — bấm không mở). */
+        var willOpen = !(dd && dd.classList.contains("open"));
+        document.querySelectorAll(".dropdown.open").forEach(function (d) { d.classList.remove("open"); });
+        document.querySelectorAll(".dropdown-menu.open").forEach(function (m) { m.classList.remove("open"); });
+        document.querySelectorAll(".dropdown-btn.open").forEach(function (b) { b.classList.remove("open"); });
+        if (dd && willOpen) dd.classList.add("open");
+        if (menu && willOpen) { menu.classList.add("open"); btn.classList.add("open"); }
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".dropdown")) {
+        document.querySelectorAll(".dropdown.open").forEach(function (d) { d.classList.remove("open"); });
+        document.querySelectorAll(".dropdown-menu.open").forEach(function (m) { m.classList.remove("open"); });
+        document.querySelectorAll(".dropdown-btn.open").forEach(function (b) { b.classList.remove("open"); });
+      }
+    });
+    document.querySelectorAll(".dropdown-item").forEach(function (item) {
+      item.addEventListener("click", function () {
+        var dd = item.closest(".dropdown");
+        var label = dd ? dd.querySelector(".dropdown-label") : null;
+        if (label && item.dataset.value) label.textContent = item.dataset.value;
+        var menu = dd ? dd.querySelector(".dropdown-menu") : null;
+        if (menu) menu.classList.remove("open");
+        if (dd) dd.classList.remove("open");
+        var btn = dd ? dd.querySelector(".dropdown-btn") : null;
+        if (btn) btn.classList.remove("open");
+      });
+    });
+    /* Chế độ viết */
+    var ms = $("modeStroke"), mf = $("modeFree");
+    if (ms) ms.addEventListener("click", function () { setWriteMode("guide"); });
+    if (mf) mf.addEventListener("click", function () { setWriteMode("free"); });
+    setWriteMode("guide"); // trạng thái ban đầu: nút đang chọn phải hiện đúng (không để class tĩnh quyết).
+    var rw = $("resetWrite");
+    if (rw) rw.addEventListener("click", function () { resetWriting(); });
+    /* Nút Nghe */
+    var lb = $("listenBtn");
+    if (lb) lb.addEventListener("click", function () { speakWord(); });
+    /* Âm thanh cọ */
+    var st = $("soundToggle"), ss = $("soundState");
+    function syncSoundUI() {
+      /* Chỉ đổi nội dung span #soundState — không ghi đè textContent của
+       * nút (ghi đè sẽ xóa nhãn "Âm viết:" + span khỏi nút). */
+      if (ss) ss.textContent = soundOn ? "Bật" : "Tắt";
+    }
+    if (st) st.addEventListener("click", function () {
+      soundOn = !soundOn;
+      if (!soundOn) paperOff();
+      syncSoundUI();
+    });
+    syncSoundUI();
+    /* Điều hướng từ — đổi từ xong đưa thẻ học lên đầu trang (chỉ 2 nút này,
+     * không áp cho đổi bài/khóa); scroll-margin-top trên #studyCard chừa
+     * chỗ cho header sticky. */
+    var studyCardEl = $("studyCard");
+    function scrollCardToTop() {
+      if (studyCardEl && studyCardEl.scrollIntoView) studyCardEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    var pv = $("prevWord"), nx = $("nextWord");
+    if (pv) pv.addEventListener("click", function () {
+      if (curIdx > 0) { curIdx--; renderWord(); saveStudyState(); scrollCardToTop(); }
+    });
+    if (nx) nx.addEventListener("click", function () {
+      if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
+    });
+    /* Đánh giá (ý 17): lưu cache trước rồi POST grade lên server nếu đăng
+     * nhập; guest thì chỉ cache, Sync đẩy sau.
+     * Bấm chấm thì KHÔNG tự sang từ sau (ý 13, anh đính chính 10/12 thay
+     * ý 8): bấm xong CHỈ hiện bản dịch nghĩa; bấm nút "Từ tiếp theo" mới
+     * qua từ sau. Ở từ cuối thì chấm xong ở nguyên đó; không có từ thì
+     * không làm gì. */
+    var note = $("gradeNote");
+    document.querySelectorAll(".grade-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var w = curWord();
+        if (!w) return;
+        document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
+        btn.classList.add("grade-selected");
+        var grade = btn.dataset.grade || btn.textContent.trim();
+        if (note) {
+          note.textContent = 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.';
+          note.classList.remove("hidden");
+        }
+        revealMeaning(); // bấm chấm xong CHỈ hiện bản dịch nghĩa (ý 13)
+        /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
+           nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
+           status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
+        setGradeStatus(grade);
+        var gr = $("gradeRow");
+        if (gr) gr.classList.add("hidden");
+        var nx = $("nextWord");
+        if (nx) nx.classList.add("next-graded");
+        postGrade(w, grade); // ý 17: cache trước, POST server sau (nếu đăng nhập)
+        saveStudyState(); // ý 17: chấm xong lưu vị trí hiện tại
+      });
+    });
+    /* Nạp dữ liệu thật */
+    loadCourses();
+  });
+})();
+</script>
+<script src="assets/offline-data.js" defer></script>
+<script src="assets/auth.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>

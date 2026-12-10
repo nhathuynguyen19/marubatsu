@@ -1,0 +1,166 @@
+<!-- @@TITLE@@ -->Đăng ký · Marubatsu
+<!-- @@HEAD@@ -->
+<!-- @@CONTENT@@ -->
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+      <div class="max-w-md mx-auto pt-4 md:pt-8">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <!-- @include:partials/page-header-card.html | PAGE_TITLE: Đăng ký | PAGE_SUBTITLE: Tạo tài khoản Marubatsu miễn phí. -->
+
+          <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
+
+          <form id="registerForm" class="space-y-4 mt-5" novalidate>
+            <div>
+              <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị</label>
+              <p id="nameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="name" name="name" type="text" autocomplete="name" required placeholder="Tên của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
+              <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
+              <p id="passwordError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="password" name="password" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Mật khẩu ít nhất 8 ký tự.</p>
+            </div>
+            <div>
+              <label for="password2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu</label>
+              <p id="password2Error" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="password2" name="password2" type="password" autocomplete="new-password" required placeholder="Nhập lại mật khẩu" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <!-- CAPTCHA ALTCHA (backend bat buoc tu 10/12, Đ6): widget tu giai
+                 proof-of-work trong nen (auto=onload); challenge gan bang JS (cung API base). -->
+            <div>
+              <altcha-widget id="altchaWidget" hidefooter auto="onload"></altcha-widget>
+            </div>
+            <!-- @include:partials/btn-submit.html | BTN_LABEL: Tạo tài khoản | BTN_ID_ATTR: id="submitBtn" -->
+          </form>
+
+          <!-- Dang ky xong: dung duoc ngay (Đ6 da bo xac minh email) -->
+          <div id="doneBox" class="hidden mt-5">
+            <div class="rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-3">
+              <p class="font-semibold">Đăng ký xong — đăng nhập được ngay.</p>
+              <p class="mt-1">Tài khoản của bạn đã sẵn sàng, không cần xác minh email.</p>
+            </div>
+            <p class="text-sm text-center mt-4"><!-- @include:partials/btn-primary.html | BTN_HREF: /login | BTN_LABEL: Đăng nhập ngay --></p>
+          </div>
+
+          <p id="loginHint" class="text-sm text-center text-[#6B7280] dark:text-[#9CA3AF] mt-5">Đã có tài khoản? <a href="/login" class="font-semibold text-brand dark:text-[#8AA6D6] hover:underline">Đăng nhập</a></p>
+        </div>
+      </div>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- @@SCRIPTS@@ -->
+<script async defer src="assets/altcha.min.js" type="module"></script>
+<script src="assets/sha256.js" defer></script>
+<script src="assets/auth.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('registerForm');
+  var errorBox = document.getElementById('errorBox');
+  var doneBox = document.getElementById('doneBox');
+  var submitBtn = document.getElementById('submitBtn');
+
+  /* Gan URL thu thach CAPTCHA vao widget (cung API base dong). */
+  var w = document.getElementById('altchaWidget');
+  if (w && window.MarubatsuAuth) {
+    w.setAttribute('challenge', window.MarubatsuAuth.captchaChallengeUrl());
+  }
+  /* Khong co secure context (mo qua IP LAN/Tailscale): widget ALTCHA
+     khong chay duoc — an widget, giai CAPTCHA v1 bang SHA-256 thuan JS. */
+  if (window.MarubatsuAuth && !window.MarubatsuAuth.isSecureContext()) {
+    if (w && w.parentElement) w.parentElement.style.display = 'none';
+    window.MarubatsuAuth.ensureFallbackCaptcha();
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+  /* Loi inline tung o: chu do nho ngay tren o nhap. Loi chung (CAPTCHA,
+   * email da co tai khoan tu server) van hien o errorBox tren cung. */
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function setFieldErr(id, msg) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function clearFieldErr(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+  function clearAllFieldErrs() {
+    clearFieldErr('nameError');
+    clearFieldErr('emailError');
+    clearFieldErr('passwordError');
+    clearFieldErr('password2Error');
+  }
+  /* Sua lai o nao thi an loi cua o do. */
+  ['name', 'email', 'password', 'password2'].forEach(function (f) {
+    document.getElementById(f).addEventListener('input', function () {
+      clearFieldErr(f + 'Error');
+    });
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errorBox.classList.add('hidden');
+    clearAllFieldErrs();
+    var name = document.getElementById('name').value.trim();
+    var email = document.getElementById('email').value.trim();
+    var pw = document.getElementById('password').value;
+    var pw2 = document.getElementById('password2').value;
+    var hasErr = false;
+    if (!name) {
+      setFieldErr('nameError', 'Vui lòng nhập tên hiển thị.');
+      hasErr = true;
+    }
+    if (!email) {
+      setFieldErr('emailError', 'Vui lòng nhập email.');
+      hasErr = true;
+    } else if (!EMAIL_RE.test(email)) {
+      setFieldErr('emailError', 'Email chưa đúng định dạng.');
+      hasErr = true;
+    }
+    if (!pw) {
+      setFieldErr('passwordError', 'Vui lòng nhập mật khẩu.');
+      hasErr = true;
+    } else if (pw.length < 8) {
+      setFieldErr('passwordError', 'Mật khẩu ít nhất 8 ký tự.');
+      hasErr = true;
+    }
+    if (!pw2) {
+      setFieldErr('password2Error', 'Vui lòng nhập lại mật khẩu.');
+      hasErr = true;
+    } else if (pw && pw2 && pw !== pw2) {
+      setFieldErr('password2Error', 'Hai mật khẩu nhập chưa khớp.');
+      hasErr = true;
+    }
+    if (hasErr) return;
+    if (window.MarubatsuAuth && !window.MarubatsuAuth.captchaValue()) {
+      showError('Đang xác minh bạn không phải robot — đợi một chút rồi bấm lại.');
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang tạo tài khoản...';
+    window.MarubatsuAuth.register(name, email, pw).then(function () {
+      form.style.display = 'none';
+      document.getElementById('loginHint').style.display = 'none';
+      doneBox.classList.remove('hidden');
+    }).catch(function (err) {
+      showError((err && err.message) || 'Đăng ký thất bại.');
+      /* CAPTCHA chi dung 1 lan — lam moi de thu lai duoc. */
+      try { if (window.MarubatsuAuth) window.MarubatsuAuth.resetCaptcha(); } catch (e) {}
+    }).finally(function () {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Tạo tài khoản';
+    });
+  });
+});
+</script>

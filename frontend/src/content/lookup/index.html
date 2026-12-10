@@ -1,0 +1,713 @@
+<!-- @@TITLE@@ -->Tra cứu · Marubatsu
+<!-- @@HEAD@@ -->
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+  /* Nút hành động mỗi dòng từ (theo thiết kế Tra cứu đã duyệt) */
+  .row-act { width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #2F4B7C; }
+  .row-act:hover { background: #E3E9F2; }
+  .dark .row-act { border-color: rgba(255,255,255,.1); background: #1C1C1E; color: #8AA6D6; }
+  .dark .row-act:hover { background: rgba(255,255,255,.1); }
+  .row-act svg { width: 16px; height: 16px; }
+  /* Nút phân trang */
+  .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
+  .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
+  .page-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; font-weight: 600; }
+  .dark .page-btn { border-color: rgba(255,255,255,.1); background: #1C1C1E; color: #F5F5F5; }
+  .dark .page-btn:hover { border-color: #5B7DB8; color: #8AA6D6; }
+  .dark .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; }
+  .page-ellipsis { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; }
+</style>
+<!-- @@CONTENT@@ -->
+<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Tra cứu | PAGE_SUBTITLE: Đang tải dữ liệu từ vựng… | PAGE_SUBTITLE_ID_ATTR: id="lookupSubtitle" -->
+
+      <!-- Search + filter -->
+      <div class="flex flex-col sm:flex-row gap-3 mt-5">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="pageSearch" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa..." autocomplete="off" class="w-full h-12 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        </div>
+        <div class="flex flex-nowrap gap-2 sm:gap-3 sm:shrink-0">
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="filterBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="filterLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Lọc | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="filterMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-filter="all" class="filter-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button> <button type="button" data-filter="known" class="filter-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">○ Đã thuộc</button> <button type="button" data-filter="half" class="filter-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">◐ Thuộc 50-50</button> <button type="button" data-filter="unknown" class="filter-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">✕ Chưa thuộc</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_ATTRS:  disabled | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button> -->
+        </div>
+      </div>
+
+      <!-- Word list -->
+      <section class="mt-4 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <div id="lookupLoading" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Đang tải dữ liệu từ vựng…</div>
+        <div id="lookupError" class="hidden px-5 py-10 text-center">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Không tải được dữ liệu từ vựng. Kiểm tra kết nối rồi thử lại.</p>
+          <button id="lookupRetry" type="button" class="mt-3 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">Thử lại</button>
+        </div>
+        <ul id="wordList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
+        <div id="emptyState" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy từ nào phù hợp.</div>
+        <div class="border-t border-gray-100 dark:border-white/5 px-4 md:px-5 py-4 flex flex-wrap items-center gap-3">
+          <div class="relative">
+            <button id="perPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+              <span id="perPageLabel">10 từ/trang</span>
+              <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="perPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-40 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
+              <button type="button" data-perpage="10" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">10 từ/trang</button>
+              <button type="button" data-perpage="20" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">20 từ/trang</button>
+              <button type="button" data-perpage="50" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">50 từ/trang</button>
+            </div>
+          </div>
+          <nav id="pagination" class="ml-auto flex items-center gap-1.5 flex-wrap justify-end" aria-label="Phân trang"></nav>
+        </div>
+      </section>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- Modal xem chi tiết từ -->
+<div id="wordModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div id="wordModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <button id="wordModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <p id="wordModalWord" class="font-jp text-2xl font-bold pr-8"></p>
+    <p id="wordModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <p id="wordModalMeaning" class="text-[15px] mt-3"></p>
+    <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
+    <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
+    <div class="flex gap-2 mt-4">
+      <button id="wordModalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Nghe
+      </button>
+      <button id="wordModalStudy" type="button" class="inline-flex items-center gap-2 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2 text-sm font-medium text-[#2F4B7C] dark:text-[#8AA6D6] hover:bg-gray-50 dark:hover:bg-white/5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 7.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+        Học từ này
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal chỉnh sửa từ (chỉ sửa dữ liệu mẫu trên trang) -->
+<div id="editModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div id="editModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <button id="editModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <h2 class="text-lg font-bold pr-8">Chỉnh sửa từ</h2>
+    <p id="editMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
+    <label class="block text-sm font-medium mt-4">Từ
+      <input id="editWord" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+    </label>
+    <label class="block text-sm font-medium mt-3">Cách đọc (kana)
+      <input id="editKana" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+    </label>
+    
+    <label class="block text-sm font-medium mt-3">Romaji
+      <input id="editRomaji" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+    </label>
+    <label class="block text-sm font-medium mt-3">Nghĩa
+      <input id="editMeaning" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+    </label>
+    <p class="text-[13px] text-gray-400 dark:text-gray-500 mt-4">Chỉ sửa đối với bạn: admin sửa thì đổi từ trong Kho; tài khoản user thì tạo bản riêng của bạn; chưa đăng nhập thì chỉ lưu local trên trình duyệt.</p>
+    <div class="flex gap-2 mt-5">
+      <button id="editSave" type="button" class="flex-1 rounded-full bg-[#2F4B7C] text-white px-4 py-2.5 text-sm font-semibold hover:brightness-110">Lưu</button>
+      <button id="editCancel" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Hủy</button>
+    </div>
+  </div>
+</div>
+<!-- @@SCRIPTS@@ -->
+<script>
+(function(){
+  // ---- Top search filters this page too ----
+  var topSearch = document.getElementById('topSearch');
+  var pageSearch = document.getElementById('pageSearch');
+
+  // ---- Lookup: du lieu that, tai 1 lan roi loc trong bo nho ----
+  // Chua dang nhap: GET /catalog/full (khong can token).
+  // Da dang nhap: GET /sync/full (kem progress + custom words), loi thi
+  // fallback ve /catalog/full. Mat mang: MarubatsuOffline.fetchJSON lay
+  // ban da luu trong IndexedDB (snapshot chi co A1-1 nen khong co
+  // /catalog/full — lan dau mat mang ma chua tung tai thi bao loi).
+  // Romaji: API khong co truong romaji — chuyen kana sang romaji o frontend
+  // bang kanaToRomaji (copy tu trang Hoc, port tu trang cu) de hien thi + tim.
+  // API_BASE: same-origin khi frontend + API chung origin (Koyeb);
+  // riêng cổng 8000 chỉ khi frontend chạy riêng ở :3000 (serve.py, dev).
+  var API_BASE = window.location.port === '3000'
+    ? 'http://' + window.location.hostname + ':8000'
+    : '';
+  var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc' };
+  var STATUS_ICON = {
+    known: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',
+    half: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
+    unknown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+  };
+  var STATUS_CLASS = {
+    known: 'text-[#2F4B7C] dark:text-[#8AA6D6]',
+    half: 'text-[#2F4B7C] dark:text-[#8AA6D6]',
+    unknown: 'text-gray-500 dark:text-gray-400'
+  };
+  // mastery_level -> trang thai hien thi (forgotten: quen roi thi coi nhu chua thuoc)
+  var STATUS_FROM_MASTERY = { known: 'known', half: 'half', forgotten: 'unknown', unknown: 'unknown' };
+
+/* ---------- romaji (port từ trang cũ, chỉ để hiện cách đọc) ---------- */
+  var ROMA_KANA = { "あ":"a","い":"i","う":"u","え":"e","お":"o","か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko","さ":"sa","し":"shi","す":"su","せ":"se","そ":"so","た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to","な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no","は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho","ま":"ma","み":"mi","む":"mu","め":"me","も":"mo","や":"ya","ゆ":"yu","よ":"yo","ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa","を":"wo","ん":"n","が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go","ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo","だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do","ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo","ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po","ゔ":"vu","ぁ":"a","ぃ":"i","ぅ":"u","ぇ":"e","ぉ":"o" };
+  var ROMA_DIGRAPH = { "きゃ":"kya","きゅ":"kyu","きょ":"kyo","しゃ":"sha","しゅ":"shu","しょ":"sho","ちゃ":"cha","ちゅ":"chu","ちょ":"cho","にゃ":"nya","にゅ":"nyu","にょ":"nyo","ひゃ":"hya","ひゅ":"hyu","ひょ":"hyo","みゃ":"mya","みゅ":"myu","みょ":"myo","りゃ":"rya","りゅ":"ryu","りょ":"ryo","ぎゃ":"gya","ぎゅ":"gyu","ぎょ":"gyo","じゃ":"ja","じゅ":"ju","じょ":"jo","ぢゃ":"ja","ぢゅ":"ju","ぢょ":"jo","びゃ":"bya","びゅ":"byu","びょ":"byo","ぴゃ":"pya","ぴゅ":"pyu","ぴょ":"pyo" };
+  function kanaToRomaji(text) {
+    var s = String(text || ""), out = "", i = 0;
+    function toHira(ch) {
+      var c = ch.charCodeAt(0);
+      if (c >= 0x30A1 && c <= 0x30F6) return String.fromCharCode(c - 0x60);
+      return ch;
+    }
+    function moraRomajiAt(pos) {
+      if (pos >= s.length) return "";
+      var ch1 = toHira(s[pos]);
+      var ch2 = (pos + 1 < s.length) ? toHira(s[pos + 1]) : "";
+      if ((ch2 === "ゃ" || ch2 === "ゅ" || ch2 === "ょ") && ROMA_DIGRAPH[ch1 + ch2]) return ROMA_DIGRAPH[ch1 + ch2];
+      return ROMA_KANA[ch1] || "";
+    }
+    while (i < s.length) {
+      var ch = toHira(s[i]);
+      if (ch === "っ") {
+        var nx = moraRomajiAt(i + 1);
+        if (nx) {
+          if (nx.slice(0, 2) === "ch") out += "t";
+          else if (nx.slice(0, 2) === "sh") out += "s";
+          else out += nx.charAt(0);
+        }
+        i++; continue;
+      }
+      if (ch === "ー") {
+        var m = out.match(/[aeiou]$/);
+        if (m) out += m[0];
+        i++; continue;
+      }
+      var nxt = (i + 1 < s.length) ? toHira(s[i + 1]) : "";
+      if ((nxt === "ゃ" || nxt === "ゅ" || nxt === "ょ") && ROMA_DIGRAPH[ch + nxt]) {
+        out += ROMA_DIGRAPH[ch + nxt]; i += 2; continue;
+      }
+      if (ROMA_KANA[ch]) { out += ROMA_KANA[ch]; i++; continue; }
+      i++;
+    }
+    return out;
+  }
+
+  var list = document.getElementById('wordList');
+  var emptyState = document.getElementById('emptyState');
+  var subtitle = document.getElementById('lookupSubtitle');
+  var loadingEl = document.getElementById('lookupLoading');
+  var errorEl = document.getElementById('lookupError');
+  var currentFilter = 'all';
+  var perPage = 10;
+  var currentPage = 1;
+  var currentCourse = 'all';
+  var currentLesson = 'all';
+
+  var lessonsById = {};
+  var coursesById = {};
+  var occurrencesByWord = {};
+  var allWords = [];
+
+  function lessonSort(a, b){
+    if (a.lesson_number !== b.lesson_number) return (a.lesson_number || 0) - (b.lesson_number || 0);
+    var ao = a.book_type === 'Katsudoo' ? 0 : 1;
+    var bo = b.book_type === 'Katsudoo' ? 0 : 1;
+    return ao - bo;
+  }
+
+  function makeRow(w){
+    var li = document.createElement('li');
+    li.className = 'word-row flex flex-wrap items-start gap-x-3 gap-y-2 px-4 md:px-5 py-3.5';
+    li.dataset.status = w.status;
+    li.dataset.course = w.course;
+    li.dataset.lesson = w.lessonId;
+    li.dataset.lessonName = w.lessonName;
+    li.dataset.wordId = w.id;
+    var romaji = kanaToRomaji(w.kana);
+    li.dataset.romaji = romaji;
+    li.dataset.search = (w.word + ' ' + w.kana + ' ' + romaji + ' ' + w.meaning).toLowerCase();
+    li.innerHTML =
+      '<div class="min-w-0 flex-1 order-1">' +
+        '<p class="font-jp text-[19px] md:text-xl leading-snug font-medium"></p>' +
+        '<p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5"></p>' +
+      '</div>' +
+      '<div class="order-3 md:order-2 basis-full md:basis-auto shrink-0 flex items-center gap-1.5 pt-0.5">' +
+        '<button type="button" class="row-act" data-act="speak" title="Nghe" aria-label="Nghe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
+        '<button type="button" class="row-act" data-act="detail" title="Xem chi tiết" aria-label="Xem chi tiết"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>' +
+        '<button type="button" class="row-act" data-act="study" title="Học từ này" aria-label="Học từ này"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 7.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></button>' +
+        '<button type="button" class="row-act" data-act="edit" title="Chỉnh sửa" aria-label="Chỉnh sửa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>' +
+      '</div>' +
+      '<span class="order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>';
+    li.querySelectorAll('p')[0].textContent = w.word;
+    li.querySelectorAll('p')[1].textContent = w.kana + (romaji ? ' · ' + romaji : '') + (w.meaning ? ' · ' + w.meaning : '');
+    return li;
+  }
+
+  function filteredRows(){
+    var q = (pageSearch.value || '').trim().toLowerCase();
+    var rows = [];
+    list.querySelectorAll('.word-row').forEach(function(row){
+      var okQ = !q || (row.dataset.search || '').indexOf(q) !== -1;
+      var okF = currentFilter === 'all' || row.dataset.status === currentFilter;
+      var okC = currentCourse === 'all' || row.dataset.course === currentCourse;
+      var okL = currentLesson === 'all' || row.dataset.lesson === currentLesson;
+      if (okQ && okF && okC && okL) rows.push(row);
+    });
+    return rows;
+  }
+
+  // Lọc trước rồi mới phân trang: chỉ hiện lát cắt của trang hiện tại
+  function applyFilter(){
+    var rows = filteredRows();
+    var totalPages = Math.max(1, Math.ceil(rows.length / perPage));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+    list.querySelectorAll('.word-row').forEach(function(row){ row.classList.add('hidden'); });
+    var start = (currentPage - 1) * perPage;
+    rows.slice(start, start + perPage).forEach(function(row){ row.classList.remove('hidden'); });
+    emptyState.classList.toggle('hidden', rows.length !== 0);
+    renderPagination(totalPages);
+  }
+
+  pageSearch.addEventListener('input', function(){ currentPage = 1; applyFilter(); });
+  if (topSearch) topSearch.addEventListener('input', function(){ pageSearch.value = topSearch.value; currentPage = 1; applyFilter(); });
+
+  // Custom dropdown lọc
+  var filterBtn = document.getElementById('filterBtn');
+  var filterMenu = document.getElementById('filterMenu');
+  var filterLabel = document.getElementById('filterLabel');
+  var FILTER_TEXT = { all: 'Lọc', known: 'Lọc · Đã thuộc', half: 'Lọc · Thuộc 50-50', unknown: 'Lọc · Chưa thuộc' };
+  filterBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = filterMenu.classList.contains('hidden');
+    closeAllMenus(filterMenu);
+    filterMenu.classList.toggle('hidden', !wasHidden);
+    filterBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+  var courseBtn = document.getElementById('courseBtn');
+  var courseMenu = document.getElementById('courseMenu');
+  var courseLabel = document.getElementById('courseLabel');
+  var lessonBtn = document.getElementById('lessonBtn');
+  var lessonMenu = document.getElementById('lessonMenu');
+  var lessonLabel = document.getElementById('lessonLabel');
+  var perPageBtn = document.getElementById('perPageBtn');
+  var perPageMenu = document.getElementById('perPageMenu');
+  var perPageLabel = document.getElementById('perPageLabel');
+  var paginationNav = document.getElementById('pagination');
+  function closeAllMenus(except){
+    [filterMenu, courseMenu, lessonMenu, perPageMenu].forEach(function(m){ if (m !== except) m.classList.add('hidden'); });
+  }
+  document.addEventListener('click', function(e){
+    if (!filterMenu.contains(e.target) && e.target !== filterBtn) filterMenu.classList.add('hidden');
+    if (!courseMenu.contains(e.target) && e.target !== courseBtn) courseMenu.classList.add('hidden');
+    if (!lessonMenu.contains(e.target) && e.target !== lessonBtn) lessonMenu.classList.add('hidden');
+    if (!perPageMenu.contains(e.target) && e.target !== perPageBtn) perPageMenu.classList.add('hidden');
+  });
+  perPageBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = perPageMenu.classList.contains('hidden');
+    closeAllMenus(perPageMenu);
+    perPageMenu.classList.toggle('hidden', !wasHidden);
+    perPageBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+  perPageMenu.querySelectorAll('.perpage-opt').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      perPage = parseInt(btn.dataset.perpage, 10) || 10;
+      perPageLabel.textContent = perPage + ' từ/trang';
+      perPageMenu.classList.add('hidden');
+      currentPage = 1;
+      applyFilter();
+    });
+  });
+
+  // Dropdown khóa: dựng từ dữ liệu tải về (xếp theo mã khóa)
+  function buildCourseMenu(){
+    courseMenu.querySelectorAll('.course-opt').forEach(function(el){ el.remove(); });
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.setAttribute('data-course', 'all');
+    allBtn.className = 'course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium';
+    allBtn.textContent = 'Tất cả';
+    courseMenu.appendChild(allBtn);
+    Object.keys(coursesById).map(function(id){ return coursesById[id]; })
+      .sort(function(a, b){ return (a.code || '').localeCompare(b.code || ''); })
+      .forEach(function(c){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-course', c.code);
+        b.className = 'course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+        b.textContent = c.code;
+        courseMenu.appendChild(b);
+      });
+  }
+  function selectCourse(code){
+    currentCourse = code;
+    courseLabel.textContent = code === 'all' ? 'Khóa' : 'Khóa · ' + code;
+    courseMenu.classList.add('hidden');
+    buildLessonMenu();
+    currentPage = 1;
+    applyFilter();
+  }
+  courseMenu.addEventListener('click', function(e){
+    var btn = e.target.closest('.course-opt');
+    if (btn) selectCourse(btn.dataset.course);
+  });
+  courseBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = courseMenu.classList.contains('hidden');
+    closeAllMenus(courseMenu);
+    courseMenu.classList.toggle('hidden', !wasHidden);
+    courseBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+
+  // Dropdown bài: chỉ liệt kê bài CÓ từ (bài gốc của từ), tên bài thật
+  function buildLessonMenu(){
+    var seen = {};
+    var lessons = [];
+    allWords.forEach(function(w){
+      if (currentCourse !== 'all' && w.course !== currentCourse) return;
+      var l = lessonsById[w.lessonId];
+      if (!l || seen[l.id]) return;
+      seen[l.id] = true;
+      lessons.push(l);
+    });
+    lessons.sort(lessonSort);
+    lessonMenu.querySelectorAll('.lesson-opt').forEach(function(el){ el.remove(); });
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.setAttribute('data-lesson', 'all');
+    allBtn.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium';
+    allBtn.textContent = 'Tất cả';
+    lessonMenu.appendChild(allBtn);
+    lessons.forEach(function(l){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-lesson', l.id);
+      b.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+      b.textContent = l.name;
+      lessonMenu.appendChild(b);
+    });
+    currentLesson = 'all';
+    lessonLabel.textContent = 'Bài';
+    lessonBtn.disabled = currentCourse === 'all';
+  }
+  lessonMenu.addEventListener('click', function(e){
+    var btn = e.target.closest('.lesson-opt');
+    if (!btn) return;
+    currentLesson = btn.dataset.lesson;
+    var l = lessonsById[currentLesson];
+    lessonLabel.textContent = currentLesson === 'all' ? 'Bài' : 'Bài · ' + (l ? l.name : currentLesson);
+    lessonMenu.classList.add('hidden');
+    currentPage = 1;
+    applyFilter();
+  });
+  lessonBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = lessonMenu.classList.contains('hidden');
+    closeAllMenus(lessonMenu);
+    lessonMenu.classList.toggle('hidden', !wasHidden);
+    lessonBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+  filterMenu.querySelectorAll('.filter-opt').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      currentFilter = btn.dataset.filter;
+      filterLabel.textContent = FILTER_TEXT[currentFilter];
+      filterMenu.classList.add('hidden');
+      currentPage = 1;
+      applyFilter();
+    });
+  });
+
+  // ---- Phân trang << < 1 2 3 … > >> (theo thiết kế đã duyệt) ----
+  function pageList(cur, total){
+    if (total <= 7) { var a = []; for (var i = 1; i <= total; i++) a.push(i); return a; }
+    var nums = [];
+    [1, total, cur - 1, cur, cur + 1].forEach(function(n){
+      if (n >= 1 && n <= total && nums.indexOf(n) === -1) nums.push(n);
+    });
+    nums.sort(function(a, b){ return a - b; });
+    var out = [];
+    for (var j = 0; j < nums.length; j++) {
+      if (j > 0 && nums[j] - nums[j - 1] > 1) out.push('…');
+      out.push(nums[j]);
+    }
+    return out;
+  }
+  function pageButton(label, page, opts){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'page-btn' + (opts && opts.active ? ' active' : '');
+    b.textContent = label;
+    if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
+    if (opts && opts.disabled) { b.disabled = true; }
+    else b.addEventListener('click', function(){
+      currentPage = page;
+      applyFilter();
+      list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return b;
+  }
+  function renderPagination(totalPages){
+    paginationNav.innerHTML = '';
+    paginationNav.appendChild(pageButton('<<', 1, { disabled: currentPage === 1, aria: 'Trang đầu' }));
+    paginationNav.appendChild(pageButton('<', currentPage - 1, { disabled: currentPage === 1, aria: 'Trang trước' }));
+    pageList(currentPage, totalPages).forEach(function(p){
+      if (p === '…') {
+        var s = document.createElement('span');
+        s.className = 'page-ellipsis';
+        s.textContent = '…';
+        paginationNav.appendChild(s);
+      } else {
+        paginationNav.appendChild(pageButton(String(p), p, { active: p === currentPage, aria: 'Trang ' + p }));
+      }
+    });
+    paginationNav.appendChild(pageButton('>', currentPage + 1, { disabled: currentPage === totalPages, aria: 'Trang sau' }));
+    paginationNav.appendChild(pageButton('>>', totalPages, { disabled: currentPage === totalPages, aria: 'Trang cuối' }));
+  }
+
+  // ---- Đọc tiếng Nhật (chọn giọng ja khi có; chờ 1 nhịp sau cancel để iOS không hủy câu nói) ----
+  var jaVoice = null;
+  function pickJaVoice(){
+    try {
+      var vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      jaVoice = null;
+      for (var i = 0; i < vs.length; i++) {
+        if (vs[i].lang && vs[i].lang.toLowerCase().indexOf('ja') === 0) { jaVoice = vs[i]; break; }
+      }
+    } catch(e){}
+  }
+  if ('speechSynthesis' in window) {
+    pickJaVoice();
+    window.speechSynthesis.addEventListener('voiceschanged', pickJaVoice);
+    window.speechSynthesis.getVoices();
+  }
+  function speak(text){
+    try {
+      if (!('speechSynthesis' in window)) return;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      if (jaVoice) u.voice = jaVoice;
+      window.speechSynthesis.cancel();
+      setTimeout(function(){ window.speechSynthesis.speak(u); }, 80);
+    } catch(e){}
+  }
+
+  // ---- 4 nút mỗi dòng: nghe / xem chi tiết / học / chỉnh sửa ----
+  function rowParts(row){
+    var ps = row.querySelectorAll('p');
+    var line = ps[1] ? ps[1].textContent : '';
+    var parts = line.split(' · ');
+    var romaji = row.dataset.romaji || '';
+    return {
+      word: ps[0] ? ps[0].textContent : '',
+      kana: parts[0] || '',
+      romaji: romaji,
+      meaning: romaji ? parts.slice(2).join(' · ') : parts.slice(1).join(' · '),
+      course: row.dataset.course || '',
+      lesson: row.dataset.lessonName || '',
+      lessonId: row.dataset.lesson || '',
+      wordId: row.dataset.wordId || '',
+      status: STATUS_LABEL[row.dataset.status] || ''
+    };
+  }
+  function studyWord(row){
+    var d = rowParts(row);
+    try { localStorage.setItem('marubatsu-study-target', JSON.stringify({ word: d.word, course: d.course, lesson: d.lesson })); } catch(e){}
+    location.href = '/';
+  }
+  list.addEventListener('click', function(e){
+    var btn = e.target.closest('.row-act');
+    if (!btn) return;
+    var row = btn.closest('.word-row');
+    if (!row) return;
+    var act = btn.dataset.act;
+    if (act === 'speak') speak(rowParts(row).word);
+    else if (act === 'detail') openWordModal(row);
+    else if (act === 'study') studyWord(row);
+    else if (act === 'edit') openEditModal(row);
+  });
+
+  // ---- Modal xem chi tiết ----
+  var wordModal = document.getElementById('wordModal');
+  var wordModalRow = null;
+  function occurrencesText(wordId, originLessonId){
+    var ids = occurrencesByWord[wordId] || [originLessonId];
+    var seen = {};
+    var items = [];
+    ids.forEach(function(lid){
+      if (seen[lid]) return;
+      seen[lid] = true;
+      var l = lessonsById[lid];
+      if (!l) return;
+      var c = coursesById[l.course_id];
+      items.push({ course: (c && c.code) || '', num: l.lesson_number || 0, book: l.book_type || '', label: l.name + (c ? ' (' + c.code + ')' : '') });
+    });
+    items.sort(function(a, b){
+      if (a.course !== b.course) return a.course < b.course ? -1 : 1;
+      if (a.num !== b.num) return a.num - b.num;
+      return (a.book === 'Katsudoo' ? 0 : 1) - (b.book === 'Katsudoo' ? 0 : 1);
+    });
+    return items.map(function(n){ return n.label; }).join(', ');
+  }
+  function openWordModal(row){
+    wordModalRow = row;
+    var d = rowParts(row);
+    document.getElementById('wordModalWord').textContent = d.word;
+    document.getElementById('wordModalReading').textContent = d.kana + (d.romaji ? ' · ' + d.romaji : '');
+    document.getElementById('wordModalMeaning').textContent = d.meaning;
+    document.getElementById('wordModalMeta').textContent =
+      (d.course ? d.course : '—') + ' · ' + (d.lesson ? d.lesson : '—') + ' · ' + d.status;
+    var occ = occurrencesText(d.wordId, d.lessonId);
+    document.getElementById('wordModalOccur').textContent = occ ? 'Xuất hiện ở: ' + occ : '';
+    wordModal.classList.remove('hidden');
+    wordModal.classList.add('flex');
+  }
+  function closeWordModal(){
+    wordModal.classList.add('hidden');
+    wordModal.classList.remove('flex');
+    wordModalRow = null;
+  }
+  document.getElementById('wordModalClose').addEventListener('click', closeWordModal);
+  document.getElementById('wordModalBackdrop').addEventListener('click', closeWordModal);
+  document.getElementById('wordModalSpeak').addEventListener('click', function(){
+    if (wordModalRow) speak(rowParts(wordModalRow).word);
+  });
+  document.getElementById('wordModalStudy').addEventListener('click', function(){
+    if (wordModalRow) studyWord(wordModalRow);
+  });
+
+  // ---- Modal chỉnh sửa (chỉ sửa dữ liệu trên trang) ----
+  var editModal = document.getElementById('editModal');
+  var editRow = null;
+  function openEditModal(row){
+    editRow = row;
+    var d = rowParts(row);
+    document.getElementById('editWord').value = d.word;
+    document.getElementById('editKana').value = d.kana;
+    document.getElementById('editRomaji').value = d.romaji;
+    document.getElementById('editMeaning').value = d.meaning;
+    document.getElementById('editMeta').textContent =
+      (d.course ? d.course : '—') + ' · ' + (d.lesson ? d.lesson : '—') + ' · ' + d.status + ' (khóa/bài không đổi)';
+    editModal.classList.remove('hidden');
+    editModal.classList.add('flex');
+  }
+  function closeEditModal(){
+    editModal.classList.add('hidden');
+    editModal.classList.remove('flex');
+    editRow = null;
+  }
+  document.getElementById('editModalClose').addEventListener('click', closeEditModal);
+  document.getElementById('editModalBackdrop').addEventListener('click', closeEditModal);
+  document.getElementById('editCancel').addEventListener('click', closeEditModal);
+  document.getElementById('editSave').addEventListener('click', function(){
+    if (!editRow) return;
+    var w = document.getElementById('editWord').value.trim();
+    var k = document.getElementById('editKana').value.trim();
+    var r = document.getElementById('editRomaji').value.trim();
+    var m = document.getElementById('editMeaning').value.trim();
+    if (!w) return;
+    var ps = editRow.querySelectorAll('p');
+    ps[0].textContent = w;
+    ps[1].textContent = k + (r ? ' · ' + r : '') + (m ? ' · ' + m : '');
+    editRow.dataset.romaji = r;
+    editRow.dataset.search = (w + ' ' + k + ' ' + r + ' ' + m).toLowerCase();
+    closeEditModal();
+    applyFilter();
+  });
+
+  // ---- Tai du lieu 1 lan luc mo trang ----
+  function hasRefreshToken(){
+    try { return !!localStorage.getItem('marubatsu-refresh-token'); } catch (e) { return false; }
+  }
+  function fetchCatalog(){
+    if (window.MarubatsuOffline && window.MarubatsuOffline.fetchJSON) {
+      return window.MarubatsuOffline.fetchJSON('/catalog/full');
+    }
+    return fetch(API_BASE + '/catalog/full').then(function(res){
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+  function showLoading(){
+    loadingEl.classList.remove('hidden');
+    errorEl.classList.add('hidden');
+    emptyState.classList.add('hidden');
+  }
+  function showError(){
+    loadingEl.classList.add('hidden');
+    errorEl.classList.remove('hidden');
+  }
+  function toRow(w, custom, progressByWord, progressByCustom){
+    var lesson = lessonsById[w.lesson_id] || {};
+    var course = coursesById[lesson.course_id] || {};
+    var st = custom ? (progressByCustom[w.id] || 'unknown') : (progressByWord[w.id] || 'unknown');
+    return {
+      id: w.id,
+      word: w.written_form,
+      kana: w.reading || '',
+      meaning: w.meaning || '',
+      status: st,
+      course: course.code || '',
+      lessonId: w.lesson_id,
+      lessonName: lesson.name || '',
+      custom: !!custom
+    };
+  }
+  function processData(data){
+    (data.courses || []).forEach(function(c){ coursesById[c.id] = c; });
+    (data.lessons || []).forEach(function(l){ lessonsById[l.id] = l; });
+    var progressByWord = {};
+    var progressByCustom = {};
+    (data.progress || []).forEach(function(pr){
+      var st = STATUS_FROM_MASTERY[pr.mastery_level] || 'unknown';
+      if (pr.word_id) progressByWord[pr.word_id] = st;
+      if (pr.custom_word_id) progressByCustom[pr.custom_word_id] = st;
+    });
+    occurrencesByWord = {};
+    (data.occurrences || []).forEach(function(o){
+      (occurrencesByWord[o.word_id] = occurrencesByWord[o.word_id] || []).push(o.lesson_id);
+    });
+    allWords = (data.words || []).map(function(w){ return toRow(w, false, progressByWord, progressByCustom); });
+    (data.custom_words || []).forEach(function(w){ allWords.push(toRow(w, true, progressByWord, progressByCustom)); });
+    allWords.sort(function(a, b){
+      if (a.course !== b.course) return a.course < b.course ? -1 : 1;
+      var la = lessonsById[a.lessonId] || {};
+      var lb = lessonsById[b.lessonId] || {};
+      var r = lessonSort(la, lb);
+      if (r !== 0) return r;
+      return a.word < b.word ? -1 : (a.word > b.word ? 1 : 0);
+    });
+    var frag = document.createDocumentFragment();
+    allWords.forEach(function(w){ frag.appendChild(makeRow(w)); });
+    list.innerHTML = '';
+    list.appendChild(frag);
+    buildCourseMenu();
+    buildLessonMenu();
+    subtitle.textContent = 'Tìm từ trong ' + allWords.length + ' từ · Danh sách';
+    loadingEl.classList.add('hidden');
+    applyFilter();
+  }
+  function loadData(){
+    showLoading();
+    var p;
+    if (window.MarubatsuAuth && hasRefreshToken()) {
+      p = window.MarubatsuAuth.api('/sync/full').catch(function(){ return fetchCatalog(); });
+    } else {
+      p = fetchCatalog();
+    }
+    p.then(function(data){ processData(data); }).catch(function(){ showError(); });
+  }
+
+  buildCourseMenu();
+  buildLessonMenu();
+  applyFilter();
+  showLoading();
+  document.getElementById('lookupRetry').addEventListener('click', loadData);
+  document.addEventListener('DOMContentLoaded', loadData);
+})();
+</script>
+
+<script src="assets/offline-data.js" defer></script>
+<script src="assets/auth.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>

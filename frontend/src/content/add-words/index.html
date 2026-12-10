@@ -1,0 +1,359 @@
+<!-- @@TITLE@@ -->Bổ sung từ vựng · Marubatsu
+<!-- @@HEAD@@ -->
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+  /* Giấy kẻ dòng: mỗi dòng cao 64px, kẻ ngang ở đáy dòng */
+  .paper-lines {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 63px, #CBD5E1 63px, #CBD5E1 64px);
+  }
+  .paper-lines input::placeholder { color: #9CA3AF; }
+  .paper-lines input:focus { outline: none; }
+  /* Nút edit từng từ đã lưu: nằm ở lề đỏ, giữa đường kẻ đỏ */
+  .saved-row { position: relative; }
+  .row-edit {
+    position: absolute; left: -30px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    color: #2F4B7C; background: #fff; border: 1px solid #C7D2E4; border-radius: 8px;
+  }
+  .row-edit:hover { background: #EEF2F8; }
+  .row-edit.active { background: #2F4B7C; color: #fff; border-color: #2F4B7C; }
+  .saved-row.editing { background: #EEF2F8; border-radius: 8px; }
+  @media (min-width: 768px){ .row-edit { left: -34px; } }
+  /* Cột co giãn: rộng cột từ = --wf, rộng cột cách đọc = --rf, cột nghĩa lấy phần còn lại (mặc định mỗi cột 1/3 desktop; mobile chỉ 2 cột nên tay 2 ẩn) */
+  .cols { grid-template-columns: var(--wf, 50%) 1fr; }
+  @media (min-width: 768px){ .cols { grid-template-columns: var(--wf, 33.333%) var(--rf, 33.333%) 1fr; } }
+  /* Nút xoá ở cuối mỗi dòng */
+  .row-del {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    color: #DC2626; background: #fff; border: 1px solid #E5E7EB; border-radius: 8px;
+  }
+  .row-del:hover { background: #FEF2F2; border-color: #FECACA; }
+  /* Thanh kéo chỉnh rộng cột */
+  #colTrack { position: relative; height: 28px; }
+  #colTrack::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #D1D5DB; }
+  #colGrip, #colGrip2 {
+    position: absolute; top: 50%; left: var(--wf, 50%); transform: translate(-50%, -50%);
+    width: 28px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9999px; background: #fff; border: 1px solid #2F4B7C; color: #2F4B7C;
+    font-size: 12px; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.08);
+    cursor: ew-resize; touch-action: none;
+  }
+  #colGrip2 { display: none; left: calc(var(--wf, 33.333%) + var(--rf, 33.333%)); }
+  @media (min-width: 768px){ #colGrip { left: var(--wf, 33.333%); } #colGrip2 { display: inline-flex; } }
+  .btn-danger { background: #DC2626; color: #fff; }
+  .btn-danger:hover { filter: brightness(1.1); }
+</style>
+<!-- @@CONTENT@@ -->
+<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Bổ sung từ vựng | PAGE_SUBTITLE: Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu -->
+
+      <!-- Kéo chỉnh rộng cột từ / cách đọc / nghĩa (2 tay) -->
+      <div class="flex items-center gap-3 mt-5 mb-2">
+        <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Kéo 2 tay ↔ chỉnh rộng cột</span>
+        <div class="relative flex-1 pl-[48px] md:pl-[88px] pr-3 md:pr-8">
+          <div id="colTrack">
+            <button id="colGrip" type="button" aria-label="Kéo để chỉnh độ rộng cột từ và cách đọc">↔</button>
+            <button id="colGrip2" type="button" aria-label="Kéo để chỉnh độ rộng cột cách đọc và nghĩa">↔</button>
+          </div>
+        </div>
+      </div>
+      <!-- Notebook paper (luôn nền giấy trắng, kể cả Dark mode — theo ảnh Penpot) -->
+      <section class="mt-5 bg-white text-[#1A1A1A] border border-gray-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+        <!-- Gáy xoắn -->
+        <div class="flex justify-between px-5 md:px-8 pt-4 pb-1" aria-hidden="true">
+          <span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200 hidden sm:block"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200 hidden sm:block"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200 hidden md:block"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200 hidden md:block"></span><span class="w-2.5 h-2.5 rounded-full bg-gray-200 hidden md:block"></span>
+        </div>
+        <div class="relative">
+          <!-- Lề đỏ -->
+          <div class="absolute left-[36px] md:left-[72px] top-0 bottom-0 w-px bg-red-400/80" aria-hidden="true"></div>
+          <div class="paper-lines pl-[48px] md:pl-[88px] pr-3 md:pr-8 pb-2">
+            <!-- Dòng nhập -->
+            <div class="cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
+              <input id="inWord" type="text" placeholder="Viết từ mới vào đây..." autocomplete="off" class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
+              <input id="inReading" type="text" placeholder="cách đọc" autocomplete="off" class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inMeaning" type="text" placeholder="nghĩa" autocomplete="off" class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+            </div>
+            <!-- Từ đã lưu -->
+            <div id="savedList">
+              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
+                <span class="font-jp text-lg md:text-xl font-semibold truncate">行ってみたいです</span>
+                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">いってみたいです</span>
+                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">muốn đi thử</span>
+              </div>
+              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
+                <span class="font-jp text-lg md:text-xl font-semibold truncate">新しい</span>
+                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">あたらしい</span>
+                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">mới</span>
+              </div>
+              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
+                <span class="font-jp text-lg md:text-xl font-semibold truncate">行きます</span>
+                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">いきます</span>
+                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">đi</span>
+              </div>
+            </div>
+            <!-- Dòng trống còn lại của trang giấy -->
+            <div class="h-16" aria-hidden="true"></div>
+            <div class="h-16" aria-hidden="true"></div>
+            <div class="h-16" aria-hidden="true"></div>
+            <div class="h-16" aria-hidden="true"></div>
+            <div class="h-16" aria-hidden="true"></div>
+            <div class="h-16" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mt-3 text-sm">
+        <p class="text-gray-500 dark:text-gray-400">Enter để lưu từ · Tab để sang dòng mới</p>
+        <p class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold">✓ <span id="savedCount">Đã lưu 3 từ</span></p>
+      </div>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- Modal xác nhận xoá từ -->
+<div id="deleteModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <h2 class="text-lg font-bold pr-8">Xoá từ này?</h2>
+    <p id="deleteWordLabel" class="text-[15px] text-gray-500 dark:text-gray-400 mt-2"></p>
+    <div class="flex gap-2 mt-5">
+      <button id="deleteConfirm" type="button" class="btn-danger flex-1 rounded-full px-4 py-2.5 text-sm font-semibold">Có, xoá</button>
+      <button id="deleteCancel" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Không</button>
+    </div>
+  </div>
+</div>
+<!-- @@SCRIPTS@@ -->
+<script>
+(function(){
+  // ---- Top search: Enter thì sang trang Tra cứu ----
+  function goSearch(input){
+    if (!input) return;
+    input.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') window.location.href = '/lookup';
+    });
+  }
+  goSearch(document.getElementById('topSearch'));
+  goSearch(document.getElementById('topSearchMobile'));
+
+  // ---- Notebook: Enter là lưu ----
+  var savedList = document.getElementById('savedList');
+  var savedCountEl = document.getElementById('savedCount');
+  var inWord = document.getElementById('inWord');
+  var inReading = document.getElementById('inReading');
+  var inMeaning = document.getElementById('inMeaning');
+  var savedCount = savedList.querySelectorAll('.saved-row').length;
+
+  // ---- Nút edit ở lề đỏ: bấm thì sửa inline ngay trên dòng đó ----
+  var editingRow = null;
+  var editingSpans = null;
+  var PENCIL_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+  var CHECK_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var TRASH_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+  function makeEditButton(row){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-edit';
+    btn.title = 'Chỉnh sửa';
+    btn.setAttribute('aria-label', 'Chỉnh sửa từ này');
+    btn.innerHTML = PENCIL_SVG;
+    btn.addEventListener('click', function(){ startEdit(row); });
+    row.appendChild(btn);
+    return btn;
+  }
+  function makeDeleteButton(row){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-del';
+    btn.title = 'Xoá';
+    btn.setAttribute('aria-label', 'Xoá từ này');
+    btn.innerHTML = TRASH_SVG;
+    btn.addEventListener('click', function(){ openDeleteModal(row); });
+    row.appendChild(btn);
+    return btn;
+  }
+  function startEdit(row){
+    if (editingRow && editingRow !== row) cancelEdit();
+    if (editingRow === row) { saveEdit(); return; }
+    var spans = Array.prototype.slice.call(row.querySelectorAll('span'));
+    editingRow = row;
+    editingSpans = spans;
+    row.classList.add('editing');
+    var btn = row.querySelector('.row-edit');
+    btn.classList.add('active');
+    btn.innerHTML = CHECK_SVG;
+    btn.title = 'Lưu';
+    spans.forEach(function(sp){
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = sp.textContent;
+      inp.className = sp.className.replace(' truncate', '') + ' w-full min-w-0 bg-transparent border-0 p-0';
+      inp.addEventListener('keydown', function(e){
+        if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+        else if (e.key === 'Escape') { cancelEdit(); }
+      });
+      sp.replaceWith(inp);
+    });
+    var first = row.querySelector('input');
+    if (first) first.focus();
+  }
+  function saveEdit(){
+    if (!editingRow) return;
+    var row = editingRow;
+    var inputs = row.querySelectorAll('input');
+    var vals = [inputs[0].value.trim(), inputs[1].value.trim(), inputs[2].value.trim()];
+    if (!vals[0]) { inputs[0].focus(); return; }
+    editingSpans[0].textContent = vals[0];
+    editingSpans[1].textContent = vals[1];
+    editingSpans[2].textContent = vals[2];
+    Array.prototype.forEach.call(inputs, function(inp, i){ inp.replaceWith(editingSpans[i]); });
+    finishEdit(row);
+  }
+  function cancelEdit(){
+    if (!editingRow) return;
+    var row = editingRow;
+    var inputs = row.querySelectorAll('input');
+    Array.prototype.forEach.call(inputs, function(inp, i){ inp.replaceWith(editingSpans[i]); });
+    finishEdit(row);
+  }
+  function finishEdit(row){
+    row.classList.remove('editing');
+    var btn = row.querySelector('.row-edit');
+    if (btn) { btn.classList.remove('active'); btn.innerHTML = PENCIL_SVG; btn.title = 'Chỉnh sửa'; }
+    editingRow = null;
+    editingSpans = null;
+  }
+
+  // ---- Xoá từ: modal xác nhận Có/Không ----
+  var deleteModal = document.getElementById('deleteModal');
+  var deleteRow = null;
+  function openDeleteModal(row){
+    if (editingRow === row) cancelEdit();
+    deleteRow = row;
+    var spans = row.querySelectorAll('span');
+    document.getElementById('deleteWordLabel').textContent =
+      (spans[0] ? spans[0].textContent : '') + ' · ' + (spans[1] ? spans[1].textContent : '') + ' · ' + (spans[2] ? spans[2].textContent : '');
+    deleteModal.classList.remove('hidden');
+    deleteModal.classList.add('flex');
+  }
+  function closeDeleteModal(){
+    deleteModal.classList.add('hidden');
+    deleteModal.classList.remove('flex');
+    deleteRow = null;
+  }
+  document.getElementById('deleteConfirm').addEventListener('click', function(){
+    if (deleteRow) {
+      deleteRow.remove();
+      savedCount--;
+      savedCountEl.textContent = 'Đã lưu ' + savedCount + ' từ';
+    }
+    closeDeleteModal();
+  });
+  document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteModalBackdrop').addEventListener('click', closeDeleteModal);
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) closeDeleteModal();
+  });
+  savedList.querySelectorAll('.saved-row').forEach(function(row){ makeEditButton(row); makeDeleteButton(row); });
+
+  function saveWord(){
+    var word = inWord.value.trim();
+    if (!word) { inWord.focus(); return; }
+    var reading = inReading.value.trim();
+    var meaning = inMeaning.value.trim();
+    var row = document.createElement('div');
+    row.className = 'saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16';
+    var w = document.createElement('span');
+    w.className = 'font-jp text-lg md:text-xl font-semibold truncate'; w.textContent = word;
+    var r = document.createElement('span');
+    r.className = 'font-jp text-[15px] text-gray-500 truncate pr-9'; r.textContent = reading;
+    var m = document.createElement('span');
+    m.className = 'col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9'; m.textContent = meaning;
+    row.appendChild(w); row.appendChild(r); row.appendChild(m);
+    makeEditButton(row);
+    makeDeleteButton(row);
+    savedList.insertBefore(row, savedList.firstChild);
+    savedCount++;
+    savedCountEl.textContent = 'Đã lưu ' + savedCount + ' từ';
+    inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+    inWord.focus();
+  }
+
+  [inWord, inReading, inMeaning].forEach(function(input){
+    input.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); saveWord(); }
+      else if (e.key === 'Escape') { cancelEdit(); inWord.focus(); }
+    });
+  });
+
+  // ---- Kéo chỉnh rộng cột (2 tay: --wf cột từ, --rf cột cách đọc; cột nghĩa lấy phần còn lại) ----
+  var paperMain = document.querySelector('main');
+  var colGrip = document.getElementById('colGrip');
+  var colGrip2 = document.getElementById('colGrip2');
+  var colTrack = document.getElementById('colTrack');
+  function wfLimits(){
+    return window.innerWidth >= 768 ? { min: 20, max: 50 } : { min: 25, max: 70 };
+  }
+  function getWf(){ return parseFloat((paperMain.style.getPropertyValue('--wf') || '').replace('%', '')) || 0; }
+  function getRf(){ return parseFloat((paperMain.style.getPropertyValue('--rf') || '').replace('%', '')) || 0; }
+  function setWf(pct){ paperMain.style.setProperty('--wf', pct + '%'); clampRf(); }
+  function rfLimits(){
+    var wf = getWf();
+    return { min: 15, max: Math.max(15, 85 - wf) };
+  }
+  function setRf(pct){ paperMain.style.setProperty('--rf', pct + '%'); }
+  function clampRf(){
+    if (window.innerWidth < 768) return;
+    var lim = rfLimits();
+    var cur = getRf();
+    if (cur && (cur < lim.min || cur > lim.max)) setRf(Math.max(lim.min, Math.min(lim.max, cur)).toFixed(1));
+  }
+  setWf(window.innerWidth >= 768 ? 33.333 : 50);
+  setRf(33.333);
+  var draggingCol = null;
+  function pctFromEvent(e){
+    var r = colTrack.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width * 100;
+  }
+  function wfFromEvent(e){
+    var lim = wfLimits();
+    return Math.max(lim.min, Math.min(lim.max, pctFromEvent(e)));
+  }
+  function rfFromEvent(e){
+    var lim = rfLimits();
+    return Math.max(lim.min, Math.min(lim.max, pctFromEvent(e) - getWf()));
+  }
+  function bindGrip(grip, which){
+    grip.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      draggingCol = which;
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', function(e){
+      if (draggingCol !== which) return;
+      if (which === 'wf') setWf(wfFromEvent(e).toFixed(1));
+      else setRf(rfFromEvent(e).toFixed(1));
+    });
+    grip.addEventListener('pointerup', function(){ draggingCol = null; });
+    grip.addEventListener('pointercancel', function(){ draggingCol = null; });
+  }
+  bindGrip(colGrip, 'wf');
+  bindGrip(colGrip2, 'rf');
+  colTrack.addEventListener('click', function(e){
+    if (e.target === colGrip || e.target === colGrip2) return;
+    if (window.innerWidth < 768) { setWf(wfFromEvent(e).toFixed(1)); return; }
+    var f = pctFromEvent(e);
+    var wf = getWf();
+    if (Math.abs(f - wf) <= Math.abs(f - (wf + getRf()))) setWf(wfFromEvent(e).toFixed(1));
+    else setRf(rfFromEvent(e).toFixed(1));
+  });
+  window.addEventListener('resize', function(){
+    var cur = getWf();
+    var lim = wfLimits();
+    if (cur && (cur < lim.min || cur > lim.max)) setWf(Math.max(lim.min, Math.min(lim.max, cur)));
+    clampRf();
+  });
+  inWord.focus();
+})();
+</script>
+<script src="assets/auth.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>
