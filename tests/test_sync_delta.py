@@ -10,8 +10,9 @@ import pytest
 
 from app.services.catalog_versions import EPOCH
 from app.services.errors import ValidationError
+from app.services.hard_delete_tombstones import clear_hard_deleted
 from tests.world import USER1, World, run, seed_basic, utc
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.models import Word, WordOccurrence
 
@@ -92,6 +93,112 @@ def test_soft_delete_word_moves_words_version_and_lists_deleted_id():
     delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
     assert w.w_takai.id in delta.deleted_word_ids
     assert w.w_takai.id not in {x.id for x in delta.words}
+
+
+def test_hard_delete_word_appears_in_delta_via_tombstone():
+    """Q3 (anh duyệt 11/12): xóa hẳn từ Kho → delta (since trước lúc
+    xóa) có id trong `deleted_word_ids` như xóa mềm — nhờ tombstone
+    RAM. Trước Q3, xóa hẳn không để lại tín hiệu delta (version
+    không nhích, delta không có id) nên client không biết từ đã mất."""
+    w = seed_basic()
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert w.w_takai.id in delta.deleted_word_ids
+    assert w.w_takai.id not in {x.id for x in delta.words}
+    # Occurrences của từ đã xóa hẳn không còn — delta trả đủ
+    # occurrences còn lại (vì deleted_word_ids khác rỗng).
+    assert w.w_takai.id not in {o.word_id for o in delta.occurrences}
+    assert len(delta.occurrences) == 3
+    # Đường công khai GET /catalog/delta dùng chung logic — cũng thấy.
+    public = run(w.catalog.get_catalog_delta(since=utc(2026, 12, 3)))
+    assert w.w_takai.id in public.deleted_word_ids
+
+
+def test_hard_delete_word_decreases_count_but_not_version():
+    """Q3 (a): xóa hẳn từ Kho → `count` nhóm words giảm đúng 1 (lưới
+    cuối cho client đối chiếu `count` rồi tải lại full khi lệch).
+    Version nhóm words KHÔNG nhích — không còn dòng để đóng dấu
+    (lỗ hổng đã biết); tombstone + `count` là 2 cách khắc phục.
+    `count` nhóm occurrences cũng giảm 1 (occurrence của từ bị xóa
+    theo cascade), version occurrences không đổi (chưa có edited_at)."""
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    after = run(w.sync.get_versions())
+    assert after.words.count == before.words.count - 1
+    assert after.words.version == before.words.version
+    assert after.courses == before.courses
+    assert after.lessons == before.lessons
+    assert after.occurrences.count == before.occurrences.count - 1
+    assert after.occurrences.version == before.occurrences.version
+    assert after.grammar_points == before.grammar_points
+
+
+def test_delta_since_after_hard_delete_excludes_tombstone():
+    """Tombstone chỉ trả id xóa từ mốc trở đi: delta với `since` sau
+    lúc xóa thì KHÔNG còn id trong `deleted_word_ids` (client đã
+    đồng bộ qua thời điểm xóa)."""
+    w = seed_basic()
+    run(
+        w.words_svc.delete_word_from_kho(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    since = datetime.now(timezone.utc) + timedelta(seconds=1)
+    delta = run(w.sync.get_delta(user_id=USER1, since=since))
+    assert w.w_takai.id not in delta.deleted_word_ids
+
+
+def test_soft_delete_does_not_depend_on_tombstone():
+    """Xóa mềm vẫn đi đường DB cũ (không qua tombstone RAM): xóa mềm
+    xong, xóa sạch tombstone thì delta vẫn có id trong
+    `deleted_word_ids` — chứng minh 2 đường độc lập."""
+    w = seed_basic()
+    run(w.words_svc.soft_delete_word(word_id=w.w_takai.id, is_admin=True))
+    clear_hard_deleted()
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert w.w_takai.id in delta.deleted_word_ids
+
+
+def test_election_no_links_left_hard_delete_appears_in_delta():
+    """Q3: bầu cử hết link (Đ5 luật 3) → xóa hẳn từ → tombstone RAM
+    cũng ghi id (cùng phễu `_hard_delete_word_rows` với DELETE)."""
+    w = seed_basic()
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_takai.id, is_admin=True
+        )
+    )
+    assert result.kind == "deleted"
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert w.w_takai.id in delta.deleted_word_ids
+
+
+def test_add_word_increases_count_by_one():
+    """Q3 (a): thêm từ Kho mới → `count` nhóm words tăng đúng 1 và
+    delta có từ mới — `count` trong `versions` đúng để client đối
+    chiếu phát hiện xóa hẳn (xóa hẳn làm `count` giảm)."""
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    w.word(
+        w.lesson_a1_l2,
+        "あたらしい",
+        "あたらしい",
+        "mới",
+        created_at=datetime.now(timezone.utc),
+    )
+    after = run(w.sync.get_versions())
+    assert after.words.count == before.words.count + 1
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert "あたらしい" in {x.written_form for x in delta.words}
 
 
 def test_restore_word_moves_words_version_and_returns_word_in_delta():

@@ -68,6 +68,7 @@ from .errors import (
     NotFoundError,
     ValidationError,
 )
+from .hard_delete_tombstones import record_hard_deleted
 
 CustomDuplicateChoice = Literal["keep", "replace"]
 KhoSameLessonAdminChoice = Literal["link", "edit_kho"]
@@ -884,3 +885,13 @@ class DefaultWordService(ServiceBase):
         # xóa trong collection làm SQLAlchemy thử blank FK `word_id`
         # (là PK của word_characters) → AssertionError 500.
         await self._words.hard_delete(word)
+        # Q3 (anh duyệt 11/12): xóa hẳn không để lại dòng trong DB nên
+        # delta không thấy — ghi id + thời điểm xóa vào tombstone RAM
+        # để delta trả id trong `deleted_word_ids` như xóa mềm (xem
+        # `hard_delete_tombstones`). Chỉ ghi SAU KHI DB xóa thành
+        # công. Hàm này chạy trong method `@atomic` của 2 đường gọi
+        # (`delete_word_from_kho`, `remove_origin_occurrence`) và cả 2
+        # đều không làm gì có thể lỗi sau bước này, nên commit sau đó
+        # gần như chắc chắn thành công; nếu commit lỗi (hiếm) thì
+        # tombstone thừa sẽ tự lành nhờ hướng (a) đối chiếu `count`.
+        record_hard_deleted(word.id)
