@@ -706,3 +706,45 @@ def test_auth_password_reset_real_db(pg_uri):
             )
 
     asyncio.run(_run_test(pg_uri, body))
+
+def test_study_state_custom_word_real_db(pg_uri):
+    """State học lưu được từ tự tạo làm current_word_id (Postgres
+    thật): deck §4.2 gồm cả từ tự tạo, nên current_word_id không
+    thể chỉ FK sang words.id — lưu từ tự tạo đang học phải được.
+    Sau đăng nhập, /sync/full trả lại state để tải khi reload."""
+
+    async def body(session):
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        custom = await svc["words"].create_custom_word(
+            user_id=USER1,
+            lesson_id=seed["l2"].id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn bè",
+        )
+        assert custom.kind == "created"
+        state = await svc["study_state"].save_state(
+            USER1,
+            "A1-1/L2 Rikai",
+            current_word_id=custom.custom_word.id,
+            checkpoint={
+                "id": str(custom.custom_word.id),
+                "course": "A1-1",
+                "lesson": "L2 Rikai",
+            },
+            write_mode="guide",
+            sound_on=True,
+        )
+        assert state.current_word_id == custom.custom_word.id
+        again = await svc["study_state"].get_state(USER1, "A1-1/L2 Rikai")
+        assert again is not None
+        assert again.current_word_id == custom.custom_word.id
+        assert again.checkpoint["lesson"] == "L2 Rikai"
+        # Đồng bộ full sau đăng nhập trả lại state (Đ26).
+        full = await svc["sync"].get_full_catalog(user_id=USER1)
+        assert any(
+            s.scope_key == "A1-1/L2 Rikai" for s in full.study_states
+        )
+
+    asyncio.run(_run_test(pg_uri, body))
