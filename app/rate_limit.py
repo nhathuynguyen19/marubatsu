@@ -23,8 +23,9 @@ tại (mỗi worker giữ bộ nhớ riêng). Deploy nhiều worker thì đổi
 storage_uri sang redis://... và thêm Redis vào docker-compose, vì bộ
 nhớ của từng worker không chia sẻ cho nhau.
 
-Key là IP thật của client (request.client.host) — KHÔNG tin header
-X-Forwarded-For vì app đang chạy trực tiếp, không qua proxy tin cậy.
+Key là IP thật của client (request.client.host) — uvicorn --proxy-headers
++ --forwarded-allow-ips tin cậy proxy Koyeb, đặt request.client.host =
+IP thật từ X-Forwarded-For (xem Dockerfile).
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ RESEND_VERIFICATION_LIMIT = "3/15minutes"
 
 
 def _client_ip(request: Request) -> str:
-    """IP client — bỏ qua X-Forwarded-For (xem ghi chú ở đầu file)."""
+    """IP client — request.client.host đã là IP thật nhờ uvicorn proxy headers."""
     return request.client.host if request.client else "unknown"
 
 
