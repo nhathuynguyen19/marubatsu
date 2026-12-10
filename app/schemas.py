@@ -9,6 +9,7 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -357,10 +358,16 @@ class SyncPushStateIn(BaseModel):
 
 class SyncPushIn(BaseModel):
     """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
-    client đẩy lên server theo lô để gộp."""
+    client đẩy lên server theo lô để gộp.
+
+    `mode="newer_wins"` (mặc định): luật mới-hơn-thắng toàn dòng.
+    `mode="merge"` (Q4, §6.4.1): tiến độ gộp theo từng trường, chỉ
+    dùng cho lần đồng bộ lúc đăng nhập qua modal.
+    """
 
     progress: list[SyncPushProgressIn] = []
     states: list[SyncPushStateIn] = []
+    mode: Literal["newer_wins", "merge"] = "newer_wins"
 
 
 class PublicCatalogOut(BaseModel):
