@@ -26,6 +26,7 @@ from .users import (
     FeedbackRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
+    UserConsentRepository,
     UserRepository,
     UserStudyStateRepository,
 )
@@ -47,6 +48,7 @@ __all__ = [
     "LessonRepository",
     "RefreshTokenRepository",
     "T",
+    "UserConsentRepository",
     "UserRepository",
     "UserStudyStateRepository",
     "WordCharacterRepository",

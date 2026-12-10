@@ -22,6 +22,7 @@ from .users import (
     PostgresFeedbackRepository,
     PostgresLearningProgressRepository,
     PostgresRefreshTokenRepository,
+    PostgresUserConsentRepository,
     PostgresUserRepository,
     PostgresUserStudyStateRepository,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "PostgresLessonKanjiRepository",
     "PostgresLessonRepository",
     "PostgresRefreshTokenRepository",
+    "PostgresUserConsentRepository",
     "PostgresUserRepository",
     "PostgresUserStudyStateRepository",
     "PostgresWordCharacterRepository",

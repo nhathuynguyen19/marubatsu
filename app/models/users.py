@@ -94,6 +94,9 @@ class User(Base):
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
         "RefreshToken", back_populates="user"
     )
+    consents: Mapped[list["UserConsent"]] = relationship(
+        "UserConsent", back_populates="user"
+    )
     progress_rows: Mapped[list["LearningProgress"]] = relationship(
         "LearningProgress", back_populates="user"
     )
@@ -103,6 +106,41 @@ class User(Base):
     feedbacks: Mapped[list["Feedback"]] = relationship(
         "Feedback", back_populates="user"
     )
+
+
+class UserConsent(Base):
+    """Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ, 10/12).
+
+    Một dòng / một lần đồng ý: ai (user_id), thời điểm (consented_at),
+    mục đích (purpose), phiên bản chính sách (policy_version).
+    User đồng ý lại khi chính sách đổi phiên bản thì thêm dòng mới —
+    giữ lịch sử, không ghi đè. KHÔNG backfill cho user cũ: user đăng
+    ký trước khi có cơ chế này thì không có bản ghi (không bịa bằng
+    chứng); họ ở trạng thái "chưa có bằng chứng đồng ý".
+    """
+
+    __tablename__ = "user_consents"
+    __table_args__ = (
+        Index("ix_user_consents_user_id", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    purpose: Mapped[str] = mapped_column(String(200), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    consented_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="consents")
 
 
 class CustomWord(Base):

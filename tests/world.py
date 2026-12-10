@@ -45,6 +45,7 @@ from tests.fakes import (
     FakeRefreshTokenRepository,
     FakeSession,
     FakeStore,
+    FakeUserConsentRepository,
     FakeUserRepository,
     FakeUserStudyStateRepository,
     FakeWordCharacterRepository,
@@ -89,12 +90,14 @@ class World:
         self.users = FakeUserRepository(self.store)
         self.refresh_tokens = FakeRefreshTokenRepository(self.store)
         self.feedbacks = FakeFeedbackRepository(self.store)
+        self.consents = FakeUserConsentRepository(self.store)
         self.mailer = DevMailer()
         self.attempts = LoginAttemptTracker()
         self.auth = DefaultAuthService(
             self.session,
             users=self.users,
             refresh_tokens=self.refresh_tokens,
+            consents=self.consents,
             mailer=self.mailer,
             secret_key=TEST_SECRET_KEY,
             attempts=self.attempts,

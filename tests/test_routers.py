@@ -34,7 +34,7 @@ def _deps():
 
 def _make_user(w, email, role="user"):
     res = run(
-        w.auth.register(email=email, password="password123", name="Test")
+        w.auth.register(email=email, password="password123", name="Test", consent=True)
     )
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
@@ -118,6 +118,8 @@ def test_register_sends_verification_mail():
                     "password": "password123",
                     "name": "New",
                     "captcha": solve_captcha(c),
+                    "consent": True,
+                    "policy_version": "1.0",
                 },
             )
             assert r.status_code == 201, r.text
@@ -125,6 +127,14 @@ def test_register_sends_verification_mail():
             assert len(w.mailer.sent) == 1
             assert w.mailer.sent[0].kind == "verification"
             assert w.mailer.sent[0].email == "new@example.com"
+            # Bằng chứng đồng ý được lưu đủ 4 yếu tố (audit pháp lý).
+            user = run(w.users.get_by_email("new@example.com"))
+            assert user is not None
+            rows = run(w.consents.list_by_user(user.id))
+            assert len(rows) == 1
+            assert rows[0].purpose
+            assert rows[0].policy_version == "1.0"
+            assert rows[0].consented_at is not None
     finally:
         _app().dependency_overrides.clear()
 
@@ -135,7 +145,8 @@ def test_verify_email_via_router():
     try:
         run(
             w.auth.register(
-                email="verify@example.com", password="password123", name="V"
+                email="verify@example.com", password="password123", name="V",
+                consent=True,
             )
         )
         token = w.mailer.sent[0].token
@@ -162,7 +173,8 @@ def test_resend_verification_via_router():
     try:
         run(
             w.auth.register(
-                email="resend@example.com", password="password123", name="R"
+                email="resend@example.com", password="password123", name="R",
+                consent=True,
             )
         )
         assert len(w.mailer.sent) == 1
@@ -192,7 +204,8 @@ def test_register_then_login_via_router():
     try:
         run(
             w.auth.register(
-                email="nv@example.com", password="password123", name="NV"
+                email="nv@example.com", password="password123", name="NV",
+                consent=True,
             )
         )
         with TestClient(
@@ -318,6 +331,35 @@ def test_register_missing_captcha_422(client):
     assert r.status_code == 422, r.text
 
 
+def test_register_missing_consent_422(client):
+    """Thiếu cờ đồng ý thì 422 (audit pháp lý) — kể cả khi captcha đúng."""
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": solve_captcha(client),
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_register_consent_false_422(client):
+    """Cờ đồng ý False thì 422 — phải tick đồng ý mới đăng ký được."""
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": solve_captcha(client),
+            "consent": False,
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
 def test_register_bad_captcha_422(client):
     r = client.post(
         "/auth/register",
@@ -326,6 +368,7 @@ def test_register_bad_captcha_422(client):
             "password": "password123",
             "name": "A",
             "captcha": "khong-phai-base64-hop-le",
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -353,6 +396,7 @@ def test_captcha_replay_rejected(client):
             "password": "password123",
             "name": "A",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -364,6 +408,7 @@ def test_captcha_replay_rejected(client):
             "password": "password123",
             "name": "B",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -398,6 +443,7 @@ def test_captcha_expired_rejected(client):
             "password": "password123",
             "name": "A",
             "captcha": payload,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -423,6 +469,7 @@ def test_register_v1_captcha_201(client):
             "password": "password123",
             "name": "V1",
             "captcha": solve_captcha_v1(client),
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -437,6 +484,7 @@ def test_captcha_v1_replay_rejected(client):
             "password": "password123",
             "name": "V1A",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -448,6 +496,7 @@ def test_captcha_v1_replay_rejected(client):
             "password": "password123",
             "name": "V1B",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -488,6 +537,7 @@ def test_captcha_v1_expired_rejected(client):
             "password": "password123",
             "name": "V1C",
             "captcha": payload,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text

@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class _Out(BaseModel):
@@ -385,6 +385,22 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=8)
     name: str
     captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
+    # hoặc False thì 422. policy_version là phiên bản chính sách mà
+    # form đã hiển thị cho user; không gửi thì server dùng bản hiện
+    # tại (CURRENT_POLICY_VERSION trong app/services/auth.py).
+    consent: bool
+    policy_version: str | None = Field(default=None, max_length=50)
+
+    @field_validator("consent")
+    @classmethod
+    def _consent_must_be_true(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError(
+                "Bạn phải đồng ý Điều khoản sử dụng và Chính sách "
+                "bảo mật để đăng ký."
+            )
+        return v
 
 
 class LoginIn(BaseModel):

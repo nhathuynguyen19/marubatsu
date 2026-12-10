@@ -21,6 +21,7 @@ from app.models import (
     Lesson,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
     Word,
     WordCharacter,
@@ -959,6 +960,25 @@ class FakeUserRepository(FakeEntityRepository[User]):
             if row.reset_password_token_hash == token_hash:
                 return row
         return None
+
+
+class FakeUserConsentRepository(FakeEntityRepository[UserConsent]):
+    """Bằng chứng đồng ý khi đăng ký — không có cột cờ."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, UserConsent)
+
+    async def list_by_user(
+        self,
+        user_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.user_id == user_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
 
 
 class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):

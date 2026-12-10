@@ -11,6 +11,7 @@ from app.models import (
     LearningProgress,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
 )
 from app.repositories.protocols.users import (
@@ -18,10 +19,36 @@ from app.repositories.protocols.users import (
     FeedbackRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
+    UserConsentRepository,
     UserRepository,
     UserStudyStateRepository,
 )
 from .common import PostgresEntityRepository
+
+
+class PostgresUserConsentRepository(
+    PostgresEntityRepository[UserConsent], UserConsentRepository
+):
+    """Bằng chứng đồng ý khi đăng ký — không có cột cờ."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, UserConsent)
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        stmt = (
+            select(UserConsent)
+            .where(UserConsent.user_id == user_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
 
 class PostgresUserRepository(
@@ -364,6 +391,7 @@ __all__ = [
     "PostgresFeedbackRepository",
     "PostgresLearningProgressRepository",
     "PostgresRefreshTokenRepository",
+    "PostgresUserConsentRepository",
     "PostgresUserRepository",
     "PostgresUserStudyStateRepository",
 ]

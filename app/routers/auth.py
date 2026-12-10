@@ -93,7 +93,11 @@ async def register(
             "Xác minh CAPTCHA không thành công — tải lại trang và thử lại."
         )
     result = await auth.register(
-        email=body.email, password=body.password, name=body.name
+        email=body.email,
+        password=body.password,
+        name=body.name,
+        consent=body.consent,
+        policy_version=body.policy_version,
     )
     return MessageOut(
         message=(
