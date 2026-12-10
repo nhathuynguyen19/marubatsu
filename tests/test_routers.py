@@ -139,6 +139,45 @@ def test_register_sends_verification_mail():
         _app().dependency_overrides.clear()
 
 
+def test_register_existing_email_422():
+    """Email đã tồn tại → 422 với message "Email đã được sử dụng."
+    (mã email_taken; anh chốt 2026-12-10) — frontend hiện lỗi rõ,
+    giữ dữ liệu form; vẫn gửi email nhắc cho chủ email."""
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        run(
+            w.auth.register(
+                email="trung@example.com", password="password123", name="T",
+                consent=True,
+            )
+        )
+        assert run(w.users.count()) == 1
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.post(
+                "/auth/register",
+                json={
+                    "email": "trung@example.com",
+                    "password": "password123",
+                    "name": "Khác",
+                    "captcha": solve_captcha(c),
+                    "consent": True,
+                },
+            )
+            assert r.status_code == 422, r.text
+            assert r.json()["code"] == "email_taken"
+            assert r.json()["message"] == "Email đã được sử dụng."
+            assert run(w.users.count()) == 1
+            # Vừa gửi email nhắc cho chủ email VỪA trả 422.
+            assert len(w.mailer.sent) == 2
+            assert w.mailer.sent[-1].kind == "account_exists"
+            assert w.mailer.sent[-1].email == "trung@example.com"
+    finally:
+        _app().dependency_overrides.clear()
+
+
 def test_verify_email_via_router():
     w = seed_basic()
     _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth

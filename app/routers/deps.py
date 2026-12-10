@@ -53,6 +53,7 @@ from app.services.catalog import CatalogService, DefaultCatalogService
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     GradingRejectedError,
     NotFoundError,
@@ -134,6 +135,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     NotFoundError: (404, "not_found"),
     ForbiddenError: (403, "forbidden"),
     ValidationError: (422, "validation_error"),
+    EmailTakenError: (422, "email_taken"),
     GradingRejectedError: (422, "grading_rejected"),
     AuthenticationError: (401, "authentication_error"),
     AccountLockedError: (423, "account_locked"),

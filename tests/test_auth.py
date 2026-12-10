@@ -19,6 +19,7 @@ from app.models import User
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     NotFoundError,
     ValidationError,
@@ -35,7 +36,7 @@ def register_user(w: World, email: str, *, name: str = "Người dùng", verify:
     result = run(
         w.auth.register(email=email, password=PASSWORD, name=name, consent=consent)
     )
-    assert result.user_id is not None and not result.already_exists
+    assert result.user_id is not None
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
     if verify:
@@ -76,7 +77,6 @@ def test_register_sends_verification_and_login_blocked_until_verified():
     )
     assert result.user_id is not None
     assert result.email == "huy@example.com"  # chuẩn hóa lowercase
-    assert not result.already_exists
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
     assert user.role == "user"
@@ -301,18 +301,25 @@ def test_register_empty_name_rejected():
         )
 
 
-def test_register_existing_email_sends_notice_only():
+def test_register_existing_email_rejected():
+    """Anh chốt 2026-12-10: email đã tồn tại thì trả lỗi rõ 422
+    "Email đã được sử dụng." (mã email_taken) để frontend hiện —
+    đổi so với §7.2 cũ (giấu bằng email nhắc + 201 giả thành
+    công). Email nhắc vẫn gửi cho chủ email (review Bảo mật)."""
     w = World()
     first = register_user(w, "trung@x.co")
-    second = run(
-        w.auth.register(
-            email="trung@x.co", password="matkhau-khac", name="Khác",
-            consent=True,
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="trung@x.co", password="matkhau-khac", name="Khác",
+                consent=True,
+            )
         )
-    )
-    assert second.already_exists and second.user_id is None
     assert run(w.users.count()) == 1
-    # Chỉ gửi email nhắc "đã tồn tại", không gửi mail nào khác.
+    # Vừa gửi email nhắc cho chủ email VỪA trả 422 (quyết của anh
+    # 2026-12-10 + review Bảo mật) — không còn 201 giả nữa.
+    assert len(w.mailer.sent) == 2
+    assert w.mailer.sent[0].kind == "verification"
     assert w.mailer.sent[-1].kind == "account_exists"
     assert w.mailer.sent[-1].email == "trung@x.co"
     assert first.id is not None
@@ -356,7 +363,7 @@ def test_register_with_consent_stores_evidence():
             now=utc(2026, 12, 10),
         )
     )
-    assert result.user_id is not None and not result.already_exists
+    assert result.user_id is not None
     rows = run(w.consents.list_by_user(result.user_id))
     assert len(rows) == 1
     row = rows[0]
@@ -398,6 +405,36 @@ def test_register_consent_checked_before_existing_email():
         )
     # Không gửi thêm mail nào (không lộ email đã tồn tại).
     assert len(w.mailer.sent) == 1
+
+
+def test_register_existing_email_rejected_even_if_soft_deleted_or_inactive():
+    """Email của user đã xóa mềm / chưa kích hoạt vẫn bị chặn —
+    get_by_email dùng include_deleted=True, include_inactive=True."""
+    w = World()
+    user = register_user(w, "cu@x.co", verify=False)
+    user.is_deleted = True
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="cu@x.co", password=PASSWORD, name="Mới", consent=True
+            )
+        )
+    user.is_deleted = False
+    user.is_activated = False
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="cu@x.co", password=PASSWORD, name="Mới", consent=True
+            )
+        )
+    # count() mặc định không đếm user đã xóa/không kích hoạt nên
+    # phải đếm kèm cả 2 cờ mới thấy đủ 1 user (không tạo thêm user).
+    assert (
+        run(
+            w.users.count(include_deleted=True, include_inactive=True)
+        )
+        == 1
+    )
 
 
 def test_short_secret_key_rejected():
