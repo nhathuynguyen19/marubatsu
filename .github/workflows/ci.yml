@@ -24,4 +24,4 @@ jobs:
       - name: Import app
         run: >-
           python -c "from app.main import app;
-          print([r.path for r in app.routes])"
+          print([getattr(r, 'path', getattr(r, 'prefix', type(r).__name__)) for r in app.routes])"
