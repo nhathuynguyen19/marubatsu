@@ -37,7 +37,10 @@ class CourseRepository(EntityRepository[Course]):
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
-        MAX(edited_at)); None khi chưa có timestamp nào."""
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào."""
         ...
 
 
@@ -70,7 +73,10 @@ class LessonRepository(EntityRepository[Lesson]):
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
-        MAX(edited_at)); None khi chưa có timestamp nào."""
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào."""
         ...
 
 
@@ -119,8 +125,10 @@ class WordRepository(EntityRepository[Word]):
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta:
-        MAX(COALESCE(edited_at, created_at))); None khi chưa có
-        timestamp nào."""
+        MAX(COALESCE(edited_at, created_at))); MAX tính trên mọi
+        dòng kể cả đã xóa mềm (xóa mềm đã đóng dấu `edited_at`
+        nên phải làm version nhích); COUNT chỉ đếm dòng visible.
+        None khi chưa có timestamp nào."""
         ...
 
 
@@ -188,7 +196,10 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta, V5:
-        MAX(edited_at)); None khi chưa có timestamp nào."""
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào."""
         ...
 
 

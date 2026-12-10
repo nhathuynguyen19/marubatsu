@@ -142,14 +142,25 @@ class Word(Base):
     first_lesson: Mapped["Lesson"] = relationship(
         "Lesson", back_populates="words"
     )
+    # Các dòng con do từ sở hữu (occurrences / tiến độ / ký tự):
+    # xóa hẳn từ phải xóa luôn chúng — KHÔNG có cascade, SQLAlchemy
+    # sẽ thử blank FK `word_id` của dòng con (là PK của
+    # word_characters) khi xóa từ → AssertionError 500 (đã tái hiện:
+    # DELETE /kho/words lỗi khi từ có word_characters links).
     occurrences: Mapped[list["WordOccurrence"]] = relationship(
-        "WordOccurrence", back_populates="word"
+        "WordOccurrence",
+        back_populates="word",
+        cascade="all, delete-orphan",
     )
     progress_rows: Mapped[list["LearningProgress"]] = relationship(
-        "LearningProgress", back_populates="word"
+        "LearningProgress",
+        back_populates="word",
+        cascade="all, delete-orphan",
     )
     character_links: Mapped[list["WordCharacter"]] = relationship(
-        "WordCharacter", back_populates="word"
+        "WordCharacter",
+        back_populates="word",
+        cascade="all, delete-orphan",
     )
 
 

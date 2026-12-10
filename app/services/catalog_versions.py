@@ -7,6 +7,10 @@ logic, để 2 đường không lệch nhau.
 Version dùng timestamp-max, không dùng hash nội dung:
 - Mỗi nhóm Kho trả {version, count}: version = timestamp thay đổi
   mới nhất của nhóm, count = số dòng visible (không xóa mềm).
+  MAX tính trên MỌI dòng kể cả đã xóa mềm — xóa mềm là một thay
+  đổi đã đóng dấu `edited_at` nên version phải nhích để client
+  kiểm version thấy đổi mà gọi delta lấy `deleted_word_ids` /
+  `deleted_grammar_point_ids`; chỉ COUNT là dòng visible.
 - words: MAX(COALESCE(edited_at, created_at)) — từ mới chèn chưa
   có edited_at thì lấy created_at.
 - Các nhóm khác: MAX(edited_at), hoặc epoch 1970-01-01T00:00:00Z
