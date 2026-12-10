@@ -13,8 +13,9 @@ FastAPI ``Depends`` với ``AsyncSession`` từ ``app.db.get_session``
   Đ16, Đ17, Đ18, Đ22, Đ23.
 - ``StudyStateService``: vị trí đang học + tùy chọn (§4.6).
 - ``SyncService``: đọc đồng bộ delta + toàn bộ (§1.1).
-- ``AuthService``: đăng ký, xác minh email, đăng nhập, JWT, refresh,
-  đăng xuất, quên mật khẩu, quản trị user (§7: Đ6–Đ9, Đ14, Đ15).
+- ``AuthService``: đăng ký, đăng nhập, JWT, refresh,
+  đăng xuất, quên mật khẩu, quản trị user (§7: Đ7–Đ9, Đ14, Đ15 —
+  Đ6 xác minh email đã bỏ 2026-12-10).
 
 KHÔNG có ở đây: ImportService (pipeline cào/build ghi Kho), HTTP
 routers (Phần 5), tính FSRS phía server (§1.1 cấm).
@@ -22,7 +23,6 @@ routers (Phần 5), tính FSRS phía server (§1.1 cấm).
 
 from .auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
-    EMAIL_VERIFY_EXPIRE_HOURS,
     LOGIN_LOCK_MINUTES,
     MAX_FAILED_LOGINS,
     MIN_PASSWORD_LENGTH,
@@ -41,7 +41,6 @@ from .auth import (
     RegisterResult,
     SentMail,
     create_access_token,
-    create_email_verification_token,
 )
 from .catalog import CatalogService, DefaultCatalogService
 from .common import GRADES, Grade, MasteryLevel, ServiceBase, atomic
@@ -86,7 +85,6 @@ __all__ = [
     "DefaultWordService",
     "Delta",
     "DevMailer",
-    "EMAIL_VERIFY_EXPIRE_HOURS",
     "ElectionResult",
     "ForbiddenError",
     "FullCatalog",
@@ -117,5 +115,4 @@ __all__ = [
     "atomic",
     "course_order_key",
     "create_access_token",
-    "create_email_verification_token",
 ]
