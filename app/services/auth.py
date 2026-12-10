@@ -68,9 +68,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RefreshToken, User, UserConsent
 from app.repositories.protocols import (
+    CustomWordRepository,
+    LearningProgressRepository,
     RefreshTokenRepository,
     UserConsentRepository,
     UserRepository,
+    UserStudyStateRepository,
 )
 from .common import ServiceBase, atomic
 from .errors import (
@@ -629,6 +632,20 @@ class AuthService(Protocol):
         token."""
         ...
 
+    async def delete_own_account(
+        self, *, user_id: UUID, password: str
+    ) -> None:
+        """User tự xóa cứng tài khoản của chính mình (audit pháp lý,
+        mục 2): kiểm tra mật khẩu hiện tại, chặn admin cuối cùng,
+        xóa hết dữ liệu riêng (tiến độ, trạng thái học, từ tự tạo,
+        refresh token, bằng chứng đồng ý) rồi xóa cứng dòng user
+        trong 1 transaction. Tài khoản bị khóa → 401 như chưa đăng
+        nhập (quyết (b) 11/12: ``get_current_user`` không trả về user
+        bị khóa nên router không bao giờ đưa user bị khóa tới đây;
+        service kiểm tra ``is_activated`` để cùng hành vi khi gọi
+        trực tiếp)."""
+        ...
+
     async def list_users(
         self,
         *,
@@ -674,6 +691,9 @@ class DefaultAuthService(ServiceBase):
         session: AsyncSession,
         *,
         users: UserRepository,
+        custom_words: CustomWordRepository,
+        progress: LearningProgressRepository,
+        study_states: UserStudyStateRepository,
         refresh_tokens: RefreshTokenRepository,
         consents: UserConsentRepository,
         mailer: Mailer,
@@ -688,6 +708,9 @@ class DefaultAuthService(ServiceBase):
             )
         super().__init__(session)
         self._users = users
+        self._custom_words = custom_words
+        self._progress = progress
+        self._study_states = study_states
         self._refresh_tokens = refresh_tokens
         self._consents = consents
         self._mailer = mailer
@@ -1101,6 +1124,77 @@ class DefaultAuthService(ServiceBase):
         await self._users.update(user)
         # §7.5: đổi mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
+        return None
+
+    # -- Tự xóa tài khoản (audit pháp lý, mục 2) --------------------------
+
+    @atomic
+    async def delete_own_account(
+        self, *, user_id: UUID, password: str
+    ) -> None:
+        """Xóa cứng tài khoản của chính user — thứ tự bắt buộc do FK
+        trơn (xem thiết kế §4): đọc lại user → kiểm tra mật khẩu
+        (trước cả kiểm tra admin cuối để không lộ user có phải admin
+        cuối không qua mã lỗi) → chặn admin cuối → xóa tiến độ →
+        xóa trạng thái học → xóa từ tự tạo theo trang 500 → thu hồi
+        refresh token → xóa bằng chứng đồng ý → xóa cứng dòng user.
+        Bằng chứng đồng ý phải xóa tường minh (dù DB có ON DELETE
+        CASCADE): khi user bị xóa, ORM đặt ``user_id`` của dòng
+        consent đã nạp thành NULL mà cột này NOT NULL nên lỗi FK
+        trước khi CASCADE của DB kịp chạy. DB tự xử lý phần còn lại
+        theo FK: ``feedbacks.user_id`` SET NULL (nội dung còn lại,
+        ẩn danh). Không đụng bảng Kho, không gửi email."""
+        user = await self._users.get_by_id(
+            user_id, include_deleted=True, include_inactive=True
+        )
+        if user is None:
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if user.is_deleted:
+            raise ValidationError("Tài khoản này đã bị xóa.")
+        if user.is_activated is False:
+            # Tài khoản bị khóa → 401 như chưa đăng nhập (quyết (b)
+            # 11/12 ~01:52). Router không bao giờ đưa user bị khóa tới
+            # đây vì get_current_user đã loại họ (user is None → 401);
+            # kiểm tra này để service gọi trực tiếp cũng cho 401,
+            # không lộ tài khoản tồn tại/bị khóa.
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if not _check_password(password, user.password_hash):
+            raise AuthenticationError("Mật khẩu không đúng.")
+        if user.role == "admin" and not await self._other_admin_exists(
+            user.id
+        ):
+            raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
+        # Tiến độ trước từ tự tạo: learning_progress.custom_word_id
+        # FK trơn tới custom_words.
+        await self._progress.delete_by_user(user.id)
+        await self._study_states.delete_by_user(user.id)
+        # Từ tự tạo: liệt kê hết theo trang 500 rồi hard_delete từng
+        # dòng — include_deleted=True để cả từ đã xóa mềm cũng đi
+        # (custom_words.user_id FK trơn: còn 1 dòng là xóa user lỗi
+        # FK, kể cả dòng đã xóa mềm).
+        page = 0
+        customs: list = []
+        while True:
+            rows = await self._custom_words.list_by_user(
+                user.id,
+                offset=page * 500,
+                limit=500,
+                include_deleted=True,
+            )
+            if not rows:
+                break
+            customs.extend(rows)
+            if len(rows) < 500:
+                break
+            page += 1
+        for cw in customs:
+            await self._custom_words.hard_delete(cw)
+        await self._refresh_tokens.delete_by_user(user.id)
+        # Bằng chứng đồng ý: xóa tường minh TRƯỚC khi xóa user (dù
+        # DB có ON DELETE CASCADE) — ORM đặt user_id của dòng consent
+        # đã nạp thành NULL khi user bị xóa, cột NOT NULL nên lỗi FK.
+        await self._consents.delete_by_user(user.id)
+        await self._users.hard_delete(user)
         return None
 
     # -- Quản trị user (Đ15) --------------------------------------------------
