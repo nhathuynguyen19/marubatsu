@@ -1,10 +1,10 @@
 """Tất cả models Database v2 — import ở đây để Alembic gom đủ metadata.
 
-18 bảng: users, courses, lessons, words, word_occurrences,
+19 bảng: users, courses, lessons, words, word_occurrences,
 grammar_points, written_characters, kanji, grammar_foundations,
 custom_words, refresh_tokens, learning_progress, user_study_state,
 lesson_kanji, word_kanji, word_characters, foundation_grammar_points,
-feedbacks (thêm ở V4, 10/12).
+feedbacks (thêm ở V4, 10/12), user_consents.
 """
 
 from .base import Base
@@ -30,6 +30,7 @@ from .users import (
     LearningProgress,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
 )
 
@@ -47,6 +48,7 @@ __all__ = [
     "LessonKanji",
     "RefreshToken",
     "User",
+    "UserConsent",
     "UserStudyState",
     "Word",
     "WordCharacter",

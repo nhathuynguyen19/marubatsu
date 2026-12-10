@@ -47,6 +47,7 @@ def _services(session):
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
         PostgresRefreshTokenRepository,
+        PostgresUserConsentRepository,
         PostgresUserRepository,
         PostgresUserStudyStateRepository,
         PostgresWordCharacterRepository,
@@ -76,6 +77,7 @@ def _services(session):
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),
         refresh_tokens=PostgresRefreshTokenRepository(session),
+        consents=PostgresUserConsentRepository(session),
     )
     mailer = DevMailer()
     return repos, {
@@ -124,6 +126,7 @@ def _services(session):
             session,
             users=repos["users"],
             refresh_tokens=repos["refresh_tokens"],
+            consents=repos["consents"],
             mailer=mailer,
             secret_key="integration-test-secret-key-1234",
         ),
@@ -673,11 +676,19 @@ def test_auth_register_login_refresh_real_db(pg_uri):
             email="tich-hop@marubatsu.local",
             password="matkhau123",
             name="Tích hợp",
+            consent=True,
+            policy_version="2.0",
         )
         assert result.user_id is not None and not result.already_exists
         # Đăng ký gửi mail xác minh (Đ6 đảo lại).
         assert len(svc["mailer"].sent) == 1
         assert svc["mailer"].sent[0].kind == "verification"
+        # Bằng chứng đồng ý lưu đủ 4 yếu tố trên Postgres thật.
+        rows = await repos["consents"].list_by_user(result.user_id)
+        assert len(rows) == 1
+        assert rows[0].purpose
+        assert rows[0].policy_version == "2.0"
+        assert rows[0].consented_at is not None
         token = svc["mailer"].sent[0].token
         assert token is not None
         # Chưa xác minh thì đăng nhập bị chặn.
@@ -727,6 +738,7 @@ def test_auth_refresh_grace_concurrent_real_db(pg_uri):
             email="grace-dong-thoi@marubatsu.local",
             password="Matkhau123",
             name="Grace",
+            consent=True,
         )
         token = svc["mailer"].sent[-1].token
         assert token is not None
@@ -784,6 +796,7 @@ def test_auth_password_reset_real_db(pg_uri):
             email="quen@marubatsu.local",
             password="matkhau123",
             name="Quên",
+            consent=True,
         )
         token = svc["mailer"].sent[-1].token
         assert token is not None

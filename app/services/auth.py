@@ -60,9 +60,10 @@ import bcrypt
 import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RefreshToken, User
+from app.models import RefreshToken, User, UserConsent
 from app.repositories.protocols import (
     RefreshTokenRepository,
+    UserConsentRepository,
     UserRepository,
 )
 from .common import ServiceBase, atomic
@@ -82,6 +83,19 @@ MAX_PASSWORD_BYTES = 72
 # Đ7: hạn token.
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
+# Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ, 10/12):
+# phiên bản chính sách hiện tại mà form đăng ký hiển thị cho user.
+# Client gửi kèm policy_version nó đã hiển thị; không gửi thì server
+# dùng bản này. Đổi số này mỗi khi chính sách đổi phiên bản — user
+# đồng ý lại thì thêm dòng mới vào bảng user_consents (giữ lịch sử).
+CURRENT_POLICY_VERSION = "1.0"
+# Mục đích thu thập/sử dụng dữ liệu khi đăng ký — ghi vào bằng chứng
+# đồng ý cùng policy_version (không lấy từ client: mục đích là luật
+# của server, client chỉ gửi cờ đã đọc + phiên bản đã hiển thị).
+CONSENT_PURPOSE_REGISTER = (
+    "Đăng ký tài khoản — đồng ý Điều khoản sử dụng và "
+    "Chính sách bảo mật"
+)
 # Grace period cho refresh token vừa xoay (anh chốt 10/12 16:49):
 # mã cũ còn xoay tiếp được trong 60 giây thay vì 401 ngay.
 REFRESH_TOKEN_GRACE_SECONDS = 60
@@ -517,10 +531,15 @@ class AuthService(Protocol):
         email: str,
         password: str,
         name: str,
+        consent: bool,
+        policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
         """Đăng ký tài khoản mới (role 'user', chưa xác minh) — gửi
-        email xác minh (Đ6 đảo lại 2026-12-10)."""
+        email xác minh (Đ6 đảo lại 2026-12-10). Bắt buộc có cờ đồng
+        ý (audit pháp lý): thiếu hoặc False thì từ chối; đồng ý thì
+        lưu bằng chứng (ai, thời điểm, mục đích, phiên bản chính
+        sách) vào bảng user_consents cùng transaction với tạo user."""
         ...
 
     async def verify_email(
@@ -644,6 +663,7 @@ class DefaultAuthService(ServiceBase):
         *,
         users: UserRepository,
         refresh_tokens: RefreshTokenRepository,
+        consents: UserConsentRepository,
         mailer: Mailer,
         secret_key: str,
         attempts: LoginAttemptTracker | None = None,
@@ -657,6 +677,7 @@ class DefaultAuthService(ServiceBase):
         super().__init__(session)
         self._users = users
         self._refresh_tokens = refresh_tokens
+        self._consents = consents
         self._mailer = mailer
         self._secret_key = secret_key
         self._attempts = attempts or LoginAttemptTracker()
@@ -671,6 +692,8 @@ class DefaultAuthService(ServiceBase):
         email: str,
         password: str,
         name: str,
+        consent: bool,
+        policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
         ts = _now(now)
@@ -679,6 +702,14 @@ class DefaultAuthService(ServiceBase):
         _validate_password(password)
         if not name.strip():
             raise ValidationError("Tên không được để trống.")
+        # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
+        # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
+        # email nào đã có tài khoản qua mã lỗi (§7.2).
+        if consent is not True:
+            raise ValidationError(
+                "Bạn phải đồng ý Điều khoản sử dụng và Chính sách "
+                "bảo mật để đăng ký."
+            )
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
@@ -701,6 +732,19 @@ class DefaultAuthService(ServiceBase):
             is_activated=True,
         )
         await self._users.add(user)
+        # Bằng chứng đồng ý — cùng transaction với tạo user (@atomic:
+        # tạo user thất bại thì rollback luôn dòng này, không để lại
+        # bằng chứng mồ côi). Phiên bản: client gửi kèm bản nó đã
+        # hiển thị; không gửi (hoặc rỗng) thì dùng bản hiện tại.
+        version = (policy_version or "").strip() or CURRENT_POLICY_VERSION
+        await self._consents.add(
+            UserConsent(
+                user_id=user.id,
+                purpose=CONSENT_PURPOSE_REGISTER,
+                policy_version=version,
+                consented_at=ts,
+            )
+        )
         token = create_email_verification_token(
             user_id=user.id,
             secret_key=self._secret_key,

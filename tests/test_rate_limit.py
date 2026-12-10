@@ -81,6 +81,7 @@ def test_register_limited_after_5(client):
                 "password": "password123",
                 "name": "New",
                 "captcha": solve_captcha(client),
+                "consent": True,
             },
         )
         assert r.status_code == 201, r.text
@@ -92,6 +93,7 @@ def test_register_limited_after_5(client):
                 "password": "password123",
                 "name": "New",
                 "captcha": solve_captcha(client),
+                "consent": True,
             },
         )
     )

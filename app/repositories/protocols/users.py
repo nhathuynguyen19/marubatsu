@@ -13,9 +13,30 @@ from app.models import (
     LearningProgress,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
 )
 from .common import EntityRepository
+
+
+class UserConsentRepository(EntityRepository[UserConsent]):
+    """Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ).
+
+    Một dòng / một lần đồng ý: ai (user_id), thời điểm (consented_at),
+    mục đích (purpose), phiên bản chính sách (policy_version). Không
+    có cột cờ nên ``delete`` ở đây xóa vật lý dòng (như progress).
+    """
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        """Mọi lần đồng ý của một user (mới nhất xếp sau — theo thứ
+        tự khóa chính; gọi nhiều lần khi chính sách đổi phiên bản)."""
+        ...
 
 
 class UserRepository(EntityRepository[User]):
@@ -230,6 +251,7 @@ __all__ = [
     "FeedbackRepository",
     "LearningProgressRepository",
     "RefreshTokenRepository",
+    "UserConsentRepository",
     "UserRepository",
     "UserStudyStateRepository",
 ]
