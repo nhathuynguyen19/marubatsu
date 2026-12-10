@@ -26,12 +26,14 @@
 (function () {
   'use strict';
 
-  /* Các view theo thứ tự sidebar. Học có 3 view con.
+  /* Các view theo thứ tự sidebar. Học có 5 view con.
      Đường dẫn là route sạch, tên tiếng Anh (không đuôi .html). */
   var VIEWS = [
     '/study',             // Học — Từ vựng
     '/grammar',           // Học — Ngữ pháp
     '/foundations',       // Học — Kiến thức nền
+    '/kanji',             // Học — Kanji
+    '/ranking',           // Học — Xếp hạng
     '/lookup',            // Tra cứu
     '/add-words',         // Bổ sung từ vựng
     '/kana'               // Bảng chữ cái
@@ -215,6 +217,35 @@
     shownView = path;
     setScroll(path, scrollY[path] || 0);
     setTitle(path);
+    /* Bao cho view vua hien biet no duoc kich hoat — de trang tu tai lai
+     * du lieu neu lan tai luc preload that bai (vd API chet/cham luc mo
+     * trang: iframe ket o trang thai loi/trong, chuyen tab toi khong tu
+     * khoi phuc, chi reload moi tai lai). Su kien rieng, khong dung
+     * DOMContentLoaded (phat lai su kien do se khoi tao lai ca trang).
+     * Trang nao can thi nghe 'marubatsu:view-shown' tren window cua no
+     * va tu quyet dinh co tai lai khong (vd chi tai khi chua co du lieu). */
+    notifyShown(path);
+  }
+
+  /* Phat su kien kich hoat cho view vua hien: iframe thi phat tren window
+   * cua iframe; quay ve view goc (tai lieu top) thi phat tren window top. */
+  function notifyShown(path) {
+    try {
+      var w = window;
+      if (path !== current) {
+        var rec = frames[path];
+        if (rec && rec.iframe && rec.iframe.contentWindow) w = rec.iframe.contentWindow;
+        else return;
+      }
+      var ev;
+      if (typeof w.CustomEvent === 'function') {
+        ev = new w.CustomEvent('marubatsu:view-shown', { detail: { view: path } });
+      } else {
+        ev = w.document.createEvent('CustomEvent');
+        ev.initCustomEvent('marubatsu:view-shown', false, false, { view: path });
+      }
+      w.dispatchEvent(ev);
+    } catch (e) { /* khac origin hoac iframe chua san sang thi bo qua */ }
   }
 
   /* Chuyển tab: view sẵn sàng thì hiện ngay; chưa xong thì đợi nó tải
