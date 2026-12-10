@@ -1,0 +1,233 @@
+"""FeedbackService — phản hồi của user gửi cho admin (bảng feedbacks, V4).
+
+- Gửi: user đã đăng nhập; type ∈ bug/suggestion/question/other;
+  content 1–5000 ký tự (sau khi cắt khoảng trắng hai đầu).
+- Chống spam: tối đa 10 phản hồi / giờ / user (giám đốc giao 10/12).
+- Xem: user chỉ xem feedback của chính mình; admin xem tất cả + lọc
+  theo status/type/user_id; xem 1 feedback thì admin hoặc chính chủ.
+- Sửa: chỉ admin — đổi status và/hoặc admin_reply; service đóng dấu
+  updated_at bằng giờ Python (như WordService đóng dấu edited_at) —
+  onupdate ở model chỉ là lưới an toàn ở DB. Đóng dấu bằng Python
+  để tránh lỗi MissingGreenlet khi FastAPI serialize response: cột
+  onupdate bị expire sau flush, serialize phải lazy-load ngoài
+  async context thì 500 (bắt được khi kiểm live 12:57, 10/12).
+- Không có endpoint xóa (anh không yêu cầu).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Feedback
+from app.repositories.protocols import FeedbackRepository
+from .common import (
+    FEEDBACK_STATUSES,
+    FEEDBACK_TYPES,
+    ServiceBase,
+    atomic,
+)
+from .errors import ForbiddenError, NotFoundError, ValidationError
+
+# Chống spam: tối đa 10 phản hồi / giờ / user.
+MAX_FEEDBACK_PER_HOUR = 10
+_FEEDBACK_WINDOW = timedelta(hours=1)
+MAX_CONTENT_LENGTH = 5000
+
+# Sentinel phân biệt "không truyền" với "truyền None (= xóa giá trị)".
+_UNSET: object = object()
+
+
+class FeedbackService(Protocol):
+    """Gửi + xem + xử lý phản hồi (bảng feedbacks)."""
+
+    async def create_feedback(
+        self, user_id: UUID, *, type: str, content: str
+    ) -> Feedback:
+        """User gửi phản hồi mới (mặc định status='new')."""
+        ...
+
+    async def list_mine(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        """Feedback của chính user, mới nhất trước."""
+        ...
+
+    async def list_all(
+        self,
+        *,
+        status: str | None = None,
+        type: str | None = None,
+        user_id: UUID | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Feedback]:
+        """Mọi feedback cho admin, mới nhất trước, lọc tùy chọn."""
+        ...
+
+    async def get_feedback(
+        self,
+        feedback_id: UUID,
+        *,
+        user_id: UUID,
+        is_admin: bool = False,
+    ) -> Feedback:
+        """Xem 1 feedback — admin hoặc chính người gửi."""
+        ...
+
+    async def update_feedback(
+        self,
+        feedback_id: UUID,
+        *,
+        status: str | None | object = _UNSET,
+        admin_reply: str | None | object = _UNSET,
+        is_admin: bool = False,
+    ) -> Feedback:
+        """Admin đổi status và/hoặc admin_reply."""
+        ...
+
+
+class DefaultFeedbackService(ServiceBase):
+    """Bản cài đặt duy nhất — qua FeedbackRepository (V4)."""
+
+    def __init__(
+        self, session: AsyncSession, *, feedbacks: FeedbackRepository
+    ) -> None:
+        super().__init__(session)
+        self._feedbacks = feedbacks
+
+    @atomic
+    async def create_feedback(
+        self, user_id: UUID, *, type: str, content: str
+    ) -> Feedback:
+        if type not in FEEDBACK_TYPES:
+            raise ValidationError(
+                "type phải là bug, suggestion, question hoặc other, "
+                f"nhận {type!r}"
+            )
+        text = (content or "").strip()
+        if not 1 <= len(text) <= MAX_CONTENT_LENGTH:
+            raise ValidationError(
+                "content phải từ 1 đến 5000 ký tự, "
+                f"nhận {len(text)} ký tự"
+            )
+        # Chống spam: đếm phản hồi của user trong 1 giờ qua — dòng
+        # chưa có created_at (chưa insert) thì tính là mới gửi.
+        now = datetime.now(timezone.utc)
+        recent = await self._feedbacks.list_by_user(
+            user_id, offset=0, limit=MAX_FEEDBACK_PER_HOUR
+        )
+        sent_last_hour = sum(
+            1
+            for row in recent
+            if row.created_at is None
+            or _as_aware(row.created_at) >= now - _FEEDBACK_WINDOW
+        )
+        if sent_last_hour >= MAX_FEEDBACK_PER_HOUR:
+            raise ValidationError(
+                "Bạn gửi quá nhiều phản hồi — thử lại sau 1 giờ."
+            )
+        return await self._feedbacks.add(
+            Feedback(user_id=user_id, type=type, content=text)
+        )
+
+    async def list_mine(
+        self, user_id: UUID, *, offset: int = 0, limit: int = 100
+    ) -> list[Feedback]:
+        return await self._feedbacks.list_by_user(
+            user_id, offset=offset, limit=limit
+        )
+
+    async def list_all(
+        self,
+        *,
+        status: str | None = None,
+        type: str | None = None,
+        user_id: UUID | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Feedback]:
+        if status is not None and status not in FEEDBACK_STATUSES:
+            raise ValidationError(
+                "status phải là new, in_progress, resolved hoặc "
+                f"closed, nhận {status!r}"
+            )
+        if type is not None and type not in FEEDBACK_TYPES:
+            raise ValidationError(
+                "type phải là bug, suggestion, question hoặc other, "
+                f"nhận {type!r}"
+            )
+        return await self._feedbacks.list_filtered(
+            status=status,
+            type=type,
+            user_id=user_id,
+            offset=offset,
+            limit=limit,
+        )
+
+    async def get_feedback(
+        self,
+        feedback_id: UUID,
+        *,
+        user_id: UUID,
+        is_admin: bool = False,
+    ) -> Feedback:
+        row = await self._feedbacks.get_by_id(feedback_id)
+        if row is None:
+            raise NotFoundError(f"không có phản hồi {feedback_id}")
+        if not is_admin and row.user_id != user_id:
+            raise ForbiddenError("phản hồi này không phải của bạn")
+        return row
+
+    @atomic
+    async def update_feedback(
+        self,
+        feedback_id: UUID,
+        *,
+        status: str | None | object = _UNSET,
+        admin_reply: str | None | object = _UNSET,
+        is_admin: bool = False,
+    ) -> Feedback:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới xử lý phản hồi")
+        if status is _UNSET and admin_reply is _UNSET:
+            raise ValidationError(
+                "phải đổi status hoặc admin_reply (ít nhất một thứ)"
+            )
+        if status is not _UNSET:
+            if status is None or status not in FEEDBACK_STATUSES:
+                raise ValidationError(
+                    "status phải là new, in_progress, resolved hoặc "
+                    f"closed, nhận {status!r}"
+                )
+        if admin_reply is not _UNSET and admin_reply is not None:
+            if not isinstance(admin_reply, str):
+                raise ValidationError("admin_reply phải là chuỗi")
+            if len(admin_reply) > MAX_CONTENT_LENGTH:
+                raise ValidationError(
+                    "admin_reply tối đa 5000 ký tự, "
+                    f"nhận {len(admin_reply)} ký tự"
+                )
+        row = await self._feedbacks.get_by_id(feedback_id)
+        if row is None:
+            raise NotFoundError(f"không có phản hồi {feedback_id}")
+        if status is not _UNSET:
+            row.status = status  # type: ignore[assignment]
+        if admin_reply is not _UNSET:
+            row.admin_reply = admin_reply
+        # Đóng dấu bằng giờ Python (như WordService đóng dấu
+        # edited_at): nếu để onupdate ở model tự đổi, SQLAlchemy
+        # expire updated_at sau flush và FastAPI serialize response
+        # phải lazy-load ngoài async context → 500 MissingGreenlet.
+        row.updated_at = datetime.now(timezone.utc)
+        return await self._feedbacks.update(row)
+
+
+def _as_aware(value: datetime) -> datetime:
+    """So sánh được với now (aware): naive thì coi như UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value

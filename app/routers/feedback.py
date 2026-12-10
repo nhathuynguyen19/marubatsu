@@ -1,0 +1,98 @@
+"""Router Feedback — gửi/xem/xử lý phản hồi (bảng feedbacks, V4).
+
+- POST /feedback: user đã đăng nhập gửi phản hồi mới (201).
+- GET /feedback/mine: feedback của chính mình, mới nhất trước.
+- GET /feedback: chỉ admin — tất cả, mới nhất trước, lọc theo
+  status/type/user_id, phân trang offset/limit.
+- GET /feedback/{id}: admin hoặc chính người gửi; người khác 403.
+- PATCH /feedback/{id}: chỉ admin — đổi status và/hoặc admin_reply.
+- Không có endpoint xóa (anh không yêu cầu).
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
+
+from app.models import User
+from app.schemas import (
+    FeedbackCreateIn,
+    FeedbackOut,
+    FeedbackUpdateIn,
+)
+from app.services.auth import AccessClaims
+from app.services.errors import NotFoundError
+from app.services.feedback import FeedbackService
+from .deps import get_current_user, get_feedback_service, require_admin
+
+router = APIRouter(prefix="/feedback", tags=["feedback"])
+
+
+@router.post("", response_model=FeedbackOut, status_code=201)
+async def create_feedback(
+    body: FeedbackCreateIn,
+    user: User = Depends(get_current_user),
+    service: FeedbackService = Depends(get_feedback_service),
+):
+    return await service.create_feedback(
+        user.id, type=body.type, content=body.content
+    )
+
+
+@router.get("/mine", response_model=list[FeedbackOut])
+async def list_mine(
+    offset: int = 0,
+    limit: int = 100,
+    user: User = Depends(get_current_user),
+    service: FeedbackService = Depends(get_feedback_service),
+):
+    return await service.list_mine(user.id, offset=offset, limit=limit)
+
+
+@router.get("", response_model=list[FeedbackOut])
+async def list_all(
+    status: str | None = None,
+    type: str | None = None,
+    user_id: UUID | None = None,
+    offset: int = 0,
+    limit: int = 100,
+    claims: AccessClaims = Depends(require_admin),
+    service: FeedbackService = Depends(get_feedback_service),
+):
+    return await service.list_all(
+        status=status,
+        type=type,
+        user_id=user_id,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get("/{feedback_id}", response_model=FeedbackOut)
+async def get_feedback(
+    feedback_id: UUID,
+    user: User = Depends(get_current_user),
+    service: FeedbackService = Depends(get_feedback_service),
+):
+    return await service.get_feedback(
+        feedback_id,
+        user_id=user.id,
+        is_admin=(user.role == "admin"),
+    )
+
+
+@router.patch("/{feedback_id}", response_model=FeedbackOut)
+async def update_feedback(
+    feedback_id: UUID,
+    body: FeedbackUpdateIn,
+    claims: AccessClaims = Depends(require_admin),
+    service: FeedbackService = Depends(get_feedback_service),
+):
+    # Chỉ truyền trường client gửi (exclude_unset) — service dùng
+    # sentinel _UNSET để phân biệt "không truyền" với "truyền null".
+    return await service.update_feedback(
+        feedback_id,
+        is_admin=True,
+        **body.model_dump(exclude_unset=True),
+    )

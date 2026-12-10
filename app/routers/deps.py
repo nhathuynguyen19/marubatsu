@@ -24,6 +24,7 @@ from app.models import User
 from app.repositories.postgres import (
     PostgresCourseRepository,
     PostgresCustomWordRepository,
+    PostgresFeedbackRepository,
     PostgresGrammarPointRepository,
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
@@ -54,6 +55,10 @@ from app.services.errors import (
     NotFoundError,
     ServiceError,
     ValidationError,
+)
+from app.services.feedback import (
+    DefaultFeedbackService,
+    FeedbackService,
 )
 from app.services.grading import DefaultGradingService, GradingService
 from app.services.study_state import (
@@ -245,3 +250,11 @@ async def require_admin(
     if "admin" not in claims.roles:
         raise ForbiddenError("Chỉ admin mới được làm việc này.")
     return claims
+
+
+def get_feedback_service(
+    session: AsyncSession = Depends(get_session),
+) -> FeedbackService:
+    return DefaultFeedbackService(
+        session, feedbacks=PostgresFeedbackRepository(session)
+    )
