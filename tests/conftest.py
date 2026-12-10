@@ -19,6 +19,20 @@ def _reset_rate_limit():
     limiter.reset()
 
 
+@pytest.fixture(autouse=True)
+def _reset_hard_delete_tombstones():
+    """Tombstone xóa hẳn sống trong RAM tiến trình (Q3) — test này
+    ghi thì test khác sẽ thấy oan trong delta. Reset để mỗi test bắt
+    đầu với tập trống (giống reset bộ đếm rate limit ở trên). Import
+    lười trong fixture để khỏi kéo `app.services` lúc thu thập test
+    (bài học 10/12: import ở cấp module có thể đóng băng cấu hình)."""
+    from app.services.hard_delete_tombstones import clear_hard_deleted
+
+    clear_hard_deleted()
+    yield
+    clear_hard_deleted()
+
+
 def solve_captcha(client) -> str:
     """Lấy thử thách từ API rồi giải bằng thư viện altcha (như widget làm).
 

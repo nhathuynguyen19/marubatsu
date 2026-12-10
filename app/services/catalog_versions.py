@@ -33,7 +33,10 @@ Lọc delta:
   chưa đổi — an toàn hơn bỏ sót; sau migration V5 backfill thì mọi
   dòng đều có edited_at).
 - words: đổi khi created_at / edited_at >= since; từ xóa mềm mà đổi
-  sau mốc thì vào deleted_word_ids (luật cũ của SyncService).
+  sau mốc thì vào deleted_word_ids (luật cũ của SyncService); từ xóa
+  hẳn mà đổi sau mốc thì vào deleted_word_ids nhờ tombstone RAM (Q3,
+  anh duyệt 11/12 — xem `hard_delete_tombstones`; tombstone mất sau
+  restart, client lâu không đồng bộ vẫn cần đối chiếu `count`).
 - occurrences: trả ĐỦ danh sách chỉ khi nhóm occurrences đổi từ
   since (version >= since) HOẶC có từ nào trong delta — vì xóa vật
   lý occurrence không để lại tombstone, client chỉ biết occurrences
@@ -57,6 +60,8 @@ from app.models import (
     Word,
     WordOccurrence,
 )
+
+from .hard_delete_tombstones import hard_deleted_since
 
 if TYPE_CHECKING:
     from app.repositories.protocols import (
@@ -249,6 +254,14 @@ async def compute_catalog_delta(
                 deleted_grammar_ids.append(row.id)
         elif _changed_by_edited_at(row.edited_at, since):
             delta_grammar.append(row)
+
+    # Q3 (anh duyệt 11/12): từ Kho bị XÓA HẲN không còn dòng trong DB
+    # nên vòng lặp trên không thấy — lấy thêm từ tombstone RAM (xem
+    # `hard_delete_tombstones`): id xóa từ mốc trở đi thì vào
+    # `deleted_word_ids` như xóa mềm. Đặt TRƯỚC khi tính
+    # `include_occurrences` để client nhận đủ occurrences khi có từ
+    # bị xóa hẳn (như khi có từ trong delta).
+    deleted_word_ids.extend(hard_deleted_since(since))
 
     # Occurrences chỉ trả đủ khi nhóm occurrences đổi từ since, hoặc
     # có từ nào trong delta (từ chủ bị bump edited_at khi occurrence
