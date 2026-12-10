@@ -11,6 +11,7 @@ tests/test_integration_postgres.py theo abc.
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -149,6 +150,9 @@ def test_inject_matches_serve_py(client):
     INJECT moi (10/12 ~14:55): fetch /__version 1 lan luc mo trang,
     luu vao window.__marubatsuVersion (baseline cho ensureFresh);
     KHONG poll lien tuc, KHONG tu tai lai trang.
+    Ngoai le duy nhat: timer auto-sync 5 phut (anh chot 16:08) —
+    setInterval(autoSyncTick, AUTO_SYNC_MS), day /sync/push, khong poll
+    /__version.
     serve.py chi co o VM/laptop dev, khong co trong repo nen tren
     CI/repo sach thi skip (nhu test_routes_match_serve_py)."""
     serve_path = ROOT / "serve.py"
@@ -165,7 +169,20 @@ def test_inject_matches_serve_py(client):
     r = client.get("/study")
     assert r.status_code == 200
     assert "window.__marubatsuVersion" in r.text
-    assert "setInterval" not in r.text  # poller cu da bo
+    # Whitelist auto-sync (anh chot 16:08, thay quy tac cu "khong co
+    # setInterval" cho RIENG tinh nang nay): timer 5 phut duy nhat duoc
+    # phep la setInterval(autoSyncTick, AUTO_SYNC_MS) — day tien do qua
+    # POST /sync/push, KHONG phai poll /__version. Moi setInterval( khac
+    # deu rot (ke ca poller /__version cu).
+    calls = re.findall(r"setInterval\s*\(", r.text)
+    assert calls == ["setInterval("], calls
+    assert r.text.count("setInterval(autoSyncTick, AUTO_SYNC_MS)") == 1
+    assert "auto-sync 16:08" in r.text  # marker quyet dinh anh chot
+    # Khong poll /__version: tham chieu duy nhat la INJECT fetch 1 lan
+    # (fetch("/__version") — chuoi "__version" chi xuat hien 1 lan; ten
+    # bien window.__marubatsuVersion khong chua chuoi con "__version").
+    # Them bat ky tham chieu /__version nao (poller moi) cung rot.
+    assert r.text.count("__version") == 1
 
 
 def test_api_base_same_origin_in_built_files():
