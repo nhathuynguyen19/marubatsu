@@ -18,8 +18,13 @@ Chỉ làm theo quyết định đã duyệt, không bịa luật mới:
   role có hiệu lực chậm nhất ở lần refresh sau; admin khóa/mở tài
   khoản qua is_activated; admin không tự khóa/tự hạ cấp mình; luôn
   còn ít nhất 1 admin.
-- §7.2: email đã tồn tại vẫn báo đăng ký xong như thường (không tiết
-  lộ qua giao diện), đồng thời gửi email nhắc tài khoản đã tồn tại.
+- §7.2 ĐÃ ĐỔI (anh quyết 2026-12-10): email đã tồn tại thì vẫn
+  gửi email nhắc cho chủ email, đồng thời trả lỗi rõ "Email đã
+  được sử dụng." (422, mã `email_taken`) để frontend hiện — thay
+  cho cách cũ là giấu bằng 201 giả thành công. Chỉ đổi riêng
+  POST /auth/register; quên mật khẩu + gửi lại link xác minh vẫn
+  giữ thông báo chung (không tiết lộ) — đăng ký là endpoint duy
+  nhất tiết lộ, đúng ý anh, đừng "sửa lại" cho đồng bộ.
 - §7.7: token reset lưu SHA-256 hash + hạn trên users, dùng 1 lần;
   đặt lại xong thu hồi toàn bộ refresh token.
 
@@ -58,6 +63,7 @@ from uuid import UUID, uuid4
 
 import bcrypt
 import jwt
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RefreshToken, User, UserConsent
@@ -70,6 +76,7 @@ from .common import ServiceBase, atomic
 from .errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     NotFoundError,
     ServiceError,
@@ -241,8 +248,10 @@ class Mailer(Protocol):
         ...
 
     async def send_account_exists_notice(self, *, email: str) -> None:
-        """Nhắc email này đã có tài khoản (§7.2 — không tiết lộ qua
-        giao diện, chỉ gửi email)."""
+        """Nhắc email này đã có tài khoản — cảnh báo chủ email có
+        người đang thử đăng ký bằng email của họ. Vẫn gửi trên
+        đường trùng (quyết của anh 2026-12-10: vừa gửi email nhắc
+        vừa trả lỗi 422 rõ), không chứa link/token gì."""
         ...
 
 
@@ -487,13 +496,13 @@ class PasswordResetCooldown:
 
 @dataclass(frozen=True)
 class RegisterResult:
-    """Kết quả đăng ký — router luôn báo đăng ký xong như nhau dù email
-    đã tồn tại (§7.2); ``already_exists`` chỉ để service/test biết,
-    không hiện ra giao diện."""
+    """Kết quả đăng ký thành công — email đã tồn tại thì service
+    raise EmailTakenError "Email đã được sử dụng." (422, mã
+    email_taken) thay vì giấu (quyết của anh 2026-12-10, đổi so
+    với §7.2 cũ)."""
 
-    user_id: UUID | None
+    user_id: UUID
     email: str
-    already_exists: bool
 
 
 @dataclass(frozen=True)
@@ -539,7 +548,10 @@ class AuthService(Protocol):
         email xác minh (Đ6 đảo lại 2026-12-10). Bắt buộc có cờ đồng
         ý (audit pháp lý): thiếu hoặc False thì từ chối; đồng ý thì
         lưu bằng chứng (ai, thời điểm, mục đích, phiên bản chính
-        sách) vào bảng user_consents cùng transaction với tạo user."""
+        sách) vào bảng user_consents cùng transaction với tạo user.
+        Email đã tồn tại → EmailTakenError "Email đã được sử dụng."
+        (422, mã email_taken) — vừa gửi email nhắc cho chủ email vừa
+        trả lỗi rõ."""
         ...
 
     async def verify_email(
@@ -714,12 +726,25 @@ class DefaultAuthService(ServiceBase):
             email, include_deleted=True, include_inactive=True
         )
         if existing is not None:
-            # §7.2: không tiết lộ email đã có tài khoản — chỉ gửi
-            # email nhắc, router vẫn báo đăng ký xong như thường.
+            # Anh chốt 2026-12-10: hiện rõ lỗi trùng email để
+            # frontend hiện "Email đã được sử dụng." — đổi so với
+            # §7.2 cũ (giấu bằng 201 giả thành công). Email nhắc
+            # vẫn gửi cho chủ email (cảnh báo có người đang thử
+            # đăng ký bằng email của họ — theo review Bảo mật),
+            # rồi mới raise lỗi 422 (mã email_taken).
+            # Chỉ đổi riêng POST /auth/register; login,
+            # resend-verification và forgot-password vẫn giấu
+            # email như cũ (đăng ký là endpoint duy nhất tiết lộ).
+            # Thứ tự kiểm tra (cố định — review Bảo mật): validate
+            # định dạng / mật khẩu / tên → cờ đồng ý (nhánh
+            # legal-consent-delete, phải đứng TRƯỚC bước này sau
+            # khi merge) → kiểm tra email trùng → kiểm tra username
+            # trùng (khi làm phần username) → tạo user. Nhánh này
+            # KHÔNG merge vào dev trước nhánh legal-consent-delete
+            # — sau khi nhánh đó merge thì rebase và kiểm tra lại
+            # thứ tự trong code thật.
             await self._mailer.send_account_exists_notice(email=email)
-            return RegisterResult(
-                user_id=None, email=email, already_exists=True
-            )
+            raise EmailTakenError("Email đã được sử dụng.")
         user = User(
             email=email,
             password_hash=_hash_password(password),
@@ -731,7 +756,19 @@ class DefaultAuthService(ServiceBase):
             is_deleted=False,
             is_activated=True,
         )
-        await self._users.add(user)
+        try:
+            await self._users.add(user)
+        except IntegrityError:
+            # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
+            # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
+            # — email đã có unique=True nên lần insert thứ 2 ném
+            # IntegrityError ở flush trong add(); đổi thành lỗi
+            # trùng rõ thay vì để thành 500 (@atomic rollback rồi
+            # ném lại lỗi gốc). Trên 1 User mới thì unique duy
+            # nhất là email nên đổi thẳng, không cần soi tên
+            # constraint. Rollback vẫn xảy ra đúng (decorator
+            # @atomic rollback khi EmailTakenError này ném ra).
+            raise EmailTakenError("Email đã được sử dụng.") from None
         # Bằng chứng đồng ý — cùng transaction với tạo user (@atomic:
         # tạo user thất bại thì rollback luôn dòng này, không để lại
         # bằng chứng mồ côi). Phiên bản: client gửi kèm bản nó đã
@@ -752,9 +789,7 @@ class DefaultAuthService(ServiceBase):
             issued_at=ts,
         )
         await self._mailer.send_verification(email=email, token=token)
-        return RegisterResult(
-            user_id=user.id, email=email, already_exists=False
-        )
+        return RegisterResult(user_id=user.id, email=email)
 
     @atomic
     async def verify_email(

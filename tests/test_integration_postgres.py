@@ -679,7 +679,7 @@ def test_auth_register_login_refresh_real_db(pg_uri):
             consent=True,
             policy_version="2.0",
         )
-        assert result.user_id is not None and not result.already_exists
+        assert result.user_id is not None
         # Đăng ký gửi mail xác minh (Đ6 đảo lại).
         assert len(svc["mailer"].sent) == 1
         assert svc["mailer"].sent[0].kind == "verification"
@@ -721,6 +721,64 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         await auth.logout(refresh_token=graced.refresh_token)
         with pytest.raises(AuthenticationError):
             await auth.refresh(refresh_token=graced.refresh_token)
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_auth_register_race_same_email_real_db(pg_uri):
+    """2 lần đăng ký cùng email gần như đồng thời (2 session riêng)
+    → 1 lần thành công, 1 lần 422 EmailTakenError — không có 500
+    nào. Chốt chặn thật là unique ở DB + bắt IntegrityError trong
+    register (review Bảo mật): kiểm tra trước rồi insert thì 2 lần
+    đăng ký cùng lúc vẫn lọt cả hai."""
+
+    async def body(session):
+        from app.services.errors import EmailTakenError
+
+        repos, svc = _services(session)
+        auth = svc["auth"]
+        # Phiên thứ 2 (session riêng) trên cùng DB.
+        from sqlalchemy.ext.asyncio import (
+            AsyncSession,
+            async_sessionmaker,
+            create_async_engine,
+        )
+
+        engine2 = create_async_engine(pg_uri)
+        maker2 = async_sessionmaker(
+            engine2, class_=AsyncSession, expire_on_commit=False
+        )
+        session2 = maker2()
+        try:
+            _, svc2 = _services(session2)
+            auth2 = svc2["auth"]
+            results = await asyncio.gather(
+                auth.register(
+                    email="dua@marubatsu.local",
+                    password="Matkhau123",
+                    name="Một",
+                    consent=True,
+                ),
+                auth2.register(
+                    email="dua@marubatsu.local",
+                    password="Matkhau123",
+                    name="Hai",
+                    consent=True,
+                ),
+                return_exceptions=True,
+            )
+            ok = [r for r in results if not isinstance(r, Exception)]
+            err = [r for r in results if isinstance(r, Exception)]
+            assert len(ok) == 1
+            assert ok[0].user_id is not None
+            assert len(err) == 1
+            assert isinstance(err[0], EmailTakenError)
+            assert str(err[0]) == "Email đã được sử dụng."
+            # Chỉ 1 user được tạo (không có user trùng nào lọt).
+            assert (await repos["users"].count()) == 1
+        finally:
+            await session2.close()
+            await engine2.dispose()
 
     asyncio.run(_run_test(pg_uri, body))
 

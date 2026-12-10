@@ -1,8 +1,10 @@
 """Router Auth — đăng ký / đăng nhập / JWT / quên mật khẩu /
 quản trị user — Marubatsu (Phần 3 §7).
 
-- Đăng ký: luôn báo đăng ký xong như nhau dù email đã tồn tại
-  (§7.2 — không tiết lộ qua giao diện). Xác minh email trở lại
+- Đăng ký: email đã tồn tại → 422 "Email đã được sử dụng."
+  (mã email_taken; anh chốt 2026-12-10 — đổi so với §7.2 cũ là
+  giấu). Vẫn gửi email nhắc cho chủ email trước khi trả lỗi.
+  Xác minh email trở lại
   (Đ6 đảo lại 2026-12-10): đăng ký xong gửi email xác minh, bấm
   link GET /auth/verify-email thì kích hoạt; đăng nhập CHẶN khi
   chưa xác minh (anh chốt 2026-12-10 16:53: xác minh CHỈ CHẶN
