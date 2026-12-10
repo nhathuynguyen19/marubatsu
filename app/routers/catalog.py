@@ -6,11 +6,13 @@ chỉ pipeline import/build mới ghi (không có endpoint ghi ở đây).
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
 from app.schemas import (
+    CatalogDeltaOut,
     CourseOut,
     GrammarPointOut,
     LessonOut,
@@ -36,6 +38,22 @@ async def get_full_catalog(
     # liệu cá nhân. Đã đăng nhập thì dùng GET /sync/full để kèm thêm
     # dữ liệu cá nhân (từ tự tạo, tiến độ, state học).
     return await catalog.get_full_catalog()
+
+
+@router.get("/delta", response_model=CatalogDeltaOut)
+async def get_catalog_delta(
+    since: datetime = Query(
+        ...,
+        description="Mốc ISO 8601 có múi giờ, vd 2026-12-09T00:00:00Z",
+    ),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Phần thay đổi của Kho kể từ `since` — công khai (dữ liệu Kho
+    công khai), không cần đăng nhập, không có dữ liệu cá nhân. Guest
+    tải Kho 1 lần bằng GET /catalog/full rồi dùng endpoint này để
+    lấy delta; mốc cho lần sau là `versions.catalog_version` trong
+    response, không phải `now` hay đồng hồ client."""
+    return await catalog.get_catalog_delta(since=since)
 
 
 @router.get("/courses", response_model=list[CourseOut])
@@ -209,3 +227,20 @@ async def get_character(
     if row is None:
         raise NotFoundError(f"không có ký tự {character}")
     return row
+
+
+@router.get(
+    "/lessons/{lesson_id}/characters",
+    response_model=list[WrittenCharacterOut],
+)
+async def list_characters_of_lesson(
+    lesson_id: UUID,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Ký tự viết (kèm stroke_data) của MỘT bài — mỗi ký tự 1 lần.
+
+    Frontend tải hết 1 lần khi chọn bài (anh dặn 10/12 15:53), lưu
+    IndexedDB để tái sử dụng; ký tự dùng chung nhiều từ chỉ tải 1 lần.
+    Công khai (dữ liệu Kho), không cần đăng nhập.
+    """
+    return await catalog.list_characters_of_lesson(lesson_id)

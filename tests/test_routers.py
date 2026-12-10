@@ -6,6 +6,8 @@ Postgres thật; token JWT ký bằng TEST_SECRET_KEY như World.
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -475,7 +477,20 @@ def test_public_full_catalog_no_auth():
                 "words",
                 "occurrences",
                 "grammar_points",
+                "versions",
             }
+            # Cache-delta: versions có đủ 5 nhóm + catalog_version.
+            versions = body["versions"]
+            assert set(versions) == {
+                "catalog_version",
+                "courses",
+                "lessons",
+                "words",
+                "occurrences",
+                "grammar_points",
+            }
+            assert versions["words"]["count"] == 2
+            assert versions["courses"]["count"] == 3
             assert len(body["courses"]) == 3
             assert len(body["lessons"]) == 4
             assert len(body["words"]) == 2
@@ -647,3 +662,210 @@ def test_delta_and_full_catalog(client):
     r = client.get("/sync/full")
     assert r.status_code == 200, r.text
     assert r.json()["progress"] == []
+
+
+# -- Sync push ------------------------------------------------------------
+
+# POST /sync/push — day tien do + trang thai tu cache client len de
+# gop (luat moi-hon-thang), tra lai FullCatalog da gop.
+
+
+def test_sync_push_unauthenticated_401(client):
+    # Gỡ ghi đè get_current_user để oauth2_scheme thật chạy.
+    overrides = _app().dependency_overrides
+    saved = overrides.pop(_deps().get_current_user, None)
+    try:
+        with TestClient(_app(), raise_server_exceptions=False) as c:
+            r = c.post(
+                "/sync/push", json={"progress": [], "states": []}
+            )
+            assert r.status_code == 401, r.text
+    finally:
+        if saved is not None:
+            overrides[_deps().get_current_user] = saved
+
+
+def test_sync_push_valid_200_and_reload_flow(client):
+    w = client.world
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "known",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                    "reps": 2,
+                    "difficulty": 5.0,
+                    "stability": 3.0,
+                    "ever_known": True,
+                }
+            ],
+            "states": [
+                {
+                    "scope_key": "A1-1",
+                    "current_word_id": str(w.w_akarui.id),
+                    "write_mode": "guide",
+                    "updated_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["progress"]) == 1
+    assert body["progress"][0]["word_id"] == str(w.w_akarui.id)
+    assert body["progress"][0]["mastery_level"] == "known"
+    assert len(body["study_states"]) == 1
+    assert body["study_states"][0]["scope_key"] == "A1-1"
+    assert body["study_states"][0]["write_mode"] == "guide"
+    # Luong reload: GET /sync/full tra dung du lieu da gop.
+    r = client.get("/sync/full")
+    assert r.status_code == 200, r.text
+    assert len(r.json()["progress"]) == 1
+    assert len(r.json()["study_states"]) == 1
+
+
+def test_sync_push_invalid_422(client):
+    w = client.world
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "sai",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "custom_word_id": str(uuid4()),
+                    "mastery_level": "known",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "known",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_sync_version_no_auth():
+    # GET /sync/version: công khai — kiểm tra nhẹ version Kho trước
+    # khi lấy delta, không cần đăng nhập.
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_sync_service] = lambda: w.sync
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get("/sync/version")  # không header Authorization
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert set(body) == {
+                "now",
+                "catalog_version",
+                "courses",
+                "lessons",
+                "words",
+                "occurrences",
+                "grammar_points",
+            }
+            assert body["catalog_version"] == "2026-12-01T00:00:00Z"
+            assert body["words"] == {
+                "version": "2026-12-01T00:00:00Z",
+                "count": 2,
+            }
+            assert body["courses"]["count"] == 3
+            assert body["occurrences"]["count"] == 4
+            assert body["grammar_points"]["count"] == 0
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_catalog_delta_no_auth():
+    # GET /catalog/delta: công khai — guest lấy phần thay đổi của
+    # Kho, không cần đăng nhập, không có dữ liệu user.
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_catalog_service] = (
+        lambda: w.catalog
+    )
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get(
+                "/catalog/delta",
+                params={"since": "2026-12-01T00:00:00Z"},
+            )  # không header Authorization
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert set(body) == {
+                "since",
+                "now",
+                "courses",
+                "lessons",
+                "words",
+                "deleted_word_ids",
+                "grammar_points",
+                "deleted_grammar_point_ids",
+                "occurrences",
+                "versions",
+            }
+            assert "custom_words" not in body
+            assert "progress" not in body
+            assert "study_states" not in body
+            assert body["versions"]["words"]["count"] == 2
+            assert (
+                body["versions"]["catalog_version"]
+                == "2026-12-01T00:00:00Z"
+            )
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_sync_delta_and_full_have_versions(client):
+    # GET /sync/delta và /sync/full đều trả versions + các trường
+    # delta mới (ngữ pháp, occurrences).
+    r = client.get(
+        "/sync/delta", params={"since": "2026-12-01T00:00:00Z"}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["versions"]["words"]["count"] == 2
+    assert body["grammar_points"] == []
+    assert body["deleted_grammar_point_ids"] == []
+    assert len(body["occurrences"]) == 4
+    r = client.get("/sync/full")
+    assert r.status_code == 200, r.text
+    assert r.json()["versions"]["courses"]["count"] == 3
+
+
+# -- Feedback -----------------------------------------------------------
+
+# Router dung require_admin THAT (khong ghi de nhu fixture client
+# chung): quyen admin lay tu role trong JWT — user thuong goi
+# GET /feedback thi 403, admin thi 200. get_current_user ghi de
+# de doc user tu World thay vi Postgres that.

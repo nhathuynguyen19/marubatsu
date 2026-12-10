@@ -39,6 +39,7 @@ import re
 import sys
 import uuid
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -79,7 +80,9 @@ async def main() -> None:
     vocab = json.loads(VOCAB_PATH.read_text(encoding="utf-8"))
     strokes = json.loads(STROKES_PATH.read_text(encoding="utf-8"))
 
-    engine = create_async_engine(settings.database_url)
+    engine = create_async_engine(
+        settings.database_url, connect_args=settings.database_connect_args
+    )
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     stats = Counter()
@@ -116,6 +119,10 @@ async def main() -> None:
         stats["unresolved_refs_skipped"] = len(unresolved)
 
         # ---- Courses ----
+        # Cache-delta V5: đóng dấu edited_at = now() khi insert để
+        # version nhóm courses/lessons/occurrences có ý nghĩa sau khi
+        # seed lại (dùng một mốc duy nhất cho cả lần seed).
+        now = datetime.now(timezone.utc)
         existing_courses = {
             row.code: row for row in (await s.execute(select(Course))).scalars().all()
         }
@@ -128,7 +135,7 @@ async def main() -> None:
             cid = uuid.uuid5(NS, f"course:{course['code']}")
             s.add(Course(id=cid, code=course["code"],
                          course_id=course.get("courseId") or None,
-                         name=course["name"]))
+                         name=course["name"], edited_at=now))
             course_ids[course["code"]] = cid
             stats["courses_inserted"] += 1
 
@@ -150,7 +157,7 @@ async def main() -> None:
                 lid = uuid.uuid5(NS, f"lesson:{course['code']}:{lesson['name']}")
                 s.add(Lesson(id=lid, course_id=cid, name=lesson["name"],
                              lesson_number=int(m.group(1)), book_type=m.group(2),
-                             url=None))
+                             url=None, edited_at=now))
                 lesson_ids[key] = lid
                 stats["lessons_inserted"] += 1
 
@@ -186,7 +193,8 @@ async def main() -> None:
                 stats["occurrences_skipped"] += 1
                 continue
             oid = uuid.uuid5(NS, f"occ:{lid}:{kept_id}")
-            s.add(WordOccurrence(id=oid, lesson_id=lid, word_id=kept_id))
+            s.add(WordOccurrence(id=oid, lesson_id=lid, word_id=kept_id,
+                                 edited_at=now))
             existing_occs.add((lid, kept_id))
             stats["occurrences_inserted"] += 1
 

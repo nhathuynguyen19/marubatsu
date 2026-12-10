@@ -1,0 +1,189 @@
+"""Test cache-delta (anh duyệt 10/12 15:48) — version timestamp-max
++ delta Kho, dùng fake (World), không chạm DB thật.
+
+Quy tắc thứ tự test (bài học 10/12): file này xếp sau
+tests/test_integration_postgres.py theo tên, và chỉ import qua
+tests.world (không import app.main / app.config ở cấp module).
+"""
+
+import pytest
+
+from app.services.catalog_versions import EPOCH
+from app.services.errors import ValidationError
+from tests.world import USER1, World, run, seed_basic, utc
+from datetime import datetime, timezone
+
+from app.models import Word, WordOccurrence
+
+
+def test_empty_db_versions_are_epoch():
+    world = World()
+    versions = run(world.sync.get_versions())
+    assert versions.catalog_version == EPOCH
+    for group in (
+        versions.courses,
+        versions.lessons,
+        versions.words,
+        versions.occurrences,
+        versions.grammar_points,
+    ):
+        assert group.version == EPOCH
+        assert group.count == 0
+    # CatalogService dùng chung logic tính version.
+    assert run(world.catalog.get_versions()) == versions
+
+
+def test_seed_versions():
+    w = seed_basic()
+    versions = run(w.sync.get_versions())
+    # Khóa/bài/occurrences seed chưa có edited_at → epoch; từ có
+    # created_at 2026-12-01 nên nhóm words lấy mốc đó.
+    assert versions.courses.version == EPOCH
+    assert versions.courses.count == 3
+    assert versions.lessons.version == EPOCH
+    assert versions.lessons.count == 4
+    assert versions.words.version == utc(2026, 12, 1)
+    assert versions.words.count == 2
+    assert versions.occurrences.version == EPOCH
+    assert versions.occurrences.count == 4
+    assert versions.grammar_points.version == EPOCH
+    assert versions.grammar_points.count == 0
+    assert versions.catalog_version == utc(2026, 12, 1)
+
+
+def test_editing_one_word_moves_only_words_version():
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    run(
+        w.words_svc.update_kho_word(
+            word_id=w.w_takai.id,
+            written_form="高い",
+            reading="たかい",
+            meaning="cao, đắt",
+            is_admin=True,
+        )
+    )
+    after = run(w.sync.get_versions())
+    assert after.words.version > before.words.version
+    assert after.words.count == before.words.count
+    assert after.courses == before.courses
+    assert after.lessons == before.lessons
+    assert after.occurrences == before.occurrences
+    assert after.grammar_points == before.grammar_points
+    assert after.catalog_version == after.words.version
+
+
+
+
+
+
+def test_delta_returns_full_occurrences_when_occurrence_changes():
+    w = seed_basic()
+    # Thêm từ Kho mới + occurrence mới (đóng dấu edited_at=now như
+    # service đóng dấu khi tạo occurrence — phương thức tạo từ Kho
+    # của Admin chưa có trên dev nên chèn qua repo để kiểm luật delta).
+    new_word = Word(
+        lesson_id=w.lesson_a1_l1.id,
+        written_form="ともだち",
+        reading="ともだち",
+        meaning="bạn bè",
+    )
+    run(w.words.add(new_word))
+    run(
+        w.occurrences.add(
+            WordOccurrence(
+                lesson_id=w.lesson_a1_l1.id,
+                word_id=new_word.id,
+                edited_at=datetime.now(timezone.utc),
+            )
+        )
+    )
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert len(delta.occurrences) == 5  # seed 4 + mới 1
+    # Mốc sau mọi thay đổi, không có từ nào trong delta → không trả
+    # occurrences (tránh over-fetch).
+    quiet = run(w.sync.get_delta(user_id=USER1, since=utc(2027, 1, 1)))
+    assert quiet.words == []
+    assert quiet.occurrences == []
+
+
+def test_courses_lessons_filtered_by_edited_at():
+    w = seed_basic()
+    old = utc(2026, 11, 1)
+    new = utc(2026, 12, 5)
+    for course in (w.course_a1_1, w.course_a2_3, w.course_a2_4):
+        course.edited_at = old
+    for lesson in (
+        w.lesson_a1_l1,
+        w.lesson_a1_l2,
+        w.lesson_a2_3_l1,
+        w.lesson_a2_4_l1,
+    ):
+        lesson.edited_at = old
+    w.lesson_a2_4_l1.edited_at = new
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert delta.courses == []
+    assert [x.id for x in delta.lessons] == [w.lesson_a2_4_l1.id]
+    # Dòng chưa có edited_at (NULL) thì vẫn đưa vào — không chứng
+    # minh được là chưa đổi (luật an toàn, giữ test cũ đi qua).
+    w.lesson_a1_l1.edited_at = None
+    delta2 = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert {x.id for x in delta2.lessons} == {
+        w.lesson_a2_4_l1.id,
+        w.lesson_a1_l1.id,
+    }
+
+
+def test_catalog_delta_has_no_user_data():
+    w = seed_basic()
+    w.custom_word(USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn")
+    w.progress_row(USER1, word=w.w_akarui)
+    delta = run(w.catalog.get_catalog_delta(since=utc(2026, 12, 1)))
+    # Dataclass CatalogDelta không có trường dữ liệu user nào.
+    assert not hasattr(delta, "custom_words")
+    assert not hasattr(delta, "progress")
+    assert not hasattr(delta, "study_states")
+    assert delta.versions is not None
+    assert delta.versions.catalog_version == utc(2026, 12, 1)
+
+
+def test_full_and_delta_have_versions():
+    w = seed_basic()
+    full = run(w.sync.get_full_catalog(user_id=USER1))
+    assert full.versions is not None
+    assert full.versions.words.count == 2
+    assert full.versions.catalog_version == utc(2026, 12, 1)
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 1)))
+    assert delta.versions is not None
+    assert delta.versions == full.versions
+    public = run(w.catalog.get_full_catalog())
+    assert public.versions is not None
+    assert public.versions == full.versions
+    # last_sync phải là catalog_version, không phải now.
+    assert delta.versions.catalog_version <= delta.now
+
+
+def test_physical_occurrence_delete_bumps_word_version():
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    result = run(
+        w.words_svc.remove_origin_occurrence(
+            word_id=w.w_akarui.id, is_admin=True
+        )
+    )
+    assert result.kind == "elected"
+    assert result.new_lesson_id == w.lesson_a1_l2.id
+    after = run(w.sync.get_versions())
+    assert after.words.version > before.words.version
+    assert after.occurrences.count == 3  # gốc bị xóa vật lý
+    # Delta bắt được từ chủ (đã bump edited_at) + trả đủ occurrences
+    # để client merge đúng (không có tombstone cho dòng đã xóa).
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert {x.id for x in delta.words} == {w.w_akarui.id}
+    assert len(delta.occurrences) == 3
+
+
+def test_catalog_delta_requires_timezone_aware_since():
+    w = seed_basic()
+    with pytest.raises(ValidationError):
+        run(w.catalog.get_catalog_delta(since=datetime(2026, 12, 3)))

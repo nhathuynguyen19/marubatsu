@@ -127,6 +127,7 @@ class World:
             self.session, study_states=self.study_states
         )
         self.sync = DefaultSyncService(
+            self.session,
             courses=self.courses,
             lessons=self.lessons,
             words=self.words,

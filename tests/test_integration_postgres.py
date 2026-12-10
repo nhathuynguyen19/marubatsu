@@ -98,6 +98,7 @@ def _services(session):
             word_kanji=repos["word_kanji"],
         ),
         "sync": DefaultSyncService(
+            session,
             courses=repos["courses"],
             lessons=repos["lessons"],
             words=repos["words"],
@@ -746,5 +747,154 @@ def test_study_state_custom_word_real_db(pg_uri):
         assert any(
             s.scope_key == "A1-1/L2 Rikai" for s in full.study_states
         )
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_cache_delta_v5_migration_and_version_real_db(pg_uri):
+    """Cache-delta V5 trên Postgres thật: migration áp được, backfill
+    đúng, version nhích sau khi admin sửa (ngữ pháp + từ)."""
+
+    async def body(session):
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        # 1. V5 đã áp (fixture upgrade head): 4 bảng có cột edited_at.
+        cols = (
+            await session.execute(
+                text(
+                    "SELECT table_name FROM information_schema.columns "
+                    "WHERE column_name = 'edited_at' AND table_name IN "
+                    "('courses', 'lessons', 'grammar_points', "
+                    "'word_occurrences')"
+                )
+            )
+        ).scalars().all()
+        assert sorted(cols) == [
+            "courses",
+            "grammar_points",
+            "lessons",
+            "word_occurrences",
+        ]
+        v0 = await svc["sync"].get_versions()
+        assert v0.words.version == utc(2026, 12, 1)
+        assert v0.words.count == 1
+        assert v0.grammar_points.count == 0
+
+        # 2. Backfill: hạ về V4, chèn dòng bằng SQL thô (không có cột
+        # edited_at), nâng lại head — edited_at phải được lấp đầy.
+        # Alembic env async tự gọi asyncio.run() nên phải chạy ở
+        # thread riêng (trong body đã có event loop đang chạy).
+        # Commit trước để nhả ACCESS SHARE lock của session — không
+        # thì DDL DROP COLUMN của downgrade chờ lock mãi.
+        import asyncio
+
+        await session.commit()
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "ccca12db580e"
+        )
+        raw_course = uuid.uuid4()
+        raw_lesson = uuid.uuid4()
+        raw_word = uuid.uuid4()
+        raw_occ = uuid.uuid4()
+        raw_grammar = f"g-{uuid.uuid4()}"
+        await session.execute(
+            text(
+                "INSERT INTO courses (id, code, name) "
+                "VALUES (:id, 'A9-9', 'Khóa raw')"
+            ),
+            {"id": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO lessons (id, course_id, name, "
+                "lesson_number, book_type) VALUES (:id, :cid, "
+                "'L9 Katsudoo', 9, 'Katsudoo')"
+            ),
+            {"id": raw_lesson, "cid": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO words (id, lesson_id, written_form, "
+                "reading, meaning) VALUES (:id, :lid, 'あたらしい', "
+                "'あたらしい', 'mới')"
+            ),
+            {"id": raw_word, "lid": raw_lesson},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO word_occurrences (id, lesson_id, word_id) "
+                "VALUES (:id, :lid, :wid)"
+            ),
+            {"id": raw_occ, "lid": raw_lesson, "wid": raw_word},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_points (id, lesson_id, title, "
+                "pattern, usage, examples) VALUES (:id, :lid, 'raw', "
+                "'〜', 'dùng', CAST('[]' AS jsonb))"
+            ),
+            {"id": raw_grammar, "lid": raw_lesson},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        for table, pk in (
+            ("courses", raw_course),
+            ("lessons", raw_lesson),
+            ("word_occurrences", raw_occ),
+        ):
+            filled = (
+                await session.execute(
+                    text(
+                        f"SELECT edited_at FROM {table} WHERE id = :id"
+                    ),
+                    {"id": pk},
+                )
+            ).scalar_one()
+            assert filled is not None, f"backfill {table} rỗng"
+        filled_g = (
+            await session.execute(
+                text(
+                    "SELECT edited_at FROM grammar_points WHERE id = :id"
+                ),
+                {"id": raw_grammar},
+            )
+        ).scalar_one()
+        assert filled_g is not None
+        v1 = await svc["sync"].get_versions()
+        assert v1.courses.count == 2
+        assert v1.lessons.count == 3
+        assert v1.words.count == 2
+        assert v1.occurrences.count == 3
+        assert v1.grammar_points.count == 1
+        assert v1.grammar_points.version is not None
+        from app.services.catalog_versions import EPOCH
+
+        assert v1.grammar_points.version > EPOCH
+        assert v1.courses.version > EPOCH
+
+        # 3. Version nhích sau khi admin sửa từ (phần tạo ngữ pháp
+        # qua Admin CRUD chưa có trên dev — kiểm riêng khi Admin lên).
+        await svc["words"].update_kho_word(
+            word_id=seed["word"].id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng, tươi sáng (sửa)",
+            is_admin=True,
+        )
+        await session.commit()
+        v2 = await svc["sync"].get_versions()
+        assert v2.words.version > v1.words.version
+        assert v2.words.count == 2
+        # Nhóm không sửa thì đứng yên.
+        assert v2.courses == v1.courses
+        assert v2.lessons == v1.lessons
+        assert v2.occurrences == v1.occurrences
 
     asyncio.run(_run_test(pg_uri, body))

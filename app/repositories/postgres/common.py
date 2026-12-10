@@ -19,6 +19,7 @@ method sau sẽ trỏ nhầm vào method ``list`` thay vì builtin.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Generic
 
 import sqlalchemy as sa
@@ -76,6 +77,25 @@ class PostgresEntityRepository(Generic[T]):
             attr = getattr(self._model, rel) if isinstance(rel, str) else rel
             options.append(selectinload(attr))
         return options
+
+    async def _version_stats(
+        self, timestamp_expr
+    ) -> tuple[datetime | None, int]:
+        """COUNT + MAX tổng hợp cho cache-delta (GET /sync/version):
+        (timestamp thay đổi mới nhất, số dòng visible). Chỉ đếm dòng
+        visible — giống `list` mặc định. Trả None khi chưa có
+        timestamp nào (service đổi thành epoch 1970)."""
+        stmt = (
+            select(func.max(timestamp_expr), func.count())
+            .select_from(self._model)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=False, include_inactive=False
+                )
+            )
+        )
+        row = (await self._session.execute(stmt)).one()
+        return row[0], row[1]
 
     async def _managed(self, entity: T) -> T:
         """Đưa entity về trạng thái được session quản lý."""

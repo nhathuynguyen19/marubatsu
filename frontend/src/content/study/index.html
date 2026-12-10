@@ -220,6 +220,14 @@
             Đã thuộc
           </button>
         </div>
+        <!-- Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ
+             nút lật): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm
+             thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên "Lật lại"
+             ở cả 2 trạng thái. -->
+        <button type="button" id="flipReading" class="hidden mt-4 w-full sm:w-auto sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Lật lại
+        </button>
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
 
@@ -374,13 +382,15 @@
    * - Đã đăng nhập: chấm thì POST grade lên server + lưu cache; đổi
    *   bài/từ thì PUT /study/states/study; mở trang thì GET /sync/full
    *   để khôi phục rồi gộp 2 chiều (mới-hơn-thắng).
-   * - KHÔNG gọi POST /sync/push: endpoint này CHƯA CÓ trên main (mới
-   *   làm local ở Code Business) — đường lưu là PUT state + POST grade
-   *   trực tiếp, chỉ khi đã đăng nhập; 401 thì giữ cache.
+   * - Nút Sync nối thật POST /sync/push (anh chốt 16:04, nối 10/12):
+   *   syncNow đẩy toàn bộ cache tiến độ + trạng thái lên DB bằng ĐÚNG
+   *   1 lần POST /sync/push (gộp mới-hơn-thắng, trả FullCatalogOut để
+   *   thay cache 1 lần); 401/422/405/lỗi mạng thì giữ cache. Endpoint
+   *   CÓ trên API VM, chưa có trên Koyeb (Backend đang đưa lên main).
    * - Nút Sync: UI thuộc Code UI (dropdown avatar, layout/header) —
    *   trang Học KHÔNG tự tạo nút; chỉ mở window.MarubatsuStudySync.pushNow
-   *   để Code UI gọi khi nút sẵn sàng (đẩy các mục cache chưa đẩy lên
-   *   DB bằng đúng endpoint grade/state, rồi PUT state).
+   *   để Code UI gọi khi nút sẵn sàng. Chấm trực tiếp vẫn POST grade
+   *   ngay khi online; chỉ đường Sync đi qua /sync/push.
    * - KHÔNG lưu nét viết dở (Q1, anh chốt lại 13:13): chỉ lưu vị trí.
    * - Dữ liệu không mất (anh 13:23): mọi lần gộp đều mới-hơn-thắng,
    *   không xóa/xóa đè tiến độ hiện có; offline thì fallback cache.
@@ -784,11 +794,10 @@
   }
   /* Mở trang: nếu đăng nhập thì GET /sync/full để khôi phục tiến độ/state
    * từ server rồi gộp với cache (mới-hơn-thắng); guest thì chỉ đọc cache
-   * cục bộ. KHÔNG đẩy cache lên trước (không có /sync/push trên main —
-   * hợp đồng 13:40): mục cache chưa đẩy vẫn nằm trong cache và được Sync
-   * đẩy sau bằng endpoint grade/state. Trả về target {course_id,
-   * lesson_id, word_id, word_index} hoặc null. Lỗi mạng/401 -> fallback
-   * cache, không phá trang. */
+   * cục bộ. Đẩy cache lên TRƯỚC khi khôi phục thì do loadCourses làm
+   * (pushBeforeRestore, auto-sync 16:08) — restoreOnOpen chỉ đọc về.
+   * Trả về target {course_id, lesson_id, word_id, word_index} hoặc null.
+   * Lỗi mạng/401 -> fallback cache, không phá trang. */
   function restoreOnOpen() {
     /* (học từ này 15:29) làm mới mỗi lần mở trang: guest không có từ tự
        tạo; đã đăng nhập thì nạp lại từ /sync/full bên dưới. Không làm mới
@@ -840,55 +849,129 @@
   }
   /* Nút Sync (Code UI làm UI trong dropdown avatar ở layout/header): trang
    * Học không có nút này nên KHÔNG tự tạo; chỉ mở hàm syncNow để Code UI
-   * gọi khi nút sẵn sàng. syncNow đẩy các mục cache CHƯA ĐẨY lên DB bằng
-   * đúng endpoint đã có trên main (POST grade-word/grade-custom-word cho
-   * từng mục chấm, rồi PUT state cho vị trí) — KHÔNG dùng /sync/push
-   * (chưa có trên main). Mục nào server 422 (§3.4) thì giữ nguyên trong
-   * cache (local-first); mục nào lỗi mạng thì để lại lần Sync sau. Trả về
-   * {pushed, skipped422, loggedIn}. */
+   * gọi khi nút sẵn sàng. syncNow (nối 10/12, anh chốt 16:04) đẩy toàn bộ
+   * cache tiến độ + trạng thái lên DB bằng ĐÚNG 1 lần POST /sync/push
+   * (hợp đồng Code Business: body {progress, states}, gộp mới-hơn-thắng
+   * theo last_marked_at/updated_at, trả FullCatalogOut để thay cache
+   * 1 lần; tối đa 10000 mục/lần). Lỗi 401/422/405/lỗi mạng -> GIỮ NGUYÊN
+   * cache, không xóa gì, không crash; lần Sync sau thử lại. Guest ->
+   * không gọi. Đang có lần đẩy chạy dở -> bỏ qua lần gọi mới (không
+   * chồng chéo). Trả về {pushed, skipped422, loggedIn, skipped}
+   * (pushed = số dòng CHƯA đẩy được đẩy trong lần này). */
+  var syncInFlight = false; // true trong lúc 1 lần đẩy đang chạy (chống chồng chéo: timer/bấm Sync/mở trang gọi cùng lúc)
+  function hasUnpushedProgress() {
+    return Object.keys(gradeCache).some(function (k) {
+      var e = gradeCache[k];
+      return e && e.pushed === false;
+    });
+  }
   function syncNow() {
+    if (syncInFlight) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    syncInFlight = true;
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn) return { pushed: 0, skipped422: 0, loggedIn: false };
-      var keys = Object.keys(gradeCache).filter(function (k) {
+      var nowIso = new Date().toISOString();
+      var progress = [];
+      var sent = []; // {key, last_marked_at, wasUnpushed} để sau khi đẩy xong chỉ đánh pushed=true cho đúng dòng đã gửi
+      Object.keys(gradeCache).forEach(function (k) {
         var e = gradeCache[k];
-        return e && e.pushed === false && e.grade;
+        if (!e) return;
+        var mastery = e.mastery_level;
+        if (["known", "half", "unknown", "forgotten"].indexOf(mastery) < 0) return; // dòng lạ: bỏ qua, giữ trong cache (không 422 cả lô)
+        var lma = (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso; // thiếu/không hợp lệ thì stamp giờ hiện tại
+        var item = {
+          word_id: e.custom_word_id ? null : (e.word_id || null),
+          custom_word_id: e.custom_word_id || null,
+          mastery_level: mastery,
+          last_marked_at: lma,
+          reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
+          difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
+          stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
+          ever_known: !!e.ever_known
+        };
+        if (!item.word_id && !item.custom_word_id) return; // dòng hỏng: không id -> bỏ qua, giữ trong cache
+        progress.push(item);
+        sent.push({ key: k, last_marked_at: lma, wasUnpushed: e.pushed === false });
       });
-      keys.sort(function (a, b) {
-        return (Date.parse(gradeCache[a].last_marked_at || 0) || 0) - (Date.parse(gradeCache[b].last_marked_at || 0) || 0);
-      });
-      var pushed = 0, skipped422 = 0;
-      var chain = Promise.resolve();
-      keys.forEach(function (k) {
-        chain = chain.then(function () {
-          var e = gradeCache[k];
-          if (!e || e.pushed !== false || !e.grade) return;
-          var path = e.custom_word_id ? "/study/grade-custom-word" : "/study/grade-word";
-          var body = e.custom_word_id
-            ? { custom_word_id: e.custom_word_id, grade: e.grade, difficulty: e.difficulty, stability: e.stability }
-            : { word_id: e.word_id, grade: e.grade, difficulty: e.difficulty, stability: e.stability };
-          return authedApi(path, { method: "POST", body: body }).then(function (row) {
-            if (row) {
-              gradeCache[k] = {
-                word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
-                mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
-                reps: row.reps, difficulty: row.difficulty, stability: row.stability,
-                ever_known: row.ever_known, grade: e.grade, pushed: true
-              };
-              pushed++;
-            }
-          }).catch(function (err) {
-            if (err && err.status === 422) { skipped422++; return; } // §3.4: giữ cache, không lỗi
-            if (err && err.status === 401) return;
-            console.warn("[write] Sync: không đẩy được mục " + k + ", để lại lần sau:", err);
-          });
+      var states = [];
+      if (studyState) {
+        states.push({
+          scope_key: STUDY_SCOPE,
+          current_word_id: studyState.word_id || null,
+          checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+          write_mode: studyState.write_mode || "guide",
+          sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined,
+          sound_volume: undefined,
+          updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
         });
+      }
+      if (!progress.length && !states.length) return { pushed: 0, skipped422: 0, loggedIn: true };
+      return authedApi("/sync/push", { method: "POST", body: { progress: progress, states: states } }).then(function (full) {
+        if (full) {
+          mergeServerProgress(full.progress); // gộp tiến độ server trả về (mới-hơn-thắng)
+          var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+          if (srv) {
+            var t = normalizeStateRow(srv);
+            var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
+            var sTs = Date.parse(t.updated_at || 0) || 0;
+            if (sTs >= lTs) studyState = t; // server mới hơn hoặc bằng -> lấy server (như restoreOnOpen)
+          }
+          sent.forEach(function (s) {
+            var cur = gradeCache[s.key];
+            if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true; // chỉ đánh dòng đúng mốc đã gửi (chấm lại trong lúc đẩy thì không ghi đè)
+          });
+          persistLocalCaches();
+          renderTodayStats(); // Sync đẩy xong, cache đổi -> vẽ lại thẻ (lỗi 15:20)
+        }
+        var pushedN = 0;
+        sent.forEach(function (s) { if (s.wasUnpushed) pushedN++; });
+        return { pushed: pushedN, skipped422: 0, loggedIn: true };
+      }).catch(function (err) {
+        // 401/422/405/lỗi mạng: GIỮ NGUYÊN cache, không xóa, không crash.
+        console.warn("[write] Sync /sync/push thất bại (giữ cache để lần sau):", err);
+        return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
       });
-      return chain.then(function () {
-        persistLocalCaches();
-        renderTodayStats(); // Sync đẩy xong, cache đổi -> vẽ lại thẻ (lỗi 15:20)
-        return putStudyState().then(function () { return { pushed: pushed, skipped422: skipped422, loggedIn: true }; });
-      });
+    }).then(function (res) {
+      syncInFlight = false;
+      return res;
+    }).catch(function () {
+      syncInFlight = false;
+      return { pushed: 0, skipped422: 0, loggedIn: false };
     });
+  }
+  /* Auto-sync (anh chốt 16:08, gộp chặng nút Sync): 2 cơ chế dùng CHUNG
+   * luồng syncNow (-> POST /sync/push), không viết luồng đẩy riêng.
+   * - Timer 5 phút: chỉ gọi khi đã đăng nhập VÀ còn dòng chưa pushed;
+   *   tick tới trong lúc đang đẩy thì bỏ qua; chỉ đặt timer 1 lần khi
+   *   mở trang (cờ autoSyncTimer).
+   * - Mở trang: đẩy cache chưa pushed lên TRƯỚC rồi mới khôi phục
+   *   /sync/full (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
+   *   phục bình thường, không chặn trang (chờ push tối đa 8 giây). */
+  var AUTO_SYNC_MS = 300000; // 5 phút
+  var AUTO_SYNC_OPEN_TIMEOUT_MS = 8000; // chờ push lúc mở trang tối đa 8 giây rồi khôi phục tiếp
+  var autoSyncTimer = null; // id setInterval, chỉ đặt 1 lần
+  function startAutoSync() {
+    if (autoSyncTimer) return;
+    if (typeof setInterval !== "function") return; // môi trường test không có setInterval: tick vẫn gọi tay được qua __t
+    autoSyncTimer = setInterval(autoSyncTick, AUTO_SYNC_MS);
+  }
+  function autoSyncTick() {
+    if (syncInFlight) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    if (!hasUnpushedProgress()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn || !hasUnpushedProgress() || syncInFlight) return { pushed: 0, skipped422: 0, loggedIn: !!loggedIn, skipped: true };
+      return syncNow();
+    });
+  }
+  function pushBeforeRestore() {
+    if (syncInFlight || !hasUnpushedProgress()) return Promise.resolve(false);
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn || !hasUnpushedProgress() || syncInFlight) return false;
+      var done = false;
+      var timeout = new Promise(function (resolve) { setTimeout(function () { if (!done) resolve(false); }, AUTO_SYNC_OPEN_TIMEOUT_MS); });
+      var push = syncNow().then(function () { done = true; return true; }).catch(function () { done = true; return false; });
+      return Promise.race([push, timeout]);
+    }).catch(function () { return false; });
   }
   window.MarubatsuStudySync = { pushNow: syncNow };
 
@@ -1937,12 +2020,15 @@
   /* Nghĩa ẩn mặc định, chỉ hiện khi chấm (ý 13, anh đính chính 10/12 thay
    * ý 8 tự chuyển từ: bấm chấm xong CHỈ hiện bản dịch nghĩa; bấm nút
    * "Từ tiếp theo" mới qua từ sau. Đây cũng là đáp án câu hỏi (a) từ
-   * 07/12: nghĩa ẩn mặc định là đúng ý anh. Không có nút lật tay nào —
-   * cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ nguyên: không có
-   * nút hiện nghĩa bằng tay). (Đính chính 12:54, hinh duyet) TRƯỚC khi chấm
-   * thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn, chỉ còn gạch chấm;
-   * bấm chấm xong mới hiện cả dòng — tức quyết định (b) "ẩn luôn cả cách
-   * đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn theo hình duyệt. */
+   * 07/12: nghĩa ẩn mặc định là đúng ý anh. TRƯỚC khi chấm thì không có
+   * nút lật tay nào — cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ
+   * nguyên: không có nút hiện nghĩa bằng tay). SAU khi chấm thì có nút
+   * "Lật lại" (anh 16:07, đảo quyết định cũ bỏ nút lật): bấm thì ẩn/hiện
+   * lại dòng đọc–romaji–nghĩa, không đổi điểm. (Đính chính 12:54, hinh
+   * duyet) TRƯỚC khi chấm thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn,
+   * chỉ còn gạch chấm; bấm chấm xong mới hiện cả dòng — tức quyết định
+   * (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn
+   * theo hình duyệt. */
   var meaningShown = false;
   function revealMeaning() {
     if (!curWord()) return;
@@ -1953,9 +2039,10 @@
     var w = curWord(); if (!w) return;
     var rl = $("readingLine");
     if (!rl) return;
-    if (!meaningShown) {
+    if (!meaningShown || readingFlipped) {
       /* (anh 12:54, hinh duyet) truoc khi cham: chi hien chu viet; dong
-         cach doc – romaji – nghia an, chi con gach cham. */
+         cach doc – romaji – nghia an, chi con gach cham. Sau khi cham,
+         bam nut "Lat lai" (anh 16:07) thi cung ve trang thai nay. */
       rl.textContent = "";
       rl.classList.add("reading-hidden");
       return;
@@ -1967,6 +2054,22 @@
     if (w.meaning) parts.push(w.meaning);
     rl.textContent = parts.join(" · ") || "—";
     rl.classList.remove("reading-hidden");
+  }
+  /* Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ nút
+   * "Lật lại"): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm thì ẩn/hiện dòng đọc–romaji–nghĩa (lật về trạng thái như
+   * trước khi chấm rồi lật lại); nhãn nút giữ nguyên "Lật lại"; không
+   * đổi điểm, không tự chuyển từ, không gọi mạng. */
+  var readingFlipped = false;
+  function updateFlipButton() {
+    var fb = $("flipReading");
+    if (!fb) return;
+    if (meaningShown) fb.classList.remove("hidden");
+    else fb.classList.add("hidden");
+  }
+  function toggleFlipReading() {
+    if (!meaningShown || !curWord()) return;
+    readingFlipped = !readingFlipped;
+    renderReadingLine();
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham (xam); sau khi cham doi chu + mau theo nut vua bam — Da thuoc
@@ -1988,10 +2091,12 @@
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
     if (nx) nx.classList.remove("next-graded");
+    updateFlipButton(); // chưa chấm thì nút "Lật lại" ẩn
   }
   function renderWord() {
     /* Đổi từ thì nghĩa ẩn lại (ý 13); dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
+    readingFlipped = false; // đổi từ thì nút lật cũng reset (ẩn, đọc về mặc định)
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (!w) {
@@ -2286,9 +2391,13 @@
 
   function loadCourses() {
     setStatus("Đang tải khóa học…");
+    startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
+    /* (auto-sync 16:08) mở trang: đẩy cache chưa pushed lên DB TRƯỚC rồi
+     * mới khôi phục (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
+     * phục bình thường, không chặn trang (chờ tối đa 8 giây). */
     /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
      * để trang nháy sang A1-1 rồi mới nhảy về bài đã lưu). */
-    return restoreOnOpen().then(function (target) {
+    return pushBeforeRestore().then(function () { return restoreOnOpen(); }).then(function (target) {
       return apiGet("/catalog/courses").then(function (cs) {
         courses = (cs || []).slice().sort(function (a, b) {
           return (a.code || "").localeCompare(b.code || "");
@@ -2471,6 +2580,7 @@
           note.classList.remove("hidden");
         }
         revealMeaning(); // bấm chấm xong CHỈ hiện bản dịch nghĩa (ý 13)
+        updateFlipButton(); // sau khi chấm thì hiện nút "Lật lại" (anh 16:07)
         /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
            nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
            status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
@@ -2484,6 +2594,10 @@
         renderTodayStats(); // (lỗi 15:20) chấm xong vẽ lại thẻ tiến độ ngay, không cần reload
       });
     });
+    /* Nút "Lật lại" (anh 16:07): chỉ hiện sau khi chấm; bấm thì ẩn/hiện
+       dòng đọc–romaji–nghĩa, không đổi điểm, không tự chuyển từ. */
+    var flipBtn = $("flipReading");
+    if (flipBtn) flipBtn.addEventListener("click", toggleFlipReading);
     /* Nạp dữ liệu thật */
     loadCourses();
   });

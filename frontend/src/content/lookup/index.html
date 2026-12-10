@@ -491,7 +491,16 @@
             '&lesson=' + encodeURIComponent(d.lessonId) +
             '&course=' + encodeURIComponent(d.courseId) +
             '&type=' + (d.custom ? 'custom' : 'word');
-    location.href = '/study?' + q;
+    var url = '/study?' + q;
+    /* Trong iframe cua tab-shell: dieu huong TAI LIEU GOC. location.href
+       o day chi doi iframe: URL top van /lookup, shell ket shownView =
+       '/lookup' (go('/lookup') thay path === shownView thi return ngay),
+       bam tab Tra cuu khong quay lai duoc — anh bao 16:10. Cung origin
+       nen dieu huong top duoc; khac origin thi dieu huong khung nhu cu. */
+    try {
+      if (window.self !== window.top) { window.top.location.href = url; return; }
+    } catch (e) {}
+    location.href = url;
   }
   list.addEventListener('click', function(e){
     var btn = e.target.closest('.row-act');

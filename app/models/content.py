@@ -47,6 +47,11 @@ class Course(Base):
     is_activated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.true(), default=True
     )
+    # Cache-delta V5: mốc thay đổi của khóa — chỉ đổi khi seed lại /
+    # migration, vì courses không có API sửa (xem catalog_versions).
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     lessons: Mapped[list["Lesson"]] = relationship(
         "Lesson", back_populates="course"
@@ -80,6 +85,11 @@ class Lesson(Base):
     )
     is_activated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+    # Cache-delta V5: mốc thay đổi của bài — chỉ đổi khi seed lại /
+    # migration, vì lessons không có API sửa (xem catalog_versions).
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     course: Mapped["Course"] = relationship("Course", back_populates="lessons")
@@ -162,6 +172,12 @@ class WordOccurrence(Base):
     word_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("words.id"), nullable=False
     )
+    # Cache-delta V5: mốc thay đổi của lần xuất hiện — seed / thêm
+    # occurrence mới đóng dấu now(); xóa vật lý occurrence thì bump
+    # edited_at của từ chủ (dòng bị xóa không để lại tombstone).
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     lesson: Mapped["Lesson"] = relationship(
         "Lesson", back_populates="occurrences"
@@ -190,6 +206,11 @@ class GrammarPoint(Base):
     )
     is_activated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+    # Cache-delta V5: mốc thay đổi của điểm ngữ pháp — admin tạo /
+    # sửa / xóa mềm đều đóng dấu (xem CatalogService).
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     lesson: Mapped["Lesson"] = relationship(

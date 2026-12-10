@@ -1,25 +1,67 @@
 """Router Sync — delta + toàn bộ (Phần 3 §1.1, Đ26).
 
+- ``GET /sync/version`` (công khai): version nhẹ của Kho — client
+  kiểm tra trước khi lấy delta; mốc đồng bộ là `catalog_version`,
+  không phải `now` (xem ``app.services.catalog_versions``).
 - ``GET /sync/delta?since=...``: phần thay đổi kể từ mốc (mốc phải
   có múi giờ, vd ``2026-12-09T00:00:00Z``).
 - ``GET /sync/full``: toàn bộ Kho + dữ liệu cá nhân — client lấy
   khi đăng nhập lần đầu / sau khi reset tiến độ, vì reset xóa vật
   lý dòng progress nên delta KHÔNG thấy được dòng đã mất (Đ26 —
   hướng (a): tải lại toàn bộ khi đăng nhập, không thêm mốc).
+``POST /sync/push``: đẩy tiến độ + trạng thái trong cache client
+  lên server theo lô để gộp (luật mới-hơn-thắng theo
+  last_marked_at / updated_at), trả lại toàn bộ FullCatalog đã gộp
+  để client thay cache 1 lần (anh dặn 12:35, 10/12 — chấm thì lưu
+  cache, bấm Sync / reload khi đã đăng nhập thì đẩy rồi sync về).
+  Cần đăng nhập (guest chỉ lưu cache, không đồng bộ được).
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 
 from app.models import User
-from app.schemas import DeltaOut, FullCatalogOut
-from app.services.sync import SyncService
+from app.schemas import (
+    DeltaOut,
+    FullCatalogOut,
+    GroupVersionOut,
+    SyncPushIn,
+    SyncVersionOut,
+)
+from app.services.catalog_versions import GroupVersion
+from app.services.sync import ProgressPushItem, StatePushItem, SyncService
 from .deps import get_current_user, get_sync_service
 
 router = APIRouter(prefix="/sync", tags=["sync"])
+
+
+def _group_out(group: GroupVersion) -> GroupVersionOut:
+    # Pydantic không nhận dataclass GroupVersion thẳng vào field
+    # model lồng nhau khi dựng SyncVersionOut trực tiếp (chỉ đường
+    # response_model mới tự chuyển) nên đổi tường minh ở đây.
+    return GroupVersionOut(version=group.version, count=group.count)
+
+
+@router.get("/version", response_model=SyncVersionOut)
+async def get_version(
+    service: SyncService = Depends(get_sync_service),
+):
+    """Version nhẹ của Kho (công khai — dữ liệu Kho công khai):
+    client kiểm tra trước khi lấy delta. `now` chỉ để tham khảo;
+    mốc đồng bộ cho lần sau là `catalog_version`, không phải `now`."""
+    versions = await service.get_versions()
+    return SyncVersionOut(
+        now=datetime.now(timezone.utc),
+        catalog_version=versions.catalog_version,
+        courses=_group_out(versions.courses),
+        lessons=_group_out(versions.lessons),
+        words=_group_out(versions.words),
+        occurrences=_group_out(versions.occurrences),
+        grammar_points=_group_out(versions.grammar_points),
+    )
 
 
 @router.get("/delta", response_model=DeltaOut)
@@ -40,3 +82,41 @@ async def get_full_catalog(
     service: SyncService = Depends(get_sync_service),
 ):
     return await service.get_full_catalog(user_id=user.id)
+
+
+@router.post("/push", response_model=FullCatalogOut)
+async def push_progress(
+    body: SyncPushIn,
+    user: User = Depends(get_current_user),
+    service: SyncService = Depends(get_sync_service),
+):
+    """Đẩy tiến độ + trạng thái từ cache client lên để gộp, rồi trả
+    toàn bộ FullCatalog đã gộp (client thay cache 1 lần)."""
+    return await service.push(
+        user_id=user.id,
+        progress=[
+            ProgressPushItem(
+                word_id=item.word_id,
+                custom_word_id=item.custom_word_id,
+                mastery_level=item.mastery_level,
+                last_marked_at=item.last_marked_at,
+                reps=item.reps,
+                difficulty=item.difficulty,
+                stability=item.stability,
+                ever_known=item.ever_known,
+            )
+            for item in body.progress
+        ],
+        states=[
+            StatePushItem(
+                scope_key=item.scope_key,
+                current_word_id=item.current_word_id,
+                checkpoint=item.checkpoint,
+                write_mode=item.write_mode,
+                sound_on=item.sound_on,
+                sound_volume=item.sound_volume,
+                updated_at=item.updated_at,
+            )
+            for item in body.states
+        ],
+    )

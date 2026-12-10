@@ -11,6 +11,7 @@ không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Protocol
 from uuid import UUID
 
@@ -32,6 +33,13 @@ from app.repositories.protocols import (
     WordRepository,
     WrittenCharacterRepository,
 )
+from .catalog_versions import (
+    CatalogDelta,
+    CatalogVersions,
+    compute_catalog_delta,
+    compute_catalog_versions,
+)
+from .errors import ValidationError
 
 _PAGE = 500
 
@@ -47,6 +55,9 @@ class PublicCatalog:
     words: list[Word] = field(default_factory=list)
     occurrences: list[WordOccurrence] = field(default_factory=list)
     grammar_points: list[GrammarPoint] = field(default_factory=list)
+    # Version 5 nhóm Kho (cache-delta): client lấy `catalog_version`
+    # làm `last_sync` cho lần delta sau — KHÔNG dùng `now`.
+    versions: CatalogVersions | None = None
 
 
 class CatalogService(Protocol):
@@ -124,6 +135,14 @@ class CatalogService(Protocol):
         """Một ký tự viết theo mặt chữ (kèm stroke_data)."""
         ...
 
+    async def list_characters_of_lesson(
+        self, lesson_id: UUID
+    ) -> list[WrittenCharacter]:
+        """Ký tự viết (kèm stroke_data) của MỘT bài — mỗi ký tự 1 lần
+        (tải hết 1 lần khi chọn bài, anh dặn 10/12 15:53)."""
+        ...
+
+
     async def list_characters_of_word(
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[WordCharacter]:
@@ -136,6 +155,18 @@ class CatalogService(Protocol):
         (§1.1)."""
         ...
 
+    async def get_versions(self) -> CatalogVersions:
+        """Version 5 nhóm Kho (COUNT + MAX tổng hợp) — GET
+        /sync/version dùng để kiểm tra nhẹ trước khi lấy delta."""
+        ...
+
+    async def get_catalog_delta(
+        self, *, since: datetime
+    ) -> CatalogDelta:
+        """Phần thay đổi của Kho kể từ `since` (mốc phải có múi giờ)
+        — GET /catalog/delta công khai, không dữ liệu user; cùng
+        logic tính với GET /sync/delta (xem catalog_versions)."""
+        ...
 
 class DefaultCatalogService:
     """Bản cài đặt duy nhất — chỉ đọc qua repository protocols."""
@@ -242,6 +273,11 @@ class DefaultCatalogService:
     ) -> WrittenCharacter | None:
         return await self._characters.get_by_character(character)
 
+    async def list_characters_of_lesson(
+        self, lesson_id: UUID
+    ) -> list[WrittenCharacter]:
+        return await self._characters.list_by_lesson(lesson_id)
+
     async def list_characters_of_word(
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[WordCharacter]:
@@ -266,6 +302,34 @@ class DefaultCatalogService:
             grammar_points=await self._page(
                 lambda o, l: self._grammar_points.list(offset=o, limit=l)
             ),
+            versions=await self.get_versions(),
+        )
+
+    async def get_versions(self) -> CatalogVersions:
+        return await compute_catalog_versions(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+        )
+
+    async def get_catalog_delta(
+        self, *, since: datetime
+    ) -> CatalogDelta:
+        if since.tzinfo is None:
+            raise ValidationError("mốc đồng bộ `since` phải có múi giờ")
+        now = datetime.now(timezone.utc)
+        # Cùng logic tính với GET /sync/delta — chỉ Kho, không dữ
+        # liệu user (xem catalog_versions).
+        return await compute_catalog_delta(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+            since=since,
+            now=now,
         )
 
     @staticmethod

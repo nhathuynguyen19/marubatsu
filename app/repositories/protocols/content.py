@@ -5,6 +5,7 @@ written_characters, kanji, grammar_foundations. Nội dung Kho chỉ
 đọc với user, chỉ pipeline (cào Minato) ghi.
 """
 
+from datetime import datetime
 from uuid import UUID
 
 from app.models import (
@@ -33,6 +34,12 @@ class CourseRepository(EntityRepository[Course]):
         """Tìm khóa theo mã (vd 'A1', 'A2-3')."""
         ...
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); None khi chưa có timestamp nào."""
+        ...
+
 
 class LessonRepository(EntityRepository[Lesson]):
     """Bài học trong khóa — UNIQUE(course_id, name)."""
@@ -58,6 +65,12 @@ class LessonRepository(EntityRepository[Lesson]):
         include_inactive: bool = False,
     ) -> Lesson | None:
         """Tìm bài theo (khóa, tên bài) — cặp UNIQUE."""
+        ...
+
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); None khi chưa có timestamp nào."""
         ...
 
 
@@ -91,6 +104,13 @@ class WordRepository(EntityRepository[Word]):
         """Từ có lần xuất hiện ĐẦU TIÊN ở bài này (lesson_id của từ)."""
         ...
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta:
+        MAX(COALESCE(edited_at, created_at))); None khi chưa có
+        timestamp nào."""
+        ...
+
 
 class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
     """Lần xuất hiện (từ liên kết) — KHÔNG có cột position, KHÔNG cờ.
@@ -115,6 +135,13 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[WordOccurrence]:
         """Mọi lần xuất hiện của một từ (từ này ở những bài nào)."""
+        ...
+
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng) — COUNT + MAX tổng
+        hợp cho GET /sync/version (cache-delta, V5: MAX(edited_at));
+        occurrences không có cờ xóa mềm nên count là toàn bộ dòng;
+        None khi chưa có timestamp nào."""
         ...
 
 
@@ -146,6 +173,12 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         (canonical_point_id)."""
         ...
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); None khi chưa có timestamp nào."""
+        ...
+
 
 class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
     """Ký tự viết (kanji / hiragana / katakana) — chỉ có is_deleted,
@@ -169,6 +202,15 @@ class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
         include_deleted: bool = False,
     ) -> list[WrittenCharacter]:
         """Ký tự theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        ...
+
+    async def list_by_lesson(
+        self, lesson_id: UUID, *, include_deleted: bool = False
+    ) -> list[WrittenCharacter]:
+        """Ký tự viết (kèm stroke_data) của MỘT bài — mỗi ký tự chỉ
+        1 lần dù dùng chung ở nhiều từ trong bài (tải hết 1 lần khi
+        chọn bài, anh dặn 10/12 15:53). Trả theo mặt chữ để thứ tự
+        ổn định cho cache client."""
         ...
 
 
