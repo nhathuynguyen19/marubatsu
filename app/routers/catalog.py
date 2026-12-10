@@ -9,8 +9,9 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
+from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
     CourseOut,
@@ -30,7 +31,9 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
 @router.get("/full", response_model=PublicCatalogOut)
+@limiter.limit(CATALOG_FULL_LIMIT)
 async def get_full_catalog(
+    request: Request,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     # Tải trước đầy đủ 1 lần (§1.1): tra cứu/lọc/ngữ pháp chạy trong

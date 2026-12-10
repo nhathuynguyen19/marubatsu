@@ -21,9 +21,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.models import User
+from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
 from app.schemas import (
     DeltaOut,
     FullCatalogOut,
@@ -77,7 +78,9 @@ async def get_delta(
 
 
 @router.get("/full", response_model=FullCatalogOut)
+@limiter.limit(SYNC_FULL_LIMIT, key_func=_sync_user_key)
 async def get_full_catalog(
+    request: Request,
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
 ):
