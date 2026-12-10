@@ -5,14 +5,26 @@ Tầng Router (Phần 5): HTTP API trên nền Service (Phần 3 Business)
 luật nghiệp vụ; lỗi business trả về {"code", "message" tiếng Việt}.
 """
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Log cua app (vd DevMailer ghi link xac minh/reset ra log de test lay)
+# mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
+logging.basicConfig(level=logging.INFO)
+
+from app.rate_limit import limiter, rate_limit_exceeded_handler
 from app.routers import auth, catalog, study, sync, words
 from app.routers.deps import service_error_handler
 from app.services.errors import ServiceError
+from slowapi.errors import RateLimitExceeded
 
 app = FastAPI(title="Marubatsu")
+
+# Chống spam request (slowapi): giới hạn theo IP cho endpoint auth.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # CORS local-dev TẠM (2026-12-10, để thử tính năng viết): trang frontend
 # tĩnh chạy ở :3000 gọi API :8000, kể cả khi chạy trên laptop sau này.

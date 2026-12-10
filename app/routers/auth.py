@@ -1,21 +1,25 @@
-"""Router Auth — đăng ký / xác minh / đăng nhập / JWT / quên mật khẩu /
+"""Router Auth — đăng ký / đăng nhập / JWT / quên mật khẩu /
 quản trị user — Marubatsu (Phần 3 §7).
 
-- Đăng ký: luôn báo "đã gửi link xác minh" như nhau dù email đã tồn
-  tại (§7.2 — không tiết lộ qua giao diện).
-- Đăng nhập bị chặn tới khi xác minh email (Đ6); sai 5 lần liên tiếp
-  khóa 15 phút (Đ14).
-- Verify-email là GET vì link trong email bấm trực tiếp (DevMailer
-  dựng URL dạng /auth/verify-email?token=...).
+- Đăng ký: luôn báo đăng ký xong như nhau dù email đã tồn tại
+  (§7.2 — không tiết lộ qua giao diện). Không còn xác minh email
+  (Đ6 đã bỏ 2026-12-10) — đăng ký xong đăng nhập được ngay.
+- Sai 5 lần liên tiếp khóa 15 phút (Đ14).
 """
 
 from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.models import User
+from app.rate_limit import (
+    FORGOT_PASSWORD_LIMIT,
+    LOGIN_LIMIT,
+    REGISTER_LIMIT,
+    limiter,
+)
 from app.schemas import (
     ChangePasswordIn,
     ForgotPasswordIn,
@@ -23,7 +27,6 @@ from app.schemas import (
     MessageOut,
     RefreshIn,
     RegisterIn,
-    ResendVerificationIn,
     ResetPasswordIn,
     SetActivatedIn,
     SetRoleIn,
@@ -48,46 +51,23 @@ def _token_out(result: LoginResult) -> TokenOut:
 
 
 @router.post("/register", status_code=201, response_model=MessageOut)
+@limiter.limit(REGISTER_LIMIT)
 async def register(
+    request: Request,
     body: RegisterIn, auth: AuthService = Depends(get_auth_service)
 ):
     result = await auth.register(
         email=body.email, password=body.password, name=body.name
     )
     return MessageOut(
-        message=(
-            "Đã gửi link xác minh tới email. "
-            "Kiểm tra hộp thư để kích hoạt tài khoản."
-        )
-    )
-
-
-@router.get("/verify-email", response_model=MessageOut)
-async def verify_email(
-    token: str, auth: AuthService = Depends(get_auth_service)
-):
-    user = await auth.verify_email(token=token)
-    return MessageOut(
-        message=f"Đã xác minh email {user.email} — đăng nhập được rồi."
-    )
-
-
-@router.post("/resend-verification", response_model=MessageOut)
-async def resend_verification(
-    body: ResendVerificationIn,
-    auth: AuthService = Depends(get_auth_service),
-):
-    await auth.resend_verification(email=body.email)
-    return MessageOut(
-        message=(
-            "Nếu email chưa xác minh thì link mới đã được gửi — "
-            "kiểm tra hộp thư."
-        )
+        message="Đăng ký xong — đăng nhập được ngay."
     )
 
 
 @router.post("/login", response_model=TokenOut)
+@limiter.limit(LOGIN_LIMIT)
 async def login(
+    request: Request,
     body: LoginIn, auth: AuthService = Depends(get_auth_service)
 ):
     result = await auth.login(
@@ -124,7 +104,9 @@ async def logout_everywhere(
 
 
 @router.post("/forgot-password", response_model=MessageOut)
+@limiter.limit(FORGOT_PASSWORD_LIMIT)
 async def forgot_password(
+    request: Request,
     body: ForgotPasswordIn,
     auth: AuthService = Depends(get_auth_service),
 ):
