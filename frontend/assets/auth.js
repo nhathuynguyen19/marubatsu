@@ -181,6 +181,24 @@
     opts = opts || {};
     var method = opts.method || 'GET';
     var useAuth = opts.auth !== false;
+    /* Kiem tra version truoc khi luu/sua/xoa (anh chot 10/12): chi goi
+     * /__version khi mo trang (INJECT trong serve.py luu vao
+     * window.__marubatsuVersion) va truoc tac vu thay doi du lieu,
+     * KHONG poll lien tuc. Neu frontend da co ban moi (file doi sau khi
+     * mo trang) thi tai lai trang de lam viec tren ban moi thay vi gui
+     * thay doi tu ban cu. Chi ap dung cho POST/PATCH/PUT/DELETE, khong
+     * ap dung cho GET (doc du lieu). */
+    function ensureFresh() {
+      if (method === 'GET') return Promise.resolve();
+      var baseline = window.__marubatsuVersion;
+      if (!baseline) return Promise.resolve();
+      return fetch('/__version', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+        if (t !== baseline) {
+          location.reload();
+          return new Promise(function () {});
+        }
+      }).catch(function () { return Promise.resolve(); });
+    }
     function doFetch(token) {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -201,20 +219,22 @@
         });
       });
     }
-    if (!useAuth) return doFetch(null);
-    return getAccessToken().then(function (token) {
-      return doFetch(token).catch(function (err) {
-        if (err && err.status === 401) {
-          accessToken = null;
-          return refresh().then(function () { return doFetch(accessToken); });
+    if (!useAuth) return ensureFresh().then(function () { return doFetch(null); });
+    return ensureFresh().then(function () {
+      return getAccessToken().then(function (token) {
+        return doFetch(token).catch(function (err) {
+          if (err && err.status === 401) {
+            accessToken = null;
+            return refresh().then(function () { return doFetch(accessToken); });
+          }
+          throw err;
+        });
+      }).catch(function (err) {
+        if (err instanceof TypeError) {
+          throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
         }
         throw err;
       });
-    }).catch(function (err) {
-      if (err instanceof TypeError) {
-        throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
-      }
-      throw err;
     });
   }
 
