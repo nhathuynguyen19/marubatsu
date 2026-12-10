@@ -48,7 +48,11 @@
   // GET /catalog/courses -> khóa; GET /catalog/courses/{id}/lessons -> bài;
   // GET /catalog/lessons/{id}/grammar -> điểm ngữ pháp của bài đó.
   // Tải 1 lần lúc mở trang rồi lọc trong bộ nhớ (không gọi DB mỗi lần lọc).
-  var API_BASE = "http://" + window.location.hostname + ":8000";
+  // API_BASE: same-origin khi frontend + API chung origin (Koyeb);
+  // riêng cổng 8000 chỉ khi frontend chạy riêng ở :3000 (serve.py, dev).
+  var API_BASE = window.location.port === '3000'
+    ? 'http://' + window.location.hostname + ':8000'
+    : '';
   var grid = document.getElementById('grammarGrid');
   var grammarEmpty = document.getElementById('grammarEmpty');
   var grammarLoading = document.getElementById('grammarLoading');

@@ -131,7 +131,11 @@
   // /catalog/full — lan dau mat mang ma chua tung tai thi bao loi).
   // Romaji: API khong co truong romaji — chuyen kana sang romaji o frontend
   // bang kanaToRomaji (copy tu trang Hoc, port tu trang cu) de hien thi + tim.
-  var API_BASE = "http://" + window.location.hostname + ":8000";
+  // API_BASE: same-origin khi frontend + API chung origin (Koyeb);
+  // riêng cổng 8000 chỉ khi frontend chạy riêng ở :3000 (serve.py, dev).
+  var API_BASE = window.location.port === '3000'
+    ? 'http://' + window.location.hostname + ':8000'
+    : '';
   var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc' };
   var STATUS_ICON = {
     known: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',

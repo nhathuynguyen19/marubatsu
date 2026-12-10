@@ -241,8 +241,12 @@
    * anh chốt): mắc nét ngay khi chạm trong ô, không cần đúng dấu chấm.
    * ===================================================================== */
   /* API lay theo host cua trang (localhost / LAN / Tailscale) de cung 1 code chay
-     duoc tren laptop va tren dien thoai — khong hardcode localhost nua. */
-  var API_BASE = "http://" + window.location.hostname + ":8000";
+     duoc tren laptop va tren dien thoai — khong hardcode localhost nua.
+     Same-origin khi frontend + API chung origin (Koyeb); rieng cong 8000
+     chi khi frontend chay rieng o :3000 (serve.py, dev). */
+  var API_BASE = window.location.port === '3000'
+    ? 'http://' + window.location.hostname + ':8000'
+    : '';
   var CELL = 140, GAP = 8, CV = 600, SCALE = CV / CELL; // ô 140px, canvas nội bộ 600px
   /* Bán kính mắc nét của CHUỘT (ý 14a, đúng quy tắc M1 cũ của trang cũ:
    * max(3.2px, 3% ô)/ô = 4.2px trên ô 140px = 0.03 ô; tester đã đo
@@ -2120,7 +2124,7 @@
     }).catch(function (err) {
       suppressStateSave = false;
       console.error("[write] lỗi tải khóa học", err);
-      setStatus("Không kết nối được API ở " + API_BASE + " (" + err.message + ").");
+      setStatus("Không kết nối được API ở " + (API_BASE || window.location.origin) + " (" + err.message + ").");
     });
   }
 

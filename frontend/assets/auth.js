@@ -1,6 +1,7 @@
 /* =====================================================================
  * Marubatsu — auth client (dung chung cho moi trang).
- * API: http://<hostname>:8000 (cung kieu voi offline-data.js).
+ * API: same-origin khi frontend + API chung origin (Koyeb);
+ * rieng cong 8000 chi khi frontend chay rieng o :3000 (serve.py, dev).
  * - Refresh token luu localStorage 'marubatsu-refresh-token'.
  * - Access token CHI giu trong bo nho JS (bien module), khong luu tru;
  *   het han (15 phut) thi dung refresh token lay cai moi.
@@ -24,7 +25,12 @@
   var mePromise = null;
 
   function apiBase() {
-    return 'http://' + window.location.hostname + ':8000';
+    // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
+    // Koyeb/production: frontend + API cung origin (443) -> same-origin.
+    if (window.location.port === '3000') {
+      return 'http://' + window.location.hostname + ':8000';
+    }
+    return '';
   }
 
   /* ---- CAPTCHA ALTCHA (dang nhap/dang ky) ---- */

@@ -21,7 +21,12 @@
   var snapshotCache = null;
 
   function apiBase() {
-    return 'http://' + window.location.hostname + ':8000';
+    // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
+    // Koyeb/production: frontend + API cung origin (443) -> same-origin.
+    if (window.location.port === '3000') {
+      return 'http://' + window.location.hostname + ':8000';
+    }
+    return '';
   }
 
   function openDb() {
