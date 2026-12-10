@@ -1,0 +1,188 @@
+"""Test FastAPI phuc vu frontend tinh (gop chung service Koyeb).
+
+QUAN TRONG (bai hoc su co 12:44): KHONG import app.main o cap module —
+pytest nap moi file test luc thu thap (collection), truoc khi fixture
+tich hop dat DATABASE_URL tam; import som lam `settings` dong bang URL
+DB live. Vi vay import app.main TRONG ham helper (luc chay, sau tich
+hop) — giong tests/test_routers.py. File nay cung dat ten de xep sau
+tests/test_integration_postgres.py theo abc.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "frontend"
+
+
+def _app():
+    from app.main import app
+
+    return app
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        yield c
+
+
+def test_home_and_study_pages(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "Marubatsu — Học tiếng Nhật mỗi ngày" in r.text
+    r = client.get("/study")
+    assert r.status_code == 200
+    assert "Học — Từ vựng" in r.text
+
+
+def test_all_clean_routes_200(client):
+    for path, title in [
+        ("/grammar", "Ngữ pháp"),
+        ("/foundations", "Kiến thức nền"),
+        ("/lookup", "Tra cứu"),
+        ("/add-words", "Bổ sung"),
+        ("/kana", "Bảng chữ cái"),
+        ("/login", "Đăng nhập"),
+        ("/register", "Đăng ký"),
+        ("/forgot-password", "Quên mật khẩu"),
+        ("/reset-password", "Đặt lại mật khẩu"),
+        ("/profile", "Hồ sơ"),
+        ("/admin", "Quản trị"),
+    ]:
+        r = client.get(path)
+        assert r.status_code == 200, path
+        assert title in r.text, path
+
+
+def test_old_routes_redirect_301(client):
+    cases = [
+        ("/ngu-phap", "/grammar"),
+        ("/kien-thuc-nen", "/foundations"),
+        ("/tra-cuu", "/lookup"),
+        ("/bo-sung-tu-vung", "/add-words"),
+        ("/bang-chu-cai", "/kana"),
+        ("/verify-email", "/login"),
+        ("/index", "/study"),
+        ("/home", "/"),
+        ("/index.html", "/study"),
+        ("/ngu-phap.html", "/grammar"),
+    ]
+    for path, target in cases:
+        r = client.get(path, follow_redirects=False)
+        assert r.status_code == 301, path
+        assert r.headers["location"] == target, path
+
+
+def test_version_and_manifest(client):
+    r = client.get("/__version")
+    assert r.status_code == 200
+    assert "text/plain" in r.headers["content-type"]
+    assert r.headers["cache-control"] == "no-store"
+    float(r.text.strip())  # repr(max_mtime) nhu serve.py — phai la so
+    r = client.get("/__manifest")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert "version" in body and "files" in body
+    assert "home.html" in body["files"]
+    assert "index.html" in body["files"]
+
+
+def test_static_assets_and_cache_headers(client):
+    r = client.get("/assets/app.css")
+    assert r.status_code == 200
+    assert "max-age=86400" in r.headers["cache-control"]
+    r = client.get("/sw.js")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-cache"
+    r = client.get("/study")
+    assert "no-cache" in r.headers["cache-control"]
+
+
+def test_unknown_path_serves_designed_404(client):
+    r = client.get("/khong-co-trang-nay")
+    assert r.status_code == 404
+    assert "Không tìm thấy trang" in r.text
+
+
+def test_api_still_works_and_unknown_api_is_json_404(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+    r = client.get("/openapi.json")
+    assert r.status_code == 200
+    r = client.get("/docs")
+    assert r.status_code == 200
+    # Duong dan API la ma: 404 JSON (khong phai trang 404.html).
+    r = client.get("/study/khong-co")
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("application/json")
+
+
+def test_routes_match_serve_py():
+    """ROUTES/OLD_ROUTES trong app/frontend.py phai khop serve.py
+    (Code Controller giu serve.py) — lech la test nay rot.
+    serve.py chi co o VM/laptop dev, khong co trong repo (PR #3 loai
+    tru) nen tren CI/repo sach thi skip."""
+    serve_path = ROOT / "serve.py"
+    if not serve_path.exists():
+        pytest.skip("serve.py khong co trong repo")
+    spec = importlib.util.spec_from_file_location("serve_py", str(serve_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    from app.frontend import OLD_ROUTES, ROUTES
+
+    assert ROUTES == mod.ROUTES
+    assert OLD_ROUTES == mod.OLD_ROUTES
+
+
+def test_inject_matches_serve_py(client):
+    """INJECT trong app/frontend.py phai khop serve.py — lech la rot.
+    INJECT moi (10/12 ~14:55): fetch /__version 1 lan luc mo trang,
+    luu vao window.__marubatsuVersion (baseline cho ensureFresh);
+    KHONG poll lien tuc, KHONG tu tai lai trang.
+    serve.py chi co o VM/laptop dev, khong co trong repo nen tren
+    CI/repo sach thi skip (nhu test_routes_match_serve_py)."""
+    serve_path = ROOT / "serve.py"
+    if not serve_path.exists():
+        pytest.skip("serve.py khong co trong repo")
+    spec = importlib.util.spec_from_file_location("serve_py", str(serve_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    from app.frontend import INJECT
+
+    assert INJECT == mod.INJECT
+    # Trang phuc vu phai co INJECT (khong co thi ensureFresh mat baseline).
+    r = client.get("/study")
+    assert r.status_code == 200
+    assert "window.__marubatsuVersion" in r.text
+    assert "setInterval" not in r.text  # poller cu da bo
+
+
+def test_api_base_same_origin_in_built_files():
+    """5 cho dinh nghia API_BASE phai dung same-origin (chi :8000 khi
+    frontend chay rieng o :3000); khong con gan cung :8000 nua."""
+    old = 'var API_BASE = "http://" + window.location.hostname + ":8000";'
+    new = "window.location.port === '3000'"
+    for rel in [
+        "index.html",
+        "tra-cuu.html",
+        "ngu-phap.html",
+        "assets/auth.js",
+        "assets/offline-data.js",
+    ]:
+        text = (FRONTEND / rel).read_text(encoding="utf-8")
+        assert old not in text, rel
+        assert new in text, rel
+        # ':8000' (co dau nhay — trong code) chi duoc xuat hien 1 lan —
+        # trong nhanh port === '3000'; comment nhac :8000 khong tinh.
+        assert text.count("':8000'") == 1, rel

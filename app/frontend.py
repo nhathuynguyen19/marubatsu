@@ -1,0 +1,271 @@
+"""Phuc vu frontend tinh tu FastAPI — gop chung service API (Koyeb 1 service).
+
+Hanh vi route giong het serve.py (Code Controller giu serve.py — file
+nay copy ROUTES/OLD_ROUTES tu do; test `tests/test_static_frontend.py`
+doi chieu 2 ban moi lan chay de khong lech):
+- ROUTES: duong dan sach -> file .html.
+- OLD_ROUTES + /index + /home: 301 ve route tieng Anh moi.
+- URL .html cu: 301 ve route sach (FILE_TO_ROUTE); .html khong co trong
+  ROUTES thi phuc vu file neu co tren dia.
+- /__version: text/plain max_mtime (repr float), no-store.
+- /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
+- Tep tinh: Content-Type theo mimetypes; Cache-Control nhu serve.py
+  (sw.js no-cache; .html no-cache + stale-if-error 1 ngay; tai san
+  public, max-age 1 ngay, stale-while-revalidate 7 ngay...).
+- Khong co trang/tep nao khop: tra 404.html, status 404.
+- HTML duoc chen INJECT (1 lan luc mo trang: fetch /__version, luu vao
+  window.__marubatsuVersion) — giong serve.py. KHONG poll lien tuc:
+  serve.py da bo poller 1s tu 10/12 ~14:55 (poll day). INJECT nay la
+  co so cho ensureFresh() trong assets/auth.js: truoc moi tac vu doi
+  du lieu (POST/PATCH/PUT/DELETE), auth.js goi /__version, neu khac
+  baseline luc mo trang thi tai lai trang thay vi gui thay doi tu ban
+  cu. Khong co INJECT thi baseline undefined va ensureFresh tu bo qua
+  (khong crash, nhung mat bao ve) — nen FastAPI chen luon, ke ca tren
+  Koyeb (chi 1 request luc mo trang, khong giu instance free thuc).
+- Chi kich hoat khi thu muc frontend ton tai (FRONTEND_ROOT env hoac
+  <repo>/frontend); khong co thi API chay mot minh (Koyeb API-only,
+  test khong co frontend). Dang ky SAU cac router API de API thang
+  truoc (vd /study/grade-word la API, /study la trang).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import mimetypes
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+
+# Route sach cho cac view (khong duoi .html) — copy tu serve.py ROUTES.
+ROUTES = {
+    "/": "home.html",  # Home (trang mac dinh)
+    "/study": "index.html",  # Hoc — Tu vung
+    "/grammar": "ngu-phap.html",  # Hoc — Ngu phap
+    "/foundations": "kien-thuc-nen.html",  # Hoc — Kien thuc nen
+    "/lookup": "tra-cuu.html",  # Tra cuu
+    "/add-words": "bo-sung-tu-vung.html",  # Bo sung tu vung
+    "/kana": "bang-chu-cai.html",  # Bang chu cai
+    "/login": "dang-nhap.html",  # Dang nhap
+    "/register": "dang-ky.html",  # Dang ky
+    "/forgot-password": "quen-mat-khau.html",  # Quen mat khau
+    "/reset-password": "dat-lai-mat-khau.html",  # Dat lai mat khau
+    "/profile": "ho-so.html",  # Ho so
+    "/admin": "quan-tri.html",  # Quan tri
+}
+# Duong dan tieng Viet cu (route sach truoc day) -> 301 ve route tieng Anh moi.
+OLD_ROUTES = {
+    "/ngu-phap": "/grammar",
+    "/kien-thuc-nen": "/foundations",
+    "/tra-cuu": "/lookup",
+    "/bo-sung-tu-vung": "/add-words",
+    "/bang-chu-cai": "/kana",
+    # Xac minh email da bo (Đ6, 10/12) — link cu trong email cu ve trang dang nhap.
+    "/verify-email": "/login",
+}
+FILE_TO_ROUTE = {v: k for k, v in ROUTES.items()}
+
+# Tien to cua API — duong dan la ma khong khop route trang thi tra 404 JSON
+# (giong FastAPI mac dinh) thay vi trang 404.html, de client API khong
+# nhan nham HTML.
+API_PREFIXES = (
+    "auth/",
+    "catalog/",
+    "kho/",
+    "custom-words/",
+    "study/",
+    "sync/",
+    "feedback/",
+    "health",
+    "openapi.json",
+    "docs",
+    "redoc",
+)
+
+EXCLUDE = {"serve.py", "serve.log", "serve.pid"}
+
+# INJECT — copy tu serve.py (Code Controller giu serve.py; test doi
+# chieu 2 ban moi lan chay). 1 lan luc mo trang: lay /__version, luu
+# vao window.__marubatsuVersion lam baseline cho ensureFresh().
+INJECT = b'<script>(function(){fetch("/__version").then(function(r){return r.text();}).then(function(t){window.__marubatsuVersion=t;}).catch(function(){});})();</script>'
+
+
+def get_frontend_root() -> Path | None:
+    """Thu muc frontend: FRONTEND_ROOT env, neu khong thi <repo>/frontend.
+    None = khong co frontend (API chay mot minh)."""
+    env_root = os.environ.get("FRONTEND_ROOT")
+    if env_root:
+        root = Path(env_root)
+        return root if root.is_dir() else None
+    root = Path(__file__).resolve().parent.parent / "frontend"
+    return root if root.is_dir() else None
+
+
+def max_mtime(root: Path) -> float:
+    m = 0.0
+    for dirpath, _dirnames, filenames in os.walk(root):
+        for f in filenames:
+            if f in EXCLUDE:
+                continue
+            try:
+                st = os.stat(os.path.join(dirpath, f))
+            except OSError:
+                continue
+            if st.st_mtime > m:
+                m = st.st_mtime
+    return m
+
+
+_manifest_cache: dict = {"mtime": None, "data": None}
+
+
+def build_manifest(root: Path) -> dict:
+    """Manifest SHA-256 cua toan bo file trang web (de client so sanh voi
+    ban da cache). Chi tinh lai khi co file doi (theo max_mtime)."""
+    m = max_mtime(root)
+    if _manifest_cache["mtime"] == m and _manifest_cache["data"] is not None:
+        return _manifest_cache["data"]
+    files: dict[str, str] = {}
+    for dirpath, _dirnames, filenames in os.walk(root):
+        for fn in filenames:
+            if fn in EXCLUDE:
+                continue
+            full = os.path.join(dirpath, fn)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            h = hashlib.sha256()
+            try:
+                with open(full, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(65536), b""):
+                        h.update(chunk)
+            except OSError:
+                continue
+            files[rel] = h.hexdigest()
+    version = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    data = {"version": version, "files": files}
+    _manifest_cache["mtime"] = m
+    _manifest_cache["data"] = data
+    return data
+
+
+def cache_control(path: str) -> str:
+    name = os.path.basename(path)
+    if name == "sw.js":
+        return "no-cache"
+    if path.endswith(".html"):
+        return "no-cache, stale-if-error=86400"
+    return "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800"
+
+
+def _serve_html(root: Path, rel_file: str, status: int = 200) -> Response:
+    """Doc 1 file .html, chen INJECT (luu version vao
+    window.__marubatsuVersion) truoc </body> — nhu serve.py."""
+    full = root / rel_file
+    data = full.read_bytes()
+    marker = b"</body>"
+    idx = data.lower().rfind(marker)
+    if idx >= 0:
+        data = data[:idx] + INJECT + data[idx:]
+    return Response(
+        content=data,
+        status_code=status,
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": cache_control(rel_file)},
+    )
+
+
+def _serve_file(root: Path, full: Path) -> Response:
+    """Phuc vu 1 tep tinh da biet ton tai (khong phai .html)."""
+    ctype, _ = mimetypes.guess_type(str(full))
+    return FileResponse(
+        full,
+        media_type=ctype or "application/octet-stream",
+        headers={"Cache-Control": cache_control(str(full))},
+    )
+
+
+def _not_found_page(root: Path) -> Response:
+    page = root / "404.html"
+    if page.is_file():
+        return _serve_html(root, "404.html", status=404)
+    raise HTTPException(status_code=404, detail="Not Found")
+
+
+def _resolve(root: Path, urlpath: str) -> Response:
+    """Giai quyet 1 duong dan nhu serve.py (da bo dau '/' cuoi, tru '/')."""
+    if urlpath in ROUTES:
+        return _serve_html(root, ROUTES[urlpath])
+    if urlpath in OLD_ROUTES:
+        return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
+    if urlpath == "/index":
+        return RedirectResponse(url="/study", status_code=301)
+    if urlpath == "/home":
+        return RedirectResponse(url="/", status_code=301)
+    if urlpath.endswith(".html"):
+        target = FILE_TO_ROUTE.get(urlpath[1:])
+        if target is not None:
+            return RedirectResponse(url=target, status_code=301)
+    # Tep tinh tren dia (assets, sw.js, .html le, ...).
+    candidate = (root / urlpath.lstrip("/")).resolve()
+    try:
+        candidate.relative_to(root.resolve())
+    except ValueError:
+        return _not_found_page(root)
+    if candidate.is_dir():
+        candidate = candidate / "index.html"
+    if candidate.is_file():
+        if candidate.suffix == ".html":
+            return _serve_html(root, str(candidate.relative_to(root)))
+        return _serve_file(root, candidate)
+    return _not_found_page(root)
+
+
+def create_frontend_router(root: Path) -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/__version")
+    async def version():
+        return Response(
+            content=("%r" % max_mtime(root)),
+            media_type="text/plain; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.get("/__manifest")
+    async def manifest():
+        return JSONResponse(
+            content=build_manifest(root),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    # Route trang sach (dang ky truoc de thang catch-all ben duoi).
+    for clean_path in ROUTES:
+
+        def _make_handler(rel_file: str):
+            async def _handler():
+                return _serve_html(root, rel_file)
+
+            return _handler
+
+        router.add_api_route(
+            clean_path,
+            _make_handler(ROUTES[clean_path]),
+            methods=["GET"],
+            include_in_schema=False,
+        )
+
+    @router.get("/{path:path}")
+    async def catch_all(path: str, request: Request):
+        urlpath = "/" + path
+        if len(urlpath) > 1 and urlpath.endswith("/"):
+            urlpath = urlpath.rstrip("/")
+        if urlpath in ROUTES or urlpath in OLD_ROUTES:
+            return _resolve(root, urlpath)
+        # Duong dan API la ma (vd /study/xyz): tra 404 JSON nhu FastAPI.
+        stripped = urlpath.lstrip("/")
+        if stripped.startswith(API_PREFIXES):
+            raise HTTPException(status_code=404, detail="Not Found")
+        return _resolve(root, urlpath)
+
+    return router
