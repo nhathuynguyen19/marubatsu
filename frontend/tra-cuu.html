@@ -59,9 +59,52 @@
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
+    <!-- Nut Gop y (desktop): mo form gop y. Chi desktop (sidebar an tren
+         mobile); mobile cho anh duyet vi tri sau (de xuat FAB). -->
+    <button id="feedbackBtn" type="button" class="side-nav-item flex items-center gap-2.5 w-full rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm" aria-label="Góp ý">
+      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="side-label">Góp ý</span>
+    </button>
     <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
   </div>
 </aside>
+
+<!-- Form Gop y (modal, desktop): HTML UI truoc; backend (bang feedback + API
+     luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
+     hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
+<div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+  <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý</h2>
+      <button id="feedbackClose" type="button" class="shrink-0 rounded-lg px-2 py-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
+    </div>
+    <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
+    <form id="feedbackForm" class="mt-4 space-y-3">
+      <div>
+        <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
+        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm">
+          <option value="general">Góp ý chung</option>
+          <option value="bug">Báo lỗi</option>
+          <option value="feature">Đề xuất tính năng</option>
+          <option value="other">Khác</option>
+        </select>
+      </div>
+      <div>
+        <label for="feedbackMessage" class="block text-sm font-medium mb-1">Nội dung góp ý</label>
+        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm resize-y"></textarea>
+      </div>
+      <p id="feedbackError" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="feedbackCancel" type="button" class="h-10 px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
+        <button id="feedbackSubmit" type="submit" class="h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
+      </div>
+    </form>
+    <div id="feedbackSuccess" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+      <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét. (Tính năng lưu góp ý sẽ được bật sau khi phòng Backend bàn giao API.)</p>
+    </div>
+  </div>
+</div>
   <div class="flex-1 flex flex-col min-w-0">
 <header class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center gap-2 md:gap-3">
@@ -209,36 +252,6 @@
     </div>
   </div>
 </div>
-
-<!-- Modal chỉnh sửa từ (chỉ sửa dữ liệu mẫu trên trang) -->
-<div id="editModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
-  <div id="editModalBackdrop" class="absolute inset-0 bg-black/50"></div>
-  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
-    <button id="editModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-    </button>
-    <h2 class="text-lg font-bold pr-8">Chỉnh sửa từ</h2>
-    <p id="editMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
-    <label class="block text-sm font-medium mt-4">Từ
-      <input id="editWord" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-    </label>
-    <label class="block text-sm font-medium mt-3">Cách đọc (kana)
-      <input id="editKana" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-    </label>
-    
-    <label class="block text-sm font-medium mt-3">Romaji
-      <input id="editRomaji" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-    </label>
-    <label class="block text-sm font-medium mt-3">Nghĩa
-      <input id="editMeaning" type="text" class="mt-1 w-full h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-    </label>
-    <p class="text-[13px] text-gray-400 dark:text-gray-500 mt-4">Chỉ sửa đối với bạn: admin sửa thì đổi từ trong Kho; tài khoản user thì tạo bản riêng của bạn; chưa đăng nhập thì chỉ lưu local trên trình duyệt.</p>
-    <div class="flex gap-2 mt-5">
-      <button id="editSave" type="button" class="flex-1 rounded-full bg-[#2F4B7C] text-white px-4 py-2.5 text-sm font-semibold hover:brightness-110">Lưu</button>
-      <button id="editCancel" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Hủy</button>
-    </div>
-  </div>
-</div>
 <script>
 (function(){
   // ---- Top search filters this page too ----
@@ -346,6 +359,8 @@
     li.dataset.lesson = w.lessonId;
     li.dataset.lessonName = w.lessonName;
     li.dataset.wordId = w.id;
+    li.dataset.courseId = w.courseId || '';
+    li.dataset.custom = w.custom ? '1' : '';
     var romaji = kanaToRomaji(w.kana);
     li.dataset.romaji = romaji;
     li.dataset.search = (w.word + ' ' + w.kana + ' ' + romaji + ' ' + w.meaning).toLowerCase();
@@ -358,7 +373,6 @@
         '<button type="button" class="row-act" data-act="speak" title="Nghe" aria-label="Nghe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
         '<button type="button" class="row-act" data-act="detail" title="Xem chi tiết" aria-label="Xem chi tiết"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>' +
         '<button type="button" class="row-act" data-act="study" title="Học từ này" aria-label="Học từ này"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 7.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></button>' +
-        '<button type="button" class="row-act" data-act="edit" title="Chỉnh sửa" aria-label="Chỉnh sửa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>' +
       '</div>' +
       '<span class="order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>';
     li.querySelectorAll('p')[0].textContent = w.word;
@@ -615,7 +629,7 @@
     } catch(e){}
   }
 
-  // ---- 4 nút mỗi dòng: nghe / xem chi tiết / học / chỉnh sửa ----
+  // ---- 3 nút mỗi dòng: nghe / xem chi tiết / học ----
   function rowParts(row){
     var ps = row.querySelectorAll('p');
     var line = ps[1] ? ps[1].textContent : '';
@@ -630,13 +644,18 @@
       lesson: row.dataset.lessonName || '',
       lessonId: row.dataset.lesson || '',
       wordId: row.dataset.wordId || '',
+      courseId: row.dataset.courseId || '',
+      custom: row.dataset.custom === '1',
       status: STATUS_LABEL[row.dataset.status] || ''
     };
   }
   function studyWord(row){
     var d = rowParts(row);
-    try { localStorage.setItem('marubatsu-study-target', JSON.stringify({ word: d.word, course: d.course, lesson: d.lesson })); } catch(e){}
-    location.href = '/';
+    var q = 'word=' + encodeURIComponent(d.wordId) +
+            '&lesson=' + encodeURIComponent(d.lessonId) +
+            '&course=' + encodeURIComponent(d.courseId) +
+            '&type=' + (d.custom ? 'custom' : 'word');
+    location.href = '/study?' + q;
   }
   list.addEventListener('click', function(e){
     var btn = e.target.closest('.row-act');
@@ -647,7 +666,6 @@
     if (act === 'speak') speak(rowParts(row).word);
     else if (act === 'detail') openWordModal(row);
     else if (act === 'study') studyWord(row);
-    else if (act === 'edit') openEditModal(row);
   });
 
   // ---- Modal xem chi tiết ----
@@ -699,45 +717,6 @@
     if (wordModalRow) studyWord(wordModalRow);
   });
 
-  // ---- Modal chỉnh sửa (chỉ sửa dữ liệu trên trang) ----
-  var editModal = document.getElementById('editModal');
-  var editRow = null;
-  function openEditModal(row){
-    editRow = row;
-    var d = rowParts(row);
-    document.getElementById('editWord').value = d.word;
-    document.getElementById('editKana').value = d.kana;
-    document.getElementById('editRomaji').value = d.romaji;
-    document.getElementById('editMeaning').value = d.meaning;
-    document.getElementById('editMeta').textContent =
-      (d.course ? d.course : '—') + ' · ' + (d.lesson ? d.lesson : '—') + ' · ' + d.status + ' (khóa/bài không đổi)';
-    editModal.classList.remove('hidden');
-    editModal.classList.add('flex');
-  }
-  function closeEditModal(){
-    editModal.classList.add('hidden');
-    editModal.classList.remove('flex');
-    editRow = null;
-  }
-  document.getElementById('editModalClose').addEventListener('click', closeEditModal);
-  document.getElementById('editModalBackdrop').addEventListener('click', closeEditModal);
-  document.getElementById('editCancel').addEventListener('click', closeEditModal);
-  document.getElementById('editSave').addEventListener('click', function(){
-    if (!editRow) return;
-    var w = document.getElementById('editWord').value.trim();
-    var k = document.getElementById('editKana').value.trim();
-    var r = document.getElementById('editRomaji').value.trim();
-    var m = document.getElementById('editMeaning').value.trim();
-    if (!w) return;
-    var ps = editRow.querySelectorAll('p');
-    ps[0].textContent = w;
-    ps[1].textContent = k + (r ? ' · ' + r : '') + (m ? ' · ' + m : '');
-    editRow.dataset.romaji = r;
-    editRow.dataset.search = (w + ' ' + k + ' ' + r + ' ' + m).toLowerCase();
-    closeEditModal();
-    applyFilter();
-  });
-
   // ---- Tai du lieu 1 lan luc mo trang ----
   function hasRefreshToken(){
     try { return !!localStorage.getItem('marubatsu-refresh-token'); } catch (e) { return false; }
@@ -771,6 +750,7 @@
       meaning: w.meaning || '',
       status: st,
       course: course.code || '',
+      courseId: lesson.course_id || '',
       lessonId: w.lesson_id,
       lessonName: lesson.name || '',
       custom: !!custom

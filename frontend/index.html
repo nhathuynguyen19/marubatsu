@@ -110,9 +110,52 @@
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
+    <!-- Nut Gop y (desktop): mo form gop y. Chi desktop (sidebar an tren
+         mobile); mobile cho anh duyet vi tri sau (de xuat FAB). -->
+    <button id="feedbackBtn" type="button" class="side-nav-item flex items-center gap-2.5 w-full rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm" aria-label="Góp ý">
+      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="side-label">Góp ý</span>
+    </button>
     <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
   </div>
 </aside>
+
+<!-- Form Gop y (modal, desktop): HTML UI truoc; backend (bang feedback + API
+     luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
+     hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
+<div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+  <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý</h2>
+      <button id="feedbackClose" type="button" class="shrink-0 rounded-lg px-2 py-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
+    </div>
+    <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
+    <form id="feedbackForm" class="mt-4 space-y-3">
+      <div>
+        <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
+        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm">
+          <option value="general">Góp ý chung</option>
+          <option value="bug">Báo lỗi</option>
+          <option value="feature">Đề xuất tính năng</option>
+          <option value="other">Khác</option>
+        </select>
+      </div>
+      <div>
+        <label for="feedbackMessage" class="block text-sm font-medium mb-1">Nội dung góp ý</label>
+        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm resize-y"></textarea>
+      </div>
+      <p id="feedbackError" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="feedbackCancel" type="button" class="h-10 px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
+        <button id="feedbackSubmit" type="submit" class="h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
+      </div>
+    </form>
+    <div id="feedbackSuccess" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+      <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét. (Tính năng lưu góp ý sẽ được bật sau khi phòng Backend bàn giao API.)</p>
+    </div>
+  </div>
+</div>
   <div class="flex-1 flex flex-col min-w-0">
 <header class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center gap-2 md:gap-3">
@@ -134,25 +177,26 @@
 
 
       <!-- Thẻ tiến độ (khôi phục 10/12 theo đính chính của anh: chỉ bỏ tiêu đề,
-           giữ lại số liệu + thanh tiến độ. Số liệu tĩnh như bản mock gốc:
-           0/0/0/2426; thẻ vốn tĩnh, không có JS nào cập nhật số liệu nên
-           chấm/đổi bài không lỗi null.) -->
+           giữ lại số liệu + thanh tiến độ. Sửa 10/12 theo lỗi anh báo 15:20:
+           số liệu KHÔNG còn tĩnh — renderTodayStats() tính lại từ gradeCache
+           (đã gộp tiến độ server, ý 17) rồi vẽ lại sau khi load trang VÀ sau
+           mỗi lần chấm; "Tổng số từ" lấy từ catalog thật, không ghi cứng 2426.) -->
       <section id="todayStats" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
           <div>
-            <p class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p id="statKnown" class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
             <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đã thuộc</p>
           </div>
           <div>
-            <p class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p id="statHalf" class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
             <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thuộc 50-50</p>
           </div>
           <div>
-            <p class="text-[28px] md:text-[32px] leading-none font-bold text-brand">0</p>
+            <p id="statDue" class="text-[28px] md:text-[32px] leading-none font-bold text-brand">0</p>
             <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đến hạn ôn</p>
           </div>
           <div>
-            <p class="text-[28px] md:text-[32px] leading-none font-bold">2426</p>
+            <p id="statTotal" class="text-[28px] md:text-[32px] leading-none font-bold">…</p>
             <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tổng số từ</p>
           </div>
         </div>
@@ -160,23 +204,23 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ bài</p>
-              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn</p>
+              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
-              <div class="h-full bg-[#C93A1D]" style="width:0%"></div>
-              <div class="h-full bg-[#EAB308]" style="width:0%"></div>
-              <div class="h-full bg-[#EA580C]" style="width:0%"></div>
+              <div id="lessonBarDue" class="h-full bg-[#C93A1D]" style="width:0%"></div>
+              <div id="lessonBarHalf" class="h-full bg-[#EAB308]" style="width:0%"></div>
+              <div id="lessonBarKnown" class="h-full bg-[#EA580C]" style="width:0%"></div>
             </div>
           </div>
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ tổng</p>
-              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng 2426 từ</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng … từ</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
-              <div class="h-full bg-[#C93A1D]" style="width:0%"></div>
-              <div class="h-full bg-[#EAB308]" style="width:0%"></div>
-              <div class="h-full bg-[#EA580C]" style="width:0%"></div>
+              <div id="totalBarDue" class="h-full bg-[#C93A1D]" style="width:0%"></div>
+              <div id="totalBarHalf" class="h-full bg-[#EAB308]" style="width:0%"></div>
+              <div id="totalBarKnown" class="h-full bg-[#EA580C]" style="width:0%"></div>
             </div>
           </div>
           <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
@@ -497,6 +541,7 @@
   var STATE_CACHE_KEY = "marubatsu-study-state-v1"; // vị trí học (cache client)
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1"; // tiến độ chấm (cache client, để Sync đẩy lên DB)
   var studyState = null; // {course_id, lesson_id, word_id, word_index, write_mode, updated_at}
+  var customWordsCache = []; // [CustomWordOut] từ /sync/full (đã đăng nhập); guest = [] (POST /custom-words cần đăng nhập)
   var gradeCache = {}; // "w:<wordId>" | "c:<customWordId>" -> {word_id?, custom_word_id?, mastery_level, last_marked_at, reps, difficulty, stability, ever_known, grade, pushed}
   // grade: mức chấm API ("again"|"hard"|"good") đã gửi/chưa gửi — để Sync
   // POST lại đúng mức khi mục chưa đẩy; pushed: true khi server đã nhận
@@ -679,6 +724,7 @@
           };
           persistLocalCaches();
         }
+        renderTodayStats(); // dòng server thay cache -> vẽ lại thẻ (lỗi 15:20)
         return row;
       }).catch(function (err) {
         if (err && err.status === 422) {
@@ -768,6 +814,124 @@
     });
     persistLocalCaches();
   }
+  /* Thẻ tiến độ #todayStats (sửa 10/12 theo lỗi anh báo 15:20 — trước đây
+   * thẻ chỉ là HTML tĩnh, không có JS nào cập nhật nên chấm xong vẫn 0 mãi;
+   * Code Business kiểm chứng API đúng 15/15 nên lỗi ở phía UI này).
+   * renderTodayStats() tính lại số liệu từ gradeCache (đã gộp tiến độ
+   * server lúc load, ý 17 — guest chỉ cache, đã đăng nhập thì cache +
+   * server đã merge) rồi vẽ lại thẻ; gọi sau khi load trang (selectLesson)
+   * VÀ sau mỗi lần chấm (handler chấm, postGrade xong, syncNow xong) VÀ
+   * khi preload tải xong catalog — không cần reload trang.
+   * Định nghĩa (phân hoạch: mỗi từ đã chấm thuộc đúng 1 nhóm):
+   * - "Đã thuộc" = mastery 'known' VÀ chưa đến hạn (§2.5).
+   * - "Thuộc 50-50" = mastery 'half'.
+   * - "Đến hạn ôn" = đến hạn theo §2.5 (now >= last_marked_at +
+   *   round(S) ngày) HOẶC mastery 'unknown'/'forgotten' (chưa thuộc hay
+   *   quên thì luôn cần ôn lại). Từ 'half' cũng luôn nằm trong hàng đợi
+   *   (§4.2 neverKnown) nhưng thẻ tách riêng thành đoạn vàng để đoạn
+   *   vàng có ý nghĩa — "Đến hạn ôn" ở đây không đếm lại từ 'half'.
+   * - "Tổng số từ" = số từ kho PHÂN BIỆT trong catalog đã tải
+   *   (wordsByLesson), chỉ cập nhật khi catalog đã tải đủ mọi khóa; trước
+   *   đó giữ "…". DB sau dedup có 2395 từ chính (vocab.json ghi 2426 là
+   *   trước dedup) — KHÔNG ghi cứng 2426 nữa (kết luận Backend 15:20).
+   *   Từ tự tạo (c:) không tính vào thẻ (không nằm trong từ kho).
+   * - Thanh "Tiến độ bài": tỉ lệ trên tổng từ của bài hiện tại; thanh
+   *   "Tiến độ tổng": tỉ lệ trên tổng số từ kho. Phần còn lại của thanh
+   *   là từ chưa chấm (track trống). */
+  function statsIntervalDays(stability) {
+    var s = parseFloat(stability);
+    if (!(s > 0)) return 1;
+    var iv = Math.round(s);
+    if (iv < 1) iv = 1;
+    if (iv > 36500) iv = 36500;
+    return iv;
+  }
+  function statsEntryDue(e) {
+    if (!e || !e.last_marked_at) return true; // không rõ ngày -> tính là đến hạn (an toàn)
+    var t = Date.parse(e.last_marked_at);
+    if (!t) return true;
+    return Date.now() >= t + statsIntervalDays(e.stability) * 86400000;
+  }
+  function statsBucket(e) { // 'known' | 'half' | 'due' | null (chưa chấm / từ tự tạo)
+    if (!e || e.custom_word_id) return null;
+    if (e.mastery_level === "half") return "half";
+    if (e.mastery_level === "known") return statsEntryDue(e) ? "due" : "known";
+    return "due"; // 'unknown' / 'forgotten' / lạ -> đến hạn
+  }
+  function statsCountsForWords(list) {
+    var c = { known: 0, half: 0, due: 0, total: 0 };
+    (list || []).forEach(function (w) {
+      if (!w) return;
+      var kind = wordKind(w);
+      if (!kind || !kind.id) return;
+      c.total++;
+      var b = statsBucket(gradeCache[gradeCacheKey(kind)]);
+      if (b) c[b]++;
+    });
+    return c;
+  }
+  function statsGlobalCounts() {
+    var c = { known: 0, half: 0, due: 0 };
+    Object.keys(gradeCache).forEach(function (k) {
+      if (k.charAt(0) !== "w") return; // chỉ từ kho (w:); từ tự tạo (c:) không tính
+      var b = statsBucket(gradeCache[k]);
+      if (b) c[b]++;
+    });
+    return c;
+  }
+  function catalogFullyLoaded() {
+    if (!courses || !courses.length) return false;
+    for (var i = 0; i < courses.length; i++) {
+      var ls = lessonsByCourse[courses[i].id];
+      if (!ls) return false;
+      for (var j = 0; j < ls.length; j++) {
+        if (!wordsByLesson[ls[j].id]) return false;
+      }
+    }
+    return true;
+  }
+  function catalogTotalWords() {
+    var seen = {};
+    var n = 0;
+    Object.keys(wordsByLesson).forEach(function (lid) {
+      (wordsByLesson[lid] || []).forEach(function (w) {
+        if (w && w.id && !seen[w.id]) { seen[w.id] = true; n++; }
+      });
+    });
+    return n;
+  }
+  function renderTodayStats() {
+    var sec = $("todayStats");
+    if (!sec) return;
+    var g = statsGlobalCounts();
+    var lessonList = (curLesson && wordsByLesson[curLesson.id]) ? wordsByLesson[curLesson.id] : [];
+    var l = statsCountsForWords(lessonList);
+    var lessonTotal = lessonList.length;
+    var setText = function (id, txt) { var el = $(id); if (el) el.textContent = txt; };
+    var setWidth = function (id, pct) { var el = $(id); if (el) el.style.width = pct + "%"; };
+    setText("statKnown", String(g.known));
+    setText("statHalf", String(g.half));
+    setText("statDue", String(g.due));
+    setText("lessonStatText", l.known + " đã thuộc · " + l.half + " thuộc 50-50 · " + l.due + " đến hạn");
+    setWidth("lessonBarDue", lessonTotal ? (l.due / lessonTotal * 100) : 0);
+    setWidth("lessonBarHalf", lessonTotal ? (l.half / lessonTotal * 100) : 0);
+    setWidth("lessonBarKnown", lessonTotal ? (l.known / lessonTotal * 100) : 0);
+    if (catalogFullyLoaded()) {
+      var total = catalogTotalWords();
+      setText("statTotal", String(total));
+      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + total + " từ");
+      setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
+      setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
+      setWidth("totalBarKnown", total ? (g.known / total * 100) : 0);
+    } else {
+      // Catalog chưa tải đủ: chỉ cập nhật số lượng, KHÔNG ghi tổng/tỉ lệ sai.
+      setText("statTotal", "…");
+      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng … từ");
+      setWidth("totalBarDue", 0);
+      setWidth("totalBarHalf", 0);
+      setWidth("totalBarKnown", 0);
+    }
+  }
   /* Mở trang: nếu đăng nhập thì GET /sync/full để khôi phục tiến độ/state
    * từ server rồi gộp với cache (mới-hơn-thắng); guest thì chỉ đọc cache
    * cục bộ. KHÔNG đẩy cache lên trước (không có /sync/push trên main —
@@ -776,6 +940,11 @@
    * lesson_id, word_id, word_index} hoặc null. Lỗi mạng/401 -> fallback
    * cache, không phá trang. */
   function restoreOnOpen() {
+    /* (học từ này 15:29) làm mới mỗi lần mở trang: guest không có từ tự
+       tạo; đã đăng nhập thì nạp lại từ /sync/full bên dưới. Không làm mới
+       thì cache cũ của phiên đăng nhập trước còn sót — guest mở deep link
+       type=custom sẽ tra thấy từ của user cũ thay vì fallback (U-6). */
+    customWordsCache = [];
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn) return studyState ? normalizeStateRow(studyState) : null;
       return authedApi("/sync/full").catch(function (err) {
@@ -785,6 +954,10 @@
       }).then(function (full) {
         if (!full) return studyState ? normalizeStateRow(studyState) : null;
         mergeServerProgress(full.progress);
+        /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
+           tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
+           chặng gộp sau). */
+        customWordsCache = full.custom_words || [];
         var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
         var target = srv ? normalizeStateRow(srv) : null;
         if (target && studyState) {
@@ -862,6 +1035,7 @@
       });
       return chain.then(function () {
         persistLocalCaches();
+        renderTodayStats(); // Sync đẩy xong, cache đổi -> vẽ lại thẻ (lỗi 15:20)
         return putStudyState().then(function () { return { pushed: pushed, skipped422: skipped422, loggedIn: true }; });
       });
     });
@@ -2131,16 +2305,24 @@
      sau PRELOAD_RETRY_MS thay vì nuốt lặng — cache không được để trống
      tới lúc user chuyển khóa; vẫn không báo lỗi, không xóa thẻ đang hiện. */
   function preloadOtherCourses() {
+    var ps = [];
     courses.forEach(function (c) {
       if (curCourse && c.id === curCourse.id) return;
-      fetchCourseData(c).catch(function () {
+      var p = fetchCourseData(c).catch(function () {
         if (preloadRetried[c.id]) return; // chỉ thử lại 1 lần
         preloadRetried[c.id] = true;
-        setTimeout(function () {
-          fetchCourseData(c).catch(function () { /* lần 2 vẫn lỗi: để đổi khóa tải theo nhu cầu */ });
-        }, PRELOAD_RETRY_MS);
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            fetchCourseData(c).catch(function () { /* lần 2 vẫn lỗi: để đổi khóa tải theo nhu cầu */ }).then(resolve, resolve);
+          }, PRELOAD_RETRY_MS);
+        });
       });
+      ps.push(p);
     });
+    /* (lỗi 15:20) catalog tải xong (kể cả thử lại) thì vẽ lại thẻ — lúc này
+       mới đủ dữ liệu để tính "Tổng số từ" từ catalog thật. Số lần fetch
+       không đổi (vẫn đúng 1 lần + 1 lần thử lại như H6). */
+    Promise.all(ps.map(function (p) { return p.catch(function () {}); })).then(function () { renderTodayStats(); });
   }
   /* Hook cho harness: xoa cache 1 khoa (hoac tat ca) de test mo phong loi
      tai lai tu dau. */
@@ -2193,6 +2375,17 @@
     opts = opts || {};
     curLesson = ls;
     words = shuffledWordsForLesson(ls.id); // ý 16: thứ tự đã xáo, ổn định trong phiên
+    /* (học từ này, anh báo 15:29) deep link tới từ tự tạo: từ chưa có trong
+       deck Kho nên chèn 1 từ đó vào cuối deck ĐÃ XÁO (chỉ từ được link tới;
+       nạp toàn bộ custom_words vào deck là chặng gộp sau). Chèn vào bản sao
+       đã xáo — không động wordsByLesson nên không lệch số đếm kệ sách /
+       mẫu số thẻ tiến độ (quyết LOW-3: từ tự tạo không tính vào thẻ); từ ở
+       lại trong deck đã xáo của phiên (quay lại bài vẫn thấy). */
+    if (opts.deepLinkWord && opts.deepLinkWord.lesson_id === ls.id) {
+      var already = false;
+      for (var i = 0; i < words.length; i++) { if (words[i].id === opts.deepLinkWord.id) { already = true; break; } }
+      if (!already) words.push(opts.deepLinkWord);
+    }
     curIdx = 0;
     renderBookshelf();
     if (opts.restoreTarget) {
@@ -2201,7 +2394,46 @@
       renderWord();
     }
     if (!suppressStateSave && !opts.restoreTarget) saveStudyState();
+    renderTodayStats(); // đổi bài/khóa (kể cả lúc load) -> vẽ lại thẻ bài + tổng (lỗi 15:20)
   }
+  /* (học từ này, anh báo 15:29) deep link từ Tra cứu:
+   * /study?word=<id>&lesson=<lesson_id>&course=<course_id>&type=word|custom.
+   * Đọc 1 lần lúc mở trang; thiếu 1 trong 3 tham số word/lesson/course ->
+   * không phải deep link (fallback về khôi phục ý 17). type khác "custom"
+   * thì coi là "word". */
+  function parseStudyDeepLink() {
+    var qs = "";
+    try { qs = (window.location && window.location.search) || ""; } catch (e) { qs = ""; }
+    if (!qs || qs.charAt(0) !== "?") return null;
+    var params = {};
+    qs.slice(1).split("&").forEach(function (pair) {
+      if (!pair) return;
+      var eq = pair.indexOf("=");
+      var k = eq >= 0 ? pair.slice(0, eq) : pair;
+      var v = eq >= 0 ? pair.slice(eq + 1) : "";
+      try { k = decodeURIComponent(k); } catch (e) {}
+      try { v = decodeURIComponent(v); } catch (e) {}
+      if (!(k in params)) params[k] = v;
+    });
+    if (!params.word || !params.lesson || !params.course) return null;
+    return { course_id: params.course, lesson_id: params.lesson, word_id: params.word,
+      type: params.type === "custom" ? "custom" : "word" };
+  }
+  function findCustomWord(id) {
+    for (var i = 0; i < customWordsCache.length; i++) {
+      if (customWordsCache[i] && customWordsCache[i].id === id) return customWordsCache[i];
+    }
+    return null;
+  }
+  /* Map từ tự tạo (CustomWordOut) sang object từ trong deck: id = id từ tự
+   * tạo (để applyRestoredPosition tìm theo word_id + saveStudyState lưu
+   * current_word_id đúng), custom_word_id để wordKind/postGrade đi đúng
+   * endpoint grade-custom-word. */
+  function mapCustomWordToDeck(cw) {
+    return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
+      written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
+  }
+
   function loadCourses() {
     setStatus("Đang tải khóa học…");
     /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
@@ -2224,7 +2456,43 @@
            preload khóa khác. */
         preloadOtherCourses();
         suppressStateSave = true; // đang khôi phục: không ghi đè state bằng vị trí mặc định
-        return selectCourse(initial || a11 || courses[0], { restoreTarget: target }).then(function () {
+        var chosen = initial || a11 || courses[0];
+        var deepLink = parseStudyDeepLink();
+        var dlCourse = deepLink ? courses.filter(function (c) { return c.id === deepLink.course_id; })[0] : null;
+        if (!deepLink || !dlCourse) {
+          return selectCourse(chosen, { restoreTarget: target }).then(function () {
+            suppressStateSave = false;
+          });
+        }
+        /* (học từ này, anh báo 15:29) deep link: kiểm chứng bài + từ trên
+           dữ liệu đã tải TRƯỚC khi dùng — khóa/bài/từ không khớp thì fallback
+           về khôi phục ý 17 (không crash, không rơi nhầm bài). fetchCourseData
+           dùng chung promise đang tải (preload đã khởi động) nên không fetch
+           trùng; selectCourse sau đó đi nhánh cache-hit. */
+        return fetchCourseData(dlCourse).then(function (sorted) {
+          var dlLesson = null;
+          for (var i = 0; i < sorted.length; i++) { if (sorted[i].id === deepLink.lesson_id) { dlLesson = sorted[i]; break; } }
+          var deepLinkWord = null;
+          var valid = !!dlLesson;
+          if (valid && deepLink.type === "custom") {
+            var cw = findCustomWord(deepLink.word_id);
+            if (!cw || cw.lesson_id !== deepLink.lesson_id) valid = false;
+            else deepLinkWord = mapCustomWordToDeck(cw);
+          } else if (valid) {
+            var ws = wordsByLesson[deepLink.lesson_id] || [];
+            valid = false;
+            for (var j = 0; j < ws.length; j++) { if (ws[j].id === deepLink.word_id) { valid = true; break; } }
+          }
+          if (!valid) return selectCourse(chosen, { restoreTarget: target });
+          var useTarget = { course_id: deepLink.course_id, lesson_id: deepLink.lesson_id,
+            word_id: deepLink.word_id, word_index: 0,
+            write_mode: (target && target.write_mode) || "guide", updated_at: null };
+          studyState = useTarget; // vị trí deep link thành vị trí đã lưu (như restoreOnOpen)
+          persistLocalCaches();
+          return selectCourse(dlCourse, { restoreTarget: useTarget, deepLinkWord: deepLinkWord });
+        }).catch(function () {
+          return selectCourse(chosen, { restoreTarget: target });
+        }).then(function () {
           suppressStateSave = false;
         });
       });
@@ -2363,6 +2631,7 @@
         if (nx) nx.classList.add("next-graded");
         postGrade(w, grade); // ý 17: cache trước, POST server sau (nếu đăng nhập)
         saveStudyState(); // ý 17: chấm xong lưu vị trí hiện tại
+        renderTodayStats(); // (lỗi 15:20) chấm xong vẽ lại thẻ tiến độ ngay, không cần reload
       });
     });
     /* Nạp dữ liệu thật */

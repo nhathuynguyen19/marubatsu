@@ -3,6 +3,7 @@
 File .env thật KHÔNG commit (xem .gitignore); mẫu ở .env.example.
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,19 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+asyncpg://marubatsu:marubatsu@localhost:5432/marubatsu"
     )
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, v):
+        """Chuẩn hóa scheme DB: Supabase/Koyeb cấp URL dạng
+        `postgresql://...` — SQLAlchemy hiểu đó là driver psycopg
+        (không có trong requirements) nên app crash
+        `ModuleNotFoundError: No module named 'psycopg'` (Koyeb 14:37).
+        Đổi đúng đầu chuỗi thành `postgresql+asyncpg://`; URL đã có
+        `+asyncpg` thì giữ nguyên, scheme khác không động vào."""
+        if isinstance(v, str) and v.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + v[len("postgresql://"):]
+        return v
     secret_key: str = "change-me"
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7
@@ -21,6 +35,33 @@ class Settings(BaseSettings):
     # URL gốc của trang web (frontend) — link trong email tro ve day
     # (/reset-password), khong phai ve API.
     frontend_base_url: str = "http://localhost:3000"
+
+    @property
+    def database_connect_args(self) -> dict:
+        """Tham số kết nối thêm cho engine — dùng chung cho app/db.py
+        và alembic/env.py.
+        - SSL: chỉ bật khi DB là Supabase (pooler/direct của Supabase
+          bắt buộc SSL); DB dev local trên laptop/VM không cần SSL.
+          Dùng ssl="require" (mã hóa, không xác minh chứng chỉ — đúng
+          chế độ sslmode=require mà Supabase ghi trong chuỗi kết nối
+          của họ), KHÔNG dùng ssl=True: True tương đương verify-full,
+          xác minh chặt theo CA hệ thống nên bị từ chối vì chuỗi chứng
+          chỉ của pooler Supabase có chứng chỉ tự ký (đã gặp lỗi
+          SSLCertVerificationError khi chạy thật 15:02).
+        - statement_cache_size=0: tắt cache prepared statement của
+          asyncpg — bắt buộc khi chạy qua PgBouncer transaction pooler
+          (Supabase cổng 6543): pooler không giữ prepared statement
+          giữa các transaction, câu lệnh đã prepare trên một kết nối
+          server có thể không còn / trùng tên trên kết nối khác, gây
+          lỗi 500 gián đoạn (đã duyệt sửa phòng ngừa 10/12 15:50 sau
+          vụ phiên đăng nhập). Tắt cache cũng áp cho DB local (chỉ tốn
+          chút hiệu năng, không đáng kể ở quy mô này) để hành vi thống
+          nhất và alembic chạy cùng một cấu hình.
+        """
+        args: dict = {"statement_cache_size": 0}
+        if "supabase.co" in self.database_url:
+            args["ssl"] = "require"
+        return args
 
 
 settings = Settings()
