@@ -1008,6 +1008,49 @@ def test_cache_delta_v5_migration_and_version_real_db(pg_uri):
     asyncio.run(_run_test(pg_uri, body))
 
 
+def test_hard_delete_word_with_character_links_real_db(pg_uri):
+    """Xóa hẳn từ Kho có word_characters links trên Postgres thật:
+    không được 500. Hồi quy — thiếu cascade trên
+    Word.character_links làm SQLAlchemy thử blank FK `word_id`
+    (là PK của word_characters) khi xóa từ → AssertionError
+    (DELETE /kho/words lỗi 500; test fake không bắt được vì fake
+    hard_delete chỉ xóa khỏi dict)."""
+
+    async def body(session):
+        from app.models import WordCharacter, WrittenCharacter
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        word = seed["word"]
+        char = WrittenCharacter(
+            id=uuid.uuid4(), character="明",
+            character_type="kanji", stroke_data={},
+        )
+        await repos["characters"].add(char)
+        await repos["word_characters"].add(
+            WordCharacter(word_id=word.id, character_id=char.id,
+                          position_in_word=0)
+        )
+        await session.commit()
+        # Nạp kèm links như _hard_delete_word_rows làm (selectinload)
+        # để tái hiện đúng đường lỗi cũ.
+        loaded = await repos["words"].get_by_id_with_includes(
+            word.id, "progress_rows", "character_links",
+            include_deleted=True,
+        )
+        assert len(loaded.character_links) == 1
+        await svc["words"].delete_word_from_kho(
+            word_id=word.id, is_admin=True
+        )
+        await session.commit()
+        assert await repos["words"].get_by_id(
+            word.id, include_deleted=True) is None
+        assert await repos["occurrences"].list_by_word(word.id) == []
+        assert await repos["word_characters"].list_by_word(word.id) == []
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
 def test_email_verify_backfill_v7_real_db(pg_uri):
     """Backfill V7 trên Postgres thật: user đã có từ trước (chưa có
     mốc xác minh) được đánh dấu đã xác minh khi nâng lên V7, để

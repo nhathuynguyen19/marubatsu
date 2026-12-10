@@ -82,11 +82,23 @@ class PostgresEntityRepository(Generic[T]):
         self, timestamp_expr
     ) -> tuple[datetime | None, int]:
         """COUNT + MAX tổng hợp cho cache-delta (GET /sync/version):
-        (timestamp thay đổi mới nhất, số dòng visible). Chỉ đếm dòng
-        visible — giống `list` mặc định. Trả None khi chưa có
-        timestamp nào (service đổi thành epoch 1970)."""
-        stmt = (
-            select(func.max(timestamp_expr), func.count())
+        (timestamp thay đổi mới nhất, số dòng visible).
+
+        MAX tính trên MỌI dòng (kể cả đã xóa mềm / đã tắt): xóa
+        mềm là một thay đổi đã đóng dấu `edited_at` nên phải làm
+        version nhích để client kiểm version thấy đổi mà gọi delta
+        lấy `deleted_word_ids` — nếu MAX chỉ tính trên dòng visible
+        thì xóa mềm không nhích version và client sẽ không bao giờ
+        gọi delta (đã kiểm chứng: xóa mềm từ xong version vẫn đứng
+        yên ở mốc cũ). COUNT chỉ đếm dòng visible — giống `list`
+        mặc định. Trả None khi chưa có timestamp nào (service đổi
+        thành epoch 1970)."""
+        max_stmt = select(func.max(timestamp_expr)).select_from(
+            self._model
+        )
+        max_ts = (await self._session.execute(max_stmt)).scalar_one()
+        count_stmt = (
+            select(func.count())
             .select_from(self._model)
             .where(
                 *self._visibility_filters(
@@ -94,8 +106,8 @@ class PostgresEntityRepository(Generic[T]):
                 )
             )
         )
-        row = (await self._session.execute(stmt)).one()
-        return row[0], row[1]
+        count = (await self._session.execute(count_stmt)).scalar_one()
+        return max_ts, count
 
     async def _managed(self, entity: T) -> T:
         """Đưa entity về trạng thái được session quản lý."""

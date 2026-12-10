@@ -860,20 +860,17 @@ class DefaultWordService(ServiceBase):
                     if key != "id"
                 }
             await self._study_states.update(state)
-        for occ in await self._occurrences.list_by_word(
-            word.id, offset=0, limit=500
-        ):
-            await self._occurrences.hard_delete(occ)
-        loaded = await self._words.get_by_id_with_includes(
-            word.id, "progress_rows", "character_links", include_deleted=True
-        )
-        if loaded is not None:
-            for row in list(loaded.progress_rows or []):
-                await self._progress.hard_delete(row)
-            for link in list(loaded.character_links or []):
-                await self._word_characters.hard_delete(link)
+        # word_kanji không có quan hệ ngược trên Word nên cascade
+        # không tới được — vẫn xóa tay từng link.
         for link in await self._word_kanji.list_by_word(
             word.id, offset=0, limit=500
         ):
             await self._word_kanji.hard_delete(link)
+        # Các dòng con do từ sở hữu (occurrences / tiến độ / ký tự)
+        # được xóa theo cascade "all, delete-orphan" trên Word khi
+        # xóa từ — KHÔNG xóa tay từng dòng nữa: xóa tay rồi cascade
+        # xóa lại gây DELETE thừa (0 dòng khớp → SAWarning) và,
+        # trước khi có cascade, chính việc xóa tay để lại link đã
+        # xóa trong collection làm SQLAlchemy thử blank FK `word_id`
+        # (là PK của word_characters) → AssertionError 500.
         await self._words.hard_delete(word)
