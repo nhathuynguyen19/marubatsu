@@ -78,6 +78,9 @@ MAX_PASSWORD_BYTES = 72
 # Đ7: hạn token.
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
+# Grace period cho refresh token vừa xoay (anh chốt 10/12 16:49):
+# mã cũ còn xoay tiếp được trong 60 giây thay vì 401 ngay.
+REFRESH_TOKEN_GRACE_SECONDS = 60
 PASSWORD_RESET_EXPIRE_HOURS = 1
 # Đ14: khóa đăng nhập sau 5 lần sai liên tiếp, trong 15 phút.
 MAX_FAILED_LOGINS = 5
@@ -352,8 +355,9 @@ class AuthService(Protocol):
         refresh_token: str,
         now: datetime | None = None,
     ) -> LoginResult:
-        """Xoay refresh token — cấp cặp token mới, cũ mất hiệu lực
-        ngay; hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
+        """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
+        tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
+        hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ...
 
     async def logout(self, *, refresh_token: str) -> None:
@@ -586,12 +590,26 @@ class DefaultAuthService(ServiceBase):
         refresh_token: str,
         now: datetime | None = None,
     ) -> LoginResult:
+        """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
+        tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
+        hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ts = _now(now)
         row = await self._refresh_tokens.get_by_token_hash(
             _sha256_hex(refresh_token)
         )
         if row is None:
-            raise AuthenticationError("Refresh token không hợp lệ.")
+            # Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ
+            # vừa bị thay thế vẫn xoay tiếp được trong 60 giây — 2
+            # tab refresh cùng lúc không đá nhau ra ngoài.
+            row = await self._refresh_tokens.get_by_previous_token_hash(
+                _sha256_hex(refresh_token)
+            )
+            if (
+                row is None
+                or row.previous_token_expires_at is None
+                or row.previous_token_expires_at <= ts
+            ):
+                raise AuthenticationError("Refresh token không hợp lệ.")
         if row.expires_at is not None and row.expires_at <= ts:
             raise AuthenticationError("Refresh token đã hết hạn.")
         user = await self._users.get_by_id(
@@ -603,9 +621,10 @@ class DefaultAuthService(ServiceBase):
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
-        # Xoay: ghi đè hash + hạn của dòng máy đó (token cũ mất hiệu
-        # lực ngay); đọc role mới từ DB để đổi role có hiệu lực chậm
-        # nhất ở lần refresh sau (Đ15).
+        # Xoay: ghi đè hash + hạn của dòng máy đó (mã cũ giữ lại
+        # 60 giây grace period, xem _rotate_refresh); đọc role mới
+        # từ DB để đổi role có hiệu lực chậm nhất ở lần refresh
+        # sau (Đ15).
         new_raw, new_expires_at = await self._rotate_refresh(row, now=ts)
         access_expires_at = ts + timedelta(
             minutes=ACCESS_TOKEN_EXPIRE_MINUTES
@@ -632,6 +651,13 @@ class DefaultAuthService(ServiceBase):
         """Sinh refresh token mới cho một dòng, trả về (token gốc,
         hạn mới)."""
         raw = secrets.token_hex(TOKEN_BYTES)
+        # Grace period (anh chốt 10/12 16:49, 60 giây): giữ hash cũ
+        # thêm 60 giây để request mang mã cũ trong khoảng đó vẫn
+        # xoay tiếp được thay vì 401.
+        row.previous_token_hash = row.token_hash
+        row.previous_token_expires_at = now + timedelta(
+            seconds=REFRESH_TOKEN_GRACE_SECONDS
+        )
         row.token_hash = _sha256_hex(raw)
         row.expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
         row.last_used_at = now
