@@ -57,3 +57,20 @@ app.include_router(sync.router)
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+# Frontend tinh gop chung service (Koyeb 1 service, anh chot 14:46):
+# FastAPI phuc vu luon trang + tep tinh nhu serve.py. Dang ky CUOI CUNG,
+# sau moi route API (ke ca /health o tren) — vi router frontend co
+# catch-all GET /{path:path} se chan bat cu route GET nao dang ky sau no
+# (vd /health ma dang ky sau se bi catch-all tra 404). Khong co thu muc
+# frontend thi API chay mot minh.
+from app.frontend import create_frontend_router, get_frontend_root
+
+_frontend_root = get_frontend_root()
+if _frontend_root is not None:
+    app.include_router(create_frontend_router(_frontend_root))
+else:
+    logging.getLogger(__name__).warning(
+        "khong thay thu muc frontend — chi phuc vu API"
+    )
