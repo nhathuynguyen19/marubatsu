@@ -3,8 +3,9 @@
 Bao phủ Đ7 (hạn token), Đ8 (refresh riêng theo máy), Đ9 (BCrypt +
 SHA-256), Đ14 (mật khẩu 8 ký tự, khóa 15 phút sau 5 lần sai), Đ15
 (admin: role, khóa/mở, không tự khóa/tự hạ cấp, còn ít nhất 1
-admin). Đ6 (xác minh email) đã bỏ 2026-12-10 — đăng ký xong đăng
-nhập được ngay.
+admin). Đ6 (xác minh email) đảo lại 2026-12-10 — đăng ký gửi mail
+xác minh (JWT 24 giờ); đăng nhập CHẶN khi chưa xác minh (anh chốt
+2026-12-10 16:53: xác minh CHỈ CHẶN ĐĂNG NHẬP).
 """
 
 from __future__ import annotations
@@ -27,14 +28,22 @@ from tests.world import TEST_SECRET_KEY, World, run, utc
 PASSWORD = "matkhau123"
 
 
-def register_user(w: World, email: str, *, name: str = "Người dùng") -> User:
-    """Đăng ký xong — trả về user (không còn bước xác minh)."""
+def register_user(w: World, email: str, *, name: str = "Người dùng", verify: bool = True) -> User:
+    """Đăng ký xong — trả về user. Mặc định xác minh luôn qua link
+    trong mail (cổng đăng nhập chặn user chưa xác minh) để test khác
+    dùng được ngay; test cổng xác minh thì truyền verify=False."""
     result = run(
         w.auth.register(email=email, password=PASSWORD, name=name)
     )
     assert result.user_id is not None and not result.already_exists
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
+    if verify:
+        token = w.mailer.sent[-1].token
+        assert token is not None
+        verified = run(w.auth.verify_email(token=token))
+        assert verified.email_verified_at is not None
+        return verified
     return user
 
 
@@ -54,7 +63,10 @@ def login_ok(w: World, email: str, *, device: str | None = None):
 # -- Đăng ký -----------------------------------------------------------------
 
 
-def test_register_creates_user_usable_at_once():
+def test_register_sends_verification_and_login_blocked_until_verified():
+    """Đ6 đảo lại + cổng đăng nhập: đăng ký gửi mail xác minh, user
+    chưa xác minh thì đăng nhập bị chặn; bấm link xong mới đăng nhập
+    được."""
     w = World()
     result = run(
         w.auth.register(
@@ -70,10 +82,197 @@ def test_register_creates_user_usable_at_once():
     assert user.is_activated is True
     assert user.password_hash != PASSWORD
     assert len(user.password_hash) == 60  # BCrypt — Đ9
-    # Không gửi mail nào khi đăng ký — và đăng nhập được ngay.
-    assert w.mailer.sent == []
+    # Đăng ký gửi mail xác minh (Đ6 đảo lại) — user chưa xác minh.
+    assert len(w.mailer.sent) == 1
+    mail = w.mailer.sent[0]
+    assert mail.kind == "verification" and mail.email == "huy@example.com"
+    assert mail.token is not None
+    assert user.email_verified_at is None
+    # Chưa xác minh thì đăng nhập bị chặn, không cấp token, không
+    # tính là đăng nhập sai.
+    with pytest.raises(AuthenticationError, match="chưa xác minh"):
+        run(w.auth.login(email="huy@example.com", password=PASSWORD))
+    assert run(w.refresh_tokens.count()) == 0
+    assert w.attempts.failures("huy@example.com") == 0
+    # Bấm link trong mail xong thì đăng nhập được.
+    verified = run(w.auth.verify_email(token=mail.token))
+    assert verified.email_verified_at is not None
     ok = run(w.auth.login(email="huy@example.com", password=PASSWORD))
     assert ok.user_id == result.user_id and ok.access_token
+
+
+def test_register_verification_token_is_jwt():
+    """Token xác minh là JWT purpose=email_verify, sub=user_id."""
+    from app.services.auth import _decode_jwt
+
+    w = World()
+    result = run(
+        w.auth.register(email="jwt@x.co", password=PASSWORD, name="J")
+    )
+    token = w.mailer.sent[0].token
+    assert token is not None
+    claims = _decode_jwt(token, TEST_SECRET_KEY)
+    assert claims["purpose"] == "email_verify"
+    assert claims["sub"] == str(result.user_id)
+
+
+def test_verify_email_sets_verified_at():
+    w = World()
+    user = register_user(w, "xac@x.co", verify=False)
+    token = w.mailer.sent[0].token
+    assert token is not None
+    verified = run(w.auth.verify_email(token=token))
+    assert verified.id == user.id
+    assert verified.email_verified_at is not None
+    # Bấm lại link đã xác minh: không lỗi, giữ nguyên mốc cũ.
+    again = run(w.auth.verify_email(token=token))
+    assert again.email_verified_at == verified.email_verified_at
+
+
+def test_verify_email_rejects_wrong_purpose_and_bad_token():
+    from app.services.auth import create_access_token
+
+    w = World()
+    user = register_user(w, "sai@x.co", verify=False)
+    # Token đúng chữ ký nhưng sai purpose (access JWT) → từ chối.
+    access = create_access_token(
+        user_id=user.id,
+        role="user",
+        secret_key=TEST_SECRET_KEY,
+        expires_at=utc(2027, 1, 1),
+    )
+    with pytest.raises(AuthenticationError):
+        run(w.auth.verify_email(token=access))
+    # Token rác → từ chối.
+    with pytest.raises(AuthenticationError):
+        run(w.auth.verify_email(token="rac"))
+
+
+def test_verify_email_rejects_expired_token():
+    from app.services.auth import create_email_verification_token
+
+    w = World()
+    user = register_user(w, "het@x.co", verify=False)
+    expired = create_email_verification_token(
+        user_id=user.id,
+        secret_key=TEST_SECRET_KEY,
+        expires_at=utc(2026, 1, 1),
+        issued_at=utc(2025, 12, 31),
+    )
+    with pytest.raises(AuthenticationError):
+        run(w.auth.verify_email(token=expired))
+
+
+def test_resend_verification_sends_new_link():
+    w = World()
+    user = register_user(w, "gui@x.co", verify=False)
+    assert len(w.mailer.sent) == 1
+    run(w.auth.resend_verification(email="gui@x.co"))
+    assert len(w.mailer.sent) == 2
+    assert w.mailer.sent[1].kind == "verification"
+    assert w.mailer.sent[1].token != w.mailer.sent[0].token
+    # Link mới xác minh được.
+    verified = run(w.auth.verify_email(token=w.mailer.sent[1].token))
+    assert verified.id == user.id
+    assert verified.email_verified_at is not None
+
+
+def test_resend_verification_silent_for_unknown_or_verified():
+    w = World()
+    # Email chưa có tài khoản: im lặng, không gửi gì.
+    run(w.auth.resend_verification(email="khong-co@x.co"))
+    assert w.mailer.sent == []
+    # Đã xác minh: im lặng, không gửi lại.
+    user = register_user(w, "roi@x.co", verify=False)
+    run(w.auth.verify_email(token=w.mailer.sent[0].token))
+    assert run(w.users.get_by_id(user.id)).email_verified_at is not None
+    before = len(w.mailer.sent)
+    run(w.auth.resend_verification(email="roi@x.co"))
+    assert len(w.mailer.sent) == before
+
+
+# -- SmtpMailer (mock smtplib — không gửi thật) ------------------------------
+
+
+def _smtp_mailer():
+    from app.services.auth import SmtpMailer
+
+    return SmtpMailer(
+        host="smtp.gmail.com",
+        port=587,
+        user="sender@gmail.com",
+        password="app-password-16-ky-tu",
+        base_url="http://api.test",
+        frontend_base_url="http://web.test",
+    )
+
+
+def test_smtp_mailer_sends_verification(caplog):
+    """SmtpMailer: STARTTLS + login + gửi đúng To/Subject, body có
+    link xác minh; token KHÔNG lọt vào log."""
+    import logging
+    from unittest.mock import MagicMock, patch
+
+    import smtplib
+
+    token = "jwt-token-gia"
+    smtp = MagicMock()
+    smtp.__enter__.return_value = smtp
+    with caplog.at_level(logging.INFO, logger="marubatsu.auth.smtp_mailer"):
+        with patch.object(smtplib, "SMTP", return_value=smtp):
+            run(_smtp_mailer().send_verification(email="a@x.co", token=token))
+    smtp.starttls.assert_called_once()
+    smtp.login.assert_called_once_with("sender@gmail.com", "app-password-16-ky-tu")
+    assert smtp.send_message.call_count == 1
+    msg = smtp.send_message.call_args[0][0]
+    assert msg["To"] == "a@x.co"
+    assert msg["From"] == "sender@gmail.com"
+    assert "Xác minh email" in msg["Subject"]
+    assert f"http://api.test/auth/verify-email?token={token}" in msg.get_content()
+    assert token not in caplog.text  # Đ14: không log token
+
+
+def test_smtp_mailer_sends_password_reset():
+    from unittest.mock import MagicMock, patch
+
+    import smtplib
+
+    smtp = MagicMock()
+    smtp.__enter__.return_value = smtp
+    with patch.object(smtplib, "SMTP", return_value=smtp):
+        run(
+            _smtp_mailer().send_password_reset(
+                email="b@x.co", token="jwt-token-gia"
+            )
+        )
+    msg = smtp.send_message.call_args[0][0]
+    assert msg["To"] == "b@x.co"
+    assert "Đặt lại mật khẩu" in msg["Subject"]
+    assert (
+        "http://web.test/reset-password?token=jwt-token-gia"
+        in msg.get_content()
+    )
+
+
+def test_smtp_mailer_failure_raises_service_error():
+    """Lỗi SMTP (sai mật khẩu ứng dụng, mất mạng) → ServiceError
+    tiếng Việt, không lộ chi tiết SMTP."""
+    from unittest.mock import MagicMock, patch
+
+    import smtplib
+
+    from app.services.errors import ServiceError
+
+    smtp = MagicMock()
+    smtp.__enter__.return_value = smtp
+    smtp.login.side_effect = smtplib.SMTPAuthenticationError(535, b"bad")
+    with patch.object(smtplib, "SMTP", return_value=smtp):
+        with pytest.raises(ServiceError, match="Không gửi được email"):
+            run(
+                _smtp_mailer().send_verification(
+                    email="c@x.co", token="jwt-token-gia"
+                )
+            )
 
 
 def test_register_short_password_rejected():
@@ -133,10 +332,18 @@ def test_short_secret_key_rejected():
 # -- Đăng nhập -------------------------------------------------------------------
 
 
-def test_login_works_right_after_register():
-    """Đ6 đã bỏ: đăng ký xong đăng nhập được ngay, không cần xác minh."""
+def test_login_blocked_until_verified_then_works():
+    """Cổng đăng nhập (Đ6 đảo lại + anh chốt 16:53): chưa xác minh thì
+    đăng nhập bị chặn (401, không cấp token); xác minh xong thì đăng
+    nhập được ngay."""
     w = World()
     run(w.auth.register(email="chua@x.co", password=PASSWORD, name="Chưa"))
+    with pytest.raises(AuthenticationError, match="chưa xác minh"):
+        run(w.auth.login(email="chua@x.co", password=PASSWORD))
+    assert run(w.refresh_tokens.count()) == 0  # chưa cấp token nào
+    token = w.mailer.sent[0].token
+    assert token is not None
+    run(w.auth.verify_email(token=token))
     ok = run(w.auth.login(email="chua@x.co", password=PASSWORD))
     assert ok.user_id is not None and ok.access_token
     assert run(w.refresh_tokens.count()) == 1  # đã cấp token
@@ -351,6 +558,30 @@ def test_request_reset_unknown_email_is_silent():
     w = World()
     run(w.auth.request_password_reset(email="khong-co@x.co"))
     assert w.mailer.sent == []
+
+
+def test_request_reset_cooldown_two_minutes():
+    """Gửi lại link quên mật khẩu: mỗi email 1 lần / 2 phút (anh yêu
+    cầu 10/12) — gửi sớm hơn thì chặn, kể cả email chưa có tài khoản
+    (không lộ email tồn tại, §7.7); hết 2 phút thì gửi lại được."""
+    w = World()
+    register_user(w, "cho@x.co")
+    t0 = utc(2026, 12, 9)
+    run(w.auth.request_password_reset(email="cho@x.co", now=t0))
+    assert len(w.mailer.sent) == 2  # 1 mail xác minh + 1 mail reset
+    with pytest.raises(ValidationError, match="2 phút"):
+        run(w.auth.request_password_reset(email="cho@x.co", now=t0))
+    # Email chưa có tài khoản cũng bị chặn giống nhau.
+    run(w.auth.request_password_reset(email="la@x.co", now=t0))
+    with pytest.raises(ValidationError, match="2 phút"):
+        run(w.auth.request_password_reset(email="la@x.co", now=t0))
+    # Hết 2 phút: gửi lại được.
+    run(
+        w.auth.request_password_reset(
+            email="cho@x.co", now=t0 + timedelta(minutes=2)
+        )
+    )
+    assert len(w.mailer.sent) == 3
 
 
 def test_reset_password_flow():

@@ -39,6 +39,12 @@ def _make_user(w, email, role="user"):
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
     assert user is not None
+    # Xác minh luôn để user dùng được (cổng đăng nhập chặn user chưa
+    # xác minh); test cổng xác minh thì đăng ký trực tiếp, không qua
+    # helper này.
+    token = w.mailer.sent[-1].token
+    assert token is not None
+    run(w.auth.verify_email(token=token))
     if role != "user":
         user.role = role
         run(w.users.update(user))
@@ -98,7 +104,7 @@ def client():
 # -- Auth -----------------------------------------------------------------
 
 
-def test_register_sends_no_mail():
+def test_register_sends_verification_mail():
     w = seed_basic()
     _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
     try:
@@ -115,8 +121,67 @@ def test_register_sends_no_mail():
                 },
             )
             assert r.status_code == 201, r.text
-            assert "đăng nhập được ngay" in r.json()["message"]
-            assert w.mailer.sent == []
+            assert "xác minh" in r.json()["message"]
+            assert len(w.mailer.sent) == 1
+            assert w.mailer.sent[0].kind == "verification"
+            assert w.mailer.sent[0].email == "new@example.com"
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_verify_email_via_router():
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        run(
+            w.auth.register(
+                email="verify@example.com", password="password123", name="V"
+            )
+        )
+        token = w.mailer.sent[0].token
+        assert token is not None
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get("/auth/verify-email", params={"token": token})
+            assert r.status_code == 200, r.text
+            assert "xác minh" in r.json()["message"]
+            user = run(w.users.get_by_email("verify@example.com"))
+            assert user is not None
+            assert user.email_verified_at is not None
+            # Token rác → 401.
+            bad = c.get("/auth/verify-email", params={"token": "rac"})
+            assert bad.status_code == 401, bad.text
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_resend_verification_via_router():
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        run(
+            w.auth.register(
+                email="resend@example.com", password="password123", name="R"
+            )
+        )
+        assert len(w.mailer.sent) == 1
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.post(
+                "/auth/resend-verification",
+                json={"email": "resend@example.com"},
+            )
+            assert r.status_code == 200, r.text
+            assert len(w.mailer.sent) == 2
+            # Email chưa có tài khoản: vẫn 200, không gửi gì.
+            r2 = c.post(
+                "/auth/resend-verification",
+                json={"email": "khong-co@example.com"},
+            )
+            assert r2.status_code == 200, r2.text
+            assert len(w.mailer.sent) == 2
     finally:
         _app().dependency_overrides.clear()
 
@@ -133,6 +198,22 @@ def test_register_then_login_via_router():
         with TestClient(
             _app(), raise_server_exceptions=False
         ) as c:
+            # Chưa xác minh thì đăng nhập bị chặn (401).
+            r = c.post(
+                "/auth/login",
+                json={
+                    "email": "nv@example.com",
+                    "password": "password123",
+                    "captcha": solve_captcha(c),
+                },
+            )
+            assert r.status_code == 401, r.text
+            assert "chưa xác minh" in r.json()["message"]
+            # Bấm link xác minh trong mail xong thì đăng nhập được.
+            token = w.mailer.sent[0].token
+            assert token is not None
+            v = c.get("/auth/verify-email", params={"token": token})
+            assert v.status_code == 200, v.text
             r = c.post(
                 "/auth/login",
                 json={

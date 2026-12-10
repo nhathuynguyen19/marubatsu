@@ -15,7 +15,7 @@ FastAPI ``Depends`` với ``AsyncSession`` từ ``app.db.get_session``
 - ``SyncService``: đọc đồng bộ delta + toàn bộ (§1.1).
 - ``AuthService``: đăng ký, đăng nhập, JWT, refresh,
   đăng xuất, quên mật khẩu, quản trị user (§7: Đ7–Đ9, Đ14, Đ15 —
-  Đ6 xác minh email đã bỏ 2026-12-10).
+  Đ6 xác minh email đảo lại 2026-12-10).
 
 KHÔNG có ở đây: ImportService (pipeline cào/build ghi Kho), HTTP
 routers (Phần 5), tính FSRS phía server (§1.1 cấm).
@@ -23,6 +23,7 @@ routers (Phần 5), tính FSRS phía server (§1.1 cấm).
 
 from .auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
+    EMAIL_VERIFY_EXPIRE_HOURS,
     LOGIN_LOCK_MINUTES,
     MAX_FAILED_LOGINS,
     MIN_PASSWORD_LENGTH,
@@ -39,6 +40,7 @@ from .auth import (
     Mailer,
     RegisterResult,
     SentMail,
+    SmtpMailer,
     create_access_token,
 )
 from .catalog import CatalogService, DefaultCatalogService, PublicCatalog
@@ -89,6 +91,7 @@ __all__ = [
     "CustomDuplicateChoice",
     "CustomWordDuplicateInfo",
     "CustomWordResult",
+    "EMAIL_VERIFY_EXPIRE_HOURS",
     "DefaultAuthService",
     "DefaultCatalogService",
     "DefaultGradingService",
@@ -121,6 +124,7 @@ __all__ = [
     "SentMail",
     "ServiceBase",
     "ServiceError",
+    "SmtpMailer",
     "StudyStateService",
     "SyncService",
     "ValidationError",
