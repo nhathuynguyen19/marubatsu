@@ -305,6 +305,66 @@ def test_me_requires_auth():
         assert r.status_code == 401, r.text
 
 
+# -- Tự xóa tài khoản (audit pháp lý, mục 2) ---------------------------------------
+
+
+def test_delete_own_account_requires_auth():
+    """DELETE /auth/me không token → 401."""
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        r = c.request("DELETE", "/auth/me", json={"password": "password123"})
+        assert r.status_code == 401, r.text
+
+
+def test_delete_own_account_success_204(client):
+    """Có token + mật khẩu đúng → 204, không body; user mất hẳn."""
+    w = client.world
+    user = client.user
+    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    assert r.status_code == 204, r.text
+    assert r.content == b""
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+
+
+def test_delete_own_account_wrong_password_401(client):
+    """Có token + mật khẩu sai → 401; tài khoản còn nguyên."""
+    r = client.request("DELETE", "/auth/me", json={"password": "sai-mat-khau"})
+    assert r.status_code == 401, r.text
+    assert run(client.world.users.get_by_id(client.user.id)) is not None
+
+
+def test_delete_own_account_only_self(client):
+    """Token của user B gọi DELETE /auth/me → chỉ B bị xóa, user A
+    còn nguyên (chứng minh 'chỉ xóa được chính mình' là tính chất
+    cấu trúc, không phải chỉ kiểm tra trong code)."""
+    w = client.world
+    a = client.user
+    b = _make_user(w, "b@example.com")
+
+    async def _current_b():
+        return b
+
+    _app().dependency_overrides[_deps().get_current_user] = _current_b
+    client.headers.update({"Authorization": f"Bearer {_token(b)}"})
+    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    assert r.status_code == 204, r.text
+    assert (
+        run(
+            w.users.get_by_id(
+                b.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+    assert run(w.users.get_by_id(a.id)) is not None
+
+
 def test_refresh_and_logout(client):
     r = client.post(
         "/auth/login",

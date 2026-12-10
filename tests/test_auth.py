@@ -24,7 +24,7 @@ from app.services.errors import (
     NotFoundError,
     ValidationError,
 )
-from tests.world import TEST_SECRET_KEY, World, run, utc
+from tests.world import TEST_SECRET_KEY, World, run, seed_basic, utc
 
 PASSWORD = "matkhau123"
 
@@ -445,6 +445,9 @@ def test_short_secret_key_rejected():
         DefaultAuthService(
             w.session,
             users=w.users,
+            custom_words=w.custom_words,
+            progress=w.progress,
+            study_states=w.study_states,
             refresh_tokens=w.refresh_tokens,
             consents=w.consents,
             mailer=w.mailer,
@@ -793,6 +796,135 @@ def test_change_password():
         w.auth.login(email="doi@x.co", password="matkhau-moi-1")
     )
     assert new_login.access_token
+
+
+# -- Tự xóa tài khoản (audit pháp lý, mục 2) ---------------------------------------
+
+
+def test_delete_own_account_success():
+    """Xóa thành công: user có custom words (1 đang dùng + 1 đã xóa
+    mềm) + tiến độ (trỏ từ Kho lẫn từ tự tạo) + study states +
+    refresh tokens (2 phiên) + bằng chứng consent + feedback → sau
+    khi xóa: mọi dòng riêng của user mất, feedback còn nhưng
+    user_id NULL (ẩn danh)."""
+    w = seed_basic()
+    user = register_user(w, "xoa@x.co")
+    cw1 = w.custom_word(user.id, w.lesson_a1_l1, "てすと", "てすと", "test")
+    cw2 = w.custom_word(user.id, w.lesson_a1_l1, "けす", "けす", "xóa")
+    cw2.is_deleted = True
+    run(w.custom_words.update(cw2))
+    w.progress_row(user.id, word=w.w_akarui)
+    w.progress_row(user.id, custom_word=cw1)
+    w.put_study_state(
+        user.id,
+        f"lesson:{w.lesson_a1_l1.id}",
+        current_word_id=w.w_akarui.id,
+    )
+    login_ok(w, "xoa@x.co", device="Laptop")
+    login_ok(w, "xoa@x.co", device="Điện thoại")
+    w.feedback(user.id, type="bug", content="lỗi")
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+    assert len(run(w.refresh_tokens.list_by_user(user.id))) == 2
+
+    run(w.auth.delete_own_account(user_id=user.id, password=PASSWORD))
+
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+    assert run(w.custom_words.list_by_user(user.id, include_deleted=True)) == []
+    assert run(w.progress.list_by_user(user.id)) == []
+    assert run(w.study_states.list_by_user(user.id)) == []
+    assert run(w.refresh_tokens.list_by_user(user.id)) == []
+    assert run(w.consents.list_by_user(user.id)) == []
+    feedbacks = run(w.feedbacks.list())
+    assert len(feedbacks) == 1
+    assert feedbacks[0].user_id is None
+
+
+def test_delete_own_account_wrong_password():
+    """Mật khẩu sai → AuthenticationError + không dòng nào bị xóa."""
+    w = seed_basic()
+    user = register_user(w, "sai@x.co")
+    w.custom_word(user.id, w.lesson_a1_l1, "てすと", "てすと", "test")
+    w.progress_row(user.id, word=w.w_akarui)
+    w.put_study_state(user.id, f"lesson:{w.lesson_a1_l1.id}")
+    login_ok(w, "sai@x.co", device="Laptop")
+
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.delete_own_account(
+                user_id=user.id, password="sai-mat-khau"
+            )
+        )
+
+    assert run(w.users.get_by_id(user.id)) is not None
+    assert len(run(w.custom_words.list_by_user(user.id))) == 1
+    assert len(run(w.progress.list_by_user(user.id))) == 1
+    assert len(run(w.study_states.list_by_user(user.id))) == 1
+    assert len(run(w.refresh_tokens.list_by_user(user.id))) == 1
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+
+
+def test_delete_own_account_last_admin_forbidden():
+    """User là admin cuối cùng → ForbiddenError + không dòng nào
+    bị xóa (mật khẩu đúng vẫn bị chặn — kiểm tra mật khẩu trước
+    kiểm tra admin cuối)."""
+    w = World()
+    admin = seed_admin(w, "admin@x.co")
+
+    with pytest.raises(ForbiddenError):
+        run(
+            w.auth.delete_own_account(
+                user_id=admin.id, password=PASSWORD
+            )
+        )
+
+    assert run(w.users.get_by_id(admin.id)) is not None
+    assert len(run(w.consents.list_by_user(admin.id))) == 1
+
+
+def test_delete_own_account_locked_account_401():
+    """Tài khoản bị khóa (is_activated=false) → AuthenticationError
+    (401, không phải 423 — quyết (b) 11/12 ~01:52) + không dòng nào
+    bị xóa."""
+    w = World()
+    user = register_user(w, "khoa@x.co")
+    user.is_activated = False
+    run(w.users.update(user))
+
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.delete_own_account(user_id=user.id, password=PASSWORD)
+        )
+
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is not None
+    )
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+
+
+def test_delete_own_account_already_deleted_422():
+    """User đã bị xóa mềm rồi gọi lại → ValidationError (422,
+    'Tài khoản này đã bị xóa.')."""
+    w = World()
+    user = register_user(w, "xoa-roi@x.co")
+    user.is_deleted = True
+    run(w.users.update(user))
+
+    with pytest.raises(ValidationError):
+        run(
+            w.auth.delete_own_account(user_id=user.id, password=PASSWORD)
+        )
 
 
 # -- Quản trị user (Đ15) ------------------------------------------------------------

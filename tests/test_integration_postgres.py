@@ -125,6 +125,9 @@ def _services(session):
         "auth": DefaultAuthService(
             session,
             users=repos["users"],
+            custom_words=repos["custom_words"],
+            progress=repos["progress"],
+            study_states=repos["study_states"],
             refresh_tokens=repos["refresh_tokens"],
             consents=repos["consents"],
             mailer=mailer,

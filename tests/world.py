@@ -96,6 +96,9 @@ class World:
         self.auth = DefaultAuthService(
             self.session,
             users=self.users,
+            custom_words=self.custom_words,
+            progress=self.progress,
+            study_states=self.study_states,
             refresh_tokens=self.refresh_tokens,
             consents=self.consents,
             mailer=self.mailer,

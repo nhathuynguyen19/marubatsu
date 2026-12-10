@@ -38,6 +38,15 @@ class UserConsentRepository(EntityRepository[UserConsent]):
         tự khóa chính; gọi nhiều lần khi chính sách đổi phiên bản)."""
         ...
 
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết bằng chứng đồng ý của một user (tự xóa tài khoản)
+        — trả về số dòng đã xóa. DB cũng có ON DELETE CASCADE nhưng
+        service xóa tường minh trước khi xóa user: ORM sẽ đặt
+        ``user_id`` của dòng consent đã nạp thành NULL khi user bị
+        xóa, mà cột này NOT NULL nên lỗi FK (xem
+        ``delete_own_account``)."""
+        ...
+
 
 class UserRepository(EntityRepository[User]):
     """Tài khoản trong app (đăng nhập bằng email, xem §4.1)."""
@@ -172,6 +181,11 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
         ('known' | 'half' | 'unknown' | 'forgotten') nếu truyền."""
         ...
 
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết tiến độ của một user (tự xóa tài khoản) — trả về
+        số dòng đã xóa."""
+        ...
+
 
 class UserStudyStateRepository(EntityRepository[UserStudyState]):
     """Vị trí đang học + tùy chọn, đồng bộ theo tài khoản.
@@ -204,6 +218,11 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         """Ghi trạng thái học: có rồi thì cập nhật, chưa có thì thêm.
         Dùng cho checkpoint/vị trí đang học (ghi đè toàn bộ dòng)."""
+        ...
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết trạng thái học của một user (tự xóa tài khoản) —
+        trả về số dòng đã xóa."""
         ...
 
 

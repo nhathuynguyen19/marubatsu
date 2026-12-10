@@ -442,6 +442,13 @@ class ChangePasswordIn(BaseModel):
     new_password: str = Field(min_length=8)
 
 
+class DeleteAccountIn(BaseModel):
+    """Body cho DELETE /auth/me — bắt buộc nhập mật khẩu hiện tại
+    để xác nhận (audit pháp lý, mục 2)."""
+
+    password: str
+
+
 class SetRoleIn(BaseModel):
     role: str
 

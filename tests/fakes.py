@@ -915,6 +915,15 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(LearningProgress)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
+
 
 class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
     def __init__(self, store: FakeStore) -> None:
@@ -948,6 +957,15 @@ class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
             state
         )
         return state
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(UserStudyState)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
 
 
 
@@ -1045,6 +1063,26 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 return row
         return None
 
+    async def hard_delete(self, entity: User) -> None:
+        """Xóa hẳn user + các dòng FK đi theo — giống FK của Postgres:
+        ``user_consents`` + ``refresh_tokens`` ON DELETE CASCADE,
+        ``feedbacks.user_id`` ON DELETE SET NULL (nội dung còn lại,
+        ẩn danh). Service không xóa tay 2 nhóm này nữa nên fake phải
+        làm cascade này, không thì test fake lệch với Postgres thật
+        (xóa user xong bằng chứng đồng ý / feedback vẫn còn trỏ tới
+        user đã mất)."""
+        user_id = entity.id
+        await super().hard_delete(entity)
+        for model in (UserConsent, RefreshToken):
+            table = self._store.table(model)
+            for key in [
+                k for k, row in table.items() if row.user_id == user_id
+            ]:
+                del table[key]
+        for row in self._store.table(Feedback).values():
+            if row.user_id == user_id:
+                row.user_id = None
+
 
 class FakeUserConsentRepository(FakeEntityRepository[UserConsent]):
     """Bằng chứng đồng ý khi đăng ký — không có cột cờ."""
@@ -1063,6 +1101,15 @@ class FakeUserConsentRepository(FakeEntityRepository[UserConsent]):
             r for r in self._sorted(self._rows()) if r.user_id == user_id
         ]
         return _page(rows, offset=offset, limit=limit)
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(UserConsent)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
 
 
 class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):

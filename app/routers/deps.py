@@ -172,6 +172,9 @@ def get_auth_service(
     return DefaultAuthService(
         session,
         users=PostgresUserRepository(session),
+        custom_words=PostgresCustomWordRepository(session),
+        progress=PostgresLearningProgressRepository(session),
+        study_states=PostgresUserStudyStateRepository(session),
         refresh_tokens=PostgresRefreshTokenRepository(session),
         consents=PostgresUserConsentRepository(session),
         mailer=_mailer,
