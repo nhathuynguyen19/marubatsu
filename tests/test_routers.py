@@ -6,6 +6,8 @@ Postgres thật; token JWT ký bằng TEST_SECRET_KEY như World.
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -647,3 +649,111 @@ def test_delta_and_full_catalog(client):
     r = client.get("/sync/full")
     assert r.status_code == 200, r.text
     assert r.json()["progress"] == []
+
+
+# -- Sync push ------------------------------------------------------------
+
+# POST /sync/push — day tien do + trang thai tu cache client len de
+# gop (luat moi-hon-thang), tra lai FullCatalog da gop.
+
+
+def test_sync_push_unauthenticated_401(client):
+    # Gỡ ghi đè get_current_user để oauth2_scheme thật chạy.
+    overrides = _app().dependency_overrides
+    saved = overrides.pop(_deps().get_current_user, None)
+    try:
+        with TestClient(_app(), raise_server_exceptions=False) as c:
+            r = c.post(
+                "/sync/push", json={"progress": [], "states": []}
+            )
+            assert r.status_code == 401, r.text
+    finally:
+        if saved is not None:
+            overrides[_deps().get_current_user] = saved
+
+
+def test_sync_push_valid_200_and_reload_flow(client):
+    w = client.world
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "known",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                    "reps": 2,
+                    "difficulty": 5.0,
+                    "stability": 3.0,
+                    "ever_known": True,
+                }
+            ],
+            "states": [
+                {
+                    "scope_key": "A1-1",
+                    "current_word_id": str(w.w_akarui.id),
+                    "write_mode": "guide",
+                    "updated_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["progress"]) == 1
+    assert body["progress"][0]["word_id"] == str(w.w_akarui.id)
+    assert body["progress"][0]["mastery_level"] == "known"
+    assert len(body["study_states"]) == 1
+    assert body["study_states"][0]["scope_key"] == "A1-1"
+    assert body["study_states"][0]["write_mode"] == "guide"
+    # Luong reload: GET /sync/full tra dung du lieu da gop.
+    r = client.get("/sync/full")
+    assert r.status_code == 200, r.text
+    assert len(r.json()["progress"]) == 1
+    assert len(r.json()["study_states"]) == 1
+
+
+def test_sync_push_invalid_422(client):
+    w = client.world
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "sai",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "custom_word_id": str(uuid4()),
+                    "mastery_level": "known",
+                    "last_marked_at": "2026-12-05T00:00:00Z",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "known",
+                }
+            ],
+            "states": [],
+        },
+    )
+    assert r.status_code == 422, r.text

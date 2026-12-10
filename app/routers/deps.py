@@ -181,6 +181,7 @@ def get_sync_service(
     session: AsyncSession = Depends(get_session),
 ) -> SyncService:
     return DefaultSyncService(
+        session,
         courses=PostgresCourseRepository(session),
         lessons=PostgresLessonRepository(session),
         words=PostgresWordRepository(session),

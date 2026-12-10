@@ -98,6 +98,7 @@ def _services(session):
             word_kanji=repos["word_kanji"],
         ),
         "sync": DefaultSyncService(
+            session,
             courses=repos["courses"],
             lessons=repos["lessons"],
             words=repos["words"],

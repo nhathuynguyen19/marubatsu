@@ -214,6 +214,48 @@ class FullCatalogOut(BaseModel):
     study_states: list[UserStudyStateOut] = []
 
 
+class SyncPushProgressIn(BaseModel):
+    """1 dòng tiến độ từ cache client đẩy lên (POST /sync/push).
+
+    Đúng một trong hai: word_id (từ Kho) hoặc custom_word_id (từ tự
+    tạo của chính user). last_marked_at là mốc gộp — bắt buộc vì
+    server giữ bản mới hơn theo mốc này.
+    """
+
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    mastery_level: str
+    last_marked_at: datetime
+    reps: int = 0
+    difficulty: float | None = None
+    stability: float | None = None
+    ever_known: bool = False
+
+
+class SyncPushStateIn(BaseModel):
+    """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
+
+    updated_at là mốc gộp — bắt buộc vì server giữ bản mới hơn theo
+    mốc này. Các trường khác theo đúng SaveStateIn.
+    """
+
+    scope_key: str
+    current_word_id: UUID | None = None
+    checkpoint: dict | None = None
+    write_mode: str | None = None
+    sound_on: bool | None = None
+    sound_volume: float | None = None
+    updated_at: datetime
+
+
+class SyncPushIn(BaseModel):
+    """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
+    client đẩy lên server theo lô để gộp."""
+
+    progress: list[SyncPushProgressIn] = []
+    states: list[SyncPushStateIn] = []
+
+
 class PublicCatalogOut(BaseModel):
     """Toàn bộ Kho công khai (GET /catalog/full) — không dữ liệu cá
     nhân, trình duyệt tải 1 lần khi mở trang để tra cứu/lọc/ngữ pháp

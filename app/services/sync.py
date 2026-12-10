@@ -5,6 +5,14 @@ local trước; đồng bộ nền chỉ lấy/gửi PHẦN THAY ĐỔI kể t�
 trước (dựa vào `edited_at` / `updated_at` / `last_marked_at`).
 Service này chỉ ĐỌC để trả delta — không tính FSRS, không xây deck.
 
+Đẩy tiến độ (`push`, POST /sync/push — anh dặn 12:35, 10/12):
+chấm từ thì client chỉ lưu cache, bấm Sync (hoặc reload khi đã đăng
+nhập) thì đẩy toàn bộ tiến độ + trạng thái trong cache lên server
+theo lô để gộp. Luật gộp: upsert từng mục, giữ bản mới hơn theo
+`last_marked_at` (tiến độ) / `updated_at` (trạng thái); đẩy lại cùng
+dữ liệu 2 lần không nhân đôi dòng; reset (xóa) không nằm ở đây.
+Trả lại toàn bộ FullCatalog đã gộp để client thay cache 1 lần.
+
 Ghi chú về mốc thời gian:
 - `courses` / `lessons` KHÔNG có cột thời gian nên delta luôn trả
   toàn bộ danh sách (66 bài — rẻ, luôn mới).
@@ -26,6 +34,8 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models import (
     Course,
     CustomWord,
@@ -46,9 +56,17 @@ from app.repositories.protocols import (
     WordOccurrenceRepository,
     WordRepository,
 )
+from .common import ServiceBase, atomic
 from .errors import ValidationError
 
 _PAGE = 500
+# Giới hạn chống lạm dụng: 1 lần đẩy tối đa 10.000 mục (tiến độ +
+# trạng thái). Kho chỉ có 2395 từ nên cache thật không bao giờ chạm
+# ngưỡng này; vượt thì 422.
+MAX_PUSH_ITEMS = 10000
+_MASTERY_LEVELS = ("known", "half", "unknown", "forgotten")
+_WRITE_MODES = (None, "guide", "free")
+
 
 
 @dataclass
@@ -81,6 +99,34 @@ class FullCatalog:
     study_states: list[UserStudyState] = field(default_factory=list)
 
 
+@dataclass
+class ProgressPushItem:
+    """1 dòng tiến độ client đẩy lên — đúng trường LearningProgress."""
+
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    mastery_level: str = "unknown"
+    last_marked_at: datetime | None = None
+    reps: int = 0
+    difficulty: float | None = None
+    stability: float | None = None
+    ever_known: bool = False
+
+
+@dataclass
+class StatePushItem:
+    """1 trạng thái học client đẩy lên — đúng trường UserStudyState."""
+
+    scope_key: str = ""
+    current_word_id: UUID | None = None
+    checkpoint: dict | None = None
+    write_mode: str | None = None
+    sound_on: bool | None = None
+    sound_volume: float | None = None
+    updated_at: datetime | None = None
+
+
+
 class SyncService(Protocol):
     """Đọc đồng bộ: delta theo mốc + toàn bộ lần đầu."""
 
@@ -92,12 +138,25 @@ class SyncService(Protocol):
         """Toàn bộ Kho đang hiển thị + dữ liệu cá nhân của user."""
         ...
 
+    async def push(
+        self,
+        *,
+        user_id: UUID,
+        progress: list[ProgressPushItem],
+        states: list[StatePushItem],
+    ) -> FullCatalog:
+        """Gộp tiến độ + trạng thái từ cache client lên server theo
+        luật mới-hơn-thắng, rồi trả toàn bộ FullCatalog đã gộp."""
+        ...
 
-class DefaultSyncService:
-    """Bản cài đặt duy nhất — chỉ đọc qua repository protocols."""
+
+class DefaultSyncService(ServiceBase):
+    """Bản cài đặt duy nhất — đọc qua repository protocols, đẩy thì
+    ghi qua cùng session (ServiceBase + @atomic)."""
 
     def __init__(
         self,
+        session: AsyncSession,
         *,
         courses: CourseRepository,
         lessons: LessonRepository,
@@ -108,6 +167,7 @@ class DefaultSyncService:
         progress: LearningProgressRepository,
         study_states: UserStudyStateRepository,
     ) -> None:
+        super().__init__(session)
         self._courses = courses
         self._lessons = lessons
         self._words = words
@@ -178,6 +238,188 @@ class DefaultSyncService:
             progress=await self._all_progress(user_id),
             study_states=await self._all_study_states(user_id),
         )
+
+# -- Đẩy tiến độ theo lô (POST /sync/push) -------------------------
+
+    @atomic
+    async def push(
+        self,
+        *,
+        user_id: UUID,
+        progress: list[ProgressPushItem],
+        states: list[StatePushItem],
+    ) -> FullCatalog:
+        if len(progress) + len(states) > MAX_PUSH_ITEMS:
+            raise ValidationError(
+                "một lần đẩy tối đa "
+                f"{MAX_PUSH_ITEMS} mục, nhận "
+                f"{len(progress) + len(states)} mục"
+            )
+        for item in progress:
+            self._validate_progress_item(item)
+        for item in states:
+            self._validate_state_item(item)
+        for item in progress:
+            await self._push_progress(user_id, item)
+        for item in states:
+            await self._push_state(user_id, item)
+        # Trả toàn bộ đã gộp để client thay cache 1 lần (đọc trong
+        # cùng transaction nên thấy cả dòng vừa gộp).
+        return await self.get_full_catalog(user_id=user_id)
+
+    @staticmethod
+    def _validate_progress_item(item: ProgressPushItem) -> None:
+        targets = [
+            t for t in (item.word_id, item.custom_word_id) if t is not None
+        ]
+        if len(targets) != 1:
+            raise ValidationError(
+                "mỗi dòng tiến độ phải có đúng một trong hai: "
+                "word_id hoặc custom_word_id"
+            )
+        if item.mastery_level not in _MASTERY_LEVELS:
+            raise ValidationError(
+                "mastery_level phải là known, half, unknown hoặc "
+                f"forgotten, nhận {item.mastery_level!r}"
+            )
+        if item.last_marked_at is None:
+            raise ValidationError(
+                "mỗi dòng tiến độ phải có last_marked_at (mốc gộp)"
+            )
+        if item.last_marked_at.tzinfo is None:
+            raise ValidationError(
+                "last_marked_at phải có múi giờ (vd ...Z)"
+            )
+        if item.reps < 0:
+            raise ValidationError(
+                f"reps không được âm, nhận {item.reps}"
+            )
+        if item.difficulty is not None and not 0.0 <= item.difficulty <= 10.0:
+            raise ValidationError(
+                "difficulty phải trong [0, 10], "
+                f"nhận {item.difficulty}"
+            )
+        if item.stability is not None and item.stability < 0:
+            raise ValidationError(
+                f"stability không được âm, nhận {item.stability}"
+            )
+
+    @staticmethod
+    def _validate_state_item(item: StatePushItem) -> None:
+        if not item.scope_key:
+            raise ValidationError("mỗi trạng thái phải có scope_key")
+        if len(item.scope_key) > 100:
+            raise ValidationError(
+                "scope_key tối đa 100 ký tự, "
+                f"nhận {len(item.scope_key)} ký tự"
+            )
+        if item.updated_at is None:
+            raise ValidationError(
+                "mỗi trạng thái phải có updated_at (mốc gộp)"
+            )
+        if item.updated_at.tzinfo is None:
+            raise ValidationError("updated_at phải có múi giờ (vd ...Z)")
+        if item.write_mode not in _WRITE_MODES:
+            raise ValidationError(
+                "write_mode phải là guide hoặc free, "
+                f"nhận {item.write_mode!r}"
+            )
+        if (
+            item.sound_volume is not None
+            and not 0.0 <= item.sound_volume <= 1.0
+        ):
+            raise ValidationError(
+                f"sound_volume phải trong [0, 1], nhận {item.sound_volume}"
+            )
+        if item.checkpoint is not None and not isinstance(
+            item.checkpoint, dict
+        ):
+            raise ValidationError("checkpoint phải là dict")
+
+    async def _push_progress(
+        self, user_id: UUID, item: ProgressPushItem
+    ) -> None:
+        # Mục trỏ tới từ không còn tồn tại (cache cũ, từ Kho đã xóa
+        # hẳn / từ tự tạo không phải của user) thì BỎ QUA — không
+        # tạo dòng mồ côi, không làm hỏng cả lô đẩy.
+        if item.word_id is not None:
+            if await self._words.get_by_id(item.word_id) is None:
+                return
+            existing = await self._progress.get_by_user_word(
+                user_id, item.word_id
+            )
+        else:
+            custom = await self._custom_words.get_by_id(
+                item.custom_word_id  # type: ignore[arg-type]
+            )
+            if custom is None or custom.user_id != user_id:
+                return
+            existing = await self._progress.get_by_user_custom_word(
+                user_id,
+                item.custom_word_id,  # type: ignore[arg-type]
+            )
+        if existing is None:
+            await self._progress.add(
+                LearningProgress(
+                    user_id=user_id,
+                    word_id=item.word_id,
+                    custom_word_id=item.custom_word_id,
+                    mastery_level=item.mastery_level,
+                    last_marked_at=item.last_marked_at,
+                    reps=item.reps,
+                    difficulty=item.difficulty,
+                    stability=item.stability,
+                    ever_known=item.ever_known,
+                )
+            )
+            return
+        # Chỉ ghi đè khi bản client mới hơn — bằng mốc thì giữ server
+        # (đẩy lại cùng dữ liệu 2 lần không đổi gì, không nhân đôi).
+        assert item.last_marked_at is not None
+        if item.last_marked_at > existing.last_marked_at:
+            existing.mastery_level = item.mastery_level
+            existing.last_marked_at = item.last_marked_at
+            existing.reps = item.reps
+            existing.difficulty = item.difficulty
+            existing.stability = item.stability
+            existing.ever_known = item.ever_known
+            await self._progress.update(existing)
+
+    async def _push_state(
+        self, user_id: UUID, item: StatePushItem
+    ) -> None:
+        existing = await self._study_states.get_by_user_scope(
+            user_id, item.scope_key
+        )
+        # Đóng dấu updated_at bằng giờ client (mốc gộp) thay vì để
+        # onupdate ở model tự đổi — như Feedback (bài học 10/12):
+        # onupdate làm expire cột sau flush, serialize response phải
+        # lazy-load ngoài async context thì 500. Đóng dấu bằng
+        # Python thì entity trả về mang sẵn giá trị.
+        assert item.updated_at is not None
+        if existing is None:
+            await self._study_states.add(
+                UserStudyState(
+                    user_id=user_id,
+                    scope_key=item.scope_key,
+                    current_word_id=item.current_word_id,
+                    checkpoint=item.checkpoint,
+                    write_mode=item.write_mode,
+                    sound_on=item.sound_on,
+                    sound_volume=item.sound_volume,
+                    updated_at=item.updated_at,
+                )
+            )
+            return
+        server_time = existing.updated_at
+        if server_time is None or item.updated_at > server_time:
+            existing.current_word_id = item.current_word_id
+            existing.checkpoint = item.checkpoint
+            existing.write_mode = item.write_mode
+            existing.sound_on = item.sound_on
+            existing.sound_volume = item.sound_volume
+            existing.updated_at = item.updated_at
+            await self._study_states.update(existing)
 
     # -- Quét toàn bộ theo trang ---------------------------------------
 
