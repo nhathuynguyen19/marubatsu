@@ -9,6 +9,7 @@ thêm trùng — lỗi ném ra là ValueError (test chỉ cần thấy thất b�
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any, Generic, TypeVar
 
 from app.models import (
@@ -194,6 +195,30 @@ class FakeEntityRepository(Generic[T]):
             include_inactive=include_inactive,
         ) is not None
 
+    # -- Version tổng hợp cho cache-delta ------------------------------
+
+    def _version_stamp(self, row: T) -> datetime | None:
+        """Mốc thay đổi của một dòng — mặc định edited_at (V5)."""
+        return getattr(row, "edited_at", None)
+
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version; None khi chưa có
+        timestamp nào (service đổi thành epoch 1970)."""
+        rows = [
+            r
+            for r in self._rows()
+            if _visible(
+                r, include_deleted=False, include_inactive=False
+            )
+        ]
+        stamps = [
+            stamp
+            for stamp in (self._version_stamp(r) for r in rows)
+            if stamp is not None
+        ]
+        return (max(stamps) if stamps else None, len(rows))
+
     # -- Nạp kèm + thêm loạt -------------------------------------------
 
     async def get_by_id_with_includes(
@@ -358,6 +383,15 @@ class FakeWordRepository(FakeEntityRepository[Word]):
                 return row
         return None
 
+    def _version_stamp(self, row: Word) -> datetime | None:
+        # Từ mới chèn chưa có edited_at thì lấy created_at — giống
+        # MAX(COALESCE(edited_at, created_at)) ở Postgres.
+        return (
+            row.edited_at
+            if row.edited_at is not None
+            else row.created_at
+        )
+
     async def list_by_lesson(
         self,
         lesson_id,
@@ -483,6 +517,29 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
 class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, WrittenCharacter)
+
+    async def list_by_lesson(
+        self, lesson_id, *, include_deleted: bool = False
+    ) -> list[WrittenCharacter]:
+        word_ids = {
+            occ.word_id
+            for occ in self._store.table(WordOccurrence).values()
+            if occ.lesson_id == lesson_id
+        }
+        char_ids = {
+            link.character_id
+            for link in self._store.table(WordCharacter).values()
+            if link.word_id in word_ids
+        }
+        rows = [
+            r
+            for r in self._rows()
+            if r.id in char_ids
+            and _visible(
+                r, include_deleted=include_deleted, include_inactive=True
+            )
+        ]
+        return sorted(rows, key=lambda r: r.character)
 
     async def get_by_character(
         self, character: str, *, include_deleted: bool = False

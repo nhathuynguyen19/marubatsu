@@ -42,6 +42,14 @@ from .auth import (
     create_access_token,
 )
 from .catalog import CatalogService, DefaultCatalogService, PublicCatalog
+from .catalog_versions import (
+    EPOCH,
+    CatalogDelta,
+    CatalogVersions,
+    GroupVersion,
+    compute_catalog_delta,
+    compute_catalog_versions,
+)
 from .common import GRADES, Grade, MasteryLevel, ServiceBase, atomic
 from .errors import (
     ForbiddenError,
@@ -72,6 +80,12 @@ __all__ = [
     "AuthenticationError",
     "AuthService",
     "CatalogService",
+    "CatalogDelta",
+    "CatalogVersions",
+    "EPOCH",
+    "GroupVersion",
+    "compute_catalog_delta",
+    "compute_catalog_versions",
     "CustomDuplicateChoice",
     "CustomWordDuplicateInfo",
     "CustomWordResult",

@@ -425,9 +425,13 @@ class DefaultWordService(ServiceBase):
                         lesson_id, kho.id
                     )
                     if occ_here is None:
+                        # Cache-delta V5: occurrence mới đóng dấu now()
+                        # để version nhóm occurrences nhích.
                         occ_here = await self._occurrences.add(
                             WordOccurrence(
-                                lesson_id=lesson_id, word_id=kho.id
+                                lesson_id=lesson_id,
+                                word_id=kho.id,
+                                edited_at=now,
                             )
                         )
                     occ = occ_here
@@ -437,7 +441,11 @@ class DefaultWordService(ServiceBase):
                 )
                 if occ is None:
                     occ = await self._occurrences.add(
-                        WordOccurrence(lesson_id=lesson_id, word_id=kho.id)
+                        WordOccurrence(
+                            lesson_id=lesson_id,
+                            word_id=kho.id,
+                            edited_at=now,
+                        )
                     )
             return CustomWordResult(kind="linked", word=kho, occurrence=occ)
 
@@ -656,8 +664,12 @@ class DefaultWordService(ServiceBase):
             await self._hard_delete_word_rows(word)
             return ElectionResult(kind="deleted", word_id=word.id)
         # Luật 1–2 (Đ5): link sớm nhất theo L2 thành gốc mới, giữ id.
+        # Cache-delta V5: occurrence gốc vừa bị XÓA VẬT LÝ (không để
+        # lại tombstone) nên bump edited_at của từ chủ — delta bắt
+        # được từ này và trả đủ occurrences để client merge đúng.
         new_lesson_id = await self._earliest_lesson_id(remaining)
         word.lesson_id = new_lesson_id
+        word.edited_at = datetime.now(timezone.utc)
         await self._words.update(word)
         return ElectionResult(
             kind="elected", word_id=word.id, new_lesson_id=new_lesson_id
@@ -754,9 +766,13 @@ class DefaultWordService(ServiceBase):
             custom.lesson_id, kho_word.id
         )
         if occ is None:
+            # Cache-delta V5: occurrence mới đóng dấu now() để version
+            # nhóm occurrences nhích.
             occ = await self._occurrences.add(
                 WordOccurrence(
-                    lesson_id=custom.lesson_id, word_id=kho_word.id
+                    lesson_id=custom.lesson_id,
+                    word_id=kho_word.id,
+                    edited_at=datetime.now(timezone.utc),
                 )
             )
         await self._merge_progress_on_link(user_id, custom, kho_word)

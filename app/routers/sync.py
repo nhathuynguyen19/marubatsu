@@ -1,5 +1,8 @@
 """Router Sync — delta + toàn bộ (Phần 3 §1.1, Đ26).
 
+- ``GET /sync/version`` (công khai): version nhẹ của Kho — client
+  kiểm tra trước khi lấy delta; mốc đồng bộ là `catalog_version`,
+  không phải `now` (xem ``app.services.catalog_versions``).
 - ``GET /sync/delta?since=...``: phần thay đổi kể từ mốc (mốc phải
   có múi giờ, vd ``2026-12-09T00:00:00Z``).
 - ``GET /sync/full``: toàn bộ Kho + dữ liệu cá nhân — client lấy
@@ -16,16 +19,49 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 
 from app.models import User
-from app.schemas import DeltaOut, FullCatalogOut, SyncPushIn
+from app.schemas import (
+    DeltaOut,
+    FullCatalogOut,
+    GroupVersionOut,
+    SyncPushIn,
+    SyncVersionOut,
+)
+from app.services.catalog_versions import GroupVersion
 from app.services.sync import ProgressPushItem, StatePushItem, SyncService
 from .deps import get_current_user, get_sync_service
 
 router = APIRouter(prefix="/sync", tags=["sync"])
+
+
+def _group_out(group: GroupVersion) -> GroupVersionOut:
+    # Pydantic không nhận dataclass GroupVersion thẳng vào field
+    # model lồng nhau khi dựng SyncVersionOut trực tiếp (chỉ đường
+    # response_model mới tự chuyển) nên đổi tường minh ở đây.
+    return GroupVersionOut(version=group.version, count=group.count)
+
+
+@router.get("/version", response_model=SyncVersionOut)
+async def get_version(
+    service: SyncService = Depends(get_sync_service),
+):
+    """Version nhẹ của Kho (công khai — dữ liệu Kho công khai):
+    client kiểm tra trước khi lấy delta. `now` chỉ để tham khảo;
+    mốc đồng bộ cho lần sau là `catalog_version`, không phải `now`."""
+    versions = await service.get_versions()
+    return SyncVersionOut(
+        now=datetime.now(timezone.utc),
+        catalog_version=versions.catalog_version,
+        courses=_group_out(versions.courses),
+        lessons=_group_out(versions.lessons),
+        words=_group_out(versions.words),
+        occurrences=_group_out(versions.occurrences),
+        grammar_points=_group_out(versions.grammar_points),
+    )
 
 
 @router.get("/delta", response_model=DeltaOut)
