@@ -54,28 +54,28 @@
     <a href="/admin" data-nav="admin" id="adminNavLink" class="side-nav-item hidden flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span class="side-label">Quản trị</span></a>
   </nav>
   <div class="px-2 lg:px-3 pb-4 pt-2 space-y-2">
+    <!-- Link Gop y / Bao loi (desktop, mau da duyet 12:22): nam duoi cung
+         sidebar, TREN nut doi theme; nen #E8EDF5, chu cham #2F4B7C, luon thay. -->
+    <button id="feedbackBtn" type="button" class="flex items-center gap-2 w-full rounded-[10px] px-2.5 lg:px-3 py-2 text-[13px] font-semibold text-[#2F4B7C] dark:text-white bg-[#E8EDF5] dark:bg-[#33415E] hover:opacity-90" aria-label="Góp ý / Báo lỗi">
+      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="side-label">Góp ý / Báo lỗi</span>
+    </button>
     <button id="themeToggle" type="button" class="side-theme-pill flex items-center gap-1.5 w-full rounded-full border border-[#E0E0E0] dark:border-[#333333] px-3 py-1.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F]" aria-label="Đổi giao diện sáng / tối">
       <svg class="w-4 h-4 shrink-0 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
-    <!-- Nut Gop y (desktop): mo form gop y. Chi desktop (sidebar an tren
-         mobile); mobile cho anh duyet vi tri sau (de xuat FAB). -->
-    <button id="feedbackBtn" type="button" class="side-nav-item flex items-center gap-2.5 w-full rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm" aria-label="Góp ý">
-      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      <span class="side-label">Góp ý</span>
-    </button>
     <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
   </div>
 </aside>
 
-<!-- Form Gop y (modal, desktop): HTML UI truoc; backend (bang feedback + API
+<!-- Form Gop y / Bao loi (modal): HTML UI truoc; backend (bang feedback + API
      luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
      hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
 <div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
   <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
     <div class="flex items-start justify-between gap-3">
-      <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý</h2>
+      <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý / Báo lỗi</h2>
       <button id="feedbackClose" type="button" class="shrink-0 rounded-lg px-2 py-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
     </div>
     <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
@@ -226,6 +226,15 @@
   </div>
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
+
+<!-- Nut Feedback noi (FAB, mobile — mau da duyet 12:22): tron 56px, mau cham
+     #2F4B7C, goc phai phia tren tab bar (cach day 78px, tab bar cao 66px),
+     icon bong bong chat trang + nhan "Gop y / Bao loi". Bam mo form. Chi
+     mobile (md:hidden); desktop dung link o sidebar. -->
+<button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] z-50 w-14 h-14 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" aria-label="Góp ý / Báo lỗi">
+  <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+<span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.js" defer></script>
 <!-- Modal xem chi tiết từ -->
@@ -655,7 +664,16 @@
             '&lesson=' + encodeURIComponent(d.lessonId) +
             '&course=' + encodeURIComponent(d.courseId) +
             '&type=' + (d.custom ? 'custom' : 'word');
-    location.href = '/study?' + q;
+    var url = '/study?' + q;
+    /* Trong iframe cua tab-shell: dieu huong TAI LIEU GOC. location.href
+       o day chi doi iframe: URL top van /lookup, shell ket shownView =
+       '/lookup' (go('/lookup') thay path === shownView thi return ngay),
+       bam tab Tra cuu khong quay lai duoc — anh bao 16:10. Cung origin
+       nen dieu huong top duoc; khac origin thi dieu huong khung nhu cu. */
+    try {
+      if (window.self !== window.top) { window.top.location.href = url; return; }
+    } catch (e) {}
+    location.href = url;
   }
   list.addEventListener('click', function(e){
     var btn = e.target.closest('.row-act');
