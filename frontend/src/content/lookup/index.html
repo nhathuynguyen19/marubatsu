@@ -195,6 +195,8 @@
     li.dataset.lesson = w.lessonId;
     li.dataset.lessonName = w.lessonName;
     li.dataset.wordId = w.id;
+    li.dataset.courseId = w.courseId || '';
+    li.dataset.custom = w.custom ? '1' : '';
     var romaji = kanaToRomaji(w.kana);
     li.dataset.romaji = romaji;
     li.dataset.search = (w.word + ' ' + w.kana + ' ' + romaji + ' ' + w.meaning).toLowerCase();
@@ -478,13 +480,18 @@
       lesson: row.dataset.lessonName || '',
       lessonId: row.dataset.lesson || '',
       wordId: row.dataset.wordId || '',
+      courseId: row.dataset.courseId || '',
+      custom: row.dataset.custom === '1',
       status: STATUS_LABEL[row.dataset.status] || ''
     };
   }
   function studyWord(row){
     var d = rowParts(row);
-    try { localStorage.setItem('marubatsu-study-target', JSON.stringify({ word: d.word, course: d.course, lesson: d.lesson })); } catch(e){}
-    location.href = '/';
+    var q = 'word=' + encodeURIComponent(d.wordId) +
+            '&lesson=' + encodeURIComponent(d.lessonId) +
+            '&course=' + encodeURIComponent(d.courseId) +
+            '&type=' + (d.custom ? 'custom' : 'word');
+    location.href = '/study?' + q;
   }
   list.addEventListener('click', function(e){
     var btn = e.target.closest('.row-act');
@@ -579,6 +586,7 @@
       meaning: w.meaning || '',
       status: st,
       course: course.code || '',
+      courseId: lesson.course_id || '',
       lessonId: w.lesson_id,
       lessonName: lesson.name || '',
       custom: !!custom
