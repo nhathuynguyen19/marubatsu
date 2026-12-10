@@ -42,17 +42,23 @@ class PostgresCourseRepository(
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Course | None:
         stmt = select(Course).where(Course.code == code).where(
             *self._visibility_filters(
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
-        return await self._version_stats(Course.edited_at)
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            Course.edited_at, only_public=only_public
+        )
 
 
 class PostgresLessonRepository(
@@ -69,6 +75,7 @@ class PostgresLessonRepository(
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Lesson]:
         stmt = (
             select(Lesson)
@@ -77,6 +84,7 @@ class PostgresLessonRepository(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
             .order_by(*self._pk_order())
@@ -106,8 +114,12 @@ class PostgresLessonRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
-        return await self._version_stats(Lesson.edited_at)
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            Lesson.edited_at, only_public=only_public
+        )
 
 
 class PostgresWordRepository(
@@ -123,6 +135,7 @@ class PostgresWordRepository(
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Word | None:
         stmt = (
             select(Word)
@@ -132,6 +145,7 @@ class PostgresWordRepository(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
         )
@@ -145,6 +159,7 @@ class PostgresWordRepository(
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
         stmt = (
             select(Word)
@@ -153,6 +168,7 @@ class PostgresWordRepository(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
             .order_by(*self._pk_order())
@@ -167,6 +183,7 @@ class PostgresWordRepository(
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
         if not ids:
             return []
@@ -177,16 +194,20 @@ class PostgresWordRepository(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
             .order_by(*self._pk_order())
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         # Từ mới chèn chưa có edited_at thì lấy created_at.
         return await self._version_stats(
-            func.coalesce(Word.edited_at, Word.created_at)
+            func.coalesce(Word.edited_at, Word.created_at),
+            only_public=only_public,
         )
 
 
@@ -209,11 +230,19 @@ class PostgresWordOccurrenceRepository(
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
     async def list_by_lesson(
-        self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
+        self,
+        lesson_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
         stmt = (
             select(WordOccurrence)
             .where(WordOccurrence.lesson_id == lesson_id)
+            .where(
+                *self._visibility_filters(only_public=only_public)
+            )
             .order_by(*self._pk_order())
             .offset(offset)
             .limit(limit)
@@ -221,19 +250,31 @@ class PostgresWordOccurrenceRepository(
         return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_word(
-        self, word_id: UUID, *, offset: int = 0, limit: int = 100
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
         stmt = (
             select(WordOccurrence)
             .where(WordOccurrence.word_id == word_id)
+            .where(
+                *self._visibility_filters(only_public=only_public)
+            )
             .order_by(*self._pk_order())
             .offset(offset)
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
-        return await self._version_stats(WordOccurrence.edited_at)
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            WordOccurrence.edited_at, only_public=only_public
+        )
 
 
 class PostgresGrammarPointRepository(
@@ -250,6 +291,7 @@ class PostgresGrammarPointRepository(
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[GrammarPoint]:
         stmt = (
             select(GrammarPoint)
@@ -258,6 +300,7 @@ class PostgresGrammarPointRepository(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             )
             .order_by(*self._pk_order())
@@ -290,8 +333,12 @@ class PostgresGrammarPointRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
-        return await self._version_stats(GrammarPoint.edited_at)
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            GrammarPoint.edited_at, only_public=only_public
+        )
 
 
 class PostgresWrittenCharacterRepository(
@@ -307,12 +354,16 @@ class PostgresWrittenCharacterRepository(
         character: str,
         *,
         include_deleted: bool = False,
+        only_public: bool = False,
     ) -> WrittenCharacter | None:
         stmt = (
             select(WrittenCharacter)
             .where(WrittenCharacter.character == character)
             .where(
-                *self._visibility_filters(include_deleted=include_deleted)
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    only_public=only_public,
+                )
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
@@ -324,12 +375,16 @@ class PostgresWrittenCharacterRepository(
         offset: int = 0,
         limit: int = 100,
         include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
         stmt = (
             select(WrittenCharacter)
             .where(WrittenCharacter.character_type == character_type)
             .where(
-                *self._visibility_filters(include_deleted=include_deleted)
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    only_public=only_public,
+                )
             )
             .order_by(*self._pk_order())
             .offset(offset)
@@ -338,7 +393,11 @@ class PostgresWrittenCharacterRepository(
         return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_lesson(
-        self, lesson_id: UUID, *, include_deleted: bool = False
+        self,
+        lesson_id: UUID,
+        *,
+        include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
         stmt = (
             select(WrittenCharacter)
@@ -352,7 +411,10 @@ class PostgresWrittenCharacterRepository(
             )
             .where(WordOccurrence.lesson_id == lesson_id)
             .where(
-                *self._visibility_filters(include_deleted=include_deleted)
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    only_public=only_public,
+                )
             )
             .distinct()
             .order_by(WrittenCharacter.character)

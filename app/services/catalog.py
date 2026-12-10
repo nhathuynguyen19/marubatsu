@@ -193,23 +193,31 @@ class DefaultCatalogService:
     async def list_courses(
         self, *, offset: int = 0, limit: int = 100
     ) -> list[Course]:
-        return await self._courses.list(offset=offset, limit=limit)
+        # Q2 cache server (V10): catalog công khai chỉ lấy dòng
+        # is_public=true — dòng nháp không xuất hiện.
+        return await self._courses.list(
+            offset=offset, limit=limit, only_public=True
+        )
 
     async def get_course(self, course_id: UUID) -> Course | None:
-        return await self._courses.get_by_id(course_id)
+        return await self._courses.get_by_id(
+            course_id, only_public=True
+        )
 
     async def get_course_by_code(self, code: str) -> Course | None:
-        return await self._courses.get_by_code(code)
+        return await self._courses.get_by_code(code, only_public=True)
 
     async def list_lessons(
         self, course_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[Lesson]:
         return await self._lessons.list_by_course(
-            course_id, offset=offset, limit=limit
+            course_id, offset=offset, limit=limit, only_public=True
         )
 
     async def get_lesson(self, lesson_id: UUID) -> Lesson | None:
-        return await self._lessons.get_by_id(lesson_id)
+        return await self._lessons.get_by_id(
+            lesson_id, only_public=True
+        )
 
     async def list_words_in_lesson(
         self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
@@ -218,13 +226,13 @@ class DefaultCatalogService:
         seen: set[UUID] = set()
         result: list[Word] = []
         for word in await self._words.list_by_lesson(
-            lesson_id, offset=0, limit=limit
+            lesson_id, offset=0, limit=limit, only_public=True
         ):
             if word.id not in seen:
                 seen.add(word.id)
                 result.append(word)
         occurrences = await self._occurrences.list_by_lesson(
-            lesson_id, offset=0, limit=limit
+            lesson_id, offset=0, limit=limit, only_public=True
         )
         # 1 query batch cho mọi từ liên kết (trước đây 1 get_by_id cho
         # mỗi occurrence — N+1: mỗi request giữ 1 kết nối pool qua
@@ -237,7 +245,12 @@ class DefaultCatalogService:
             if occ.word_id not in seen and occ.word_id not in missing:
                 missing.add(occ.word_id)
                 missing_ids.append(occ.word_id)
-        by_id = {w.id: w for w in await self._words.list_by_ids(missing_ids)}
+        by_id = {
+            w.id: w
+            for w in await self._words.list_by_ids(
+                missing_ids, only_public=True
+            )
+        }
         for occ in occurrences:
             word = by_id.get(occ.word_id)
             if word is None or word.id in seen:
@@ -247,48 +260,56 @@ class DefaultCatalogService:
         return result[offset : offset + limit] if offset else result[:limit]
 
     async def get_word(self, word_id: UUID) -> Word | None:
-        return await self._words.get_by_id(word_id)
+        return await self._words.get_by_id(word_id, only_public=True)
 
     async def find_word_by_pair(
         self, written_form: str, reading: str
     ) -> Word | None:
-        return await self._words.get_by_pair(written_form, reading)
+        return await self._words.get_by_pair(
+            written_form, reading, only_public=True
+        )
 
     async def list_occurrences_of_word(
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[WordOccurrence]:
         return await self._occurrences.list_by_word(
-            word_id, offset=offset, limit=limit
+            word_id, offset=offset, limit=limit, only_public=True
         )
 
     async def list_grammar_in_lesson(
         self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[GrammarPoint]:
         return await self._grammar_points.list_by_lesson(
-            lesson_id, offset=offset, limit=limit
+            lesson_id, offset=offset, limit=limit, only_public=True
         )
 
     async def get_grammar_point(
         self, grammar_point_id: str
     ) -> GrammarPoint | None:
-        return await self._grammar_points.get_by_id(grammar_point_id)
+        return await self._grammar_points.get_by_id(
+            grammar_point_id, only_public=True
+        )
 
     async def list_characters(
         self, character_type: str, *, offset: int = 0, limit: int = 100
     ) -> list[WrittenCharacter]:
         return await self._characters.list_by_type(
-            character_type, offset=offset, limit=limit
+            character_type, offset=offset, limit=limit, only_public=True
         )
 
     async def get_character(
         self, character: str
     ) -> WrittenCharacter | None:
-        return await self._characters.get_by_character(character)
+        return await self._characters.get_by_character(
+            character, only_public=True
+        )
 
     async def list_characters_of_lesson(
         self, lesson_id: UUID
     ) -> list[WrittenCharacter]:
-        return await self._characters.list_by_lesson(lesson_id)
+        return await self._characters.list_by_lesson(
+            lesson_id, only_public=True
+        )
 
     async def list_characters_of_word(
         self, word_id: UUID, *, offset: int = 0, limit: int = 100
@@ -300,19 +321,29 @@ class DefaultCatalogService:
     async def get_full_catalog(self) -> PublicCatalog:
         return PublicCatalog(
             courses=await self._page(
-                lambda o, l: self._courses.list(offset=o, limit=l)
+                lambda o, l: self._courses.list(
+                    offset=o, limit=l, only_public=True
+                )
             ),
             lessons=await self._page(
-                lambda o, l: self._lessons.list(offset=o, limit=l)
+                lambda o, l: self._lessons.list(
+                    offset=o, limit=l, only_public=True
+                )
             ),
             words=await self._page(
-                lambda o, l: self._words.list(offset=o, limit=l)
+                lambda o, l: self._words.list(
+                    offset=o, limit=l, only_public=True
+                )
             ),
             occurrences=await self._page(
-                lambda o, l: self._occurrences.list(offset=o, limit=l)
+                lambda o, l: self._occurrences.list(
+                    offset=o, limit=l, only_public=True
+                )
             ),
             grammar_points=await self._page(
-                lambda o, l: self._grammar_points.list(offset=o, limit=l)
+                lambda o, l: self._grammar_points.list(
+                    offset=o, limit=l, only_public=True
+                )
             ),
             versions=await self.get_versions(),
         )
@@ -324,6 +355,7 @@ class DefaultCatalogService:
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            only_public=True,
         )
 
     async def get_catalog_delta(
@@ -338,6 +370,7 @@ class DefaultCatalogService:
             courses=self._courses,
             lessons=self._lessons,
             words=self._words,
+            only_public=True,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
             since=since,

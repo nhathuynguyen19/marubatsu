@@ -1116,3 +1116,202 @@ def test_email_verify_backfill_v7_real_db(pg_uri):
         assert filled.strftime("%Y-%m-%d") == "2026-11-01"
 
     asyncio.run(_run_test(pg_uri, body))
+
+
+def test_q2_v10_creator_is_public_migration_real_db(pg_uri):
+    """Q2 cache server (V10) trên Postgres thật: migration thêm
+    creator_id + is_public cho 8 bảng Kho, backfill đúng (admin đầu
+    tiên + is_public=true), custom_words KHÔNG có 2 cột, downgrade →
+    upgrade lại được."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+
+        kho_tables = (
+            "courses",
+            "lessons",
+            "words",
+            "word_occurrences",
+            "grammar_points",
+            "written_characters",
+            "kanji",
+            "grammar_foundations",
+        )
+
+        # 1. Ở head: 8 bảng Kho có đủ 2 cột; custom_words KHÔNG có.
+        for col in ("creator_id", "is_public"):
+            cols = (
+                await session.execute(
+                    text(
+                        "SELECT table_name FROM information_schema.columns "
+                        "WHERE column_name = :col AND table_name IN "
+                        "('courses', 'lessons', 'words', "
+                        "'word_occurrences', 'grammar_points', "
+                        "'written_characters', 'kanji', "
+                        "'grammar_foundations')"
+                    ),
+                    {"col": col},
+                )
+            ).scalars().all()
+            assert sorted(cols) == sorted(kho_tables), f"thiếu cột {col}"
+        no_cols = (
+            await session.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'custom_words' AND column_name "
+                    "IN ('creator_id', 'is_public')"
+                )
+            )
+        ).scalars().all()
+        assert no_cols == [], "custom_words không được có 2 cột"
+
+        # 2. Tạo admin + seed dữ liệu mẫu ở head, rồi hạ về V9, chèn
+        # dòng Kho thô bằng SQL (chưa có 2 cột), nâng lại head —
+        # backfill phải đặt creator_id = admin + is_public = true.
+        from app.models import User
+
+        repos, svc = _services(session)
+        admin = User(
+            id=uuid.uuid4(),
+            email="admin@marubatsu.local",
+            password_hash="x" * 60,
+            name="Admin",
+            role="admin",
+        )
+        await repos["users"].add(admin)
+        seed = await _seed(session, repos)
+        await session.commit()
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "d149cdb57a1c"
+        )
+        raw_course = uuid.uuid4()
+        raw_lesson = uuid.uuid4()
+        raw_word = uuid.uuid4()
+        raw_occ = uuid.uuid4()
+        raw_grammar = f"g-{uuid.uuid4()}"
+        raw_char = uuid.uuid4()
+        raw_kanji = uuid.uuid4()
+        raw_foundation = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO courses (id, code, name) "
+                "VALUES (:id, 'A9-9', 'Khóa raw')"
+            ),
+            {"id": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO lessons (id, course_id, name, "
+                "lesson_number, book_type) VALUES (:id, :cid, "
+                "'L9 Katsudoo', 9, 'Katsudoo')"
+            ),
+            {"id": raw_lesson, "cid": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO words (id, lesson_id, written_form, "
+                "reading, meaning) VALUES (:id, :lid, 'あたらしい', "
+                "'あたらしい', 'mới')"
+            ),
+            {"id": raw_word, "lid": raw_lesson},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO word_occurrences (id, lesson_id, word_id) "
+                "VALUES (:id, :lid, :wid)"
+            ),
+            {"id": raw_occ, "lid": raw_lesson, "wid": raw_word},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_points (id, lesson_id, title, "
+                "pattern, usage, examples) VALUES (:id, :lid, 'raw', "
+                "'〜', 'dùng', CAST('[]' AS jsonb))"
+            ),
+            {"id": raw_grammar, "lid": raw_lesson},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO written_characters (id, character, "
+                "character_type, stroke_data) VALUES (:id, '新', "
+                "'kanji', CAST('{}' AS jsonb))"
+            ),
+            {"id": raw_char},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO kanji (id, character) VALUES (:id, '新')"
+            ),
+            {"id": raw_kanji},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_foundations (id, topic, content) "
+                "VALUES (:id, 'raw', 'nội dung raw')"
+            ),
+            {"id": raw_foundation},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        for table, pk in (
+            ("courses", raw_course),
+            ("lessons", raw_lesson),
+            ("words", raw_word),
+            ("word_occurrences", raw_occ),
+            ("grammar_points", raw_grammar),
+            ("written_characters", raw_char),
+            ("kanji", raw_kanji),
+            ("grammar_foundations", raw_foundation),
+        ):
+            creator, public = (
+                await session.execute(
+                    text(
+                        f"SELECT creator_id, is_public FROM {table} "
+                        "WHERE id = :id"
+                    ),
+                    {"id": pk},
+                )
+            ).one()
+            assert creator == admin.id, f"backfill {table} sai creator"
+            assert public is True, f"backfill {table} sai is_public"
+        # Dòng seed ở head cũng được backfill (cột bị hạ rồi nâng lại).
+        creator, public = (
+            await session.execute(
+                text(
+                    "SELECT creator_id, is_public FROM words "
+                    "WHERE id = :id"
+                ),
+                {"id": seed["word"].id},
+            )
+        ).one()
+        assert creator == admin.id
+        assert public is True
+
+        # 3. Mức service trên Postgres thật: từ nháp không vào
+        # catalog công khai; bật lại công khai thì vào.
+        await session.execute(
+            text("UPDATE words SET is_public = false WHERE id = :id"),
+            {"id": seed["word"].id},
+        )
+        await session.commit()
+        full = await svc["catalog"].get_full_catalog()
+        assert seed["word"].id not in {row.id for row in full.words}
+        assert full.versions.words.count == 1  # chỉ còn từ raw
+        await session.execute(
+            text("UPDATE words SET is_public = true WHERE id = :id"),
+            {"id": seed["word"].id},
+        )
+        await session.commit()
+        full2 = await svc["catalog"].get_full_catalog()
+        assert seed["word"].id in {row.id for row in full2.words}
+        assert full2.versions.words.count == 2
+
+    asyncio.run(_run_test(pg_uri, body))
