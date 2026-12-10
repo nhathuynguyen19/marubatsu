@@ -21,6 +21,31 @@ def test_list_words_in_lesson_dedups_origin_and_link():
     assert ids == {w.w_akarui.id, w.w_takai.id}
 
 
+def test_list_by_ids_batch_and_empty():
+    # Batch 1 query thay N+1 get_by_id trong list_words_in_lesson.
+    from uuid import uuid4
+
+    w = seed_basic()
+    rows = run(w.words.list_by_ids([w.w_takai.id, w.w_akarui.id]))
+    assert {r.id for r in rows} == {w.w_akarui.id, w.w_takai.id}
+    assert run(w.words.list_by_ids([])) == []
+    assert run(w.words.list_by_ids([uuid4()])) == []
+
+
+def test_list_words_in_lesson_skips_soft_deleted_link():
+    # Từ liên kết đã xóa mềm thì batch list_by_ids (lọc visibility
+    # như get_by_id) phải bỏ qua — bài L2 chỉ còn từ chính 高い.
+    from uuid import uuid4
+
+    w = seed_basic()
+    run(w.words_svc.soft_delete_word(word_id=w.w_akarui.id, is_admin=True))
+    words = run(w.catalog.list_words_in_lesson(w.lesson_a1_l2.id))
+    assert {x.id for x in words} == {w.w_takai.id}
+    # Từ chính của bài gốc cũng bị ẩn theo.
+    words = run(w.catalog.list_words_in_lesson(w.lesson_a1_l1.id))
+    assert {x.id for x in words} == set()
+
+
 def test_find_word_by_pair_and_occurrences():
     w = seed_basic()
     found = run(w.catalog.find_word_by_pair("あかるい", "あかるい"))

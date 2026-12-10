@@ -323,6 +323,37 @@ def test_soft_delete_restore_real_db(pg_uri):
     asyncio.run(_run_test(pg_uri, body))
 
 
+def test_list_by_ids_real_db(pg_uri):
+    # Batch 1 query thay N+1 get_by_id trong list_words_in_lesson —
+    # chay SQL that tren Postgres (IN + bo loc visibility nhu cu).
+    async def body(session):
+        from app.models import Word
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        word = seed["word"]
+        word2 = Word(
+            id=uuid.uuid4(),
+            lesson_id=seed["l1"].id,
+            written_form="高い",
+            reading="たかい",
+            meaning="cao",
+            created_at=utc(2026, 12, 1),
+        )
+        await repos["words"].add(word2)
+        await session.commit()
+        rows = await repos["words"].list_by_ids([word2.id, word.id])
+        assert {r.id for r in rows} == {word.id, word2.id}
+        assert await repos["words"].list_by_ids([]) == []
+        assert await repos["words"].list_by_ids([uuid.uuid4()]) == []
+        # Tu da xoa mem thi batch khong tra (giong get_by_id).
+        await svc["words"].soft_delete_word(word_id=word.id, is_admin=True)
+        rows = await repos["words"].list_by_ids([word.id, word2.id])
+        assert {r.id for r in rows} == {word2.id}
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
 def test_hard_delete_kho_word_clears_current_word_real_db(pg_uri):
     # Phương án (b) — điểm lưu ý 2/4, trên Postgres thật: từ đang là
     # current_word_id thì gỡ về NULL rồi mới xóa, không lỗi FK.
