@@ -2,8 +2,8 @@
 
 - Service được dựng từ ``AsyncSession`` theo request (``app.db``).
 - Mailer + ``LoginAttemptTracker`` dùng chung một instance trong
-  tiến trình (tạm ``DevMailer`` ghi log — mailer thật Gmail SMTP
-  chưa làm xong; Brevo đã bỏ hẳn 2026-12-10 — xem
+  tiến trình (``SmtpMailer`` Gmail SMTP khi đã đặt SMTP_USER +
+  SMTP_PASSWORD, không thì ``DevMailer`` ghi log — xem
   ``app.services.auth``; KHÔNG đổi router khi đổi mailer).
 - Lỗi nghiệp vụ (``ServiceError``) được map sang mã HTTP + thông
   báo tiếng Việt ở ``service_error_handler`` (đăng ký trong
@@ -42,6 +42,8 @@ from app.services.auth import (
     DefaultAuthService,
     DevMailer,
     LoginAttemptTracker,
+    PasswordResetCooldown,
+    SmtpMailer,
 )
 from app.services.catalog import CatalogService, DefaultCatalogService
 from app.services.errors import (
@@ -62,15 +64,29 @@ from app.services.sync import DefaultSyncService, SyncService
 from app.services.words import DefaultWordService, WordService
 
 # Mailer dùng chung tiến trình + bộ đếm đăng nhập sai.
-# Tạm dùng DevMailer (ghi log) — mailer thật Gmail SMTP chưa làm
-# xong; Brevo đã bỏ hẳn 2026-12-10, không giữ làm dự phòng.
-# Link trong email tro ve trang web (frontend_base_url), khong phai API.
+# SmtpMailer (Gmail SMTP) khi đã đặt đủ SMTP_USER + SMTP_PASSWORD
+# trong .env; không thì DevMailer (ghi log) — xem app.services.auth.
+# Link xác minh tro về API (app_base_url, GET /auth/verify-email),
+# link reset tro về trang web (frontend_base_url, /reset-password).
 def _build_mailer():
-    return DevMailer(base_url=settings.frontend_base_url)
+    if settings.smtp_user and settings.smtp_password:
+        return SmtpMailer(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            user=settings.smtp_user,
+            password=settings.smtp_password,
+            base_url=settings.app_base_url,
+            frontend_base_url=settings.frontend_base_url,
+        )
+    return DevMailer(
+        base_url=settings.app_base_url,
+        frontend_base_url=settings.frontend_base_url,
+    )
 
 
 _mailer = _build_mailer()
 _attempts = LoginAttemptTracker()
+_reset_cooldown = PasswordResetCooldown()
 # CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
 _captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
@@ -124,6 +140,7 @@ def get_auth_service(
         mailer=_mailer,
         secret_key=settings.secret_key,
         attempts=_attempts,
+        reset_cooldown=_reset_cooldown,
     )
 
 

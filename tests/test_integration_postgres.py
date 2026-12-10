@@ -660,8 +660,9 @@ def test_bosung_duplicate_real_db(pg_uri):
 
 
 def test_auth_register_login_refresh_real_db(pg_uri):
-    """Auth end-to-end trên Postgres thật: đăng ký → đăng nhập →
-    xoay refresh → đăng xuất (Đ7/Đ8/Đ9 — Đ6 xác minh email đã bỏ)."""
+    """Auth end-to-end trên Postgres thật: đăng ký → xác minh email →
+    đăng nhập → xoay refresh → đăng xuất (Đ7/Đ8/Đ9 — Đ6 xác minh
+    email đảo lại 2026-12-10; đăng nhập CHẶN khi chưa xác minh)."""
 
     async def body(session):
         from app.services.errors import AuthenticationError
@@ -674,8 +675,22 @@ def test_auth_register_login_refresh_real_db(pg_uri):
             name="Tích hợp",
         )
         assert result.user_id is not None and not result.already_exists
-        # Đăng ký xong đăng nhập được ngay (không cần xác minh).
-        assert svc["mailer"].sent == []
+        # Đăng ký gửi mail xác minh (Đ6 đảo lại).
+        assert len(svc["mailer"].sent) == 1
+        assert svc["mailer"].sent[0].kind == "verification"
+        token = svc["mailer"].sent[0].token
+        assert token is not None
+        # Chưa xác minh thì đăng nhập bị chặn.
+        with pytest.raises(AuthenticationError):
+            await auth.login(
+                email="tich-hop@marubatsu.local",
+                password="matkhau123",
+                device_label="pytest",
+            )
+        # Xác minh bằng link trong mail → đặt email_verified_at.
+        verified = await auth.verify_email(token=token)
+        assert verified.id == result.user_id
+        assert verified.email_verified_at is not None
         login = await auth.login(
             email="tich-hop@marubatsu.local",
             password="matkhau123",
@@ -713,6 +728,9 @@ def test_auth_refresh_grace_concurrent_real_db(pg_uri):
             password="Matkhau123",
             name="Grace",
         )
+        token = svc["mailer"].sent[-1].token
+        assert token is not None
+        await auth.verify_email(token=token)
         login = await auth.login(
             email="grace-dong-thoi@marubatsu.local",
             password="Matkhau123",
@@ -767,6 +785,9 @@ def test_auth_password_reset_real_db(pg_uri):
             password="matkhau123",
             name="Quên",
         )
+        token = svc["mailer"].sent[-1].token
+        assert token is not None
+        await auth.verify_email(token=token)
         login = await auth.login(
             email="quen@marubatsu.local", password="matkhau123"
         )
@@ -983,5 +1004,59 @@ def test_cache_delta_v5_migration_and_version_real_db(pg_uri):
         assert v2.courses == v1.courses
         assert v2.lessons == v1.lessons
         assert v2.occurrences == v1.occurrences
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_email_verify_backfill_v7_real_db(pg_uri):
+    """Backfill V7 trên Postgres thật: user đã có từ trước (chưa có
+    mốc xác minh) được đánh dấu đã xác minh khi nâng lên V7, để
+    cổng đăng nhập không khóa tài khoản cũ (Đ6 đảo lại + anh chốt
+    16:53)."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+
+        # Hạ về V6, chèn user cũ bằng SQL thô (email_verified_at NULL
+        # như tài khoản đăng ký lúc Đ6 còn bỏ), nâng lại head — mốc
+        # xác minh phải được lấp bằng created_at của chính user đó.
+        # (Alembic env async tự gọi asyncio.run() nên chạy ở thread
+        # riêng; commit trước để nhả lock của session.)
+        await session.commit()
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "46bab03c1ecf"
+        )
+        old_user = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, role, "
+                "email_verified_at, name, created_at) VALUES "
+                "(:id, 'cu@marubatsu.local', "
+                "REPEAT('x', 60), 'user', NULL, 'Cu', "
+                "'2026-11-01 00:00:00+00')"
+            ),
+            {"id": old_user},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        filled = (
+            await session.execute(
+                text(
+                    "SELECT email_verified_at FROM users WHERE id = :id"
+                ),
+                {"id": old_user},
+            )
+        ).scalar_one()
+        assert filled is not None, "backfill V7 không đặt mốc xác minh"
+        # Mốc lấy theo created_at của user (không phải now()).
+        assert filled.strftime("%Y-%m-%d") == "2026-11-01"
 
     asyncio.run(_run_test(pg_uri, body))
