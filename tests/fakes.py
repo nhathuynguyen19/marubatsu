@@ -413,6 +413,25 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def list_by_ids(
+        self,
+        ids,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        wanted = set(ids)
+        return [
+            r
+            for r in self._sorted(self._rows())
+            if r.id in wanted
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+
     def _load_includes(self, row: Word, relationships: tuple) -> None:
         for rel in relationships:
             name = rel if isinstance(rel, str) else rel.key

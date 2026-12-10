@@ -104,6 +104,18 @@ class WordRepository(EntityRepository[Word]):
         """Từ có lần xuất hiện ĐẦU TIÊN ở bài này (lesson_id của từ)."""
         ...
 
+    async def list_by_ids(
+        self,
+        ids: list[UUID],
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        """Nhiều từ theo danh sách id — 1 query batch (tránh N+1 khi
+        gộp từ liên kết trong `list_words_in_lesson`). Thứ tự trả về
+        không đảm bảo; bên gọi tự sắp lại theo thứ tự cần."""
+        ...
+
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version (cache-delta:

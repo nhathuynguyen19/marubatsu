@@ -223,15 +223,27 @@ class DefaultCatalogService:
             if word.id not in seen:
                 seen.add(word.id)
                 result.append(word)
-        for occ in await self._occurrences.list_by_lesson(
+        occurrences = await self._occurrences.list_by_lesson(
             lesson_id, offset=0, limit=limit
-        ):
-            if occ.word_id in seen:
+        )
+        # 1 query batch cho mọi từ liên kết (trước đây 1 get_by_id cho
+        # mỗi occurrence — N+1: mỗi request giữ 1 kết nối pool qua
+        # hàng chục–hàng trăm round-trip, 66 bài tải song song làm
+        # cạn pool 15 kết nối của Supabase session pooler -> 500 lẻ tẻ).
+        # Giữ đúng thứ tự cũ: từ liên kết theo thứ tự occurrences.
+        missing: set[UUID] = set()
+        missing_ids: list[UUID] = []
+        for occ in occurrences:
+            if occ.word_id not in seen and occ.word_id not in missing:
+                missing.add(occ.word_id)
+                missing_ids.append(occ.word_id)
+        by_id = {w.id: w for w in await self._words.list_by_ids(missing_ids)}
+        for occ in occurrences:
+            word = by_id.get(occ.word_id)
+            if word is None or word.id in seen:
                 continue
-            word = await self._words.get_by_id(occ.word_id)
-            if word is not None:
-                seen.add(word.id)
-                result.append(word)
+            seen.add(word.id)
+            result.append(word)
         return result[offset : offset + limit] if offset else result[:limit]
 
     async def get_word(self, word_id: UUID) -> Word | None:
