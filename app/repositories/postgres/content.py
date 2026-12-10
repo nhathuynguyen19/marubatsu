@@ -1,8 +1,9 @@
 """Bản cài đặt Postgres nhóm nội dung dùng chung — Database v2 §3.1."""
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -12,6 +13,7 @@ from app.models import (
     Kanji,
     Lesson,
     Word,
+    WordCharacter,
     WordOccurrence,
     WrittenCharacter,
 )
@@ -48,6 +50,9 @@ class PostgresCourseRepository(
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        return await self._version_stats(Course.edited_at)
 
 
 class PostgresLessonRepository(
@@ -101,6 +106,9 @@ class PostgresLessonRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        return await self._version_stats(Lesson.edited_at)
+
 
 class PostgresWordRepository(
     PostgresEntityRepository[Word], WordRepository
@@ -153,6 +161,12 @@ class PostgresWordRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        # Từ mới chèn chưa có edited_at thì lấy created_at.
+        return await self._version_stats(
+            func.coalesce(Word.edited_at, Word.created_at)
+        )
+
 
 class PostgresWordOccurrenceRepository(
     PostgresEntityRepository[WordOccurrence], WordOccurrenceRepository
@@ -195,6 +209,9 @@ class PostgresWordOccurrenceRepository(
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        return await self._version_stats(WordOccurrence.edited_at)
 
 
 class PostgresGrammarPointRepository(
@@ -251,6 +268,9 @@ class PostgresGrammarPointRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def version_stats(self) -> tuple[datetime | None, int]:
+        return await self._version_stats(GrammarPoint.edited_at)
+
 
 class PostgresWrittenCharacterRepository(
     PostgresEntityRepository[WrittenCharacter], WrittenCharacterRepository
@@ -292,6 +312,28 @@ class PostgresWrittenCharacterRepository(
             .order_by(*self._pk_order())
             .offset(offset)
             .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_lesson(
+        self, lesson_id: UUID, *, include_deleted: bool = False
+    ) -> list[WrittenCharacter]:
+        stmt = (
+            select(WrittenCharacter)
+            .join(
+                WordCharacter,
+                WordCharacter.character_id == WrittenCharacter.id,
+            )
+            .join(
+                WordOccurrence,
+                WordOccurrence.word_id == WordCharacter.word_id,
+            )
+            .where(WordOccurrence.lesson_id == lesson_id)
+            .where(
+                *self._visibility_filters(include_deleted=include_deleted)
+            )
+            .distinct()
+            .order_by(WrittenCharacter.character)
         )
         return list((await self._session.execute(stmt)).scalars().all())
 

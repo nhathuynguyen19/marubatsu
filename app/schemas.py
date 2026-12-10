@@ -200,6 +200,11 @@ class DeltaOut(BaseModel):
     custom_words: list[CustomWordOut] = []
     deleted_custom_word_ids: list[UUID] = []
     progress: list[LearningProgressOut] = []
+    grammar_points: list[GrammarPointOut] = []
+    deleted_grammar_point_ids: list[str] = []
+    occurrences: list[WordOccurrenceOut] = []
+    versions: CatalogVersionsOut | None = None
+    versions: CatalogVersionsOut | None = None
     study_states: list[UserStudyStateOut] = []
 
 
@@ -212,6 +217,108 @@ class FullCatalogOut(BaseModel):
     custom_words: list[CustomWordOut] = []
     progress: list[LearningProgressOut] = []
     study_states: list[UserStudyStateOut] = []
+
+
+class SyncPushProgressIn(BaseModel):
+    """1 dòng tiến độ từ cache client đẩy lên (POST /sync/push).
+
+    Đúng một trong hai: word_id (từ Kho) hoặc custom_word_id (từ tự
+    tạo của chính user). last_marked_at là mốc gộp — bắt buộc vì
+    server giữ bản mới hơn theo mốc này.
+    """
+
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    mastery_level: str
+    last_marked_at: datetime
+    reps: int = 0
+    difficulty: float | None = None
+    stability: float | None = None
+    ever_known: bool = False
+
+
+class SyncPushStateIn(BaseModel):
+    """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
+
+    updated_at là mốc gộp — bắt buộc vì server giữ bản mới hơn theo
+    mốc này. Các trường khác theo đúng SaveStateIn.
+    """
+
+    scope_key: str
+    current_word_id: UUID | None = None
+    checkpoint: dict | None = None
+    write_mode: str | None = None
+    sound_on: bool | None = None
+    sound_volume: float | None = None
+    updated_at: datetime
+
+
+class SyncPushIn(BaseModel):
+    """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
+    client đẩy lên server theo lô để gộp."""
+
+    progress: list[SyncPushProgressIn] = []
+    states: list[SyncPushStateIn] = []
+
+
+class GroupVersionOut(BaseModel):
+    """Version + số lượng của một nhóm Kho (cache-delta, V5)."""
+
+    version: datetime
+    count: int
+
+
+class CatalogVersionsOut(BaseModel):
+    """Version 5 nhóm Kho + mốc chung `catalog_version` — client lấy
+    mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`."""
+
+    catalog_version: datetime
+    courses: GroupVersionOut
+    lessons: GroupVersionOut
+    words: GroupVersionOut
+    occurrences: GroupVersionOut
+    grammar_points: GroupVersionOut
+
+
+class SyncVersionOut(BaseModel):
+    """GET /sync/version (công khai): kiểm tra nhẹ version Kho trước
+    khi lấy delta. `now` chỉ để tham khảo, không làm mốc đồng bộ."""
+
+    now: datetime
+    catalog_version: datetime
+    courses: GroupVersionOut
+    lessons: GroupVersionOut
+    words: GroupVersionOut
+    occurrences: GroupVersionOut
+    grammar_points: GroupVersionOut
+
+
+class CatalogDeltaOut(BaseModel):
+    """GET /catalog/delta (công khai): phần thay đổi của Kho kể từ
+    `since` — không dữ liệu user, không cần đăng nhập."""
+
+    since: datetime
+    now: datetime
+    courses: list[CourseOut] = []
+    lessons: list[LessonOut] = []
+    words: list[WordOut] = []
+    deleted_word_ids: list[UUID] = []
+    grammar_points: list[GrammarPointOut] = []
+    deleted_grammar_point_ids: list[str] = []
+    occurrences: list[WordOccurrenceOut] = []
+    versions: CatalogVersionsOut | None = None
+
+
+class FullCatalogOut(BaseModel):
+    courses: list[CourseOut] = []
+    lessons: list[LessonOut] = []
+    words: list[WordOut] = []
+    occurrences: list[WordOccurrenceOut] = []
+    grammar_points: list[GrammarPointOut] = []
+    custom_words: list[CustomWordOut] = []
+    progress: list[LearningProgressOut] = []
+    study_states: list[UserStudyStateOut] = []
+    versions: CatalogVersionsOut | None = None
 
 
 class SyncPushProgressIn(BaseModel):
@@ -269,6 +376,8 @@ class PublicCatalogOut(BaseModel):
 
 
 # -- Auth ---------------------------------------------------------------
+    versions: CatalogVersionsOut | None = None
+
 
 
 class RegisterIn(BaseModel):

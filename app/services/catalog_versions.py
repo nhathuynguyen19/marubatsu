@@ -1,0 +1,269 @@
+"""Version + delta của Kho dùng chung cho cache-delta (anh duyệt 10/12 15:48).
+
+CHỈ CÓ MỘT CHỖ tính version / delta Kho — cả SyncService (đã đăng
+nhập) và CatalogService (công khai) đều gọi vào đây, không nhân đôi
+logic, để 2 đường không lệch nhau.
+
+Version dùng timestamp-max, không dùng hash nội dung:
+- Mỗi nhóm Kho trả {version, count}: version = timestamp thay đổi
+  mới nhất của nhóm, count = số dòng visible (không xóa mềm).
+- words: MAX(COALESCE(edited_at, created_at)) — từ mới chèn chưa
+  có edited_at thì lấy created_at.
+- Các nhóm khác: MAX(edited_at), hoặc epoch 1970-01-01T00:00:00Z
+  khi chưa có timestamp nào.
+- catalog_version = max của 5 version nhóm.
+- Tính bằng COUNT + MAX tổng hợp ở repository (version_stats),
+  không fetch hết dòng cho endpoint version.
+
+`last_sync` LUÔN là `catalog_version` từ response full/delta gần
+nhất — KHÔNG BAO GIỜ dùng `now` làm mốc: now sinh lúc tạo response,
+có thể sau lúc đọc dữ liệu; thay đổi commit trong khoảng đó có
+timestamp sớm hơn now nhưng không nằm trong snapshot nên since=now
+sẽ sót. Full endpoint chỉ thêm `versions`, không thêm `now`; `now`
+trong /sync/version và /sync/delta chỉ để tham khảo. Client dùng mốc
+server đưa, không dùng đồng hồ của nó.
+
+Lọc delta:
+- courses / lessons / grammar_points: dòng có edited_at >= since,
+  HOẶC edited_at NULL thì vẫn đưa vào (không chứng minh được là nó
+  chưa đổi — an toàn hơn bỏ sót; sau migration V5 backfill thì mọi
+  dòng đều có edited_at).
+- words: đổi khi created_at / edited_at >= since; từ xóa mềm mà đổi
+  sau mốc thì vào deleted_word_ids (luật cũ của SyncService).
+- occurrences: trả ĐỦ danh sách chỉ khi nhóm occurrences đổi từ
+  since (version >= since) HOẶC có từ nào trong delta — vì xóa vật
+  lý occurrence không để lại tombstone, client chỉ biết occurrences
+  đã đổi nhờ từ chủ bị bump edited_at (xem WordService).
+- courses / lessons hiện không có API sửa, chỉ seed — version của
+  chúng chỉ đổi khi seed lại / migration, trừ khi API sửa sau này
+  đóng dấu edited_at (giới hạn đã biết, ghi chú ở model).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from app.models import (
+    Course,
+    GrammarPoint,
+    Lesson,
+    Word,
+    WordOccurrence,
+)
+
+if TYPE_CHECKING:
+    from app.repositories.protocols import (
+        CourseRepository,
+        GrammarPointRepository,
+        LessonRepository,
+        WordOccurrenceRepository,
+        WordRepository,
+    )
+
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+_PAGE = 500
+
+
+@dataclass(frozen=True)
+class GroupVersion:
+    """Version + số lượng của một nhóm Kho."""
+
+    version: datetime
+    count: int
+
+
+@dataclass(frozen=True)
+class CatalogVersions:
+    """Version của toàn bộ Kho: 5 nhóm + mốc chung cho client."""
+
+    courses: GroupVersion
+    lessons: GroupVersion
+    words: GroupVersion
+    occurrences: GroupVersion
+    grammar_points: GroupVersion
+    catalog_version: datetime = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "catalog_version",
+            max(
+                group.version
+                for group in (
+                    self.courses,
+                    self.lessons,
+                    self.words,
+                    self.occurrences,
+                    self.grammar_points,
+                )
+            ),
+        )
+
+
+@dataclass
+class CatalogDelta:
+    """Phần thay đổi của Kho kể từ `since` — dùng chung cho
+    GET /sync/delta (kèm thêm dữ liệu user ở SyncService) và
+    GET /catalog/delta (chỉ Kho, công khai)."""
+
+    since: datetime
+    now: datetime
+    courses: list[Course] = field(default_factory=list)
+    lessons: list[Lesson] = field(default_factory=list)
+    words: list[Word] = field(default_factory=list)
+    deleted_word_ids: list[UUID] = field(default_factory=list)
+    grammar_points: list[GrammarPoint] = field(default_factory=list)
+    deleted_grammar_point_ids: list[str] = field(default_factory=list)
+    occurrences: list[WordOccurrence] = field(default_factory=list)
+    versions: CatalogVersions | None = None
+
+
+def _changed_by_edited_at(
+    edited_at: datetime | None, since: datetime
+) -> bool:
+    """Dòng đổi từ mốc không: edited_at >= since, hoặc NULL thì coi
+    như đổi (không chứng minh được là chưa đổi)."""
+    return edited_at is None or edited_at >= since
+
+
+def _word_changed(word: Word, since: datetime) -> bool:
+    if word.created_at is not None and word.created_at >= since:
+        return True
+    return (
+        word.edited_at is not None and word.edited_at >= since
+    )
+
+
+async def compute_catalog_versions(
+    *,
+    courses: "CourseRepository",
+    lessons: "LessonRepository",
+    words: "WordRepository",
+    occurrences: "WordOccurrenceRepository",
+    grammar_points: "GrammarPointRepository",
+) -> CatalogVersions:
+    """Version 5 nhóm Kho bằng COUNT + MAX tổng hợp (không fetch hết
+    dòng). Mỗi version_stats trả (timestamp mới nhất hoặc None,
+    số dòng visible); None → epoch."""
+
+    async def _group(repo) -> GroupVersion:
+        latest, count = await repo.version_stats()
+        return GroupVersion(
+            version=latest if latest is not None else EPOCH,
+            count=count,
+        )
+
+    return CatalogVersions(
+        courses=await _group(courses),
+        lessons=await _group(lessons),
+        words=await _group(words),
+        occurrences=await _group(occurrences),
+        grammar_points=await _group(grammar_points),
+    )
+
+
+async def compute_catalog_delta(
+    *,
+    courses: "CourseRepository",
+    lessons: "LessonRepository",
+    words: "WordRepository",
+    occurrences: "WordOccurrenceRepository",
+    grammar_points: "GrammarPointRepository",
+    since: datetime,
+    now: datetime,
+) -> CatalogDelta:
+    """Phần thay đổi của Kho kể từ `since` (xem ghi chú đầu file)."""
+    versions = await compute_catalog_versions(
+        courses=courses,
+        lessons=lessons,
+        words=words,
+        occurrences=occurrences,
+        grammar_points=grammar_points,
+    )
+
+    delta_courses = [
+        row
+        for row in await _page(
+            lambda o, l: courses.list(offset=o, limit=l)
+        )
+        if _changed_by_edited_at(row.edited_at, since)
+    ]
+    delta_lessons = [
+        row
+        for row in await _page(
+            lambda o, l: lessons.list(offset=o, limit=l)
+        )
+        if _changed_by_edited_at(row.edited_at, since)
+    ]
+
+    delta_words: list[Word] = []
+    deleted_word_ids: list[UUID] = []
+    for word in await _page(
+        lambda o, l: words.list(
+            offset=o, limit=l, include_deleted=True
+        )
+    ):
+        if word.is_deleted:
+            if _word_changed(word, since):
+                deleted_word_ids.append(word.id)
+        elif _word_changed(word, since):
+            delta_words.append(word)
+
+    delta_grammar: list[GrammarPoint] = []
+    deleted_grammar_ids: list[str] = []
+    for row in await _page(
+        lambda o, l: grammar_points.list(
+            offset=o, limit=l, include_deleted=True
+        )
+    ):
+        if row.is_deleted:
+            if _changed_by_edited_at(row.edited_at, since):
+                deleted_grammar_ids.append(row.id)
+        elif _changed_by_edited_at(row.edited_at, since):
+            delta_grammar.append(row)
+
+    # Occurrences chỉ trả đủ khi nhóm occurrences đổi từ since, hoặc
+    # có từ nào trong delta (từ chủ bị bump edited_at khi occurrence
+    # của nó bị xóa vật lý — không có tombstone để bắt riêng).
+    include_occurrences = (
+        versions.occurrences.version >= since
+        or bool(delta_words)
+        or bool(deleted_word_ids)
+    )
+    delta_occurrences = (
+        await _page(
+            lambda o, l: occurrences.list(offset=o, limit=l)
+        )
+        if include_occurrences
+        else []
+    )
+
+    return CatalogDelta(
+        since=since,
+        now=now,
+        courses=delta_courses,
+        lessons=delta_lessons,
+        words=delta_words,
+        deleted_word_ids=deleted_word_ids,
+        grammar_points=delta_grammar,
+        deleted_grammar_point_ids=deleted_grammar_ids,
+        occurrences=delta_occurrences,
+        versions=versions,
+    )
+
+
+async def _page(fetch) -> list:
+    # Quét toàn bộ theo trang 500 — giống SyncService._page.
+    result: list = []
+    offset = 0
+    while True:
+        batch = await fetch(offset, _PAGE)
+        if not batch:
+            break
+        result.extend(batch)
+        offset += len(batch)
+    return result

@@ -1,4 +1,5 @@
-"""SyncService — đọc đồng bộ (delta + toàn bộ) — Marubatsu (Phần 3 §1.1).
+"""SyncService — đọc đồng bộ (delta + toàn bộ) + đẩy tiến độ theo lô
+— Marubatsu (Phần 3 §1.1).
 
 Ràng buộc §1.1: trình duyệt giữ bản sao local đầy đủ, mở trang đọc
 local trước; đồng bộ nền chỉ lấy/gửi PHẦN THAY ĐỔI kể từ lần đồng bộ
@@ -14,17 +15,27 @@ dữ liệu 2 lần không nhân đôi dòng; reset (xóa) không nằm ở đâ
 Trả lại toàn bộ FullCatalog đã gộp để client thay cache 1 lần.
 
 Ghi chú về mốc thời gian:
-- `courses` / `lessons` KHÔNG có cột thời gian nên delta luôn trả
-  toàn bộ danh sách (66 bài — rẻ, luôn mới).
+- `courses` / `lessons` / `grammar_points` / `word_occurrences` có
+  `edited_at` từ V5 (cache-delta, anh duyệt 10/12 15:48) nên delta
+  lọc theo `edited_at >= since` thay vì trả toàn bộ; dòng chưa có
+  edited_at (NULL) thì vẫn đưa vào (không chứng minh được là chưa
+  đổi). Trước V5, courses/lessons không có cột thời gian nên delta
+  luôn trả toàn bộ — luật cũ đã bỏ.
 - `words` / `custom_words`: đổi khi `created_at` / `edited_at` >= mốc.
   Service xóa mềm / khôi phục luôn đóng dấu `edited_at = lúc xóa`
   (xem WordService) để delta bắt được; nếu không, từ bị xóa mềm mà
   `edited_at` cũ sẽ lọt khỏi delta.
+- `occurrences`: trả đủ danh sách chỉ khi nhóm occurrences đổi từ
+  mốc HOẶC có từ nào trong delta — xóa vật lý occurrence không để
+  lại tombstone, client biết nhờ từ chủ bị bump edited_at (xem
+  `app.services.catalog_versions`).
 - `learning_progress`: đổi khi `last_marked_at` >= mốc. Reset tiến độ
   = xóa vật lý dòng nên delta KHÔNG phát hiện được dòng đã mất —
   trình duyệt phải lấy lại toàn bộ tiến độ khi đăng nhập (hoặc Phần 5
   thêm mốc đồng bộ cho reset — để mở, xem báo cáo Service).
 - `user_study_state`: đổi khi `updated_at` >= mốc.
+- `last_sync` LUÔN là `catalog_version` từ response full/delta gần
+  nhất, KHÔNG BAO GIỜ dùng `now` làm mốc (xem catalog_versions).
 """
 
 from __future__ import annotations
@@ -56,6 +67,11 @@ from app.repositories.protocols import (
     WordOccurrenceRepository,
     WordRepository,
 )
+from .catalog_versions import (
+    CatalogVersions,
+    compute_catalog_delta,
+    compute_catalog_versions,
+)
 from .common import ServiceBase, atomic
 from .errors import ValidationError
 
@@ -68,7 +84,6 @@ _MASTERY_LEVELS = ("known", "half", "unknown", "forgotten")
 _WRITE_MODES = (None, "guide", "free")
 
 
-
 @dataclass
 class Delta:
     """Phần thay đổi kể từ `since` — trình duyệt áp lên bản local."""
@@ -79,10 +94,16 @@ class Delta:
     lessons: list[Lesson] = field(default_factory=list)
     words: list[Word] = field(default_factory=list)
     deleted_word_ids: list[UUID] = field(default_factory=list)
+    grammar_points: list[GrammarPoint] = field(default_factory=list)
+    deleted_grammar_point_ids: list[str] = field(default_factory=list)
+    occurrences: list[WordOccurrence] = field(default_factory=list)
     custom_words: list[CustomWord] = field(default_factory=list)
     deleted_custom_word_ids: list[UUID] = field(default_factory=list)
     progress: list[LearningProgress] = field(default_factory=list)
     study_states: list[UserStudyState] = field(default_factory=list)
+    # Version 5 nhóm Kho (cache-delta): client lấy `catalog_version`
+    # làm `last_sync` cho lần delta sau — KHÔNG dùng `now`.
+    versions: CatalogVersions | None = None
 
 
 @dataclass
@@ -97,6 +118,8 @@ class FullCatalog:
     custom_words: list[CustomWord] = field(default_factory=list)
     progress: list[LearningProgress] = field(default_factory=list)
     study_states: list[UserStudyState] = field(default_factory=list)
+    # Version 5 nhóm Kho (cache-delta) — xem ghi chú ở Delta.
+    versions: CatalogVersions | None = None
 
 
 @dataclass
@@ -126,9 +149,13 @@ class StatePushItem:
     updated_at: datetime | None = None
 
 
-
 class SyncService(Protocol):
-    """Đọc đồng bộ: delta theo mốc + toàn bộ lần đầu."""
+    """Đọc đồng bộ: delta theo mốc + toàn bộ lần đầu + đẩy theo lô."""
+
+    async def get_versions(self) -> CatalogVersions:
+        """Version 5 nhóm Kho (COUNT + MAX tổng hợp) — GET
+        /sync/version dùng để kiểm tra nhẹ trước khi lấy delta."""
+        ...
 
     async def get_delta(self, *, user_id: UUID, since: datetime) -> Delta:
         """Phần thay đổi của user kể từ `since` (mốc phải có múi giờ)."""
@@ -177,23 +204,31 @@ class DefaultSyncService(ServiceBase):
         self._progress = progress
         self._study_states = study_states
 
+    async def get_versions(self) -> CatalogVersions:
+        return await compute_catalog_versions(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+        )
+
     async def get_delta(self, *, user_id: UUID, since: datetime) -> Delta:
         if since.tzinfo is None:
             raise ValidationError("mốc đồng bộ `since` phải có múi giờ")
         from datetime import timezone
 
         now = datetime.now(timezone.utc)
-        courses = await self._all_courses()
-        lessons = await self._all_lessons()
-
-        words: list[Word] = []
-        deleted_word_ids: list[UUID] = []
-        for word in await self._all_words(include_deleted=True):
-            if word.is_deleted:
-                if self._changed(word, since):
-                    deleted_word_ids.append(word.id)
-            elif self._changed(word, since):
-                words.append(word)
+        # Phần Kho tính chung với GET /catalog/delta (không nhân đôi).
+        kho = await compute_catalog_delta(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+            since=since,
+            now=now,
+        )
 
         custom_words: list[CustomWord] = []
         deleted_custom_word_ids: list[UUID] = []
@@ -217,14 +252,18 @@ class DefaultSyncService(ServiceBase):
         return Delta(
             since=since,
             now=now,
-            courses=courses,
-            lessons=lessons,
-            words=words,
-            deleted_word_ids=deleted_word_ids,
+            courses=kho.courses,
+            lessons=kho.lessons,
+            words=kho.words,
+            deleted_word_ids=kho.deleted_word_ids,
+            grammar_points=kho.grammar_points,
+            deleted_grammar_point_ids=kho.deleted_grammar_point_ids,
+            occurrences=kho.occurrences,
             custom_words=custom_words,
             deleted_custom_word_ids=deleted_custom_word_ids,
             progress=progress,
             study_states=study_states,
+            versions=kho.versions,
         )
 
     async def get_full_catalog(self, *, user_id: UUID) -> FullCatalog:
@@ -237,9 +276,10 @@ class DefaultSyncService(ServiceBase):
             custom_words=await self._all_custom_words(user_id),
             progress=await self._all_progress(user_id),
             study_states=await self._all_study_states(user_id),
+            versions=await self.get_versions(),
         )
 
-# -- Đẩy tiến độ theo lô (POST /sync/push) -------------------------
+    # -- Đẩy tiến độ theo lô (POST /sync/push) -------------------------
 
     @atomic
     async def push(

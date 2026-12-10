@@ -477,7 +477,20 @@ def test_public_full_catalog_no_auth():
                 "words",
                 "occurrences",
                 "grammar_points",
+                "versions",
             }
+            # Cache-delta: versions có đủ 5 nhóm + catalog_version.
+            versions = body["versions"]
+            assert set(versions) == {
+                "catalog_version",
+                "courses",
+                "lessons",
+                "words",
+                "occurrences",
+                "grammar_points",
+            }
+            assert versions["words"]["count"] == 2
+            assert versions["courses"]["count"] == 3
             assert len(body["courses"]) == 3
             assert len(body["lessons"]) == 4
             assert len(body["words"]) == 2
@@ -757,3 +770,102 @@ def test_sync_push_invalid_422(client):
         },
     )
     assert r.status_code == 422, r.text
+
+
+def test_sync_version_no_auth():
+    # GET /sync/version: công khai — kiểm tra nhẹ version Kho trước
+    # khi lấy delta, không cần đăng nhập.
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_sync_service] = lambda: w.sync
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get("/sync/version")  # không header Authorization
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert set(body) == {
+                "now",
+                "catalog_version",
+                "courses",
+                "lessons",
+                "words",
+                "occurrences",
+                "grammar_points",
+            }
+            assert body["catalog_version"] == "2026-12-01T00:00:00Z"
+            assert body["words"] == {
+                "version": "2026-12-01T00:00:00Z",
+                "count": 2,
+            }
+            assert body["courses"]["count"] == 3
+            assert body["occurrences"]["count"] == 4
+            assert body["grammar_points"]["count"] == 0
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_catalog_delta_no_auth():
+    # GET /catalog/delta: công khai — guest lấy phần thay đổi của
+    # Kho, không cần đăng nhập, không có dữ liệu user.
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_catalog_service] = (
+        lambda: w.catalog
+    )
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get(
+                "/catalog/delta",
+                params={"since": "2026-12-01T00:00:00Z"},
+            )  # không header Authorization
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert set(body) == {
+                "since",
+                "now",
+                "courses",
+                "lessons",
+                "words",
+                "deleted_word_ids",
+                "grammar_points",
+                "deleted_grammar_point_ids",
+                "occurrences",
+                "versions",
+            }
+            assert "custom_words" not in body
+            assert "progress" not in body
+            assert "study_states" not in body
+            assert body["versions"]["words"]["count"] == 2
+            assert (
+                body["versions"]["catalog_version"]
+                == "2026-12-01T00:00:00Z"
+            )
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_sync_delta_and_full_have_versions(client):
+    # GET /sync/delta và /sync/full đều trả versions + các trường
+    # delta mới (ngữ pháp, occurrences).
+    r = client.get(
+        "/sync/delta", params={"since": "2026-12-01T00:00:00Z"}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["versions"]["words"]["count"] == 2
+    assert body["grammar_points"] == []
+    assert body["deleted_grammar_point_ids"] == []
+    assert len(body["occurrences"]) == 4
+    r = client.get("/sync/full")
+    assert r.status_code == 200, r.text
+    assert r.json()["versions"]["courses"]["count"] == 3
+
+
+# -- Feedback -----------------------------------------------------------
+
+# Router dung require_admin THAT (khong ghi de nhu fixture client
+# chung): quyen admin lay tu role trong JWT — user thuong goi
+# GET /feedback thi 403, admin thi 200. get_current_user ghi de
+# de doc user tu World thay vi Postgres that.
