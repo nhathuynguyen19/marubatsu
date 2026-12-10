@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* Theme bootstrap (trang doc lap KHONG dung layout.js): ap theme da luu
+   truoc khi ve trang, tranh chop theme. Cung key 'marubatsu-theme'. */
+try {
+  var _saved = localStorage.getItem('marubatsu-theme');
+  if (_saved === 'dark' ||
+      (!_saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.classList.add('dark');
+  }
+} catch (e) {}
+</script>
+<title>@@TITLE@@</title>
+<link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+@@HEAD@@
+</head>
+<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased min-h-screen flex flex-col">
+@@CONTENT@@
+<script src="assets/sw-register.js" defer></script>
+@@SCRIPTS@@
+</body>
+</html>

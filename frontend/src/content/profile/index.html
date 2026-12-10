@@ -1,0 +1,145 @@
+<!-- @@TITLE@@ -->Hồ sơ · Marubatsu
+<!-- @@HEAD@@ -->
+<!-- @@CONTENT@@ -->
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Hồ sơ | PAGE_SUBTITLE: Thông tin tài khoản của bạn. -->
+
+      <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
+
+      <div id="profileBox" class="hidden space-y-4 md:space-y-5">
+        <!-- Tai khoan -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <div class="flex items-start gap-4">
+            <div id="avatarBig" class="flex items-center justify-center w-16 h-16 rounded-full bg-brand text-white font-bold text-2xl shrink-0">?</div>
+            <div class="min-w-0">
+              <p id="profileName" class="text-lg font-bold truncate">—</p>
+              <p id="profileEmail" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] truncate">—</p>
+              <p class="mt-2 flex flex-wrap gap-2">
+                <span id="roleBadge" class="inline-flex items-center h-6 px-2.5 rounded-full bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white text-xs font-semibold">user</span>
+              </p>
+            </div>
+          </div>
+          <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-5 text-sm">
+            <div>
+              <dt class="text-[#6B7280] dark:text-[#9CA3AF]">Ngày tạo tài khoản</dt>
+              <dd id="profileCreated" class="font-medium mt-0.5">—</dd>
+            </div>
+            <div>
+              <dt class="text-[#6B7280] dark:text-[#9CA3AF]">Mã tài khoản</dt>
+              <dd id="profileId" class="font-medium mt-0.5 truncate">—</dd>
+            </div>
+          </dl>
+          <div id="adminBox" class="hidden mt-4">
+            <!-- @include:partials/btn-primary-sm.html | BTN_HREF: /admin | BTN_LABEL: Quản trị người dùng -->
+          </div>
+        </section>
+
+        <!-- Doi mat khau -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Đổi mật khẩu</h2>
+          <div id="pwError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="pwOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.</div>
+          <form id="pwForm" class="space-y-4 mt-4" novalidate>
+            <div>
+              <label for="currentPw" class="block text-sm font-medium mb-1.5">Mật khẩu hiện tại</label>
+              <input id="currentPw" type="password" autocomplete="current-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="newPw" class="block text-sm font-medium mb-1.5">Mật khẩu mới</label>
+              <input id="newPw" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="newPw2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu mới</label>
+              <input id="newPw2" type="password" autocomplete="new-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <button id="pwBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50">Đổi mật khẩu</button>
+          </form>
+        </section>
+
+        <!-- Phien dang nhap -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Phiên đăng nhập</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đăng xuất khỏi tất cả thiết bị sẽ thu hồi mọi phiên đang mở, kể cả máy này.</p>
+          <div class="flex flex-wrap gap-2.5 mt-4">
+            <button id="logoutEverywhereBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng xuất khỏi tất cả thiết bị</button>
+            <button id="logoutBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-500/10">Đăng xuất</button>
+          </div>
+          <p id="sessionMsg" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-3"></p>
+        </section>
+      </div>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- @@SCRIPTS@@ -->
+<script src="assets/auth.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var A = window.MarubatsuAuth;
+  var me = null;
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('vi-VN', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) { return iso; }
+  }
+
+  A.requireAuth().then(function (user) {
+    if (!user) return;
+    me = user;
+    document.getElementById('loadingBox').style.display = 'none';
+    document.getElementById('profileBox').classList.remove('hidden');
+    document.getElementById('avatarBig').textContent =
+      (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+    document.getElementById('profileName').textContent = user.name || '—';
+    document.getElementById('profileEmail').textContent = user.email || '—';
+    document.getElementById('profileCreated').textContent = fmtDate(user.created_at);
+    document.getElementById('profileId').textContent = user.id || '—';
+    document.getElementById('roleBadge').textContent =
+      user.role === 'admin' ? 'Quản trị viên' : 'Người dùng';
+    if (user.role === 'admin') {
+      document.getElementById('adminBox').classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('pwForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errBox = document.getElementById('pwError');
+    var okBox = document.getElementById('pwOk');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    var cur = document.getElementById('currentPw').value;
+    var nw = document.getElementById('newPw').value;
+    var nw2 = document.getElementById('newPw2').value;
+    if (!cur) { errBox.textContent = 'Nhập mật khẩu hiện tại.'; errBox.classList.remove('hidden'); return; }
+    if (nw.length < 8) { errBox.textContent = 'Mật khẩu mới ít nhất 8 ký tự.'; errBox.classList.remove('hidden'); return; }
+    if (nw !== nw2) { errBox.textContent = 'Hai mật khẩu mới nhập chưa khớp.'; errBox.classList.remove('hidden'); return; }
+    var btn = document.getElementById('pwBtn');
+    btn.disabled = true;
+    A.changePassword(cur, nw).then(function () {
+      okBox.classList.remove('hidden');
+      document.getElementById('pwForm').reset();
+    }).catch(function (err) {
+      errBox.textContent = (err && err.message) || 'Đổi mật khẩu thất bại.';
+      errBox.classList.remove('hidden');
+    }).finally(function () { btn.disabled = false; });
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    A.logout('/login');
+  });
+  document.getElementById('logoutEverywhereBtn').addEventListener('click', function () {
+    var msgEl = document.getElementById('sessionMsg');
+    msgEl.textContent = 'Đang thu hồi các phiên...';
+    A.logoutEverywhere().then(function (r) {
+      msgEl.textContent = 'Đã đăng xuất khỏi ' + ((r && r.revoked) || 0) + ' phiên. Đang về trang đăng nhập...';
+      setTimeout(function () { window.location.href = '/login'; }, 1200);
+    }).catch(function (err) {
+      msgEl.textContent = (err && err.message) || 'Thu hồi thất bại.';
+    });
+  });
+});
+</script>

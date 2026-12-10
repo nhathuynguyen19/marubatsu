@@ -1,0 +1,119 @@
+<!-- @@TITLE@@ -->Marubatsu — Học tiếng Nhật mỗi ngày
+<!-- @@HEAD@@ -->
+<!-- @@CONTENT@@ -->
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+
+      <!-- Hero -->
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-8 mt-1">
+        <div class="flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
+          <img src="assets/img/icon-marubatsu-128.png" alt="Marubatsu" class="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full">
+          <div class="min-w-0">
+            <h1 class="font-fraunces font-semibold text-[30px] md:text-[36px] leading-tight">Marubatsu <span class="font-mincho font-bold">まるばつ</span></h1>
+            <p class="text-base md:text-lg text-[#374151] dark:text-[#D1D5DB] mt-1">Học tiếng Nhật mỗi ngày — từ vựng, ngữ pháp và chữ viết, theo đúng giáo trình Marugoto.</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">Học theo bài, viết thử từng chữ, ôn lại đúng lúc đến hạn. Dữ liệu lưu trên máy của bạn, mất mạng vẫn học được.</p>
+            <div class="flex flex-wrap gap-2.5 mt-4">
+              <!-- @include:partials/btn-primary.html | BTN_HREF: /study | BTN_LABEL: Bắt đầu học -->
+              <!-- @include:partials/btn-secondary.html | BTN_ID_ATTR: id="homeRegisterCta" | BTN_HREF: /register | BTN_LABEL: Đăng ký miễn phí -->
+              <a id="homeLoginLink" href="/login" class="inline-flex items-center justify-center h-11 px-3 rounded-xl text-sm font-medium text-[#374151] dark:text-[#D1D5DB] hover:underline">Đã có tài khoản? Đăng nhập</a>
+            </div>
+          </div>
+        </div>
+        <!-- Số liệu -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
+            <p class="text-xl font-bold">2.426</p>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">từ vựng</p>
+          </div>
+          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
+            <p class="text-xl font-bold">66</p>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">bài học · A1–A2</p>
+          </div>
+          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
+            <p class="text-xl font-bold">113</p>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">điểm ngữ pháp</p>
+          </div>
+          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
+            <p class="text-xl font-bold">982</p>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">chữ có thứ tự nét</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tính năng -->
+      <section>
+        <h2 class="text-lg font-bold pt-1">Có gì trong Marubatsu</h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+          <a href="/study" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">📖 Học từ vựng</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Học theo từng bài Marugoto, viết thử từng chữ trên ô ly, nghe phát âm.</p>
+          </a>
+          <a href="/grammar" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">✍️ Ngữ pháp</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Các điểm ngữ pháp A2 kèm ví dụ, tra nhanh khi cần.</p>
+          </a>
+          <a href="/foundations" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">🧱 Kiến thức nền</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Nhóm động từ, thể từ điển, cách chia — những thứ cần nắm trước khi học sâu.</p>
+          </a>
+          <a href="/lookup" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">🔍 Tra cứu</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tìm từ theo chữ viết, cách đọc hoặc nghĩa, lọc theo khóa, bài và mức thuộc.</p>
+          </a>
+          <a href="/add-words" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">➕ Bổ sung từ vựng</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thêm từ của riêng bạn vào sổ tay, học chung với từ trong giáo trình.</p>
+          </a>
+          <a href="/kana" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <p class="text-base font-semibold">🔤 Bảng chữ cái</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiragana và katakana, bấm để nghe, xem thứ tự nét từng chữ.</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Cách học -->
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <h2 class="text-lg font-bold">Học như thế nào</h2>
+        <ol class="grid md:grid-cols-3 gap-4 mt-3">
+          <li>
+            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">1</span>Chọn bài</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Mở kệ sách, chọn khóa và bài muốn học. Từ nào đến hạn ôn sẽ hiện trước.</p>
+          </li>
+          <li>
+            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">2</span>Học và viết</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Nhìn nghĩa nhớ cách viết, viết theo thứ tự nét hoặc viết tự do, chấm điểm ngay.</p>
+          </li>
+          <li>
+            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">3</span>Ôn đúng lúc</p>
+            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Từ đã thuộc sẽ quay lại đúng lúc sắp quên, theo lịch ôn cách quãng.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Ghi chú tài khoản -->
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <h2 class="text-lg font-bold">Tài khoản</h2>
+        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Không đăng nhập vẫn học được — tiến độ lưu trên máy của bạn. Đăng ký tài khoản để đồng bộ tiến độ và dùng trên nhiều máy (đang phát triển). Đăng nhập bằng email, không dùng mạng xã hội.</p>
+        <div class="flex flex-wrap gap-2.5 mt-3">
+          <a href="/login" class="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng nhập</a>
+          <!-- @include:partials/btn-primary-sm.html | BTN_HREF: /register | BTN_LABEL: Đăng ký -->
+        </div>
+      </section>
+
+    </main>
+<!-- @@MODALS@@ -->
+<!-- @@SCRIPTS@@ -->
+<script src="assets/auth.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  /* Da dang nhap thi an nut dang ky, doi nut chinh thanh "Tiep tuc hoc". */
+  if (!window.MarubatsuAuth) return;
+  window.MarubatsuAuth.currentUser().then(function (user) {
+    if (!user) return;
+    var reg = document.getElementById('homeRegisterCta');
+    if (reg) reg.style.display = 'none';
+    var login = document.getElementById('homeLoginLink');
+    if (login) login.style.display = 'none';
+  });
+});
+</script>

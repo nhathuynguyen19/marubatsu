@@ -1,0 +1,348 @@
+<!-- DO NOT EDIT — file nay do tools/build-pages.py sinh ra tu frontend/src/ (layout + partials + content). Sua o src/, roi chay lai build. -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="assets/layout.js"></script>
+<title>Học — Ngữ pháp · Marubatsu</title>
+<link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+
+</head>
+<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
+<div class="flex min-h-screen">
+<aside id="sidebar" class="hidden md:flex flex-col sticky top-0 h-screen w-[72px] lg:w-[232px] shrink-0 bg-white dark:bg-[#141414] border-r border-[#E8E8E8] dark:border-[#262626] z-30 transition-all duration-200">
+  <a href="/" class="flex items-center gap-3 px-3 lg:px-4 pt-4 pb-2">
+    <img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" class="w-9 h-9 lg:w-10 lg:h-10 shrink-0">
+    <div class="side-logo-text min-w-0">
+      <p class="font-fraunces font-semibold text-[17px] leading-tight text-[#1A1A1A] dark:text-[#F5F5F5]">Marubatsu</p>
+      <p class="font-mincho font-bold text-[13px] leading-tight text-[#1A1A1A] dark:text-[#F5F5F5]">まるばつ</p>
+      <p class="side-tagline text-[11px] leading-tight text-[#6B7280] dark:text-[#9CA3AF] truncate">Học tiếng Nhật mỗi ngày</p>
+    </div>
+  </a>
+  <nav class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
+    <a href="/" data-nav="home" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="side-label">Trang chủ</span></a>
+    <a href="/study" aria-current="page" data-nav="study-parent" aria-expanded="true" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-[#B9C8E2] font-semibold text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span class="side-label">Học</span><svg class="study-chevron w-4 h-4 shrink-0 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></a>
+    <a href="/study" data-nav="vocab" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span class="side-label">Từ vựng</span></a>
+    <a href="/grammar" aria-current="page" data-nav="grammar" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 bg-[#DCE4F0] dark:bg-[#33415E] text-brand dark:text-white font-semibold text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="side-label">Ngữ pháp</span></a>
+    <a href="/foundations" data-nav="foundations" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="side-label">Kiến thức nền</span></a>
+    <a href="/lookup" data-nav="lookup" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="side-label">Tra cứu</span></a>
+    <a href="/add-words" data-nav="add-words" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="side-label">Bổ sung từ vựng</span></a>
+    <a href="/kana" data-nav="kana" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg><span class="side-label">Bảng chữ cái</span></a>
+    <!-- Tab Quan tri: chi hien khi role admin (an mac dinh; auth.js
+         updateAuthArea() bo class 'hidden' + them 'flex' khi user la admin). -->
+    <a href="/admin" data-nav="admin" id="adminNavLink" class="side-nav-item hidden flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span class="side-label">Quản trị</span></a>
+  </nav>
+  <div class="px-2 lg:px-3 pb-4 pt-2 space-y-2">
+    <button id="themeToggle" type="button" class="side-theme-pill flex items-center gap-1.5 w-full rounded-full border border-[#E0E0E0] dark:border-[#333333] px-3 py-1.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F]" aria-label="Đổi giao diện sáng / tối">
+      <svg class="w-4 h-4 shrink-0 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <span class="side-label theme-label">Tối</span>
+    </button>
+    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
+  </div>
+</aside>
+  <div class="flex-1 flex flex-col min-w-0">
+<header class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
+  <div class="flex items-center gap-2 md:gap-3">
+    <button id="collapseBtn" type="button" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+    <a href="/" aria-label="Về trang chủ"><img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" class="md:hidden w-9 h-9 shrink-0"></a>
+    <div class="flex-1 min-w-0 flex items-center gap-2 rounded-lg bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] px-3 py-2">
+      <svg class="w-5 h-5 shrink-0 text-[#6B7280] dark:text-[#9CA3AF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="topSearch" type="text" placeholder="Tìm từ..." class="flex-1 min-w-0 bg-transparent outline-none text-sm placeholder:text-[#9CA3AF] dark:placeholder:text-[#6B7280]">
+      <button type="button" class="shrink-0 text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright" aria-label="Tìm bằng giọng nói"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
+    </div>
+  </div>
+</header>
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+
+
+      <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
+<div class="pt-1">
+  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Ngữ pháp</h1>
+  <p id="grammarSubtitle" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Các điểm ngữ pháp Marugoto</p>
+</div>
+
+
+      <!-- Dropdown Khóa/Bài (như Tra cứu) -->
+      <div class="flex flex-nowrap gap-2" id="grammarFilters">
+        <div class="relative flex-1 min-w-0 sm:flex-none">
+          <button id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <span id="courseLabel" class="truncate min-w-0">Khóa</span>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="courseMenu" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg overflow-hidden z-40">
+            <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
+          </div>
+        </div>
+        <div class="relative flex-1 min-w-0 sm:flex-none">
+          <button id="lessonBtn" type="button" aria-haspopup="true" aria-expanded="false" disabled class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed">
+            <span id="lessonLabel" class="truncate min-w-0">Bài</span>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="lessonMenu" class="hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg z-40">
+            <button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lưới thẻ ngữ pháp (dữ liệu thật từ API, JS vẽ thẻ) -->
+      <div id="grammarGrid" class="grid md:grid-cols-2 gap-4"></div>
+
+      <p id="grammarLoading" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải dữ liệu ngữ pháp…</p>
+      <div id="grammarError" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+        <p class="text-[15px]">Không tải được dữ liệu ngữ pháp. Kiểm tra kết nối rồi thử lại.</p>
+        <button id="grammarRetry" type="button" class="mt-3 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold">Thử lại</button>
+      </div>
+      <p id="grammarEmpty" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]">Không có điểm ngữ pháp nào cho lựa chọn này.</p>
+
+    </main>
+<footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
+  <div class="max-w-[1100px] mx-auto flex flex-wrap items-center justify-center md:justify-between gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
+    <span class="flex items-center gap-2">
+      <img src="assets/img/icon-marubatsu-64.png" alt="" class="w-5 h-5 rounded-full">
+      <span class="font-fraunces font-bold text-[#2F4B7C] dark:text-[#8AA6D6]">Marubatsu</span>
+      <span class="font-mincho font-bold text-[#2F4B7C] dark:text-[#8AA6D6]">· まるばつ</span>
+    </span>
+    <span>Học tiếng Nhật mỗi ngày</span>
+    <span>© 2026 Marubatsu</span>
+  </div>
+</footer>
+  </div>
+</div>
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
+  <div class="grid grid-cols-4 gap-1">
+    <a href="/study" aria-current="page" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></a>
+    <a href="/lookup" data-nav="lookup" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
+    <a href="/add-words" data-nav="add-words" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bổ sung</span></a>
+    <a href="/kana" data-nav="kana" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bảng chữ cái</span></a>
+  </div>
+  <!-- Popup 3 lua chon cua tab Hoc (mobile): bam tab Hoc thi hien ben tren
+       nut Hoc; bam 1 muc thi toi do. An mac dinh; layout.js bat/tat. -->
+  <div id="studySubMenu" class="hidden absolute left-2 bottom-full mb-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg py-1" role="menu" aria-label="Chọn mục Học">
+    <a href="/study" data-nav="vocab" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
+    <a href="/grammar" aria-current="page" data-nav="grammar" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
+    <a href="/foundations" data-nav="foundations" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
+  </div>
+  <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
+</nav>
+<script>MarubatsuLayout.init();</script>
+<script src="assets/sw-register.js" defer></script>
+<script>
+(function () {
+  // ---- Ngữ pháp: dữ liệu thật từ API catalog (không còn mock seed) ----
+  // GET /catalog/courses -> khóa; GET /catalog/courses/{id}/lessons -> bài;
+  // GET /catalog/lessons/{id}/grammar -> điểm ngữ pháp của bài đó.
+  // Tải 1 lần lúc mở trang rồi lọc trong bộ nhớ (không gọi DB mỗi lần lọc).
+  var API_BASE = "http://" + window.location.hostname + ":8000";
+  var grid = document.getElementById('grammarGrid');
+  var grammarEmpty = document.getElementById('grammarEmpty');
+  var grammarLoading = document.getElementById('grammarLoading');
+  var grammarError = document.getElementById('grammarError');
+  var subtitle = document.getElementById('grammarSubtitle');
+  var courseBtn = document.getElementById('courseBtn');
+  var courseMenu = document.getElementById('courseMenu');
+  var courseLabel = document.getElementById('courseLabel');
+  var lessonBtn = document.getElementById('lessonBtn');
+  var lessonMenu = document.getElementById('lessonMenu');
+  var lessonLabel = document.getElementById('lessonLabel');
+
+  var courses = [];
+  var lessonsByCourse = {};
+  var points = [];
+  var currentCourse = 'all';
+  var currentLesson = 'all';
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function api(path){
+    return fetch(API_BASE + path).then(function (res) {
+      if (!res.ok) throw new Error('API ' + res.status + ' ' + path);
+      return res.json();
+    });
+  }
+  function bookOrder(t){ return t === 'Katsudoo' ? 0 : 1; }
+
+  function loadGrammar(){
+    grammarLoading.classList.remove('hidden');
+    grammarError.classList.add('hidden');
+    grid.innerHTML = '';
+    if (grammarEmpty) grammarEmpty.classList.add('hidden');
+    return api('/catalog/courses?limit=100').then(function (cs) {
+      courses = cs.slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
+      return Promise.all(courses.map(function (c) {
+        return api('/catalog/courses/' + c.id + '/lessons?limit=100').then(function (ls) {
+          lessonsByCourse[c.code] = ls.slice().sort(function (a, b) {
+            return (a.lesson_number - b.lesson_number) || (bookOrder(a.book_type) - bookOrder(b.book_type));
+          });
+          return Promise.all(lessonsByCourse[c.code].map(function (l) {
+            return api('/catalog/lessons/' + l.id + '/grammar?limit=100').then(function (ps) {
+              return ps.map(function (p) {
+                return { id: p.id, course: c.code, lessonId: l.id, lessonName: l.name,
+                  lesson_number: l.lesson_number, book_type: l.book_type,
+                  title: p.title, pattern: p.pattern, usage: p.usage,
+                  examples: Array.isArray(p.examples) ? p.examples : [] };
+              });
+            }).catch(function () { return []; });
+          }));
+        }).catch(function () { lessonsByCourse[c.code] = []; return []; });
+      }));
+    }).then(function (nested) {
+      points = [];
+      nested.forEach(function (perCourse) {
+        perCourse.forEach(function (perLesson) {
+          perLesson.forEach(function (p) { points.push(p); });
+        });
+      });
+      points.sort(function (a, b) {
+        return a.course.localeCompare(b.course)
+          || (a.lesson_number - b.lesson_number)
+          || (bookOrder(a.book_type) - bookOrder(b.book_type));
+      });
+      grammarLoading.classList.add('hidden');
+      buildCourseMenu();
+      buildLessonMenu();
+      renderCards();
+      updateSubtitle();
+    }).catch(function () {
+      grammarLoading.classList.add('hidden');
+      grammarError.classList.remove('hidden');
+      if (subtitle) subtitle.textContent = 'Không tải được dữ liệu ngữ pháp.';
+    });
+  }
+
+  function updateSubtitle(){
+    if (!subtitle) return;
+    var per = {};
+    points.forEach(function (p) { per[p.course] = (per[p.course] || 0) + 1; });
+    var parts = Object.keys(per).sort().map(function (c) { return c + ': ' + per[c]; });
+    subtitle.textContent = points.length + ' điểm ngữ pháp' + (parts.length ? ' · ' + parts.join(' · ') : '');
+  }
+
+  function cardHtml(p){
+    var ex = p.examples;
+    var exHtml = '';
+    if (ex.length) {
+      exHtml = '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
+        + '<p class="font-jp text-[17px]">' + esc(ex[0]) + '</p>';
+      ex.slice(1, 3).forEach(function (e) {
+        exHtml += '<p class="font-jp text-[15px] mt-1">' + esc(e) + '</p>';
+      });
+      if (ex.length > 3) {
+        exHtml += '<p class="text-xs text-[#9CA3AF] dark:text-[#6B7280] mt-1">＋' + (ex.length - 3) + ' ví dụ nữa</p>';
+      }
+    }
+    return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">'
+      + '<h2 class="font-jp text-xl font-bold">' + esc(p.title) + '</h2>'
+      + '<p class="font-jp text-[15px] text-brand dark:text-brand-bright mt-1.5">' + esc(p.pattern) + '</p>'
+      + '<p class="text-[15px] mt-1">' + esc(p.usage) + '</p>'
+      + exHtml
+      + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1 mt-3">'
+      + esc(p.lessonName) + '</span></article>';
+  }
+
+  function renderCards(){
+    var shown = points.filter(function (p) {
+      return (currentCourse === 'all' || p.course === currentCourse)
+        && (currentLesson === 'all' || p.lessonId === currentLesson);
+    });
+    grid.innerHTML = shown.map(cardHtml).join('');
+    var loading = !grammarLoading.classList.contains('hidden');
+    if (grammarEmpty) grammarEmpty.classList.toggle('hidden', shown.length > 0 || loading);
+  }
+
+  function buildCourseMenu(){
+    courseMenu.querySelectorAll('.course-opt:not([data-course="all"])').forEach(function (el) { el.remove(); });
+    courses.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-course', c.code);
+      b.className = 'course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+      b.textContent = c.code;
+      courseMenu.appendChild(b);
+    });
+  }
+
+  function buildLessonMenu(){
+    var lessons = currentCourse === 'all' ? [] : (lessonsByCourse[currentCourse] || []);
+    var withPoints = lessons.filter(function (l) {
+      return points.some(function (p) { return p.lessonId === l.id; });
+    });
+    lessonMenu.querySelectorAll('.lesson-opt').forEach(function (el) { el.remove(); });
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.setAttribute('data-lesson', 'all');
+    allBtn.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium';
+    allBtn.textContent = 'Tất cả';
+    lessonMenu.appendChild(allBtn);
+    withPoints.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-lesson', l.id);
+      b.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+      b.textContent = l.name;
+      lessonMenu.appendChild(b);
+    });
+    currentLesson = 'all';
+    lessonLabel.textContent = 'Bài';
+    lessonBtn.disabled = currentCourse === 'all';
+  }
+
+  // Dropdown khóa/bài (ủy quyền click trên menu để không mất handler khi vẽ lại)
+  function closeGrammarMenus(except){
+    [courseMenu, lessonMenu].forEach(function(m){ if (m !== except) m.classList.add('hidden'); });
+  }
+  document.addEventListener('click', function(e){
+    if (!courseMenu.contains(e.target) && e.target !== courseBtn) courseMenu.classList.add('hidden');
+    if (!lessonMenu.contains(e.target) && e.target !== lessonBtn) lessonMenu.classList.add('hidden');
+  });
+  courseBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = courseMenu.classList.contains('hidden');
+    closeGrammarMenus(courseMenu);
+    courseMenu.classList.toggle('hidden', !wasHidden);
+    courseBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+  lessonBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var wasHidden = lessonMenu.classList.contains('hidden');
+    closeGrammarMenus(lessonMenu);
+    lessonMenu.classList.toggle('hidden', !wasHidden);
+    lessonBtn.setAttribute('aria-expanded', String(wasHidden));
+  });
+  courseMenu.addEventListener('click', function(e){
+    var btn = e.target.closest('.course-opt');
+    if (!btn) return;
+    currentCourse = btn.dataset.course;
+    courseLabel.textContent = currentCourse === 'all' ? 'Khóa' : 'Khóa · ' + currentCourse;
+    courseMenu.classList.add('hidden');
+    buildLessonMenu();
+    renderCards();
+  });
+  lessonMenu.addEventListener('click', function(e){
+    var btn = e.target.closest('.lesson-opt');
+    if (!btn) return;
+    currentLesson = btn.dataset.lesson;
+    lessonLabel.textContent = currentLesson === 'all' ? 'Bài' : 'Bài · ' + btn.textContent;
+    lessonMenu.classList.add('hidden');
+    renderCards();
+  });
+  document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
+
+  loadGrammar();
+})();
+</script>
+<script src="assets/auth.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>
+</body>
+</html>

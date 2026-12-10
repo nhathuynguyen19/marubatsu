@@ -1,0 +1,648 @@
+<!-- @@TITLE@@ -->Quản trị · Marubatsu
+<!-- @@HEAD@@ -->
+<style>
+  .dropdown-menu { display: none; }
+  .dropdown.open .dropdown-menu { display: block; }
+  .dropdown.open .dropdown-chevron { transform: rotate(180deg); }
+  .dropdown-chevron { transition: transform .15s ease; }
+</style>
+<!-- @@CONTENT@@ -->
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Quản trị | PAGE_SUBTITLE: Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này. -->
+
+      <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang kiểm tra quyền...</div>
+
+      <!-- Khong co quyen -->
+      <div id="deniedBox" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <p class="font-semibold text-base">Bạn không có quyền quản trị.</p>
+        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Trang này chỉ dành cho tài khoản quản trị viên. Nếu bạn nghĩ đây là nhầm lẫn, hãy liên hệ quản trị viên.</p>
+        <a href="/profile" class="inline-flex items-center justify-center h-10 px-4 mt-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Về hồ sơ của tôi</a>
+      </div>
+
+      <div id="adminBox" class="hidden space-y-4">
+        <!-- Tab bar -->
+        <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Chức năng quản trị">
+          <button type="button" data-tab="vocab" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
+          <button type="button" data-tab="accounts" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
+          <button type="button" data-tab="grammar" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
+          <button type="button" data-tab="foundations" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
+        </div>
+
+        <!-- Tab: Tu vung (chinh sua Kho) -->
+        <section id="tab-vocab" class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+            <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ATTRS: disabled | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50 | DROPDOWN_LABEL_ID_ATTR: id="lessonLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="lessonMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+            <div class="relative flex-1">
+              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong bài..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+          </div>
+
+          <div id="vocabErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+          <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
+
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[640px]">
+                <thead>
+                  <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
+                    <th class="font-medium px-4 py-3">Từ vựng</th>
+                    <th class="font-medium px-4 py-3">Nghĩa</th>
+                    <th class="font-medium px-4 py-3">Trạng thái</th>
+                    <th class="font-medium px-4 py-3">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="wordsBody"></tbody>
+              </table>
+            </div>
+            <p id="wordEmptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có từ nào. Chọn khóa và bài ở trên.</p>
+          </section>
+          <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Sửa từ sẽ cập nhật ngay vào Kho (từ tự tạo nào trùng cặp mới sẽ chuyển thành link). Xóa mềm chỉ ẩn từ, vẫn khôi phục được; xóa hẳn thì mất luôn và dọn các link liên quan.</p>
+        </section>
+
+        <!-- Tab: Tai khoan -->
+        <section id="tab-accounts" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="searchInput" type="text" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <button id="refreshBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Tải lại</button>
+          </div>
+
+          <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+          <p id="countText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
+
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[640px]">
+                <thead>
+                  <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
+                    <th class="font-medium px-4 py-3">Người dùng</th>
+                    <th class="font-medium px-4 py-3">Vai trò</th>
+                    <th class="font-medium px-4 py-3">Email</th>
+                    <th class="font-medium px-4 py-3">Kích hoạt</th>
+                    <th class="font-medium px-4 py-3">Ngày tạo</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
+            <p id="emptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Không tìm thấy người dùng nào.</p>
+          </section>
+          <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Không tự hạ cấp hay tự khóa tài khoản của chính mình. Khóa tài khoản sẽ đăng xuất người đó khỏi mọi thiết bị.</p>
+        </section>
+
+        <!-- Tab: Ngu phap -->
+        <section id="tab-grammar" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabelG" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenuG" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+            <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ATTRS: disabled | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50 | DROPDOWN_LABEL_ID_ATTR: id="lessonLabelG" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="lessonMenuG" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+          </div>
+
+          <div id="grammarErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+          <p id="grammarCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem điểm ngữ pháp.</p>
+
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div id="grammarList" class="divide-y divide-[#EDEDED] dark:divide-[#262626]"></div>
+            <p id="grammarEmptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có điểm ngữ pháp nào. Chọn khóa và bài ở trên.</p>
+          </section>
+
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
+            <h2 class="font-bold text-base">Thêm điểm ngữ pháp</h2>
+            <form id="grammarAddForm" class="space-y-4">
+              <div>
+                <label for="gTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
+                <input id="gTitle" type="text" required placeholder="vd Thể て" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              </div>
+              <div>
+                <label for="gPattern" class="block text-sm font-medium mb-1.5">Mẫu câu</label>
+                <input id="gPattern" type="text" required placeholder="vd Vて + ください" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              </div>
+              <div>
+                <label for="gUsage" class="block text-sm font-medium mb-1.5">Cách dùng</label>
+                <textarea id="gUsage" rows="2" required placeholder="Giải thích ngắn cách dùng mẫu câu này" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
+              </div>
+              <div>
+                <label for="gExamples" class="block text-sm font-medium mb-1.5">Ví dụ (mỗi dòng một ví dụ)</label>
+                <textarea id="gExamples" rows="3" placeholder="vd ここに名前を書いてください。&#10;vd ドアを開けてください。" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
+              </div>
+              <div>
+                <label for="gUrl" class="block text-sm font-medium mb-1.5">Link tham khảo (tùy chọn)</label>
+                <input id="gUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              </div>
+              <div id="grammarAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+              <div id="grammarAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2.5"></div>
+              <!-- @include:partials/btn-submit.html | BTN_LABEL: Thêm ngữ pháp | BTN_ID_ATTR: id="grammarSubmitBtn" -->
+            </form>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Điểm ngữ pháp sẽ gắn vào bài đang chọn ở trên. Cần chọn bài trước khi thêm.</p>
+          </section>
+        </section>
+
+        <!-- Tab: Kien thuc nen (chua co API backend) -->
+        <section id="tab-foundations" class="hidden space-y-4">
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
+            <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
+            <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
+            <div class="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-2.5">Backend hiện chưa có API để xem hay sửa kiến thức nền (không có endpoint liệt kê/tạo/sửa — kể cả trong catalog). Cần bên backend thêm endpoint rồi tab này mới quản lý được.</div>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Tạm thời nội dung kiến thức nền đang nằm cố định ở trang Kiến thức nền (/foundations).</p>
+          </section>
+        </section>
+      </div>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- Modal sua tu vung (Kho) -->
+<div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
+    <h2 class="font-bold text-lg">Sửa từ vựng</h2>
+    <form id="wordEditForm" class="space-y-4">
+      <div>
+        <label for="editWritten" class="block text-sm font-medium mb-1.5">Từ</label>
+        <input id="editWritten" type="text" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+      </div>
+      <div>
+        <label for="editReading" class="block text-sm font-medium mb-1.5">Cách đọc</label>
+        <input id="editReading" type="text" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+      </div>
+      <div>
+        <label for="editMeaning" class="block text-sm font-medium mb-1.5">Nghĩa</label>
+        <textarea id="editMeaning" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
+      </div>
+      <div id="wordEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+      <div class="flex gap-2.5">
+        <!-- @include:partials/btn-submit.html | BTN_LABEL: Lưu thay đổi | BTN_ID_ATTR: id="wordSaveBtn" -->
+        <button type="button" data-close-word-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
+      </div>
+      <button id="wordHardDeleteBtn" type="button" class="w-full h-11 rounded-xl border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-500/10">Xóa hẳn từ này</button>
+    </form>
+  </div>
+</div>
+<!-- @@SCRIPTS@@ -->
+<script src="assets/auth.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var A = window.MarubatsuAuth;
+  var me = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleDateString('vi-VN', {
+        day: '2-digit', month: '2-digit', year: 'numeric'
+      });
+    } catch (e) { return '—'; }
+  }
+  function showBox(id, msg) {
+    var box = $(id);
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+  function hideBox(id) {
+    var box = $(id);
+    if (box) box.classList.add('hidden');
+  }
+
+  /* ---- Tab ---- */
+  var TABS = ['vocab', 'accounts', 'grammar', 'foundations'];
+  function showTab(name) {
+    TABS.forEach(function (t) {
+      var sec = $('tab-' + t);
+      if (sec) sec.classList.toggle('hidden', t !== name);
+      var btn = document.querySelector('[data-tab="' + t + '"]');
+      if (btn) {
+        var active = t === name;
+        btn.classList.toggle('bg-brand', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-brand', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('dark:bg-[#1C1C1E]', !active);
+        btn.classList.toggle('border-[#E5E7EB]', !active);
+        btn.classList.toggle('dark:border-[#2A2A2A]', !active);
+      }
+    });
+  }
+  document.querySelectorAll('[data-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () { showTab(btn.dataset.tab); });
+  });
+  showTab('vocab');
+
+  /* ---- Dropdown (mo/dong/chon) — dung chung cho 4 dropdown khoa/bai ---- */
+  document.querySelectorAll('.dropdown-btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var dd = btn.closest('.dropdown');
+      var willOpen = dd && !dd.classList.contains('open');
+      document.querySelectorAll('.dropdown.open').forEach(function (d) { d.classList.remove('open'); });
+      if (dd && willOpen) dd.classList.add('open');
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.dropdown')) {
+      document.querySelectorAll('.dropdown.open').forEach(function (d) { d.classList.remove('open'); });
+    }
+  });
+  function fillMenu(menuId, items) {
+    var menu = $(menuId);
+    if (!menu) return;
+    menu.innerHTML = items.map(function (it) {
+      return '<li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="' + esc(it.value) + '">' + esc(it.label) + '</button></li>';
+    }).join('');
+    return menu;
+  }
+  function closeDropdown(menuId) {
+    var menu = $(menuId);
+    var dd = menu ? menu.closest('.dropdown') : null;
+    if (dd) dd.classList.remove('open');
+  }
+
+  /* ================= Tab: Tu vung ================= */
+  var vocabCourses = [], vocabLessons = [], vocabWords = [];
+  var selCourseV = null, selLessonV = null;
+  var editingWordId = null;
+
+  function setLessonBtnV(enabled, label) {
+    var dd = $('lessonMenuV') ? $('lessonMenuV').closest('.dropdown') : null;
+    var btn = dd ? dd.querySelector('.dropdown-btn') : null;
+    if (btn) btn.disabled = !enabled;
+    if (label) $('lessonLabelV').textContent = label;
+  }
+  function loadVocabCourses() {
+    return A.adminListCourses().then(function (list) {
+      vocabCourses = Array.isArray(list) ? list : [];
+      var menu = fillMenu('courseMenuV', vocabCourses.map(function (c) {
+        return { value: c.id, label: c.code + ' · ' + c.name };
+      }));
+      menu.querySelectorAll('.dropdown-item').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var c = vocabCourses.find(function (x) { return x.id === b.dataset.value; });
+          if (!c) return;
+          selCourseV = c;
+          $('courseLabelV').textContent = c.code;
+          closeDropdown('courseMenuV');
+          setLessonBtnV(false, 'Đang tải bài…');
+          loadVocabLessons(c.id);
+        });
+      });
+    }).catch(function (err) {
+      showBox('vocabErrorBox', (err && err.message) || 'Không tải được danh sách khóa học.');
+    });
+  }
+  function loadVocabLessons(courseId) {
+    vocabLessons = [];
+    vocabWords = [];
+    selLessonV = null;
+    renderWords();
+    return A.adminListLessons(courseId).then(function (list) {
+      vocabLessons = Array.isArray(list) ? list : [];
+      var menu = fillMenu('lessonMenuV', vocabLessons.map(function (l) {
+        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+      }));
+      setLessonBtnV(true, 'Chọn bài');
+      menu.querySelectorAll('.dropdown-item').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var l = vocabLessons.find(function (x) { return x.id === b.dataset.value; });
+          if (!l) return;
+          selLessonV = l;
+          $('lessonLabelV').textContent = 'Bài ' + l.lesson_number;
+          closeDropdown('lessonMenuV');
+          loadVocabWords(l.id);
+        });
+      });
+    }).catch(function (err) {
+      setLessonBtnV(false, 'Chọn bài');
+      showBox('vocabErrorBox', (err && err.message) || 'Không tải được danh sách bài.');
+    });
+  }
+  function loadVocabWords(lessonId) {
+    hideBox('vocabErrorBox');
+    $('wordCountText').textContent = 'Đang tải từ vựng…';
+    return A.adminListWords(lessonId, 0, 100).then(function (list) {
+      vocabWords = Array.isArray(list) ? list : [];
+      renderWords();
+    }).catch(function (err) {
+      vocabWords = [];
+      renderWords();
+      showBox('vocabErrorBox', (err && err.message) || 'Không tải được từ vựng.');
+    });
+  }
+  function renderWords() {
+    var q = ($('wordSearchInput').value || '').trim().toLowerCase();
+    var body = $('wordsBody');
+    var shown = vocabWords.filter(function (w) {
+      if (!q) return true;
+      return (w.written_form || '').toLowerCase().indexOf(q) !== -1 ||
+        (w.reading || '').toLowerCase().indexOf(q) !== -1 ||
+        (w.meaning || '').toLowerCase().indexOf(q) !== -1;
+    });
+    $('wordCountText').textContent = selLessonV
+      ? ('Hiển thị ' + shown.length + ' / ' + vocabWords.length + ' từ · Bài ' + selLessonV.lesson_number)
+      : 'Chọn khóa và bài để xem từ vựng.';
+    $('wordEmptyText').classList.toggle('hidden', shown.length > 0);
+    body.innerHTML = shown.map(function (w) {
+      var deleted = !!w.is_deleted;
+      var editBtn = '<button type="button" data-action="edit-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Sửa</button>';
+      var delBtn = deleted
+        ? '<button type="button" data-action="restore-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-400 font-medium">Khôi phục</button>'
+        : '<button type="button" data-action="softdel-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium">Xóa</button>';
+      return '<tr class="border-b border-[#EDEDED] dark:border-[#262626] last:border-0' + (deleted ? ' opacity-50' : '') + '">' +
+        '<td class="px-4 py-3"><p class="font-semibold">' + esc(w.written_form) + '</p>' +
+        '<p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">' + esc(w.reading || '') + '</p></td>' +
+        '<td class="px-4 py-3"><p class="max-w-[320px]">' + esc(w.meaning || '—') + '</p></td>' +
+        '<td class="px-4 py-3 whitespace-nowrap">' + (deleted ? 'Đã xóa' : 'Đang dùng') + '</td>' +
+        '<td class="px-4 py-3 whitespace-nowrap"><div class="flex gap-2">' + editBtn + delBtn + '</div></td></tr>';
+    }).join('');
+  }
+  $('wordSearchInput').addEventListener('input', renderWords);
+  $('wordsBody').addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var id = el.dataset.id;
+    var w = vocabWords.find(function (x) { return x.id === id; });
+    if (!w) return;
+    if (el.dataset.action === 'edit-word') {
+      editingWordId = id;
+      $('editWritten').value = w.written_form || '';
+      $('editReading').value = w.reading || '';
+      $('editMeaning').value = w.meaning || '';
+      hideBox('wordEditErrorBox');
+      $('wordModal').classList.remove('hidden');
+    } else if (el.dataset.action === 'softdel-word') {
+      if (!window.confirm('Xóa mềm từ "' + (w.written_form || '') + '"? Vẫn khôi phục được sau.')) return;
+      el.disabled = true;
+      A.adminSoftDeleteWord(id).then(function (u) {
+        var i = vocabWords.findIndex(function (x) { return x.id === id; });
+        if (i >= 0) vocabWords[i] = u;
+        renderWords();
+      }).catch(function (err) {
+        showBox('vocabErrorBox', (err && err.message) || 'Xóa từ thất bại.');
+        renderWords();
+      });
+    } else if (el.dataset.action === 'restore-word') {
+      el.disabled = true;
+      A.adminRestoreWord(id).then(function (u) {
+        var i = vocabWords.findIndex(function (x) { return x.id === id; });
+        if (i >= 0) vocabWords[i] = u;
+        renderWords();
+      }).catch(function (err) {
+        showBox('vocabErrorBox', (err && err.message) || 'Khôi phục từ thất bại.');
+        renderWords();
+      });
+    }
+  });
+  function closeWordModal() { $('wordModal').classList.add('hidden'); editingWordId = null; }
+  document.querySelectorAll('[data-close-word-modal]').forEach(function (el) {
+    el.addEventListener('click', closeWordModal);
+  });
+  $('wordEditForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!editingWordId) return;
+    var btn = $('wordSaveBtn');
+    if (btn) btn.disabled = true;
+    hideBox('wordEditErrorBox');
+    A.adminUpdateKhoWord(editingWordId, {
+      written_form: $('editWritten').value.trim(),
+      reading: $('editReading').value.trim(),
+      meaning: $('editMeaning').value.trim() || null
+    }).then(function (u) {
+      var i = vocabWords.findIndex(function (x) { return x.id === editingWordId; });
+      if (i >= 0) vocabWords[i] = u;
+      renderWords();
+      closeWordModal();
+    }).catch(function (err) {
+      showBox('wordEditErrorBox', (err && err.message) || 'Lưu thay đổi thất bại.');
+    }).finally(function () {
+      if (btn) btn.disabled = false;
+    });
+  });
+  $('wordHardDeleteBtn').addEventListener('click', function () {
+    if (!editingWordId) return;
+    var w = vocabWords.find(function (x) { return x.id === editingWordId; });
+    if (!w) return;
+    if (!window.confirm('Xóa HẲN từ "' + (w.written_form || '') + '" khỏi Kho? Không khôi phục được, các link liên quan cũng bị dọn.')) return;
+    A.adminDeleteWord(editingWordId).then(function () {
+      vocabWords = vocabWords.filter(function (x) { return x.id !== editingWordId; });
+      renderWords();
+      closeWordModal();
+    }).catch(function (err) {
+      showBox('wordEditErrorBox', (err && err.message) || 'Xóa hẳn thất bại.');
+    });
+  });
+
+  /* ================= Tab: Tai khoan ================= */
+  var users = [];
+  function showError(msg) {
+    var box = $('errorBox');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+  function renderRows() {
+    var q = ($('searchInput').value || '').trim().toLowerCase();
+    var body = $('usersBody');
+    var shown = users.filter(function (u) {
+      if (!q) return true;
+      return (u.email || '').toLowerCase().indexOf(q) !== -1 ||
+        (u.name || '').toLowerCase().indexOf(q) !== -1;
+    });
+    $('countText').textContent =
+      'Hiển thị ' + shown.length + ' / ' + users.length + ' người dùng';
+    $('emptyText').classList.toggle('hidden', shown.length > 0);
+    body.innerHTML = shown.map(function (u) {
+      var isSelf = me && u.id === me.id;
+      var roleSel = '<select data-action="role" data-id="' + esc(u.id) + '"' +
+        (isSelf ? ' disabled' : '') +
+        ' class="h-9 px-2 rounded-lg bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 outline-none focus:border-[#2F4B7C] disabled:opacity-50">' +
+        '<option value="user"' + (u.role === 'user' ? ' selected' : '') + '>user</option>' +
+        '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>admin</option></select>';
+      var actBtn = '<button type="button" data-action="activated" data-id="' + esc(u.id) + '"' +
+        (isSelf ? ' disabled' : '') +
+        ' class="h-9 px-3 rounded-lg border font-medium disabled:opacity-50 ' +
+        (u.is_activated === false
+          ? 'border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400'
+          : 'border-[#E5E7EB] dark:border-[#2A2A2A]') + '">' +
+        (u.is_activated === false ? 'Đã khóa — Mở lại' : 'Đang mở — Khóa') + '</button>';
+      return '<tr class="border-b border-[#EDEDED] dark:border-[#262626] last:border-0">' +
+        '<td class="px-4 py-3"><p class="font-semibold">' + esc(u.name || '—') + (isSelf ? ' <span class="text-xs font-normal text-[#6B7280]">(bạn)</span>' : '') + '</p>' +
+        '<p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate max-w-[220px]">' + esc(u.id) + '</p></td>' +
+        '<td class="px-4 py-3">' + roleSel + '</td>' +
+        '<td class="px-4 py-3"><p class="truncate max-w-[220px]">' + esc(u.email) + '</p></td>' +
+        '<td class="px-4 py-3">' + actBtn + '</td>' +
+        '<td class="px-4 py-3 whitespace-nowrap">' + fmtDate(u.created_at) + '</td></tr>';
+    }).join('');
+  }
+  function loadUsers() {
+    $('errorBox').classList.add('hidden');
+    return A.adminListUsers(0, 100).then(function (list) {
+      users = Array.isArray(list) ? list : [];
+      renderRows();
+    }).catch(function (err) {
+      showError((err && err.message) || 'Không tải được danh sách người dùng.');
+    });
+  }
+  $('searchInput').addEventListener('input', renderRows);
+  $('refreshBtn').addEventListener('click', loadUsers);
+  $('usersBody').addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || el.dataset.action !== 'role') return;
+    var id = el.dataset.id;
+    var role = el.value;
+    el.disabled = true;
+    A.adminSetRole(id, role).then(function (u) {
+      var i = users.findIndex(function (x) { return x.id === id; });
+      if (i >= 0) users[i] = u;
+      renderRows();
+    }).catch(function (err) {
+      showError((err && err.message) || 'Đổi vai trò thất bại.');
+      renderRows();
+    });
+  });
+  $('usersBody').addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action="activated"]');
+    if (!el) return;
+    var id = el.dataset.id;
+    var u = users.find(function (x) { return x.id === id; });
+    if (!u) return;
+    var next = u.is_activated === false ? true : false;
+    el.disabled = true;
+    A.adminSetActivated(id, next).then(function (updated) {
+      var i = users.findIndex(function (x) { return x.id === id; });
+      if (i >= 0) users[i] = updated;
+      renderRows();
+    }).catch(function (err) {
+      showError((err && err.message) || 'Đổi trạng thái thất bại.');
+      renderRows();
+    });
+  });
+
+  /* ================= Tab: Ngu phap ================= */
+  var grammarCourses = [], grammarLessons = [], grammarPoints = [];
+  var selCourseG = null, selLessonG = null;
+  function setLessonBtnG(enabled, label) {
+    var dd = $('lessonMenuG') ? $('lessonMenuG').closest('.dropdown') : null;
+    var btn = dd ? dd.querySelector('.dropdown-btn') : null;
+    if (btn) btn.disabled = !enabled;
+    if (label) $('lessonLabelG').textContent = label;
+  }
+  function loadGrammarCourses() {
+    return A.adminListCourses().then(function (list) {
+      grammarCourses = Array.isArray(list) ? list : [];
+      var menu = fillMenu('courseMenuG', grammarCourses.map(function (c) {
+        return { value: c.id, label: c.code + ' · ' + c.name };
+      }));
+      menu.querySelectorAll('.dropdown-item').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var c = grammarCourses.find(function (x) { return x.id === b.dataset.value; });
+          if (!c) return;
+          selCourseG = c;
+          $('courseLabelG').textContent = c.code;
+          closeDropdown('courseMenuG');
+          setLessonBtnG(false, 'Đang tải bài…');
+          loadGrammarLessons(c.id);
+        });
+      });
+    }).catch(function (err) {
+      showBox('grammarErrorBox', (err && err.message) || 'Không tải được danh sách khóa học.');
+    });
+  }
+  function loadGrammarLessons(courseId) {
+    grammarLessons = [];
+    grammarPoints = [];
+    selLessonG = null;
+    renderGrammar();
+    return A.adminListLessons(courseId).then(function (list) {
+      grammarLessons = Array.isArray(list) ? list : [];
+      var menu = fillMenu('lessonMenuG', grammarLessons.map(function (l) {
+        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+      }));
+      setLessonBtnG(true, 'Chọn bài');
+      menu.querySelectorAll('.dropdown-item').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var l = grammarLessons.find(function (x) { return x.id === b.dataset.value; });
+          if (!l) return;
+          selLessonG = l;
+          $('lessonLabelG').textContent = 'Bài ' + l.lesson_number;
+          closeDropdown('lessonMenuG');
+          loadGrammar(l.id);
+        });
+      });
+    }).catch(function (err) {
+      setLessonBtnG(false, 'Chọn bài');
+      showBox('grammarErrorBox', (err && err.message) || 'Không tải được danh sách bài.');
+    });
+  }
+  function loadGrammar(lessonId) {
+    hideBox('grammarErrorBox');
+    $('grammarCountText').textContent = 'Đang tải điểm ngữ pháp…';
+    return A.adminListGrammar(lessonId).then(function (list) {
+      grammarPoints = Array.isArray(list) ? list : [];
+      renderGrammar();
+    }).catch(function (err) {
+      grammarPoints = [];
+      renderGrammar();
+      showBox('grammarErrorBox', (err && err.message) || 'Không tải được điểm ngữ pháp.');
+    });
+  }
+  function renderGrammar() {
+    $('grammarCountText').textContent = selLessonG
+      ? (grammarPoints.length + ' điểm ngữ pháp · Bài ' + selLessonG.lesson_number)
+      : 'Chọn khóa và bài để xem điểm ngữ pháp.';
+    $('grammarEmptyText').classList.toggle('hidden', grammarPoints.length > 0);
+    $('grammarList').innerHTML = grammarPoints.map(function (g) {
+      var ex = g.examples;
+      var exHtml = '';
+      if (Array.isArray(ex) && ex.length) {
+        exHtml = '<ul class="mt-1.5 space-y-1">' + ex.map(function (e) {
+          return '<li class="text-sm text-[#374151] dark:text-[#D1D5DB]">• ' + esc(typeof e === 'string' ? e : JSON.stringify(e)) + '</li>';
+        }).join('') + '</ul>';
+      } else if (ex && typeof ex === 'object') {
+        exHtml = '<p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-1.5">' + esc(JSON.stringify(ex)) + '</p>';
+      }
+      return '<div class="px-4 py-4">' +
+        '<p class="font-semibold">' + esc(g.title || '') + '</p>' +
+        '<p class="text-sm text-brand dark:text-[#8AA6D6] mt-0.5">' + esc(g.pattern || '') + '</p>' +
+        '<p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">' + esc(g.usage || '') + '</p>' +
+        exHtml +
+        (g.url ? '<p class="text-xs mt-1.5"><a href="' + esc(g.url) + '" target="_blank" rel="noopener" class="text-brand dark:text-[#8AA6D6] hover:underline">Tham khảo</a></p>' : '') +
+        '</div>';
+    }).join('');
+  }
+  $('grammarAddForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    hideBox('grammarAddErrorBox');
+    hideBox('grammarAddOkBox');
+    if (!selLessonG) {
+      showBox('grammarAddErrorBox', 'Chọn khóa và bài ở trên trước khi thêm điểm ngữ pháp.');
+      return;
+    }
+    showBox('grammarAddErrorBox', 'Chưa thêm được: backend chưa có API tạo điểm ngữ pháp. Cần Code Business thêm endpoint POST /kho/grammar (nhận lesson_id, title, pattern, usage, examples, url).');
+  });
+
+  /* ---- Gate: chi admin ---- */
+  A.requireAdmin().then(function (user) {
+    if (!user) return;
+    me = user;
+    $('loadingBox').style.display = 'none';
+    $('adminBox').classList.remove('hidden');
+    loadUsers();
+    loadVocabCourses();
+    loadGrammarCourses();
+  }).catch(function (err) {
+    $('loadingBox').style.display = 'none';
+    if (err && err.status === 403) {
+      $('deniedBox').classList.remove('hidden');
+    } else {
+      showBox('errorBox', (err && err.message) || 'Không kiểm tra được quyền.');
+      $('deniedBox').classList.remove('hidden');
+    }
+  });
+});
+</script>

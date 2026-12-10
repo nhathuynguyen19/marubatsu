@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="assets/layout.js"></script>
+<title>@@TITLE@@</title>
+<link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+@@HEAD@@
+</head>
+<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased@@BODY_CLASS@@">
+<div class="flex min-h-screen">
+@@SIDEBAR@@
+  <div class="flex-1 flex flex-col min-w-0">
+@@HEADER@@
+@@CONTENT@@
+@@FOOTER@@
+  </div>
+</div>
+@@BOTTOMNAV@@
+<script>MarubatsuLayout.init();</script>
+<script src="assets/sw-register.js" defer></script>
+@@SCRIPTS@@
+</body>
+</html>
