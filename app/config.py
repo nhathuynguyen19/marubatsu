@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     # URL gốc của trang web (frontend) — link trong email tro ve day
     # (/reset-password), khong phai ve API.
     frontend_base_url: str = "http://localhost:3000"
+    # --- Email SMTP (Gmail — gửi mail xác minh + đặt lại mật khẩu) ---
+    # Chưa đặt đủ smtp_user + smtp_password thì app dùng DevMailer
+    # (chỉ ghi log, không gửi thật) — xem app/routers/deps.py.
+    # SMTP_PASSWORD là mật khẩu ứng dụng Gmail, KHÔNG phải mật khẩu
+    # đăng nhập Gmail; điền vào .env THẬT, không commit.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
 
     @property
     def database_connect_args(self) -> dict:

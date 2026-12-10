@@ -204,20 +204,26 @@ class FakeEntityRepository(Generic[T]):
     async def version_stats(self) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version; None khi chưa có
-        timestamp nào (service đổi thành epoch 1970)."""
-        rows = [
+        timestamp nào (service đổi thành epoch 1970).
+
+        MAX tính trên MỌI dòng (kể cả đã xóa mềm): xóa mềm đã đóng
+        dấu `edited_at` nên phải làm version nhích — giống Postgres
+        (xem `PostgresEntityRepository._version_stats`). COUNT chỉ
+        đếm dòng visible."""
+        all_rows = list(self._rows())
+        visible = [
             r
-            for r in self._rows()
+            for r in all_rows
             if _visible(
                 r, include_deleted=False, include_inactive=False
             )
         ]
         stamps = [
             stamp
-            for stamp in (self._version_stamp(r) for r in rows)
+            for stamp in (self._version_stamp(r) for r in all_rows)
             if stamp is not None
         ]
-        return (max(stamps) if stamps else None, len(rows))
+        return (max(stamps) if stamps else None, len(visible))
 
     # -- Nạp kèm + thêm loạt -------------------------------------------
 
@@ -392,6 +398,27 @@ class FakeWordRepository(FakeEntityRepository[Word]):
             else row.created_at
         )
 
+    async def hard_delete(self, entity: Word) -> None:
+        """Xóa hẳn từ + các dòng con do từ sở hữu — giống cascade
+        "all, delete-orphan" trên Word ở Postgres (occurrences /
+        tiến độ / ký tự / kanji). Service không còn xóa tay từng
+        dòng con nữa nên fake phải làm cascade này, không thì test
+        fake lệch với Postgres thật (xóa từ xong occurrences /
+        tiến độ vẫn còn)."""
+        word_id = entity.id
+        await super().hard_delete(entity)
+        for model in (
+            WordOccurrence,
+            LearningProgress,
+            WordCharacter,
+            WordKanji,
+        ):
+            table = self._store.table(model)
+            for key in [
+                k for k, row in table.items() if row.word_id == word_id
+            ]:
+                del table[key]
+
     async def list_by_lesson(
         self,
         lesson_id,
@@ -412,6 +439,25 @@ class FakeWordRepository(FakeEntityRepository[Word]):
             )
         ]
         return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_ids(
+        self,
+        ids,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        wanted = set(ids)
+        return [
+            r
+            for r in self._sorted(self._rows())
+            if r.id in wanted
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
 
     def _load_includes(self, row: Word, relationships: tuple) -> None:
         for rel in relationships:
@@ -866,6 +912,14 @@ class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
     ) -> RefreshToken | None:
         for row in self._rows():
             if row.token_hash == token_hash:
+                return row
+        return None
+
+    async def get_by_previous_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        for row in self._rows():
+            if row.previous_token_hash == token_hash:
                 return row
         return None
 

@@ -161,6 +161,28 @@ class PostgresWordRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def list_by_ids(
+        self,
+        ids: list[UUID],
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[Word]:
+        if not ids:
+            return []
+        stmt = (
+            select(Word)
+            .where(Word.id.in_(ids))
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+            .order_by(*self._pk_order())
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def version_stats(self) -> tuple[datetime | None, int]:
         # Từ mới chèn chưa có edited_at thì lấy created_at.
         return await self._version_stats(

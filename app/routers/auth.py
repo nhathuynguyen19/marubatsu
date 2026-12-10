@@ -2,8 +2,11 @@
 quản trị user — Marubatsu (Phần 3 §7).
 
 - Đăng ký: luôn báo đăng ký xong như nhau dù email đã tồn tại
-  (§7.2 — không tiết lộ qua giao diện). Không còn xác minh email
-  (Đ6 đã bỏ 2026-12-10) — đăng ký xong đăng nhập được ngay.
+  (§7.2 — không tiết lộ qua giao diện). Xác minh email trở lại
+  (Đ6 đảo lại 2026-12-10): đăng ký xong gửi email xác minh, bấm
+  link GET /auth/verify-email thì kích hoạt; đăng nhập CHẶN khi
+  chưa xác minh (anh chốt 2026-12-10 16:53: xác minh CHỈ CHẶN
+  ĐĂNG NHẬP, không chặn dùng app).
 - Sai 5 lần liên tiếp khóa 15 phút (Đ14).
 """
 
@@ -19,6 +22,7 @@ from app.rate_limit import (
     FORGOT_PASSWORD_LIMIT,
     LOGIN_LIMIT,
     REGISTER_LIMIT,
+    RESEND_VERIFICATION_LIMIT,
     limiter,
 )
 from app.schemas import (
@@ -28,6 +32,7 @@ from app.schemas import (
     MessageOut,
     RefreshIn,
     RegisterIn,
+    ResendVerificationIn,
     ResetPasswordIn,
     SetActivatedIn,
     SetRoleIn,
@@ -91,7 +96,36 @@ async def register(
         email=body.email, password=body.password, name=body.name
     )
     return MessageOut(
-        message="Đăng ký xong — đăng nhập được ngay."
+        message=(
+            "Đăng ký xong — kiểm tra email để xác minh tài khoản "
+            "(link có hiệu lực 24 giờ)."
+        )
+    )
+
+
+@router.get("/verify-email", response_model=MessageOut)
+async def verify_email(
+    token: str,
+    auth: AuthService = Depends(get_auth_service),
+):
+    """Bấm link trong email xác minh → kích hoạt tài khoản."""
+    await auth.verify_email(token=token)
+    return MessageOut(message="Đã xác minh email — tài khoản đã kích hoạt.")
+
+
+@router.post("/resend-verification", response_model=MessageOut)
+@limiter.limit(RESEND_VERIFICATION_LIMIT)
+async def resend_verification(
+    request: Request,
+    body: ResendVerificationIn,
+    auth: AuthService = Depends(get_auth_service),
+):
+    await auth.resend_verification(email=body.email)
+    return MessageOut(
+        message=(
+            "Nếu email chưa xác minh thì link xác minh mới đã "
+            "được gửi — kiểm tra hộp thư."
+        )
     )
 
 

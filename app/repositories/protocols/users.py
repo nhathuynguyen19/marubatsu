@@ -93,6 +93,15 @@ class RefreshTokenRepository(EntityRepository[RefreshToken]):
         """Tìm dòng refresh token theo hash (UNIQUE(token_hash))."""
         ...
 
+    async def get_by_previous_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        """Tìm dòng theo hash của token vừa bị thay thế (grace period).
+
+        Dùng cho refresh mang mã cũ trong 60 giây sau khi xoay.
+        """
+        ...
+
     async def list_by_user(
         self,
         user_id: UUID,

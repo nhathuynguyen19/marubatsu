@@ -323,6 +323,37 @@ def test_soft_delete_restore_real_db(pg_uri):
     asyncio.run(_run_test(pg_uri, body))
 
 
+def test_list_by_ids_real_db(pg_uri):
+    # Batch 1 query thay N+1 get_by_id trong list_words_in_lesson —
+    # chay SQL that tren Postgres (IN + bo loc visibility nhu cu).
+    async def body(session):
+        from app.models import Word
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        word = seed["word"]
+        word2 = Word(
+            id=uuid.uuid4(),
+            lesson_id=seed["l1"].id,
+            written_form="高い",
+            reading="たかい",
+            meaning="cao",
+            created_at=utc(2026, 12, 1),
+        )
+        await repos["words"].add(word2)
+        await session.commit()
+        rows = await repos["words"].list_by_ids([word2.id, word.id])
+        assert {r.id for r in rows} == {word.id, word2.id}
+        assert await repos["words"].list_by_ids([]) == []
+        assert await repos["words"].list_by_ids([uuid.uuid4()]) == []
+        # Tu da xoa mem thi batch khong tra (giong get_by_id).
+        await svc["words"].soft_delete_word(word_id=word.id, is_admin=True)
+        rows = await repos["words"].list_by_ids([word.id, word2.id])
+        assert {r.id for r in rows} == {word2.id}
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
 def test_hard_delete_kho_word_clears_current_word_real_db(pg_uri):
     # Phương án (b) — điểm lưu ý 2/4, trên Postgres thật: từ đang là
     # current_word_id thì gỡ về NULL rồi mới xóa, không lỗi FK.
@@ -629,8 +660,9 @@ def test_bosung_duplicate_real_db(pg_uri):
 
 
 def test_auth_register_login_refresh_real_db(pg_uri):
-    """Auth end-to-end trên Postgres thật: đăng ký → đăng nhập →
-    xoay refresh → đăng xuất (Đ7/Đ8/Đ9 — Đ6 xác minh email đã bỏ)."""
+    """Auth end-to-end trên Postgres thật: đăng ký → xác minh email →
+    đăng nhập → xoay refresh → đăng xuất (Đ7/Đ8/Đ9 — Đ6 xác minh
+    email đảo lại 2026-12-10; đăng nhập CHẶN khi chưa xác minh)."""
 
     async def body(session):
         from app.services.errors import AuthenticationError
@@ -643,8 +675,22 @@ def test_auth_register_login_refresh_real_db(pg_uri):
             name="Tích hợp",
         )
         assert result.user_id is not None and not result.already_exists
-        # Đăng ký xong đăng nhập được ngay (không cần xác minh).
-        assert svc["mailer"].sent == []
+        # Đăng ký gửi mail xác minh (Đ6 đảo lại).
+        assert len(svc["mailer"].sent) == 1
+        assert svc["mailer"].sent[0].kind == "verification"
+        token = svc["mailer"].sent[0].token
+        assert token is not None
+        # Chưa xác minh thì đăng nhập bị chặn.
+        with pytest.raises(AuthenticationError):
+            await auth.login(
+                email="tich-hop@marubatsu.local",
+                password="matkhau123",
+                device_label="pytest",
+            )
+        # Xác minh bằng link trong mail → đặt email_verified_at.
+        verified = await auth.verify_email(token=token)
+        assert verified.id == result.user_id
+        assert verified.email_verified_at is not None
         login = await auth.login(
             email="tich-hop@marubatsu.local",
             password="matkhau123",
@@ -653,15 +699,74 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         assert login.roles == ["user"] and login.access_token
         claims = auth.decode_access_token(token=login.access_token)
         assert claims.user_id == result.user_id
-        # Xoay refresh: token cũ chết, token mới sống.
+        # Xoay refresh: token mới sống; token cũ còn xoay tiếp được
+        # trong 60 giây grace period (anh chốt 10/12 16:49).
         rotated = await auth.refresh(refresh_token=login.refresh_token)
         assert rotated.refresh_token != login.refresh_token
-        with pytest.raises(AuthenticationError):
-            await auth.refresh(refresh_token=login.refresh_token)
+        graced = await auth.refresh(refresh_token=login.refresh_token)
+        assert graced.refresh_token != rotated.refresh_token
+        assert graced.refresh_token != login.refresh_token
         # Đăng xuất: refresh còn lại cũng chết.
-        await auth.logout(refresh_token=rotated.refresh_token)
+        await auth.logout(refresh_token=graced.refresh_token)
         with pytest.raises(AuthenticationError):
-            await auth.refresh(refresh_token=rotated.refresh_token)
+            await auth.refresh(refresh_token=graced.refresh_token)
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_auth_refresh_grace_concurrent_real_db(pg_uri):
+    """Grace period trên Postgres thật: 2 refresh cùng lúc bằng 1
+    token cũ đều 200 (khóa dòng + grace, anh chốt 10/12 16:49)."""
+
+    async def body(session):
+        from app.services.errors import AuthenticationError
+
+        repos, svc = _services(session)
+        auth = svc["auth"]
+        await auth.register(
+            email="grace-dong-thoi@marubatsu.local",
+            password="Matkhau123",
+            name="Grace",
+        )
+        token = svc["mailer"].sent[-1].token
+        assert token is not None
+        await auth.verify_email(token=token)
+        login = await auth.login(
+            email="grace-dong-thoi@marubatsu.local",
+            password="Matkhau123",
+            device_label="pytest",
+        )
+        # Phiên thứ 2 (session riêng) trên cùng DB để refresh đồng thời.
+        from sqlalchemy.ext.asyncio import (
+            AsyncSession,
+            async_sessionmaker,
+            create_async_engine,
+        )
+
+        engine2 = create_async_engine(pg_uri)
+        maker2 = async_sessionmaker(
+            engine2, class_=AsyncSession, expire_on_commit=False
+        )
+        session2 = maker2()
+        try:
+            _, svc2 = _services(session2)
+            auth2 = svc2["auth"]
+            first, second = await asyncio.gather(
+                auth.refresh(refresh_token=login.refresh_token),
+                auth2.refresh(refresh_token=login.refresh_token),
+            )
+            assert first.refresh_token != login.refresh_token
+            assert second.refresh_token != login.refresh_token
+            assert first.refresh_token != second.refresh_token
+            # Cả 2 token mới đều dùng được (một là current, một là
+            # previous còn trong grace).
+            third = await auth.refresh(refresh_token=first.refresh_token)
+            fourth = await auth.refresh(refresh_token=second.refresh_token)
+            assert third.refresh_token != first.refresh_token
+            assert fourth.refresh_token != second.refresh_token
+        finally:
+            await session2.close()
+            await engine2.dispose()
 
     asyncio.run(_run_test(pg_uri, body))
 
@@ -680,6 +785,9 @@ def test_auth_password_reset_real_db(pg_uri):
             password="matkhau123",
             name="Quên",
         )
+        token = svc["mailer"].sent[-1].token
+        assert token is not None
+        await auth.verify_email(token=token)
         login = await auth.login(
             email="quen@marubatsu.local", password="matkhau123"
         )
@@ -896,5 +1004,102 @@ def test_cache_delta_v5_migration_and_version_real_db(pg_uri):
         assert v2.courses == v1.courses
         assert v2.lessons == v1.lessons
         assert v2.occurrences == v1.occurrences
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_hard_delete_word_with_character_links_real_db(pg_uri):
+    """Xóa hẳn từ Kho có word_characters links trên Postgres thật:
+    không được 500. Hồi quy — thiếu cascade trên
+    Word.character_links làm SQLAlchemy thử blank FK `word_id`
+    (là PK của word_characters) khi xóa từ → AssertionError
+    (DELETE /kho/words lỗi 500; test fake không bắt được vì fake
+    hard_delete chỉ xóa khỏi dict)."""
+
+    async def body(session):
+        from app.models import WordCharacter, WrittenCharacter
+
+        repos, svc = _services(session)
+        seed = await _seed(session, repos)
+        word = seed["word"]
+        char = WrittenCharacter(
+            id=uuid.uuid4(), character="明",
+            character_type="kanji", stroke_data={},
+        )
+        await repos["characters"].add(char)
+        await repos["word_characters"].add(
+            WordCharacter(word_id=word.id, character_id=char.id,
+                          position_in_word=0)
+        )
+        await session.commit()
+        # Nạp kèm links như _hard_delete_word_rows làm (selectinload)
+        # để tái hiện đúng đường lỗi cũ.
+        loaded = await repos["words"].get_by_id_with_includes(
+            word.id, "progress_rows", "character_links",
+            include_deleted=True,
+        )
+        assert len(loaded.character_links) == 1
+        await svc["words"].delete_word_from_kho(
+            word_id=word.id, is_admin=True
+        )
+        await session.commit()
+        assert await repos["words"].get_by_id(
+            word.id, include_deleted=True) is None
+        assert await repos["occurrences"].list_by_word(word.id) == []
+        assert await repos["word_characters"].list_by_word(word.id) == []
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_email_verify_backfill_v7_real_db(pg_uri):
+    """Backfill V7 trên Postgres thật: user đã có từ trước (chưa có
+    mốc xác minh) được đánh dấu đã xác minh khi nâng lên V7, để
+    cổng đăng nhập không khóa tài khoản cũ (Đ6 đảo lại + anh chốt
+    16:53)."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+
+        # Hạ về V6, chèn user cũ bằng SQL thô (email_verified_at NULL
+        # như tài khoản đăng ký lúc Đ6 còn bỏ), nâng lại head — mốc
+        # xác minh phải được lấp bằng created_at của chính user đó.
+        # (Alembic env async tự gọi asyncio.run() nên chạy ở thread
+        # riêng; commit trước để nhả lock của session.)
+        await session.commit()
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "46bab03c1ecf"
+        )
+        old_user = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, role, "
+                "email_verified_at, name, created_at) VALUES "
+                "(:id, 'cu@marubatsu.local', "
+                "REPEAT('x', 60), 'user', NULL, 'Cu', "
+                "'2026-11-01 00:00:00+00')"
+            ),
+            {"id": old_user},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        filled = (
+            await session.execute(
+                text(
+                    "SELECT email_verified_at FROM users WHERE id = :id"
+                ),
+                {"id": old_user},
+            )
+        ).scalar_one()
+        assert filled is not None, "backfill V7 không đặt mốc xác minh"
+        # Mốc lấy theo created_at của user (không phải now()).
+        assert filled.strftime("%Y-%m-%d") == "2026-11-01"
 
     asyncio.run(_run_test(pg_uri, body))

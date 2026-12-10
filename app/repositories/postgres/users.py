@@ -145,8 +145,23 @@ class PostgresRefreshTokenRepository(
     async def get_by_token_hash(
         self, token_hash: str
     ) -> RefreshToken | None:
-        stmt = select(RefreshToken).where(
-            RefreshToken.token_hash == token_hash
+        # Khóa dòng (FOR UPDATE): 2 refresh cùng lúc xếp hàng — thằng
+        # sau thấy lần xoay đã commit rồi thì đi nhánh grace, thay vì
+        # đọc snapshot cũ rồi ghi đè làm mất token của thằng trước.
+        stmt = (
+            select(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)
+            .with_for_update()
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_previous_token_hash(
+        self, token_hash: str
+    ) -> RefreshToken | None:
+        stmt = (
+            select(RefreshToken)
+            .where(RefreshToken.previous_token_hash == token_hash)
+            .with_for_update()
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 

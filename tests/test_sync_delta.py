@@ -73,6 +73,66 @@ def test_editing_one_word_moves_only_words_version():
     assert after.catalog_version == after.words.version
 
 
+def test_soft_delete_word_moves_words_version_and_lists_deleted_id():
+    """Xóa mềm từ Kho: version nhóm words PHẢI nhích — MAX tính cả
+    dòng đã xóa mềm (đã đóng dấu edited_at lúc xóa) để client kiểm
+    version thấy đổi mà gọi delta lấy deleted_word_ids. Trước khi
+    sửa `_version_stats`, MAX chỉ tính trên dòng visible nên xóa
+    mềm xong version vẫn đứng yên ở mốc cũ (đã kiểm chứng)."""
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    run(w.words_svc.soft_delete_word(word_id=w.w_takai.id, is_admin=True))
+    after = run(w.sync.get_versions())
+    assert after.words.version > before.words.version
+    assert after.words.count == before.words.count - 1
+    assert after.courses == before.courses
+    assert after.lessons == before.lessons
+    assert after.occurrences == before.occurrences
+    assert after.grammar_points == before.grammar_points
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert w.w_takai.id in delta.deleted_word_ids
+    assert w.w_takai.id not in {x.id for x in delta.words}
+
+
+def test_restore_word_moves_words_version_and_returns_word_in_delta():
+    """Khôi phục từ Kho đã xóa mềm: đóng dấu edited_at lúc khôi
+    phục nên version nhóm words nhích, từ trở lại trong delta."""
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    run(w.words_svc.soft_delete_word(word_id=w.w_takai.id, is_admin=True))
+    run(w.words_svc.restore_word(word_id=w.w_takai.id, is_admin=True))
+    after = run(w.sync.get_versions())
+    assert after.words.version > before.words.version
+    assert after.words.count == before.words.count
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert w.w_takai.id in {x.id for x in delta.words}
+    assert w.w_takai.id not in delta.deleted_word_ids
+
+
+def test_linking_custom_word_to_kho_other_lesson_moves_occurrences_version():
+    """Tạo từ tự tạo trùng Kho ở bài khác → thành link + thêm
+    occurrence mới (đóng dấu edited_at=now) → version nhóm
+    occurrences nhích, delta trả đủ occurrences."""
+    w = seed_basic()
+    before = run(w.sync.get_versions())
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_3_l1.id,
+            written_form="高い",
+            reading="たかい",
+            meaning="cao",
+        )
+    )
+    assert result.kind == "linked"
+    after = run(w.sync.get_versions())
+    assert after.occurrences.version > before.occurrences.version
+    assert after.occurrences.count == before.occurrences.count + 1
+    assert after.words == before.words
+    delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
+    assert len(delta.occurrences) == after.occurrences.count
+
+
 
 
 

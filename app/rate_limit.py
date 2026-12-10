@@ -47,6 +47,7 @@ BLOCK_SECONDS = 15 * 60
 LOGIN_LIMIT = "5/15minutes"
 REGISTER_LIMIT = "5/15minutes"
 FORGOT_PASSWORD_LIMIT = "3/15minutes"
+RESEND_VERIFICATION_LIMIT = "3/15minutes"
 
 
 def _client_ip(request: Request) -> str:
