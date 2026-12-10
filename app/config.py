@@ -20,8 +20,11 @@ class Settings(BaseSettings):
     brevo_api_key: str = ""
     brevo_sender_email: str = ""
     brevo_sender_name: str = "Marubatsu"
-    # URL gốc để tạo link xác minh/reset trong email.
+    # URL gốc để tạo link đặt lại mật khẩu trong email.
     app_base_url: str = "http://localhost:8000"
+    # URL gốc của trang web (frontend) — link trong email tro ve day
+    # (/reset-password), khong phai ve API.
+    frontend_base_url: str = "http://localhost:3000"
 
 
 settings = Settings()
