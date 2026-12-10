@@ -1,0 +1,210 @@
+"""Seed dữ liệu kanji vào DB — 837 chữ kanji (on/kun + nghĩa từ kanjidic2).
+
+Ngày: 2026-12-10. Anh duyệt gỡ lệnh "DATA KHOAN SEED" riêng cho phần
+kanji (23:22 10/12): dùng kanjidic2 để seed on/kun + nghĩa cho 837 chữ;
+Hán-Việt dùng nguồn đã có trong repo, không tự bịa.
+
+Nguồn:
+- kanjidic2 (XML công khai, tải từ http://www.edrdg.org/kanjidic/kanjidic2.xml.gz
+  — ~1,5 MB nén, 13.108 chữ): on/kun + nghĩa TIẾNG ANH. Kanji có
+  nghĩa tiếng Anh vì kanjidic2 không có nghĩa tiếng Việt; nghĩa tiếng
+  Việt trong 14 chữ mẫu ở tab Kanji không phải nguồn mở rộng được.
+- Hán-Việt: scripts/data/kanji-hanviet.json — CHỈ 14 chữ (từ KANJI_SAMPLE
+  ở tab Kanji, cây VM). 823 chữ còn lại để han_viet = NULL, KHÔNG bịa.
+  Khi có danh sách Hán-Việt đầy đủ (anh duyệt nguồn mới) thì thêm vào
+  file JSON đó rồi chạy lại script (idempotent).
+
+Bảng nạp: kanji (character unique). Danh sách 837 chữ lấy từ DB
+(written_characters WHERE character_type='kanji') — DB là nguồn đúng
+cho "837 chữ nào cần seed", không hard-code danh sách chữ trong script.
+
+Quy tắc:
+- on_reading: các on nối bằng " · " (khớp định dạng mẫu ở tab Kanji).
+  Chữ nào kanjidic2 không có on (vd 込 — kun-only) thì để NULL.
+- kun_reading: kanjidic2 dùng "-" đầu/cuối đánh dấu đọc ghép (vd "-び",
+  "なま-") và "." đánh dấu ranh giới okurigana (vd "まな.ぶ") — làm sạch:
+  bỏ "-" đầu/cuối, chỉ giữ phần trước ".". Nối bằng " · ". Chữ nào
+  không có kun (91 chữ on-only, vd 議, 駅) thì để NULL.
+- meaning: các nghĩa tiếng Anh nối bằng "; ", cắt ở ranh giới "; "
+  để vừa cột String(100) (6 chữ có nghĩa dài hơn 100 ký tự: 故, 参,
+  節, 代, 丁, 分).
+- han_viet: chỉ từ file JSON nguồn; không có thì NULL.
+- Idempotent: chạy lại không nhân đôi — upsert theo `character`
+  (đã có thì cập nhật on/kun/meaning/han_viet, chưa có thì insert).
+
+Chạy:  cd ~/workspace/marubatsu-clone && .venv/bin/python scripts/seed_kanji.py [--kanjidic2 /tmp/kanjidic2.xml.gz]
+DB lấy từ settings.database_url (.env / biến môi trường DATABASE_URL).
+"""
+
+import argparse
+import gzip
+import json
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.config import settings
+from app.models import Kanji, WrittenCharacter
+
+KANJIDIC2_URL = "http://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
+HANVIET_PATH = REPO / "scripts" / "data" / "kanji-hanviet.json"
+DEFAULT_KANJIDIC2 = Path("/tmp/kanjidic2.xml.gz")
+
+MAX_LEN = 100  # độ dài cột on/kun/meaning/han_viet (String(100))
+
+
+def clean_kun(reading: str) -> str:
+    """Làm sạch 1 kun từ kanjidic2: bỏ '-' đầu/cuối, giữ phần trước '.'."""
+    r = reading.strip().strip("-")
+    if "." in r:
+        r = r.split(".")[0]
+    return r.strip().strip("-")
+
+
+def join_limited(parts: list[str], sep: str, limit: int = MAX_LEN) -> str:
+    """Nối các phần bằng sep, cắt ở ranh giới sep để vừa limit."""
+    out = ""
+    for p in parts:
+        cand = p if not out else out + sep + p
+        if len(cand) <= limit:
+            out = cand
+        else:
+            break
+    return out
+
+
+def parse_kanjidic2(path: Path) -> dict[str, dict]:
+    """Parse kanjidic2 → {ký tự: {on, kun, meanings}} (chỉ các trường cần)."""
+    tree = ET.parse(gzip.open(path, "rb"))
+    result: dict[str, dict] = {}
+    for ch in tree.getroot().findall("character"):
+        literal = ch.findtext("literal")
+        if not literal:
+            continue
+        on, kun, meanings = [], [], []
+        rm = ch.find("reading_meaning")
+        if rm is not None:
+            for group in rm.findall("rmgroup"):
+                for r in group.findall("reading"):
+                    if r.get("r_type") == "ja_on" and r.text:
+                        on.append(r.text.strip())
+                    elif r.get("r_type") == "ja_kun" and r.text:
+                        kun.append(r.text.strip())
+                for m in group.findall("meaning"):
+                    # Không có m_lang = tiếng Anh (mặc định của kanjidic2).
+                    if m.get("m_lang") is None and m.text:
+                        meanings.append(m.text.strip())
+        result[literal] = {"on": on, "kun": kun, "meanings": meanings}
+    return result
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--kanjidic2",
+        type=Path,
+        default=DEFAULT_KANJIDIC2,
+        help=f"đường dẫn tới kanjidic2.xml.gz (tải từ {KANJIDIC2_URL})",
+    )
+    args = parser.parse_args()
+
+    if not args.kanjidic2.exists():
+        print(f"KHÔNG TÌM THẤY kanjidic2: {args.kanjidic2}")
+        print(f"Tải từ: {KANJIDIC2_URL}")
+        print("  curl -L -o /tmp/kanjidic2.xml.gz " + KANJIDIC2_URL)
+        sys.exit(1)
+    hanviet_raw = json.loads(HANVIET_PATH.read_text(encoding="utf-8"))
+    hanviet = {k: v for k, v in hanviet_raw.items() if not k.startswith("_")}
+    print(f"Hán-Việt từ nguồn {HANVIET_PATH.name}: {len(hanviet)} chữ")
+
+    kmap = parse_kanjidic2(args.kanjidic2)
+    print(f"kanjidic2: {len(kmap)} chữ")
+
+    engine = create_async_engine(
+        settings.database_url, connect_args={"statement_cache_size": 0}
+    )
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    stats = Counter()
+
+    async with session_factory() as s:
+        targets = [
+            row
+            for row in (
+                await s.execute(
+                    select(WrittenCharacter.character).where(
+                        WrittenCharacter.character_type == "kanji"
+                    )
+                )
+            ).scalars().all()
+        ]
+        print(f"Mục tiêu từ written_characters (kanji): {len(targets)} chữ")
+        existing = {
+            row.character: row
+            for row in (await s.execute(select(Kanji))).scalars().all()
+        }
+
+        for char in sorted(set(targets)):
+            data = kmap.get(char)
+            if data is None:
+                stats["thieu_kanjidic2"] += 1
+                print(f"  CẢNH BÁO: {char} không có trong kanjidic2 — bỏ qua")
+                continue
+            on = join_limited(data["on"], " · ") or None
+            kun_parts = []
+            for r in data["kun"]:
+                c = clean_kun(r)
+                if c and c not in kun_parts:
+                    kun_parts.append(c)
+            kun = join_limited(kun_parts, " · ") or None
+            meaning = join_limited(data["meanings"], "; ") or None
+            hv = hanviet.get(char)
+
+            if on is None:
+                stats["khong_on"] += 1
+            if kun is None:
+                stats["khong_kun"] += 1
+            if meaning is None:
+                stats["khong_nghia"] += 1
+            if hv:
+                stats["co_han_viet"] += 1
+            else:
+                stats["thieu_han_viet"] += 1
+
+            row = existing.get(char)
+            if row is None:
+                s.add(
+                    Kanji(
+                        character=char,
+                        on_reading=on,
+                        kun_reading=kun,
+                        meaning=meaning,
+                        han_viet=hv,
+                    )
+                )
+                stats["inserted"] += 1
+            else:
+                row.on_reading = on
+                row.kun_reading = kun
+                row.meaning = meaning
+                row.han_viet = hv
+                stats["updated"] += 1
+        await s.commit()
+
+    print(f"Xong: inserted={stats['inserted']} updated={stats['updated']} "
+          f"thieu_kanjidic2={stats['thieu_kanjidic2']} "
+          f"khong_on={stats['khong_on']} khong_kun={stats['khong_kun']} "
+          f"khong_nghia={stats['khong_nghia']} "
+          f"co_han_viet={stats['co_han_viet']} thieu_han_viet={stats['thieu_han_viet']}")
+
+
+if __name__ == "__main__":
+    import asyncio
+
+    asyncio.run(main())
