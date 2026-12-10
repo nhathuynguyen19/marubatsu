@@ -341,6 +341,14 @@
             Đã thuộc
           </button>
         </div>
+        <!-- Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ
+             nút lật): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm
+             thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên "Lật lại"
+             ở cả 2 trạng thái. -->
+        <button type="button" id="flipReading" class="hidden mt-4 w-full sm:w-auto sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Lật lại
+        </button>
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
 
@@ -2171,12 +2179,15 @@
   /* Nghĩa ẩn mặc định, chỉ hiện khi chấm (ý 13, anh đính chính 10/12 thay
    * ý 8 tự chuyển từ: bấm chấm xong CHỈ hiện bản dịch nghĩa; bấm nút
    * "Từ tiếp theo" mới qua từ sau. Đây cũng là đáp án câu hỏi (a) từ
-   * 07/12: nghĩa ẩn mặc định là đúng ý anh. Không có nút lật tay nào —
-   * cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ nguyên: không có
-   * nút hiện nghĩa bằng tay). (Đính chính 12:54, hinh duyet) TRƯỚC khi chấm
-   * thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn, chỉ còn gạch chấm;
-   * bấm chấm xong mới hiện cả dòng — tức quyết định (b) "ẩn luôn cả cách
-   * đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn theo hình duyệt. */
+   * 07/12: nghĩa ẩn mặc định là đúng ý anh. TRƯỚC khi chấm thì không có
+   * nút lật tay nào — cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ
+   * nguyên: không có nút hiện nghĩa bằng tay). SAU khi chấm thì có nút
+   * "Lật lại" (anh 16:07, đảo quyết định cũ bỏ nút lật): bấm thì ẩn/hiện
+   * lại dòng đọc–romaji–nghĩa, không đổi điểm. (Đính chính 12:54, hinh
+   * duyet) TRƯỚC khi chấm thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn,
+   * chỉ còn gạch chấm; bấm chấm xong mới hiện cả dòng — tức quyết định
+   * (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn
+   * theo hình duyệt. */
   var meaningShown = false;
   function revealMeaning() {
     if (!curWord()) return;
@@ -2187,9 +2198,10 @@
     var w = curWord(); if (!w) return;
     var rl = $("readingLine");
     if (!rl) return;
-    if (!meaningShown) {
+    if (!meaningShown || readingFlipped) {
       /* (anh 12:54, hinh duyet) truoc khi cham: chi hien chu viet; dong
-         cach doc – romaji – nghia an, chi con gach cham. */
+         cach doc – romaji – nghia an, chi con gach cham. Sau khi cham,
+         bam nut "Lat lai" (anh 16:07) thi cung ve trang thai nay. */
       rl.textContent = "";
       rl.classList.add("reading-hidden");
       return;
@@ -2201,6 +2213,22 @@
     if (w.meaning) parts.push(w.meaning);
     rl.textContent = parts.join(" · ") || "—";
     rl.classList.remove("reading-hidden");
+  }
+  /* Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ nút
+   * "Lật lại"): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm thì ẩn/hiện dòng đọc–romaji–nghĩa (lật về trạng thái như
+   * trước khi chấm rồi lật lại); nhãn nút giữ nguyên "Lật lại"; không
+   * đổi điểm, không tự chuyển từ, không gọi mạng. */
+  var readingFlipped = false;
+  function updateFlipButton() {
+    var fb = $("flipReading");
+    if (!fb) return;
+    if (meaningShown) fb.classList.remove("hidden");
+    else fb.classList.add("hidden");
+  }
+  function toggleFlipReading() {
+    if (!meaningShown || !curWord()) return;
+    readingFlipped = !readingFlipped;
+    renderReadingLine();
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham (xam); sau khi cham doi chu + mau theo nut vua bam — Da thuoc
@@ -2222,10 +2250,12 @@
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
     if (nx) nx.classList.remove("next-graded");
+    updateFlipButton(); // chưa chấm thì nút "Lật lại" ẩn
   }
   function renderWord() {
     /* Đổi từ thì nghĩa ẩn lại (ý 13); dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
+    readingFlipped = false; // đổi từ thì nút lật cũng reset (ẩn, đọc về mặc định)
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (!w) {
@@ -2709,6 +2739,7 @@
           note.classList.remove("hidden");
         }
         revealMeaning(); // bấm chấm xong CHỈ hiện bản dịch nghĩa (ý 13)
+        updateFlipButton(); // sau khi chấm thì hiện nút "Lật lại" (anh 16:07)
         /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
            nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
            status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
@@ -2722,6 +2753,10 @@
         renderTodayStats(); // (lỗi 15:20) chấm xong vẽ lại thẻ tiến độ ngay, không cần reload
       });
     });
+    /* Nút "Lật lại" (anh 16:07): chỉ hiện sau khi chấm; bấm thì ẩn/hiện
+       dòng đọc–romaji–nghĩa, không đổi điểm, không tự chuyển từ. */
+    var flipBtn = $("flipReading");
+    if (flipBtn) flipBtn.addEventListener("click", toggleFlipReading);
     /* Nạp dữ liệu thật */
     loadCourses();
   });
