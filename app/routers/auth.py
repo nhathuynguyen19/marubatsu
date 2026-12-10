@@ -65,6 +65,16 @@ async def captcha_challenge(
     return verifier.create_challenge()
 
 
+@router.get("/captcha-challenge-v1")
+async def captcha_challenge_v1(
+    verifier: AltchaCaptcha = Depends(get_captcha_verifier),
+):
+    """Thử thách CAPTCHA v1 (SHA-256 thuần) cho trình duyệt không có
+    secure context — widget ALTCHA không chạy được ở đó (xem
+    app/captcha.py). Không cần đăng nhập."""
+    return verifier.create_challenge_v1()
+
+
 @router.post("/register", status_code=201, response_model=MessageOut)
 @limiter.limit(REGISTER_LIMIT)
 async def register(

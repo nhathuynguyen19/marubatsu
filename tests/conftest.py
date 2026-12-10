@@ -33,3 +33,28 @@ def solve_captcha(client) -> str:
     solution = solve_challenge(challenge, derive_key=derive_key_pbkdf2)
     assert solution is not None
     return Payload(challenge, solution).to_base64()
+
+
+def solve_captcha_v1(client) -> str:
+    """Lấy thử thách v1 từ API rồi giải (như fallback SHA-256 thuần JS
+    của frontend làm khi không có secure context).
+
+    Mỗi lần gọi lấy thử thách MỚI — thử thách đã giải không dùng lại
+    được (server chống dùng lại theo salt).
+    """
+    from altcha import PayloadV1, solve_challenge_v1
+
+    r = client.get("/auth/captcha-challenge-v1")
+    assert r.status_code == 200, r.text
+    data = r.json()
+    solution = solve_challenge_v1(
+        data["challenge"], salt=data["salt"], max_number=data["maxNumber"]
+    )
+    assert solution is not None
+    return PayloadV1(
+        algorithm=data["algorithm"],
+        challenge=data["challenge"],
+        number=solution.number,
+        salt=data["salt"],
+        signature=data["signature"],
+    ).to_base64()

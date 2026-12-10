@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.auth import AccessClaims, create_access_token
-from tests.conftest import solve_captcha
+from tests.conftest import solve_captcha, solve_captcha_v1
 from tests.world import TEST_SECRET_KEY, USER1, run, seed_basic, utc
 
 
@@ -321,6 +321,96 @@ def test_captcha_expired_rejected(client):
     assert r.json()["code"] == "validation_error"
 
 
+def test_captcha_v1_challenge_shape(client):
+    r = client.get("/auth/captcha-challenge-v1")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["algorithm"] == "SHA-256"
+    assert body["challenge"]
+    assert body["maxNumber"] == 100000
+    assert body["salt"]
+    assert body["signature"]
+
+
+def test_register_v1_captcha_201(client):
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "v1@example.com",
+            "password": "password123",
+            "name": "V1",
+            "captcha": solve_captcha_v1(client),
+        },
+    )
+    assert r.status_code == 201, r.text
+
+
+def test_captcha_v1_replay_rejected(client):
+    captcha = solve_captcha_v1(client)
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "v1a@example.com",
+            "password": "password123",
+            "name": "V1A",
+            "captcha": captcha,
+        },
+    )
+    assert r.status_code == 201, r.text
+    # Dùng lại đúng lời giải đó cho tài khoản khác → 422.
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "v1b@example.com",
+            "password": "password123",
+            "name": "V1B",
+            "captcha": captcha,
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+
+
+def test_captcha_v1_expired_rejected(client):
+    import datetime
+
+    from altcha import (
+        PayloadV1,
+        create_challenge_v1,
+        solve_challenge_v1,
+    )
+
+    verifier = _deps().get_captcha_verifier()
+    challenge = create_challenge_v1(
+        algorithm="SHA-256",
+        max_number=100000,
+        hmac_key=verifier.hmac_secret,
+        expires=datetime.datetime.now(datetime.timezone.utc)
+        - datetime.timedelta(seconds=10),
+    )
+    solution = solve_challenge_v1(challenge)
+    assert solution is not None
+    data = challenge.to_dict()
+    payload = PayloadV1(
+        algorithm=data["algorithm"],
+        challenge=data["challenge"],
+        number=solution.number,
+        salt=data["salt"],
+        signature=data["signature"],
+    ).to_base64()
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "v1c@example.com",
+            "password": "password123",
+            "name": "V1C",
+            "captcha": payload,
+        },
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+
+
 def test_admin_list_users(client):
     r = client.get("/auth/admin/users")
     assert r.status_code == 200, r.text
@@ -363,6 +453,36 @@ def test_find_word_by_pair(client):
     )
     assert r.status_code == 200, r.text
     assert r.json()["meaning"] == "cao"
+
+
+def test_public_full_catalog_no_auth():
+    # GET /catalog/full: tải trước đầy đủ 1 lần (§1.1) — không cần
+    # đăng nhập, không có dữ liệu cá nhân.
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_catalog_service] = (
+        lambda: w.catalog
+    )
+    try:
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.get("/catalog/full")  # không header Authorization
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert set(body) == {
+                "courses",
+                "lessons",
+                "words",
+                "occurrences",
+                "grammar_points",
+            }
+            assert len(body["courses"]) == 3
+            assert len(body["lessons"]) == 4
+            assert len(body["words"]) == 2
+            assert len(body["occurrences"]) == 4
+            assert body["grammar_points"] == []
+    finally:
+        _app().dependency_overrides.clear()
 
 
 # -- Words ----------------------------------------------------------------
