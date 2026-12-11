@@ -460,9 +460,12 @@ class PublicCatalogOut(BaseModel):
 
 
 class RegisterIn(BaseModel):
+    # Chủ tịch giao 11/12: đăng ký nhập username + email + mật
+    # khẩu; tên hiển thị không bắt buộc (name NULL, đổi sau).
+    username: str
     email: str
     password: str = Field(min_length=8)
-    name: str
+    name: str | None = None
     captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
     # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
     # hoặc False thì 422. policy_version là phiên bản chính sách mà
@@ -533,7 +536,8 @@ class CreateUserIn(BaseModel):
 
     email: str
     password: str = Field(min_length=8)
-    name: str
+    name: str | None = None
+    username: str | None = None
     role: str = "user"
 
 
@@ -548,7 +552,8 @@ class SetActivatedIn(BaseModel):
 class UserOut(_Out):
     id: UUID
     email: str
-    name: str
+    username: str
+    name: str | None = None
     role: str
     email_verified_at: datetime | None = None
     avatar_url: str | None = None

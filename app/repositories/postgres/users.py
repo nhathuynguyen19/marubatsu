@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -77,6 +77,25 @@ class PostgresUserRepository(
             *self._visibility_filters(
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        stmt = (
+            select(User)
+            .where(func.lower(User.username) == username.lower())
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()

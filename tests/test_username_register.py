@@ -1,0 +1,95 @@
+"""Test đăng ký username — Chủ tịch chốt 11/12.
+
+Regex a-z0-9_. dài 3-30, bắt đầu chữ/số, không chữ hoa; trùng
+không phân biệt hoa thường -> UsernameTakenError (422
+username_taken). Tên hiển thị không bắt buộc (name NULL).
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.schemas import RegisterIn, UserOut
+from app.services.errors import UsernameTakenError, ValidationError
+from tests.world import run, seed_basic
+
+PASSWORD = "MatKhau123"
+
+
+def _register(w, email, username=None, name=None):
+    return run(
+        w.auth.register(
+            email=email,
+            password=PASSWORD,
+            name=name,
+            username=username,
+            consent=True,
+        )
+    )
+
+
+def test_register_with_username_and_no_name():
+    w = seed_basic()
+    res = _register(w, "huy@example.com", username="huy.nguyen_19")
+    user = run(w.users.get_by_id(res.user_id))
+    assert user.username == "huy.nguyen_19"
+    assert user.name is None
+    out = UserOut.model_validate(user)
+    assert out.username == "huy.nguyen_19" and out.name is None
+
+
+def test_register_username_duplicate_case_insensitive():
+    w = seed_basic()
+    _register(w, "a@example.com", username="huy.nguyen")
+    # Chữ hoa bị regex chặn trước; trùng không phân biệt hoa thường
+    # khóa ở tầng tra cứu/DB (lower) cho username đã lưu.
+    with pytest.raises(ValidationError):
+        _register(w, "b@example.com", username="HUY.NGUYEN")
+    with pytest.raises(UsernameTakenError):
+        _register(w, "b@example.com", username="huy.nguyen")
+    found = run(w.users.get_by_username("HUY.NGUYEN"))
+    assert found is not None and found.username == "huy.nguyen"
+
+
+@pytest.mark.parametrize(
+    "username",
+    ["ab", "a" * 31, ".huy", "_huy", "huy-nguyen", "huy nguyen",
+     "Huy", "huy!", ""],
+)
+def test_register_username_invalid_format(username):
+    w = seed_basic()
+    with pytest.raises(ValidationError):
+        _register(w, "x@example.com", username=username)
+
+
+@pytest.mark.parametrize("username", ["abc", "1abc", "a.b_c9", "a" * 30])
+def test_register_username_valid_format(username):
+    w = seed_basic()
+    res = _register(w, f"{username}@example.com", username=username)
+    user = run(w.users.get_by_id(res.user_id))
+    assert user.username == username
+
+
+def test_register_without_username_derives_from_email():
+    # Caller nội bộ/cũ không truyền username: suy từ email, trùng
+    # thì hậu tố _2 (API đăng ký bắt buộc truyền qua RegisterIn).
+    w = seed_basic()
+    first = _register(w, "huy.nguyen@example.com")
+    second = _register(w, "huy.nguyen@other.com")
+    u1 = run(w.users.get_by_id(first.user_id))
+    u2 = run(w.users.get_by_id(second.user_id))
+    assert u1.username == "huy.nguyen"
+    assert u2.username == "huy.nguyen_2"
+
+
+def test_register_in_requires_username():
+    with pytest.raises(Exception):
+        RegisterIn(
+            email="a@example.com", password=PASSWORD,
+            captcha="x", consent=True,
+        )
+    body = RegisterIn(
+        username="huy.nguyen", email="a@example.com",
+        password=PASSWORD, name=None, captcha="x", consent=True,
+    )
+    assert body.username == "huy.nguyen" and body.name is None
