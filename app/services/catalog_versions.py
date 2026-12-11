@@ -342,6 +342,8 @@ async def compute_catalog_delta(
 
 async def _page(fetch) -> list:
     # Quét toàn bộ theo trang 500 — giống SyncService._page.
+    # Perf (11/12): dừng khi batch nhỏ hơn cỡ trang — xem
+    # CatalogService._page (cùng logic, cùng lý do).
     result: list = []
     offset = 0
     while True:
@@ -350,4 +352,6 @@ async def _page(fetch) -> list:
             break
         result.extend(batch)
         offset += len(batch)
+        if len(batch) < _PAGE:
+            break
     return result
