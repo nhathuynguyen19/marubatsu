@@ -256,9 +256,31 @@
    * checkVersion fetch lai (tranh dung ban cu khi user dung lau o modal
    * dang nhap). Ban som loi (blip mang) thi luc can that thu lai 1 lan. */
   var earlyVersion = null; // {promise, at}
+  /* Gieo tong so tu tu words.count cua /sync/version (giam doc duyet
+   * 11/12): tong hien ngay khi version tra ve, khong doi /sync/full/
+   * catalog tai xong (profile moi chua co knownTotal thi sidebar +
+   * thong ke het ket "…" luc full cham). Ghi vao localStorage
+   * marubatsu-sidebar-stats (giu due da luu) roi phat su kien de
+   * layout/Study render lai. Tong that khi catalog tai du se ghi de
+   * (catalogTotalWords) nhu cu. */
+  function seedTotalFromVersion(remote) {
+    try {
+      var count = remote && remote.words && remote.words.count;
+      if (typeof count !== 'number' || !(count > 0)) return;
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('marubatsu-sidebar-stats') || 'null'); } catch (e) {}
+      if (saved && saved.total === count) return;
+      var due = (saved && typeof saved.due === 'number') ? saved.due : 0;
+      localStorage.setItem('marubatsu-sidebar-stats', JSON.stringify({ total: count, due: due }));
+      window.dispatchEvent(new CustomEvent('marubatsu:total-known', { detail: { total: count } }));
+    } catch (e) {}
+  }
   function startEarlyVersion() {
     if (earlyVersion) return earlyVersion.promise;
-    var p = fetchNoStore('/sync/version').catch(function () { return null; });
+    var p = fetchNoStore('/sync/version').then(function (remote) {
+      seedTotalFromVersion(remote);
+      return remote;
+    }).catch(function () { return null; });
     earlyVersion = { promise: p, at: Date.now() };
     return p;
   }
@@ -272,11 +294,11 @@
     }
     return fetchNoStore('/sync/version');
   }
-  /* Ban fetch version som khi module nap — chi khi da co cache (warm);
-   * cold load khong can version (lay tu response full). */
-  getVersions().then(function (stored) {
-    if (stored && stored.catalog_version) startEarlyVersion();
-  }).catch(function () {});
+  /* Ban fetch version som khi module nap. Warm load: checkVersion dung
+   * lai ban som (Viec 73). Cold load (chua co cache): van ban som de
+   * gieo tong so tu tu words.count (seedTotalFromVersion) — 1 request
+   * nhe, khong doi full; quyet dinh delta/full khong doi. */
+  startEarlyVersion();
 
   /* Gọi GET /sync/version 1 lần (no-store, bypass SW), so với version đã
    * lưu. Chỉ gọi 1 lần lúc mở trang, KHÔNG poll. Lỗi thì dùng cache.
@@ -284,6 +306,7 @@
   function checkVersion() {
     return getVersions().then(function (stored) {
       return remoteVersion().then(function (remote) {
+        seedTotalFromVersion(remote);
         var groupsChanged = [];
         var countMismatch = [];
         if (!stored || !stored.catalog_version) {

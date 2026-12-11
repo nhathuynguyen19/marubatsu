@@ -206,6 +206,10 @@
      * localStorage (khoa 'marubatsu-sidebar-stats') roi cap nhat
      * .side-total; chua co thi giu fallback "Tổng … từ · đến hạn …". */
     restoreSidebarTotal();
+    /* Tong duoc gieo tu words.count cua /sync/version (offline-data.js)
+     * sau khi trang mo (profile moi chua co knownTotal): doc lai
+     * localStorage cap nhat sidebar ngay, khong doi catalog tai xong. */
+    window.addEventListener('marubatsu:total-known', restoreSidebarTotal);
     var b = document.getElementById('themeToggle');
     if (b) b.addEventListener('click', toggleTheme);
     var bm = document.getElementById('themeToggleMobile');
