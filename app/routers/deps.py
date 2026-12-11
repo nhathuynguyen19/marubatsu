@@ -274,6 +274,35 @@ def get_study_state_service(
     )
 
 
+async def record_last_sync_background(user_id) -> None:
+    """Ghi last_sync_at ở nền sau sync push, throttle 60 giây.
+
+    Giám đốc Backend duyệt 11/12: không chặn phản hồi, chỉ ghi khi
+    chưa có hoặc đã quá 60 giây. Lỗi chỉ log, không hỏng sync.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    try:
+        now = datetime.now(timezone.utc)
+        async with AsyncSessionLocal() as session:
+            user = await PostgresUserRepository(session).get_by_id(
+                user_id, include_inactive=True
+            )
+            if user is None:
+                return
+            if (
+                user.last_sync_at is not None
+                and user.last_sync_at > now - timedelta(seconds=60)
+            ):
+                return
+            user.last_sync_at = now
+            await session.commit()
+    except Exception:
+        logging.getLogger("app.sync").exception(
+            "record_last_sync failed"
+        )
+
+
 def get_sync_service(
     request: Request,
     session: AsyncSession = Depends(get_session),

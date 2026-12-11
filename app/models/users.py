@@ -90,6 +90,10 @@ class User(Base):
     last_login_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # V18: lần đồng bộ cuối, ghi nền sau sync push throttle 60s.
+    last_sync_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Refresh token KHÔNG lưu ở đây nữa (Đ8): xem bảng refresh_tokens.
     reset_password_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True
