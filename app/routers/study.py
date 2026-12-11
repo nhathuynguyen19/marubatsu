@@ -120,7 +120,7 @@ async def reset_custom_word_progress(
     return Response(status_code=204)
 
 
-@router.get("/sidebar", response_model=SidebarStateOut)
+@router.get("/states/sidebar", response_model=SidebarStateOut)
 async def get_sidebar(
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),
@@ -134,7 +134,7 @@ async def get_sidebar(
     )
 
 
-@router.put("/sidebar", response_model=SidebarStateOut)
+@router.put("/states/sidebar", response_model=SidebarStateOut)
 async def save_sidebar(
     body: SidebarStateIn,
     user: User = Depends(get_current_user),

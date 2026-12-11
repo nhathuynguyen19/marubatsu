@@ -250,6 +250,7 @@ async def me(
     if state is not None:
         out.current_course_id = state.current_course_id
         out.current_lesson_id = state.current_lesson_id
+        out.sidebar_is_collapsed = bool(state.sidebar_is_collapsed)
     return out
 
 
