@@ -17,9 +17,11 @@ from starlette.middleware.gzip import GZipMiddleware
 # mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
 logging.basicConfig(level=logging.INFO)
 
+from app.config import settings
 from app.db import AsyncSessionLocal
 from app.rate_limit import limiter, rate_limit_exceeded_handler
 from app.request_timing import RequestTimingMiddleware
+from app.security_headers import SecurityHeadersMiddleware
 from app.routers import (
     admin,
     auth,
@@ -78,7 +80,17 @@ def create_lifespan(session_factory):
     return lifespan
 
 
-app = FastAPI(title="Marubatsu", lifespan=create_lifespan(AsyncSessionLocal))
+# /docs, /redoc, /openapi.json chi mo o dev: schema API day du khong
+# phuc vu cong khai tren production (ra lo thong tin 11/12). Dockerfile
+# dat APP_ENV=prod; local dev giu nguyen de xem API.
+_is_dev = settings.app_env == "dev"
+app = FastAPI(
+    title="Marubatsu",
+    lifespan=create_lifespan(AsyncSessionLocal),
+    docs_url="/docs" if _is_dev else None,
+    redoc_url="/redoc" if _is_dev else None,
+    openapi_url="/openapi.json" if _is_dev else None,
+)
 
 # Nén gzip (giải pháp 1 — Slim A + nén): chỉ nén response ≥ 1 KB,
 # mức 6. Starlette có sẵn, không thêm dependency. Cloudflare đã nén
@@ -118,6 +130,7 @@ app.add_middleware(
 # nằm ngoài cùng (Starlette: middleware thêm sau chạy trước), đo cả
 # thời gian qua CORS/rate-limit/gzip và ghi cả request bị chặn 429.
 # Chỉ method/path/status/duration_ms, không query/header/body/token.
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestTimingMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)

@@ -118,6 +118,11 @@ def _build_mailer():
             base_url=settings.app_base_url,
             frontend_base_url=settings.frontend_base_url,
         )
+    _log.warning(
+        "SMTP_USER/SMTP_PASSWORD chua dat — dung DevMailer: mail KHONG "
+        "gui that, link xac minh/reset (chua token) ghi vao log server. "
+        "Tren production phai dat SMTP de tranh lo token qua log."
+    )
     return DevMailer(
         base_url=settings.app_base_url,
         frontend_base_url=settings.frontend_base_url,

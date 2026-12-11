@@ -108,11 +108,38 @@ def get_frontend_root() -> Path | None:
     return root if root.is_dir() else None
 
 
+# Whitelist static (Giam doc Backend yeu cau gap 11/12): chi phuc vu
+# dung nhung gi client can — trang .html o goc frontend (ROUTES +
+# 404.html), /sw.js, va assets/ voi duoi file tai san. Moi thu khac
+# (src/ template nguon, dotfile, sourcemap .map, file la) tra 404 du
+# co tren dia. Whitelist chat hon blacklist: file moi lo vao frontend
+# khong tu dong thanh cong khai.
+_ALLOWED_ASSET_SUFFIXES = {
+    ".js", ".css", ".json", ".png", ".jpg", ".jpeg", ".gif",
+    ".svg", ".webp", ".ico", ".woff", ".woff2",
+}
+
+
+def _is_allowed_rel(rel: str) -> bool:
+    if rel == "sw.js" or rel == "404.html" or rel in ROUTES.values():
+        return True
+    parts = rel.split("/")
+    if any(part.startswith(".") for part in parts):
+        return False
+    if parts[0] != "assets" or len(parts) < 2:
+        return False
+    suffix = "." + parts[-1].rsplit(".", 1)[-1].lower() if "." in parts[-1] else ""
+    return suffix in _ALLOWED_ASSET_SUFFIXES
+
+
 def max_mtime(root: Path) -> float:
     m = 0.0
     for dirpath, _dirnames, filenames in os.walk(root):
         for f in filenames:
             if f in EXCLUDE:
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, f), root).replace(os.sep, "/")
+            if not _is_allowed_rel(rel):
                 continue
             try:
                 st = os.stat(os.path.join(dirpath, f))
@@ -139,6 +166,8 @@ def build_manifest(root: Path) -> dict:
                 continue
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if not _is_allowed_rel(rel):
+                continue
             h = hashlib.sha256()
             try:
                 with open(full, "rb") as fh:
@@ -211,7 +240,9 @@ def _resolve(root: Path, urlpath: str) -> Response:
         target = FILE_TO_ROUTE.get(urlpath[1:])
         if target is not None:
             return RedirectResponse(url=target, status_code=301)
-    # Tep tinh tren dia (assets, sw.js, .html le, ...).
+    # Tep tinh tren dia: chi whitelist (trang ROUTES, sw.js, assets/).
+    if not _is_allowed_rel(urlpath.lstrip("/")):
+        return _not_found_page(root)
     candidate = (root / urlpath.lstrip("/")).resolve()
     try:
         candidate.relative_to(root.resolve())
