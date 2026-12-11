@@ -87,12 +87,16 @@ def test_next_word_always_visible_clickable_before_grade():
 
 
 def test_one_queue_path_for_one_or_many_lessons():
-    """Chon/doi Hang doi ap ngay cho 1/nhieu bai; khong nut xac nhan,
-    khong Thu tu hoc, khong loc Da thuoc/50-50."""
+    """Chon/doi Hang doi ap ngay cho 1/nhieu bai; nut Hoc cac bai da
+    chon luon hien (disabled khi 0 bai/con 0), khong Thu tu hoc,
+    khong loc Da thuoc/50-50."""
     for f, s in _texts():
-        assert "Học các bài đã chọn" not in s, f
+        assert "Học các bài đã chọn" in s, f
         assert "Thứ tự học" not in s, f
-        assert 'id="multiSelectStart"' not in s, f
+        assert 'id="multiSelectStart"' in s, f
+        assert 'id="multiSelectBar" class="flex flex-wrap' in s, f
+        assert 'startBtn.disabled = !selectedLessonIds.length || remain === 0' in s, f
+        assert 'bar.classList.remove("hidden")' in s, f
         assert 'id="deckModeGroup"' not in s, f
         assert 'data-deck-filter="half"' not in s, f
         assert 'data-deck-filter="known"' not in s, f
