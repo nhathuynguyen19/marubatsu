@@ -840,8 +840,13 @@
           console.warn("[write] server từ chối chấm (luật §3.4) — giữ cache như thường:", err);
           return null;
         }
-        if (err && err.status === 401) { console.warn("[write] chấm: chưa đăng nhập, chỉ lưu cache"); return null; }
+        if (err && err.status === 401) {
+          console.warn("[write] chấm: chưa đăng nhập, chỉ lưu cache");
+          showLoadNotice("Chưa lưu được tiến độ lên tài khoản, đã giữ trên máy và sẽ thử lại khi đồng bộ.", false);
+          return null;
+        }
         console.warn("[write] chấm: không gửi được lên server, giữ cache để Sync sau:", err);
+        showLoadNotice("Chưa lưu được tiến độ lên tài khoản, đã giữ trên máy và sẽ thử lại khi đồng bộ.", false);
         return null;
       });
     });
@@ -2373,9 +2378,8 @@
   window.addEventListener("resize", layoutGridDebounced);
 
   /* ---------- hiện 1 từ thật ---------- */
-  /* Nghĩa ẩn mặc định, chỉ hiện khi chấm (ý 13, anh đính chính 10/12 thay
-   * ý 8 tự chuyển từ: bấm chấm xong CHỈ hiện bản dịch nghĩa; bấm nút
-   * "Từ tiếp theo" mới qua từ sau. Đây cũng là đáp án câu hỏi (a) từ
+  /* Nghĩa ẩn mặc định, hiện khi chấm rồi tự chuyển từ tiếp theo sau
+   * 900ms (Chủ tịch 11/12). Đây cũng là đáp án câu hỏi (a) từ
    * 07/12: nghĩa ẩn mặc định là đúng ý anh. Nút "Lật lại" hiện CẢ TRƯỚC
    * khi chấm (anh đổi 19:04, đảo lại quyết định chỉ hiện nút sau khi
    * chấm): trước khi chấm bấm để xem trước cách đọc + nghĩa (bấm lần nữa
@@ -2532,8 +2536,44 @@
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
   }
+  /* Chấm xong tự chuyển từ tiếp theo (Chủ tịch 11/12, thay ý 13 không tự
+   * chuyển): hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Lưu tiến độ
+   * chạy nền (postGrade không chờ) nên chuyển thẻ không bị chặn bởi mạng.
+   * Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để không nhảy đôi;
+   * từ cuối không vòng lại, hiện thông báo hết bài rõ ràng. */
+  var gradeAdvanceTimer = null;
+  function cancelGradeAdvance() {
+    if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
+  }
+  function scheduleGradeAdvance(gradedWord, gradeLabel) {
+    cancelGradeAdvance();
+    if (curIdx >= words.length - 1) {
+      var noteEnd = $("gradeNote");
+      if (noteEnd) {
+        noteEnd.textContent = 'Đã chấm "' + gradedWord.written_form + '" là "' + gradeLabel + '". Đây là từ cuối — bạn đã học hết bài này.';
+        noteEnd.classList.remove("hidden");
+      }
+      var nxEnd = $("nextWord");
+      if (nxEnd) { nxEnd.classList.remove("next-graded"); nxEnd.disabled = true; }
+      return;
+    }
+    gradeAdvanceTimer = setTimeout(function () {
+      gradeAdvanceTimer = null;
+      if (curWord() !== gradedWord) return; // đã rời từ này bằng tay
+      curIdx++;
+      renderWord();
+      saveStudyState();
+      scrollStudyCardIntoView();
+      var noteNext = $("gradeNote");
+      if (noteNext) {
+        noteNext.textContent = 'Đã chấm "' + gradedWord.written_form + '" là "' + gradeLabel + '" — đã chuyển sang từ tiếp theo.';
+        noteNext.classList.remove("hidden");
+      }
+    }, 900);
+  }
   function renderWord() {
-    /* Đổi từ thì nghĩa ẩn lại (ý 13); dừng tiếng đang phát của từ cũ. */
+    cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
+    /* Đổi từ thì nghĩa ẩn lại; dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
     readingFlipped = false; // đổi từ thì nút lật cũng reset (đọc về mặc định ẩn, nút vẫn hiện)
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
@@ -4043,12 +4083,10 @@
       loadUserInteracted = true;
       if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
     });
-    /* Đánh giá (ý 17): lưu cache trước rồi POST grade lên server nếu đăng
-     * nhập; guest thì chỉ cache, Sync đẩy sau.
-     * Bấm chấm thì KHÔNG tự sang từ sau (ý 13, anh đính chính 10/12 thay
-     * ý 8): bấm xong CHỈ hiện bản dịch nghĩa; bấm nút "Từ tiếp theo" mới
-     * qua từ sau. Ở từ cuối thì chấm xong ở nguyên đó; không có từ thì
-     * không làm gì. */
+    /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
+     * chỉ cache, Sync đẩy sau. Chấm xong hiện nghĩa rồi TỰ chuyển từ tiếp
+     * theo sau 900ms (Chủ tịch 11/12, thay ý 13 không tự chuyển); lưu nền
+     * không chặn chuyển thẻ. Từ cuối ở nguyên + thông báo hết bài. */
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -4066,7 +4104,7 @@
           note.textContent = 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.';
           note.classList.remove("hidden");
         }
-        revealMeaning(); // bấm chấm xong CHỈ hiện bản dịch nghĩa (ý 13)
+        revealMeaning(); // hiện nghĩa của từ vừa chấm trước khi tự chuyển
         updateFlipButton(); // sau khi chấm nút "Lật lại" vẫn hiện (anh 16:07)
         /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
            nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
@@ -4076,9 +4114,10 @@
         if (gr) gr.classList.add("hidden");
         var nx = $("nextWord");
         if (nx) nx.classList.add("next-graded");
-        postGrade(w, grade); // ý 17: cache trước, POST server sau (nếu đăng nhập)
-        saveStudyState(); // ý 17: chấm xong lưu vị trí hiện tại
-        renderTodayStats(); // (lỗi 15:20) chấm xong vẽ lại thẻ tiến độ ngay, không cần reload
+        postGrade(w, grade); // cache trước, POST nền không chờ (không chặn tự chuyển)
+        saveStudyState(); // lưu vị trí hiện tại; tự chuyển xong lưu vị trí mới
+        renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
+        scheduleGradeAdvance(w, grade); // tự sang từ sau; cuối bài báo hết bài
       });
     });
     /* Nút "Lật lại" (anh 16:07; anh đổi 19:04: hiện cả trước khi chấm
