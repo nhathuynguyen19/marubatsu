@@ -116,6 +116,18 @@ async def list_lessons(
     )
 
 
+@router.get("/lessons", response_model=list[LessonOut])
+async def list_all_lessons(
+    offset: int = 0,
+    limit: int = 1000,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Mọi bài công khai mọi khóa — frontend nạp lại cả nhóm
+    lessons khi version đổi; phục vụ từ RAM cache, mặc định
+    limit 1000 để một lần gọi đủ cả nhóm (66 bài hiện tại)."""
+    return await catalog.list_all_lessons(offset=offset, limit=limit)
+
+
 @router.get("/lessons/{lesson_id}", response_model=LessonOut)
 async def get_lesson(
     lesson_id: UUID,
