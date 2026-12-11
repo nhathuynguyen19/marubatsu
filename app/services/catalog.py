@@ -41,10 +41,12 @@ from app.repositories.protocols import (
     WordRepository,
     WrittenCharacterRepository,
 )
+from .catalog_cache import CatalogCache
 from .catalog_versions import (
     CatalogDelta,
     CatalogVersions,
     compute_catalog_delta,
+    compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
 from .common import ServiceBase, atomic
@@ -252,6 +254,7 @@ class DefaultCatalogService(ServiceBase):
         foundations: GrammarFoundationRepository,
         characters: WrittenCharacterRepository,
         word_characters: WordCharacterRepository,
+        cache: CatalogCache | None = None,
     ) -> None:
         super().__init__(session)
         self._courses = courses
@@ -263,6 +266,38 @@ class DefaultCatalogService(ServiceBase):
         self._foundations = foundations
         self._characters = characters
         self._word_characters = word_characters
+        # Bước 2: RAM cache dữ liệu chung (None = chưa có cache, đọc
+        # DB như cũ — test cũ + service xây tay không truyền cache).
+        self._cache = cache
+
+    async def _use_cache(self) -> bool:
+        """Cache dùng được cho lần đọc này không — chờ preload nếu
+        đang tải (tối đa 30s, xem `wait_ready`); False thì caller đọc
+        DB như cũ (fallback khi preload lỗi/timeout)."""
+        cache = self._cache
+        if cache is None:
+            return False
+        if cache.available:
+            return True
+        return await cache.wait_ready()
+
+    async def _cache_versions(self) -> CatalogVersions | None:
+        """Version Kho từ RAM + tái kiểm tra lười (§5.3C) — None khi
+        cache chưa sẵn (caller đọc DB)."""
+        cache = self._cache
+        if cache is None:
+            return None
+        return await cache.get_versions(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
+            word_characters=self._word_characters,
+        )
 
     async def list_courses(
         self, *, offset: int = 0, limit: int = 100
@@ -530,6 +565,19 @@ class DefaultCatalogService(ServiceBase):
         )
 
     async def get_full_catalog(self) -> PublicCatalog:
+        versions = await self.get_versions()
+        if self._cache is not None and self._cache.available:
+            # Bước 2: phần Kho từ RAM — dict giữ thứ tự chèn lúc
+            # preload (= thứ tự quét DB) nên thứ tự dòng như đường DB.
+            cache = self._cache
+            return PublicCatalog(
+                courses=list(cache.courses.values()),
+                lessons=list(cache.lessons.values()),
+                words=list(cache.words.values()),
+                occurrences=list(cache.occurrences.values()),
+                grammar_points=list(cache.grammar_points.values()),
+                versions=versions,
+            )
         return PublicCatalog(
             courses=await self._page(
                 lambda o, l: self._courses.list(
@@ -556,10 +604,16 @@ class DefaultCatalogService(ServiceBase):
                     offset=o, limit=l, only_public=True
                 )
             ),
-            versions=await self.get_versions(),
+            versions=versions,
         )
 
     async def get_versions(self) -> CatalogVersions:
+        # Bước 2: versions từ RAM + tái kiểm tra lười (§5.3C) —
+        # chỉ khi cache sẵn; chưa sẵn/lỗi thì đọc DB như cũ.
+        if await self._use_cache():
+            versions = await self._cache_versions()
+            if versions is not None:
+                return versions
         return await compute_catalog_versions(
             courses=self._courses,
             lessons=self._lessons,
@@ -580,6 +634,14 @@ class DefaultCatalogService(ServiceBase):
         now = datetime.now(timezone.utc)
         # Cùng logic tính với GET /sync/delta — chỉ Kho, không dữ
         # liệu user (xem catalog_versions).
+        if self._cache is not None:
+            # Bước 2: delta tính TRONG RAM — get_versions() đã chờ
+            # preload + tái kiểm tra lười nên cache.versions mới.
+            await self.get_versions()
+            if self._cache.available:
+                return compute_catalog_delta_from_cache(
+                    self._cache, since=since, now=now
+                )
         return await compute_catalog_delta(
             courses=self._courses,
             lessons=self._lessons,

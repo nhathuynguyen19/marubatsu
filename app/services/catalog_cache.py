@@ -1,8 +1,28 @@
-"""RAM cache dữ liệu chung — Kế hoạch cache server, bước 1 (khung + preload).
+"""RAM cache dữ liệu chung — Kế hoạch cache server, bước 1 (khung +
+preload) + bước 2 (đổi ruột endpoint đọc sang RAM).
 
-Bước 1 CHỈ dựng khung + tải dữ liệu lúc startup — chưa có endpoint nào
-đọc từ cache (bước 2 mới đổi ruột endpoint sang RAM), chưa có
-write-through (bước 3), chưa có tái kiểm tra 60s (bước 3).
+Bước 2 (đây): các endpoint đọc Kho (`/sync/version`,
+`/catalog/delta`, `/sync/delta`, `/catalog/full`, `/sync/full` phần
+Kho) phục vụ từ RAM đã preload thay vì quét DB mỗi lần; phần user
+của `/sync/full`/`/sync/delta` vẫn đọc DB như cũ. Service truyền
+cache vào qua constructor (mặc định None → đường DB cũ, test cũ
+không đổi); endpoint nào cache chưa ready thì chờ `wait_ready`
+(tối đa 30s) rồi phục vụ từ RAM, hết timeout/lỗi thì fallback DB.
+
+Version CHỈ CÓ MỘT NGUỒN DUY NHẤT: ``self.versions``
+(``CatalogVersions``, 8 nhóm, timestamp-max — V11/V12 đã merge nên
+kanji + foundations + written_characters đều có `edited_at` thật).
+Bước 1 còn giữ ``extra_versions`` (hash SHA-256 cho
+written_characters + EPOCH cho kanji/foundations) vì lúc đó V11/V12
+chưa merge — bước 2 XÓA HẲN: không còn hash, không còn EPOCH
+fallback, không còn 2 nguồn version lệch nhau.
+
+Tái kiểm tra lười (§5.3C): ``get_versions`` kiểm tra lại DB khi đã
+>60s từ lần kiểm tra gần nhất (tối đa 1 lần/60s, có lock chống chạy
+trùng); lệch nhóm nào thì reload nhóm đó từ DB + log WARNING; DB lỗi
+thì giữ snapshot RAM cũ (không 500). Background task tái kiểm tra
+định kỳ 60s + write-through + tái kiểm tra ngay sau ghi là BƯỚC 3 —
+không làm ở đây.
 
 Thiết kế (kế hoạch §5.1/§5.2/§3.4):
 - ``CatalogCache`` giữ toàn bộ dữ liệu chung trong RAM: dict theo nhóm +
@@ -12,9 +32,11 @@ Thiết kế (kế hoạch §5.1/§5.2/§3.4):
   states) KHÔNG vào cache.
 - Mỗi nhóm lưu cả 2 dạng: ORM (để tính delta — cần ``edited_at`` /
   ``is_deleted`` / ``is_public`` mà schema ``*Out`` không có) + bản
-  Pydantic ``*Out`` đã serialize sẵn (``model_dump(mode="json")``) để
-  bước 2 trả response nhanh. Kanji + foundations chưa có schema ``*Out``
-  nên bước 1 chỉ lưu ORM cho 2 nhóm này.
+  Pydantic ``*Out`` đã serialize sẵn (``model_dump(mode="json")``).
+  Bước 2 trả response từ dict ORM (đường serialize giống hệt đường DB
+  cũ nên response giống hệt); bản ``*_json`` giữ lại cho tối ưu sau,
+  chưa dùng ở bước 2. Kanji + foundations chưa có schema ``*Out``
+  nên chỉ lưu ORM cho 2 nhóm này.
 - Preload tải lần lượt theo thứ tự §3.4 (courses → lessons → words →
   occurrences → written characters (chỉ ký tự dùng ≥1 lần) → grammar →
   foundations → kanji (bảng riêng)). Bảng chữ cái + ký tự kanji KHÔNG
@@ -33,27 +55,25 @@ Thiết kế (kế hoạch §5.1/§5.2/§3.4):
   task lỗi chỉ log rồi fallback "không cache".
 - Fallback khi preload lỗi: retry tối đa 3 lần, cách nhau 5s; hết
   retry vẫn lỗi → app vẫn chạy ở chế độ "không cache" (endpoint vẫn
-  đọc DB như hiện tại vì bước 1 chưa đổi ruột), log ERROR, ``/health``
-  trả thêm trường ``catalog_cache: "unavailable"``.
-
-Version 3 nhóm chưa có trong ``CatalogVersions`` (5 nhóm cũ):
-- ``written_characters`` không có ``edited_at``/``created_at`` —
-  version là SHA-256 nội dung (danh sách id đã sắp xếp + count),
-  đúng phương án dự phòng §3.3(i) — CHỈ bảng này được dùng hash.
-- ``kanji`` + ``grammar_foundations`` KHÔNG dùng hash (quyết Q8) —
-  version là EPOCH + count cho tới khi migration V11 thêm
-  ``edited_at`` rồi tính timestamp-max như các nhóm khác.
+  đọc DB như hiện tại), log ERROR, ``/health`` trả thêm trường
+  ``catalog_cache: "unavailable"``.
+- Delta từ RAM (bước 2) chỉ có 5 nhóm cũ (courses/lessons/words/
+  occurrences/grammar_points) — kanji/foundations/written_characters
+  CHỈ CÓ VERSION, không có delta rows (xem ghi chú ở
+  ``catalog_versions.compute_catalog_delta_from_cache``): client thấy
+  version nhóm đó khác thì tải lại toàn bộ nhóm từ endpoint chuyên
+  biệt (`/catalog/kanji`, `/catalog/characters`, `/kho/foundations`
+  admin) thay vì merge delta.
 """
 
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -76,7 +96,6 @@ from app.schemas import (
     WrittenCharacterOut,
 )
 from .catalog_versions import (
-    EPOCH,
     CatalogVersions,
     compute_catalog_versions,
 )
@@ -104,22 +123,19 @@ _PAGE = 500
 PRELOAD_MAX_ATTEMPTS = 3
 PRELOAD_RETRY_DELAY_SECONDS = 5.0
 WAIT_READY_TIMEOUT_SECONDS = 30.0
-
-
-@dataclass(frozen=True)
-class ExtraGroupVersion:
-    """Version + số lượng của một nhóm Kho chưa có trong
-    ``CatalogVersions`` (5 nhóm cũ).
-
-    ``version`` là datetime (timestamp-max) khi nhóm có ``edited_at``,
-    hoặc str (SHA-256 nội dung) khi nhóm chưa có cột thời gian — chỉ
-    ``written_characters`` được dùng hash (§3.3(i)); ``kanji`` +
-    ``grammar_foundations`` KHÔNG dùng hash (quyết Q8) nên version là
-    EPOCH cho tới khi migration V11 thêm ``edited_at``.
-    """
-
-    version: datetime | str
-    count: int
+# Tái kiểm tra lười (§5.3C): tối thiểu 60s giữa 2 lần kiểm tra DB.
+REVALIDATE_INTERVAL_SECONDS = 60.0
+# Tên 8 nhóm trong CatalogVersions (dùng khi so lệch lúc tái kiểm tra).
+_GROUP_NAMES = (
+    "courses",
+    "lessons",
+    "words",
+    "occurrences",
+    "grammar_points",
+    "kanji",
+    "foundations",
+    "written_characters",
+)
 
 
 @dataclass(frozen=True)
@@ -131,13 +147,6 @@ class PreloadResult:
     total_seconds: float
 
 
-def _content_hash(ids: list[str], count: int) -> str:
-    """SHA-256 của danh sách id đã sắp xếp + count (§3.3(i)) —
-    đổi khi thêm/bớt dòng, ổn định qua restart (không dùng mốc giờ)."""
-    payload = "\n".join(sorted(ids) + [f"count={count}"])
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
-
 class CatalogCache:
     """Toàn bộ dữ liệu chung trong RAM (cấu trúc §5.1)."""
 
@@ -146,10 +155,12 @@ class CatalogCache:
         self.courses: dict[UUID, Course] = {}
         self.lessons: dict[UUID, Lesson] = {}
         self.words: dict[UUID, Word] = {}
+        self.deleted_words: dict[UUID, Word] = {}
         self.deleted_word_ids: set[UUID] = set()
         self.occurrences: dict[UUID, WordOccurrence] = {}
         self.by_word: dict[UUID, list[UUID]] = {}
         self.grammar_points: dict[str, GrammarPoint] = {}
+        self.deleted_grammar_points: dict[str, GrammarPoint] = {}
         self.deleted_grammar_ids: set[str] = set()
         self.written_characters: dict[UUID, WrittenCharacter] = {}
         self.foundations: dict[UUID, GrammarFoundation] = {}
@@ -164,12 +175,18 @@ class CatalogCache:
         # Kanji + foundations chưa có schema *Out nên bước 1 chỉ lưu
         # ORM cho 2 nhóm này (bước 2 thêm schema khi cần trả qua API).
         # -- Version ---------------------------------------------------
+        # CHỈ CÓ MỘT NGUỒN: timestamp-max 8 nhóm (V11/V12 đã merge).
+        # Bước 1 còn `extra_versions` (hash + EPOCH) — bước 2 XÓA HẲN.
         self.versions: CatalogVersions | None = None
-        self.extra_versions: dict[str, ExtraGroupVersion] = {}
+        # Mốc lần tái kiểm tra DB gần nhất (§5.3C) — None = chưa kiểm
+        # tra lần nào kể từ preload (lần gọi version đầu tiên sau
+        # >60s sẽ kiểm tra).
+        self.last_revalidated_at: datetime | None = None
         # -- Trạng thái: "loading" | "ready" | "unavailable" ----------
         self.status: str = "loading"
         self._ready: asyncio.Event = asyncio.Event()
         self._lock: asyncio.Lock = asyncio.Lock()
+        self._revalidate_lock: asyncio.Lock = asyncio.Lock()
         self.preload_durations: dict[str, float] = {}
         self.preload_total_seconds: float = 0.0
 
@@ -182,20 +199,27 @@ class CatalogCache:
         self, timeout: float = WAIT_READY_TIMEOUT_SECONDS
     ) -> bool:
         """Chờ preload xong (bước 2 dùng cho endpoint đọc từ cache) —
-        True khi ready trong timeout, False khi hết timeout."""
+        True khi ready trong timeout, False khi hết timeout HOẶC
+        preload thất bại hẳn (không chờ hết timeout khi đã rõ là
+        "unavailable" — bước 2 sửa so với bước 1, lúc đó
+        `mark_unavailable` không đánh thức người chờ)."""
+        if self.status == "unavailable":
+            return False
         if self._ready.is_set():
-            return True
+            return self.status == "ready"
         try:
             await asyncio.wait_for(self._ready.wait(), timeout=timeout)
-            return True
         except TimeoutError:
             return False
+        return self.status == "ready"
 
     def mark_unavailable(self, reason: str) -> None:
         """Đánh dấu preload thất bại hẳn — app chạy chế độ "không
-        cache" (§5.2); endpoint vẫn đọc DB như cũ (bước 1 chưa đổi
-        ruột nên không có gì khác)."""
+        cache" (§5.2); endpoint vẫn đọc DB như cũ. Đánh thức cả
+        người đang chờ `wait_ready` (đặt `_ready`) để họ fallback DB
+        ngay thay vì chờ hết timeout 30s."""
         self.status = "unavailable"
+        self._ready.set()
         _log.error(
             "catalog cache unavailable — preload that bai: %s", reason
         )
@@ -231,7 +255,8 @@ class CatalogCache:
         bộ thành công — lần tải lỗi (raise) không động vào dữ liệu cũ
         (lần đầu thì cache vẫn trống ở trạng thái "loading").
         Chỉ lấy dòng công khai (``only_public=True``) — dòng nháp
-        không vào cache.
+        không vào cache. Từng nhóm tải qua loader riêng (``_load_*``)
+        để tái kiểm tra (§5.3C) dùng lại khi reload nhóm lệch.
         """
         started = time.monotonic()
         durations: dict[str, float] = {}
@@ -243,105 +268,44 @@ class CatalogCache:
             return result
 
         # 1. Khóa — gốc, tải đầu.
-        new_courses = {
-            row.id: row
-            for row in await _timed(
-                "courses", _page_all(courses.list, only_public=True)
-            )
-        }
+        new_courses = await _timed("courses", _load_courses(courses))
         # 2. Bài — lessons.course_id → courses.
-        new_lessons = {
-            row.id: row
-            for row in await _timed(
-                "lessons", _page_all(lessons.list, only_public=True)
-            )
-        }
-        # 3. Từ — chỉ dòng visible (is_deleted=false); dòng xóa mềm
-        # giữ lại id để trả delta (bước 2).
-        visible_words: dict[UUID, Word] = {}
-        deleted_word_ids: set[UUID] = set()
-        for row in await _timed(
-            "words",
-            _page_all(
-                words.list, include_deleted=True, only_public=True
-            ),
-        ):
-            if row.is_deleted:
-                deleted_word_ids.add(row.id)
-            else:
-                visible_words[row.id] = row
-        # 4. Occurrences.
-        new_occurrences = {
-            row.id: row
-            for row in await _timed(
-                "occurrences",
-                _page_all(occurrences.list, only_public=True),
-            )
-        }
-        new_by_word: dict[UUID, list[UUID]] = {}
-        for occ in new_occurrences.values():
-            new_by_word.setdefault(occ.word_id, []).append(occ.id)
-        for occ_ids in new_by_word.values():
-            occ_ids.sort()
+        new_lessons = await _timed("lessons", _load_lessons(lessons))
+        # 3. Từ — chỉ dòng visible; dòng xóa mềm giữ lại CẢ DÒNG
+        # (không chỉ id) để delta từ RAM kiểm được mốc thay đổi.
+        visible_words, deleted_words = await _timed(
+            "words", _load_words(words)
+        )
+        # 4. Occurrences (+ index phụ by_word).
+        new_occurrences, new_by_word = await _timed(
+            "occurrences", _load_occurrences(occurrences)
+        )
         # 5. Ký tự viết — chỉ ký tự dùng ≥1 lần: có link
         # word_characters tới ≥1 từ công khai visible đã tải ở bước 3.
         # (Link tới từ đã xóa mềm / từ nháp không tính — cache chỉ
         # chứa dữ liệu chung công khai.)
-        used_character_ids: set[UUID] = set()
-        for link in await _timed(
-            "word_characters", _page_all(word_characters.list)
-        ):
-            if link.word_id in visible_words:
-                used_character_ids.add(link.character_id)
-        new_characters = {
-            row.id: row
-            for row in await _timed(
-                "written_characters",
-                _page_all(characters.list, only_public=True),
-            )
-            if row.id in used_character_ids
-        }
-        # 6. Ngữ pháp — chỉ dòng visible; dòng xóa mềm giữ id để delta.
-        visible_grammar: dict[str, GrammarPoint] = {}
-        deleted_grammar_ids: set[str] = set()
-        for row in await _timed(
-            "grammar_points",
-            _page_all(
-                grammar_points.list,
-                include_deleted=True,
-                only_public=True,
-            ),
-        ):
-            if row.is_deleted:
-                deleted_grammar_ids.add(row.id)
-            else:
-                visible_grammar[row.id] = row
+        new_characters = await _timed(
+            "written_characters",
+            _load_characters(word_characters, characters, visible_words),
+        )
+        # 6. Ngữ pháp — chỉ dòng visible; dòng xóa mềm giữ lại cả dòng.
+        visible_grammar, deleted_grammar = await _timed(
+            "grammar_points", _load_grammar(grammar_points)
+        )
         # 7. Kiến thức nền — bảng riêng, hiện 0 dòng.
-        new_foundations = {
-            row.id: row
-            for row in await _timed(
-                "foundations",
-                _page_all(foundations.list, only_public=True),
-            )
-        }
+        new_foundations = await _timed(
+            "foundations", _load_foundations(foundations)
+        )
         # 8. Bảng kanji riêng — hiện 0 dòng (ký tự kanji là view lọc
         # trên written_characters, không tải riêng — xem §3.4).
-        new_kanji = {
-            row.id: row
-            for row in await _timed(
-                "kanji_table", _page_all(kanji.list, only_public=True)
-            )
-        }
+        new_kanji = await _timed("kanji_table", _load_kanji(kanji))
 
         # Version 8 nhóm: COUNT + MAX tổng hợp từ DB (logic
         # cache-delta đã có — MAX tính cả dòng đã xóa mềm nên phải
-        # query lại, không tính từ dict đã lọc). V11 đã merge nên
-        # kanji + foundations có version thật (timestamp-max);
-        # V12 đã merge nên written_characters cũng có version thật
-        # (timestamp-max, không dùng hash tạm nữa ở versions);
-        # extra_versions bên dưới vẫn giữ EPOCH cho kanji +
-        # foundations và hash cho written_characters (bước 1) —
-        # bước 2 sẽ đối chiếu lại khi chuyển đọc sang RAM.
+        # query lại, không tính từ dict đã lọc). V11/V12 đã merge nên
+        # kanji + foundations + written_characters đều có version thật
+        # (timestamp-max) — ĐÂY LÀ NGUỒN VERSION DUY NHẤT, không còn
+        # hash/EPOCH fallback như bước 1.
         versions = await _timed(
             "versions",
             compute_catalog_versions(
@@ -356,24 +320,6 @@ class CatalogCache:
                 only_public=True,
             ),
         )
-        # Version 3 nhóm mới (§3.3/§5.3): written_characters dùng
-        # hash nội dung; kanji + foundations là EPOCH cho tới khi
-        # migration V11 (Q8) thêm edited_at.
-        characters_hash = _content_hash(
-            [str(row.id) for row in new_characters.values()],
-            len(new_characters),
-        )
-        extra_versions = {
-            "written_characters": ExtraGroupVersion(
-                version=characters_hash, count=len(new_characters)
-            ),
-            "kanji": ExtraGroupVersion(
-                version=EPOCH, count=len(new_kanji)
-            ),
-            "foundations": ExtraGroupVersion(
-                version=EPOCH, count=len(new_foundations)
-            ),
-        }
 
         # Bản *Out serialize sẵn — 1 lần lúc preload (bước 2 trả
         # response chỉ việc dumps lại).
@@ -389,11 +335,13 @@ class CatalogCache:
             self.courses = new_courses
             self.lessons = new_lessons
             self.words = visible_words
-            self.deleted_word_ids = deleted_word_ids
+            self.deleted_words = deleted_words
+            self.deleted_word_ids = set(deleted_words)
             self.occurrences = new_occurrences
             self.by_word = new_by_word
             self.grammar_points = visible_grammar
-            self.deleted_grammar_ids = deleted_grammar_ids
+            self.deleted_grammar_points = deleted_grammar
+            self.deleted_grammar_ids = set(deleted_grammar)
             self.written_characters = new_characters
             self.foundations = new_foundations
             self.kanji_table = new_kanji
@@ -404,7 +352,9 @@ class CatalogCache:
             self.grammar_points_json = new_grammar_json
             self.written_characters_json = new_characters_json
             self.versions = versions
-            self.extra_versions = extra_versions
+            # Vừa tải xong từ DB nên versions đang mới — lần tái kiểm
+            # tra đầu tiên là 60s sau (tránh tốn 8 aggregate ngay).
+            self.last_revalidated_at = datetime.now(timezone.utc)
             self.preload_durations = dict(durations)
             self.preload_total_seconds = time.monotonic() - started
             self.status = "ready"
@@ -414,11 +364,11 @@ class CatalogCache:
             "courses": len(new_courses),
             "lessons": len(new_lessons),
             "words": len(visible_words),
-            "deleted_word_ids": len(deleted_word_ids),
+            "deleted_word_ids": len(deleted_words),
             "occurrences": len(new_occurrences),
             "written_characters": len(new_characters),
             "grammar_points": len(visible_grammar),
-            "deleted_grammar_ids": len(deleted_grammar_ids),
+            "deleted_grammar_ids": len(deleted_grammar),
             "foundations": len(new_foundations),
             "kanji_table": len(new_kanji),
         }
@@ -439,6 +389,321 @@ class CatalogCache:
             durations=dict(durations),
             total_seconds=self.preload_total_seconds,
         )
+
+    async def get_versions(
+        self,
+        *,
+        courses: CourseRepository,
+        lessons: LessonRepository,
+        words: WordRepository,
+        occurrences: WordOccurrenceRepository,
+        grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
+        foundations: GrammarFoundationRepository,
+        written_characters: WrittenCharacterRepository,
+        word_characters: WordCharacterRepository | None = None,
+        now: datetime | None = None,
+    ) -> CatalogVersions | None:
+        """Version Kho từ RAM + tái kiểm tra lười (§5.3C, bước 2).
+
+        - Cache chưa ready/unavailable → None (caller đọc DB).
+        - <60s từ lần tái kiểm tra gần nhất → trả snapshot RAM ngay
+          (0 query DB).
+        - Quá 60s → tính lại versions từ DB (8 aggregate); lệch nhóm
+          nào thì reload nhóm đó từ DB + log WARNING; DB lỗi thì giữ
+          snapshot RAM cũ (không 500).
+        - Lock chống 2 lần tái kiểm tra chạy trùng; caller vào sau
+          kiểm tra lại mốc trong lock (có thể caller trước vừa xong).
+        """
+        if not self.available or self.versions is None:
+            return None
+        check_at = now or datetime.now(timezone.utc)
+        last = self.last_revalidated_at
+        if (
+            last is not None
+            and (check_at - last).total_seconds()
+            < REVALIDATE_INTERVAL_SECONDS
+        ):
+            return self.versions
+        async with self._revalidate_lock:
+            last = self.last_revalidated_at
+            if (
+                last is not None
+                and (check_at - last).total_seconds()
+                < REVALIDATE_INTERVAL_SECONDS
+            ):
+                return self.versions
+            try:
+                fresh = await compute_catalog_versions(
+                    courses=courses,
+                    lessons=lessons,
+                    words=words,
+                    occurrences=occurrences,
+                    grammar_points=grammar_points,
+                    kanji=kanji,
+                    foundations=foundations,
+                    written_characters=written_characters,
+                    only_public=True,
+                )
+            except Exception as exc:  # noqa: BLE001 — DB lỗi thì giữ RAM cũ
+                _log.warning(
+                    "tai kiem tra version that bai (%s) — giu ban RAM cu",
+                    exc,
+                )
+                return self.versions
+            drifted = {
+                name
+                for name in _GROUP_NAMES
+                if getattr(fresh, name) != getattr(self.versions, name)
+            }
+            if "words" in drifted:
+                # Tập ký tự "dùng ≥1 lần" suy ra từ words — words đổi
+                # thì tập dùng có thể đổi dù version nhóm characters
+                # không nhích, nên reload luôn characters.
+                drifted.add("written_characters")
+            if not drifted:
+                self.last_revalidated_at = check_at
+                return self.versions
+            _log.warning(
+                "catalog cache lech DB o nhom %s — dang reload",
+                sorted(drifted),
+            )
+            try:
+                await self._reload_groups(
+                    drifted,
+                    courses=courses,
+                    lessons=lessons,
+                    words=words,
+                    occurrences=occurrences,
+                    word_characters=word_characters,
+                    characters=written_characters,
+                    grammar_points=grammar_points,
+                    foundations=foundations,
+                    kanji=kanji,
+                    fresh_versions=fresh,
+                    now=check_at,
+                )
+            except Exception as exc:  # noqa: BLE001 — reload lỗi thì giữ RAM cũ
+                _log.warning(
+                    "reload nhom lech that bai (%s) — giu ban RAM cu",
+                    exc,
+                )
+                return self.versions
+            return fresh
+
+    async def _reload_groups(
+        self,
+        drifted: set[str],
+        *,
+        courses: CourseRepository,
+        lessons: LessonRepository,
+        words: WordRepository,
+        occurrences: WordOccurrenceRepository,
+        word_characters: WordCharacterRepository | None,
+        characters: WrittenCharacterRepository,
+        grammar_points: GrammarPointRepository,
+        foundations: GrammarFoundationRepository,
+        kanji: KanjiRepository,
+        fresh_versions: CatalogVersions,
+        now: datetime,
+    ) -> None:
+        """Reload nhóm lệch từ DB rồi hoán đổi nguyên tử cùng versions
+        mới (dưới 1 lock). Tải theo thứ tự §3.4 (characters phụ thuộc
+        words). Lỗi ở bất kỳ nhóm nào thì raise — caller giữ nguyên
+        cache cũ (không hoán đổi nửa vời).
+
+        `word_characters=None` (service không có repo link) thì bỏ qua
+        reload written_characters — dict ký tự có thể lệch tập dùng
+        tới lần preload sau, nhưng không endpoint bước 2 nào đọc dict
+        này (chỉ `versions` mới là nguồn cho endpoint); log rõ.
+        """
+        new_courses = new_lessons = None
+        new_words = new_deleted_words = None
+        new_occurrences = new_by_word = None
+        new_characters = None
+        new_grammar = new_deleted_grammar = None
+        new_foundations = None
+        new_kanji = None
+        if "courses" in drifted:
+            new_courses = await _load_courses(courses)
+        if "lessons" in drifted:
+            new_lessons = await _load_lessons(lessons)
+        if "words" in drifted:
+            new_words, new_deleted_words = await _load_words(words)
+        if "occurrences" in drifted:
+            new_occurrences, new_by_word = await _load_occurrences(
+                occurrences
+            )
+        if "written_characters" in drifted:
+            if word_characters is None:
+                _log.warning(
+                    "bo qua reload written_characters (thieu repo "
+                    "word_characters) — dict ky tu co the lech tap dung "
+                    "toi lan preload sau; versions van moi"
+                )
+            else:
+                words_for_used = (
+                    new_words if new_words is not None else self.words
+                )
+                new_characters = await _load_characters(
+                    word_characters, characters, words_for_used
+                )
+        if "grammar_points" in drifted:
+            new_grammar, new_deleted_grammar = await _load_grammar(
+                grammar_points
+            )
+        if "foundations" in drifted:
+            new_foundations = await _load_foundations(foundations)
+        if "kanji" in drifted:
+            new_kanji = await _load_kanji(kanji)
+
+        async with self._lock:
+            if new_courses is not None:
+                self.courses = new_courses
+                self.courses_json = _to_json(new_courses, CourseOut)
+            if new_lessons is not None:
+                self.lessons = new_lessons
+                self.lessons_json = _to_json(new_lessons, LessonOut)
+            if new_words is not None:
+                assert new_deleted_words is not None
+                self.words = new_words
+                self.deleted_words = new_deleted_words
+                self.deleted_word_ids = set(new_deleted_words)
+                self.words_json = _to_json(new_words, WordOut)
+            if new_occurrences is not None:
+                assert new_by_word is not None
+                self.occurrences = new_occurrences
+                self.by_word = new_by_word
+                self.occurrences_json = _to_json(
+                    new_occurrences, WordOccurrenceOut
+                )
+            if new_characters is not None:
+                self.written_characters = new_characters
+                self.written_characters_json = _to_json(
+                    new_characters, WrittenCharacterOut
+                )
+            if new_grammar is not None:
+                assert new_deleted_grammar is not None
+                self.grammar_points = new_grammar
+                self.deleted_grammar_points = new_deleted_grammar
+                self.deleted_grammar_ids = set(new_deleted_grammar)
+                self.grammar_points_json = _to_json(
+                    new_grammar, GrammarPointOut
+                )
+            if new_foundations is not None:
+                self.foundations = new_foundations
+            if new_kanji is not None:
+                self.kanji_table = new_kanji
+            self.versions = fresh_versions
+            self.last_revalidated_at = now
+
+
+async def _load_courses(
+    courses: CourseRepository,
+) -> dict[UUID, Course]:
+    """1. Khóa — gốc, tải đầu (§3.4)."""
+    return {
+        row.id: row
+        for row in await _page_all(courses.list, only_public=True)
+    }
+
+
+async def _load_lessons(
+    lessons: LessonRepository,
+) -> dict[UUID, Lesson]:
+    """2. Bài — lessons.course_id → courses."""
+    return {
+        row.id: row
+        for row in await _page_all(lessons.list, only_public=True)
+    }
+
+
+async def _load_words(
+    words: WordRepository,
+) -> tuple[dict[UUID, Word], dict[UUID, Word]]:
+    """3. Từ — (dòng visible, dòng xóa mềm). Dòng xóa mềm giữ lại CẢ
+    DÒNG (không chỉ id) để delta từ RAM kiểm được mốc thay đổi
+    (`_word_changed` cần created_at/edited_at)."""
+    visible: dict[UUID, Word] = {}
+    deleted: dict[UUID, Word] = {}
+    for row in await _page_all(
+        words.list, include_deleted=True, only_public=True
+    ):
+        if row.is_deleted:
+            deleted[row.id] = row
+        else:
+            visible[row.id] = row
+    return visible, deleted
+
+
+async def _load_occurrences(
+    occurrences: WordOccurrenceRepository,
+) -> tuple[dict[UUID, WordOccurrence], dict[UUID, list[UUID]]]:
+    """4. Occurrences (+ index phụ by_word để lọc theo từ)."""
+    rows = {
+        row.id: row
+        for row in await _page_all(occurrences.list, only_public=True)
+    }
+    by_word: dict[UUID, list[UUID]] = {}
+    for occ in rows.values():
+        by_word.setdefault(occ.word_id, []).append(occ.id)
+    for occ_ids in by_word.values():
+        occ_ids.sort()
+    return rows, by_word
+
+
+async def _load_characters(
+    word_characters: WordCharacterRepository,
+    characters: WrittenCharacterRepository,
+    visible_words: dict[UUID, Word],
+) -> dict[UUID, WrittenCharacter]:
+    """5. Ký tự viết — chỉ ký tự dùng ≥1 lần: có link
+    word_characters tới ≥1 từ công khai visible. (Link tới từ đã xóa
+    mềm / từ nháp không tính.)"""
+    used_character_ids: set[UUID] = set()
+    for link in await _page_all(word_characters.list):
+        if link.word_id in visible_words:
+            used_character_ids.add(link.character_id)
+    return {
+        row.id: row
+        for row in await _page_all(characters.list, only_public=True)
+        if row.id in used_character_ids
+    }
+
+
+async def _load_grammar(
+    grammar_points: GrammarPointRepository,
+) -> tuple[dict[str, GrammarPoint], dict[str, GrammarPoint]]:
+    """6. Ngữ pháp — (dòng visible, dòng xóa mềm giữ cả dòng)."""
+    visible: dict[str, GrammarPoint] = {}
+    deleted: dict[str, GrammarPoint] = {}
+    for row in await _page_all(
+        grammar_points.list, include_deleted=True, only_public=True
+    ):
+        if row.is_deleted:
+            deleted[row.id] = row
+        else:
+            visible[row.id] = row
+    return visible, deleted
+
+
+async def _load_foundations(
+    foundations: GrammarFoundationRepository,
+) -> dict[UUID, GrammarFoundation]:
+    """7. Kiến thức nền — bảng riêng."""
+    return {
+        row.id: row
+        for row in await _page_all(foundations.list, only_public=True)
+    }
+
+
+async def _load_kanji(kanji: KanjiRepository) -> dict[UUID, Kanji]:
+    """8. Bảng kanji riêng (ký tự kanji là view lọc trên
+    written_characters, không tải riêng — xem §3.4)."""
+    return {
+        row.id: row
+        for row in await _page_all(kanji.list, only_public=True)
+    }
 
 
 def _to_json(rows: dict, out_model) -> dict:
