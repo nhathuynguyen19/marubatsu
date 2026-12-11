@@ -120,7 +120,14 @@
         <!-- Tai khoan -->
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <div class="flex items-start gap-4">
-            <div id="avatarBig" class="flex items-center justify-center w-16 h-16 rounded-full bg-brand text-white font-bold text-2xl shrink-0">?</div>
+            <div id="avatarDrop" class="relative shrink-0 cursor-pointer" title="Kéo thả hoặc bấm để chọn ảnh đại diện">
+              <div id="avatarBig" class="flex items-center justify-center w-16 h-16 rounded-full bg-brand text-white font-bold text-2xl overflow-hidden">?</div>
+              <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+              <div class="flex gap-2 mt-2">
+                <button type="button" id="avatarUploadBtn" class="h-8 px-3 rounded-lg bg-[#2F4B7C] text-white text-xs font-semibold">Tải/đổi ảnh</button>
+                <button type="button" id="avatarDeleteBtn" class="h-8 px-3 rounded-lg border text-xs font-semibold text-red-600">Xóa ảnh</button>
+              </div>
+            </div>
             <div class="min-w-0">
               <p id="profileName" class="text-lg font-bold truncate">—</p>
               <p id="profileEmail" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] truncate">—</p>
@@ -291,6 +298,77 @@
     </div>
   </div>
 </div>
+<script>
+(function () {
+  var drop = document.getElementById('avatarDrop');
+  var input = document.getElementById('avatarInput');
+  var big = document.getElementById('avatarBig');
+  if (!drop || !input || !big) return;
+  function showError(msg) {
+    var el = document.getElementById('avatarError');
+    if (!el) {
+      el = document.createElement('p');
+      el.id = 'avatarError';
+      el.className = 'text-xs text-red-600 dark:text-red-400 mt-1';
+      drop.insertAdjacentElement('afterend', el);
+    }
+    el.textContent = msg;
+  }
+  function handle(file) {
+    if (!file) return;
+    if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) {
+      showError('Ảnh phải là PNG, JPG hoặc WebP.'); return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showError('Ảnh tối đa 2MB.'); return;
+    }
+    showError('');
+    var url = URL.createObjectURL(file);
+    big.innerHTML = '<img alt="Ảnh đại diện xem trước" class="w-full h-full object-cover" src="' + url + '">';
+    var fd = new FormData();
+    fd.append('file', file);
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'POST', body: fd })
+        .then(function (data) {
+          var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
+          if (url2) big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + url2 + '">';
+        })
+        .catch(function () { showError('Chưa tải được ảnh lên, thử lại nhé.'); });
+    }
+  }
+  try {
+    var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+    if (me && me.avatar_url) {
+      big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + me.avatar_url + '">';
+    }
+  } catch (e) {}
+  drop.addEventListener('click', function (e) {
+    if (e.target.id === 'avatarUploadBtn' || e.target.id === 'avatarDeleteBtn') return;
+    input.click();
+  });
+  var upBtn = document.getElementById('avatarUploadBtn');
+  if (upBtn) upBtn.addEventListener('click', function (e) { e.stopPropagation(); input.click(); });
+  var delBtn = document.getElementById('avatarDeleteBtn');
+  if (delBtn) delBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'DELETE' })
+        .then(function () { big.textContent = '?'; })
+        .catch(function () { showError('Chưa xóa được ảnh, thử lại nhé.'); });
+    }
+  });
+  input.addEventListener('change', function () { handle(input.files[0]); });
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('opacity-70'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('opacity-70'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    handle(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+})();
+</script>
 <script src="assets/auth.b226ca8a218d.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
