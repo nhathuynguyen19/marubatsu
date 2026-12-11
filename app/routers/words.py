@@ -27,9 +27,11 @@ from app.schemas import (
     WordOut,
 )
 from app.services.auth import AccessClaims
+from app.services.catalog import CatalogService
 from app.services.errors import NotFoundError
 from app.services.words import WordService
 from .deps import (
+    get_catalog_service,
     get_current_claims,
     get_current_user,
     get_word_service,
@@ -64,22 +66,29 @@ async def create_custom_word(
     user: User = Depends(get_current_user),
     claims: AccessClaims = Depends(get_current_claims),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
     # Trùng Kho cùng bài (a1) thì cả user + admin đều thành link ở
     # service (Đ16 luật làm lại, anh duyệt 11/12 ~07:03) — không còn
     # đường chặn/link/edit_kho nào trong luồng Bổ sung.
-    return _result_response(
-        await service.create_custom_word(
-            user_id=user.id,
-            lesson_id=body.lesson_id,
-            written_form=body.written_form,
-            reading=body.reading,
-            meaning=body.meaning,
-            is_admin="admin" in claims.roles,
-            custom_duplicate_choice=body.custom_duplicate_choice,
-            meaning_choice=body.meaning_choice,
-        )
+    result = await service.create_custom_word(
+        user_id=user.id,
+        lesson_id=body.lesson_id,
+        written_form=body.written_form,
+        reading=body.reading,
+        meaning=body.meaning,
+        is_admin="admin" in claims.roles,
+        custom_duplicate_choice=body.custom_duplicate_choice,
+        meaning_choice=body.meaning_choice,
     )
+    # Bước 3 cache server: chỉ nhánh nối link (admin) mới chèn
+    # occurrence chung — occurrence đó vào RAM ngay; các nhánh khác
+    # chỉ ghi bảng user (không đụng cache chung).
+    if result.occurrence is not None:
+        await catalog.sync_cache_after_write(
+            occurrences=[result.occurrence]
+        )
+    return _result_response(result)
 
 
 @router.get("/custom-words", response_model=list[CustomWordOut])
@@ -113,19 +122,25 @@ async def update_custom_word(
     user: User = Depends(get_current_user),
     claims: AccessClaims = Depends(get_current_claims),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return _result_response(
-        await service.update_custom_word(
-            user_id=user.id,
-            custom_word_id=custom_word_id,
-            written_form=body.written_form,
-            reading=body.reading,
-            meaning=body.meaning,
-            is_admin="admin" in claims.roles,
-            custom_duplicate_choice=body.custom_duplicate_choice,
-            meaning_choice=body.meaning_choice,
-        )
+    result = await service.update_custom_word(
+        user_id=user.id,
+        custom_word_id=custom_word_id,
+        written_form=body.written_form,
+        reading=body.reading,
+        meaning=body.meaning,
+        is_admin="admin" in claims.roles,
+        custom_duplicate_choice=body.custom_duplicate_choice,
+        meaning_choice=body.meaning_choice,
     )
+    # Bước 3 cache server: như create_custom_word — chỉ nhánh nối
+    # link (admin) mới chèn occurrence chung.
+    if result.occurrence is not None:
+        await catalog.sync_cache_after_write(
+            occurrences=[result.occurrence]
+        )
+    return _result_response(result)
 
 
 @router.post(
@@ -176,14 +191,19 @@ async def update_kho_word(
     body: UpdateKhoWordIn,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await service.update_kho_word(
+    word = await service.update_kho_word(
         word_id=word_id,
         written_form=body.written_form,
         reading=body.reading,
         meaning=body.meaning,
         is_admin=True,
     )
+    # Bước 3 cache server: write-through từ vừa sửa + tái kiểm tra
+    # ngay (bắt Đ18 tạo occurrence mà response không trả về).
+    await catalog.sync_cache_after_write(words=[word])
+    return word
 
 
 @router.post("/kho/words/{word_id}/soft-delete", response_model=WordOut)
@@ -191,8 +211,11 @@ async def soft_delete_word(
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await service.soft_delete_word(word_id=word_id, is_admin=True)
+    word = await service.soft_delete_word(word_id=word_id, is_admin=True)
+    await catalog.sync_cache_after_write(words=[word])
+    return word
 
 
 @router.post("/kho/words/{word_id}/restore", response_model=WordOut)
@@ -200,8 +223,11 @@ async def restore_word(
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await service.restore_word(word_id=word_id, is_admin=True)
+    word = await service.restore_word(word_id=word_id, is_admin=True)
+    await catalog.sync_cache_after_write(words=[word])
+    return word
 
 
 @router.post(
@@ -212,10 +238,33 @@ async def remove_origin_occurrence(
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await service.remove_origin_occurrence(
+    result = await service.remove_origin_occurrence(
         word_id=word_id, is_admin=True
     )
+    # Bước 3 cache server: "elected" → từ chủ đổi bài + occurrence
+    # gốc bị gỡ; "deleted" → từ bị xóa hẳn (tombstone đã ghi lúc
+    # xóa DB) + occurrence gốc bị gỡ.
+    if result.kind == "deleted":
+        await catalog.sync_cache_after_write(
+            hard_deleted_word_ids=[result.word_id],
+            deleted_occurrence_ids=(
+                [result.deleted_occurrence_id]
+                if result.deleted_occurrence_id is not None
+                else []
+            ),
+        )
+    else:
+        await catalog.sync_cache_after_write(
+            words=[result.word] if result.word is not None else [],
+            deleted_occurrence_ids=(
+                [result.deleted_occurrence_id]
+                if result.deleted_occurrence_id is not None
+                else []
+            ),
+        )
+    return result
 
 
 @router.delete("/kho/words/{word_id}", status_code=204)
@@ -223,8 +272,15 @@ async def delete_word_from_kho(
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
     await service.delete_word_from_kho(word_id=word_id, is_admin=True)
+    # Bước 3 cache server: gỡ từ + occurrences của nó khỏi RAM;
+    # tombstone id đã ghi lúc xóa DB (bước Q3) nên delta từ RAM trả
+    # id này trong deleted_word_ids.
+    await catalog.sync_cache_after_write(
+        hard_deleted_word_ids=[word_id]
+    )
     return Response(status_code=204)
 
 
@@ -236,7 +292,17 @@ async def convert_matching(
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await service.convert_custom_words_matching_kho_word(
+    results = await service.convert_custom_words_matching_kho_word(
         word_id=word_id, is_admin=True
     )
+    # Bước 3 cache server: mỗi custom trùng cặp được chuyển thành
+    # link chung qua 1 occurrence mới (hoặc tái dùng occurrence đã
+    # có) — đưa vào RAM ngay.
+    await catalog.sync_cache_after_write(
+        occurrences=[
+            r.occurrence for r in results if r.occurrence is not None
+        ]
+    )
+    return results

@@ -124,11 +124,18 @@ class ElectionResult:
 
     kind: "elected" (đã bầu gốc mới, giữ id) / "deleted" (hết link,
     đã xóa hẳn từ + tiến độ).
+
+    `word` + `deleted_occurrence_id` là dữ liệu bước 3 cache server
+    cần để write-through RAM (router đọc sau khi service commit) —
+    KHÔNG đổi response API: `ElectionResultOut` chỉ đọc 3 trường
+    trên.
     """
 
     kind: str
     word_id: UUID
     new_lesson_id: UUID | None = None
+    word: Word | None = None
+    deleted_occurrence_id: UUID | None = None
 
 
 def course_order_key(code: str) -> tuple[int, int, str]:
@@ -759,7 +766,11 @@ class DefaultWordService(ServiceBase):
         if not remaining:
             # Luật 3 (Đ5): hết link → xóa hẳn từ + tiến độ.
             await self._hard_delete_word_rows(word)
-            return ElectionResult(kind="deleted", word_id=word.id)
+            return ElectionResult(
+                kind="deleted",
+                word_id=word.id,
+                deleted_occurrence_id=origin.id,
+            )
         # Luật 1–2 (Đ5): link sớm nhất theo L2 thành gốc mới, giữ id.
         # Cache-delta V5: occurrence gốc vừa bị XÓA VẬT LÝ (không để
         # lại tombstone) nên bump edited_at của từ chủ — delta bắt
@@ -769,7 +780,11 @@ class DefaultWordService(ServiceBase):
         word.edited_at = datetime.now(timezone.utc)
         await self._words.update(word)
         return ElectionResult(
-            kind="elected", word_id=word.id, new_lesson_id=new_lesson_id
+            kind="elected",
+            word_id=word.id,
+            new_lesson_id=new_lesson_id,
+            word=word,
+            deleted_occurrence_id=origin.id,
         )
 
     @atomic
