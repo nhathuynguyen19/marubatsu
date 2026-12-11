@@ -121,6 +121,8 @@
      #273449 vien #3F8F6B chu #E5E7EB; ca sang/toi. */
   #multiSelectBar { background-color: #17352A; border-color: #3F8F6B; }
   #multiSelectSummary { color: #7DD3A7; }
+  #multiSelectStart { background-color: #9FE3BD !important; color: #17352A; }
+  #multiSelectStart:disabled, #multiSelectClear:disabled { opacity: .45; cursor: not-allowed; }
   #multiSelectClear { background-color: #273449; border-color: #3F8F6B; color: #E5E7EB; }
   #multiSelectClear:hover { background-color: #374151; }
   .dark .book.selected { box-shadow: 0 0 0 3px #7DD3A7, 0 0 0 5px rgba(63,143,107,.4), 0 0 10px 2px rgba(63,143,107,.4); filter: brightness(1.05); }
@@ -573,8 +575,9 @@
           <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
         </p>
         <div id="multiSelectBarSlot">
-          <div id="multiSelectBar" class="hidden flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
+          <div id="multiSelectBar" class="flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
             <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ · còn 0 từ</span>
+            <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A" disabled>Học các bài đã chọn</button>
             <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
           </div>
         </div>
@@ -1765,6 +1768,7 @@
   function reloadCachesFromLocal() {
     loadLocalCaches();
     renderTodayStats();
+    renderMultiSelectBar();
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
@@ -3623,13 +3627,18 @@
       : "Bấm vào một quyển sách để học ngay.";
     renderMultiHint();
     if (!bar) return;
-    var show = multiSelectMode || selectedLessonIds.length > 0;
-    bar.classList.toggle("hidden", !show);
-    bar.classList.toggle("flex", show);
+    /* Thanh bai da chon + nut Hoc luon hien (ke ca 0 bai sau Bo chon
+     * het/reload): chi disabled khi khong co bai/tu con trong Hang doi,
+     * khong an mat de nguoi hoc khong biet trang thai lua chon. */
+    bar.classList.remove("hidden");
+    bar.classList.add("flex");
+    var remain = selectedLessonIds.length ? filteredSelectedWordCount() : 0;
     if (sum) {
-      var remain = selectedLessonIds.length ? filteredSelectedWordCount() : 0;
       sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ · còn " + remain + " từ";
     }
+    var startBtn = $("multiSelectStart"), clearBtn = $("multiSelectClear");
+    if (startBtn) startBtn.disabled = !selectedLessonIds.length || remain === 0;
+    if (clearBtn) clearBtn.disabled = !selectedLessonIds.length;
     var fl = $("deckFilterLabel");
     if (fl) fl.textContent = "Hàng đợi: " + deckFilterLabel(deckFilter);
     document.querySelectorAll(".deck-filter-item").forEach(function (b) {
@@ -5211,7 +5220,7 @@
       body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
-      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay, không cần bấm xác nhận. Thanh này cho biết số bài, tổng số từ và số từ còn trong hàng đợi; “Bỏ chọn hết” làm hàng đợi trống." },
+      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để bắt đầu từ đầu hàng đợi, “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
       body: "Mặc định: tuần tự các từ đến hạn hoặc chưa từng thuộc. Tất cả: mọi từ, ngẫu nhiên. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
@@ -5467,7 +5476,7 @@
     /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
      * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
      * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
-    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); });
+    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); renderMultiSelectBar(); });
     window.addEventListener("marubatsu:lesson-characters-ready", function (ev) {
       var d = ev && ev.detail; if (!d) return;
       seedStrokeCache(d.characters);
@@ -5631,6 +5640,15 @@
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
     var msToggle = $("multiSelectToggle");
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
+    var msStart = $("multiSelectStart");
+    if (msStart) msStart.addEventListener("click", function () {
+      loadUserInteracted = true;
+      if (!selectedLessonIds.length) return;
+      /* Hang doi da ap ngay khi chon/doi loc; nut nay la diem bat dau
+       * ro rang: ap lai cung duong applyQueue (ve tu dau) roi cuon
+       * toi the hoc, khong tao duong xac nhan rieng. */
+      applyQueue().then(function () { scrollStudyCardIntoView(); });
+    });
     var msClear = $("multiSelectClear");
     if (msClear) msClear.addEventListener("click", function (ev) { if (ev) ev.preventDefault(); loadUserInteracted = true; clearLessonSelection(); });
     document.querySelectorAll(".deck-filter-item").forEach(function (b) {
