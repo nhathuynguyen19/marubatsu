@@ -149,7 +149,7 @@
       </div>
 
       <!-- Lưới thẻ ngữ pháp (dữ liệu thật từ API, JS vẽ thẻ) -->
-      <div id="grammarGrid" class="grid md:grid-cols-2 gap-4"></div>
+      <div id="grammarGrid" class="flex flex-col md:flex-row gap-4 items-start"></div>
 
       <p id="grammarLoading" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải dữ liệu ngữ pháp…</p>
       <div id="grammarError" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
@@ -488,7 +488,18 @@
         && (currentLesson === 'all' || p.lessonId === currentLesson)
         && matchesQuery(p);
     });
-    grid.innerHTML = shown.map(cardHtml).join('');
+    /* Hai cot doc lap kieu tuong gach (Chu tich duyet 11/12): may tinh
+     * chia the luan phien vao 2 cot, mo rong mot the chi day the cung cot
+     * xuong, cot ben canh khong bi keo dai trong. Dien thoai mot cot doc. */
+    if (window.matchMedia('(min-width: 768px)').matches && shown.length > 1) {
+      var colA = [], colB = [];
+      shown.forEach(function (p, i) { (i % 2 === 0 ? colA : colB).push(cardHtml(p)); });
+      grid.innerHTML = '<div class="grammar-col flex flex-col gap-4 flex-1 min-w-0 w-full">' + colA.join('') + '</div>'
+        + '<div class="grammar-col flex flex-col gap-4 flex-1 min-w-0 w-full">' + colB.join('') + '</div>';
+    } else {
+      grid.innerHTML = '<div class="grammar-col flex flex-col gap-4 flex-1 min-w-0 w-full">'
+        + shown.map(cardHtml).join('') + '</div>';
+    }
     var loading = !grammarLoading.classList.contains('hidden');
     if (grammarEmpty) {
       grammarEmpty.textContent = currentQuery
@@ -576,6 +587,7 @@
     renderCards();
   });
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
+  window.matchMedia('(min-width: 768px)').addEventListener('change', function(){ renderCards(); });
 
   /* Thanh tim kiem: go toi dau loc toi do trong bo nho (khong goi API),
    * ket hop AND voi loc khoa/bai. Doi tu khoa thi xoa trang thai mo rong
