@@ -434,61 +434,6 @@
             applyStudyCollapsed();
           });
         });
-        /* Sidebar thu gon: di chuot vao tab cha Hoc thi bang subtab bay
-         * ra ben phai, khong day noi dung trang; cau noi chuot vo hinh
-         * giua icon va bang de di cheo xuong chon subtab khong bi dong;
-         * chi dong khi chuot roi han ca icon lan bang, dong tre 250ms
-         * (Chu tich duyet hinh 11/12). */
-        var flyout = document.createElement('div');
-        flyout.id = 'studyFlyout';
-        flyout.setAttribute('role', 'menu');
-        flyout.style.cssText = 'position:fixed;left:72px;z-index:60;display:none;' +
-          'min-width:190px;padding:6px;border-radius:12px;' +
-          'background:var(--flyout-bg,#fff);border:1px solid #E8E8E8;' +
-          'box-shadow:0 12px 32px rgba(0,0,0,.14);';
-        flyout.innerHTML = studySubs.map(function (a) {
-          var label = a.querySelector('.side-label');
-          var icon = a.querySelector('svg');
-          return '<a href="' + a.getAttribute('href') + '" data-flyout-nav="' +
-            a.getAttribute('data-nav') + '" role="menuitem" ' +
-            'style="display:flex;align-items:center;gap:10px;padding:8px 10px;' +
-            'border-radius:8px;font-size:14px;color:inherit;text-decoration:none;">' +
-            (icon ? icon.outerHTML : '') +
-            '<span>' + (label ? label.textContent : a.getAttribute('data-nav')) + '</span></a>';
-        }).join('');
-        document.body.appendChild(flyout);
-        /* Cau noi vo hinh: vung trong suot ben trai bang, noi icon voi bang. */
-        var bridge = document.createElement('div');
-        bridge.style.cssText = 'position:absolute;left:-24px;top:0;bottom:0;width:24px;';
-        flyout.appendChild(bridge);
-        flyout.querySelectorAll('a').forEach(function (a) {
-          a.addEventListener('mouseenter', function () { a.style.background = 'rgba(127,127,127,.14)'; });
-          a.addEventListener('mouseleave', function () { a.style.background = ''; });
-        });
-        var flyoutTimer = null;
-        var showFlyout = function () {
-          if (!document.body.classList.contains('sidebar-collapsed')) return;
-          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
-          var r = studyParent.getBoundingClientRect();
-          flyout.style.top = Math.max(8, r.top) + 'px';
-          flyout.style.display = 'block';
-        };
-        var scheduleHideFlyout = function () {
-          if (flyoutTimer) clearTimeout(flyoutTimer);
-          flyoutTimer = setTimeout(function () { flyout.style.display = 'none'; }, 250);
-        };
-        studyParent.addEventListener('mouseenter', showFlyout);
-        studyParent.addEventListener('mouseleave', function (e) {
-          if (flyout.contains(e.relatedTarget)) return;
-          scheduleHideFlyout();
-        });
-        flyout.addEventListener('mouseenter', function () {
-          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
-        });
-        flyout.addEventListener('mouseleave', function (e) {
-          if (studyParent.contains(e.relatedTarget)) return;
-          scheduleHideFlyout();
-        });
       });
     }
     /* Tab Hoc o thanh tab bar mobile: bam thi mo popup 3 lua chon
