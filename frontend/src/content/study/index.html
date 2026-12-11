@@ -37,29 +37,49 @@
   #gradeRow.hidden { display: none; }
   .grade-btn { flex: none; height: 38px; padding: 0 14px; font-size: 14px; }
   .grade-btn .grade-label-short { display: none; }
-  .grade-btn.grade-half { background-color: #FEF3C7; color: #92400E; border-color: #F59E0B; }
-  .grade-btn.grade-known { background-color: #DCFCE7; color: #166534; border-color: #22C55E; }
-  .grade-btn.grade-again { background-color: #FEE2E2; color: #B91C1C; border-color: #F87171; }
-  .grade-btn.grade-half.grade-selected { background-color: #D97706 !important; border-color: #D97706 !important; }
-  .grade-btn.grade-known.grade-selected { background-color: #16A34A !important; border-color: #16A34A !important; }
-  .grade-btn.grade-again.grade-selected { background-color: #DC2626 !important; border-color: #DC2626 !important; }
-  .dark .grade-btn.grade-half { background-color: #451A03; color: #FCD34D; border-color: #B45309; }
-  .dark .grade-btn.grade-known { background-color: #052E16; color: #4ADE80; border-color: #15803D; }
-  .dark .grade-btn.grade-again { background-color: #450A0A; color: #FCA5A5; border-color: #B91C1C; }
-  #nextWord { flex: none; height: 38px; padding: 0 16px; font-size: 14px; }
+  /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
+     #7DD3A7 nen #17352A vien #3F8F6B nut #9FE3BD; 50-50 #E7C46A/
+     #3A3320/#A98A3D/#F3D98B; Chua thuoc #E58A8A/#44272C/#B45B67/
+     #FFB4BD. Ap nguyen ma ca sang/toi (chip dam tren the sang van
+     tuong phan 5.3-7.5:1); dang chon = nen mau nut, chu mau nen
+     (7.96-9.02:1). Thanh/so tien do Code UI giu (PR248). */
+  .grade-btn.grade-half { background-color: #3A3320; color: #E7C46A; border-color: #A98A3D; }
+  .grade-btn.grade-known { background-color: #17352A; color: #7DD3A7; border-color: #3F8F6B; }
+  .grade-btn.grade-again { background-color: #44272C; color: #E58A8A; border-color: #B45B67; }
+  .grade-btn.grade-half.grade-selected { background-color: #F3D98B !important; color: #3A3320 !important; border-color: #A98A3D !important; }
+  .grade-btn.grade-known.grade-selected { background-color: #9FE3BD !important; color: #17352A !important; border-color: #3F8F6B !important; }
+  .grade-btn.grade-again.grade-selected { background-color: #FFB4BD !important; color: #44272C !important; border-color: #B45B67 !important; }
+  /* Tu tiep theo (Chu tich chot 11/12): mac dinh AN truoc cham,
+     giu cho du tru (visibility, khong display) nen hang nut khong
+     nhay desktop/mobile. Cham Chua thuoc/50-50/Quen moi hien de
+     bam tu sang; Da thuoc tu sang, khong hien nut. */
+  #nextWord { flex: none; height: 38px; padding: 0 16px; font-size: 14px; visibility: hidden; }
+  #nextWord.next-visible { visibility: visible; }
   #nextWord .next-label-short { display: none; }
   @media (max-width: 639px) {
-    #studyButtonRow { justify-content: center; gap: 3px; }
-    #prevWord { width: 30px; height: 36px; }
-    .grade-btn { height: 36px; padding: 0 7px; font-size: 13px; gap: 0; }
+    /* Man nho (Chu tich bao tran min-width 11/12): hang nut co theo
+       the, nut cham chia deu min-width 0, khong tran/cat hai dau. */
+    #studyButtonRow { justify-content: center; gap: 3px; width: 100%; max-width: 100%; }
+    #prevWord { flex: 0 0 28px; width: 28px; height: 36px; }
+    .grade-btn { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 4px;
+      font-size: 13px; gap: 0; white-space: nowrap; overflow: hidden; }
     .grade-btn svg { display: none; }
-    #nextWord { height: 36px; font-size: 13px; }
+    #nextWord { flex: 0 0 auto; height: 36px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
     #studyButtonRow .btn-row-spacer { display: none; }
     .grade-btn.grade-half .grade-label { display: none; }
     .grade-btn.grade-half .grade-label-short { display: inline; }
-    #nextWord { padding: 0 10px; }
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
+    /* Gop y khong che o viet/tab duoi: an nhan pill, FAB nho gon tren tab bar. */
+    #feedbackFabLabel { display: none !important; }
+    #feedbackFab { width: 48px !important; height: 48px !important;
+      right: 10px !important; bottom: 84px !important; }
+  }
+  @media (max-width: 380px) {
+    #studyButtonRow { gap: 2px; }
+    #prevWord { flex-basis: 24px; width: 24px; }
+    .grade-btn { padding: 0 2px; font-size: 11.5px; letter-spacing: -0.2px; }
+    #nextWord { padding: 0 6px; font-size: 12px; }
   }
   /* Nút chế độ viết đang chọn (setWriteMode toggle class active;
    * !important để thắng class Tailwind; nút chưa chọn dùng viền xám như
@@ -71,24 +91,23 @@
   /* Chon nhieu bai hoc tron (Chu tich 11/12): sach da chon vien xanh la
      + dau tick goc tren, phan biet sach dang hoc (ring xanh duong). */
   .book { position: relative; }
-  .book.selected { box-shadow: 0 0 0 3px #16A34A, 0 0 0 6px rgba(22,163,74,.45), 0 0 18px 4px rgba(22,163,74,.55); filter: brightness(1.12); }
+  .book.selected { box-shadow: 0 0 0 3px #3F8F6B, 0 0 0 6px rgba(63,143,107,.45), 0 0 18px 4px rgba(63,143,107,.55); filter: brightness(1.12); }
   /* Thanh tom tat chon nhieu bai (hot fix dark mode 11/12): mau tuong
      minh o day vi app.css chua co cac class dark:* moi cua thanh nay
      (nen sang o lai trong dark, chu/nut phu chim). Light giu nguyen
      xanh nhat; dark nen xanh sau, chu xanh sang, nut chinh xanh tuoi
      chu sau, nut phu nen xanh dam vien sang — tuong phan >= 4.5:1.
      Khung sach chon dark giam quầng sang, van ro dau tick. */
-  #multiSelectBar { background-color: #F0FDF4; border-color: #BBF7D0; }
-  #multiSelectSummary { color: #166534; }
-  #multiSelectStart { background-color: #15803D !important; color: #fff; }
-  #multiSelectClear { background-color: transparent; border-color: #15803D; color: #166534; }
-  #multiSelectClear:hover { background-color: #DCFCE7; }
-  .dark #multiSelectBar { background-color: #0A2A18; border-color: #15803D; }
-  .dark #multiSelectSummary { color: #86EFAC; }
-  .dark #multiSelectStart { background-color: #22C55E !important; color: #052E16; }
-  .dark #multiSelectClear { background-color: #123B24; border-color: #22C55E; color: #86EFAC; }
-  .dark #multiSelectClear:hover { background-color: #14532D; }
-  .dark .book.selected { box-shadow: 0 0 0 3px #22C55E, 0 0 0 5px rgba(34,197,94,.35), 0 0 10px 2px rgba(34,197,94,.35); filter: brightness(1.05); }
+  /* Thanh bai chon bang mau 1: nen #17352A vien #3F8F6B chu #7DD3A7
+     (7.44:1), nut Hoc #9FE3BD chu #17352A (8.99:1), nut Bo het phu
+     #273449 vien #3F8F6B chu #E5E7EB; ca sang/toi. */
+  #multiSelectBar { background-color: #17352A; border-color: #3F8F6B; }
+  #multiSelectSummary { color: #7DD3A7; }
+  #multiSelectStart { background-color: #9FE3BD !important; color: #17352A; }
+  #multiSelectClear { background-color: #273449; border-color: #3F8F6B; color: #E5E7EB; }
+  #multiSelectClear:hover { background-color: #374151; }
+  #multiSelectBar .deck-mode-btn { border-color: #3F8F6B; color: #B6C0CF; background-color: transparent; }
+  .dark .book.selected { box-shadow: 0 0 0 3px #7DD3A7, 0 0 0 5px rgba(63,143,107,.4), 0 0 10px 2px rgba(63,143,107,.4); filter: brightness(1.05); }
   .multi-guide-mobile { display: none; }
   @media (max-width: 767px) {
     .multi-guide-desktop { display: none; }
@@ -114,7 +133,7 @@
     #shelfHint { min-height: 40px; }
   }
   .book .book-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px;
-    border-radius: 9999px; background-color: #16A34A; color: #fff; font-size: 13px;
+    border-radius: 9999px; background-color: #9FE3BD; color: #17352A; border: 1px solid #3F8F6B; font-size: 13px;
     font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   /* (anh 12:47) ten khoa: mobile chi hien ma gon (.course-code), desktop
      (md+) hien ten day du (.course-full) va an ma. Chi doi hien thi, khong
@@ -196,6 +215,48 @@
   .dropdown.open .dropdown-menu { display: block; }
   .dropdown.open .dropdown-chevron { transform: rotate(180deg); }
   .dropdown-chevron { transition: transform .15s ease; }
+  /* Huong dan lan dau 9 buoc (Chu tich duyet 11/12): nen mo den,
+     khoanh sang vi tri that, modal nho troi + mui ten. Mau tuong minh
+     sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; }
+  #studyTourOverlay.open { display: block; }
+  #studyTourSpot { position: fixed; border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65);
+    transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+  #studyTourCard { position: fixed; width: min(330px, calc(100vw - 24px));
+    background: #FFFFFF; color: #111827; border-radius: 16px; padding: 16px;
+    box-shadow: 0 18px 48px rgba(0,0,0,.35); transition: top .3s ease, left .3s ease; }
+  .dark #studyTourCard { background: #1C1C1E; color: #F9FAFB; border: 1px solid #3A3A3A; }
+  #studyTourArrow { position: absolute; width: 14px; height: 14px; background: inherit;
+    transform: rotate(45deg); }
+  .dark #studyTourArrow { border-color: #3A3A3A; }
+  #studyTourStepLabel { font-size: 12px; font-weight: 700; color: #15803D; }
+  .dark #studyTourStepLabel { color: #4ADE80; }
+  #studyTourTitle { font-size: 17px; font-weight: 800; margin-top: 2px; }
+  #studyTourBody { font-size: 14px; line-height: 1.55; color: #374151; margin-top: 6px; }
+  .dark #studyTourBody { color: #D1D5DB; }
+  #studyTourDots { display: flex; gap: 6px; margin-top: 12px; }
+  .study-tour-dot { width: 8px; height: 8px; border-radius: 999px; background: #D1D5DB; }
+  .dark .study-tour-dot { background: #4B5563; }
+  .study-tour-dot.active { background: #16A34A; width: 20px; }
+  #studyTourBtns { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  #studyTourSkip { font-size: 13px; font-weight: 600; color: #6B7280; padding: 8px 4px; }
+  .dark #studyTourSkip { color: #9CA3AF; }
+  #studyTourBack, #studyTourNext { border-radius: 10px; padding: 8px 14px;
+    font-size: 13px; font-weight: 700; }
+  #studyTourBack { border: 1px solid #D1D5DB; color: #374151; }
+  .dark #studyTourBack { border-color: #3A3A3A; color: #D1D5DB; }
+  #studyTourBack:disabled { opacity: .35; }
+  #studyTourNext { background: #16A34A; color: #FFFFFF; margin-left: auto; }
+  #multiSelectBar.tour-preview { display: flex !important; }
+  #studyTourReplay { flex: none; margin-top: 4px; border-radius: 999px;
+    border: 1px solid #3F8F6B; background-color: #17352A; color: #9FE3BD;
+    padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #studyTourReplay:hover { background-color: #1F4636; }
+  @media (max-width: 480px) {
+    #studyTourReplay { padding: 6px 10px; font-size: 12px; }
+  }
+  body.study-tour-open #feedbackFab, body.study-tour-open #feedbackFabLabel { z-index: 95; }
 </style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
@@ -204,8 +265,13 @@
       <!-- Tieu de trang Hoc tu vung (Chu tich duyet 11/12): chi tieu de
            lon + mo ta tren ke, khong so lieu/nhan/bai dang hoc. -->
       <header id="studyPageHeader" class="pt-1">
-        <h1 id="studyPageTitle">Học từ vựng</h1>
-        <p id="studyPageDesc">Chọn bài Marugoto, học từ, viết chữ và ôn lại đúng lúc.</p>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h1 id="studyPageTitle">Học từ vựng</h1>
+            <p id="studyPageDesc">Chọn bài Marugoto, học từ, viết chữ và ôn lại đúng lúc.</p>
+          </div>
+          <button type="button" id="studyTourReplay" aria-label="Xem lại hướng dẫn học từ vựng 9 bước">↻ Xem lại hướng dẫn</button>
+        </div>
       </header>
 
       <!-- Thẻ Kệ sách -->
@@ -234,7 +300,7 @@
             <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ</span>
             <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A">Học các bài đã chọn</button>
             <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
-            <span class="text-sm font-semibold text-[#166534] dark:text-[#86EFAC]">Thứ tự học</span>
+            <span class="text-sm font-semibold" style="color:#B6C0CF">Thứ tự học</span>
             <span id="deckModeGroup" class="inline-flex flex-wrap gap-1" role="group" aria-label="Thứ tự học">
               <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="priority" aria-pressed="true">Ưu tiên ôn</button>
               <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="random" aria-pressed="false">Ngẫu nhiên</button>
@@ -390,6 +456,22 @@
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
 
+      <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
+      <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle">
+        <div id="studyTourSpot"></div>
+        <div id="studyTourCard">
+          <div id="studyTourArrow"></div>
+          <p id="studyTourStepLabel">Bước 1/9</p>
+          <h3 id="studyTourTitle"></h3>
+          <p id="studyTourBody"></p>
+          <div id="studyTourDots" aria-hidden="true"></div>
+          <div id="studyTourBtns">
+            <button type="button" id="studyTourSkip">Bỏ qua</button>
+            <button type="button" id="studyTourBack">Quay lại</button>
+            <button type="button" id="studyTourNext">Tiếp theo</button>
+          </div>
+        </div>
+      </div>
     </main>
 <!-- @@MODALS@@ -->
 <!-- @@SCRIPTS@@ -->
@@ -585,6 +667,7 @@
   }
   var multiAnchorLessonId = null; // moc Shift chon day lien tiep tren ke hien tai
   var MULTI_HINT_KEY = "marubatsu-multi-hint-seen-v1";
+  var studyTourSeenAt = null; // ISO khi da xem/bo qua huong dan 9 buoc (local + checkpoint tai khoan)
   var curWord = function () { return words[curIdx] || null; };
   /* (cache-delta, mục (3) 10/12) trạng thái kho cache-first. */
   var lastFullVersions = null; // versions từ /sync/full mà restoreOnOpen đã gọi (đã đăng nhập) — cold loader dùng làm mốc, không gọi thêm /sync/version
@@ -665,6 +748,7 @@
       selectedLessonIds = studyState.selected_lesson_ids.filter(function (id) { return !!id; });
     }
     if (studyState) {
+      studyTourSeenAt = studyState.study_tour_seen_at || (studyState.checkpoint && studyState.checkpoint.study_tour_seen_at) || null;
       deckMode = normalizeDeckMode(studyState.deck_mode || studyState.mode);
       deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter);
     }
@@ -901,6 +985,7 @@
       selected_lesson_ids: mixedMode ? selectedLessonIds.slice() : [],
       deck_mode: deckMode,
       deck_filter: deckFilter,
+      study_tour_seen_at: studyTourSeenAt,
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
@@ -916,7 +1001,9 @@
       selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
       deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode),
       deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter),
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter) },
+      study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
+      guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt) },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -954,6 +1041,7 @@
         : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : []),
       deck_mode: normalizeDeckMode(row.deck_mode || cp.deck_mode || cp.mode || row.mode),
       deck_filter: normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter),
+      study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -1300,11 +1388,13 @@
         ? target.selected_lesson_ids.slice() : selectedLessonIds.slice(),
       deck_mode: normalizeDeckMode((target && (target.deck_mode || target.mode)) || deckMode),
       deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter),
+      study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
       write_mode: writeMode,
       updated_at: (target && target.updated_at) || null
     };
     if (studyState.selected_lesson_ids.length) selectedLessonIds = studyState.selected_lesson_ids.slice();
     deckMode = studyState.deck_mode; deckFilter = studyState.deck_filter;
+    if (studyState.study_tour_seen_at) studyTourSeenAt = studyState.study_tour_seen_at;
     persistLocalCaches();
   }
   function applyRestoredPosition(target) {
@@ -2670,7 +2760,7 @@
     var gr = $("gradeRow");
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
-    if (nx) nx.classList.remove("next-graded");
+    if (nx) { nx.classList.remove("next-graded"); nx.classList.remove("next-visible"); }
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     showCardFlipHint();
   }
@@ -2964,8 +3054,8 @@
     document.querySelectorAll(".deck-mode-btn").forEach(function (b) {
       var active = b.dataset.deckMode === deckMode;
       b.setAttribute("aria-pressed", active ? "true" : "false");
-      b.style.backgroundColor = active ? "#16A34A" : "transparent";
-      b.style.color = active ? "#fff" : "";
+      b.style.backgroundColor = active ? "#9FE3BD" : "transparent";
+      b.style.color = active ? "#17352A" : "";
     });
     var fl = $("deckFilterLabel");
     if (fl) fl.textContent = deckFilterLabel(deckFilter);
@@ -4473,6 +4563,239 @@
     saveStudyState(); // ý 17: đổi chế độ viết cũng lưu vào state
   }
 
+  /* =====================================================================
+   * HUONG DAN LAN DAU TAB HOC TU VUNG — 9 BUOC (Chu tich duyet 11/12)
+   * Nen mo den + khoanh sang dung vi tri that, modal nho troi co mui
+   * ten, Bo qua/Quay lai/Tiep theo-Hoan thanh, cham buoc. Chi tu mo
+   * lan dau: trang thai da xem luu local theo thiet bi/tai khoan
+   * (marubatsu-study-tour-seen-v1:<guest|user:id>) + checkpoint
+   * study_tour_seen_at (JSONB, PUT state/sync push) de tai khoan da
+   * xem o may khac khong bi hoi lai. Nut "? Huong dan" xem lai bat cu
+   * luc nao. Buoc 3-4 tam hien thanh chon nhieu (tour-preview) de
+   * khoanh dung nut Hoc/Bo het + che do, khong doi lua chon that.
+   * ===================================================================== */
+  var STUDY_TOUR_SEEN_PREFIX = "marubatsu-study-tour-seen-v1:";
+  var tourStep = -1, tourOpen = false, tourPreviewBar = false, tourAutoTried = false;
+  function tourSeenLocal() {
+    var id = cacheIdentity();
+    if (!id) return null; // co token chua biet chu: chua ket luan
+    return !!lsGet(STUDY_TOUR_SEEN_PREFIX + id);
+  }
+  function tourMarkSeen() {
+    if (!studyTourSeenAt) studyTourSeenAt = new Date().toISOString();
+    var id = cacheIdentity();
+    if (id) lsSet(STUDY_TOUR_SEEN_PREFIX + id, studyTourSeenAt);
+    if (studyState) studyState.study_tour_seen_at = studyTourSeenAt;
+    persistLocalCaches();
+    saveStudyState(); // PUT checkpoint + guide_seen len tai khoan neu da dang nhap
+    /* Contract Backend (PR247/250): users.tour_seen + PATCH /me/tour-seen. */
+    isLoggedIn().then(function (loggedIn) {
+      if (loggedIn) authedApi("/me/tour-seen", { method: "PATCH", body: { tour_seen: true } }).catch(function () {});
+    });
+  }
+  function tourTarget(sel) {
+    var el = typeof sel === "string" ? document.querySelector(sel) : sel();
+    return (el && el.getBoundingClientRect && el.getBoundingClientRect().width > 0) ? el : null;
+  }
+  var TOUR_STEPS = [
+    { sel: function () { var l = $("courseLabel"); return l ? l.closest(".dropdown") : $("bookshelfCard"); },
+      title: "Chọn khóa học",
+      body: "Bấm vào đây để đổi khóa Marugoto (A1, A2…). Kệ sách bên dưới sẽ hiện các bài của khóa đang chọn." },
+    { sel: "#bookGrid",
+      title: "Chọn một hoặc nhiều bài",
+      body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
+    { sel: "#multiSelectBar", previewBar: true,
+      title: "Học các bài đã chọn",
+      body: "Thanh này cho biết đã chọn bao nhiêu bài, bao nhiêu từ. Bấm “Học các bài đã chọn” để học trộn, hoặc “Bỏ chọn hết” để chọn lại từ đầu." },
+    { sel: "#deckModeGroup", previewBar: true,
+      title: "Thứ tự học",
+      body: "Ưu tiên ôn: từ đến hạn, quên, 50-50, chưa thuộc và chưa học lên trước. Ngẫu nhiên: xáo trộn hẳn. Theo thứ tự: đi lần lượt như trong bài." },
+    { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
+      title: "Lọc từ đang học",
+      body: "Lọc hàng đợi theo trạng thái: Tất cả, Đến hạn, Chưa thuộc, Thuộc 50-50, Chưa học hoặc Đã thuộc. Đổi lọc không mất tiến độ." },
+    { sel: "#todayStats",
+      title: "Tiến độ của bạn",
+      body: "Đã thuộc (xanh), Thuộc 50-50 (vàng), Đến hạn ôn (đỏ) và tổng số từ — cập nhật ngay mỗi lần bạn chấm." },
+    { sel: "#wordFace",
+      title: "Giữ hoặc bấm thẻ để xem đáp án",
+      body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm nhanh một cái để lật hẳn thẻ, bấm nữa để lật lại." },
+    { sel: "#gradeRow",
+      title: "Chấm mức thuộc",
+      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển từ tiếp theo; Chưa thuộc/50-50 ở lại xem đáp án, nút Từ tiếp theo sẽ hiện để bạn bấm sang khi sẵn sàng." },
+    { sel: "#writeGrid",
+      title: "Viết theo thứ tự nét",
+      body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
+  ];
+  function tourSetPreviewBar(on) {
+    var bar = $("multiSelectBar");
+    if (!bar) return;
+    if (on && !tourPreviewBar) {
+      tourPreviewBar = bar.classList.contains("hidden");
+      if (tourPreviewBar) bar.classList.add("tour-preview");
+    } else if (!on && tourPreviewBar) {
+      bar.classList.remove("tour-preview");
+      tourPreviewBar = false;
+    }
+  }
+  function tourPosition() {
+    if (!tourOpen) return;
+    var step = TOUR_STEPS[tourStep];
+    var el = tourTarget(step.sel) || $("studyCard");
+    if (!el) return;
+    var r = el.getBoundingClientRect(), pad = 6;
+    var spot = $("studyTourSpot"), card = $("studyTourCard"), arrow = $("studyTourArrow");
+    spot.style.top = (r.top - pad) + "px";
+    spot.style.left = (r.left - pad) + "px";
+    spot.style.width = (r.width + pad * 2) + "px";
+    spot.style.height = (r.height + pad * 2) + "px";
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight, gap = 16;
+    var below = r.bottom + gap + ch <= vh - 8;
+    var top = below ? r.bottom + gap : Math.max(8, r.top - gap - ch);
+    var left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), Math.max(12, vw - cw - 12));
+    /* Khong che nut feedback (FAB goc duoi phai tren dien thoai). */
+    var fab = $("feedbackFab");
+    if (fab) {
+      var fr = fab.getBoundingClientRect();
+      if (fr.width > 0 && left < fr.right && left + cw > fr.left &&
+          top < fr.bottom && top + ch > fr.top) {
+        top = Math.max(8, fr.top - ch - 12);
+      }
+    }
+    card.style.top = top + "px";
+    card.style.left = left + "px";
+    var ax = Math.min(Math.max(18, r.left + r.width / 2 - left - 7), cw - 32);
+    arrow.style.left = ax + "px";
+    if (below) { arrow.style.top = "-7px"; arrow.style.bottom = "auto";
+      arrow.style.borderLeft = "1px solid #E5E7EB"; arrow.style.borderTop = "1px solid #E5E7EB";
+      arrow.style.borderRight = "none"; arrow.style.borderBottom = "none"; }
+    else { arrow.style.bottom = "-7px"; arrow.style.top = "auto";
+      arrow.style.borderRight = "1px solid #E5E7EB"; arrow.style.borderBottom = "1px solid #E5E7EB";
+      arrow.style.borderLeft = "none"; arrow.style.borderTop = "none"; }
+  }
+  function tourShowStep(i) {
+    tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, i));
+    var step = TOUR_STEPS[tourStep];
+    tourSetPreviewBar(!!step.previewBar);
+    $("studyTourStepLabel").textContent = "Bước " + (tourStep + 1) + "/" + TOUR_STEPS.length;
+    $("studyTourTitle").textContent = step.title;
+    $("studyTourBody").textContent = step.body;
+    $("studyTourBack").disabled = tourStep === 0;
+    $("studyTourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Hoàn thành" : "Tiếp theo";
+    var dots = $("studyTourDots").children;
+    for (var d = 0; d < dots.length; d++) dots[d].classList.toggle("active", d === tourStep);
+    var el = tourTarget(step.sel);
+    if (el && el.scrollIntoView) {
+      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { el.scrollIntoView(); }
+    }
+    tourPosition();
+    setTimeout(tourPosition, 360); // sau khi cuon muot xong
+  }
+  function tourClose(markSeen) {
+    tourOpen = false; tourStep = -1;
+    tourSetPreviewBar(false);
+    $("studyTourOverlay").classList.remove("open");
+    document.body.classList.remove("study-tour-open");
+    if (markSeen) tourMarkSeen();
+  }
+  function tourStart() {
+    if (tourOpen) return;
+    tourOpen = true;
+    document.body.classList.add("study-tour-open");
+    $("studyTourOverlay").classList.add("open");
+    tourShowStep(0);
+    var nx = $("studyTourNext"); if (nx) nx.focus();
+  }
+  function tourMaybeAutoStart() {
+    if (tourAutoTried || tourOpen) return;
+    try { // tai khoan da xem (users.tour_seen trong me cache): khong mo lai
+      var meTour = JSON.parse(lsGet("marubatsu-me") || "null");
+      if (meTour && meTour.tour_seen && !studyTourSeenAt) studyTourSeenAt = "seen";
+    } catch (e) {}
+    var seenLocal = tourSeenLocal();
+    if (seenLocal === null) return; // chua biet tai khoan: doi lan sau
+    if (seenLocal || studyTourSeenAt ||
+        (studyState && studyState.study_tour_seen_at)) {
+      tourAutoTried = true;
+      if (!seenLocal) { // tai khoan da xem o may khac: ghi local cho may nay
+        var id = cacheIdentity();
+        if (id) lsSet(STUDY_TOUR_SEEN_PREFIX + id,
+          studyTourSeenAt || studyState.study_tour_seen_at);
+      }
+      return;
+    }
+    /* Chi mo khi ke + the da render that va khong co modal dong bo dang mo. */
+    var grid = $("bookGrid"), wf = $("wordForm");
+    if (!grid || !grid.children.length || !wf || wf.textContent === "…") return;
+    if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.isOpen &&
+        window.MarubatsuSyncModal.isOpen()) return;
+    var shelf = $("bookshelfCard");
+    if (!shelf || shelf.getBoundingClientRect().width === 0) return; // iframe an
+    tourAutoTried = true;
+    tourStart();
+  }
+  function tourInit() {
+    var dots = $("studyTourDots");
+    if (dots && !dots.children.length) {
+      for (var i = 0; i < TOUR_STEPS.length; i++) {
+        var dot = document.createElement("span");
+        dot.className = "study-tour-dot";
+        dots.appendChild(dot);
+      }
+    }
+    var replay = $("studyTourReplay");
+    if (replay && !replay.dataset.bound) {
+      replay.dataset.bound = "1";
+      replay.addEventListener("click", function () {
+        /* Nut xem lai dat tour_seen=false (contract PR250), xem xong
+           tourMarkSeen dat lai true. */
+        isLoggedIn().then(function (loggedIn) {
+          if (loggedIn) authedApi("/me/tour-seen", { method: "PATCH", body: { tour_seen: false } }).catch(function () {});
+        });
+        tourStart();
+      });
+    }
+    var skip = $("studyTourSkip"), back = $("studyTourBack"), next = $("studyTourNext");
+    if (skip && !skip.dataset.bound) {
+      skip.dataset.bound = back.dataset.bound = next.dataset.bound = "1";
+      skip.addEventListener("click", function () { tourClose(true); });
+      back.addEventListener("click", function () { if (tourStep > 0) tourShowStep(tourStep - 1); });
+      next.addEventListener("click", function () {
+        if (tourStep >= TOUR_STEPS.length - 1) tourClose(true);
+        else tourShowStep(tourStep + 1);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (!tourOpen) return;
+        if (e.key === "Escape") tourClose(true);
+        else if (e.key === "ArrowRight") next.click();
+        else if (e.key === "ArrowLeft" && tourStep > 0) tourShowStep(tourStep - 1);
+      });
+      var raf = null;
+      var reposition = function () {
+        if (!tourOpen || raf) return;
+        raf = requestAnimationFrame(function () { raf = null; tourPosition(); });
+      };
+      window.addEventListener("resize", reposition);
+      window.addEventListener("scroll", reposition, true);
+    }
+    /* Tu mo lan dau: doi ke/the render + restore trang thai tai khoan. */
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      tourMaybeAutoStart();
+      if (tourAutoTried || tries > 40) clearInterval(timer);
+    }, 500);
+    window.addEventListener("marubatsu:view-shown", function () {
+      if (!tourAutoTried) setTimeout(tourMaybeAutoStart, 600);
+    });
+  }
+  window.MarubatsuStudyTour = {
+    start: tourStart,
+    isOpen: function () { return tourOpen; },
+    step: function () { return tourStep; },
+    steps: TOUR_STEPS.length
+  };
+
   /* ---------- khởi tạo ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     /* Gieo thong ke ngay khi mo trang (giam doc duyet 11/12): gradeCache
@@ -4482,6 +4805,7 @@
      * Tong gieo tu words.count cua /sync/version (offline-data.js phat
      * marubatsu:total-known) thi ve lai khi version tra ve. */
     renderTodayStats();
+    try { tourInit(); } catch (e) { console.warn("[tour] init loi:", e); }
     window.addEventListener("marubatsu:total-known", function () { renderTodayStats(); });
     /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
      * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
@@ -4632,7 +4956,7 @@
         var gr = $("gradeRow");
         if (gr) gr.classList.toggle("hidden", knownGrade);
         var nx = $("nextWord");
-        if (nx) nx.classList.toggle("next-graded", knownGrade);
+        if (nx) { nx.classList.remove("next-graded"); nx.classList.toggle("next-visible", !knownGrade); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
         if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
         saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
