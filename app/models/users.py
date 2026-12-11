@@ -44,11 +44,12 @@ class User(Base):
             "role IN ('user', 'admin')",
             name="ck_users_role",
         ),
-        # V14: username duy nhất không phân biệt hoa thường (Chủ tịch
-        # giao 11/12 ~15:37; regex chi tiết kiểm ở API/FE).
+        # V14: username duy nhất, phân biệt hoa thường (Chủ tịch giao
+        # 11/12 ~15:37, đính chính ~15:42; regex A-Za-z0-9_. dài 3–30
+        # kiểm ở API/FE).
         Index(
-            "uq_users_username_lower",
-            sa.text("lower(username)"),
+            "uq_users_username",
+            "username",
             unique=True,
         ),
     )
