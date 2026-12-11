@@ -464,6 +464,7 @@ class PostgresFeedbackRepository(
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -479,6 +480,8 @@ class PostgresFeedbackRepository(
             stmt = stmt.where(Feedback.type == type)
         if user_id is not None:
             stmt = stmt.where(Feedback.user_id == user_id)
+        if page is not None:
+            stmt = stmt.where(Feedback.page == page)
         return list((await self._session.execute(stmt)).scalars().all())
 
 
