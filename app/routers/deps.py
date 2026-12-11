@@ -363,6 +363,16 @@ async def get_current_claims(
     return auth.decode_access_token(token=token)
 
 
+async def get_optional_user_id(
+    token: str | None = Depends(oauth2_scheme),
+    auth: AuthService = Depends(get_auth_service),
+) -> UUID | None:
+    """Guest không token trả None, có token sai thì 401 như thường."""
+    if token is None:
+        return None
+    return auth.decode_access_token(token=<redacted>).user_id
+
+
 async def get_current_user(
     claims: AccessClaims = Depends(get_current_claims),
     session: AsyncSession = Depends(get_session),

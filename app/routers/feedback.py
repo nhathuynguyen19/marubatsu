@@ -24,7 +24,12 @@ from app.schemas import (
 from app.services.auth import AccessClaims
 from app.services.errors import NotFoundError
 from app.services.feedback import FeedbackService
-from .deps import get_current_user, get_feedback_service, require_admin
+from .deps import (
+    get_current_user,
+    get_feedback_service,
+    get_optional_user_id,
+    require_admin,
+)
 
 router = APIRouter(prefix="/feedback", tags=["feedback"])
 
@@ -32,11 +37,12 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 @router.post("", response_model=FeedbackOut, status_code=201)
 async def create_feedback(
     body: FeedbackCreateIn,
-    user: User = Depends(get_current_user),
+    user_id: UUID | None = Depends(get_optional_user_id),
     service: FeedbackService = Depends(get_feedback_service),
 ):
+    # Guest gửi được góp ý, user_id NULL; đăng nhập thì gắn tài khoản.
     return await service.create_feedback(
-        user.id, type=body.type, content=body.content, page=body.page
+        user_id, type=body.type, content=body.content, page=body.page
     )
 
 
