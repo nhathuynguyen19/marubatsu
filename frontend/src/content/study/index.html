@@ -210,10 +210,39 @@
   #wordFace { cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
     touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     transition: background-color .15s ease; }
-  #wordFace.card-peeking { background-color: #EFF6FF; }
-  .dark #wordFace.card-peeking { background-color: #172554; }
+  #wordFace.card-peeking { background-color: #F8FAFC; }
+  .dark #wordFace.card-peeking { background-color: #1F2937; }
   #wordFace:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   #cardFlipHint { font-size: 13px; color: #6B7280; margin-top: 6px; }
+  /* The hoc KHONG lat (Chu tich 11/12): cach viet luon o tren, dap an
+     hien/an ngay duoi — desktop trai cach doc+romaji, phai dich noi
+     bat vung xanh; mobile doc tren, dich rong toan the duoi. Chu lon
+     dam sang ca sang/toi, mau tuong minh khong phu thuoc app.css. */
+  #answerPanel { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
+    gap: 12px; margin-top: 12px; align-items: stretch; }
+  #answerPanel.hidden { display: none; }
+  .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: #6B7280; margin-bottom: 2px; }
+  .dark .answer-label { color: #9CA3AF; }
+  .answer-reading-row, .answer-romaji-row, .answer-meaning-row {
+    display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #answerReading { font-size: 28px; font-weight: 800; line-height: 1.2; color: #111827; }
+  .dark #answerReading { color: #F9FAFB; }
+  #answerRomaji { font-size: 16px; font-weight: 600; color: #374151; }
+  .dark #answerRomaji { color: #D1D5DB; }
+  .answer-meaning-col { background: #F0FDF4; border: 1px solid #A7D7B8;
+    border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column;
+    justify-content: center; min-width: 0; }
+  .dark .answer-meaning-col { background: #12241B; border-color: #2F5D43; }
+  .answer-meaning-col .answer-label { color: #3F7A57; }
+  .dark .answer-meaning-col .answer-label { color: #7FB08F; }
+  #answerMeaning { font-size: 24px; font-weight: 800; line-height: 1.3; color: #166534; }
+  .dark #answerMeaning { color: #A7D7B8; }
+  @media (max-width: 767px) {
+    #answerPanel { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    #answerReading { font-size: 26px; }
+    #answerMeaning { font-size: 22px; }
+  }
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
   .reading-romaji { font-size: 12px; opacity: .85; }
@@ -448,7 +477,7 @@
         </div>
 
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
-        <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem cách đọc, bấm nhanh để lật thẻ">
+        <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
           <div class="word-form-row">
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
             <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="written" aria-label="Sao chép chữ" title="Sao chép chữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
@@ -456,8 +485,27 @@
           <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
                "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
-          <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
-          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để lật hẳn</p>
+          <div id="answerPanel" class="hidden" aria-hidden="true">
+            <div class="answer-reading-col">
+              <p class="answer-label">Cách đọc</p>
+              <div class="answer-reading-row">
+                <span id="answerReading" class="font-jp min-w-0">…</span>
+                <button type="button" class="copy-btn" data-copy-field="reading" aria-label="Sao chép cách đọc" title="Sao chép cách đọc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+              <div class="answer-romaji-row" id="answerRomajiRow">
+                <span id="answerRomaji" class="min-w-0"></span>
+                <button type="button" class="copy-btn" data-copy-field="romaji" aria-label="Sao chép romaji" title="Sao chép romaji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+            <div class="answer-meaning-col">
+              <p class="answer-label">Nghĩa</p>
+              <div class="answer-meaning-row">
+                <span id="answerMeaning" class="min-w-0">…</span>
+                <button type="button" class="copy-btn" data-copy-field="meaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
         </div>
         <div id="copyToast" role="status" aria-live="polite"></div>
 
@@ -2589,19 +2637,16 @@
 
   /* ---------- hiện 1 từ thật ---------- */
   /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ Thuộc tự chuyển sau 900ms.
-   * Lật thẻ chỉ bằng giữ/bấm trên khối từ + hint thường trực, không
-   * còn nút phía dưới (Chủ tịch 11/12). */
+   * Thẻ không lật: giữ xem nhanh thả ẩn, bấm hiện/ẩn đáp án ngay,
+   * hint thường trực, không nút phía dưới (Chủ tịch 11/12). */
   var meaningShown = false;
-  /* UX lat the (Chu tich 11/12): cardPeeking = dang giu chuot/ngon tren
-     khoi tu, hien mat doi dien tam thoi; tha sau giu lau (>=300ms) ve
-     mat nen, bam nhanh (<300ms) lat han (toggle readingFlipped). Mat sau
-     nen = meaningShown XOR readingFlipped (cham xong mac dinh mat sau,
-     bam nhanh dao mat). */
+  /* cardPeeking = dang giu chuot/ngon tren khoi tu, hien dap an tam
+     thoi; tha sau giu lau (>=300ms) an lai neu chua bam chot. */
   var cardPeeking = false;
-  function cardBackShown() {
-    var base = meaningShown !== readingFlipped;
-    return cardPeeking ? !base : base;
-  }
+  /* The KHONG lat: cach viet luon hien; dap an hien khi bam chot
+     (meaningShown) hoac dang giu xem nhanh (cardPeeking, tha la an
+     neu chua bam chot). */
+  function answerShown() { return meaningShown || cardPeeking; }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
@@ -2614,8 +2659,6 @@
     if (!curWord()) return;
     cardPeeking = false;
     meaningShown = true;
-    /* Cham thi ve mac dinh sau khi cham (cach doc hien). */
-    readingFlipped = false;
     renderReadingLine();
   }
   /* Nut sao chep canh tung truong: mat truoc nut canh chu sao chep
@@ -2684,53 +2727,42 @@
   }
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
-    var rl = $("readingLine");
+    var panel = $("answerPanel");
     var wf = $("wordForm");
     var face = $("wordFace");
-    if (!rl) return;
-    var back = cardBackShown();
+    if (!panel) return;
+    var shown = answerShown();
     if (face) {
       face.classList.toggle("card-peeking", cardPeeking);
-      face.setAttribute("aria-pressed", back ? "true" : "false");
+      face.setAttribute("aria-pressed", shown ? "true" : "false");
     }
+    /* Cach viet luon o dong lon, the khong lat; nut sao chep canh chu
+       luon sao chep cach viet, cach doc/romaji/nghia co nut rieng
+       trong panel dap an. */
+    if (wf) wf.textContent = w.written_form;
     var copyBtn = $("copyWordBtn");
     if (copyBtn) {
       copyBtn.classList.remove("hidden");
-      copyBtn.dataset.copyField = back ? "reading" : "written";
-      var copyLabel = back ? "Sao chép cách đọc" : "Sao chép chữ";
-      copyBtn.setAttribute("aria-label", copyLabel);
-      copyBtn.title = copyLabel;
+      copyBtn.dataset.copyField = "written";
+      copyBtn.setAttribute("aria-label", "Sao chép chữ");
+      copyBtn.title = "Sao chép chữ";
     }
-    if (!back) {
-      /* Mat truoc: chi cach viet, dong doc gach cham an. */
-      if (wf) wf.textContent = w.written_form;
-      rl.textContent = "";
-      rl.classList.add("reading-hidden");
-      showCardFlipHint();
-      return;
-    }
-    /* Mat sau: cach doc thay cho cach viet o dong lon, duoi la romaji
-       nho + ban dich (Chu tich chot 11/12). */
-    if (wf) wf.textContent = w.reading || w.written_form;
+    var rd = $("answerReading"), romaEl = $("answerRomaji"),
+        romaRow = $("answerRomajiRow"), meanEl = $("answerMeaning");
+    if (rd) rd.textContent = w.reading || w.written_form || "—";
     var roma = kanaToRomaji(w.reading || "");
-    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-    var htmlParts = [], textParts = [];
-    if (roma && roma !== w.reading) {
-      htmlParts.push('<span class="reading-romaji">' + esc(roma) + "</span>" + copyBtnHtml("romaji", "romaji"));
-      textParts.push(roma);
-    }
-    if (w.meaning) { htmlParts.push(esc(w.meaning) + copyBtnHtml("meaning", "nghĩa")); textParts.push(w.meaning); }
-    rl.textContent = textParts.join(" · ") || "—";
-    rl.innerHTML = htmlParts.join(" · ") || "—";
-    rl.classList.remove("reading-hidden");
+    if (romaEl) romaEl.textContent = roma || "";
+    if (romaRow) romaRow.style.display = (roma && roma !== w.reading) ? "" : "none";
+    if (meanEl) meanEl.textContent = w.meaning || "—";
+    panel.classList.toggle("hidden", !shown);
+    panel.setAttribute("aria-hidden", shown ? "false" : "true");
     showCardFlipHint();
   }
-  /* Bam nhanh/ban phim dao mat the; khong doi diem/mang. */
-  var readingFlipped = false;
+  /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
   function toggleFlipReading() {
     if (!curWord()) return;
     cardPeeking = false;
-    readingFlipped = !readingFlipped;
+    meaningShown = !meaningShown;
     markCardFlipHintSeen();
     renderReadingLine();
   }
@@ -2769,11 +2801,11 @@
       var p = press; press = null;
       var quick = Date.now() - p.t < 300;
       cardPeeking = false;
-      /* Bam nhanh: lat han giu mat sau (bam lai mat truoc). Giu lau roi
-         tha: chi ve mat nen, khong lat han. Tu da doi giua cu chi (cham
-         Thuoc tu chuyen) thi khong lat tu moi. */
+      /* Bam nhanh: hien/an dap an ngay (chot trang thai). Giu lau roi
+         tha: an lai neu chua bam chot. Tu da doi giua cu chi (cham
+         Thuoc tu chuyen) thi khong doi tu moi. */
       if (!p.cancelled && quick && curWord() === p.word) {
-        readingFlipped = !readingFlipped;
+        meaningShown = !meaningShown;
       }
       renderReadingLine();
     });
@@ -2886,7 +2918,7 @@
   }
   /* Chỉ chấm Thuộc/Đã thuộc mới tự chuyển từ tiếp theo (Chủ tịch 11/12):
    * hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Chưa thuộc/50-50/
-   * Quên chỉ lật thẻ xem đáp án và ở lại từ hiện tại để học/chấm lại.
+   * Quên chỉ hiện đáp án và ở lại từ hiện tại để học/chấm lại.
    * Lưu tiến độ chạy nền (postGrade không chờ) nên chuyển thẻ không bị
    * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
    * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
@@ -2928,8 +2960,7 @@
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
     /* Đổi từ thì nghĩa ẩn lại; dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
-    cardPeeking = false;
-    readingFlipped = false; // đổi từ thì nút lật cũng reset (đọc về mặc định ẩn, nút vẫn hiện)
+    cardPeeking = false; // đổi từ: đáp án ẩn lại mặc định
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (w && w.id) {
@@ -2943,7 +2974,7 @@
       if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
       else setStatus("Bài này chưa có từ.");
       var wf0 = $("wordForm"); if (wf0) wf0.textContent = "…";
-      var rl0 = $("readingLine"); if (rl0) rl0.textContent = "…";
+      var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ct0 = $("wordCounter"); if (ct0) ct0.textContent = "Từ – / –";
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
@@ -4754,7 +4785,7 @@
       body: "Đã thuộc (xanh), Thuộc 50-50 (vàng), Đến hạn ôn (đỏ) và tổng số từ — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
-      body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm nhanh một cái để lật hẳn thẻ, bấm nữa để lật lại." },
+      body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi — thẻ không lật, mặt chữ luôn ở trên." },
     /* #gradeRow la display:contents (rect rong) nen khoanh hang nut
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
@@ -5111,7 +5142,7 @@
     });
     /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
      * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
-     * theo sau 900ms; Chưa thuộc/50-50/Quên lật xem đáp án, ở lại chấm
+     * theo sau 900ms; Chưa thuộc/50-50/Quên hiện đáp án, ở lại chấm
      * lại được (Chủ tịch 11/12). Lưu nền không chặn thẻ; Thuộc ở từ
      * cuối ở nguyên + thông báo hết bài. */
     var note = $("gradeNote");
@@ -5134,7 +5165,7 @@
             : 'Đã chấm "' + w.written_form + '" là "' + grade + '" — xem đáp án và ở lại từ này để học lại hoặc chấm lại.';
           note.classList.remove("hidden");
         }
-        revealMeaning(); // lật thẻ xem đáp án ở mọi mức chấm
+        revealMeaning(); // hiện đáp án ở mọi mức chấm
         showCardFlipHint();
         /* Thuộc: ẩn hàng chấm trong 900ms chờ tự chuyển + đậm nút tiếp.
          * Mức còn lại: giữ hàng chấm để chấm lại ngay, không đậm nút tiếp
