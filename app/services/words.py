@@ -71,7 +71,6 @@ from .errors import (
 from .hard_delete_tombstones import record_hard_deleted
 
 CustomDuplicateChoice = Literal["keep", "replace"]
-KhoSameLessonAdminChoice = Literal["link", "edit_kho"]
 MeaningChoice = Literal["new", "old"]
 
 
@@ -93,14 +92,15 @@ class CustomWordResult:
     kind:
     - "created": đã lưu từ tự tạo mới.
     - "linked": đã thành link tới từ Kho (thêm occurrence nếu chưa có).
-    - "blocked": trùng Kho cùng bài (user thường) hoặc trùng từ tự tạo
-      cùng bài — không lưu gì (kèm `custom_word` để FE tô sáng dòng cũ).
+    - "blocked": trùng từ tự tạo cùng bài (điểm 1) — không lưu gì (kèm
+      `custom_word` để FE tô sáng dòng cũ). Trùng Kho cùng bài nay
+      thành link theo (a1) nên không còn trả blocked từ đường đó;
+      giữ kind cho FE/tương thích.
     - "duplicate_custom": trùng từ tự tạo khác — chưa lưu, cần user
       chọn (xem `duplicate`); gọi lại kèm `custom_duplicate_choice`.
     - "kept_custom": user chọn giữ từ tự tạo cũ — không đổi gì.
     - "replaced_custom": user chọn lấy cách viết + nghĩa mới — đã
       cập nhật dòng cũ (bài giữ nguyên bài cũ).
-    - "kho_updated": admin chọn sửa thẳng từ Kho — đã cập nhật từ Kho.
     - "updated": sửa từ tự tạo thành công (không trùng gì).
     - "restored": khôi phục từ tự tạo đã xóa mềm thành công.
     """
@@ -148,11 +148,12 @@ class WordService(Protocol):
         is_admin: bool = False,
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
-        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
     ) -> CustomWordResult:
         """Tạo từ tự tạo — chạy kiểm trùng Kho + trùng custom (§5.2).
-        Chưa kèm lựa chọn mà gặp trùng custom / trùng Kho cùng bài
-        (admin) thì trả kết quả xung đột, KHÔNG lưu gì."""
+        Chưa kèm lựa chọn mà gặp trùng custom thì trả kết quả xung đột,
+        KHÔNG lưu gì. Trùng Kho cùng bài (a1): cả user + admin đều
+        thành link ngay (Đ16 luật làm lại, anh duyệt 11/12 ~07:03) —
+        dùng occurrence đã có sẵn trong bài, không chèn mới."""
         ...
 
     async def update_custom_word(
@@ -166,10 +167,11 @@ class WordService(Protocol):
         is_admin: bool = False,
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
-        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
     ) -> CustomWordResult:
         """Sửa từ tự tạo — cùng luật trùng như tạo mới; từ đã lưu mà
-        sửa thành trùng Kho cùng bài thì user thường giữ nguyên từ cũ."""
+        sửa thành trùng Kho cùng bài (a1) thì cả user + admin đều
+        thành link (gộp tiến độ Đ4-a, trỏ lại state, xóa dòng custom;
+        Đ16 luật làm lại, anh duyệt 11/12 ~07:03)."""
         ...
 
     async def list_custom_words(
@@ -294,7 +296,6 @@ class DefaultWordService(ServiceBase):
         is_admin: bool = False,
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
-        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
     ) -> CustomWordResult:
         return await self._save_custom_word(
             user_id=user_id,
@@ -306,7 +307,6 @@ class DefaultWordService(ServiceBase):
             is_admin=is_admin,
             custom_duplicate_choice=custom_duplicate_choice,
             meaning_choice=meaning_choice,
-            kho_same_lesson_admin_choice=kho_same_lesson_admin_choice,
         )
 
     @atomic
@@ -321,7 +321,6 @@ class DefaultWordService(ServiceBase):
         is_admin: bool = False,
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
-        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None = None,
     ) -> CustomWordResult:
         existing = await self._load_own_custom_word(user_id, custom_word_id)
         return await self._save_custom_word(
@@ -334,7 +333,6 @@ class DefaultWordService(ServiceBase):
             is_admin=is_admin,
             custom_duplicate_choice=custom_duplicate_choice,
             meaning_choice=meaning_choice,
-            kho_same_lesson_admin_choice=kho_same_lesson_admin_choice,
         )
 
     async def _save_custom_word(
@@ -349,7 +347,6 @@ class DefaultWordService(ServiceBase):
         is_admin: bool,
         custom_duplicate_choice: CustomDuplicateChoice | None,
         meaning_choice: MeaningChoice,
-        kho_same_lesson_admin_choice: KhoSameLessonAdminChoice | None,
     ) -> CustomWordResult:
         written_form = written_form.strip()
         reading = reading.strip()
@@ -369,51 +366,33 @@ class DefaultWordService(ServiceBase):
         )
         if kho is not None:
             if kho.lesson_id == lesson_id:
-                # (a1) Trùng Kho cùng bài.
+                # (a1) Trùng Kho cùng bài — luật làm lại (Đ16, anh
+                # duyệt 11/12 ~07:03): CẢ user + admin đều thành link,
+                # không hộp chọn, không chặn, không sửa Kho trong luồng
+                # Bổ sung (sửa Kho chỉ ở trang quản lý PATCH
+                # /kho/words). Occurrence trong bài đã có sẵn — chỉ
+                # lấy lại, KHÔNG chèn mới.
                 occ = await self._occurrences.get_by_lesson_and_word(
                     lesson_id, kho.id
                 )
-                if not is_admin:
-                    return CustomWordResult(
-                        kind="blocked", word=kho, occurrence=occ
+                # Đã có từ tự tạo trùng cặp thì chuyển nó thành link
+                # luôn — không để vừa custom vừa link (đường link cũ
+                # của admin). Từ đang sửa (existing) ở cùng bài nên
+                # occurrence đã có sẵn, không chèn mới; từ ở bài khác
+                # (nếu có) thì chuyển thành link ở bài của nó qua
+                # _convert_custom_to_link (cần occurrence ở bài đó).
+                target = existing
+                if target is None:
+                    target = await self._custom_words.get_by_user_pair(
+                        user_id, written_form, reading
                     )
-                if kho_same_lesson_admin_choice is None:
-                    # Chưa chọn — trả về để giao diện hiện 2 lựa chọn.
-                    return CustomWordResult(
-                        kind="blocked", word=kho, occurrence=occ
+                if target is not None:
+                    await self._convert_custom_to_link(
+                        user_id, target, kho
                     )
-                if kho_same_lesson_admin_choice == "link":
-                    # Đã có từ tự tạo trùng cặp (ở bài khác) thì chuyển
-                    # nó thành link luôn — không để vừa custom vừa link.
-                    target = existing
-                    if target is None:
-                        target = await self._custom_words.get_by_user_pair(
-                            user_id, written_form, reading
-                        )
-                    if target is not None:
-                        await self._convert_custom_to_link(
-                            user_id, target, kho
-                        )
-                    return CustomWordResult(
-                        kind="linked", word=kho, occurrence=occ
-                    )
-                # edit_kho: sửa thẳng từ Kho (Đ15).
-                kho.written_form = written_form
-                kho.reading = reading
-                if meaning_choice == "new":
-                    kho.meaning = meaning
-                kho.edited_at = now
-                await self._words.update(kho)
-                if existing is not None:
-                    await self._merge_progress_on_link(
-                        user_id, existing, kho
-                    )
-                    await self._repoint_study_states(
-                        user_id, existing.id, kho.id
-                    )
-                    await self._custom_words.hard_delete(existing)
-                await self._convert_matching(kho)
-                return CustomWordResult(kind="kho_updated", word=kho)
+                return CustomWordResult(
+                    kind="linked", word=kho, occurrence=occ
+                )
             # (b) Trùng Kho bài khác → thêm link (Đ16), nghĩa bỏ (Đ17).
             # Nếu user đã có từ tự tạo trùng cặp thì chuyển nó thành
             # link luôn (gộp tiến độ Đ4-a) — không để vừa custom vừa

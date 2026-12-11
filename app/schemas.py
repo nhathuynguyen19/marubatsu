@@ -174,7 +174,6 @@ class CustomWordIn(BaseModel):
     meaning: str | None = None
     custom_duplicate_choice: str | None = None
     meaning_choice: str = "new"
-    kho_same_lesson_admin_choice: str | None = None
 
 
 class CustomWordUpdateIn(BaseModel):
@@ -183,7 +182,6 @@ class CustomWordUpdateIn(BaseModel):
     meaning: str | None = None
     custom_duplicate_choice: str | None = None
     meaning_choice: str = "new"
-    kho_same_lesson_admin_choice: str | None = None
 
 
 class UpdateKhoWordIn(BaseModel):

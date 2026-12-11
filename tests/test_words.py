@@ -249,9 +249,12 @@ def test_create_same_pair_after_soft_delete_restores():
     assert kept is not None and kept.mastery_level == "known"
 
 
-def test_create_duplicate_kho_same_lesson_blocked_for_user():
-    # Đ16 (a1): trùng Kho cùng bài, user thường → CHẶN, không lưu gì.
+def test_create_duplicate_kho_same_lesson_links_for_user():
+    # Đ16 (a1) luật làm lại (anh duyệt 11/12 ~07:03): trùng Kho cùng
+    # bài, user thường → thành link ngay; không tạo dòng custom;
+    # dùng lại occurrence đã có sẵn trong bài (không chèn mới).
     w = seed_basic()
+    before = run(w.occurrences.list_by_word(w.w_akarui.id))
     result = run(
         w.words_svc.create_custom_word(
             user_id=USER1,
@@ -259,51 +262,42 @@ def test_create_duplicate_kho_same_lesson_blocked_for_user():
             written_form="あかるい",
             reading="あかるい",
             meaning="sáng",
-        )
-    )
-    assert result.kind == "blocked"
-    assert result.word.id == w.w_akarui.id
-    assert run(w.custom_words.list_by_user(USER1)) == []
-
-
-def test_create_duplicate_kho_same_lesson_admin_no_choice_yet():
-    w = seed_basic()
-    result = run(
-        w.words_svc.create_custom_word(
-            user_id=USER1,
-            lesson_id=w.lesson_a1_l1.id,
-            written_form="あかるい",
-            reading="あかるい",
-            meaning="sáng",
-            is_admin=True,
-        )
-    )
-    # Chưa chọn → trả về để giao diện hiện 2 lựa chọn, không lưu gì.
-    assert result.kind == "blocked"
-    assert run(w.custom_words.list_by_user(USER1)) == []
-
-
-def test_admin_same_lesson_choice_link():
-    w = seed_basic()
-    result = run(
-        w.words_svc.create_custom_word(
-            user_id=USER1,
-            lesson_id=w.lesson_a1_l1.id,
-            written_form="あかるい",
-            reading="あかるい",
-            meaning="sáng",
-            is_admin=True,
-            kho_same_lesson_admin_choice="link",
         )
     )
     assert result.kind == "linked"
     assert result.word.id == w.w_akarui.id
+    assert result.occurrence.id == w.occ_origin.id
+    assert run(w.custom_words.list_by_user(USER1)) == []
+    after = run(w.occurrences.list_by_word(w.w_akarui.id))
+    assert [o.id for o in after] == [o.id for o in before]
+
+
+def test_create_duplicate_kho_same_lesson_admin_links():
+    # Đ16 (a1) luật làm lại: admin trùng Kho cùng bài → thành link
+    # như user; nghĩa Kho giữ nguyên (không sửa thẳng từ Kho trong
+    # luồng Bổ sung — sửa Kho chỉ ở trang quản lý).
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="nghĩa mới của admin",
+            is_admin=True,
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert result.word.meaning == "sáng, tươi sáng"
+    assert result.occurrence.id == w.occ_origin.id
     assert run(w.custom_words.list_by_user(USER1)) == []
 
 
-def test_admin_same_lesson_link_converts_existing_custom():
-    # Admin chọn link ở bài trùng Kho, mà user đã có từ tự tạo trùng
-    # cặp ở bài khác → chuyển từ đó thành link luôn, không để sót.
+def test_create_duplicate_kho_same_lesson_links_converts_other_lesson_custom():
+    # (a1) thêm mới: user đã có từ tự tạo trùng cặp ở bài khác → từ
+    # đó chuyển thành link luôn (không để vừa custom vừa link); link
+    # trong bài đang tạo dùng occurrence đã có sẵn (không chèn mới).
     w = seed_basic()
     created = run(
         w.words_svc.create_custom_word(
@@ -322,6 +316,8 @@ def test_admin_same_lesson_link_converts_existing_custom():
         reps=1,
     )
     kho = w.word(w.lesson_a1_l2, "ほん", "ほん", "quyển sách")
+    occ_here = w.occurrence(w.lesson_a1_l2, kho)
+    before = run(w.occurrences.list_by_lesson(w.lesson_a1_l2.id))
     result = run(
         w.words_svc.create_custom_word(
             user_id=USER1,
@@ -329,12 +325,21 @@ def test_admin_same_lesson_link_converts_existing_custom():
             written_form="ほん",
             reading="ほん",
             meaning="sách",
-            is_admin=True,
-            kho_same_lesson_admin_choice="link",
         )
     )
     assert result.kind == "linked"
     assert result.word.id == kho.id
+    assert result.occurrence.id == occ_here.id
+    # Từ tự tạo cũ ở bài khác đã thành link: dòng custom bị xóa,
+    # tiến độ gộp sang từ Kho; occurrence ở bài cũ xuất hiện (link
+    # ở bài đó) — còn occurrence ở bài đang tạo không tăng.
+    assert run(w.custom_words.get_by_id(created.custom_word.id)) is None
+    merged = run(w.progress.get_by_user_word(USER1, kho.id))
+    assert merged is not None and merged.mastery_level == "half"
+    assert merged.reps == 1
+    assert run(
+        w.progress.get_by_user_custom_word(USER1, created.custom_word.id)
+    ) is None
     assert (
         run(
             w.occurrences.get_by_lesson_and_word(
@@ -343,48 +348,64 @@ def test_admin_same_lesson_link_converts_existing_custom():
         )
         is not None
     )
-    moved = run(w.progress.get_by_user_word(USER1, kho.id))
-    assert moved is not None and moved.custom_word_id is None
+    after = run(w.occurrences.list_by_lesson(w.lesson_a1_l2.id))
+    assert [o.id for o in after] == [o.id for o in before]
+
+
+def test_create_duplicate_kho_same_lesson_admin_links_converts_other_lesson_custom():
+    # (a1) thêm mới, admin: như user — từ tự tạo trùng cặp ở bài
+    # khác chuyển thành link; link trong bài đang tạo dùng occurrence
+    # đã có sẵn.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+    )
+    assert created.kind == "created"
+    w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="half",
+        reps=1,
+    )
+    kho = w.word(w.lesson_a1_l2, "ほん", "ほん", "quyển sách")
+    occ_here = w.occurrence(w.lesson_a1_l2, kho)
+    before = run(w.occurrences.list_by_lesson(w.lesson_a1_l2.id))
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+            is_admin=True,
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == kho.id
+    assert result.occurrence.id == occ_here.id
+    assert run(w.custom_words.get_by_id(created.custom_word.id)) is None
+    merged = run(w.progress.get_by_user_word(USER1, kho.id))
+    assert merged is not None and merged.mastery_level == "half"
+    assert merged.reps == 1
+    assert run(
+        w.progress.get_by_user_custom_word(USER1, created.custom_word.id)
+    ) is None
     assert (
-        run(w.custom_words.get_by_user_pair(USER1, "ほん", "ほん"))
-        is None
-    )
-
-
-def test_admin_same_lesson_choice_edit_kho():
-    w = seed_basic()
-    result = run(
-        w.words_svc.create_custom_word(
-            user_id=USER1,
-            lesson_id=w.lesson_a1_l1.id,
-            written_form="あかるい",
-            reading="あかるい",
-            meaning="nghĩa mới của admin",
-            is_admin=True,
-            kho_same_lesson_admin_choice="edit_kho",
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_4_l1.id, kho.id
+            )
         )
+        is not None
     )
-    assert result.kind == "kho_updated"
-    assert result.word.meaning == "nghĩa mới của admin"
-    assert result.word.written_form == "あかるい"
-
-
-def test_admin_edit_kho_meaning_choice_old_keeps_old():
-    w = seed_basic()
-    result = run(
-        w.words_svc.create_custom_word(
-            user_id=USER1,
-            lesson_id=w.lesson_a1_l1.id,
-            written_form="あかるい",
-            reading="あかるい",
-            meaning="nghĩa mới",
-            is_admin=True,
-            meaning_choice="old",
-            kho_same_lesson_admin_choice="edit_kho",
-        )
-    )
-    assert result.kind == "kho_updated"
-    assert result.word.meaning == "sáng, tươi sáng"
+    after = run(w.occurrences.list_by_lesson(w.lesson_a1_l2.id))
+    assert [o.id for o in after] == [o.id for o in before]
 
 
 # -- Trùng custom của chính user (Đ16) ----------------------------------
@@ -775,11 +796,24 @@ def test_update_custom_word_to_kho_other_lesson_becomes_link():
     assert occ is not None
 
 
-def test_update_custom_word_to_kho_same_lesson_blocked_keeps_old():
+def test_update_custom_word_to_kho_same_lesson_links_for_user():
+    # Đ16 (a1) luật làm lại, luồng sửa: user sửa từ sang trùng Kho
+    # cùng bài → thành link (gộp tiến độ Đ4-a, trỏ lại state, xóa
+    # dòng custom); occurrence đã có sẵn, không chèn mới.
     w = seed_basic()
     custom = w.custom_word(
         USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
     )
+    custom_progress = w.progress_row(
+        USER1, custom_word=custom, mastery_level="half", reps=2,
+    )
+    w.put_study_state(
+        USER1,
+        "lesson:x",
+        current_word_id=custom.id,
+        checkpoint={"id": str(custom.id), "course": "A1-1", "lesson": "L1"},
+    )
+    before = run(w.occurrences.list_by_word(w.w_akarui.id))
     result = run(
         w.words_svc.update_custom_word(
             user_id=USER1,
@@ -789,10 +823,64 @@ def test_update_custom_word_to_kho_same_lesson_blocked_keeps_old():
             meaning="sáng",
         )
     )
-    assert result.kind == "blocked"
-    kept = run(w.custom_words.get_by_id(custom.id))
-    assert kept.written_form == "ともだち"
-    assert kept.meaning == "bạn bè"
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert result.occurrence.id == w.occ_origin.id
+    assert run(w.custom_words.get_by_id(custom.id)) is None
+    moved = run(w.progress.get_by_user_word(USER1, w.w_akarui.id))
+    assert moved is not None and moved.id == custom_progress.id
+    assert (moved.mastery_level, moved.reps) == ("half", 2)
+    assert moved.word_id == w.w_akarui.id
+    assert moved.custom_word_id is None
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:x"))
+    assert state.current_word_id == w.w_akarui.id
+    assert state.checkpoint["id"] == str(w.w_akarui.id)
+    after = run(w.occurrences.list_by_word(w.w_akarui.id))
+    assert [o.id for o in after] == [o.id for o in before]
+
+
+def test_update_custom_word_to_kho_same_lesson_admin_links():
+    # Đ16 (a1) luật làm lại, luồng sửa, admin: như user — sửa từ
+    # sang trùng Kho cùng bài → thành link; nghĩa Kho giữ nguyên.
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    custom_progress = w.progress_row(
+        USER1, custom_word=custom, mastery_level="half", reps=2,
+    )
+    w.put_study_state(
+        USER1,
+        "lesson:x",
+        current_word_id=custom.id,
+        checkpoint={"id": str(custom.id), "course": "A1-1", "lesson": "L1"},
+    )
+    before = run(w.occurrences.list_by_word(w.w_akarui.id))
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+            is_admin=True,
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert result.word.meaning == "sáng, tươi sáng"
+    assert result.occurrence.id == w.occ_origin.id
+    assert run(w.custom_words.get_by_id(custom.id)) is None
+    moved = run(w.progress.get_by_user_word(USER1, w.w_akarui.id))
+    assert moved is not None and moved.id == custom_progress.id
+    assert (moved.mastery_level, moved.reps) == ("half", 2)
+    assert moved.word_id == w.w_akarui.id
+    assert moved.custom_word_id is None
+    state = run(w.study_states.get_by_user_scope(USER1, "lesson:x"))
+    assert state.current_word_id == w.w_akarui.id
+    assert state.checkpoint["id"] == str(w.w_akarui.id)
+    after = run(w.occurrences.list_by_word(w.w_akarui.id))
+    assert [o.id for o in after] == [o.id for o in before]
 
 
 def test_update_custom_word_of_other_user_forbidden():

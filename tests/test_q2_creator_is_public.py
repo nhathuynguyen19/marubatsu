@@ -103,10 +103,11 @@ def test_public_kho_word_still_a_duplicate_other_lesson():
     assert result.word.written_form == "あたらしい"
 
 
-def test_public_kho_word_same_lesson_blocked():
-    # Từ Kho công khai ở cùng bài, user thường → blocked.
+def test_public_kho_word_same_lesson_links():
+    # Từ Kho công khai ở cùng bài, user thường → thành link
+    # (Đ16 (a1) luật làm lại, anh duyệt 11/12 ~07:03).
     w = seed_basic()
-    _public_word(w, w.lesson_a1_l1, "あたらしい", "あたらしい")
+    kho = _public_word(w, w.lesson_a1_l1, "あたらしい", "あたらしい")
     result = run(
         w.words_svc.create_custom_word(
             user_id=USER1,
@@ -116,7 +117,10 @@ def test_public_kho_word_same_lesson_blocked():
             meaning="mới",
         )
     )
-    assert result.kind == "blocked"
+    assert result.kind == "linked"
+    assert result.word.id == kho.id
+    # Helper _public_word không tạo occurrence (chỉ ghi Word) nên
+    # occurrence None ở đây là đặc tính của test, không phải luật.
 
 
 def test_find_word_by_pair_ignores_draft():
