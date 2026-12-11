@@ -334,7 +334,7 @@ class Kanji(Base):
     character: Mapped[str] = mapped_column(
         String(10), unique=True, nullable=False
     )
-    # V21: dữ liệu nét {p: [...], m: [...]} để vẽ/viết ở tab Kanji
+    # V22: dữ liệu nét {p: [...], m: [...]} để vẽ/viết ở tab Kanji
     # (Chủ tịch báo thiếu nét 11/12 ~16:00); seed/backfill từ
     # written_characters.stroke_data theo character.
     stroke_data: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
