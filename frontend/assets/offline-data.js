@@ -206,8 +206,26 @@
     }).catch(function () { return Object.keys(memStore).filter(function (k) { return k.indexOf(prefix) === 0; }); });
   }
 
+  /* Fetch co timeout: server cham/treo (Koyeb instance ngu) khong duoc
+   * chan chuoi tai mai mai — qua han coi nhu loi, loadCatalog rot ve
+   * cache/catalog public nhu cac loi mang khac (Chu tich bao ket tai
+   * 11/12 ~15:26). */
+  function fetchWithTimeout(url, opts, ms) {
+    opts = opts || {};
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, ms || 20000);
+    opts.signal = ctl.signal;
+    return fetch(url, opts).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }).catch(function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
   function fetchNoStore(path) {
-    return fetch(apiBase() + path, { cache: 'no-store' }).then(function (res) {
+    return fetchWithTimeout(apiBase() + path, { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     });
