@@ -631,6 +631,11 @@ class DefaultWordService(ServiceBase):
         self, *, user_id: UUID, custom_word_id: UUID
     ) -> CustomWord:
         row = await self._load_own_custom_word(user_id, custom_word_id)
+        if getattr(row, "is_deleted", False):
+            raise ValidationError(
+                "Từ bổ sung này đã bị xóa trước đó.",
+                reason="word_already_deleted",
+            )
         # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
         row.edited_at = datetime.now(timezone.utc)
         await self._custom_words.delete(row)  # Đ23: xóa mềm, giữ tiến độ.
@@ -644,7 +649,10 @@ class DefaultWordService(ServiceBase):
             custom_word_id, include_deleted=True
         )
         if row is None or row.user_id != user_id:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         if not row.is_deleted:
             return CustomWordResult(kind="updated", custom_word=row)
         # Q2 cache server (V10): Đ18 chỉ áp khi cặp đã trùng từ Kho
@@ -676,7 +684,10 @@ class DefaultWordService(ServiceBase):
             custom_word_id, "progress_rows", include_deleted=True
         )
         if row is None or row.user_id != user_id:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         for progress_row in list(row.progress_rows or []):
             await self._progress.hard_delete(progress_row)
         await self._custom_words.hard_delete(row)
@@ -830,9 +841,15 @@ class DefaultWordService(ServiceBase):
     ) -> CustomWord:
         row = await self._custom_words.get_by_id(custom_word_id)
         if row is None:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         if row.user_id != user_id:
-            raise ForbiddenError("từ tự tạo này không phải của user")
+            raise ForbiddenError(
+                "Từ bổ sung này không phải của bạn.",
+                reason="word_not_owner",
+            )
         return row
 
     async def _merge_progress_on_link(
