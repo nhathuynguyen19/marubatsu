@@ -603,6 +603,8 @@ class LoginResult:
     # Thời điểm đăng nhập để router ghi last_login_at ở nền sau
     # phản hồi (Chủ tịch quyết 11/12: giữ ghi, không chặn login).
     login_at: datetime | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -1121,9 +1123,18 @@ class DefaultAuthService(ServiceBase):
             expires_at=access_expires_at,
             issued_at=now,
         )
+        state = await self._study_states.get_by_user_scope(
+            user.id, "study"
+        )
         return LoginResult(
             user_id=user.id,
             roles=[user.role],
+            current_course_id=(
+                state.current_course_id if state is not None else None
+            ),
+            current_lesson_id=(
+                state.current_lesson_id if state is not None else None
+            ),
             access_token=access_token,
             refresh_token=raw_refresh,
             access_expires_at=access_expires_at,
@@ -1212,6 +1223,9 @@ class DefaultAuthService(ServiceBase):
             expires_at=access_expires_at,
             issued_at=ts,
         )
+        state = await self._study_states.get_by_user_scope(
+            user.id, "study"
+        )
         return LoginResult(
             user_id=user.id,
             roles=[user.role],
@@ -1220,6 +1234,12 @@ class DefaultAuthService(ServiceBase):
             access_expires_at=access_expires_at,
             refresh_expires_at=new_expires_at,
             user=user,
+            current_course_id=(
+                state.current_course_id if state is not None else None
+            ),
+            current_lesson_id=(
+                state.current_lesson_id if state is not None else None
+            ),
         )
 
     async def _rotate_refresh(

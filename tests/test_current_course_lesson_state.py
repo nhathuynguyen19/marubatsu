@@ -82,3 +82,25 @@ def test_save_state_in_schema_fields():
     )
     assert body.current_course_id is not None
     assert body.current_lesson_id is not None
+
+
+def test_login_result_denormalized_course_lesson():
+    from tests.test_auth import PASSWORD
+
+    w = seed_basic()
+    user = register_user(w, "denorm@example.com")
+    run(
+        w.study_state.save_state(
+            user.id,
+            "study",
+            current_course_id=w.course_a1_1.id,
+            current_lesson_id=w.lesson_a1_l2.id,
+        )
+    )
+    result = run(
+        w.auth.login(email="denorm@example.com", password=PASSWORD)
+    )
+    assert result.current_course_id == w.course_a1_1.id
+    assert result.current_lesson_id == w.lesson_a1_l2.id
+    refreshed = run(w.auth.refresh(refresh_token=result.refresh_token))
+    assert refreshed.current_lesson_id == w.lesson_a1_l2.id

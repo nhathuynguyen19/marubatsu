@@ -46,10 +46,12 @@ from app.schemas import (
 )
 from app.services.auth import AccessClaims, AuthService, LoginResult
 from app.services.errors import ValidationError
+from app.services.study_state import StudyStateService
 from .deps import (
     get_auth_service,
     get_captcha_verifier,
     get_current_user,
+    get_study_state_service,
     record_last_login_background,
     require_admin,
 )
@@ -66,6 +68,8 @@ def _token_out(result: LoginResult) -> TokenOut:
         user_id=result.user_id,
         roles=result.roles,
         user=UserOut.model_validate(result.user),
+        current_course_id=result.current_course_id,
+        current_lesson_id=result.current_lesson_id,
     )
 
 
@@ -235,8 +239,18 @@ async def change_password(
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)):
-    return user
+async def me(
+    user: User = Depends(get_current_user),
+    states: StudyStateService = Depends(get_study_state_service),
+):
+    # Denormalized khóa/bài đang học để máy mới hiện đúng bài
+    # trước khi tải full (V15).
+    state = await states.get_state(user.id, "study")
+    out = UserOut.model_validate(user)
+    if state is not None:
+        out.current_course_id = state.current_course_id
+        out.current_lesson_id = state.current_lesson_id
+    return out
 
 
 @router.delete("/me", status_code=204)

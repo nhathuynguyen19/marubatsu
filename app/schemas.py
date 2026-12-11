@@ -557,6 +557,10 @@ class UserOut(_Out):
     avatar_url: str | None = None
     is_activated: bool = True
     created_at: datetime | None = None
+    # Denormalized từ user_study_state scope "study" ở /auth/me;
+    # danh sách admin không điền (null).
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
 
 
 class TokenOut(BaseModel):
@@ -572,6 +576,8 @@ class TokenOut(BaseModel):
     user_id: UUID
     roles: list[str]
     user: UserOut
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
 
 
 class MessageOut(BaseModel):
