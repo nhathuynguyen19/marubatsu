@@ -226,7 +226,8 @@
       var typeEl = document.getElementById('feedbackType');
       var payload = {
         type: typeEl ? typeEl.value : 'other',
-        content: msg.value.trim() + '\n\n[Trang: ' + window.location.pathname + ']'
+        content: msg.value.trim(),
+        page: window.location.pathname
       };
       var submitBtn = document.getElementById('feedbackSubmit');
       if (submitBtn) submitBtn.disabled = true;
@@ -246,7 +247,7 @@
         msg.value = '';
       }).catch(function () {
         if (err) {
-          err.textContent = 'Chưa gửi được góp ý. Bạn cần đăng nhập để gửi góp ý, hoặc kiểm tra mạng rồi bấm Gửi lại nhé.';
+          err.textContent = 'Chưa gửi được góp ý. Kiểm tra mạng rồi bấm Gửi lại nhé.';
           err.classList.remove('hidden');
         }
       }).then(function () {
