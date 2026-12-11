@@ -502,3 +502,21 @@ def test_merge_all_levels_timezone_newer_client():
         assert row.difficulty == 6.0
         assert row.stability == 3.0
         assert row.reps == (1 if mastery == "forgotten" else 5)
+
+
+def test_sync_clamp_future_and_ever_known_or():
+    """Mốc tương lai xa kẹp server+5p, ever_known OR giữ true."""
+    from datetime import datetime, timedelta, timezone
+
+    w = seed_basic()
+    future = datetime.now(timezone.utc) + timedelta(days=365)
+    out = _merge(
+        w,
+        USER1,
+        [_prog(word=w.w_akarui, marked=future, ever_known=True)],
+    )
+    row = out.progress[0]
+    assert row.last_marked_at <= datetime.now(timezone.utc) + timedelta(
+        minutes=6
+    )
+    assert row.ever_known is True
