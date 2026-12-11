@@ -790,6 +790,11 @@ class AuthService(Protocol):
         """Đổi username duy nhất, regex chữ thường, chặn dưới 1 ngày."""
         ...
 
+    async def set_tour_seen(
+        self, *, user_id: UUID, tour_seen: bool
+    ) -> User:
+        ...
+
     async def delete_own_account(
         self, *, user_id: UUID, password: str
     ) -> None:
@@ -1516,6 +1521,16 @@ class DefaultAuthService(ServiceBase):
         return user
 
     @atomic
+    async def set_tour_seen(
+        self, *, user_id: UUID, tour_seen: bool
+    ) -> User:
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("không có tài khoản")
+        user.tour_seen = tour_seen
+        await self._users.update(user)
+        return user
+
     async def delete_own_account(
         self, *, user_id: UUID, password: str
     ) -> None:
