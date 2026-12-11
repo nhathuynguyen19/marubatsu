@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
-from app.constants import ErrorCode
+from app.constants import ERROR_MESSAGES, ErrorCode
 from app.db import AsyncSessionLocal, get_session
 from app.models import User
 from app.repositories.postgres import (
@@ -216,9 +216,13 @@ async def http_error_handler(request, exc):
     """HTTPException thành code/message, không trường detail."""
     detail = exc.detail
     if isinstance(detail, dict) and "code" in detail:
+        try:
+            code = ErrorCode(detail["code"])
+        except ValueError:
+            code = ErrorCode.SERVICE_ERROR
         content = {
-            "code": detail["code"],
-            "message": detail.get("message", "Đã xảy ra lỗi."),
+            "code": code,
+            "message": ERROR_MESSAGES[code],
         }
     elif exc.status_code == 401:
         content = {

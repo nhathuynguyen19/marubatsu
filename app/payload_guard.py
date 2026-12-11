@@ -4,6 +4,7 @@
 - Request tối đa 30 giây, quá trả 503 thay vì treo instance.
 """
 
+from app.constants import ErrorCode
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +28,7 @@ class PayloadGuardMiddleware(BaseHTTPMiddleware):
                         return JSONResponse(
                             status_code=413,
                             content={
-                                "code": "payload_too_large",
+                                "code": ErrorCode.PAYLOAD_TOO_LARGE,
                                 "message": "Dữ liệu gửi lên quá lớn.",
                             },
                         )
@@ -42,7 +43,7 @@ class PayloadGuardMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=503,
                 content={
-                    "code": "request_timeout",
+                    "code": ErrorCode.REQUEST_TIMEOUT,
                     "message": "Hệ thống đang bận, thử lại sau ít giây.",
                 },
             )

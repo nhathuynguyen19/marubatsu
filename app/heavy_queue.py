@@ -7,6 +7,7 @@ không dồn DB/CPU làm sập instance nhỏ. Dữ liệu Kho đã cache RAM,
 hàng đợi chỉ chặn bão request đồng thời.
 """
 
+from app.constants import ErrorCode
 from __future__ import annotations
 
 import asyncio
@@ -35,7 +36,7 @@ async def heavy_api_slot() -> AsyncIterator[None]:
         raise HTTPException(
             status_code=503,
             detail={
-                "code": "heavy_queue_full",
+                "code": ErrorCode.HEAVY_QUEUE_FULL,
                 "message": "Hệ thống đang bận, thử lại sau ít giây.",
             },
             headers={"Retry-After": "5"},
@@ -55,7 +56,7 @@ async def heavy_api_slot() -> AsyncIterator[None]:
         raise HTTPException(
             status_code=503,
             detail={
-                "code": "heavy_queue_timeout",
+                "code": ErrorCode.HEAVY_QUEUE_TIMEOUT,
                 "message": "Hệ thống đang bận, thử lại sau ít giây.",
             },
             headers={"Retry-After": "5"},
