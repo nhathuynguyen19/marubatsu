@@ -1113,3 +1113,25 @@
     document.addEventListener('DOMContentLoaded', start);
   } else { start(); }
 })();
+
+/* Tai khoan cu needs_username_setup: nhac dat username rieng qua
+ * PATCH /auth/me/username o Ho so, khong hien email lam username. */
+(function () {
+  function check() {
+    try {
+      if (window !== window.top) return;
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      if (!me || !me.needs_username_setup) return;
+      if (document.getElementById('usernameSetupBanner')) return;
+      var bar = document.createElement('div');
+      bar.id = 'usernameSetupBanner';
+      bar.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] bg-[#2F4B7C] text-white rounded-xl px-4 py-3 shadow-lg text-sm flex items-center gap-3 max-w-[92vw]';
+      bar.innerHTML = '<span>Hãy đặt tên đăng nhập riêng cho tài khoản của bạn.</span>' +
+        '<a href="/profile" class="font-bold underline shrink-0">Đặt ngay</a>';
+      document.body.appendChild(bar);
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', check);
+  } else { check(); }
+})();
