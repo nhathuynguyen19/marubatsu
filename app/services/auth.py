@@ -179,10 +179,10 @@ def _validate_email(email: str) -> None:
         raise ValidationError("Email không đúng định dạng.")
 
 
-# Username (Chủ tịch chốt 11/12): a-z0-9_. dài 3-30, bắt đầu bằng
-# chữ hoặc số, KHÔNG chữ hoa; duy nhất không phân biệt hoa thường
-# (UNIQUE lower(username) + CHECK định dạng ở DB, V14).
-_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.]{2,29}$")
+# Username (Chủ tịch đính chính 11/12 ~16:01, thay bản trước):
+# A-Za-z0-9_. dài 3-30, bắt đầu bằng chữ hoặc số, PHÂN BIỆT hoa
+# thường (Huy/huy khác nhau; UNIQUE username + CHECK ở DB, V14).
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.]{2,29}$")
 _USERNAME_INVALID = re.compile(r"[^a-z0-9._]")
 
 
@@ -190,8 +190,8 @@ def _validate_username(username: str) -> str:
     username = username.strip()
     if not _USERNAME_RE.match(username):
         raise ValidationError(
-            "Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch "
-            "dưới, dấu chấm; bắt đầu bằng chữ hoặc số."
+            "Tên đăng nhập gồm 3–30 ký tự: chữ, số, gạch dưới, "
+            "dấu chấm; bắt đầu bằng chữ hoặc số."
         )
     return username
 
@@ -790,9 +790,9 @@ class DefaultAuthService(ServiceBase):
     async def _resolve_username(
         self, username: str | None, email: str
     ) -> str:
-        """Username truyền vào: kiểm trùng không phân biệt hoa
-        thường (kể cả tài khoản đã xóa mềm/tắt — UNIQUE ở DB tính
-        mọi dòng). Không truyền (caller nội bộ/cũ; API bắt buộc):
+        """Username truyền vào: kiểm trùng phân biệt hoa thường
+        (kể cả tài khoản đã xóa mềm/tắt — UNIQUE ở DB tính mọi
+        dòng). Không truyền (caller nội bộ/cũ; API bắt buộc):
         suy từ email, trùng thì thêm hậu tố _2/_3 như backfill V14."""
         if username is not None:
             existing = await self._users.get_by_username(

@@ -1,8 +1,9 @@
 """Test đăng ký username — Chủ tịch chốt 11/12.
 
-Regex a-z0-9_. dài 3-30, bắt đầu chữ/số, không chữ hoa; trùng
-không phân biệt hoa thường -> UsernameTakenError (422
-username_taken). Tên hiển thị không bắt buộc (name NULL).
+Regex A-Za-z0-9_. dài 3-30, bắt đầu chữ/số, phân biệt hoa
+thường (Chủ tịch đính chính 11/12: Huy/huy khác nhau); trùng
+đúng hoa thường -> UsernameTakenError (422 username_taken).
+Tên hiển thị không bắt buộc (name NULL).
 """
 
 from __future__ import annotations
@@ -38,23 +39,23 @@ def test_register_with_username_and_no_name():
     assert out.username == "huy.nguyen_19" and out.name is None
 
 
-def test_register_username_duplicate_case_insensitive():
+def test_register_username_case_sensitive():
     w = seed_basic()
-    _register(w, "a@example.com", username="huy.nguyen")
-    # Chữ hoa bị regex chặn trước; trùng không phân biệt hoa thường
-    # khóa ở tầng tra cứu/DB (lower) cho username đã lưu.
-    with pytest.raises(ValidationError):
-        _register(w, "b@example.com", username="HUY.NGUYEN")
+    _register(w, "a@example.com", username="Huy")
+    # Phân biệt hoa thường: huy là username khác, đăng ký được.
+    _register(w, "b@example.com", username="huy")
     with pytest.raises(UsernameTakenError):
-        _register(w, "b@example.com", username="huy.nguyen")
-    found = run(w.users.get_by_username("HUY.NGUYEN"))
-    assert found is not None and found.username == "huy.nguyen"
+        _register(w, "c@example.com", username="Huy")
+    found = run(w.users.get_by_username("Huy"))
+    assert found is not None and found.email == "a@example.com"
+    found = run(w.users.get_by_username("huy"))
+    assert found is not None and found.email == "b@example.com"
 
 
 @pytest.mark.parametrize(
     "username",
     ["ab", "a" * 31, ".huy", "_huy", "huy-nguyen", "huy nguyen",
-     "Huy", "huy!", ""],
+     "huy!", "huy@", ""],
 )
 def test_register_username_invalid_format(username):
     w = seed_basic()
@@ -62,7 +63,7 @@ def test_register_username_invalid_format(username):
         _register(w, "x@example.com", username=username)
 
 
-@pytest.mark.parametrize("username", ["abc", "1abc", "a.b_c9", "a" * 30])
+@pytest.mark.parametrize("username", ["abc", "1abc", "a.b_c9", "Huy.Nguyen_19", "a" * 30])
 def test_register_username_valid_format(username):
     w = seed_basic()
     res = _register(w, f"{username}@example.com", username=username)

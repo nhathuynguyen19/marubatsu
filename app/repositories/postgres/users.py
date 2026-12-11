@@ -90,7 +90,7 @@ class PostgresUserRepository(
     ) -> User | None:
         stmt = (
             select(User)
-            .where(func.lower(User.username) == username.lower())
+            .where(User.username == username)
             .where(
                 *self._visibility_filters(
                     include_deleted=include_deleted,

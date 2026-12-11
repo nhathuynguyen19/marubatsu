@@ -68,8 +68,8 @@ class UserRepository(EntityRepository[User]):
         include_deleted: bool = False,
         include_inactive: bool = False,
     ) -> User | None:
-        """Tìm user theo username, không phân biệt hoa thường
-        (V14: UNIQUE lower(username) ở DB)."""
+        """Tìm user theo username, phân biệt hoa thường
+        (V14: UNIQUE username ở DB, Huy/huy khác nhau)."""
         ...
 
     async def get_by_reset_token_hash(

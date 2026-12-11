@@ -44,16 +44,17 @@ class User(Base):
             "role IN ('user', 'admin')",
             name="ck_users_role",
         ),
-        # V14: username duy nhất, không chữ hoa (Chủ tịch chốt
-        # 11/12 ~15:42: regex a-z0-9_. dài 3–30, bắt đầu chữ/số;
-        # API/FE kiểm trước, CHECK ở DB là chốt chặn cuối).
+        # V14: username duy nhất phân biệt hoa thường (Chủ tịch
+        # đính chính 11/12 ~16:01: regex A-Za-z0-9_. dài 3–30,
+        # bắt đầu chữ/số, Huy/huy khác nhau; API/FE kiểm trước,
+        # CHECK ở DB là chốt chặn cuối).
         Index(
-            "uq_users_username_lower",
-            sa.text("lower(username)"),
+            "uq_users_username",
+            "username",
             unique=True,
         ),
         CheckConstraint(
-            "username ~ '^[a-z0-9][a-z0-9._]{2,29}$'",
+            "username ~ '^[A-Za-z0-9][A-Za-z0-9._]{2,29}$'",
             name="ck_users_username_format",
         ),
     )

@@ -1098,7 +1098,7 @@ class FakeUserRepository(FakeEntityRepository[User]):
             if (
                 getattr(row, "username", None)
                 and getattr(entity, "username", None)
-                and row.username.lower() == entity.username.lower()
+                and row.username == entity.username
             ):
                 raise ValueError("UNIQUE(username)")
 
@@ -1128,7 +1128,7 @@ class FakeUserRepository(FakeEntityRepository[User]):
         for row in self._rows():
             if (
                 getattr(row, "username", None)
-                and row.username.lower() == username.lower()
+                and row.username == username
                 and _visible(
                     row,
                     include_deleted=include_deleted,
