@@ -443,6 +443,13 @@ class PostgresKanjiRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            Kanji.edited_at, only_public=only_public
+        )
+
 
 class PostgresGrammarFoundationRepository(
     PostgresEntityRepository[GrammarFoundation], GrammarFoundationRepository
@@ -469,6 +476,13 @@ class PostgresGrammarFoundationRepository(
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        return await self._version_stats(
+            GrammarFoundation.edited_at, only_public=only_public
+        )
 
 
 __all__ = [

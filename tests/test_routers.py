@@ -709,7 +709,8 @@ def test_public_full_catalog_no_auth():
                 "grammar_points",
                 "versions",
             }
-            # Cache-delta: versions có đủ 5 nhóm + catalog_version.
+            # Cache-delta: versions có đủ 7 nhóm + catalog_version
+            # (V11/Q8: them kanji + foundations).
             versions = body["versions"]
             assert set(versions) == {
                 "catalog_version",
@@ -718,6 +719,8 @@ def test_public_full_catalog_no_auth():
                 "words",
                 "occurrences",
                 "grammar_points",
+                "kanji",
+                "foundations",
             }
             assert versions["words"]["count"] == 2
             assert versions["courses"]["count"] == 3
@@ -1064,6 +1067,8 @@ def test_sync_version_no_auth():
                 "words",
                 "occurrences",
                 "grammar_points",
+                "kanji",
+                "foundations",
             }
             assert body["catalog_version"] == "2026-12-01T00:00:00Z"
             assert body["words"] == {

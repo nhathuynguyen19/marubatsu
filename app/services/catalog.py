@@ -33,6 +33,7 @@ from app.repositories.protocols import (
     CourseRepository,
     GrammarFoundationRepository,
     GrammarPointRepository,
+    KanjiRepository,
     LessonRepository,
     WordCharacterRepository,
     WordOccurrenceRepository,
@@ -232,6 +233,7 @@ class DefaultCatalogService(ServiceBase):
         words: WordRepository,
         occurrences: WordOccurrenceRepository,
         grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
         foundations: GrammarFoundationRepository,
         characters: WrittenCharacterRepository,
         word_characters: WordCharacterRepository,
@@ -242,6 +244,7 @@ class DefaultCatalogService(ServiceBase):
         self._words = words
         self._occurrences = occurrences
         self._grammar_points = grammar_points
+        self._kanji = kanji
         self._foundations = foundations
         self._characters = characters
         self._word_characters = word_characters
@@ -531,6 +534,8 @@ class DefaultCatalogService(ServiceBase):
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
             only_public=True,
         )
 
@@ -549,6 +554,8 @@ class DefaultCatalogService(ServiceBase):
             only_public=True,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
             since=since,
             now=now,
         )

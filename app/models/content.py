@@ -330,6 +330,11 @@ class Kanji(Base):
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
     )
+    # Q8 cache server (V11): mốc thay đổi của chữ kanji — tính
+    # version bằng timestamp-max như các nhóm khác.
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Q2 cache server (V10): xem Course.
     creator_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
@@ -353,6 +358,11 @@ class GrammarFoundation(Base):
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    # Q8 cache server (V11): mốc thay đổi của kiến thức nền — tính
+    # version bằng timestamp-max như các nhóm khác.
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     # Q2 cache server (V10): xem Course.
     creator_id: Mapped[uuid.UUID | None] = mapped_column(

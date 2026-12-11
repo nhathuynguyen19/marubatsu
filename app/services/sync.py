@@ -71,7 +71,9 @@ from app.models import (
 from app.repositories.protocols import (
     CourseRepository,
     CustomWordRepository,
+    GrammarFoundationRepository,
     GrammarPointRepository,
+    KanjiRepository,
     LearningProgressRepository,
     LessonRepository,
     UserStudyStateRepository,
@@ -209,6 +211,8 @@ class DefaultSyncService(ServiceBase):
         words: WordRepository,
         occurrences: WordOccurrenceRepository,
         grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
+        foundations: GrammarFoundationRepository,
         custom_words: CustomWordRepository,
         progress: LearningProgressRepository,
         study_states: UserStudyStateRepository,
@@ -219,6 +223,8 @@ class DefaultSyncService(ServiceBase):
         self._words = words
         self._occurrences = occurrences
         self._grammar_points = grammar_points
+        self._kanji = kanji
+        self._foundations = foundations
         self._custom_words = custom_words
         self._progress = progress
         self._study_states = study_states
@@ -232,6 +238,8 @@ class DefaultSyncService(ServiceBase):
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
             only_public=True,
         )
 
@@ -248,6 +256,8 @@ class DefaultSyncService(ServiceBase):
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
             since=since,
             now=now,
             only_public=True,

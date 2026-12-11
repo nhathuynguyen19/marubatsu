@@ -45,6 +45,7 @@ def _services(session):
         PostgresCustomWordRepository,
         PostgresGrammarFoundationRepository,
         PostgresGrammarPointRepository,
+        PostgresKanjiRepository,
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
         PostgresRefreshTokenRepository,
@@ -71,6 +72,7 @@ def _services(session):
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        kanji=PostgresKanjiRepository(session),
         foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
@@ -108,6 +110,8 @@ def _services(session):
             words=repos["words"],
             occurrences=repos["occurrences"],
             grammar_points=repos["grammar_points"],
+            kanji=repos["kanji"],
+            foundations=repos["foundations"],
             custom_words=repos["custom_words"],
             progress=repos["progress"],
             study_states=repos["study_states"],
@@ -122,6 +126,7 @@ def _services(session):
             words=repos["words"],
             occurrences=repos["occurrences"],
             grammar_points=repos["grammar_points"],
+            kanji=repos["kanji"],
             foundations=repos["foundations"],
             characters=repos["characters"],
             word_characters=repos["word_characters"],
@@ -1378,5 +1383,118 @@ def test_q2_v10_creator_is_public_migration_real_db(pg_uri):
         full2 = await svc["catalog"].get_full_catalog()
         assert seed["word"].id in {row.id for row in full2.words}
         assert full2.versions.words.count == 2
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
+    """Q8 cache server (V11) trên Postgres thật: migration thêm
+    edited_at cho kanji + grammar_foundations, backfill bằng một
+    thời điểm migration duy nhất cho cả 2 bảng (như V5),
+    written_characters KHÔNG có cột, downgrade → upgrade lại được,
+    đúng 1 head = V11, version 2 nhóm nhích theo edited_at."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+        from datetime import timedelta
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+
+        # 1. Ở head: đúng 1 head = V11; 2 bảng có cột edited_at;
+        # written_characters KHÔNG có cột (không nằm trong Q8).
+        heads = ScriptDirectory.from_config(
+            Config("alembic.ini")
+        ).get_heads()
+        assert heads == ["52ff3abba15b"], f"head sai: {heads}"
+        cols = (
+            await session.execute(
+                text(
+                    "SELECT table_name FROM information_schema.columns "
+                    "WHERE column_name = 'edited_at' AND table_name IN "
+                    "('kanji', 'grammar_foundations')"
+                )
+            )
+        ).scalars().all()
+        assert sorted(cols) == ["grammar_foundations", "kanji"]
+        no_cols = (
+            await session.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'written_characters' AND "
+                    "column_name = 'edited_at'"
+                )
+            )
+        ).scalars().all()
+        assert no_cols == [], "written_characters không được có edited_at"
+
+        # 2. Hạ về V10, chèn dòng thô (chưa có edited_at), nâng lại
+        # head — backfill phải đặt edited_at cho cả 2 dòng, và 2
+        # dòng cùng một thời điểm migration (như V5).
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "ce0658122233"
+        )
+        raw_kanji = uuid.uuid4()
+        raw_foundation = uuid.uuid4()
+        await session.execute(
+            text("INSERT INTO kanji (id, character) VALUES (:id, '水')"),
+            {"id": raw_kanji},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_foundations (id, topic, content) "
+                "VALUES (:id, 'raw', 'nội dung raw')"
+            ),
+            {"id": raw_foundation},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        ts_kanji = (
+            await session.execute(
+                text("SELECT edited_at FROM kanji WHERE id = :id"),
+                {"id": raw_kanji},
+            )
+        ).scalar_one()
+        ts_found = (
+            await session.execute(
+                text(
+                    "SELECT edited_at FROM grammar_foundations "
+                    "WHERE id = :id"
+                ),
+                {"id": raw_foundation},
+            )
+        ).scalar_one()
+        assert ts_kanji is not None, "backfill kanji không đặt edited_at"
+        assert ts_found is not None, "backfill foundations không đặt edited_at"
+        assert ts_kanji == ts_found, (
+            "backfill 2 bảng phải cùng một thời điểm migration"
+        )
+
+        # 3. Mức service trên Postgres thật: version 2 nhóm = mốc
+        # backfill, count = 1; sửa edited_at của 1 dòng thì chỉ
+        # version nhóm đó nhích (nhóm kia đứng yên).
+        repos, svc = _services(session)
+        versions = await svc["sync"].get_versions()
+        assert versions.kanji.version == ts_kanji
+        assert versions.kanji.count == 1
+        assert versions.foundations.version == ts_found
+        assert versions.foundations.count == 1
+        assert versions.catalog_version == ts_kanji
+        newer = ts_kanji + timedelta(days=1)
+        await session.execute(
+            text("UPDATE kanji SET edited_at = :ts WHERE id = :id"),
+            {"ts": newer, "id": raw_kanji},
+        )
+        await session.commit()
+        versions2 = await svc["sync"].get_versions()
+        assert versions2.kanji.version == newer
+        assert versions2.foundations.version == ts_found
+        assert versions2.catalog_version == newer
 
     asyncio.run(_run_test(pg_uri, body))
