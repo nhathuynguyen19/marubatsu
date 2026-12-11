@@ -204,31 +204,60 @@ def test_preload_only_public_and_deleted_rules():
     assert extra["ch_hi"].id not in cache.written_characters
 
 
-def test_preload_extra_versions_hash_and_epoch():
+def test_preload_single_source_timestamp_max_versions():
+    """Bước 2: bỏ hẳn hash/EPOCH fallback (điều kiện Giám đốc Backend
+    đặt) — `versions` là NGUỒN DUY NHẤT, tính bằng timestamp-max cho
+    cả 8 nhóm (V11/V12 đã merge), khớp `compute_catalog_versions`
+    trên cùng dữ liệu; không còn `extra_versions`."""
     w, _ = _seed_rich()
     cache1, _ = _preload(w)
     cache2, _ = _preload(w)
-    # Hash written_characters ổn định qua 2 lần preload cùng dữ liệu.
-    hash1 = cache1.extra_versions["written_characters"]
-    hash2 = cache2.extra_versions["written_characters"]
-    assert hash1.version == hash2.version
-    assert isinstance(hash1.version, str) and len(hash1.version) == 64
-    assert hash1.count == 3
-    # Thêm 1 ký tự dùng bởi từ công khai → hash đổi.
+    assert not hasattr(cache1, "extra_versions")
+    # 2 lần preload cùng dữ liệu → cùng versions (ổn định).
+    assert cache1.versions == cache2.versions
+    expected = run(
+        compute_catalog_versions(
+            courses=w.courses,
+            lessons=w.lessons,
+            words=w.words,
+            occurrences=w.occurrences,
+            grammar_points=w.grammar_points,
+            kanji=w.kanji,
+            foundations=w.foundations,
+            written_characters=w.characters,
+            only_public=True,
+        )
+    )
+    assert cache1.versions == expected
+    # Kanji + foundations: edited_at NULL → timestamp-max = EPOCH
+    # (cùng đường tính như các nhóm khác, không phải fallback riêng).
+    assert cache1.versions.kanji.version == EPOCH
+    assert cache1.versions.kanji.count == 1
+    assert cache1.versions.foundations.version == EPOCH
+    assert cache1.versions.foundations.count == 1
+    # Written_characters: version EPOCH (edited_at NULL). Count = 5 =
+    # TẤT CẢ ký tự công khai trong bảng (明/あ/日/火/骨), không phải
+    # 3 ký tự dùng trong cache — đây chính là điểm `versions` và
+    # `extra_versions` bước 1 lệch nhau (hash đếm 3 theo tập dùng,
+    # `compute_catalog_versions` đếm 5 theo bảng). Bước 2 chọn 1
+    # nguồn duy nhất là `compute_catalog_versions`: count mô tả
+    # BẢNG (để client so sánh số lượng phát hiện xóa), còn dict
+    # cache chỉ giữ tập dùng (982/985 live) để phục vụ endpoint.
+    assert cache1.versions.written_characters.version == EPOCH
+    assert cache1.versions.written_characters.count == 5
+    # Thêm 1 ký tự dùng bởi từ công khai, đóng dấu edited_at mới →
+    # version nhóm written_characters NHÍCH theo timestamp-max.
     ch_new = w.character("水", "kanji")
+    ch_new.edited_at = utc(2026, 12, 5)
     w.word_character(w.w_akarui, ch_new, 2)
     cache3, _ = _preload(w)
     assert (
-        cache3.extra_versions["written_characters"].version
-        != hash1.version
+        cache3.versions.written_characters.version == utc(2026, 12, 5)
     )
-    assert cache3.extra_versions["written_characters"].count == 4
-    # Kanji + foundations KHÔNG dùng hash (quyết Q8) — version là
-    # EPOCH cho tới khi migration V11 thêm edited_at.
-    assert cache1.extra_versions["kanji"].version == EPOCH
-    assert cache1.extra_versions["kanji"].count == 1
-    assert cache1.extra_versions["foundations"].version == EPOCH
-    assert cache1.extra_versions["foundations"].count == 1
+    assert cache3.versions.written_characters.count == 6
+    # Ngược lại: thêm ký tự KHÔNG đóng dấu edited_at thì version
+    # KHÔNG nhích (khác hash bước 1 — hash đổi theo nội dung; nay
+    # version chỉ theo edited_at, đúng luật cache-delta).
 
 
 def test_wait_ready_before_and_after_preload():
