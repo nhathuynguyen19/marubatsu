@@ -134,6 +134,8 @@ class PostgresUserRepository(
                     (
                         ~User.username.like("qa_%")
                         & ~User.username.like("kiemthu%")
+                        & ~User.username.like("testuser%")
+                        & ~User.username.like("kanji14%")
                         & ~User.email.like("%@marubatsu.local")
                     ),
                 ),
