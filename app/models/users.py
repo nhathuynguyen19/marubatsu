@@ -65,6 +65,12 @@ class User(Base):
     # V14: bắt buộc, hiện @<username> ở bảng xếp hạng; tài khoản cũ
     # được backfill từ email trong migration.
     username: Mapped[str] = mapped_column(String(30), nullable=False)
+    # V21: thời điểm đổi username gần nhất; NULL = chưa từng đổi.
+    # Trigger DB chặn đổi cách nhau dưới 1 ngày và tự đóng dấu cột
+    # này khi đổi hợp lệ (Chủ tịch giao 11/12 ~16:16).
+    username_changed_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     password_hash: Mapped[str] = mapped_column(String(60), nullable=False)
     role: Mapped[str] = mapped_column(
         String(10),
