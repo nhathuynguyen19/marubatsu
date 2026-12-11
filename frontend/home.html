@@ -273,5 +273,33 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
+<script>
+/* Modal dong bo hien ngay trang chu / (Chu tich): dang nhap + co tien
+ * do tren may + chua chon dong bo -> hoi ngay, khong bat vao tab Hoc
+ * tu vung. Chon dong bo thi sang trang Hoc tu vung de xu ly modal
+ * chi tiet (logic Minh), de sau thi dong. */
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    var grade = JSON.parse(localStorage.getItem('marubatsu-grade-cache-v1') || '{}');
+    if (!Object.keys(grade).length) return;
+    if (!localStorage.getItem('marubatsu-refresh-token')) return;
+    var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+    var uid = me && (me.id || me.user_id);
+    if (uid && localStorage.getItem('marubatsu-sync-choice-v1:' + uid)) return;
+    var box = document.createElement('div');
+    box.id = 'homeSyncModal';
+    box.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4';
+    box.innerHTML = '<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 max-w-sm w-full shadow-xl">' +
+      '<h2 class="font-bold text-lg">Đồng bộ tiến độ trên máy này?</h2>' +
+      '<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Máy này có tiến độ học chưa đồng bộ với tài khoản của bạn.</p>' +
+      '<div class="flex gap-2 mt-4">' +
+      '<a href="/study-vocabulary" class="flex-1 text-center h-10 leading-10 rounded-xl bg-[#2F4B7C] text-white font-semibold text-sm">Đồng bộ ngay</a>' +
+      '<button type="button" id="homeSyncLater" class="flex-1 h-10 rounded-xl border font-semibold text-sm">Để sau</button>' +
+      '</div></div>';
+    document.body.appendChild(box);
+    document.getElementById('homeSyncLater').addEventListener('click', function () { box.remove(); });
+  } catch (e) {}
+});
+</script>
 </body>
 </html>
