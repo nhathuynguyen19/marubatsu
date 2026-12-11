@@ -624,6 +624,7 @@
 </div>
 <script src="assets/auth.69c476911108.js" defer></script>
 <script src="assets/search.3a690858a5c7.js"></script>
+<script src="assets/tab-shell.0b0f2ad2f048.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -1685,6 +1686,13 @@ document.addEventListener('DOMContentLoaded', function () {
     loadVocabCourses();
     loadGrammarCourses();
     loadFoundations();
+    /* Cache-first chuyen tab: iframe Quan tri giu song trong tab-shell
+     * nen quay lai hien ngay du lieu da tai, dong thoi lam moi o nen
+     * (tai khoan + kien thuc nen) de khong hien so lieu cu. */
+    document.addEventListener('marubatsu:view-shown', function () {
+      loadUsers();
+      loadFoundations();
+    });
   }).catch(function (err) {
     $('loadingBox').style.display = 'none';
     if (err && err.status === 403) {
