@@ -181,11 +181,33 @@ async def service_error_handler(request, exc: ServiceError):
             status,
             getattr(exc, "reason", None) or code,
         )
+    reason = getattr(exc, "reason", None)
+    if reason and reason.startswith(("word_", "lesson_")):
+        code = reason
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
         content={"code": code, "message": str(exc)},
         headers=headers,
+    )
+
+
+async def unhandled_error_handler(request, exc: Exception):
+    """Lỗi không lường trước: trả chung chung, không lộ stack,
+    SQL, đường dẫn file hay dữ liệu user khác (Bảo mật rà 11/12).
+    Chi tiết chỉ vào log server theo loại lỗi."""
+    logger.exception(
+        "unhandled_error method=%s path=%s type=%s",
+        request.method,
+        request.url.path,
+        type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": "internal_error",
+            "message": "Đã xảy ra lỗi — thử lại sau.",
+        },
     )
 
 

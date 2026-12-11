@@ -68,7 +68,7 @@ def _assert_heavy_blocked(response) -> None:
 
 def _make_user(w, email):
     """Tạo user đã xác minh trong World giả (mẫu test_routers.py)."""
-    res = run(w.auth.register(email=email, password="password123", name="Test", consent=True))
+    res = run(w.auth.register(email=email, password="MatKhau123!", name="Test", consent=True))
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
     assert user is not None

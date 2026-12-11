@@ -705,7 +705,7 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         auth = svc["auth"]
         result = await auth.register(
             email="tich-hop@marubatsu.local",
-            password="matkhau123",
+            password="MatKhau123!",
             name="Tích hợp",
             consent=True,
             policy_version="2.0",
@@ -726,7 +726,7 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         with pytest.raises(AuthenticationError):
             await auth.login(
                 email="tich-hop@marubatsu.local",
-                password="matkhau123",
+                password="MatKhau123!",
                 device_label="pytest",
             )
         # Xác minh bằng link trong mail → đặt email_verified_at.
@@ -735,7 +735,7 @@ def test_auth_register_login_refresh_real_db(pg_uri):
         assert verified.email_verified_at is not None
         login = await auth.login(
             email="tich-hop@marubatsu.local",
-            password="matkhau123",
+            password="MatKhau123!",
             device_label="pytest",
         )
         assert login.roles == ["user"] and login.access_token
@@ -786,13 +786,13 @@ def test_auth_register_race_same_email_real_db(pg_uri):
             results = await asyncio.gather(
                 auth.register(
                     email="dua@marubatsu.local",
-                    password="Matkhau123",
+                    password="MatKhau123!",
                     name="Một",
                     consent=True,
                 ),
                 auth2.register(
                     email="dua@marubatsu.local",
-                    password="Matkhau123",
+                    password="MatKhau123!",
                     name="Hai",
                     consent=True,
                 ),
@@ -825,7 +825,7 @@ def test_auth_refresh_grace_concurrent_real_db(pg_uri):
         auth = svc["auth"]
         await auth.register(
             email="grace-dong-thoi@marubatsu.local",
-            password="Matkhau123",
+            password="MatKhau123!",
             name="Grace",
             consent=True,
         )
@@ -883,7 +883,7 @@ def test_auth_password_reset_real_db(pg_uri):
         auth = svc["auth"]
         await auth.register(
             email="quen@marubatsu.local",
-            password="matkhau123",
+            password="MatKhau123!",
             name="Quên",
             consent=True,
         )
@@ -891,12 +891,12 @@ def test_auth_password_reset_real_db(pg_uri):
         assert token is not None
         await auth.verify_email(token=token)
         login = await auth.login(
-            email="quen@marubatsu.local", password="matkhau123"
+            email="quen@marubatsu.local", password="MatKhau123!"
         )
         await auth.request_password_reset(email="quen@marubatsu.local")
         reset_token = svc["mailer"].sent[-1].token
         await auth.reset_password(
-            token=reset_token, new_password="matkhau-moi-1"
+            token=reset_token, new_password="MatKhauMoi123!"
         )
         # Refresh token cũ bị thu hồi.
         with pytest.raises(AuthenticationError):
@@ -908,12 +908,12 @@ def test_auth_password_reset_real_db(pg_uri):
         assert ok.access_token
         with pytest.raises(AuthenticationError):
             await auth.login(
-                email="quen@marubatsu.local", password="matkhau123"
+                email="quen@marubatsu.local", password="MatKhau123!"
             )
         # Link reset chỉ dùng 1 lần.
         with pytest.raises(AuthenticationError):
             await auth.reset_password(
-                token=reset_token, new_password="matkhau-moi-2"
+                token=reset_token, new_password="MatKhauMoi123!"
             )
 
     asyncio.run(_run_test(pg_uri, body))

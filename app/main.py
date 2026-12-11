@@ -39,7 +39,10 @@ from app.routers import (
     sync,
     words,
 )
-from app.routers.deps import service_error_handler
+from app.routers.deps import (
+    service_error_handler,
+    unhandled_error_handler,
+)
 from app.services.catalog_cache import (
     CatalogCache,
     run_preload_with_retries,
@@ -141,6 +144,7 @@ app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(PayloadGuardMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
+app.add_exception_handler(Exception, unhandled_error_handler)
 
 app.include_router(auth.router)
 app.include_router(admin.router)

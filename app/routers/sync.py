@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from app.models import User
+from app.heavy_queue import heavy_api_slot
 from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
 from app.schemas import (
     DeltaOut,
@@ -103,6 +104,7 @@ async def get_full_catalog(
     request: Request,
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
+    _slot: None = Depends(heavy_api_slot),
 ):
     return await service.get_full_catalog(user_id=user.id)
 
@@ -119,6 +121,7 @@ async def push_progress(
     background: BackgroundTasks,
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
+    _slot: None = Depends(heavy_api_slot),
 ):
     """Đẩy tiến độ + trạng thái từ cache client lên để gộp, rồi trả
     toàn bộ FullCatalog đã gộp (client thay cache 1 lần).

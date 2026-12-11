@@ -26,7 +26,7 @@ from app.services.errors import (
 )
 from tests.world import TEST_SECRET_KEY, World, run, seed_basic, utc
 
-PASSWORD = "matkhau123"
+PASSWORD = "MatKhau123!"
 
 
 def register_user(w: World, email: str, *, name: str = "Người dùng", verify: bool = True, consent: bool = True) -> User:
@@ -279,7 +279,7 @@ def test_smtp_mailer_failure_raises_service_error():
 def test_register_short_password_rejected():
     w = World()
     with pytest.raises(ValidationError):
-        run(w.auth.register(email="a@b.co", password="ngan", name="A", consent=True))
+        run(w.auth.register(email="a@b.co", password="MatKhau123!", name="A", consent=True))
 
 
 def test_register_bad_email_rejected():
@@ -315,7 +315,7 @@ def test_register_existing_email_rejected():
     with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
         run(
             w.auth.register(
-                email="trung@x.co", password="matkhau-khac", name="Khác",
+                email="trung@x.co", password="MatKhau123!", name="Khác",
                 consent=True,
             )
         )
@@ -736,14 +736,14 @@ def test_reset_password_flow():
     assert fresh.reset_password_token_hash is not None
     assert fresh.reset_password_token_expired_at is not None
     # Dùng link 1 lần: đặt mật khẩu mới xong thì link cũ hết tác dụng.
-    run(w.auth.reset_password(token=token, new_password="matkhau-moi-1"))
+    run(w.auth.reset_password(token=token, new_password="MatKhauMoi123!"))
     with pytest.raises(AuthenticationError):
         run(
-            w.auth.reset_password(token=token, new_password="matkhau-moi-2")
+            w.auth.reset_password(token=token, new_password="MatKhauMoi123!")
         )
     # Đăng nhập bằng mật khẩu mới được, mật khẩu cũ không được.
     new_login = run(
-        w.auth.login(email="quen@x.co", password="matkhau-moi-1")
+        w.auth.login(email="quen@x.co", password="MatKhauMoi123!")
     )
     assert new_login.access_token
     with pytest.raises(AuthenticationError):
@@ -761,7 +761,7 @@ def test_reset_password_expired():
     future = datetime.now(timezone.utc) + timedelta(hours=2)
     with pytest.raises(AuthenticationError):
         run(
-            w.auth.reset_password(token=token, new_password="matkhau-moi-1", now=future)
+            w.auth.reset_password(token=token, new_password="MatKhauMoi123!", now=future)
         )
 
 
@@ -771,7 +771,7 @@ def test_reset_password_revokes_all_refresh_tokens():
     login = login_ok(w, "thuhoi@x.co")
     run(w.auth.request_password_reset(email="thuhoi@x.co"))
     token = w.mailer.sent[-1].token
-    run(w.auth.reset_password(token=token, new_password="matkhau-moi-1"))
+    run(w.auth.reset_password(token=token, new_password="MatKhauMoi123!"))
     with pytest.raises(AuthenticationError):
         run(w.auth.refresh(refresh_token=login.refresh_token))
 
@@ -785,7 +785,7 @@ def test_change_password():
             w.auth.change_password(
                 user_id=user.id,
                 current_password="sai",
-                new_password="matkhau-moi-1",
+                new_password="MatKhauMoi123!",
             )
         )
     with pytest.raises(ValidationError):
@@ -800,14 +800,14 @@ def test_change_password():
         w.auth.change_password(
             user_id=user.id,
             current_password=PASSWORD,
-            new_password="matkhau-moi-1",
+            new_password="MatKhauMoi123!",
         )
     )
     # Refresh token cũ bị thu hồi (§7.5).
     with pytest.raises(AuthenticationError):
         run(w.auth.refresh(refresh_token=login.refresh_token))
     new_login = run(
-        w.auth.login(email="doi@x.co", password="matkhau-moi-1")
+        w.auth.login(email="doi@x.co", password="MatKhauMoi123!")
     )
     assert new_login.access_token
 
