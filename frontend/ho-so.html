@@ -142,10 +142,6 @@
               <dt class="text-[#6B7280] dark:text-[#9CA3AF]">Ngày tạo tài khoản</dt>
               <dd id="profileCreated" class="font-medium mt-0.5">—</dd>
             </div>
-            <div>
-              <dt class="text-[#6B7280] dark:text-[#9CA3AF]">Mã tài khoản</dt>
-              <dd id="profileId" class="font-medium mt-0.5 truncate">—</dd>
-            </div>
           </dl>
           <div id="adminBox" class="hidden mt-4">
             <!-- Partial nut chinh co nho (link, xanh dam, h-10 px-4, text-sm).
@@ -310,7 +306,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('profileName').textContent = user.name || '—';
     document.getElementById('profileEmail').textContent = user.email || '—';
     document.getElementById('profileCreated').textContent = fmtDate(user.created_at);
-    document.getElementById('profileId').textContent = user.id || '—';
     document.getElementById('roleBadge').textContent =
       user.role === 'admin' ? 'Quản trị viên' : 'Người dùng';
     /* Trang thai xac minh email: hien nhan + nut gui lai (khong chan). */
