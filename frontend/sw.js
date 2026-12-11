@@ -208,7 +208,12 @@ function isApi(url) {
 // File nao doi hash thi tai lai (bo qua HTTP cache) va cap nhat cache + manifest.
 // Tra true neu co file doi (trang se duoc tra ban moi o buoc sau).
 // Mat mang / het 3s / server khong co manifest thi tra false (dung cache nhu cu).
+/* Kiem tra manifest dang chay (neu co): 6 tab mo cung luc (tai lieu chinh +
+ * 5 iframe an) se goi checkManifest() gan nhu dong thoi — dung chung 1
+ * promise dang chay thay vi goi /__manifest 6 lan. */
+var checkManifestInflight = null;
 function checkManifest() {
+  if (checkManifestInflight) return checkManifestInflight;
   var done = false;
   var timeout = new Promise(function (resolve) {
     setTimeout(function () { if (!done) { done = true; resolve(false); } }, 3000);
@@ -243,7 +248,11 @@ function checkManifest() {
       });
     });
   }).catch(function () { return false; });
-  return Promise.race([work, timeout]);
+  checkManifestInflight = Promise.race([work, timeout]).then(function (r) {
+    checkManifestInflight = null;
+    return r;
+  });
+  return checkManifestInflight;
 }
 
 self.addEventListener('fetch', function (event) {
@@ -258,6 +267,26 @@ self.addEventListener('fetch', function (event) {
   // danh sach admin thay doi theo DB; tra ban cu gay sai quyen). De trinh
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
+
+  // Dong bo + delta (module cache MarubatsuCache, Việc 14): KHONG cache.
+  // - /sync/*: du lieu THEO TAI KHOAN (progress, custom words, study
+  //   states) nhung khoa cache cua SW chi theo URL, khong theo token —
+  //   profile chung co the tra nham du lieu user khac (A dang nhap ->
+  //   dang xuat -> B dang nhap cung profile, Tra cuu co the hien
+  //   progress cua A). Bypass toan bo /sync/* (tu dong bao ca
+  //   /sync/version + /sync/delta — version check KHONG BAO GIO duoc
+  //   tra ban cu, neu khong client ket luan sai "khong co gi doi" va
+  //   xai cache cu mai).
+  // - /catalog/delta: du lieu Kho la cong khai (khong ro du lieu) nhung
+  //   delta cho since=X da cache co the THIEU thay doi moi commit sau
+  //   lan fetch dau; client merge delta thieu roi luu version moi thi
+  //   MAT thay doi ma khong tu sua duoc (delta chinh la co che sua).
+  //   `cache: 'no-store'` o phia fetch khong ngan duoc SW tra ban cache
+  //   tu Cache API — nen SW PHAI bypass /catalog/delta tuong minh.
+  //   /catalog/full thi GIU SW cache (cu o do tu sua duoc qua version
+  //   check — /sync/version da bypass).
+  if (url.pathname.indexOf('/sync/') === 0) return;
+  if (url.pathname === '/catalog/delta') return;
 
   // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,
   // khong co thi ve trang Hoc.
