@@ -369,6 +369,9 @@ class GrammarFoundation(Base):
     """Bảng tương lai — kiến thức nền tảng (nhóm động từ, thể từ điển...)."""
 
     __tablename__ = "grammar_foundations"
+    __table_args__ = (
+        Index("ix_grammar_foundations_group_sort", "group_name", "sort_order"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -376,6 +379,17 @@ class GrammarFoundation(Base):
     topic: Mapped[str] = mapped_column(String(100), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     example: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # V26 (Chủ tịch chốt 11/12 ~21:12): mỗi mục một nhóm chính trong
+    # 15 nhóm để xếp lưới + nhiều nhãn để lọc; summary hiện trên thẻ,
+    # content là chi tiết tải khi bấm modal; sort_order xếp thứ tự.
+    group_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tags: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default=sa.text("'[]'::jsonb"), default=list
+    )
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
