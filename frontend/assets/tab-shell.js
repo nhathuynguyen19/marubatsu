@@ -132,7 +132,7 @@
     '/kanji': 'Kanji · Marubatsu',
     '/ranking': 'Xếp hạng · Marubatsu',
     '/lookup': 'Tra cứu · Marubatsu',
-    '/add-words': 'Bổ sung từ vựng · Marubatsu',
+    '/add-words': 'Ghi chép từ vựng · Marubatsu',
     '/kana': 'Bảng chữ cái · Marubatsu',
     '/admin': 'Quản trị · Marubatsu'
   };

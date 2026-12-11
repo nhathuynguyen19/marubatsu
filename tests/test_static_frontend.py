@@ -48,7 +48,7 @@ def test_all_clean_routes_200(client):
         ("/grammar", "Ngữ pháp"),
         ("/foundations", "Kiến thức nền"),
         ("/lookup", "Tra cứu"),
-        ("/add-words", "Bổ sung"),
+        ("/add-words", "Ghi chép từ vựng"),
         ("/kana", "Bảng chữ cái"),
         ("/kanji", "Kanji"),
         ("/ranking", "Xếp hạng"),
