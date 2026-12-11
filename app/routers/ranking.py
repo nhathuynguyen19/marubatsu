@@ -18,7 +18,7 @@ from .deps import get_auth_service, get_user_repository
 router = APIRouter(tags=["ranking"])
 
 
-@router.get("/ranking", response_model=RankingOut)
+@router.get("/ranking/data", response_model=RankingOut)
 async def get_ranking(
     limit: int = 100,
     authorization: str | None = Header(default=None),
