@@ -24,6 +24,7 @@
 
   var STATE_CACHE_KEY = "marubatsu-study-state-v1";
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1";
+  var GRADE_CACHE_OWNER_KEY = "marubatsu-grade-cache-owner-v1"; // "guest" | "user:<id>"; vang = cache cu nhu guest
   var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
   var STUDY_SCOPE = "study";
 
@@ -40,9 +41,15 @@
   }
   function readGradeCache() { return readJson(GRADE_CACHE_KEY, {}); }
   function readStudyState() { return readJson(STATE_CACHE_KEY, null); }
-  function writeCaches(gradeCache, studyState) {
+  function writeCaches(gradeCache, studyState, uid) {
     lsSet(GRADE_CACHE_KEY, JSON.stringify(gradeCache || {}));
     lsSet(STATE_CACHE_KEY, JSON.stringify(studyState || null));
+    if (uid) lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid);
+  }
+  function cacheOwner() { return lsGet(GRADE_CACHE_OWNER_KEY) || null; }
+  function ownerMismatch(uid) {
+    var owner = cacheOwner();
+    return !!(owner && owner.indexOf("user:") === 0 && owner !== "user:" + uid);
   }
   function emit(name, detail) {
     try {
@@ -108,13 +115,13 @@
     });
     return gradeCache;
   }
-  function applyFullToLocal(full, keepLocalStateIfMissing) {
+  function applyFullToLocal(full, keepLocalStateIfMissing, uid) {
     var gradeCache = mergeServerProgress({}, full.progress);
     var studyState = readStudyState();
     var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
     if (srv) studyState = normalizeStateRow(srv);
     else if (!keepLocalStateIfMissing) studyState = null;
-    writeCaches(gradeCache, studyState);
+    writeCaches(gradeCache, studyState, uid);
   }
   function getFlag(uid) {
     if (!uid) return null;
@@ -306,7 +313,7 @@
     var built = buildPushBody("merge", readGradeCache(), readStudyState());
     authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
-      applyFullToLocal(merged, true);
+      applyFullToLocal(merged, true, p.uid);
       setFlag(p.uid, "synced");
       syncInFlight = false;
       showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
@@ -321,7 +328,7 @@
   }
   function chooseSkip() {
     var p = pending; if (!p) return;
-    applyFullToLocal(p.full, false);
+    applyFullToLocal(p.full, false, p.uid);
     setFlag(p.uid, "skipped");
     resolvePending("skipped", p.full);
   }
@@ -362,8 +369,16 @@
       if (!user) return { shown: false, reason: "guest" };
       var uid = user.id || user.user_id || user.email || null;
       if (!uid) return { shown: false, reason: "no-uid" };
+      if (ownerMismatch(uid)) {
+        /* Cache cua tai khoan truoc tren may chung: khong hoi/khong day
+         * vao tai khoan nay, thay bang du lieu server cua tai khoan nay. */
+        return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
+          if (full) applyFullToLocal(full, false, uid);
+          return { shown: false, reason: "owner-mismatch", full: full || null };
+        }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; });
+      }
       var gradeCache = readGradeCache(), studyState = readStudyState();
-      if (!hasLocalUserData(gradeCache, studyState)) return { shown: false, reason: "empty" };
+      if (!hasLocalUserData(gradeCache, studyState)) { lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid); return { shown: false, reason: "empty" }; }
       var flag = getFlag(uid);
       if (flag && !hasNewLocalDataSince(flag, gradeCache)) return { shown: false, reason: "already-chosen" };
       return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
@@ -391,6 +406,13 @@
     syncInFlight = true;
     return currentUser().then(function (user) {
       if (!user) return { pushed: 0, skipped422: 0, loggedIn: false };
+      var uid = user.id || user.user_id || user.email || null;
+      if (uid && ownerMismatch(uid)) {
+        return authedApi("/sync/full").then(function (full) {
+          if (full) applyFullToLocal(full, false, uid);
+          return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, ownerMismatch: true };
+        });
+      }
       var gradeCache = readGradeCache(), studyState = readStudyState();
       var built = buildPushBody(null, gradeCache, studyState);
       if (!built.body.progress.length && !built.body.states.length) {
@@ -411,7 +433,7 @@
             var cur = gradeCache[s.key];
             if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
           });
-          writeCaches(gradeCache, studyState);
+          writeCaches(gradeCache, studyState, uid);
         }
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
         if (opts.notify) showToast("Đã đồng bộ");
