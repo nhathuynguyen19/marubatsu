@@ -497,6 +497,15 @@ class DeleteAccountIn(BaseModel):
     password: str
 
 
+class CreateUserIn(BaseModel):
+    """Admin tạo tài khoản (Đ15). Không cần CAPTCHA (chỉ admin gọi)."""
+
+    email: str
+    password: str = Field(min_length=8)
+    name: str
+    role: str = "user"
+
+
 class SetRoleIn(BaseModel):
     role: str
 

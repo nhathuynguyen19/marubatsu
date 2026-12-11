@@ -646,6 +646,32 @@ class AuthService(Protocol):
         trực tiếp)."""
         ...
 
+    async def create_user_by_admin(
+        self,
+        *,
+        admin_id: UUID,
+        email: str,
+        password: str,
+        name: str,
+        role: str = "user",
+        now: datetime | None = None,
+    ) -> User:
+        """Admin tạo tài khoản (Đ15). Khác đăng ký công khai: email trùng
+        thì báo lỗi rõ (admin đã thấy danh sách user nên không cần giấu
+        như §7.2); admin đánh dấu xác minh ngay (hướng (a), anh duyệt
+        11/12) nên không gửi mail xác minh — tài khoản đăng nhập được
+        luôn."""
+        ...
+
+    async def delete_user_by_admin(
+        self, *, admin_id: UUID, user_id: UUID
+    ) -> User:
+        """Admin xóa mềm tài khoản (Đ15, Phần 2 §3.7): users.is_deleted
+        = True + users.is_activated = False, từ tự tạo của user đó
+        cũng is_deleted = True, thu hồi hết refresh token. Không tự
+        xóa mình, không xóa admin cuối. Không có xóa vật lý ở đây."""
+        ...
+
     async def list_users(
         self,
         *,
@@ -1198,6 +1224,89 @@ class DefaultAuthService(ServiceBase):
         return None
 
     # -- Quản trị user (Đ15) --------------------------------------------------
+
+    @atomic
+    async def create_user_by_admin(
+        self,
+        *,
+        admin_id: UUID,
+        email: str,
+        password: str,
+        name: str,
+        role: str = "user",
+        now: datetime | None = None,
+    ) -> User:
+        await self._require_admin(admin_id)
+        if role not in ROLES:
+            raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        email = _normalize_email(email)
+        _validate_email(email)
+        _validate_password(password)
+        if not name.strip():
+            raise ValidationError("Tên không được để trống.")
+        existing = await self._users.get_by_email(
+            email, include_deleted=True, include_inactive=True
+        )
+        if existing is not None:
+            raise ValidationError("Email này đã có tài khoản.")
+        user = User(
+            email=email,
+            password_hash=_hash_password(password),
+            name=name.strip(),
+            role=role,
+            # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
+            # ngay — tài khoản đăng nhập được luôn, không cần gửi
+            # mail xác minh.
+            email_verified_at=_now(now),
+            is_deleted=False,
+            is_activated=True,
+        )
+        await self._users.add(user)
+        return user
+
+    @atomic
+    async def delete_user_by_admin(
+        self, *, admin_id: UUID, user_id: UUID
+    ) -> User:
+        admin = await self._require_admin(admin_id)
+        target = await self._users.get_by_id(
+            user_id, include_deleted=True, include_inactive=True
+        )
+        if target is None:
+            raise NotFoundError("Không tìm thấy tài khoản.")
+        if target.is_deleted:
+            raise ValidationError("Tài khoản này đã bị xóa.")
+        if target.id == admin.id:
+            raise ForbiddenError(
+                "Admin không được tự xóa tài khoản của chính mình."
+            )
+        if (
+            target.role == "admin"
+            and not await self._other_admin_exists(target.id)
+        ):
+            raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
+        # Phần 2 §3.7: xóa mềm tài khoản — is_deleted + khóa, từ tự
+        # tạo của user đó cũng xóa mềm, thu hồi hết refresh token.
+        target.is_deleted = True
+        target.is_activated = False
+        await self._users.update(target)
+        page = 0
+        customs: list = []
+        while True:
+            rows = await self._custom_words.list_by_user(
+                target.id, offset=page * 500, limit=500
+            )
+            if not rows:
+                break
+            customs.extend(rows)
+            if len(rows) < 500:
+                break
+            page += 1
+        for cw in customs:
+            cw.is_deleted = True
+            await self._custom_words.update(cw)
+        await self._refresh_tokens.delete_by_user(target.id)
+        return target
 
     async def _require_admin(self, admin_id: UUID) -> User:
         admin = await self._users.get_by_id(

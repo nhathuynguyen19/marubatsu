@@ -30,6 +30,7 @@ from app.rate_limit import (
 )
 from app.schemas import (
     ChangePasswordIn,
+    CreateUserIn,
     DeleteAccountIn,
     ForgotPasswordIn,
     LoginIn,
@@ -258,6 +259,21 @@ async def list_users(
     )
 
 
+@router.post("/admin/users", response_model=UserOut, status_code=201)
+async def create_user(
+    body: CreateUserIn,
+    claims: AccessClaims = Depends(require_admin),
+    auth: AuthService = Depends(get_auth_service),
+):
+    return await auth.create_user_by_admin(
+        admin_id=claims.user_id,
+        email=body.email,
+        password=body.password,
+        name=body.name,
+        role=body.role,
+    )
+
+
 @router.patch("/admin/users/{user_id}/role", response_model=UserOut)
 async def set_user_role(
     user_id: UUID,
@@ -267,6 +283,21 @@ async def set_user_role(
 ):
     return await auth.set_user_role(
         admin_id=claims.user_id, user_id=user_id, role=body.role
+    )
+
+
+@router.delete("/admin/users/{user_id}", response_model=UserOut)
+async def delete_user(
+    user_id: UUID,
+    claims: AccessClaims = Depends(require_admin),
+    auth: AuthService = Depends(get_auth_service),
+):
+    """Xóa mềm tài khoản (Giám đốc chốt 13:26, Phần 2 §3.7):
+    is_deleted=True + is_activated=False, từ tự tạo của user đó
+    cũng xóa mềm, thu hồi hết refresh token. Không tự xóa mình,
+    không xóa admin cuối. Không có xóa vật lý ở đây."""
+    return await auth.delete_user_by_admin(
+        admin_id=claims.user_id, user_id=user_id
     )
 
 
