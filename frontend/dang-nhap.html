@@ -318,6 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (submitBtn.disabled) return;
     errorBox.classList.add('hidden');
     clearAllFieldErrs();
     var email = document.getElementById('email').value.trim();
@@ -340,7 +341,22 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang đăng nhập...';
+    submitBtn.setAttribute('aria-busy', 'true');
+    submitBtn.style.minWidth = submitBtn.offsetWidth + 'px';
+    if (!document.getElementById('loginSpinStyle')) {
+      var spinStyle = document.createElement('style');
+      spinStyle.id = 'loginSpinStyle';
+      spinStyle.textContent = '@keyframes login-spin{to{transform:rotate(360deg)}}' +
+        '@media (prefers-reduced-motion: reduce){.login-spinner{animation:none!important}}';
+      document.head.appendChild(spinStyle);
+    }
+    submitBtn.innerHTML = '<span style="display:inline-flex;align-items:center;' +
+      'justify-content:center;gap:8px">' +
+      '<svg class="login-spinner" width="18" height="18" viewBox="0 0 24 24" ' +
+      'fill="none" aria-hidden="true" style="animation:login-spin .8s linear infinite">' +
+      '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".3"/>' +
+      '<path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" ' +
+      'stroke-linecap="round"/></svg><span>Đang đăng nhập…</span></span>';
     window.MarubatsuAuth.login(email, password).then(function () {
       window.location.href = nextUrl();
     }).catch(function (err) {
@@ -386,6 +402,8 @@ document.addEventListener('DOMContentLoaded', function () {
       try { if (window.MarubatsuAuth) window.MarubatsuAuth.resetCaptcha(); } catch (e) {}
     }).finally(function () {
       submitBtn.disabled = false;
+      submitBtn.removeAttribute('aria-busy');
+      submitBtn.style.minWidth = '';
       submitBtn.textContent = 'Đăng nhập';
     });
   });
