@@ -150,7 +150,16 @@ def _sha256_hex(raw: str) -> str:
 # Chủ tịch hạ bcrypt 12 xuống 11 (11/12): đo checkpw 455ms
 # xuống 239ms trên VM, mật khẩu mới cost 11, đăng nhập lại
 # nâng cấp hash cũ sang 11.
-BCRYPT_ROUNDS = 11
+def _bcrypt_rounds_env() -> int:
+    import os
+
+    try:
+        return max(4, min(15, int(os.getenv("BCRYPT_ROUNDS", "11"))))
+    except ValueError:
+        return 11
+
+
+BCRYPT_ROUNDS = _bcrypt_rounds_env()
 
 
 def _hash_password(password: str) -> str:
@@ -1134,9 +1143,8 @@ class DefaultAuthService(ServiceBase):
                 reason="email_unverified",
             )
         self._attempts.record_success(email)
-        if _bcrypt_rounds(user.password_hash) != BCRYPT_ROUNDS:
-            user.password_hash = await _hash_password_async(password)
-            await self._users.update(user)
+        # Không rehash xuống: hash cũ cost 12 giữ nguyên, chỉ
+        # mật khẩu mới dùng cost cấu hình (Giám đốc chốt 11/12).
         # last_login_at ghi ở nền sau phản hồi (router BackgroundTasks
         # gọi record_last_login) — bớt 1 UPDATE + vòng DB khỏi login.
         return await self._issue_tokens(

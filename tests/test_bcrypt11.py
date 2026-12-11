@@ -25,4 +25,4 @@ def test_bcrypt11_and_rehash_on_login():
     ).decode()
     assert user.password_hash.startswith("$2b$12$")
     login_ok(w, "bcrypt11@example.com")
-    assert user.password_hash.startswith("$2b$11$")
+    assert user.password_hash.startswith("$2b$12$")  # không rehash xuống
