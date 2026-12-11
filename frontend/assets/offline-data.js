@@ -122,4 +122,564 @@
     fetchStroke: fetchStroke,
     loadSnapshot: loadSnapshot
   };
+
+  /* ================================================================
+   * MarubatsuCache — module cache dùng chung (kế hoạch Việc 14).
+   *
+   * Tải Kho 1 lần, cache-first: mở trang gọi 1 lần GET /sync/version
+   * (public, no-store, bypass SW, KHÔNG poll); khớp version đã lưu thì
+   * dùng cache IndexedDB, khác thì gọi delta rồi merge, không tải lại hết.
+   *
+   * - Dùng chung DB `marubatsu-offline-v1`, store `kv` với MarubatsuOffline
+   *   (không tạo DB mới). MarubatsuOffline giữ nguyên 100%.
+   * - `last_sync` LUÔN là `catalog_version` từ response full/delta mới
+   *   nhất — KHÔNG BAO GIỜ dùng `now` làm mốc (now chỉ để tham khảo).
+   * - Không hàm nào throw chặn trang: lỗi thì trả fallback (giữ cache cũ).
+   * - Kho character dùng chung: khóa theo ký tự `catalog:characters:<ch>`,
+   *   dedupe trước khi tải (xem getCharacter/putCharacter/getCharacters).
+   * ================================================================ */
+  var SCHEMA_VERSION = 1;
+  var KEY_VERSIONS = 'catalog:versions';
+  var KEY_SCHEMA = 'catalog:schema';
+  var GROUP_NAMES = ['courses', 'lessons', 'words', 'grammar_points', 'occurrences'];
+  var memStore = {}; // fallback bộ nhớ khi IndexedDB không dùng được
+
+  function groupKey(group) { return 'catalog:groups:' + group; }
+  function charKey(ch) { return 'catalog:characters:' + ch; }
+
+  /* Đọc/ghi cache: thử IndexedDB trước, hỏng thì dùng bộ nhớ trong phiên.
+   * dbPut có sẵn đã nuốt lỗi (resolve luôn), nên ghi cả 2 nơi để bộ nhớ
+   * luôn đồng bộ làm fallback. */
+  function cacheGet(key) {
+    return dbGet(key).catch(function () {
+      return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+    });
+  }
+  function cachePut(key, value) {
+    memStore[key] = value;
+    return dbPut(key, value);
+  }
+  function cacheDelete(key) {
+    delete memStore[key];
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(key);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { resolve(); };
+      });
+    }).catch(function () { /* IndexedDB hỏng: chỉ xóa bộ nhớ */ });
+  }
+  function cacheDeletePrefix(prefix) {
+    Object.keys(memStore).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) delete memStore[k];
+    });
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE, 'readwrite');
+        var store = tx.objectStore(STORE);
+        var req = store.openCursor();
+        req.onsuccess = function () {
+          var cur = req.result;
+          if (!cur) { resolve(); return; }
+          if (typeof cur.key === 'string' && cur.key.indexOf(prefix) === 0) cur.delete();
+          cur.continue();
+        };
+        req.onerror = function () { resolve(); };
+      });
+    }).catch(function () { /* IndexedDB hỏng: chỉ xóa bộ nhớ */ });
+  }
+  function cacheKeysWithPrefix(prefix) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var out = [];
+        var tx = db.transaction(STORE, 'readonly');
+        var req = tx.objectStore(STORE).openCursor();
+        req.onsuccess = function () {
+          var cur = req.result;
+          if (!cur) { resolve(out); return; }
+          if (typeof cur.key === 'string' && cur.key.indexOf(prefix) === 0) out.push(cur.key);
+          cur.continue();
+        };
+        req.onerror = function () { resolve(out); };
+      });
+    }).catch(function () { return Object.keys(memStore).filter(function (k) { return k.indexOf(prefix) === 0; }); });
+  }
+
+  function fetchNoStore(path) {
+    return fetch(apiBase() + path, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
+  /* Đọc versions đã lưu. null = chưa có cache/version (cold). */
+  function getVersions() {
+    return cacheGet(KEY_VERSIONS).then(function (v) {
+      if (!v || typeof v !== 'object') return null;
+      return v;
+    }).catch(function () { return null; });
+  }
+  function getSchema() {
+    return cacheGet(KEY_SCHEMA).then(function (s) { return (typeof s === 'number') ? s : null; }).catch(function () { return null; });
+  }
+  /* Chuan hoa versions ve dang {catalog_version, groups, last_sync}.
+   * API tra nhom o CAP TREN CUNG (CatalogVersionsOut/SyncVersionOut:
+   * catalog_version + courses/lessons/words/occurrences/grammar_points),
+   * KHONG co khoa `groups` long nhau — rut nhom vao `groups` de so sanh. */
+  function normalizeVersions(versions) {
+    if (!versions || typeof versions !== 'object') return null;
+    var groups = {};
+    var src = versions.groups && typeof versions.groups === 'object' ? versions.groups : versions;
+    GROUP_NAMES.forEach(function (g) {
+      if (src[g] && typeof src[g] === 'object' && src[g].version) groups[g] = { version: src[g].version, count: src[g].count };
+    });
+    return {
+      catalog_version: versions.catalog_version || null,
+      groups: groups,
+      last_sync: versions.catalog_version || null
+    };
+  }
+  /* Lưu versions + last_sync. last_sync LUÔN = catalog_version. */
+  function saveVersions(versions) {
+    var v = normalizeVersions(versions);
+    if (!v || !v.catalog_version) return Promise.resolve(null);
+    return cachePut(KEY_VERSIONS, v).then(function () { return v; });
+  }
+
+  /* Gọi GET /sync/version 1 lần (no-store, bypass SW), so với version đã
+   * lưu. Chỉ gọi 1 lần lúc mở trang, KHÔNG poll. Lỗi thì dùng cache. */
+  function checkVersion() {
+    return getVersions().then(function (stored) {
+      return fetchNoStore('/sync/version').then(function (remote) {
+        var groupsChanged = [];
+        var countMismatch = [];
+        if (!stored || !stored.catalog_version) {
+          return { changed: true, groupsChanged: ['all'], versions: remote };
+        }
+        var sg = stored.groups || {};
+        var rg = normalizeVersions(remote).groups || {};
+        GROUP_NAMES.forEach(function (g) {
+          var sv = sg[g] && sg[g].version;
+          var rv = rg[g] && rg[g].version;
+          if (rv && rv !== sv) groupsChanged.push(g);
+          /* Q3 (a) — doi chieu count (anh duyet 00:34:52): xoa han khong
+           * lam version nhom nhich (khong con dong de dong dau), chi
+           * count giam. Neu count lech (dac biet nhom words) thi coi nhu
+           * doi + can tai lai full (delta khong bieu dien duoc tu da
+           * xoa han — van de cua PR #13). Chi so khi ca 2 ben deu co
+           * count so (cache cu chua co count thi bo qua nhom do). */
+          var sc = sg[g] && sg[g].count;
+          var rc = rg[g] && rg[g].count;
+          if (typeof sc === 'number' && typeof rc === 'number' && sc !== rc) {
+            countMismatch.push(g);
+          }
+        });
+        if (remote.catalog_version && remote.catalog_version !== stored.catalog_version) {
+          if (groupsChanged.length === 0) groupsChanged = ['unknown'];
+          return { changed: true, groupsChanged: groupsChanged, versions: remote, countMismatch: countMismatch };
+        }
+        /* catalog_version khong doi nhung count lech (xoa han) -> van doi. */
+        if (countMismatch.length > 0) {
+          return { changed: true, groupsChanged: countMismatch, versions: remote, countMismatch: countMismatch };
+        }
+        return { changed: false, groupsChanged: [], versions: remote };
+      }).catch(function () {
+        /* Gọi version lỗi (mất mạng, 500, timeout): dùng cache, không chặn. */
+        return { changed: false, groupsChanged: [], versions: stored };
+      });
+    });
+  }
+
+  function getGroup(group) {
+    return cacheGet(groupKey(group)).then(function (v) {
+      return Array.isArray(v) ? v : null;
+    }).catch(function () { return null; });
+  }
+  function putGroup(group, items) {
+    if (!Array.isArray(items)) items = [];
+    return cachePut(groupKey(group), items);
+  }
+  function readAllGroups() {
+    var out = {};
+    var chain = Promise.resolve();
+    GROUP_NAMES.forEach(function (g) {
+      chain = chain.then(function () {
+        return getGroup(g).then(function (items) { out[g] = items; });
+      });
+    });
+    return chain.then(function () { return out; });
+  }
+
+  /* Gọi delta: đã đăng nhập dùng /sync/delta (có dữ liệu user),
+   * guest dùng /catalog/delta (public, chỉ phần Kho). */
+  function syncDelta(since) {
+    return fetchNoStore('/sync/delta?since=' + encodeURIComponent(since));
+  }
+  function catalogDelta(since) {
+    return fetchNoStore('/catalog/delta?since=' + encodeURIComponent(since));
+  }
+
+  /* Merge delta vào cache. Chỉ lưu version MỚI SAU KHI merge xong.
+   * - words/grammar: upsert theo id; xóa theo deleted_*_ids.
+   * - courses/lessons: nhóm nhỏ — khi version nhóm đổi thì tải lại toàn
+   *   bộ nhóm qua API catalog rồi putGroup (né "không có tombstone").
+   *   Nếu tải lại lỗi thì upsert các dòng delta có sẵn (an toàn vì
+   *   courses/lessons gần như không bao giờ bị xóa — chỉ seed).
+   * - occurrences: delta trả danh sách (khác null) thì thay toàn bộ;
+   *   trả null thì giữ nguyên. Schema khai mặc định [] nên xử lý cả 2.
+   * - custom_words/progress/study_states: dữ liệu USER, KHÔNG thuộc
+   *   module cache Kho — bỏ qua, trang xử lý theo luồng hiện có. */
+  function upsertById(items, changed) {
+    var byId = {};
+    items.forEach(function (it) { if (it && it.id != null) byId[String(it.id)] = it; });
+    var out = items.slice();
+    (changed || []).forEach(function (it) {
+      if (!it || it.id == null) return;
+      var k = String(it.id);
+      if (Object.prototype.hasOwnProperty.call(byId, k)) {
+        for (var i = 0; i < out.length; i++) {
+          if (String(out[i].id) === k) { out[i] = it; break; }
+        }
+      } else {
+        out.push(it);
+        byId[k] = it;
+      }
+    });
+    return out;
+  }
+  function removeByIds(items, ids) {
+    if (!ids || ids.length === 0) return items;
+    var drop = {};
+    ids.forEach(function (id) { drop[String(id)] = true; });
+    return items.filter(function (it) { return !drop[String(it.id)]; });
+  }
+  function reloadGroupFromApi(group) {
+    if (group === 'courses') {
+      return fetchNoStore('/catalog/courses').then(function (d) {
+        return Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : []);
+      });
+    }
+    if (group === 'lessons') {
+      return fetchNoStore('/catalog/lessons').then(function (d) {
+        return Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : []);
+      });
+    }
+    return Promise.reject(new Error('no reload endpoint for ' + group));
+  }
+  function mergeDelta(delta) {
+    if (!delta || typeof delta !== 'object') return Promise.reject(new Error('delta sai dang'));
+    var versions = normalizeVersions(delta.versions);
+    return getVersions().then(function (stored) {
+      var storedGroups = (stored && stored.groups) || {};
+      var remoteGroups = (versions && versions.groups) || {};
+      var chain = Promise.resolve({ changedGroups: [] });
+      /* words */
+      chain = chain.then(function (acc) {
+        return getGroup('words').then(function (words) {
+          words = words || [];
+          words = upsertById(words, delta.words);
+          words = removeByIds(words, delta.deleted_word_ids);
+          return putGroup('words', words).then(function () {
+            if ((delta.words && delta.words.length) || (delta.deleted_word_ids && delta.deleted_word_ids.length)) acc.changedGroups.push('words');
+            return acc;
+          });
+        });
+      });
+      /* grammar_points */
+      chain = chain.then(function (acc) {
+        return getGroup('grammar_points').then(function (gps) {
+          gps = gps || [];
+          gps = upsertById(gps, delta.grammar_points);
+          gps = removeByIds(gps, delta.deleted_grammar_point_ids);
+          return putGroup('grammar_points', gps).then(function () {
+            if ((delta.grammar_points && delta.grammar_points.length) || (delta.deleted_grammar_point_ids && delta.deleted_grammar_point_ids.length)) acc.changedGroups.push('grammar_points');
+            return acc;
+          });
+        });
+      });
+      /* occurrences: danh sách thì thay toàn bộ, null thì giữ nguyên */
+      chain = chain.then(function (acc) {
+        if (delta.occurrences === null || delta.occurrences === undefined) return acc;
+        if (!Array.isArray(delta.occurrences)) return acc;
+        return putGroup('occurrences', delta.occurrences).then(function () {
+          acc.changedGroups.push('occurrences');
+          return acc;
+        });
+      });
+      /* courses/lessons: version nhóm đổi thì tải lại toàn bộ nhóm */
+      ['courses', 'lessons'].forEach(function (group) {
+        chain = chain.then(function (acc) {
+          var sv = storedGroups[group] && storedGroups[group].version;
+          var rv = remoteGroups[group] && remoteGroups[group].version;
+          var deltaItems = delta[group] || [];
+          if (rv && sv && rv === sv && deltaItems.length === 0) return acc;
+          if (!rv && deltaItems.length === 0) return acc;
+          return reloadGroupFromApi(group).then(function (full) {
+            return putGroup(group, full);
+          }).catch(function () {
+            /* Tải lại lỗi: upsert các dòng delta có sẵn. */
+            return getGroup(group).then(function (cur) {
+              return putGroup(group, upsertById(cur || [], deltaItems));
+            });
+          }).then(function () {
+            acc.changedGroups.push(group);
+            return acc;
+          });
+        });
+      });
+      return chain.then(function (acc) {
+        /* Chỉ lưu version SAU KHI merge xong. */
+        if (versions && versions.catalog_version) {
+          return saveVersions(versions).then(function () { return acc; });
+        }
+        return acc;
+      });
+    });
+  }
+
+  /* Cold load mặc định: /catalog/full (guest) hoặc /sync/full (đã đăng
+   * nhập) — 1 request, trả đủ nhóm + versions. Lưu version từ chính
+   * response full, KHÔNG gọi thêm /sync/version. */
+  function coldLoadBuiltIn(authed) {
+    var path = authed ? '/sync/full' : '/catalog/full';
+    return fetchNoStore(path).then(function (full) {
+      var groups = {
+        courses: full.courses || [],
+        lessons: full.lessons || [],
+        words: full.words || [],
+        grammar_points: full.grammar_points || [],
+        occurrences: full.occurrences || []
+      };
+      var chain = Promise.resolve();
+      GROUP_NAMES.forEach(function (g) {
+        chain = chain.then(function () { return putGroup(g, groups[g]); });
+      });
+      return chain.then(function () {
+        return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
+          if (full.versions) return saveVersions(full.versions);
+          return null;
+        }).then(function () { return groups; });
+      });
+    });
+  }
+  /* Migrate từ cache cũ (M-9): chỉ có entry api:<path> mà chưa có
+   * catalog:groups:* thì gom thành nhóm, không cold load lại.
+   * Ưu tiên api:/catalog/full (đủ nhóm + versions); nếu không có thì gom
+   * từ các entry per-course/per-lesson của trang Học/Ngữ pháp. */
+  function migrateFromApiCache() {
+    return cacheGet('api:/catalog/full').then(function (full) {
+      if (full && typeof full === 'object' && Array.isArray(full.words)) {
+        var groups = {
+          courses: full.courses || [],
+          lessons: full.lessons || [],
+          words: full.words || [],
+          grammar_points: full.grammar_points || [],
+          occurrences: full.occurrences || []
+        };
+        var chain = Promise.resolve();
+        GROUP_NAMES.forEach(function (g) {
+          chain = chain.then(function () { return putGroup(g, groups[g]); });
+        });
+        return chain.then(function () {
+          return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
+            if (full.versions) return saveVersions(full.versions);
+            return fetchNoStore('/sync/version').then(function (v) { return saveVersions(v); }).catch(function () { return null; });
+          }).then(function () { return groups; });
+        });
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+
+  /* Hàm chính mỗi trang gọi. Luồng: đọc cache → checkVersion → khớp thì
+   * trả cache; khác thì gọi delta → merge; chưa có cache thì cold load.
+   * opts: {authed: boolean, coldLoader?: function(): Promise<{groups, versions}>} */
+  function loadCatalog(opts) {
+    opts = opts || {};
+    var authed = !!opts.authed;
+    return getSchema().then(function (schema) {
+      return getVersions().then(function (stored) {
+        return readAllGroups().then(function (groups) {
+          var hasCache = stored && stored.catalog_version && groups.words !== null && groups.courses !== null;
+          if (schema !== null && schema !== SCHEMA_VERSION) hasCache = false; // schema khác → cold load
+          if (!hasCache) {
+            /* Thử migrate từ cache cũ trước (M-9), rồi mới cold load. */
+            return migrateFromApiCache().then(function (migrated) {
+              if (migrated) return { groups: migrated, fromCache: true, changed: false };
+              var loader = (typeof opts.coldLoader === 'function')
+                ? opts.coldLoader().then(function (r) {
+                    var g = r.groups || {};
+                    var chain = Promise.resolve();
+                    GROUP_NAMES.forEach(function (gn) {
+                      /* Nhóm thiếu (cold loader không tải, vd trang Học
+                       * không trả grammar_points) thì BỎ QUA — không ghi
+                       * đè cache dùng chung (trả [] sẽ "nhiễm" cache:
+                       * Ngữ pháp đọc cache thấy 0 điểm). Chỉ ghi nhóm
+                       * nào loader thực sự trả. (Sửa lỗi "nhiễm" cache,
+                       * Tinh chỉnh UI phát hiện 11/12, giám đốc giao.) */
+                      if (g[gn] !== undefined && g[gn] !== null) {
+                        chain = chain.then(function () { return putGroup(gn, g[gn]); });
+                      }
+                    });
+                    return chain.then(function () {
+                      return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
+                        if (r.versions) return saveVersions(r.versions);
+                        return null;
+                      }).then(function () { return g; });
+                    });
+                  })
+                : coldLoadBuiltIn(authed);
+              return loader.then(function (g) { return { groups: g, fromCache: false, changed: true }; });
+            });
+          }
+          return checkVersion().then(function (chk) {
+            /* Q3 (a) bo sung — doi chieu count remote voi do dai thuc te
+             * cua cache (bat ca truong hop cache bi thieu/nhiem: vd
+             * grammar_points null sau cold load cua trang Hoc nhung count
+             * luu la 113). Nhom chua ghi (null) tinh la 0. */
+            var remoteGroups = (chk.versions && normalizeVersions(chk.versions).groups) || {};
+            var localMismatch = [];
+            GROUP_NAMES.forEach(function (g) {
+              var rc = remoteGroups[g] && remoteGroups[g].count;
+              var localLen = Array.isArray(groups[g]) ? groups[g].length : 0;
+              if (typeof rc === 'number' && localLen !== rc) localMismatch.push(g);
+            });
+            var countMismatch = (chk.countMismatch || []).slice();
+            localMismatch.forEach(function (g) {
+              if (countMismatch.indexOf(g) === -1) countMismatch.push(g);
+            });
+            if (!chk.changed && countMismatch.length === 0) {
+              return { groups: groups, fromCache: true, changed: false };
+            }
+            if (countMismatch.length > 0) {
+              /* Count lech (xoa han hoac cache thieu/nhiem) -> tai lai
+               * full, KHONG lay delta (delta khong co id tu da xoa han).
+               * Full loi thi giu cache cu. */
+              return coldLoadBuiltIn(authed).then(function (g) {
+                return { groups: g, fromCache: false, changed: true };
+              }).catch(function () {
+                return { groups: groups, fromCache: true, changed: false };
+              });
+            }
+            var since = (stored && stored.last_sync) || stored.catalog_version;
+            var deltaCall = authed ? syncDelta(since) : catalogDelta(since);
+            return deltaCall.then(function (delta) {
+              return mergeDelta(delta).then(function () {
+                return readAllGroups().then(function (merged) {
+                  return { groups: merged, fromCache: false, changed: true };
+                });
+              });
+            }).catch(function () {
+              /* Delta lỗi → fallback full; full lỗi nữa → giữ cache cũ. */
+              return coldLoadBuiltIn(authed).then(function (g) {
+                return { groups: g, fromCache: false, changed: true };
+              }).catch(function () {
+                return { groups: groups, fromCache: true, changed: false };
+              });
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function getWordsByLesson(lessonId) {
+    return getGroup('words').then(function (words) {
+      if (!words) return [];
+      return words.filter(function (w) { return String(w.lesson_id) === String(lessonId); });
+    });
+  }
+
+  /* Kho character dùng chung (anh dặn 15:53): khóa theo ký tự, dedupe
+   * trước khi tải. Entry: {data, version} — version là catalog_version
+   * lúc tải; đọc mà version khác catalog_version hiện tại thì coi như
+   * chưa có (tải lại). */
+  function currentCatalogVersion() {
+    return getVersions().then(function (v) { return v ? v.catalog_version : null; });
+  }
+  function getCharacter(ch) {
+    return Promise.all([cacheGet(charKey(ch)), currentCatalogVersion()]).then(function (pair) {
+      var entry = pair[0];
+      var cur = pair[1];
+      if (entry && typeof entry === 'object' && ('data' in entry)) {
+        if (!cur || !entry.version || entry.version === cur) return entry.data;
+      }
+      /* Miss (chua co / sai dinh dang / version cu) -> fetch bu (D16
+         (ii) / V12, anh chon 11/12 ~07:07): doi link word_characters co
+         the lam ky tu chuyen chua dung <-> da dung; ky tu moi dung co
+         the chua co trong cache (tai 1 lan luc dau chi gom ky tu da
+         dung luc do). Fetch le 1 ky tu qua GET /catalog/characters/{ch}
+         da co san, luu vao kho roi tra ve. */
+      return fetchCharacterCompensation(ch);
+    }).catch(function () { return null; });
+  }
+  /* Fetch bu 1 ky tu (dedupe request dang bay cho cung ky tu). Loi fetch
+   * (404/offline) thi tra null nhu cu, khong throw. */
+  var charFetching = {};
+  function fetchCharacterCompensation(ch) {
+    if (Object.prototype.hasOwnProperty.call(charFetching, ch)) return charFetching[ch];
+    var p = fetchNoStore('/catalog/characters/' + encodeURIComponent(ch)).then(function (d) {
+      if (!d) return null;
+      return putCharacter(ch, d).then(function () { return d; }).catch(function () { return d; });
+    }).catch(function () { return null; });
+    charFetching[ch] = p;
+    var cleanup = function () { delete charFetching[ch]; };
+    p.then(cleanup, cleanup);
+    return p;
+  }
+  function putCharacter(ch, data) {
+    return currentCatalogVersion().then(function (cur) {
+      return cachePut(charKey(ch), { data: data, version: cur });
+    });
+  }
+  function getCharacters(chars) {
+    var out = {};
+    var chain = Promise.resolve();
+    (chars || []).forEach(function (ch) {
+      chain = chain.then(function () {
+        return getCharacter(ch).then(function (d) { out[ch] = d; });
+      });
+    });
+    return chain.then(function () { return out; });
+  }
+  /* Lấy written character của 1 bài qua endpoint gom, cache theo ký tự.
+   * Trả mảng ký tự (mỗi phần tử giữ nguyên dạng endpoint trả về). */
+  function getLessonCharacters(lessonId) {
+    return fetchNoStore('/catalog/lessons/' + encodeURIComponent(lessonId) + '/characters').then(function (d) {
+      var list = Array.isArray(d) ? d : (d && Array.isArray(d.characters) ? d.characters : (d && Array.isArray(d.items) ? d.items : []));
+      var chain = Promise.resolve();
+      list.forEach(function (item) {
+        var ch = item && (item.character || item.ch || item.written_form);
+        if (ch) {
+          chain = chain.then(function () { return putCharacter(ch, item); });
+        }
+      });
+      return chain.then(function () { return list; });
+    }).catch(function () { return []; });
+  }
+
+  function clear() {
+    return cacheDeletePrefix('catalog:').then(function () {
+      memStore = {};
+    });
+  }
+
+  window.MarubatsuCache = {
+    getVersions: getVersions,
+    checkVersion: checkVersion,
+    loadCatalog: loadCatalog,
+    syncDelta: syncDelta,
+    catalogDelta: catalogDelta,
+    getGroup: getGroup,
+    putGroup: putGroup,
+    mergeDelta: mergeDelta,
+    getWordsByLesson: getWordsByLesson,
+    getLessonCharacters: getLessonCharacters,
+    getCharacter: getCharacter,
+    putCharacter: putCharacter,
+    getCharacters: getCharacters,
+    clear: clear,
+    schemaVersion: SCHEMA_VERSION
+  };
 })();

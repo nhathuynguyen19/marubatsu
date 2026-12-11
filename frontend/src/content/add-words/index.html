@@ -44,10 +44,42 @@
   @media (min-width: 768px){ #colGrip { left: var(--wf, 33.333%); } #colGrip2 { display: inline-flex; } }
   .btn-danger { background: #DC2626; color: #fff; }
   .btn-danger:hover { filter: brightness(1.1); }
+  /* Ô nhập thêm từ bị khóa khi chưa chọn đủ khóa + bài (việc 15): mờ đi, không bấm được */
+  .paper-lines input:disabled { opacity: .45; cursor: not-allowed; }
+  /* Dòng link tới từ Kho (việc 15): chỉ đọc, không sửa; biểu tượng link + nhãn riêng.
+     Link rieng (D16 diem 5 / phuong an (A)) la dong custom co word_id — XOA
+     DUOC (xoa mem, tu Kho khong bi dung), nut xoa chi hien khi dong co
+     data-custom-id; link (a1) khong tao dong custom nen khong co nut xoa. */
+  .linked-row { position: relative; }
+  .linked-row .link-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; color: #2F4B7C;
+    background: #EEF2F8; border: 1px solid #C7D2E4; border-radius: 9999px;
+    padding: 2px 8px; white-space: nowrap;
+  }
+  /* Tô sáng dòng đã có khi FE chặn trùng (việc 15): để user thấy từ cũ nằm đâu */
+  .saved-row.dup-highlight { background: #FEF3C7; border-radius: 8px; }
+  /* Ô search danh sách đã lưu */
+  #listSearch:disabled { opacity: .5; }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- @include:partials/page-header.html | PAGE_TITLE: Bổ sung từ vựng | PAGE_SUBTITLE: Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu -->
+
+      <!-- Chon khoa + bai truoc khi them (API can lesson_id; chua chon thi khong luu duoc) -->
+      <div class="flex flex-wrap gap-2 sm:gap-3 mt-5">
+        <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn khóa</button> -->
+        <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_ATTRS:  disabled | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn bài</button> -->
+      </div>
+      <!-- Dong trang thai: bao loi / ket qua luu / link / chan -->
+      <p id="addStatus" class="mt-3 text-sm text-gray-500 dark:text-gray-400" role="status"></p>
+
+      <!-- Search + lọc danh sách đã lưu (việc 15): tìm chuỗi con trong cache
+           (module search chung), lọc theo khóa/bài đã chọn ở trên -->
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <input id="listSearch" type="text" placeholder="Tìm trong từ đã lưu (kanji, kana, romaji, nghĩa)…" autocomplete="off" class="flex-1 min-w-[220px] h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        <span id="filterCount" class="hidden text-xs text-gray-500 dark:text-gray-400 shrink-0"></span>
+      </div>
 
       <!-- Kéo chỉnh rộng cột từ / cách đọc / nghĩa (2 tay) -->
       <div class="flex items-center gap-3 mt-5 mb-2">
@@ -69,30 +101,21 @@
           <!-- Lề đỏ -->
           <div class="absolute left-[36px] md:left-[72px] top-0 bottom-0 w-px bg-red-400/80" aria-hidden="true"></div>
           <div class="paper-lines pl-[48px] md:pl-[88px] pr-3 md:pr-8 pb-2">
-            <!-- Dòng nhập -->
+            <!-- Dòng nhập (khóa khi chưa chọn đủ khóa + bài — việc 15) -->
             <div class="cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-              <input id="inWord" type="text" placeholder="Viết từ mới vào đây..." autocomplete="off" class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
-              <input id="inReading" type="text" placeholder="cách đọc" autocomplete="off" class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
-              <input id="inMeaning" type="text" placeholder="nghĩa" autocomplete="off" class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inWord" type="text" placeholder="Viết từ mới vào đây..." autocomplete="off" disabled class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
+              <input id="inReading" type="text" placeholder="cách đọc" autocomplete="off" disabled class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inMeaning" type="text" placeholder="nghĩa" autocomplete="off" disabled class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
             </div>
-            <!-- Từ đã lưu -->
-            <div id="savedList">
-              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-                <span class="font-jp text-lg md:text-xl font-semibold truncate">行ってみたいです</span>
-                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">いってみたいです</span>
-                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">muốn đi thử</span>
-              </div>
-              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-                <span class="font-jp text-lg md:text-xl font-semibold truncate">新しい</span>
-                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">あたらしい</span>
-                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">mới</span>
-              </div>
-              <div class="saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-                <span class="font-jp text-lg md:text-xl font-semibold truncate">行きます</span>
-                <span class="font-jp text-[15px] text-gray-500 truncate pr-9">いきます</span>
-                <span class="col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9">đi</span>
-              </div>
+            <!-- Từ đã lưu (tai tu API GET /custom-words) -->
+            <div id="savedList"></div>
+            <div id="listLoading" class="px-1 py-8 text-center text-sm text-gray-500">Đang tải danh sách từ đã lưu…</div>
+            <div id="listError" class="hidden px-1 py-8 text-center">
+              <p class="text-sm text-gray-500">Không tải được danh sách từ đã lưu. Kiểm tra kết nối rồi thử lại.</p>
+              <button id="listRetry" type="button" class="mt-3 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">Thử lại</button>
             </div>
+            <div id="listEmpty" class="hidden px-1 py-8 text-center text-sm text-gray-500">Chưa có từ tự tạo nào. Viết từ mới lên dòng trên rồi Enter để lưu.</div>
+            <div id="listNoMatch" class="hidden px-1 py-8 text-center text-sm text-gray-500">Không có từ nào khớp với bộ lọc / tìm kiếm.</div>
             <!-- Dòng trống còn lại của trang giấy -->
             <div class="h-16" aria-hidden="true"></div>
             <div class="h-16" aria-hidden="true"></div>
@@ -106,7 +129,7 @@
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mt-3 text-sm">
         <p class="text-gray-500 dark:text-gray-400">Enter để lưu từ · Tab để sang dòng mới</p>
-        <p class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold">✓ <span id="savedCount">Đã lưu 3 từ</span></p>
+        <p class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold">✓ <span id="savedCount">Đã lưu 0 từ</span></p>
       </div>
     </main>
 <!-- @@MODALS@@ -->
@@ -122,9 +145,114 @@
     </div>
   </div>
 </div>
+<!-- Modal trung tu tu tao (D16): hien ca nghia cu lan nghia moi, mac dinh lay moi -->
+<div id="dupModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div id="dupModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[420px] p-5">
+    <h2 class="text-lg font-bold pr-8">Từ này đã có rồi</h2>
+    <p class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Bạn đã tạo từ này trước đây. Chọn giữ từ cũ hay lấy từ mới?</p>
+    <div class="mt-4 space-y-3 text-[15px]">
+      <div class="rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 px-4 py-3">
+        <p class="text-xs text-gray-400 font-medium">TỪ CŨ (đã lưu)</p>
+        <p id="dupOldWord" class="font-jp font-semibold mt-1"></p>
+        <p id="dupOldMeaning" class="text-gray-500 dark:text-gray-400 mt-0.5"></p>
+      </div>
+      <div class="rounded-xl bg-[#EEF2F8] dark:bg-[#2F4B7C]/20 border border-[#2F4B7C]/30 px-4 py-3">
+        <p class="text-xs text-[#2F4B7C] dark:text-[#8AA6D6] font-medium">TỪ MỚI (vừa nhập — mặc định)</p>
+        <p id="dupNewWord" class="font-jp font-semibold mt-1"></p>
+        <p id="dupNewMeaning" class="text-gray-500 dark:text-gray-400 mt-0.5"></p>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-5">
+      <button id="dupKeep" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Giữ từ cũ</button>
+      <button id="dupReplace" type="button" class="flex-1 rounded-full bg-[#2F4B7C] text-white px-4 py-2.5 text-sm font-semibold hover:brightness-110">Lấy từ mới</button>
+    </div>
+  </div>
+</div>
 <!-- @@SCRIPTS@@ -->
 <script>
 (function(){
+  var A = null; /* Lay o init() (khi DOMContentLoaded) — auth.js nap dang defer, luc script inline chay thi window.MarubatsuAuth chua co. */
+  /* =====================================================================
+   * Trang Bo sung tu vung — noi API that (anh dan 12:55, D16/D4/D17/D18).
+   * Luu qua POST /custom-words, 2 buoc: lan dau chua kem lua chon ma gap
+   * trung thi backend tra ket qua xung dot (HTTP 200, khong phai loi) de
+   * giao dien hien hop chon; goi lai kem lua chon thi ap dung.
+   * - kind "created": luu tu moi.
+   * - kind "duplicate_custom": trung tu tu tao khac — HIEN HOP CHON
+   *   TRUOC KHI LUU (D16): hien ca nghia cu lan nghia moi, mac dinh lay
+   *   moi; user chon "Giu tu cu" (keep — khong luu gi) hay "Lay tu moi"
+   *   (replace + meaning_choice=new — cap nhat dong cu, bai giu nguyen).
+   *   Luong SUA chon "lay moi" trung custom khac bai (D16 diem 3, anh
+   *   duyet 11/12 ~06:33, TAM THOI): cap nhat nghia tu khac + XOA HAN
+   *   tu dang sua (gop tien do sang tu khac truoc khi xoa) — FE go dong
+   *   dang sua, khong ghi noi dung tu khac vao dong dang sua.
+   * - kind "linked": trung tu Kho — thanh link (ca user lan admin),
+   *   nghia lay tu Kho (D17). Khong tao dong custom moi. Bai khac
+   *   (D4/D18): them occurrence o bai dang tao neu chua co. Cung bai
+   *   (luat (a1) lam lai, anh duyet 11/12 ~07:03): dung occurrence da
+   *   co san, khong chen them; them moi khong tao dong custom; sua thi
+   *   tu dang sua thanh link (gop tien do D4-a, xoa dong custom).
+   *   Link rieng (D16 diem 5 / phuong an (A), anh chon 11/12 ~07:05):
+   *   dong custom co word_id (chi user do thay, ve qua /sync/full);
+   *   danh sach ve dong link tu custom co word_id (tra nghia Kho tu
+   *   cache catalog theo word_id); xoa duoc (xoa mem), sua khong duoc
+   *   (BE chan PATCH dong co word_id, 422).
+   * - kind "blocked": du phong — trung Kho cung bai tra `linked` theo
+   *   (a1), khong con `blocked` cho truong hop nay; chi hien thong bao
+   *   chan neu BE tra `blocked` vi ly do khac. Van bo lua chon "sua
+   *   thang tu Kho" cua admin (diem 2 khong doi); sua Kho chi o trang
+   *   quan ly.
+   * - kind "kept_custom" / "replaced_custom": ket qua
+   *   sau khi user/admin chon.
+   * Sua qua PATCH /custom-words/{id} — cung luat trung nhu tao moi.
+   * Xoa qua DELETE /custom-words/{id} (xoa mem).
+   * Danh sach tu tai qua GET /custom-words (thay 3 dong mau cung truoc
+   * day — dong mau khong phai du lieu that). Chua chon du khoa + bai thi
+   * khong luu duoc (API can lesson_id).
+   * ===================================================================== */
+  var savedList = document.getElementById('savedList');
+  var savedCountEl = document.getElementById('savedCount');
+  var catalogLoadPromise = null; // promise loadCatalog tu loadCoursesAndLessons (de loadList doi lay words cho dong link)
+  var inWord = document.getElementById('inWord');
+  var inReading = document.getElementById('inReading');
+  var inMeaning = document.getElementById('inMeaning');
+  var statusEl = document.getElementById('addStatus');
+  var listLoading = document.getElementById('listLoading');
+  var listError = document.getElementById('listError');
+  var listEmpty = document.getElementById('listEmpty');
+  var listSearch = document.getElementById('listSearch');
+  var filterCountEl = document.getElementById('filterCount');
+  var listNoMatch = document.getElementById('listNoMatch');
+  var courseBtn = document.getElementById('courseBtn');
+  var courseMenu = document.getElementById('courseMenu');
+  var courseLabel = document.getElementById('courseLabel');
+  var lessonBtn = document.getElementById('lessonBtn');
+  var lessonMenu = document.getElementById('lessonMenu');
+  var lessonLabel = document.getElementById('lessonLabel');
+  var savedCount = 0;
+  var currentCourseId = '';
+  var currentLessonId = '';
+  var coursesById = {};
+  var lessonsById = {};
+  /* Cache tu tu tao trong bo nho (viec 15): tu GET /custom-words — dung
+     de chan trung o FE truoc khi goi API + de loc/tim trong cache client.
+     Luu y: GET chi lay toi da 100 dong nen cache co the thieu neu user co
+     hon 100 tu — BE la luoi chan chac chan (tra blocked/duplicate_custom),
+     FE chi chan nhanh truong hop thuong gap. */
+  var customWords = [];
+  var pendingDup = null;   /* { body, duplicate, isEdit, customWordId } cho hop chon trung custom */
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'mt-3 text-sm ' + (isError ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   // ---- Top search: Enter thì sang trang Tra cứu ----
   function goSearch(input){
     if (!input) return;
@@ -135,20 +263,341 @@
   goSearch(document.getElementById('topSearch'));
   goSearch(document.getElementById('topSearchMobile'));
 
-  // ---- Notebook: Enter là lưu ----
-  var savedList = document.getElementById('savedList');
-  var savedCountEl = document.getElementById('savedCount');
-  var inWord = document.getElementById('inWord');
-  var inReading = document.getElementById('inReading');
-  var inMeaning = document.getElementById('inMeaning');
-  var savedCount = savedList.querySelectorAll('.saved-row').length;
+  // ---- Dropdown khoa / bai (theo mau Tra cuu) ----
+  function closeAllMenus(except) {
+    [courseMenu, lessonMenu].forEach(function (m) {
+      if (m && m !== except) m.classList.add('hidden');
+    });
+    [[courseBtn, courseMenu], [lessonBtn, lessonMenu]].forEach(function (pair) {
+      var b = pair[0], m = pair[1];
+      if (b) b.setAttribute('aria-expanded', String(!!m && !m.classList.contains('hidden')));
+    });
+  }
+  function wireDropdown(btn, menu, onPick) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasHidden = menu.classList.contains('hidden');
+      closeAllMenus(menu);
+      menu.classList.toggle('hidden', !wasHidden);
+      btn.setAttribute('aria-expanded', String(wasHidden));
+    });
+    menu.addEventListener('click', function (e) {
+      var t = e.target.closest('button[data-course], button[data-lesson]');
+      if (!t) return;
+      onPick(t);
+      closeAllMenus();
+    });
+  }
+  function buildCourseMenu(courses) {
+    courseMenu.querySelectorAll('.course-opt').forEach(function (el) { el.remove(); });
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.setAttribute('data-course', '');
+    allBtn.className = 'course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium';
+    allBtn.textContent = 'Chọn khóa';
+    courseMenu.appendChild(allBtn);
+    courses.slice().sort(function (a, b) { return (a.code || '').localeCompare(b.code || ''); }).forEach(function (c) {
+      coursesById[c.id] = c;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-course', c.id);
+      b.className = 'course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+      b.textContent = c.code;
+      courseMenu.appendChild(b);
+    });
+  }
+  function buildLessonMenu(lessons) {
+    lessonMenu.querySelectorAll('.lesson-opt').forEach(function (el) { el.remove(); });
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.setAttribute('data-lesson', '');
+    allBtn.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium';
+    allBtn.textContent = 'Chọn bài';
+    lessonMenu.appendChild(allBtn);
+    lessons.slice().sort(function (a, b) { return (a.lesson_number || 0) - (b.lesson_number || 0); }).forEach(function (l) {
+      lessonsById[l.id] = l;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-lesson', l.id);
+      b.className = 'lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5';
+      b.textContent = 'Bài ' + l.lesson_number + ' ' + (l.name || '');
+      lessonMenu.appendChild(b);
+    });
+  }
+  function selectCourse(id) {
+    currentCourseId = id || '';
+    currentLessonId = '';
+    courseLabel.textContent = !id ? 'Chọn khóa' : 'Khóa · ' + (coursesById[id] ? coursesById[id].code : id);
+    lessonLabel.textContent = 'Chọn bài';
+    lessonBtn.disabled = !id;
+    buildLessonMenu([]);
+    updateAddInputs();
+    applyFilters();
+    if (!id) return;
+    /* Bai da tai het trong init() qua cache (lessonsById) — loc theo khoa,
+     * khong goi API lai. Chi goi API khi chua co bai cua khoa nay (du phong,
+     * vd cache tung phan hoac nguoi dung chon truoc khi init tai xong). */
+    var cached = Object.keys(lessonsById).map(function (k) { return lessonsById[k]; })
+      .filter(function (l) { return l && l.course_id === id; });
+    if (cached.length > 0) { buildLessonMenu(cached); return; }
+    A.api('/catalog/courses/' + id + '/lessons?limit=100', {}).then(function (lessons) {
+      buildLessonMenu(Array.isArray(lessons) ? lessons : []);
+    }).catch(function () {
+      setStatus('Không tải được danh sách bài. Thử lại sau.', true);
+    });
+  }
+  function selectLesson(id) {
+    currentLessonId = id || '';
+    lessonLabel.textContent = !id ? 'Chọn bài' : 'Bài ' + (lessonsById[id] ? lessonsById[id].lesson_number + ' ' + (lessonsById[id].name || '') : id);
+    updateAddInputs();
+    applyFilters();
+  }
+  /* ---- Khoa o nhap them tu (viec 15): chua chon du khoa + bai thi KHONG
+     cho them tu — o nhap bi khoa (disabled), chon du thi mo + focus o tu.
+     Chi khoa 3 o NHAP THEM (inWord/inReading/inMeaning); o sua inline
+     tren dong da luu va o search thi khong khoa (sua/tim khong can chon
+     khoa/bai). saveWord() van giu buoc kiem tra phong khi o nhap mo ma
+     lua chon bi xoa. ---- */
+  function updateAddInputs() {
+    var locked = !currentCourseId || !currentLessonId;
+    [inWord, inReading, inMeaning].forEach(function (inp) { inp.disabled = locked; });
+    if (locked) {
+      if (!statusEl.textContent || statusEl.textContent.indexOf('Chọn khóa và bài') === 0) {
+        setStatus('Chọn khóa và bài trước rồi mới nhập từ.');
+      }
+    } else {
+      if (statusEl.textContent.indexOf('Chọn khóa và bài') === 0) setStatus('');
+      inWord.focus();
+    }
+  }
+  wireDropdown(courseBtn, courseMenu, function (t) { selectCourse(t.dataset.course); });
+  wireDropdown(lessonBtn, lessonMenu, function (t) { selectLesson(t.dataset.lesson); });
+  document.addEventListener('click', function () { closeAllMenus(); });
 
-  // ---- Nút edit ở lề đỏ: bấm thì sửa inline ngay trên dòng đó ----
+  // ---- Danh sach tu tu tao (GET /custom-words) ----
+  function makeRow(cw) {
+    var row = document.createElement('div');
+    row.className = 'saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16';
+    row.dataset.customId = cw.id;
+    row.dataset.lessonId = cw.lesson_id;
+    var w = document.createElement('span');
+    w.className = 'font-jp text-lg md:text-xl font-semibold truncate'; w.textContent = cw.written_form;
+    var r = document.createElement('span');
+    r.className = 'font-jp text-[15px] text-gray-500 truncate pr-9'; r.textContent = cw.reading || '';
+    var m = document.createElement('span');
+    m.className = 'col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9'; m.textContent = cw.meaning || '';
+    row.appendChild(w); row.appendChild(r); row.appendChild(m);
+    makeEditButton(row);
+    makeDeleteButton(row);
+    return row;
+  }
+  function updateCount() {
+    savedCount = savedList.querySelectorAll('.saved-row').length;
+    savedCountEl.textContent = 'Đã lưu ' + savedCount + ' từ';
+    /* An thong bao rong khi co bat ky dong nao (tu thuong hoac link) —
+       danh sach chi co link thi khong phai rong. Dem "Da luu N tu" van
+       chi tinh dong custom thuong, dong link khong tinh. */
+    var hasRows = savedList.querySelectorAll('.saved-row, .linked-row').length > 0;
+    listEmpty.classList.toggle('hidden', hasRows);
+  }
+  function loadList() {
+    listLoading.classList.remove('hidden');
+    listError.classList.add('hidden');
+    listEmpty.classList.add('hidden');
+    return A.api('/custom-words?limit=100', {}).then(function (items) {
+      listLoading.classList.add('hidden');
+      savedList.innerHTML = '';
+      customWords = Array.isArray(items) ? items : [];
+      /* Dong link co word_id can nghia Kho (D17) — doi catalog tai xong
+         (promise da chay tu loadCoursesAndLessons, khong goi them) roi
+         moi ve, de nghia hien dung ngay tu dau; chua co trong cache thi
+         makeLinkRowForCustom dung tam noi dung user nhap. */
+      return Promise.resolve(catalogLoadPromise).then(resolveKhoWords).then(function () {
+        customWords.forEach(function (cw) {
+          if (cw.word_id) {
+            savedList.appendChild(makeLinkRowForCustom(cw));
+          } else {
+            savedList.appendChild(makeRow(cw));
+          }
+        });
+        updateCount();
+        applyFilters();
+      });
+    }).catch(function () {
+      listLoading.classList.add('hidden');
+      listError.classList.remove('hidden');
+    });
+  }
+  document.getElementById('listRetry').addEventListener('click', loadList);
+
+  /* ---- Loc + search danh sach da luu (viec 15): dropdown khoa/bai hien
+     co kiem luon loc danh sach (chon khoa -> chi hien tu thuoc khoa do,
+     chon bai -> chi hien tu thuoc bai do; chua chon thi hien tat ca) +
+     o search tim chuoi con trong cache client bang module search chung
+     (kanji/kana/romaji/nghia — MarubatsuSearch.matches; khong co module
+     thi dung khop chuoi con don gian). Khong goi API moi lan go. ---- */
+  function lessonCourseId(lessonId) {
+    var l = lessonsById[lessonId];
+    return l ? l.course_id : '';
+  }
+  function rowMatchesSearch(row, q) {
+    if (!q) return true;
+    var spans = row.querySelectorAll('span');
+    var w = {
+      written_form: spans[0] ? spans[0].textContent : '',
+      reading: spans[1] ? spans[1].textContent : '',
+      meaning: spans[2] ? spans[2].textContent : ''
+    };
+    if (window.MarubatsuSearch && window.MarubatsuSearch.matches) {
+      return window.MarubatsuSearch.matches(w, q);
+    }
+    var needle = String(q).toLowerCase();
+    return (w.written_form + ' ' + w.reading + ' ' + w.meaning).toLowerCase().indexOf(needle) !== -1;
+  }
+  function applyFilters() {
+    var q = listSearch ? listSearch.value.trim() : '';
+    var filtering = !!currentCourseId || !!currentLessonId || !!q;
+    var shown = 0;
+    var total = 0;
+    savedList.querySelectorAll('.saved-row, .linked-row').forEach(function (row) {
+      total++;
+      var ok = true;
+      if (currentLessonId) {
+        ok = ok && row.dataset.lessonId === currentLessonId;
+      } else if (currentCourseId) {
+        /* Chua ro bai: loc theo khoa qua course_id cua bai (LessonOut co
+           course_id; bai nao chua tai thi giu lai chu khong an nham). */
+        var cid = lessonCourseId(row.dataset.lessonId);
+        ok = ok && (!cid || cid === currentCourseId);
+      }
+      if (ok) ok = rowMatchesSearch(row, q);
+      row.classList.toggle('hidden', !ok);
+      if (ok) shown++;
+    });
+    /* Dem hien thi + trang thai khong khop (chi khi co tu nhung loc het). */
+    if (filtering && total > 0) {
+      filterCountEl.textContent = 'Hiển thị ' + shown + ' / ' + total + ' từ';
+      filterCountEl.classList.remove('hidden');
+    } else {
+      filterCountEl.classList.add('hidden');
+    }
+    listNoMatch.classList.toggle('hidden', !(filtering && total > 0 && shown === 0));
+    if (savedCount > 0) listEmpty.classList.add('hidden');
+  }
+  if (listSearch) {
+    listSearch.addEventListener('input', applyFilters);
+  }
+
+  /* ---- Chan trung o FE truoc khi goi API (viec 15): cung cap (chu, doc)
+     trong CUNG bai thi chan ngay, hien canh bao ro, KHONG goi API.
+     Chi kiem duoc tu tu tao trong cache (GET /custom-words, toi da 100
+     dong); trung tu Kho cung bai thi BE tra `blocked` (luoi chan sau);
+     trung tu tu tao o bai KHAC thi BE tra `duplicate_custom` (hop chon
+     giu/lay moi theo D16). Neu cache cu/lach FE thi BE van chan duoc. ---- */
+  function findCustomDuplicate(written, reading, lessonId, excludeId) {
+    for (var i = 0; i < customWords.length; i++) {
+      var cw = customWords[i];
+      if (excludeId && cw.id === excludeId) continue;
+      if (cw.lesson_id === lessonId && cw.written_form === written && cw.reading === reading) {
+        return cw;
+      }
+    }
+    return null;
+  }
+  function highlightRow(row) {
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    row.classList.add('dup-highlight');
+    setTimeout(function () { row.classList.remove('dup-highlight'); }, 2500);
+  }
+
+  // ---- Nút edit từng từ đã lưu: bấm thì sửa inline ngay trên dòng đó ----
   var editingRow = null;
   var editingSpans = null;
   var PENCIL_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
   var CHECK_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var TRASH_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+  var LINK_SVG = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+  /* ---- Dong link toi tu Kho (viec 15): khi backend tra `linked` (trung
+     tu Kho o bai KHAC) thi hien ro tu nay la LINK — bieu tuong link +
+     nhan "Link tới từ Kho", nghia lay tu Kho theo D17 (KHONG hien nghia
+     tu tao vua go). Dong link chi doc (khong sua/xoa — day la tu Kho,
+     khong phai tu tu tao), khong tinh vao "Da luu N tu" (khong dung
+     class saved-row), chi hien trong phien nay (GET /custom-words khong
+     tra link nen tai lai trang thi dong link bien mat — dung vi no khong
+     phai tu tu tao). ---- */
+  /* Dong link: chi doc, khong sua. customId (id dong custom co word_id,
+     phuong an (A)) co thi them nut xoa (xoa mem, tu Kho khong bi dung);
+     khong co (link (a1) khong tao dong custom) thi khong co nut xoa. */
+  function makeLinkRow(word, occurrence, customId) {
+    var row = document.createElement('div');
+    row.className = 'linked-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16';
+    row.dataset.lessonId = occurrence && occurrence.lesson_id ? occurrence.lesson_id : '';
+    if (customId) row.dataset.customId = customId;
+    var w = document.createElement('span');
+    w.className = 'font-jp text-lg md:text-xl font-semibold truncate';
+    w.textContent = word.written_form || '';
+    var r = document.createElement('span');
+    r.className = 'font-jp text-[15px] text-gray-500 truncate pr-9';
+    r.textContent = word.reading || '';
+    var m = document.createElement('span');
+    m.className = 'text-[15px] text-gray-600 truncate w-full';
+    m.textContent = word.meaning || '';
+    /* Nhan link: gan vao cot nghia (ben duoi nghia Kho) — de biet day la
+       link, khong phai tu tu tao. Dung <div> lam khung (khong dung <span>)
+       de querySelectorAll('span') cua dong van tra [chu, doc, nghia, nhan]
+       dung thu tu nhu dong custom. Nhan ghi ca ten bai (tra tu cache theo
+       lesson_id cua occurrence — hop dong trung/link da chot: FE hien bieu
+       tuong link + ten bai). */
+    var badge = document.createElement('span');
+    badge.className = 'link-badge';
+    var badgeText = ' Link tới từ Kho';
+    if (occurrence && occurrence.lesson_id && lessonsById[occurrence.lesson_id]) {
+      var lsn = lessonsById[occurrence.lesson_id];
+      badgeText += ' · Bài ' + lsn.lesson_number;
+    }
+    badge.innerHTML = LINK_SVG + badgeText;
+    var wrap = document.createElement('div');
+    wrap.className = 'col-span-2 md:col-span-1 flex flex-col items-start gap-1 min-w-0 pr-9';
+    wrap.appendChild(m);
+    wrap.appendChild(badge);
+    row.appendChild(w);
+    row.appendChild(r);
+    row.appendChild(wrap);
+    if (customId) makeDeleteButton(row);
+    return row;
+  }
+
+  /* ---- Dong link tu custom co word_id (D16 diem 5 / phuong an (A)) ---- */
+  var khoWordById = {}; // id tu Kho -> WordOut (de hien nghia Kho cho dong link)
+  function resolveKhoWords() {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.getGroup) return Promise.resolve();
+    return window.MarubatsuCache.getGroup('words').then(function (words) {
+      khoWordById = {};
+      (Array.isArray(words) ? words : []).forEach(function (w) {
+        if (w && w.id) khoWordById[w.id] = w;
+      });
+    }).catch(function () { khoWordById = {}; });
+  }
+  /* Ve dong link cho 1 custom co word_id (tai lai danh sach): hien nghia
+     Kho (D17) tra tu cache catalog theo word_id; chua co trong cache (tai
+     lanh chua xong) thi dung tam chu/doc/nghia user nhap (cap trung tu Kho
+     nen chu/doc giong tu Kho, chi nghia co the khac). Bai hien tren nhan la
+     bai tao link (cw.lesson_id). Co nut xoa (cw.id); khong co nut sua. */
+  function makeLinkRowForCustom(cw) {
+    var kho = (cw.word_id && khoWordById) ? khoWordById[cw.word_id] : null;
+    var word = kho || { written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning };
+    return makeLinkRow(word, { lesson_id: cw.lesson_id }, cw.id);
+  }
+  /* Cap nhat / them 1 dong vao cache client (link (A) tao/gi giu lai khi
+     them/sua trong phien — de chan trung FE thay dong do). */
+  function updateCacheEntry(cw) {
+    if (!cw || !cw.id) return;
+    for (var i = 0; i < customWords.length; i++) {
+      if (customWords[i].id === cw.id) { customWords[i] = cw; return; }
+    }
+    customWords.push(cw);
+  }
   function makeEditButton(row){
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -202,11 +651,41 @@
     var inputs = row.querySelectorAll('input');
     var vals = [inputs[0].value.trim(), inputs[1].value.trim(), inputs[2].value.trim()];
     if (!vals[0]) { inputs[0].focus(); return; }
-    editingSpans[0].textContent = vals[0];
-    editingSpans[1].textContent = vals[1];
-    editingSpans[2].textContent = vals[2];
-    Array.prototype.forEach.call(inputs, function(inp, i){ inp.replaceWith(editingSpans[i]); });
-    finishEdit(row);
+    var customId = row.dataset.customId;
+    var lessonId = row.dataset.lessonId;
+    /* Chan trung o FE truoc (viec 15): sua sang cap (chu, doc) da co trong
+       CUNG bai (tru chinh dong dang sua) thi chan ngay, hien canh bao ro,
+       KHONG goi PATCH. Sua sang tu Kho o bai KHAC thi BE tra `linked`
+       (them link + hien dong link co bieu tuong). */
+    var dup = findCustomDuplicate(vals[0], vals[1], lessonId, customId);
+    if (dup) {
+      setStatus('Từ này đã có trong bài này rồi — không sửa sang từ đó được.', true);
+      var dupRow = savedList.querySelector('[data-custom-id="' + dup.id + '"]');
+      highlightRow(dupRow);
+      return;
+    }
+    /* Sua qua PATCH /custom-words/{id} — cung luat trung nhu tao moi (D16):
+       trung custom khac -> hop chon; trung Kho -> link (D4/D18). */
+    A.api('/custom-words/' + customId, {
+      method: 'PATCH',
+      body: { written_form: vals[0], reading: vals[1], meaning: vals[2] || null }
+    }).then(function (res) {
+      handleResult(res, {
+        body: { written_form: vals[0], reading: vals[1], meaning: vals[2] || null },
+        isEdit: true, customWordId: customId, lessonId: lessonId,
+        written: vals[0], reading: vals[1], meaning: vals[2],
+        onDone: function (cw) {
+          editingSpans[0].textContent = cw.written_form;
+          editingSpans[1].textContent = cw.reading || '';
+          editingSpans[2].textContent = cw.meaning || '';
+          Array.prototype.forEach.call(inputs, function (inp, i) { inp.replaceWith(editingSpans[i]); });
+          finishEdit(row);
+        },
+        onCancel: function () { cancelEdit(); }
+      });
+    }).catch(function (err) {
+      setStatus(err && err.message ? err.message : 'Không lưu được thay đổi. Thử lại sau.', true);
+    });
   }
   function cancelEdit(){
     if (!editingRow) return;
@@ -223,7 +702,7 @@
     editingSpans = null;
   }
 
-  // ---- Xoá từ: modal xác nhận Có/Không ----
+  // ---- Xoá từ: modal xác nhận Có/Không -> DELETE /custom-words/{id} (xoa mem) ----
   var deleteModal = document.getElementById('deleteModal');
   var deleteRow = null;
   function openDeleteModal(row){
@@ -241,41 +720,301 @@
     deleteRow = null;
   }
   document.getElementById('deleteConfirm').addEventListener('click', function(){
-    if (deleteRow) {
-      deleteRow.remove();
-      savedCount--;
-      savedCountEl.textContent = 'Đã lưu ' + savedCount + ' từ';
-    }
+    if (!deleteRow) { closeDeleteModal(); return; }
+    var row = deleteRow;
+    A.api('/custom-words/' + row.dataset.customId, { method: 'DELETE' }).then(function () {
+      removeFromCache(row.dataset.customId);
+      row.remove();
+      updateCount();
+      applyFilters();
+      setStatus('Đã xoá từ.');
+    }).catch(function (err) {
+      setStatus(err && err.message ? err.message : 'Không xoá được từ. Thử lại sau.', true);
+    });
     closeDeleteModal();
   });
   document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
   document.getElementById('deleteModalBackdrop').addEventListener('click', closeDeleteModal);
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) closeDeleteModal();
-  });
-  savedList.querySelectorAll('.saved-row').forEach(function(row){ makeEditButton(row); makeDeleteButton(row); });
 
+  // ---- Hop chon trung tu tu tao (D16) ----
+  var dupModal = document.getElementById('dupModal');
+  function openDupModal(dup) {
+    var old = dup.old_custom_word || {};
+    document.getElementById('dupOldWord').textContent = (old.written_form || '') + ' · ' + (old.reading || '');
+    document.getElementById('dupOldMeaning').textContent = old.meaning || '(chưa có nghĩa)';
+    document.getElementById('dupNewWord').textContent = (dup.new_written_form || '') + ' · ' + (dup.new_reading || '');
+    document.getElementById('dupNewMeaning').textContent = dup.new_meaning || '(chưa có nghĩa)';
+    dupModal.classList.remove('hidden');
+    dupModal.classList.add('flex');
+  }
+  function closeDupModal() {
+    dupModal.classList.add('hidden');
+    dupModal.classList.remove('flex');
+    pendingDup = null;
+  }
+  document.getElementById('dupKeep').addEventListener('click', function () {
+    if (!pendingDup) return;
+    var ctx = pendingDup;
+    closeDupModal();
+    submitWithChoice(ctx, { custom_duplicate_choice: 'keep' });
+  });
+  document.getElementById('dupReplace').addEventListener('click', function () {
+    if (!pendingDup) return;
+    var ctx = pendingDup;
+    closeDupModal();
+    submitWithChoice(ctx, { custom_duplicate_choice: 'replace', meaning_choice: 'new' });
+  });
+  document.getElementById('dupModalBackdrop').addEventListener('click', function () {
+    /* Bấm nền thì coi như hủy — không lưu gì (giữ từ cũ). */
+    if (pendingDup && pendingDup.onCancel) pendingDup.onCancel();
+    closeDupModal();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!deleteModal.classList.contains('hidden')) closeDeleteModal();
+    else if (!dupModal.classList.contains('hidden')) {
+      if (pendingDup && pendingDup.onCancel) pendingDup.onCancel();
+      closeDupModal();
+    }
+  });
+
+  /* Xoa dong custom co cung cap (chu, doc) — khi tu do thanh link (D4/D18)
+     thi dong custom khong con ton tai nua (backend xoa dong custom_words). */
+  function removeRowByPair(written, reading) {
+    var found = null;
+    savedList.querySelectorAll('.saved-row').forEach(function (row) {
+      var spans = row.querySelectorAll('span');
+      if (spans[0] && spans[1] &&
+          spans[0].textContent === written && spans[1].textContent === reading) {
+        found = row;
+      }
+    });
+    if (found) { found.remove(); updateCount(); }
+  }
+  /* Go 1 tu khoi cache customWords (theo id) — giu cache dong bo voi DOM
+     sau moi lan luu/sua/xoa/link. */
+  function removeFromCache(customId) {
+    for (var i = 0; i < customWords.length; i++) {
+      if (customWords[i].id === customId) { customWords.splice(i, 1); return; }
+    }
+  }
+  function updateCache(cw) {
+    if (!cw) return;
+    for (var i = 0; i < customWords.length; i++) {
+      if (customWords[i].id === cw.id) { customWords[i] = cw; return; }
+    }
+    customWords.unshift(cw);
+  }
+  function submitWithChoice(ctx, choice) {
+    var body = {};
+    Object.keys(ctx.body).forEach(function (k) { body[k] = ctx.body[k]; });
+    Object.keys(choice).forEach(function (k) { body[k] = choice[k]; });
+    var url = ctx.isEdit ? '/custom-words/' + ctx.customWordId : '/custom-words';
+    var method = ctx.isEdit ? 'PATCH' : 'POST';
+    A.api(url, { method: method, body: body }).then(function (res) {
+      handleResult(res, ctx);
+    }).catch(function (err) {
+      setStatus(err && err.message ? err.message : 'Không lưu được. Thử lại sau.', true);
+      if (ctx.onCancel) ctx.onCancel();
+    });
+  }
+
+  /* Xu ly ket qua POST / PATCH (kind theo D16/D4/D17/D18). */
+  function handleResult(res, ctx) {
+    res = res || {};
+    var kind = res.kind;
+    if (kind === 'created') {
+      var cw = res.custom_word;
+      if (cw) {
+        customWords.unshift(cw);
+        savedList.insertBefore(makeRow(cw), savedList.firstChild);
+        updateCount();
+        applyFilters();
+      }
+      setStatus('Đã lưu từ mới: ' + (cw ? cw.written_form : '') + '.');
+      if (ctx.onDone) ctx.onDone(cw);
+      return;
+    }
+    if (kind === 'duplicate_custom') {
+      /* Trung tu tu tao khac — HIEN HOP CHON TRUOC KHI LUU (D16). */
+      pendingDup = ctx;
+      openDupModal(res.duplicate || {});
+      return;
+    }
+    if (kind === 'linked') {
+      /* Trung tu Kho — thanh link, nghia lay tu Kho (D17). Bai khac
+         (D4/D18) va cung bai (luat (a1) lam lai, anh duyet 11/12 ~07:03:
+         ca user lan admin deu them duoc link; dung occurrence da co san,
+         khong chen them).
+         HIEN RO LA LINK (viec 15): them dong link vao danh sach (bieu tuong
+         link + nghia Kho, KHONG hien nghia tu tao vua go). Dong link chi doc,
+         khong tinh vao "Da luu N tu". Cap nhat cuc bo, KHONG tai lai danh
+         sach (GET /custom-words co the bi service worker tra cache cu).
+         Sua loi tiem an: onDone cua edit doc cw.written_form nen goi
+         onDone(null) se loi — sua: dong dang sua thi go bo theo customWordId
+         (khong theo cap moi vi dong cu van mang chu/doc cu) roi reset trang
+         thai sua, khong goi onDone. */
+      var w = res.word || {};
+      var occ = res.occurrence || null;
+      var lessonName = '';
+      if (occ && occ.lesson_id && lessonsById[occ.lesson_id]) {
+        var lsn = lessonsById[occ.lesson_id];
+        lessonName = ' · Bài ' + lsn.lesson_number + ' ' + (lsn.name || '');
+      }
+      setStatus('Từ này đã có trong Kho — đã thêm link tới từ Kho' + lessonName + ' (nghĩa lấy từ Kho: ' + (w.meaning || '') + ').');
+      /* Link rieng (phuong an (A)): res.custom_word co thi dong custom
+         duoc giu lai/tao moi dang link (co word_id) — dong link co nut
+         xoa (customId), cache cap nhat theo; khong co (link (a1) khong
+         tao dong custom) thi dong link khong co nut xoa, dong cu bi xoa
+         thi go khoi cache. */
+      var linkCustomId = res.custom_word && res.custom_word.id ? res.custom_word.id : null;
+      if (ctx.isEdit) {
+        var editRow = savedList.querySelector('[data-custom-id="' + ctx.customWordId + '"]');
+        if (editRow) editRow.remove();
+        if (linkCustomId) {
+          updateCacheEntry(res.custom_word);
+        } else {
+          removeFromCache(ctx.customWordId);
+        }
+        editingRow = null;
+        editingSpans = null;
+      } else {
+        removeRowByPair(w.written_form, w.reading);
+        if (linkCustomId) updateCacheEntry(res.custom_word);
+      }
+      if (w.written_form) {
+        savedList.insertBefore(makeLinkRow(w, occ, linkCustomId), savedList.firstChild);
+        updateCount();
+        applyFilters();
+      }
+      if (!ctx.isEdit && ctx.onDone) ctx.onDone(w);
+      return;
+    }
+    if (kind === 'blocked') {
+      /* Du phong: trung Kho cung bai tra `linked` (ca user lan admin)
+         theo luat (a1) lam lai (anh duyet 11/12 ~07:03) — khong con
+         `blocked` cho truong hop nay (bo trang thai chan phang tam o
+         Viec 43). Chi hien thong bao chan neu BE tra `blocked` vi ly
+         do khac (khong duoc cho truoc). */
+      setStatus('Từ này đã có trong Kho ở bài này rồi — không lưu được.', true);
+      if (ctx.onCancel) ctx.onCancel();
+      return;
+    }
+    if (kind === 'kept_custom') {
+      setStatus('Đã giữ từ cũ, không lưu gì.');
+      if (ctx.onCancel) ctx.onCancel();
+      return;
+    }
+    if (kind === 'replaced_custom') {
+      var cw2 = res.custom_word;
+      if (cw2) {
+        updateCache(cw2);
+        var row = savedList.querySelector('[data-custom-id="' + cw2.id + '"]');
+        if (row) {
+          var spans = row.querySelectorAll('span');
+          if (spans[0]) spans[0].textContent = cw2.written_form;
+          if (spans[1]) spans[1].textContent = cw2.reading || '';
+          if (spans[2]) spans[2].textContent = cw2.meaning || '';
+        }
+        applyFilters();
+      }
+      if (ctx.isEdit) {
+        /* Luong sua chon "lay moi" trung custom khac bai (D16 diem 3,
+           anh duyet 11/12 ~06:33, TAM THOI): BE cap nhat nghia tu khac +
+           gop tien do sang tu khac (D4-a) + XOA HAN tu dang sua. FE GO
+           DONG DANG SUA khoi danh sach (nhu `linked`), KHONG goi
+           ctx.onDone(cw2) — onDone cua sua se ghi noi dung tu khac vao
+           dong dang sua (hien sai: 2 dong cung noi dung, id khac nhau). */
+        setStatus('Đã lấy từ mới — cập nhật từ cũ và xóa từ đang sửa.');
+        var editRow3 = savedList.querySelector('[data-custom-id="' + ctx.customWordId + '"]');
+        if (editRow3) editRow3.remove();
+        removeFromCache(ctx.customWordId);
+        editingRow = null;
+        editingSpans = null;
+        updateCount();
+        return;
+      }
+      setStatus('Đã lấy từ mới — cập nhật từ cũ.');
+      if (ctx.onDone) ctx.onDone(cw2);
+      return;
+    }
+    if (kind === 'updated') {
+      var cw3 = res.custom_word;
+      setStatus('Đã lưu thay đổi.');
+      if (cw3) { updateCache(cw3); applyFilters(); }
+      if (ctx.onDone) ctx.onDone(cw3);
+      return;
+    }
+    if (kind === 'restored') {
+      var cw4 = res.custom_word;
+      if (cw4) {
+        customWords.unshift(cw4);
+        savedList.insertBefore(makeRow(cw4), savedList.firstChild);
+        updateCount();
+        applyFilters();
+      }
+      setStatus('Đã khôi phục từ đã xoá trước đây.');
+      if (ctx.onDone) ctx.onDone(cw4);
+      return;
+    }
+    setStatus('Đã lưu.');
+    if (ctx.onDone) ctx.onDone(res.custom_word || null);
+  }
+
+  /* ---- Luu tu moi (Enter): POST /custom-words ---- */
   function saveWord(){
     var word = inWord.value.trim();
     if (!word) { inWord.focus(); return; }
+    if (!currentCourseId || !currentLessonId) {
+      setStatus('Chọn khóa và bài trước rồi mới lưu từ.', true);
+      if (!currentCourseId) courseBtn.focus();
+      else lessonBtn.focus();
+      return;
+    }
     var reading = inReading.value.trim();
     var meaning = inMeaning.value.trim();
-    var row = document.createElement('div');
-    row.className = 'saved-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16';
-    var w = document.createElement('span');
-    w.className = 'font-jp text-lg md:text-xl font-semibold truncate'; w.textContent = word;
-    var r = document.createElement('span');
-    r.className = 'font-jp text-[15px] text-gray-500 truncate pr-9'; r.textContent = reading;
-    var m = document.createElement('span');
-    m.className = 'col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9'; m.textContent = meaning;
-    row.appendChild(w); row.appendChild(r); row.appendChild(m);
-    makeEditButton(row);
-    makeDeleteButton(row);
-    savedList.insertBefore(row, savedList.firstChild);
-    savedCount++;
-    savedCountEl.textContent = 'Đã lưu ' + savedCount + ' từ';
-    inWord.value = ''; inReading.value = ''; inMeaning.value = '';
-    inWord.focus();
+    if (!reading) { setStatus('Nhập cách đọc rồi mới lưu.', true); inReading.focus(); return; }
+    /* Chan trung o FE truoc (viec 15): cung cap (chu, doc) trong CUNG bai
+       da co trong cache thi chan ngay, hien canh bao ro, KHONG goi API.
+       User bam sua o dong ben duoi thay vi them moi. Neu cache cu/lach FE
+       thi BE van tra duplicate_custom/blocked (hop chon/chan o BE). */
+    var dup = findCustomDuplicate(word, reading, currentLessonId, null);
+    if (dup) {
+      setStatus('Từ này đã có trong bài này rồi — bấm ✏️ ở dòng bên dưới để sửa, không cần thêm mới.', true);
+      var dupRow = savedList.querySelector('[data-custom-id="' + dup.id + '"]');
+      highlightRow(dupRow);
+      return;
+    }
+    /* Chua dang nhap thi khong goi API — hien loi moi dang nhap, giu nguyen tu da go. */
+    if (!A.hasRefreshToken || !A.hasRefreshToken()) {
+      setStatus('Cần đăng nhập để lưu từ. ');
+      var link = document.createElement('a');
+      link.href = '/login?next=%2Fadd-words';
+      link.className = 'text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold underline';
+      link.textContent = 'Đăng nhập';
+      statusEl.appendChild(link);
+      return;
+    }
+    var body = {
+      lesson_id: currentLessonId,
+      written_form: word,
+      reading: reading,
+      meaning: meaning || null
+    };
+    A.api('/custom-words', { method: 'POST', body: body }).then(function (res) {
+      handleResult(res, {
+        body: body, isEdit: false,
+        written: word, reading: reading, meaning: meaning,
+        onDone: function () {
+          inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+          inWord.focus();
+        },
+        onCancel: function () { inWord.focus(); }
+      });
+    }).catch(function (err) {
+      setStatus(err && err.message ? err.message : 'Không lưu được từ. Thử lại sau.', true);
+    });
   }
 
   [inWord, inReading, inMeaning].forEach(function(input){
@@ -352,8 +1091,88 @@
     if (cur && (cur < lim.min || cur > lim.max)) setWf(Math.max(lim.min, Math.min(lim.max, cur)));
     clampRf();
   });
-  inWord.focus();
+
+  // ---- Tai khoa + bai qua MarubatsuCache (1 lan loadCatalog) ----
+  // Truoc: init() goi 1 lan /catalog/courses + 6 lan
+  // /catalog/courses/{id}/lessons (1 lan/khoa) = 7 request moi lan tai.
+  // Nay: loadCatalog lay courses + lessons (66 bai) tu cache dung chung
+  // (warm: 0 request du lieu; cold: 1 lan /catalog/full hoac /sync/full).
+  function loadCoursesAndLessons() {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
+      loadCoursesDirect();
+      return;
+    }
+    var authed = !!(A && A.hasRefreshToken && A.hasRefreshToken());
+    /* Giu promise loadCatalog de loadList doi lay words cho dong link
+       (khong goi loadCatalog them — tranh trung cong tai catalog). */
+    catalogLoadPromise = window.MarubatsuCache.loadCatalog({ authed: authed }).then(function (res) {
+      var groups = (res && res.groups) || {};
+      var courses = Array.isArray(groups.courses) ? groups.courses : [];
+      var lessons = Array.isArray(groups.lessons) ? groups.lessons : [];
+      buildCourseMenu(courses);
+      lessons.forEach(function (l) { lessonsById[l.id] = l; });
+      applyFilters();
+    }).catch(function () {
+      loadCoursesDirect();
+    });
+  }
+  // Duong cu (khong co MarubatsuCache hoac loadCatalog loi): goi truc tiep
+  // 1 lan /catalog/courses + 1 lan /lessons cho moi khoa.
+  function loadCoursesDirect() {
+    A.api('/catalog/courses', {}).then(function (courses) {
+      buildCourseMenu(Array.isArray(courses) ? courses : []);
+      /* Tai bai cua TAT CA khoa (viec 15): de loc danh sach theo khoa duoc
+         chinh xac (LessonOut co course_id) — chi 66 bai, goi song song,
+         khong chan giao dien. */
+      (Array.isArray(courses) ? courses : []).forEach(function (c) {
+        A.api('/catalog/courses/' + c.id + '/lessons?limit=100', {}).then(function (lessons) {
+          (Array.isArray(lessons) ? lessons : []).forEach(function (l) { lessonsById[l.id] = l; });
+          applyFilters();
+        }).catch(function () { /* loc khoa chi kem chinh xac neu chua tai du — khong bao loi */ });
+      });
+    }).catch(function () {
+      setStatus('Không tải được danh sách khóa. Kiểm tra kết nối rồi thử lại.', true);
+    });
+  }
+  // ---- Khoi dong: tai khoa (cong khai) + danh sach tu (neu da dang nhap) ----
+  // Trang nay KHONG bat dang nhap ngay luc mo (kieu site: dung khong can
+  // tai khoan, chi xac thuc khi luu tien do). Khach chua dang nhap van xem
+  // duoc giao dien + chon khoa/bai; luc luu moi can dang nhap.
+  function init() {
+    A = window.MarubatsuAuth;
+    if (!A || !A.api) { setStatus('Không tải được module đăng nhập. Tải lại trang.', true); return; }
+    loadCoursesAndLessons();
+    if (A.hasRefreshToken && A.hasRefreshToken()) {
+      A.currentUser().then(function (user) {
+        if (user) {
+          return loadList();
+        }
+        showLoginPrompt();
+      }).catch(function () { showLoginPrompt(); });
+    } else {
+      showLoginPrompt();
+    }
+    /* O nhap them tu khoa san (chua chon du khoa + bai) + hien goi y. */
+    updateAddInputs();
+  }
+  /* Khach chua dang nhap: danh sach hien loi moi dang nhap (khong redirect). */
+  function showLoginPrompt() {
+    listLoading.classList.add('hidden');
+    listError.classList.add('hidden');
+    savedList.innerHTML = '';
+    listEmpty.classList.remove('hidden');
+    listEmpty.innerHTML = 'Cần <a href="/login?next=%2Fadd-words" class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold underline">đăng nhập</a> để xem và lưu từ của bạn.';
+    updateCount();
+  }
+  /* auth.js nap dang defer nen chi goi init khi DOMContentLoaded (luc do
+     window.MarubatsuAuth da co) — theo mau Tra cuu. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 </script>
+<script src="assets/search.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>
