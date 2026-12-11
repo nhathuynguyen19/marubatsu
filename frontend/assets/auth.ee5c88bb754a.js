@@ -488,7 +488,7 @@
     opts = opts || {};
     return api('/auth/register', {
       method: 'POST', auth: false,
-      body: { name: name, email: email, password: password,
+      body: { username: opts.username || '', name: name || null, email: email, password: password,
               captcha: captchaValue(),
               consent: opts.consent === true,
               policy_version: opts.policyVersion || POLICY_VERSION }
