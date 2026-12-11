@@ -12,6 +12,11 @@ Thiết kế (giám đốc giao):
   lại khi tài khoản bị xóa vật lý (không cascade xóa feedback).
 - type: bug / suggestion / question / other (CHECK).
 - content TEXT, giới hạn tối đa 5000 ký tự ở tầng API.
+- page VARCHAR(255) NULL (V20, Chủ tịch giao 11/12 ~16:10 làm thật
+  tính năng góp ý): trang user đang ở khi gửi góp ý; NULL = góp ý
+  cũ/không rõ trang. Đủ bộ người gửi (user_id) / thời gian
+  (created_at) / nội dung (content) / trang (page) / trạng thái
+  (status) cho danh sách quản trị.
 - status: new / in_progress / resolved / closed (CHECK), mặc định new.
 - admin_reply TEXT NULL — trống lúc mới gửi.
 - created_at / updated_at TIMESTAMPTZ, mặc định now(); updated_at tự
@@ -55,6 +60,7 @@ class Feedback(Base):
         ),
         Index("ix_feedbacks_user_id", "user_id"),
         Index("ix_feedbacks_status", "status"),
+        Index("ix_feedbacks_page", "page"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -70,6 +76,10 @@ class Feedback(Base):
     )
     type: Mapped[str] = mapped_column(String(20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # V20: trang user đang ở khi gửi góp ý (vd /study, /grammar) —
+    # Chủ tịch giao làm thật tính năng góp ý 11/12 ~16:10; NULL =
+    # góp ý cũ/không rõ trang.
+    page: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
