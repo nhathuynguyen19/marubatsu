@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Generic, Literal, TypeVar
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, computed_field, ConfigDict, Field, field_validator
 
 
 class _Out(BaseModel):
@@ -191,6 +191,14 @@ class KanjiOut(_Out):
     meaning: str | None = None
     han_viet: str | None = None
     stroke_data: dict | None = None
+
+    @computed_field
+    @property
+    def stroke_count(self) -> int:
+        """Số nét kanji suy từ stroke_data.p."""
+        if isinstance(self.stroke_data, dict):
+            return len(self.stroke_data.get("p") or [])
+        return 0
 
 
 class WordCharacterOut(_Out):
