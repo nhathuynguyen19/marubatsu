@@ -978,331 +978,51 @@
     }).catch(function () { return false; });
   }
   /* =====================================================================
-   * Modal đồng bộ lúc đăng nhập (bước 6, 11/12 — hợp đồng giám đốc ~08:45,
-   * thay thế §4.2 A1–A4 cũ):
-   * - Sau login + redirect về /study, nếu máy có dữ liệu user local chưa
-   *   có trên DB thì hiện modal HỎI TRƯỚC KHI ĐẨY (1 câu hỏi + 2 lựa chọn,
-   *   đúng nguyên văn đã chốt; chặn tương tác nền tới khi user chọn).
-   * - Chọn Đồng bộ (nhánh A): 1 lần POST /sync/push {mode:"merge",
-   *   progress, states} (Q4: tiến độ gộp từng trường;
-   *   state newer-wins) -> response FullCatalog đã gộp thay cache local
-   *   1 lần.
-   * - Chọn Không đồng bộ (nhánh B): thay cache local bằng /sync/full đã
-   *   tải (không push); dữ liệu máy bị mất (modal ghi rõ).
-   * - Cờ "đã hỏi" theo tài khoản (Q6): đã chọn rồi thì không hỏi lại,
-   *   trừ khi máy có dữ liệu khách MỚI sau lần chọn trước.
-   * QUAN TRỌNG — vì sao modal phải chặn TRƯỚC pushBeforeRestore:
-   * pushBeforeRestore (auto-sync 16:08) đẩy cache chưa pushed lên DB
-   * (newer-wins) ngay khi mở trang; nếu modal kiểm tra SAU bước đó thì
-   * dữ liệu đã lên DB rồi, không còn gì để hỏi. Nên loadCourses gọi
-   * checkLoginSyncModal() TRƯỚC pushBeforeRestore().
-   * ===================================================================== */
-  var prefetchedFull = null; // /sync/full (hoặc FullCatalog đã gộp) đã tải lúc kiểm tra modal — restoreOnOpen dùng lại, tránh tải 2 lần
-  var prefetchedFullFailed = false; // modal-check tai full loi/timeout -> restore khong thu lai (tranh 2 lan cho timeout noi tiep)
-  var syncModalEls = null; // {overlay, card, question, btnSync, btnSkip, descSync, descSkip, error, busy, toast} — dựng 1 lần, dùng lại
-  var pendingSyncModal = null; // {uid, full, resolve} trong lúc modal đang mở
-  function syncChoiceKey(uid) { return SYNC_CHOICE_KEY_PREFIX + uid; }
-  function getSyncChoiceFlag(uid) {
-    if (!uid) return null;
-    try { var v = JSON.parse(lsGet(syncChoiceKey(uid)) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; }
-  }
-  function setSyncChoiceFlag(uid, choice) {
-    if (!uid) return;
-    lsSet(syncChoiceKey(uid), JSON.stringify({ choice: choice, at: new Date().toISOString() }));
-  }
-  function getLoggedInUser() {
-    if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(null);
-    return window.MarubatsuAuth.currentUser().catch(function () { return null; });
-  }
-  function newestLocalMark() {
-    // mốc mới nhất trong gradeCache (ms epoch; 0 = không có dữ liệu) — Q6
-    // chỉ so last_marked_at trong gradeCache, KHÔNG tính studyState (vị trí
-    // học được restoreOnOpen gộp newer-wins an toàn, không cần hỏi).
-    var m = 0;
-    Object.keys(gradeCache).forEach(function (k) {
-      var t = Date.parse((gradeCache[k] && gradeCache[k].last_marked_at) || 0) || 0;
-      if (t > m) m = t;
-    });
-    return m;
-  }
-  function hasLocalUserData() {
-    return Object.keys(gradeCache).length > 0 || !!studyState;
-  }
-  function hasNewLocalDataSince(flag) {
-    // dữ liệu khách MỚI sau lần chọn trước (Q6): mốc mới hơn `at`, hoặc
-    // còn dòng chưa pushed (an toàn: dòng chưa đẩy thì luôn tính là chưa
-    // đồng bộ, kể cả khi mốc cũ — lần đồng bộ trước có thể đã lỗi).
-    if (!flag || !flag.at) return true;
-    var at = Date.parse(flag.at) || 0;
-    if (newestLocalMark() > at) return true;
-    return Object.keys(gradeCache).some(function (k) { return gradeCache[k] && gradeCache[k].pushed === false; });
-  }
-  function findUnsyncedVsFull(full) {
-    // true khi máy có TIẾN ĐỘ local chưa có trên DB (so với /sync/full).
-    // Chỉ xét gradeCache (progress) — KHÔNG xét studyState: vị trí học
-    // chỉ lệch nhau thì restoreOnOpen đã gộp newer-wins an toàn (không mất
-    // dữ liệu chiều nào), nên không cần hỏi; modal chỉ bảo vệ tiến độ
-    // khỏi bị pushBeforeRestore đẩy lặng lên DB (newer-wins) trước khi hỏi.
-    // - progress: dòng local chưa pushed, hoặc DB không có / cũ hơn local.
-    // - custom words: không so ở đây — customWordsCache KHÔNG lưu local
-    //   (chỉ nạp từ /sync/full lúc restoreOnOpen) nên lúc kiểm tra modal
-    //   nó luôn rỗng; từ tự tạo chỉ tạo được khi đã đăng nhập (POST
-    //   /custom-words lưu thẳng DB) nên không có từ local chưa lên DB.
-    var dbProgress = {};
-    (full.progress || []).forEach(function (row) {
-      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
-      if (key) dbProgress[key] = row;
-    });
-    var unsynced = false;
-    Object.keys(gradeCache).forEach(function (k) {
-      var e = gradeCache[k];
-      if (!e) return;
-      if (e.pushed === false) { unsynced = true; return; }
-      var db = dbProgress[k];
-      if (!db) { unsynced = true; return; }
-      var lma = Date.parse(e.last_marked_at || 0) || 0;
-      var dma = Date.parse(db.last_marked_at || 0) || 0;
-      if (lma > dma) unsynced = true;
-    });
-    return unsynced;
-  }
-  function progressPushItem(e, nowIso) {
-    // 1 dòng gradeCache -> 1 item SyncPushProgressIn (dùng chung cho
-    // syncNow thường và merge lúc đăng nhập; logic y hệt syncNow cũ).
-    if (!e) return null;
-    var mastery = e.mastery_level;
-    if (["known", "half", "unknown", "forgotten"].indexOf(mastery) < 0) return null;
-    var lma = (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso;
-    var item = {
-      word_id: e.custom_word_id ? null : (e.word_id || null),
-      custom_word_id: e.custom_word_id || null,
-      mastery_level: mastery,
-      last_marked_at: lma,
-      reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
-      difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
-      stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
-      ever_known: !!e.ever_known
-    };
-    if (!item.word_id && !item.custom_word_id) return null;
-    return item;
-  }
-  function statesPushItems(nowIso) {
-    // state scope "study" -> [SyncPushStateIn] (dùng chung cho syncNow
-    // thường và merge lúc đăng nhập; logic y hệt syncNow cũ).
-    if (!studyState) return [];
-    return [{
-      scope_key: STUDY_SCOPE,
-      current_word_id: studyState.word_id || null,
-      current_course_id: studyState.course_id || null,
-      current_lesson_id: studyState.lesson_id || null,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
-      write_mode: studyState.write_mode || "guide",
-      sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined,
-      sound_volume: undefined,
-      updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
-    }];
-  }
-  function buildMergePushBody() {
-    // body POST /sync/push mode="merge": TOÀN BỘ gradeCache (cả again/
-    // hard/good — Q4, không lọc) + states. KHÔNG gửi custom_words:
-    // backend dev (SyncPushIn dòng 419) chỉ nhận progress + states +
-    // mode — custom words đồng bộ qua API custom-words riêng.
-    var nowIso = new Date().toISOString();
-    var progress = [];
-    Object.keys(gradeCache).forEach(function (k) {
-      var item = progressPushItem(gradeCache[k], nowIso);
-      if (item) progress.push(item);
-    });
-    return {
-      mode: "merge",
-      progress: progress,
-      states: statesPushItems(nowIso)
-    };
-  }
-  function applyFullToLocal(full, keepLocalStateIfMissing) {
-    // thay TOÀN BỘ cache local bằng FullCatalog (nhánh A: bản đã gộp;
-    // nhánh B: bản DB) — không gộp thêm, để khỏi lệch (§4.2 A4/B2).
-    gradeCache = {};
-    mergeServerProgress(full.progress); // gộp vào cache rỗng = thay hẳn; dòng nào cũng pushed=true
-    customWordsCache = full.custom_words || [];
-    var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
-    if (srv) studyState = normalizeStateRow(srv);
-    else if (keepLocalStateIfMissing) { /* nhánh A: response merge không kèm state -> giữ studyState local (an toàn, không mất vị trí) */ }
-    else studyState = null; // nhánh B: DB không có state -> máy thành trống
-    persistLocalCaches();
-  }
-  function buildSyncModal() {
-    if (syncModalEls) return syncModalEls;
-    var overlay = el("div", "hidden fixed inset-0 z-[100] flex items-center justify-center p-4");
-    overlay.id = "syncModal";
-    /* CSS modal dong: class z-[100]/max-w-lg khong co trong app.css (dieu
-     * tra 11/12: modal tran viewport, chui duoi sidebar) — dat style truc
-     * tiep, khong phu thuoc class Tailwind chua build. */
-    overlay.style.position = "fixed"; overlay.style.top = "0"; overlay.style.left = "0";
-    overlay.style.right = "0"; overlay.style.bottom = "0"; overlay.style.zIndex = "100";
-    overlay.style.alignItems = "center"; overlay.style.justifyContent = "center";
-    overlay.style.padding = "16px"; overlay.style.boxSizing = "border-box";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    var backdrop = el("div", "absolute inset-0 bg-black/50");
-    backdrop.id = "syncModalBackdrop";
-    var card = el("div", "relative w-full max-w-lg rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6");
-    card.id = "syncModalCard";
-    card.style.position = "relative"; card.style.width = "100%";
-    card.style.maxWidth = "512px"; card.style.margin = "auto";
-    card.style.maxHeight = "calc(100vh - 32px)"; card.style.overflowY = "auto";
-    card.style.boxSizing = "border-box";
-    var q = el("p", "text-[17px] md:text-lg font-bold text-[#111827] dark:text-white");
-    q.id = "syncModalQuestion";
-    q.textContent = "Bạn có muốn đồng bộ tiến độ học trên máy này vào tài khoản không?";
-    var list = el("div", "mt-4 flex flex-col gap-3");
-    var btnSync = el("button", "w-full text-left rounded-xl border-2 border-brand dark:border-brand-bright bg-brand-soft/40 dark:bg-[#2A3448]/40 px-4 py-3 hover:brightness-105");
-    btnSync.id = "syncModalChoiceSync";
-    btnSync.setAttribute("type", "button");
-    var syncLabel = el("span", "block text-[15px] font-bold text-brand dark:text-white");
-    syncLabel.textContent = "Đồng bộ";
-    var syncDesc = el("span", "block mt-1 text-sm text-[#374151] dark:text-[#D1D5DB]");
-    syncDesc.id = "syncModalChoiceSyncDesc";
-    syncDesc.textContent = "Vị trí học của bạn trên tài khoản sẽ bị ghi đè bằng vị trí học trên máy này. Từ tự tạo trên máy sẽ được thêm vào tài khoản (trừ từ trùng chữ viết với từ đã có). Tiến độ của tất cả các từ sẽ được cập nhật sang tài khoản (kể cả từ bạn đã chấm chưa thuộc).";
-    btnSync.appendChild(syncLabel); btnSync.appendChild(syncDesc);
-    var btnSkip = el("button", "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]");
-    btnSkip.id = "syncModalChoiceSkip";
-    btnSkip.setAttribute("type", "button");
-    var skipLabel = el("span", "block text-[15px] font-bold text-[#374151] dark:text-[#D1D5DB]");
-    skipLabel.textContent = "Không đồng bộ";
-    var skipDesc = el("span", "block mt-1 text-sm text-[#6B7280] dark:text-[#9CA3AF]");
-    skipDesc.id = "syncModalChoiceSkipDesc";
-    skipDesc.textContent = "Coi như máy này chưa có gì — tiến độ học trên tài khoản sẽ được tải về và ghi đè lên trình duyệt. Tiến độ học trên máy này sẽ mất.";
-    btnSkip.appendChild(skipLabel); btnSkip.appendChild(skipDesc);
-    var busy = el("p", "hidden mt-3 text-sm text-[#6B7280] dark:text-[#9CA3AF]");
-    busy.id = "syncModalBusy";
-    busy.textContent = "Đang đồng bộ…";
-    var err = el("p", "hidden mt-3 text-sm text-red-600 dark:text-red-400");
-    err.id = "syncModalError";
-    list.appendChild(btnSync); list.appendChild(btnSkip);
-    card.appendChild(q); card.appendChild(list); card.appendChild(busy); card.appendChild(err);
-    overlay.appendChild(backdrop); overlay.appendChild(card);
-    document.body.appendChild(overlay);
-    var toast = el("div", "hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[101] rounded-full bg-[#111827] dark:bg-white text-white dark:text-[#111827] text-sm font-semibold px-4 py-2 shadow-lg");
-    toast.id = "syncToast";
-    toast.style.position = "fixed"; toast.style.zIndex = "101";
-    document.body.appendChild(toast);
-    btnSync.addEventListener("click", function () { chooseSyncMerge(); });
-    btnSkip.addEventListener("click", function () { chooseSyncSkip(); });
-    syncModalEls = { overlay: overlay, card: card, question: q, btnSync: btnSync, btnSkip: btnSkip, descSync: syncDesc, descSkip: skipDesc, busy: busy, error: err, toast: toast };
-    return syncModalEls;
+  /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
+   * assets/sync-modal.js (window.MarubatsuSyncModal), auth.js nap tren
+   * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
+   * pushBeforeRestore (render-first: the cache hien truoc, modal noi
+   * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
+   * Chua chon thi chuyen tab/tai lai modal hien lai; chon xong moi ghi
+   * flag. 3 lua chon Dong bo/Khong dong bo/Dang xuat o module. */
+  var prefetchedFull = null;
+  var prefetchedFullFailed = false;
+  function syncModalModule() {
+    return (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
+      ? window.MarubatsuSyncModal : null;
   }
   function isSyncModalShown() {
-    if (!syncModalEls) return false; // modal chưa từng được dựng -> chưa hiện
-    return !syncModalEls.overlay.classList.contains("hidden");
+    var m = syncModalModule();
+    return !!(m && m.isOpen());
   }
-  function showSyncToast(text) {
-    var m = buildSyncModal();
-    m.toast.textContent = text;
-    m.toast.classList.remove("hidden");
-    if (typeof setTimeout === "function") {
-      setTimeout(function () { m.toast.classList.add("hidden"); }, 5000);
-    }
+  function getSyncChoiceFlag(uid) {
+    if (!uid) return null;
+    try { var v = JSON.parse(lsGet(SYNC_CHOICE_KEY_PREFIX + uid) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; }
   }
-  function setSyncModalBusy(busy) {
-    var m = syncModalEls; if (!m) return;
-    m.btnSync.disabled = !!busy;
-    m.btnSkip.disabled = !!busy;
-    if (busy) { m.busy.classList.remove("hidden"); m.error.classList.add("hidden"); m.error.textContent = ""; }
-    else m.busy.classList.add("hidden");
+  function reloadCachesFromLocal() {
+    loadLocalCaches();
+    renderTodayStats();
   }
-  function closeSyncModal() {
-    var m = syncModalEls; if (!m) return;
-    m.overlay.classList.add("hidden");
-    m.overlay.style.display = "none";
-    setSyncModalBusy(false);
-  }
-  function chooseSyncMerge() {
-    // nhánh A — Đồng bộ: 1 lần POST /sync/push mode="merge" (Q4); response
-    // FullCatalog đã gộp thay cache local 1 lần; đặt cờ synced; đóng modal.
-    // Lỗi (mạng/401/422): GIỮ modal mở + hiện lỗi để user thử lại hoặc
-    // chọn nhánh B; không xóa dữ liệu máy, không chặn trang.
-    var pending = pendingSyncModal;
-    if (!pending) return;
-    if (syncInFlight) {
-      var mm = buildSyncModal();
-      mm.error.textContent = "Đang đồng bộ nền, vui lòng đợi rồi thử lại.";
-      mm.error.classList.remove("hidden");
-      showLoadNotice("Đang đồng bộ nền…", false);
-      return;
-    }
-    syncInFlight = true;
-    var m = buildSyncModal();
-    setSyncModalBusy(true);
-    var body = buildMergePushBody();
-    authedApi("/sync/push", { method: "POST", body: body }).then(function (merged) {
-      if (!merged) throw new Error("empty merge response");
-      prefetchedFull = merged; // restoreOnOpen dùng lại, khỏi tải /sync/full lần nữa
-      applyFullToLocal(merged, true);
-      setSyncChoiceFlag(pending.uid, SYNC_CHOICE_SYNCED);
-      syncInFlight = false;
-      pendingSyncModal = null;
-      closeSyncModal();
-      showSyncToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
-      renderTodayStats(); // cache đổi -> vẽ lại thẻ tiến độ (lỗi 15:20)
-      pending.resolve(true);
-    }).catch(function (err) {
-      console.warn("[write] modal đồng bộ thất bại (giữ modal để thử lại):", err);
-      syncInFlight = false;
-      setSyncModalBusy(false);
-      m.error.textContent = "Đồng bộ thất bại, vui lòng thử lại. Dữ liệu trên máy vẫn còn.";
-      m.error.classList.remove("hidden");
-    });
-  }
-  function chooseSyncSkip() {
-    // nhánh B — Không đồng bộ: thay cache local bằng /sync/full đã tải
-    // (không push); dữ liệu máy bị mất (modal đã ghi rõ). Đặt cờ skipped.
-    var pending = pendingSyncModal;
-    if (!pending) return;
-    var full = pending.full;
-    prefetchedFull = full; // restoreOnOpen dùng lại bản này
-    applyFullToLocal(full, false);
-    setSyncChoiceFlag(pending.uid, SYNC_CHOICE_SKIPPED);
-    pendingSyncModal = null;
-    closeSyncModal();
-    renderTodayStats(); // cache đổi -> vẽ lại thẻ tiến độ (lỗi 15:20)
-    pending.resolve(false);
-  }
-  function showSyncModal(uid, full) {
-    // hiện modal, trả Promise hoàn thành khi user đã chọn xong 1 nhánh.
-    var m = buildSyncModal();
-    m.error.classList.add("hidden"); m.error.textContent = "";
-    m.busy.classList.add("hidden");
-    m.btnSync.disabled = false; m.btnSkip.disabled = false;
-    m.overlay.classList.remove("hidden");
-    m.overlay.style.display = "flex";
-    return new Promise(function (resolve) {
-      pendingSyncModal = { uid: uid, full: full, resolve: resolve };
-    });
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("marubatsu:sync-modal-resolved", function () { reloadCachesFromLocal(); });
+    window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
   }
   function checkLoginSyncModal() {
-    // Cổng kiểm tra modal lúc mở trang — loadCourses gọi TRƯỚC
-    // pushBeforeRestore (xem ghi chú ở đầu khối modal). Không bao giờ
-    // reject (lỗi -> bỏ qua modal, boot tiếp bình thường).
-    prefetchedFull = null; // không dùng bản cũ từ lần mở trước
+    prefetchedFull = null;
     prefetchedFullFailed = false;
-    return getLoggedInUser().then(function (user) {
-      if (!user) return false; // guest: không modal
-      var uid = user.id || user.user_id || user.email || null;
-      if (!uid) return false; // không xác định được tài khoản -> không hỏi (không ghi được cờ theo tài khoản)
-      if (!hasLocalUserData()) return false; // máy trống: không modal
-      var flag = getSyncChoiceFlag(uid);
-      if (flag && !hasNewLocalDataSince(flag)) return false; // đã hỏi rồi, không có dữ liệu mới
-      return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
-        if (!full) return false;
-        if (!findUnsyncedVsFull(full)) { prefetchedFull = full; return false; } // local đã có trên DB: không modal, nhưng giữ bản full cho restoreOnOpen
-        prefetchedFull = full;
-        return showSyncModal(uid, full).then(function () { return true; });
-      }).catch(function (err) {
-        console.warn("[write] kiểm tra modal đồng bộ thất bại (bỏ qua modal):", err);
-        prefetchedFullFailed = true; // restore dung cache, khong cho full lan nua
-        return false;
-      });
+    persistLocalCaches();
+    var ready = syncModalModule() ? Promise.resolve(syncModalModule())
+      : (window.MarubatsuSyncModalReady || Promise.resolve(null));
+    return ready.then(function () {
+      var m = syncModalModule();
+      if (!m) return false;
+      return m.check();
+    }).then(function (r) {
+      if (!r) return false;
+      if (r.full) prefetchedFull = r.full;
+      if (r.fullFailed) prefetchedFullFailed = true;
+      if (r.shown) reloadCachesFromLocal();
+      return !!r.shown;
     }).catch(function () { return false; });
   }
   /* Áp vị trí đã khôi phục lên bài đang chọn: tìm current_word_id trong
@@ -1331,7 +1051,10 @@
    * không gọi. Đang có lần đẩy chạy dở -> bỏ qua lần gọi mới (không
    * chồng chéo). Trả về {pushed, skipped422, loggedIn, skipped}
    * (pushed = số dòng CHƯA đẩy được đẩy trong lần này). */
-  var syncInFlight = false; // true trong lúc 1 lần đẩy đang chạy (chống chồng chéo: timer/bấm Sync/mở trang gọi cùng lúc)
+  function syncInFlightNow() {
+    var m = syncModalModule();
+    return !!(m && m.isSyncing());
+  }
   function hasUnpushedProgress() {
     return Object.keys(gradeCache).some(function (k) {
       var e = gradeCache[k];
@@ -1343,58 +1066,19 @@
       showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
     }
-    if (syncInFlight) {
+    if (syncInFlightNow()) {
       showLoadNotice("Đang đồng bộ nền…", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
     }
-    syncInFlight = true;
-    return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn) return { pushed: 0, skipped422: 0, loggedIn: false };
-      var nowIso = new Date().toISOString();
-      var progress = [];
-      var sent = []; // {key, last_marked_at, wasUnpushed} để sau khi đẩy xong chỉ đánh pushed=true cho đúng dòng đã gửi
-      Object.keys(gradeCache).forEach(function (k) {
-        var e = gradeCache[k];
-        if (!e) return;
-        var item = progressPushItem(e, nowIso); // (modal bước 6) dùng chung hàm xây item với merge — logic y hệt cũ
-        if (!item) return; // dòng lạ / dòng hỏng: bỏ qua, giữ trong cache (không 422 cả lô)
-        progress.push(item);
-        sent.push({ key: k, last_marked_at: item.last_marked_at, wasUnpushed: e.pushed === false });
-      });
-      var states = statesPushItems(nowIso); // (modal bước 6) dùng chung hàm xây states với merge — logic y hệt cũ
-      if (!progress.length && !states.length) return { pushed: 0, skipped422: 0, loggedIn: true };
-      return authedApi("/sync/push", { method: "POST", body: { progress: progress, states: states } }).then(function (full) {
-        if (full) {
-          mergeServerProgress(full.progress); // gộp tiến độ server trả về (mới-hơn-thắng)
-          var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
-          if (srv) {
-            var t = normalizeStateRow(srv);
-            var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
-            var sTs = Date.parse(t.updated_at || 0) || 0;
-            if (sTs >= lTs) studyState = t; // server mới hơn hoặc bằng -> lấy server (như restoreOnOpen)
-          }
-          sent.forEach(function (s) {
-            var cur = gradeCache[s.key];
-            if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true; // chỉ đánh dòng đúng mốc đã gửi (chấm lại trong lúc đẩy thì không ghi đè)
-          });
-          persistLocalCaches();
-          renderTodayStats(); // Sync đẩy xong, cache đổi -> vẽ lại thẻ (lỗi 15:20)
-        }
-        var pushedN = 0;
-        sent.forEach(function (s) { if (s.wasUnpushed) pushedN++; });
-        return { pushed: pushedN, skipped422: 0, loggedIn: true };
-      }).catch(function (err) {
-        // 401/422/405/lỗi mạng: GIỮ NGUYÊN cache, không xóa, không crash.
-        console.warn("[write] Sync /sync/push thất bại (giữ cache để lần sau):", err);
+    var m = syncModalModule();
+    if (!m) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
+    persistLocalCaches();
+    return m.syncNow({ skipCheck: true, notify: false }).then(function (res) {
+      reloadCachesFromLocal();
+      if (res && res.loggedIn && res.pushed === 0 && res.skipped422) {
         showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
-        return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
-      });
-    }).then(function (res) {
-      syncInFlight = false;
+      }
       return res;
-    }).catch(function () {
-      syncInFlight = false;
-      return { pushed: 0, skipped422: 0, loggedIn: false };
     });
   }
   /* Auto-sync (anh chốt 16:08, gộp chặng nút Sync): 2 cơ chế dùng CHUNG
@@ -1414,17 +1098,17 @@
     autoSyncTimer = setInterval(autoSyncTick, AUTO_SYNC_MS);
   }
   function autoSyncTick() {
-    if (syncInFlight) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    if (syncInFlightNow()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
     if (!hasUnpushedProgress()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
     return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn || !hasUnpushedProgress() || syncInFlight) return { pushed: 0, skipped422: 0, loggedIn: !!loggedIn, skipped: true };
+      if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return { pushed: 0, skipped422: 0, loggedIn: !!loggedIn, skipped: true };
       return syncNow();
     });
   }
   function pushBeforeRestore() {
-    if (syncInFlight || !hasUnpushedProgress()) return Promise.resolve(false);
+    if (syncInFlightNow() || !hasUnpushedProgress()) return Promise.resolve(false);
     return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn || !hasUnpushedProgress() || syncInFlight) return false;
+      if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return false;
       var done = false;
       var timeout = new Promise(function (resolve) { setTimeout(function () {
         if (!done) { showLoadNotice("Đang đồng bộ nền…", false); resolve(false); }
@@ -4137,5 +3821,6 @@
   });
 })();
 </script>
+<script src="assets/sync-modal.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>
