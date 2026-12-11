@@ -139,6 +139,8 @@ async def push_progress(
             StatePushItem(
                 scope_key=item.scope_key,
                 current_word_id=item.current_word_id,
+                current_course_id=item.current_course_id,
+                current_lesson_id=item.current_lesson_id,
                 checkpoint=item.checkpoint,
                 write_mode=item.write_mode,
                 sound_on=item.sound_on,

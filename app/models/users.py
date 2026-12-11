@@ -352,6 +352,14 @@ class UserStudyState(Base):
     current_word_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
+    # V15: khóa/bài đang học — cột thật để tải trước + đọc state
+    # không phải soi checkpoint JSON (checkpoint vẫn giữ tương thích).
+    current_course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id"), nullable=True
+    )
+    current_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=True
+    )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     sound_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

@@ -241,6 +241,8 @@ class UserStudyStateOut(_Out):
     user_id: UUID
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -250,6 +252,8 @@ class UserStudyStateOut(_Out):
 
 class SaveStateIn(BaseModel):
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -315,6 +319,8 @@ class SyncPushStateIn(BaseModel):
 
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -421,6 +427,8 @@ class SyncPushStateIn(BaseModel):
 
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None

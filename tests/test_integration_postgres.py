@@ -1414,7 +1414,7 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
     downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
     theo edited_at.
 
-    Lưu ý V12 + (A): head nay là V14 username (5283fc72db80), không còn V11/V12;
+    Lưu ý V12 + (A): head nay là V15 current course/lesson (b7c4d9e2f1a3), không còn V11/V12;
     written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
     "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
 
@@ -1429,11 +1429,11 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V14; 2 bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V15; 2 bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["5283fc72db80"], f"head sai: {heads}"
+        assert heads == ["b7c4d9e2f1a3"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1520,7 +1520,7 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
     V11), downgrade → upgrade lại được, đúng 1 head, version
     nhóm written_characters nhích theo edited_at.
 
-    Lưu ý (A): head nay là V14 username (5283fc72db80), không còn V12 (V13
+    Lưu ý (A): head nay là V15 current course/lesson (b7c4d9e2f1a3), không còn V12 (V13
     thêm word_id cho custom_words, không đụng written_characters)."""
 
     async def body(session):
@@ -1534,11 +1534,11 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V14; bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V15; bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["5283fc72db80"], f"head sai: {heads}"
+        assert heads == ["b7c4d9e2f1a3"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
