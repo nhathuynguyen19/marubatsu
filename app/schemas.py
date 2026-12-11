@@ -213,14 +213,6 @@ class KanjiOut(_Out):
             return len(self.stroke_data.get("p") or [])
         return 0
 
-    @computed_field
-    @property
-    def stroke_count(self) -> int:
-        """Số nét kanji suy từ stroke_data.p."""
-        if isinstance(self.stroke_data, dict):
-            return len(self.stroke_data.get("p") or [])
-        return 0
-
 
 class WordCharacterOut(_Out):
     word_id: UUID
