@@ -1204,7 +1204,7 @@
     for (var i = 0; i < customWords.length; i++) {
       var cw = customWords[i];
       if (excludeId && cw.id === excludeId) continue;
-      if (cw.lesson_id === lessonId && cw.written_form === written && cw.reading === reading) {
+      if (cw.lesson_id === lessonId && cw.written_form === written) {
         return cw;
       }
     }
