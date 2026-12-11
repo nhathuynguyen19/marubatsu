@@ -21,6 +21,7 @@ from starlette.responses import JSONResponse
 
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
+from app.constants import CLIENT_REASON_CODES, ERROR_MESSAGES, ErrorCode
 from app.db import AsyncSessionLocal, get_session
 from app.models import User
 from app.repositories.postgres import (
@@ -150,22 +151,22 @@ logger = logging.getLogger("app.auth")
 
 
 _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
-    NotFoundError: (404, "not_found"),
-    ForbiddenError: (403, "forbidden"),
-    ValidationError: (422, "validation_error"),
-    EmailTakenError: (422, "email_taken"),
-    UsernameTakenError: (409, "username_taken"),
-    UsernameCooldownError: (422, "username_change_cooldown"),
-    GradingRejectedError: (422, "grading_rejected"),
-    AuthenticationError: (401, "authentication_error"),
-    AccountLockedError: (423, "account_locked"),
-    ServiceError: (400, "service_error"),
+    NotFoundError: (404, ErrorCode.NOT_FOUND),
+    ForbiddenError: (403, ErrorCode.FORBIDDEN),
+    ValidationError: (422, ErrorCode.VALIDATION_ERROR),
+    EmailTakenError: (422, ErrorCode.EMAIL_TAKEN),
+    UsernameTakenError: (409, ErrorCode.USERNAME_TAKEN),
+    UsernameCooldownError: (422, ErrorCode.USERNAME_CHANGE_COOLDOWN),
+    GradingRejectedError: (422, ErrorCode.GRADING_REJECTED),
+    AuthenticationError: (401, ErrorCode.AUTHENTICATION_ERROR),
+    AccountLockedError: (423, ErrorCode.ACCOUNT_LOCKED),
+    ServiceError: (400, ErrorCode.SERVICE_ERROR),
 }
 
 
 async def service_error_handler(request, exc: ServiceError):
     """Mọi lỗi business → {"code", "message" tiếng Việt}."""
-    status, code = (400, "service_error")
+    status, code = (400, ErrorCode.SERVICE_ERROR)
     for cls in type(exc).__mro__:
         if cls in _ERROR_MAP:
             status, code = _ERROR_MAP[cls]
@@ -182,8 +183,8 @@ async def service_error_handler(request, exc: ServiceError):
             getattr(exc, "reason", None) or code,
         )
     reason = getattr(exc, "reason", None)
-    if reason and reason.startswith(("word_", "lesson_")):
-        code = reason
+    if reason in CLIENT_REASON_CODES:
+        code = ErrorCode(reason)
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
@@ -205,9 +206,43 @@ async def unhandled_error_handler(request, exc: Exception):
     return JSONResponse(
         status_code=500,
         content={
-            "code": "internal_error",
+            "code": ErrorCode.INTERNAL_ERROR,
             "message": "Đã xảy ra lỗi — thử lại sau.",
         },
+    )
+
+
+async def http_error_handler(request, exc):
+    """HTTPException thành code/message, không trường detail."""
+    detail = exc.detail
+    if isinstance(detail, dict) and "code" in detail:
+        try:
+            code = ErrorCode(detail["code"])
+        except ValueError:
+            code = ErrorCode.SERVICE_ERROR
+        content = {
+            "code": code,
+            "message": ERROR_MESSAGES[code],
+        }
+    elif exc.status_code == 401:
+        content = {
+            "code": ErrorCode.AUTHENTICATION_ERROR,
+            "message": "Chưa đăng nhập.",
+        }
+    elif exc.status_code == 404:
+        content = {
+            "code": ErrorCode.NOT_FOUND,
+            "message": "Không tìm thấy.",
+        }
+    else:
+        content = {
+            "code": ErrorCode.SERVICE_ERROR,
+            "message": "Đã xảy ra lỗi — thử lại sau.",
+        }
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=content,
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -223,7 +258,7 @@ async def validation_error_handler(request, exc):
     ]
     return JSONResponse(
         status_code=422,
-        content={"code": "validation_error", "errors": errors},
+        content={"code": ErrorCode.VALIDATION_ERROR, "errors": errors},
     )
 
 
@@ -444,7 +479,7 @@ async def get_current_user(
     if user.is_activated is False:
         raise AccountLockedError(
             "Tài khoản đã bị khóa — liên hệ quản trị viên.",
-            reason="account_locked",
+            reason=ErrorCode.ACCOUNT_LOCKED,
         )
     return user_cache.put(user)
 

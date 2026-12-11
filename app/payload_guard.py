@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from app.constants import ErrorCode
+
 import asyncio
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -27,7 +29,7 @@ class PayloadGuardMiddleware(BaseHTTPMiddleware):
                         return JSONResponse(
                             status_code=413,
                             content={
-                                "code": "payload_too_large",
+                                "code": ErrorCode.PAYLOAD_TOO_LARGE,
                                 "message": "Dữ liệu gửi lên quá lớn.",
                             },
                         )
@@ -42,7 +44,7 @@ class PayloadGuardMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=503,
                 content={
-                    "code": "request_timeout",
+                    "code": ErrorCode.REQUEST_TIMEOUT,
                     "message": "Hệ thống đang bận, thử lại sau ít giây.",
                 },
             )

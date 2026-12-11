@@ -138,6 +138,7 @@ class RankingEntryOut(BaseModel):
     name: str | None = None
     words: int
     times: int
+    updated_at: datetime | None = None
     is_me: bool = False
 
 
@@ -191,6 +192,7 @@ class KanjiOut(_Out):
     meaning: str | None = None
     han_viet: str | None = None
     stroke_data: dict | None = None
+    stroke_count_value: int = Field(default=0, exclude=True)
     # Khóa/bài đầu tiên kanji xuất hiện, hiện ở tab Kanji.
     course: str | None = None
     course_id: UUID | None = None
@@ -209,9 +211,9 @@ class KanjiOut(_Out):
     @property
     def stroke_count(self) -> int:
         """Số nét kanji suy từ stroke_data.p."""
-        if isinstance(self.stroke_data, dict):
+        if isinstance(self.stroke_data, dict) and self.stroke_data.get("p"):
             return len(self.stroke_data.get("p") or [])
-        return 0
+        return self.stroke_count_value
 
 
 class WordCharacterOut(_Out):
@@ -247,6 +249,11 @@ class CustomWordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
+    source_course: str | None = None
+    source_course_id: UUID | None = None
+    source_lesson_name: str | None = None
+    source_lesson_id: UUID | None = None
+    source_book_type: str | None = None
     # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — theo câu trả
     # lời (c) của Giám đốc: Slim A bỏ 2 trường ở CẢ từ Kho + từ tự tạo
     # (cả 2). Dấu vân customFingerprint vẫn bắt được mọi thay đổi có

@@ -108,6 +108,11 @@
   if (VIEWS.indexOf(current) === -1) return; /* Không phải trang tab: không làm gì. */
 
   var shownView = current;          /* view đang hiển thị */
+  /* Mo bang duong dan cu (vd /index.html, /tra-cuu): chuan hoa URL +
+     tieu de ve route moi ngay, khong de URL cu lech noi dung. */
+  if (window.location.pathname !== current) {
+    try { history.replaceState({ view: current }, '', current + window.location.search + window.location.hash); } catch (e) {}
+  }
   var goSeq = 0;                    /* tang moi lan go() chay; callback cu
                                        (seq cu hon) bi bo qua — tranh truong
                                        hop bam nhanh 2 tab: tab bam truoc tai
@@ -116,6 +121,21 @@
                                        nhung iframe Kien thuc nen tai xong
                                        sau lai hien de len Tu vung). */
   var homeTitle = document.title;   /* tiêu đề gốc của tài liệu này */
+  /* Tieu de chuan theo view (Kaito bao 11/12 URL/tieu de lech): khong
+     phu thuoc title cua iframe (co the trong/cu do cache SW sau deploy)
+     — URL va tieu de luon khop view dang chon, ke ca luc iframe dang tai. */
+  var TITLES = {
+    '/': 'Marubatsu — Học tiếng Nhật mỗi ngày',
+    '/study': 'Học — Từ vựng · Marubatsu',
+    '/grammar': 'Học — Ngữ pháp · Marubatsu',
+    '/foundations': 'Học — Kiến thức nền · Marubatsu',
+    '/kanji': 'Kanji · Marubatsu',
+    '/ranking': 'Xếp hạng · Marubatsu',
+    '/lookup': 'Tra cứu · Marubatsu',
+    '/add-words': 'Bổ sung từ vựng · Marubatsu',
+    '/kana': 'Bảng chữ cái · Marubatsu',
+    '/admin': 'Quản trị · Marubatsu'
+  };
   var frames = {};                  /* path -> { iframe, state, waiters } */
   var scrollY = {};                 /* path -> vị trí cuộn đã lưu */
   var container = null;
@@ -239,12 +259,21 @@
   }
 
   function setTitle(path) {
+    if (TITLES[path]) { document.title = TITLES[path]; return; }
     try {
       if (path === current) { document.title = homeTitle; return; }
       var rec = frames[path];
       var t = rec && rec.iframe.contentDocument ? rec.iframe.contentDocument.title : '';
       if (t) document.title = t;
     } catch (e) { /* khác origin thì bỏ qua */ }
+  }
+  /* URL + tieu de khop view ngay khi bam tab (khong doi iframe tai xong
+     moi doi — luc cho tai URL/tieu de cu lech voi view dang chon). */
+  function syncUrlTitle(path, push) {
+    setTitle(path);
+    if (push && normalize(window.location.pathname) !== path) {
+      try { history.pushState({ view: path }, '', path); } catch (e) {}
+    }
   }
 
   /* Hiện view đã tải trước (không fetch, không tải lại). */
@@ -302,10 +331,10 @@
     if (VIEWS.indexOf(path) === -1) return;
     if (path === shownView) return;
     var seq = ++goSeq;
+    syncUrlTitle(path, push);
     if (path === current) {
       hideLoading();
       showView(path);
-      if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
       return;
     }
     /* Iframe đã sẵn sàng thì hiện ngay, không hiện trạng thái tải. */
@@ -313,7 +342,6 @@
     if (rec0 && rec0.state === 'ready') {
       hideLoading();
       showView(path);
-      if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
       return;
     }
     showLoading();
@@ -322,7 +350,7 @@
       hideLoading();
       if (!ok) { window.location.assign(path); return; }
       showView(path);
-      if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
+      syncUrlTitle(path, push);
     });
   }
 
@@ -343,6 +371,7 @@
   });
 
   /* Cho iframe con gọi lên. */
+  setTitle(current);
   window.__marubatsuShell = { go: go, currentView: function () { return shownView; } };
   /* Không tải trước iframe lúc mở trang (sửa 11/12): iframe chỉ tạo khi
    * bấm tab lần đầu (lazy, qua whenReady -> preload). */

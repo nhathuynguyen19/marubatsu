@@ -866,6 +866,7 @@ class DefaultCatalogService(ServiceBase):
         stroke_count: int | None = None,
         min_strokes: int | None = None,
         max_strokes: int | None = None,
+        include_stroke_data: bool = False,
     ) -> list[dict]:
         # Danh sách đầy đủ kèm strokes/course/lesson_name, lọc số
         # nét phía backend (Giám đốc giao 11/12).
@@ -942,7 +943,10 @@ class DefaultCatalogService(ServiceBase):
                     "kun_reading": row.kun_reading,
                     "meaning": row.meaning,
                     "han_viet": row.han_viet,
-                    "stroke_data": row.stroke_data,
+                    "stroke_data": (
+                        row.stroke_data if include_stroke_data else None
+                    ),
+                    "stroke_count_value": count,
                     "course": (course.code or course.name) if course else None,
                     "course_id": course.id if course else None,
                     "lesson_name": lesson.name if lesson else None,
