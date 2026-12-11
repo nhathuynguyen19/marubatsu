@@ -44,14 +44,24 @@
      cham xam; sau khi cham doi mau theo nut vua bam — Da thuoc xanh,
      Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
   .grade-status { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  /* Mau trang thai hoc (Chu tich 11/12): Da thuoc XANH LA, Thuoc 50-50
+     vang, Chua thuoc/den han do, Da quen tim, Chua cham xam. Nguon mau
+     duy nhat cho huy hieu + thanh tien do + cham chu giai ben duoi. */
   .grade-status--none { background-color: #F1F3F5; color: #6B7280; }
-  .grade-status--good { background-color: #DBEAFE; color: #1D4ED8; }
-  .grade-status--half { background-color: #FEF3C7; color: #B45309; }
+  .grade-status--good { background-color: #DCFCE7; color: #166534; }
+  .grade-status--half { background-color: #FEF3C7; color: #92400E; }
   .grade-status--bad { background-color: #FEE2E2; color: #B91C1C; }
+  .grade-status--forgotten { background-color: #F3E8FF; color: #7E22CE; }
   .dark .grade-status--none { background-color: #262626; color: #9CA3AF; }
-  .dark .grade-status--good { background-color: #1E3A5F; color: #93C5FD; }
+  .dark .grade-status--good { background-color: #052E16; color: #4ADE80; }
   .dark .grade-status--half { background-color: #451A03; color: #FCD34D; }
   .dark .grade-status--bad { background-color: #450A0A; color: #FCA5A5; }
+  .dark .grade-status--forgotten { background-color: #3B0764; color: #D8B4FE; }
+  .bar-due { background-color: #C93A1D; }
+  .bar-half { background-color: #EAB308; }
+  .bar-known { background-color: #16A34A; }
+  .stat-known-num { color: #15803D; }
+  .dark .stat-known-num { color: #4ADE80; }
   /* Dong cach doc – romaji – nghia an truoc khi cham: chi con gach cham. */
   .reading-hidden { border-bottom: 2px dotted #D8D5CE; min-height: 1.5em; }
   .dark .reading-hidden { border-color: #3A3A3A; }
@@ -184,7 +194,7 @@
       <section id="todayStats" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
           <div>
-            <p id="statKnown" class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p id="statKnown" class="stat-known-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
             <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đã thuộc</p>
           </div>
           <div>
@@ -207,9 +217,9 @@
               <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
-              <div id="lessonBarDue" class="h-full bg-[#C93A1D]" style="width:0%"></div>
-              <div id="lessonBarHalf" class="h-full bg-[#EAB308]" style="width:0%"></div>
-              <div id="lessonBarKnown" class="h-full bg-[#EA580C]" style="width:0%"></div>
+              <div id="lessonBarDue" class="h-full bar-due" style="width:0%"></div>
+              <div id="lessonBarHalf" class="h-full bar-half" style="width:0%"></div>
+              <div id="lessonBarKnown" class="h-full bar-known" style="width:0%"></div>
             </div>
           </div>
           <div>
@@ -218,15 +228,15 @@
               <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng … từ</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
-              <div id="totalBarDue" class="h-full bg-[#C93A1D]" style="width:0%"></div>
-              <div id="totalBarHalf" class="h-full bg-[#EAB308]" style="width:0%"></div>
-              <div id="totalBarKnown" class="h-full bg-[#EA580C]" style="width:0%"></div>
+              <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
+              <div id="totalBarHalf" class="h-full bar-half" style="width:0%"></div>
+              <div id="totalBarKnown" class="h-full bar-known" style="width:0%"></div>
             </div>
           </div>
           <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#C93A1D]"></span>Đến hạn</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EAB308]"></span>Thuộc 50-50</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>Đã thuộc</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-due"></span>Đến hạn</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc</span>
           </p>
         </div>
       </section>
@@ -2412,11 +2422,11 @@
   function setGradeStatus(grade) {
     var st = $("gradeStatus");
     if (!st) return;
-    st.classList.remove("grade-status--none", "grade-status--good", "grade-status--half", "grade-status--bad");
+    st.classList.remove("grade-status--none", "grade-status--good", "grade-status--half", "grade-status--bad", "grade-status--forgotten");
     if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
     var label = grade === "Quên" ? "Đã quên" : grade === "Thuộc" ? "Đã thuộc" : grade;
     st.textContent = "● " + label;
-    st.classList.add(label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : "grade-status--bad");
+    st.classList.add(label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : "grade-status--bad");
   }
   /* Đổi nhãn nút chấm (data-grade + chữ hiện) mà không mất icon SVG. */
   function setGradeLabel(btn, label) {

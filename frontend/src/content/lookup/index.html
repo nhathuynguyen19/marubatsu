@@ -19,6 +19,14 @@
   .dark .page-btn:hover { border-color: #5B7DB8; color: #8AA6D6; }
   .dark .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; }
   .page-ellipsis { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; }
+  /* Mau trang thai hoc (Chu tich 11/12, dong bo trang Hoc): Da thuoc xanh
+     la, Thuoc 50-50 vang, Chua thuoc do. */
+  .status-known { color: #15803D; }
+  .status-half { color: #B45309; }
+  .status-unknown { color: #B91C1C; }
+  .dark .status-known { color: #4ADE80; }
+  .dark .status-half { color: #FBBF24; }
+  .dark .status-unknown { color: #F87171; }
   /* Tô sáng phần trùng khi tìm kiếm (module search dùng chung bọc <mark>) */
   mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
   .dark mark { background: rgba(245, 197, 66, 0.45); }
@@ -122,9 +130,9 @@
     unknown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
   };
   var STATUS_CLASS = {
-    known: 'text-[#2F4B7C] dark:text-[#8AA6D6]',
-    half: 'text-[#2F4B7C] dark:text-[#8AA6D6]',
-    unknown: 'text-gray-500 dark:text-gray-400'
+    known: 'status-known',
+    half: 'status-half',
+    unknown: 'status-unknown'
   };
   // mastery_level -> trang thai hien thi (forgotten: quen roi thi coi nhu chua thuoc)
   var STATUS_FROM_MASTERY = { known: 'known', half: 'half', forgotten: 'unknown', unknown: 'unknown' };
