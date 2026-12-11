@@ -6,9 +6,16 @@ Hán-Việt dùng nguồn đã có trong repo, không tự bịa.
 
 Nguồn:
 - kanjidic2 (XML công khai, tải từ http://www.edrdg.org/kanjidic/kanjidic2.xml.gz
-  — ~1,5 MB nén, 13.108 chữ): on/kun + nghĩa TIẾNG ANH. Kanji có
+  — ~1,5 MB nén, 13.108 chữ): on/kun. Kanji có
   nghĩa tiếng Anh vì kanjidic2 không có nghĩa tiếng Việt; nghĩa tiếng
   Việt trong 14 chữ mẫu ở tab Kanji không phải nguồn mở rộng được.
+- Nghĩa TIẾNG VIỆT: scripts/data/kanji-meaning-vi.json — 837 chữ,
+  nguồn chính CVDICT qua OpenCidian (CC BY-SA 4.0), lấp chỗ thiếu
+  bằng tra chữ phồn thể tương ứng + Kanjikey (CC BY-SA 4.0) +
+  Thiều Chửu (CC0, chỉ chữ 檎) + ghi tay chữ 醤. Anh chốt phương
+  án B ngày 11/12/2026: cột `meaning` lưu nghĩa tiếng Việt.
+  Nghĩa tiếng Anh đã lưu riêng ở scripts/data/kanji-meaning-en.json
+  (không mất). Mazii KHÔNG dùng (ToS §17 cấm scrape).
 - Hán-Việt: scripts/data/kanji-hanviet.json — CHỈ 14 chữ (từ KANJI_SAMPLE
   ở tab Kanji, cây VM). 823 chữ còn lại để han_viet = NULL, KHÔNG bịa.
   Khi có danh sách Hán-Việt đầy đủ (anh duyệt nguồn mới) thì thêm vào
@@ -25,9 +32,10 @@ Quy tắc:
   "なま-") và "." đánh dấu ranh giới okurigana (vd "まな.ぶ") — làm sạch:
   bỏ "-" đầu/cuối, chỉ giữ phần trước ".". Nối bằng " · ". Chữ nào
   không có kun (91 chữ on-only, vd 議, 駅) thì để NULL.
-- meaning: các nghĩa tiếng Anh nối bằng "; ", cắt ở ranh giới "; "
-  để vừa cột String(100) (6 chữ có nghĩa dài hơn 100 ký tự: 故, 参,
-  節, 代, 丁, 分).
+- meaning: nghĩa TIẾNG VIỆT từ scripts/data/kanji-meaning-vi.json
+  (đã kiểm chứng: dài nhất 84 ký tự, vừa cột String(100)).
+  Chữ nào thiếu trong JSON tiếng Việt thì dùng tạm nghĩa tiếng Anh
+  từ kanjidic2 (cảnh báo) — không để trống.
 - han_viet: chỉ từ file JSON nguồn; không có thì NULL.
 - Idempotent: chạy lại không nhân đôi — upsert theo `character`
   (đã có thì cập nhật on/kun/meaning/han_viet, chưa có thì insert).
@@ -55,6 +63,7 @@ from app.models import Kanji, WrittenCharacter
 
 KANJIDIC2_URL = "http://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
 HANVIET_PATH = REPO / "scripts" / "data" / "kanji-hanviet.json"
+MEANING_VI_PATH = REPO / "scripts" / "data" / "kanji-meaning-vi.json"
 DEFAULT_KANJIDIC2 = Path("/tmp/kanjidic2.xml.gz")
 
 MAX_LEN = 100  # độ dài cột on/kun/meaning/han_viet (String(100))
@@ -123,6 +132,9 @@ async def main() -> None:
     hanviet_raw = json.loads(HANVIET_PATH.read_text(encoding="utf-8"))
     hanviet = {k: v for k, v in hanviet_raw.items() if not k.startswith("_")}
     print(f"Hán-Việt từ nguồn {HANVIET_PATH.name}: {len(hanviet)} chữ")
+    meaning_vi_raw = json.loads(MEANING_VI_PATH.read_text(encoding="utf-8"))
+    meaning_vi = {k: v for k, v in meaning_vi_raw.items() if not k.startswith("_")}
+    print(f"Nghĩa tiếng Việt từ nguồn {MEANING_VI_PATH.name}: {len(meaning_vi)} chữ")
 
     kmap = parse_kanjidic2(args.kanjidic2)
     print(f"kanjidic2: {len(kmap)} chữ")
@@ -163,7 +175,20 @@ async def main() -> None:
                 if c and c not in kun_parts:
                     kun_parts.append(c)
             kun = join_limited(kun_parts, " · ") or None
-            meaning = join_limited(data["meanings"], "; ") or None
+            # Nghĩa tiếng Việt là nguồn chính (phương án B, anh chốt 11/12).
+            # Thiếu trong JSON tiếng Việt thì dùng tạm nghĩa tiếng Anh
+            # từ kanjidic2 (cảnh báo) — không để trống.
+            vi = meaning_vi.get(char)
+            if vi:
+                if len(vi) > MAX_LEN:
+                    vi = join_limited(vi.split("; "), "; ")
+                    stats["nghia_vi_cat"] += 1
+                    print(f"  CẢNH BÁO: {char} nghĩa Việt dài > {MAX_LEN} — đã cắt")
+                meaning = vi
+            else:
+                meaning = join_limited(data["meanings"], "; ") or None
+                stats["thieu_nghia_vi"] += 1
+                print(f"  CẢNH BÁO: {char} thiếu nghĩa tiếng Việt — dùng tạm nghĩa Anh")
             hv = hanviet.get(char)
 
             if on is None:
@@ -201,6 +226,8 @@ async def main() -> None:
           f"thieu_kanjidic2={stats['thieu_kanjidic2']} "
           f"khong_on={stats['khong_on']} khong_kun={stats['khong_kun']} "
           f"khong_nghia={stats['khong_nghia']} "
+          f"thieu_nghia_vi={stats['thieu_nghia_vi']} "
+          f"nghia_vi_cat={stats['nghia_vi_cat']} "
           f"co_han_viet={stats['co_han_viet']} thieu_han_viet={stats['thieu_han_viet']}")
 
 
