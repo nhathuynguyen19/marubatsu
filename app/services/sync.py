@@ -163,6 +163,8 @@ class StatePushItem:
 
     scope_key: str = ""
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -662,6 +664,17 @@ class DefaultSyncService(ServiceBase):
     async def _push_state(
         self, user_id: UUID, item: StatePushItem
     ) -> None:
+        # Client cũ chỉ gửi checkpoint: suy khóa/bài đang học V15.
+        if isinstance(item.checkpoint, dict):
+            for field, key in (
+                ("current_course_id", "course_id"),
+                ("current_lesson_id", "lesson_id"),
+            ):
+                if getattr(item, field) is None and item.checkpoint.get(key):
+                    try:
+                        setattr(item, field, UUID(str(item.checkpoint[key])))
+                    except (ValueError, TypeError):
+                        pass
         existing = await self._study_states.get_by_user_scope(
             user_id, item.scope_key
         )
@@ -677,6 +690,8 @@ class DefaultSyncService(ServiceBase):
                     user_id=user_id,
                     scope_key=item.scope_key,
                     current_word_id=item.current_word_id,
+                    current_course_id=item.current_course_id,
+                    current_lesson_id=item.current_lesson_id,
                     checkpoint=item.checkpoint,
                     write_mode=item.write_mode,
                     sound_on=item.sound_on,
@@ -688,6 +703,8 @@ class DefaultSyncService(ServiceBase):
         server_time = existing.updated_at
         if server_time is None or item.updated_at > server_time:
             existing.current_word_id = item.current_word_id
+            existing.current_course_id = item.current_course_id
+            existing.current_lesson_id = item.current_lesson_id
             existing.checkpoint = item.checkpoint
             existing.write_mode = item.write_mode
             existing.sound_on = item.sound_on
