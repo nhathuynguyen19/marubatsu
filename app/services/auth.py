@@ -112,8 +112,8 @@ CONSENT_PURPOSE_REGISTER = (
     "Chính sách bảo mật"
 )
 # Grace period cho refresh token vừa xoay (anh chốt 10/12 16:49):
-# mã cũ còn xoay tiếp được trong 60 giây thay vì 401 ngay.
-REFRESH_TOKEN_GRACE_SECONDS = 60
+# mã cũ còn xoay tiếp được trong 10 phút thay vì 401 ngay.
+REFRESH_TOKEN_GRACE_SECONDS = 600
 PASSWORD_RESET_EXPIRE_HOURS = 1
 # Đ6 (đảo lại 2026-12-10): link xác minh email có hạn 24 giờ.
 EMAIL_VERIFY_EXPIRE_HOURS = 24
@@ -702,7 +702,7 @@ class AuthService(Protocol):
         now: datetime | None = None,
     ) -> LoginResult:
         """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
-        tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
+        tiếp được trong 10 phút grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ...
 
@@ -1188,7 +1188,7 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> LoginResult:
         """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
-        tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
+        tiếp được trong 10 phút grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ts = _now(now)
         # JOIN refresh + user 1 query (Giám đốc Backend duyệt 11/12:
@@ -1199,9 +1199,10 @@ class DefaultAuthService(ServiceBase):
             )
         )
         row, user = found if found is not None else (None, None)
+        used_previous = False
         if row is None:
             # Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ
-            # vừa bị thay thế vẫn xoay tiếp được trong 60 giây — 2
+            # vừa bị thay thế vẫn xoay tiếp được trong 10 phút — 2
             # tab refresh cùng lúc không đá nhau ra ngoài.
             found = await (
                 self._refresh_tokens.get_by_previous_token_hash_with_user(
@@ -1218,6 +1219,7 @@ class DefaultAuthService(ServiceBase):
                 "Refresh token không hợp lệ.",
                 reason="refresh_token_invalid",
             )
+            used_previous = True
         if row.expires_at is not None and row.expires_at <= ts:
             raise AuthenticationError(
                 "Refresh token đã hết hạn.",
@@ -1233,10 +1235,12 @@ class DefaultAuthService(ServiceBase):
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
         # Xoay: ghi đè hash + hạn của dòng máy đó (mã cũ giữ lại
-        # 60 giây grace period, xem _rotate_refresh); đọc role mới
+        # 10 phút grace period, xem _rotate_refresh); đọc role mới
         # từ DB để đổi role có hiệu lực chậm nhất ở lần refresh
         # sau (Đ15).
-        new_raw, new_expires_at = await self._rotate_refresh(row, now=ts)
+        new_raw, new_expires_at = await self._rotate_refresh(
+            row, now=ts, used_previous=used_previous
+        )
         access_expires_at = ts + timedelta(
             minutes=self._access_token_expire_minutes
         )
@@ -1267,18 +1271,27 @@ class DefaultAuthService(ServiceBase):
         )
 
     async def _rotate_refresh(
-        self, row: RefreshToken, *, now: datetime
+        self,
+        row: RefreshToken,
+        *,
+        now: datetime,
+        used_previous: bool = False,
     ) -> tuple[str, datetime]:
         """Sinh refresh token mới cho một dòng, trả về (token gốc,
         hạn mới)."""
         raw = secrets.token_hex(TOKEN_BYTES)
         # Grace period (anh chốt 10/12 16:49, 60 giây): giữ hash cũ
-        # thêm 60 giây để request mang mã cũ trong khoảng đó vẫn
+        # thêm 10 phút để request mang mã cũ trong khoảng đó vẫn
         # xoay tiếp được thay vì 401.
-        row.previous_token_hash = row.token_hash
-        row.previous_token_expires_at = now + timedelta(
-            seconds=REFRESH_TOKEN_GRACE_SECONDS
-        )
+        if not used_previous:
+            row.previous_token_hash = row.token_hash
+            row.previous_token_expires_at = now + timedelta(
+                seconds=REFRESH_TOKEN_GRACE_SECONDS
+            )
+        # Dùng mã grace thì giữ nguyên mã grace + hạn gốc: nhiều
+        # tab/context cùng mang mã cũ đều xoay được trong cửa sổ
+        # grace, không ghi đè làm mã cũ thành 401 (Chủ tịch báo
+        # refresh401 11/12 16:18).
         row.token_hash = _sha256_hex(raw)
         row.expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
         row.last_used_at = now
