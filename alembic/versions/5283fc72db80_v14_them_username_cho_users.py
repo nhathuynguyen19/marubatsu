@@ -8,12 +8,11 @@ Create Date: 2026-12-11
   khau, kiem trung + regex o FE/BE; ten hien thi (name) khong bat
   buoc nua, cho phep NULL, doi sau; username bat buoc de bang xep
   hang hien @<username> (ten mo nho ben duoi neu co).
-- Regex Chu tich DINH CHINH 11/12 ~16:01 (thay ban 15:42):
-  A-Za-z0-9_. dai 3-30, bat dau bang chu hoac so, PHAN BIET hoa
-  thuong (Huy/huy khac nhau). DB giu UNIQUE tren username (dung
-  hoa thuong) + CHECK dinh dang '^[A-Za-z0-9][A-Za-z0-9._]{2,29}$'
-  lam chot chan cuoi; API/FE kiem regex + trung truoc de bao loi ro.
-  Backfill tai khoan cu van ha chu thuong tu email (hop le).
+- Regex Chu tich CHOT 11/12 ~15:42: a-z0-9_. dai 3-30, bat dau
+  bang chu hoac so, KHONG chu hoa, duy nhat (bo dinh chinh phan
+  biet hoa thuong truoc do). DB giu UNIQUE tren lower(username) +
+  CHECK dinh dang '^[a-z0-9][a-z0-9._]{2,29}$' lam chot chan cuoi;
+  API/FE van kiem regex + trung truoc de bao loi ro.
 - Tai khoan cu chua co username: backfill tu phan truoc @ cua
   email (ha chu thuong, ky tu ngoai [a-z0-9._] doi thanh '_', bo
   dau cham/gach duoi o dau-cuoi, cat 30 ky tu, ngan hon 3 thi them
@@ -76,15 +75,15 @@ def upgrade() -> None:
         )
 
     op.create_index(
-        'uq_users_username',
+        'uq_users_username_lower',
         'users',
-        ['username'],
+        [sa.text('lower(username)')],
         unique=True,
     )
     op.create_check_constraint(
         'ck_users_username_format',
         'users',
-        "username ~ '^[A-Za-z0-9][A-Za-z0-9._]{2,29}$'",
+        "username ~ '^[a-z0-9][a-z0-9._]{2,29}$'",
     )
     op.alter_column('users', 'username', nullable=False)
     op.alter_column('users', 'name', nullable=True)
@@ -94,5 +93,5 @@ def downgrade() -> None:
     op.execute("UPDATE users SET name = '' WHERE name IS NULL")
     op.alter_column('users', 'name', nullable=False)
     op.drop_constraint('ck_users_username_format', 'users', type_='check')
-    op.drop_index('uq_users_username', table_name='users')
+    op.drop_index('uq_users_username_lower', table_name='users')
     op.drop_column('users', 'username')
