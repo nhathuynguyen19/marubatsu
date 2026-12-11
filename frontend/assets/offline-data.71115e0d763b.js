@@ -231,6 +231,40 @@
     });
   }
 
+  /* Fetch endpoint can dang nhap (/sync/delta, /sync/full) KEM access
+   * token. Truoc day fetchNoStore khong gan Authorization nen dang
+   * nhap van 401 chac chan: delta loi -> fallback full cung 401 ->
+   * version khong luu duoc -> moi lan mo trang/iframe lai thu lai
+   * (log QA delta/full 401 lap xen catalog/full 200, 11/12). Token lay
+   * qua MarubatsuAuth.getAccessToken (iframe muon cua top, top tu
+   * refresh). 401 thi ep refresh 1 lan roi thu lai dung 1 lan. */
+  function authToken(force) {
+    var a = window.MarubatsuAuth;
+    if (!a || !a.getAccessToken) return Promise.resolve(null);
+    return a.getAccessToken(force).catch(function () { return null; });
+  }
+  function fetchAuthed(path) {
+    function once(token) {
+      var headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      return fetchWithTimeout(apiBase() + path, { cache: 'no-store', headers: headers }).then(function (res) {
+        if (!res.ok) {
+          var err = new Error('HTTP ' + res.status);
+          err.status = res.status;
+          throw err;
+        }
+        return res.json();
+      });
+    }
+    return authToken(false).then(once).catch(function (err) {
+      if (!err || err.status !== 401) throw err;
+      return authToken(true).then(function (fresh) {
+        if (!fresh) throw err;
+        return once(fresh);
+      });
+    });
+  }
+
   /* Đọc versions đã lưu. null = chưa có cache/version (cold). */
   function getVersions() {
     return cacheGet(KEY_VERSIONS).then(function (v) {
@@ -384,10 +418,14 @@
     });
   }
 
-  /* Gọi delta: đã đăng nhập dùng /sync/delta (có dữ liệu user),
-   * guest dùng /catalog/delta (public, chỉ phần Kho). */
+  /* Gọi delta: đã đăng nhập dùng /sync/delta (có dữ liệu user, KEM
+   * token), guest dùng /catalog/delta (public, chỉ phần Kho). Delta
+   * dang nhap loi (token chet that) thi rot ve delta public de Kho
+   * van tuoi thay vi giu cache cu + 401 lap moi lan mo trang; du
+   * lieu user do luong restore/push rieng xu ly. */
   function syncDelta(since) {
-    return fetchNoStore('/sync/delta?since=' + encodeURIComponent(since));
+    return fetchAuthed('/sync/delta?since=' + encodeURIComponent(since))
+      .catch(function () { return catalogDelta(since); });
   }
   function catalogDelta(since) {
     return fetchNoStore('/catalog/delta?since=' + encodeURIComponent(since));
@@ -506,8 +544,12 @@
    * nhập) — 1 request, trả đủ nhóm + versions. Lưu version từ chính
    * response full, KHÔNG gọi thêm /sync/version. */
   function coldLoadBuiltIn(authed) {
-    var path = authed ? '/sync/full' : '/catalog/full';
-    return fetchNoStore(path).then(function (full) {
+    /* Dang nhap: /sync/full KEM token; loi (token chet that) thi rot
+     * ve /catalog/full public de Kho van tai duoc. Guest: catalog. */
+    var load = authed
+      ? fetchAuthed('/sync/full').catch(function () { return fetchNoStore('/catalog/full'); })
+      : fetchNoStore('/catalog/full');
+    return load.then(function (full) {
       var groups = {
         courses: full.courses || [],
         lessons: full.lessons || [],
