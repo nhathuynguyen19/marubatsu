@@ -232,9 +232,24 @@ async def _check_password_async(
 
 
 def _validate_password(password: str) -> None:
+    """Luật mật khẩu mới (Giám đốc giao 11/12): 8+ ký tự, có số,
+    chữ hoa, chữ thường, ký tự đặc biệt. Áp dụng đăng ký, đổi,
+    đặt lại; mật khẩu cũ vẫn đăng nhập được, không kiểm ở login.
+    Lỗi nêu rõ mục còn thiếu."""
+    missing = []
     if len(password) < MIN_PASSWORD_LENGTH:
+        missing.append(f"tối thiểu {MIN_PASSWORD_LENGTH} ký tự")
+    if not any(char.isdigit() for char in password):
+        missing.append("số")
+    if not any(char.isupper() for char in password):
+        missing.append("chữ hoa")
+    if not any(char.islower() for char in password):
+        missing.append("chữ thường")
+    if not any(not char.isalnum() for char in password):
+        missing.append("ký tự đặc biệt")
+    if missing:
         raise ValidationError(
-            f"Mật khẩu tối thiểu {MIN_PASSWORD_LENGTH} ký tự."
+            "Mật khẩu còn thiếu: " + ", ".join(missing) + "."
         )
     if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
         raise ValidationError("Mật khẩu quá dài (tối đa 72 byte).")
