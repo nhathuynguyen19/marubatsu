@@ -60,6 +60,7 @@ ROUTES = {
     "/verify-email": "xac-minh-email.html",  # Xac minh email (Đ6 duoc khoi phuc)
     "/profile": "ho-so.html",  # Ho so
     "/admin": "quan-tri.html",  # Quan tri
+    "/privacy-policy": "chinh-sach-bao-mat.html",  # Chinh sach bao mat
 }
 # Duong dan tieng Viet cu (route sach truoc day) -> 301 ve route tieng Anh moi.
 OLD_ROUTES = {
