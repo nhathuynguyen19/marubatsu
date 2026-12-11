@@ -31,13 +31,29 @@
    * roi moi goi duoc API. sessionStorage xoa khi dong tab; refresh
    * token van o localStorage nhu cu. Het han thi refresh nhu cu. */
   var KEY_ACCESS = 'marubatsu-access-token';
+  /* Ban sao access token o localStorage de tab khac dung chung khi
+   * single-flight refresh (chong bao 250 request/phut, Giam doc
+   * Backend - Kaito bao 11/12): tab dang refresh giu khoa, tab khac
+   * cho roi lay token chia se thay vi refresh tranh nhau (xoay token
+   * -> 401 hang loat). Refresh token von da o localStorage. */
+  var KEY_ACCESS_SHARED = 'marubatsu-access-token-shared';
+  var KEY_REFRESH_LOCK = 'marubatsu-refresh-lock';
+  var refreshCooldownUntil = 0; // backoff sau refresh that bai/401
   var accessToken = null;
   var accessExpiresAt = 0; // ms epoch
+  function readSharedAccess() {
+    try {
+      var raw = localStorage.getItem(KEY_ACCESS_SHARED);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (d && d.token && d.expiresAt && Date.now() < d.expiresAt - 30000) return d;
+    } catch (e) {}
+    return null;
+  }
   (function restoreAccessToken() {
     try {
       var raw = sessionStorage.getItem(KEY_ACCESS);
-      if (!raw) return;
-      var d = JSON.parse(raw);
+      var d = raw ? JSON.parse(raw) : readSharedAccess();
       if (d && d.token && d.expiresAt && Date.now() < d.expiresAt - 30000) {
         accessToken = d.token;
         accessExpiresAt = d.expiresAt;
@@ -160,12 +176,15 @@
       ? Date.parse(data.access_expires_at) : 0;
     try {
       if (accessToken && accessExpiresAt) {
-        sessionStorage.setItem(KEY_ACCESS,
-          JSON.stringify({ token: accessToken, expiresAt: accessExpiresAt }));
+        var payload = JSON.stringify({ token: accessToken, expiresAt: accessExpiresAt });
+        sessionStorage.setItem(KEY_ACCESS, payload);
+        localStorage.setItem(KEY_ACCESS_SHARED, payload);
       } else {
         sessionStorage.removeItem(KEY_ACCESS);
+        localStorage.removeItem(KEY_ACCESS_SHARED);
       }
     } catch (e) {}
+    refreshCooldownUntil = 0;
     if (data.refresh_token) {
       try { localStorage.setItem(KEY_REFRESH, data.refresh_token); } catch (e) {}
     }
@@ -189,6 +208,7 @@
     clearMeCache(); // dang xuat: xoa ca cache /auth/me (JS + localStorage)
     try { localStorage.removeItem(KEY_REFRESH); } catch (e) {}
     try { sessionStorage.removeItem(KEY_ACCESS); } catch (e) {}
+    try { localStorage.removeItem(KEY_ACCESS_SHARED); } catch (e) {}
   }
   function storedRefresh() {
     try { return localStorage.getItem(KEY_REFRESH); } catch (e) { return null; }
@@ -270,8 +290,49 @@
         return res.json().then(function (data) { applyTokens(data); return true; });
       }).catch(function () { return false; });   /* loi mang/timeout: GIU token */
     }
+    /* Single-flight xuyen tab + backoff 401 (chong bao request):
+     * - Refresh vua that bai: nghi 30 giay, khong ban refresh don dap
+     *   (moi API call 401 lai kich refresh -> bao 401).
+     * - Tab khac dang refresh (khoa localStorage con tuoi <10s): cho
+     *   toi da 6 giay lay access token chia se, khong refresh tranh
+     *   nhau lam xoay token. Iframe von muon token top (PR #71). */
+    if (Date.now() < refreshCooldownUntil) return Promise.resolve(false);
+    var lockId = Math.random().toString(36).slice(2);
+    function readLock() {
+      try { return JSON.parse(localStorage.getItem(KEY_REFRESH_LOCK) || 'null'); } catch (e) { return null; }
+    }
+    var held = readLock();
+    if (held && held.id !== lockId && (Date.now() - held.at) < 10000) {
+      refreshPromise = new Promise(function (resolve) {
+        var waited = 0;
+        var iv = setInterval(function () {
+          waited += 250;
+          var shared = readSharedAccess();
+          var lock = readLock();
+          if (shared) {
+            accessToken = shared.token;
+            accessExpiresAt = shared.expiresAt;
+            clearInterval(iv);
+            resolve(true);
+          } else if (!lock || (Date.now() - lock.at) >= 10000 || waited >= 6000) {
+            clearInterval(iv);
+            resolve(false);
+          }
+        }, 250);
+      }).then(function (ok) { refreshPromise = null; return ok; });
+      return refreshPromise;
+    }
+    try { localStorage.setItem(KEY_REFRESH_LOCK, JSON.stringify({ id: lockId, at: Date.now() })); } catch (e) {}
     refreshPromise = doRefresh(rt, false)
-      .then(function (ok) { refreshPromise = null; return ok; });
+      .then(function (ok) {
+        refreshPromise = null;
+        try {
+          var lock = readLock();
+          if (lock && lock.id === lockId) localStorage.removeItem(KEY_REFRESH_LOCK);
+        } catch (e) {}
+        if (!ok) refreshCooldownUntil = Date.now() + 30000;
+        return ok;
+      });
     return refreshPromise;
   }
 

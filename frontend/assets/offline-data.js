@@ -327,8 +327,27 @@
       window.dispatchEvent(new CustomEvent('marubatsu:total-known', { detail: { total: count } }));
     } catch (e) {}
   }
+  /* Chong bao request (Giam doc Backend - Kaito bao log 250 request/phut
+   * 11/12): moi iframe/tab deu ban /sync/version luc nap. Throttle dung
+   * chung qua localStorage: da kiem tra trong 60 giay thi document khac
+   * bo qua, dung cache; catalog doi thi delta cham toi da 60 giay. */
+  var VERSION_THROTTLE_MS = 60000;
+  function versionRecentlyChecked() {
+    try {
+      var at = Number(localStorage.getItem('marubatsu-version-checked-at') || 0);
+      return at > 0 && (Date.now() - at) < VERSION_THROTTLE_MS;
+    } catch (e) { return false; }
+  }
+  function markVersionChecked() {
+    try { localStorage.setItem('marubatsu-version-checked-at', String(Date.now())); } catch (e) {}
+  }
   function startEarlyVersion() {
     if (earlyVersion) return earlyVersion.promise;
+    if (versionRecentlyChecked()) {
+      earlyVersion = { promise: Promise.resolve(null), at: Date.now(), throttled: true };
+      return earlyVersion.promise;
+    }
+    markVersionChecked();
     var p = fetchNoStore('/sync/version').then(function (remote) {
       seedTotalFromVersion(remote);
       return remote;
@@ -337,13 +356,16 @@
     return p;
   }
   function remoteVersion() {
+    if (earlyVersion && earlyVersion.throttled) return Promise.resolve(null);
     if (earlyVersion && (Date.now() - earlyVersion.at) < 60000) {
       return earlyVersion.promise.then(function (remote) {
         if (remote) return remote;
         earlyVersion = null;
+        markVersionChecked();
         return fetchNoStore('/sync/version');
       });
     }
+    markVersionChecked();
     return fetchNoStore('/sync/version');
   }
   /* Ban fetch version som khi module nap. Warm load: checkVersion dung
@@ -358,6 +380,11 @@
   function checkVersion() {
     return getVersions().then(function (stored) {
       return remoteVersion().then(function (remote) {
+        if (!remote) {
+          /* Throttle bao request: document khac vua kiem tra version
+           * trong 60 giay — dung cache, khong ban them request. */
+          return { changed: false, groupsChanged: [], versions: stored, countMismatch: [] };
+        }
         seedTotalFromVersion(remote);
         var groupsChanged = [];
         var countMismatch = [];

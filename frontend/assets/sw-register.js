@@ -49,6 +49,13 @@
   if (('serviceWorker' in navigator) && window.isSecureContext) return;
   if (window !== window.top) return;
   var KEY = 'marubatsu-manifest';
+  /* Giam polling manifest (chong bao request 11/12): chi kiem tra toi
+   * da 1 lan/5 phut trong phien tab, thay vi moi lan tai trang. */
+  try {
+    var lastManifestCheck = Number(sessionStorage.getItem('marubatsu-manifest-checked-at') || 0);
+    if (lastManifestCheck && (Date.now() - lastManifestCheck) < 300000) return;
+    sessionStorage.setItem('marubatsu-manifest-checked-at', String(Date.now()));
+  } catch (e) {}
   function checkVersion() {
     var stored = null;
     try { stored = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
