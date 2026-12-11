@@ -114,6 +114,7 @@ PAGES = {
     'profile': ('ho-so.html', 'profile'),
     'admin': ('quan-tri.html', 'admin'),
     'privacy-policy': ('chinh-sach-bao-mat.html', 'privacy-policy'),
+    'about': ('gioi-thieu.html', 'home'),
     '404': ('404.html', '404'),
 }
 
