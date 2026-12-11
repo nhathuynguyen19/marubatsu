@@ -429,7 +429,7 @@ def test_merge_timezone_offset_same_instant_server_wins():
     from datetime import datetime, timedelta, timezone
 
     w = seed_basic()
-    server_time = utc(2026, 12, 5, 12)
+    server_time = utc(2026, 12, 5)
     w.progress_row(
         USER1,
         word=w.w_akarui,
@@ -474,13 +474,13 @@ def test_merge_all_levels_timezone_newer_client():
             USER1,
             word=w.w_akarui,
             mastery_level="known",
-            last_marked_at=utc(2026, 12, 5, 12),
+            last_marked_at=utc(2026, 12, 5),
             reps=5,
             difficulty=4.0,
             stability=10.0,
             ever_known=True,
         )
-        client_time = utc(2026, 12, 5, 13).astimezone(
+        client_time = utc(2026, 12, 6).astimezone(
             timezone(timedelta(hours=7))
         )
         out = _merge(
