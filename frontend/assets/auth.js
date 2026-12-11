@@ -25,8 +25,25 @@
    * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
    * lieu chinh (topAuth), khong tu goi rieng. */
   var KEY_ME = 'marubatsu-me';
+  /* Access token luu sessionStorage (tang toc login/refresh, Chu tich
+   * hoi 11/12): document moi (redirect sau login, chuyen trang) dung
+   * lai token con han thay vi POST /auth/refresh noi tiep (~2,65s live)
+   * roi moi goi duoc API. sessionStorage xoa khi dong tab; refresh
+   * token van o localStorage nhu cu. Het han thi refresh nhu cu. */
+  var KEY_ACCESS = 'marubatsu-access-token';
   var accessToken = null;
   var accessExpiresAt = 0; // ms epoch
+  (function restoreAccessToken() {
+    try {
+      var raw = sessionStorage.getItem(KEY_ACCESS);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && d.token && d.expiresAt && Date.now() < d.expiresAt - 30000) {
+        accessToken = d.token;
+        accessExpiresAt = d.expiresAt;
+      }
+    } catch (e) {}
+  })();
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
@@ -141,16 +158,37 @@
     accessToken = data.access_token || null;
     accessExpiresAt = data.access_expires_at
       ? Date.parse(data.access_expires_at) : 0;
+    try {
+      if (accessToken && accessExpiresAt) {
+        sessionStorage.setItem(KEY_ACCESS,
+          JSON.stringify({ token: accessToken, expiresAt: accessExpiresAt }));
+      } else {
+        sessionStorage.removeItem(KEY_ACCESS);
+      }
+    } catch (e) {}
     if (data.refresh_token) {
       try { localStorage.setItem(KEY_REFRESH, data.refresh_token); } catch (e) {}
     }
-    clearMeCache(); // dang nhap: xoa cache /auth/me cu de lan sau tai lai moi
+    /* Cache /auth/me: chi xoa khi DOI tai khoan (user_id khac cache).
+     * Refresh cung phien thi giu — truoc day moi refresh xoa cache me
+     * nen currentUser lai goi /auth/me noi tiep (~1,68s live) chan
+     * chuoi tai. Login tra kem user (neu backend bo sung) thi ghi
+     * thang vao cache, document sau dung ngay. */
+    if (data.user && data.user.id) {
+      meCache = data.user;
+      writeMeCache(data.user);
+    } else if (data.user_id) {
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem(KEY_ME) || 'null'); } catch (e) {}
+      if (!cached || String(cached.id) !== String(data.user_id)) clearMeCache();
+    }
   }
   function clearTokens() {
     accessToken = null;
     accessExpiresAt = 0;
     clearMeCache(); // dang xuat: xoa ca cache /auth/me (JS + localStorage)
     try { localStorage.removeItem(KEY_REFRESH); } catch (e) {}
+    try { sessionStorage.removeItem(KEY_ACCESS); } catch (e) {}
   }
   function storedRefresh() {
     try { return localStorage.getItem(KEY_REFRESH); } catch (e) { return null; }
@@ -333,6 +371,7 @@
    * Thu tu: bo nho JS -> localStorage (chi khi con refresh token) -> goi API.
    * Go API dung cache:'no-store' de trinh duyet khong luu HTTP cache (KHONG
    * dung SW/HTTP cache theo URL — se ro user nhu loi /sync/*). */
+  var meRevalidated = false; // da kiem tra lai /auth/me nen trong document nay chua
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
@@ -341,6 +380,23 @@
     var cached = readMeCache();
     if (cached) {
       meCache = cached;
+      /* Tra cache ngay (khong chan nap hoc), kiem tra lai /auth/me o
+       * nen 1 lan/document: doi vai tro/ten thi cap nhat cache + vung
+       * auth. Loi thi giu cache, khong pha trang. */
+      if (!meRevalidated) {
+        meRevalidated = true;
+        getAccessToken().then(function (token) {
+          if (!token) return null;
+          return api('/auth/me', { auth: true, cache: 'no-store' });
+        }).then(function (u) {
+          if (u && u.id) {
+            var changed = JSON.stringify(u) !== JSON.stringify(meCache);
+            meCache = u;
+            writeMeCache(u);
+            if (changed && typeof updateAuthArea === 'function') updateAuthArea();
+          }
+        }).catch(function () {});
+      }
       return Promise.resolve(cached);
     }
     mePromise = getAccessToken().then(function (token) {
