@@ -186,6 +186,9 @@
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div class="mt-5 min-w-0">
           <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
+          <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
+               "🔗 Link từ bài X" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
+          <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
         </div>
 
@@ -194,6 +197,9 @@
         <div id="writeGrid" class="mt-5">
           <div id="wgrid"></div>
           <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+          <!-- (cache-delta, mục (3) — e) chỉ hiện khi tải đầy đủ lần đầu (cold
+               load); warm load (dùng cache, version khớp) và delta merge thì ẩn. -->
+          <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
         </div>
 
         <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
@@ -221,9 +227,9 @@
           </button>
         </div>
         <!-- Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ
-             nút lật): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm
-             thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên "Lật lại"
-             ở cả 2 trạng thái. -->
+             nút lật; anh đổi 19:04: hiện CẢ TRƯỚC khi chấm để xem trước):
+             bấm thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên
+             "Lật lại" ở cả 2 trạng thái. -->
         <button type="button" id="flipReading" class="hidden mt-4 w-full sm:w-auto sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           Lật lại
@@ -349,11 +355,28 @@
     });
   }
   var strokeCache = {}; // ký tự -> {p, m} | null (không có dữ liệu nét)
+  /* (cache-delta, mục (3) — c) kiểm tra kho character dùng chung trước
+   * (đã tải hết khi chọn bài qua getLessonCharacters); chưa có thì tải
+   * mạng như cũ rồi lưu lại vào kho để lần sau dedupe. Không throw. */
   function fetchStroke(ch) {
     if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
+    if (window.MarubatsuCache && window.MarubatsuCache.getCharacter) {
+      return window.MarubatsuCache.getCharacter(ch).then(function (entry) {
+        if (entry && entry.stroke_data) {
+          var sd = entry.stroke_data;
+          strokeCache[ch] = (sd && sd.p && sd.m) ? sd : null;
+          return strokeCache[ch];
+        }
+        return fetchStrokeFromNetwork(ch);
+      }).catch(function () { return fetchStrokeFromNetwork(ch); });
+    }
+    return fetchStrokeFromNetwork(ch);
+  }
+  function fetchStrokeFromNetwork(ch) {
     if (window.MarubatsuOffline) {
       return window.MarubatsuOffline.fetchStroke(ch).then(function (sd) {
         strokeCache[ch] = sd;
+        saveStrokeToCache(ch, sd);
         return sd;
       });
     }
@@ -362,18 +385,36 @@
       return res.json().then(function (d) {
         var sd = d && d.stroke_data ? d.stroke_data : null;
         strokeCache[ch] = (sd && sd.p && sd.m) ? sd : null;
+        if (d) saveStrokeToCache(ch, d.stroke_data ? d : { character: ch, stroke_data: sd });
         return strokeCache[ch];
       });
     }).catch(function () { strokeCache[ch] = null; return null; });
   }
+  /* Lưu 1 ký tự vào kho character dùng chung (fire-and-forget, không chặn
+   * trang; MarubatsuCache absent thì thôi). data giữ dạng object ký tự
+   * như endpoint trả về (có stroke_data) để getCharacter dùng lại được. */
+  function saveStrokeToCache(ch, data) {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.putCharacter) return;
+    try {
+      var obj = (data && typeof data === "object" && data.stroke_data) ? data
+        : { character: ch, stroke_data: (data && data.p && data.m) ? data : null };
+      var p = window.MarubatsuCache.putCharacter(ch, obj);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { /* kho lỗi: bỏ qua, không chặn học */ }
+  }
 
   /* ---------- Trạng thái dữ liệu ---------- */
   var courses = [], lessons = [], wordsByLesson = {}; // lessonId -> [word] đã sắp theo file
+  var wordsById = {}; // wordId -> word Kho (từ cache catalog; để tra nội dung Kho theo word_id cho dòng link — M)
   var lessonsByCourse = {}; // courseId -> [lesson] đã sắp (đã tải sẵn, anh 12:47)
   var courseDataPromise = {}; // courseId -> promise đang tải dở (chống fetch trùng)
   var loadErrors = {}; // lessonId -> true nếu tải từ của bài đó lỗi (L5)
   var curCourse = null, curLesson = null, words = [], curIdx = 0;
   var curWord = function () { return words[curIdx] || null; };
+  /* (cache-delta, mục (3) 10/12) trạng thái kho cache-first. */
+  var lastFullVersions = null; // versions từ /sync/full mà restoreOnOpen đã gọi (đã đăng nhập) — cold loader dùng làm mốc, không gọi thêm /sync/version
+  var coldLoaderRan = false; // true khi MarubatsuCache.loadCatalog vừa chạy cold loader (bộ nhớ đã dựng bởi fetchCourseData — không apply lại)
+  var lessonCharsLoaded = {}; // lessonId -> true khi getLessonCharacters của bài đó đã xong (để prefetch chỉ đọc từ cache, không thêm request mạng)
 
   /* =====================================================================
    * LƯU / KHÔI PHỤC VỊ TRÍ HỌC (ý 17, anh 12:35 + 13:23, nối thật 13:24,
@@ -783,6 +824,11 @@
       setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
       setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
       setWidth("totalBarKnown", total ? (g.known / total * 100) : 0);
+      /* Dong sidebar (viec 17, giam doc duyet): dung cung 2 so total/due
+       * vua tinh; luu {total, due} de cac trang khac doc qua layout.js.
+       * Chi luu khi catalog tai du (total that) — khong ghi de so tot da
+       * luu bang "…" khi catalog chua tai du. */
+      updateSidebarTotal(total, g.due, true);
     } else {
       // Catalog chưa tải đủ: chỉ cập nhật số lượng, KHÔNG ghi tổng/tỉ lệ sai.
       setText("statTotal", "…");
@@ -790,6 +836,25 @@
       setWidth("totalBarDue", 0);
       setWidth("totalBarHalf", 0);
       setWidth("totalBarKnown", 0);
+      /* Dong sidebar hien "…" cho tong theo cung logic; due van la so that
+       * tu gradeCache. Khong luu localStorage o nhanh nay (giu so tot cu). */
+      updateSidebarTotal(null, g.due, false);
+    }
+  }
+  /* Cap nhat dong "Tong … tu · den han …" o sidebar + luu localStorage
+   * (viec 17). total=null nghia la chua biet tong (hien "…"). Chi luu
+   * khi save=true (catalog tai du, total that). */
+  function updateSidebarTotal(total, due, save) {
+    var els = document.querySelectorAll(".side-total");
+    if (!els.length) return;
+    var txt = "Tổng " + (total === null || total === undefined ? "…" : String(total)) +
+      " từ · đến hạn " + String(due);
+    for (var i = 0; i < els.length; i++) els[i].textContent = txt;
+    if (save) {
+      try {
+        localStorage.setItem("marubatsu-sidebar-stats",
+          JSON.stringify({ total: total, due: due }));
+      } catch (e) {}
     }
   }
   /* Mở trang: nếu đăng nhập thì GET /sync/full để khôi phục tiến độ/state
@@ -812,6 +877,10 @@
         return null;
       }).then(function (full) {
         if (!full) return studyState ? normalizeStateRow(studyState) : null;
+        /* (cache-delta, mục (3) — a) giữ versions từ /sync/full làm mốc cho
+         * cold loader (kế hoạch §3.3: đã đăng nhập thì KHÔNG gọi thêm
+         * /sync/version sau cold load). */
+        if (full.versions) lastFullVersions = full.versions;
         mergeServerProgress(full.progress);
         /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
@@ -831,6 +900,27 @@
         return target;
       });
     }).catch(function () { return studyState ? normalizeStateRow(studyState) : null; });
+  }
+  /* (B2 10/12) Lấy lại /sync/full tươi, qua mặt cache của SW: SW cache
+   * /sync/* theo kiểu stale-while-revalidate (chỉ bypass /auth/, không
+   * bypass /sync/) nên lần đầu mở trang có thể trả bản /sync/full cũ chưa
+   * có từ mới tạo. Dùng query param cache-buster (_t) để URL khác với
+   * bản đã cache → SW không khớp cache → đi mạng. Chỉ cập nhật
+   * customWordsCache (và gộp progress), không đổi studyState/target đã
+   * khôi phục. Guest thì không lấy (không có từ tự tạo — lấy lại chỉ thêm
+   * 1 lần 401 rồi vẫn fallback). Lỗi thì giữ cache cũ, trả false. */
+  function refreshCustomWordsCache() {
+    var canRefresh = window.MarubatsuAuth && (
+      window.MarubatsuAuth.hasRefreshToken ? !!window.MarubatsuAuth.hasRefreshToken() : true
+    );
+    if (!canRefresh) return Promise.resolve(false);
+    return authedApi("/sync/full?_t=" + Date.now()).then(function (full) {
+      if (!full) return false;
+      if (full.progress) mergeServerProgress(full.progress);
+      customWordsCache = full.custom_words || [];
+      persistLocalCaches();
+      return true;
+    }).catch(function () { return false; });
   }
   /* Áp vị trí đã khôi phục lên bài đang chọn: tìm current_word_id trong
    * deck mới (thứ tự đã xáo) — thấy thì bắt đầu từ đó, KHÔNG thấy thì học
@@ -2020,29 +2110,36 @@
   /* Nghĩa ẩn mặc định, chỉ hiện khi chấm (ý 13, anh đính chính 10/12 thay
    * ý 8 tự chuyển từ: bấm chấm xong CHỈ hiện bản dịch nghĩa; bấm nút
    * "Từ tiếp theo" mới qua từ sau. Đây cũng là đáp án câu hỏi (a) từ
-   * 07/12: nghĩa ẩn mặc định là đúng ý anh. TRƯỚC khi chấm thì không có
-   * nút lật tay nào — cách duy nhất để hiện nghĩa là bấm chấm (ý 7 giữ
-   * nguyên: không có nút hiện nghĩa bằng tay). SAU khi chấm thì có nút
-   * "Lật lại" (anh 16:07, đảo quyết định cũ bỏ nút lật): bấm thì ẩn/hiện
-   * lại dòng đọc–romaji–nghĩa, không đổi điểm. (Đính chính 12:54, hinh
-   * duyet) TRƯỚC khi chấm thì CẢ dòng cách đọc – romaji – nghĩa đều ẩn,
-   * chỉ còn gạch chấm; bấm chấm xong mới hiện cả dòng — tức quyết định
-   * (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng ở ý (e)) nay làm luôn
-   * theo hình duyệt. */
+   * 07/12: nghĩa ẩn mặc định là đúng ý anh. Nút "Lật lại" hiện CẢ TRƯỚC
+   * khi chấm (anh đổi 19:04, đảo lại quyết định chỉ hiện nút sau khi
+   * chấm): trước khi chấm bấm để xem trước cách đọc + nghĩa (bấm lần nữa
+   * thì ẩn lại); SAU khi chấm nút vẫn hiện như cũ (anh 16:07): bấm thì
+   * ẩn/hiện lại dòng đọc–romaji–nghĩa, không đổi điểm. (Đính chính
+   * 12:54, hinh duyet) TRƯỚC khi chấm thì CẢ dòng cách đọc – romaji –
+   * nghĩa đều ẩn mặc định, chỉ còn gạch chấm; bấm chấm xong mới hiện cả
+   * dòng — tức quyết định (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng
+   * ở ý (e)) nay làm luôn theo hình duyệt. */
   var meaningShown = false;
   function revealMeaning() {
     if (!curWord()) return;
     meaningShown = true;
+    /* (anh 19:04, truong hop bien B7) cham thi ve mac dinh sau khi cham
+     * (cach doc hien): reset trang thai lat de viec xem truoc bang nut
+     * "Lat lai" truoc khi cham khong mang sang lam an cach doc sau khi
+     * cham. */
+    readingFlipped = false;
     renderReadingLine();
   }
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
     var rl = $("readingLine");
     if (!rl) return;
-    if (!meaningShown || readingFlipped) {
-      /* (anh 12:54, hinh duyet) truoc khi cham: chi hien chu viet; dong
-         cach doc – romaji – nghia an, chi con gach cham. Sau khi cham,
-         bam nut "Lat lai" (anh 16:07) thi cung ve trang thai nay. */
+    if (meaningShown === readingFlipped) {
+      /* Dong doc an khi trang thai cham va trang thai lat TRUNG nhau:
+         chua cham + chua lat = an mac dinh (anh 12:54, hinh duyet);
+         da cham + da lat = an theo nut lat. Dong hien khi KHAC nhau:
+         chua cham + da lat = xem truoc bang nut "Lat lai" (anh 19:04);
+         da cham + chua lat = hien sau khi cham. */
       rl.textContent = "";
       rl.classList.add("reading-hidden");
       return;
@@ -2056,18 +2153,24 @@
     rl.classList.remove("reading-hidden");
   }
   /* Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ nút
-   * "Lật lại"): chỉ hiện SAU KHI CHẤM (khi hàng nút chấm ẩn); bấm thì ẩn/hiện dòng đọc–romaji–nghĩa (lật về trạng thái như
-   * trước khi chấm rồi lật lại); nhãn nút giữ nguyên "Lật lại"; không
-   * đổi điểm, không tự chuyển từ, không gọi mạng. */
+   * "Lật lại"; anh đổi 19:04: nút hiện CẢ TRƯỚC khi chấm để xem trước):
+   * hiện whenever có từ đang học (chưa chấm và đã chấm đều hiện, chỉ ẩn
+   * khi không có từ); bấm thì đảo trạng thái hiện/ẩn của dòng
+   * đọc–romaji–nghĩa so với mặc định (trước khi chấm: mặc định ẩn, bấm
+   * thì hiện; sau khi chấm: mặc định hiện, bấm thì ẩn); nhãn nút giữ
+   * nguyên "Lật lại"; không đổi điểm, không tự chuyển từ, không gọi
+   * mạng. */
   var readingFlipped = false;
   function updateFlipButton() {
     var fb = $("flipReading");
     if (!fb) return;
-    if (meaningShown) fb.classList.remove("hidden");
+    /* (anh 19:04) nut "Lat lai" hien whenever co tu dang hoc — ca truoc
+     * khi cham (de xem truoc) va sau khi cham; chi an khi khong co tu. */
+    if (curWord()) fb.classList.remove("hidden");
     else fb.classList.add("hidden");
   }
   function toggleFlipReading() {
-    if (!meaningShown || !curWord()) return;
+    if (!curWord()) return;
     readingFlipped = !readingFlipped;
     renderReadingLine();
   }
@@ -2091,12 +2194,12 @@
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
     if (nx) nx.classList.remove("next-graded");
-    updateFlipButton(); // chưa chấm thì nút "Lật lại" ẩn
+    updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
   }
   function renderWord() {
     /* Đổi từ thì nghĩa ẩn lại (ý 13); dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
-    readingFlipped = false; // đổi từ thì nút lật cũng reset (ẩn, đọc về mặc định)
+    readingFlipped = false; // đổi từ thì nút lật cũng reset (đọc về mặc định ẩn, nút vẫn hiện)
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (!w) {
@@ -2122,6 +2225,7 @@
         var lk0 = $("lessonLink"); if (lk0) lk0.textContent = "…";
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
+      var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
       resetGradeUI(); // khong co tu: ve trang thai chua cham
       return;
     }
@@ -2133,7 +2237,25 @@
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
     if (wf) wf.textContent = w.written_form;
-    renderReadingLine(); // ca dong cach doc – romaji – nghia an cho toi khi cham (hinh duyet 12:54)
+    /* (chặng gộp, mục (2) 10/12) nhãn loại từ: từ tự tạo / từ link (tên bài
+     * gốc) / từ Kho đúng bài gốc thì ẩn. */
+    var kindTag = $("wordKindTag");
+    if (kindTag) {
+      var wKind = wordKind(w);
+      var homeId = linkHomeLessonId(w);
+      if (wKind && wKind.kind === "custom") {
+        kindTag.textContent = "✎ Từ tự tạo";
+        kindTag.classList.remove("hidden");
+      } else if (homeId) {
+        var homeName = linkHomeLessonName(homeId);
+        kindTag.textContent = homeName ? ("🔗 Link từ bài " + homeName) : "🔗 Link từ bài khác";
+        kindTag.classList.remove("hidden");
+      } else {
+        kindTag.textContent = "";
+        kindTag.classList.add("hidden");
+      }
+    }
+    renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
     resetGradeUI(); // tu moi: status "Chua cham", 3 nut cham hien lai, nut next ve binh thuong
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.disabled = curIdx <= 0;
@@ -2162,6 +2284,10 @@
       /* Lưới đã dựng ở trên bằng cache nên từ vẫn viết được; chỉ ghi log. */
       console.warn("[write] không tải được dữ liệu nét", err);
     });
+    /* (cache-delta, mục (3) — c) prefetch tuần tự ký tự của các từ tiếp
+     * theo trong lúc học từ hiện tại (chỉ đọc từ MarubatsuCache, không
+     * thêm request mạng khi thiếu — fetchStroke sẽ tải khi cần). */
+    prefetchNextCharacters();
   }
 
   /* (anh 12:47) ten khoa: 2 span — .course-code (ma gon, hien tren mobile),
@@ -2283,7 +2409,16 @@
      tai lai tu dau. */
   function clearCourseCache(courseId) {
     if (courseId) { delete lessonsByCourse[courseId]; delete courseDataPromise[courseId]; delete preloadRetried[courseId]; }
-    else { lessonsByCourse = {}; courseDataPromise = {}; preloadRetried = {}; }
+    else {
+      lessonsByCourse = {}; courseDataPromise = {}; preloadRetried = {};
+      /* (cache-delta, mục (3) — b, kế hoạch §3.5) xóa không tham số thì xóa
+       * luôn cache Kho đã lưu (IndexedDB) để test mô phỏng cold load từ đầu;
+       * không chặn (clear() trả promise, lỗi thì bỏ qua). */
+      lastFullVersions = null; lessonCharsLoaded = {};
+      if (window.MarubatsuCache && window.MarubatsuCache.clear) {
+        try { var p = window.MarubatsuCache.clear(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+    }
     shuffledWordsByLesson = {}; // ý 16: dữ liệu tải lại thì xáo lại từ đầu
   }
   /* ý 17: khôi phục bài theo restoreTarget.lesson_id (không thì bài đầu).
@@ -2329,6 +2464,10 @@
   function selectLesson(ls, opts) {
     opts = opts || {};
     curLesson = ls;
+    /* (cache-delta, mục (3) — c) tải HẾT written character của bài ngay từ
+     * đầu qua endpoint gom (1 request/bài, qua MarubatsuCache); không chặn
+     * render — ký tự thiếu thì fetchStroke tải lẻ khi cần. */
+    loadLessonCharacters(ls.id);
     words = shuffledWordsForLesson(ls.id); // ý 16: thứ tự đã xáo, ổn định trong phiên
     /* (học từ này, anh báo 15:29) deep link tới từ tự tạo: từ chưa có trong
        deck Kho nên chèn 1 từ đó vào cuối deck ĐÃ XÁO (chỉ từ được link tới;
@@ -2341,6 +2480,14 @@
       for (var i = 0; i < words.length; i++) { if (words[i].id === opts.deepLinkWord.id) { already = true; break; } }
       if (!already) words.push(opts.deepLinkWord);
     }
+    /* (chặng gộp, mục (2) 10/12) nạp toàn bộ từ tự tạo của bài này vào deck:
+     * customWordsCache lấy từ custom_words trong /sync/full mà restoreOnOpen
+     * đã gọi (mở trang đã có trước lần selectLesson đầu tiên). Gộp vào bản
+     * sao deck ĐÃ XÁO, theo id — từ nào đã có (vd qua deep link) thì không
+     * thêm trùng; không động wordsByLesson nên không lệch số đếm kệ sách /
+     * mẫu số thẻ tiến độ (quyết LOW-3). Từ tự tạo thêm trong phiên chỉ hiện
+     * sau reload (customWordsCache nạp 1 lần lúc mở trang). */
+    mergeCustomWordsIntoDeck(ls.id);
     curIdx = 0;
     renderBookshelf();
     if (opts.restoreTarget) {
@@ -2380,16 +2527,317 @@
     }
     return null;
   }
-  /* Map từ tự tạo (CustomWordOut) sang object từ trong deck: id = id từ tự
-   * tạo (để applyRestoredPosition tìm theo word_id + saveStudyState lưu
-   * current_word_id đúng), custom_word_id để wordKind/postGrade đi đúng
-   * endpoint grade-custom-word. */
+  /* (deck link, M) tra từ Kho theo id từ cache catalog (wordsById, dựng
+   * trong applyGroupsToMemory) — fallback quét wordsByLesson nếu index
+   * chưa có. Trả null nếu không thấy (từ Kho đã bị xóa hẳn / chưa tải). */
+  function findKhoWordById(wordId) {
+    if (!wordId) return null;
+    if (wordsById && wordsById[wordId]) return wordsById[wordId];
+    var cids = Object.keys(wordsByLesson || {});
+    for (var i = 0; i < cids.length; i++) {
+      var list = wordsByLesson[cids[i]] || [];
+      for (var j = 0; j < list.length; j++) {
+        if (list[j] && list[j].id === wordId) return list[j];
+      }
+    }
+    return null;
+  }
+  /* Map từ tự tạo (CustomWordOut) sang object từ trong deck.
+   * - Dòng link (cw.word_id != null, Q1 — Code Business, dev 4ccb6da):
+   *   map thành TỪ KHO (id = word_id, KHÔNG custom_word_id) để chấm đi
+   *   /study/grade-word, tiến độ theo id từ Kho (Đ4-a). Nội dung lấy từ
+   *   cache catalog theo word_id (hiện nghĩa Kho, Đ17), không dùng nội
+   *   dung tự gõ của dòng custom. lesson_id = bài gốc của từ Kho (để
+   *   linkHomeLessonId hiện nhãn link đúng). Không tìm thấy từ Kho trong
+   *   cache thì trả null (caller bỏ qua dòng link đó, không crash).
+   * - Dòng custom thuần (word_id == null): như cũ — id = id từ tự tạo
+   *   (để applyRestoredPosition tìm theo word_id + saveStudyState lưu
+   *   current_word_id đúng), custom_word_id để wordKind/postGrade đi đúng
+   *   endpoint grade-custom-word. */
   function mapCustomWordToDeck(cw) {
+    if (!cw) return null;
+    if (cw.word_id) {
+      var kho = findKhoWordById(cw.word_id);
+      if (!kho) return null;
+      return { id: kho.id, lesson_id: kho.lesson_id || cw.lesson_id,
+        written_form: kho.written_form, reading: kho.reading, meaning: kho.meaning || "" };
+    }
     return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
       written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
   }
+  /* (chặng gộp, mục (2) 10/12; deck link, M) gộp từ tự tạo của bài vào
+   * deck đã xáo: từ nào đã có trong deck (theo id) thì bỏ qua — không
+   * trùng. Dòng link (word_id != null) KHÔNG đi đường custom —
+   * mapCustomWordToDeck map nó thành từ Kho (tra cache catalog theo
+   * word_id); từ Kho đã có trong deck (qua occurrence) thì dedup theo id
+   * bỏ qua, chưa có thì thêm 1 lần — không hiện 2 lần. Dòng link mà từ
+   * Kho không còn trong cache thì mapCustomWordToDeck trả null — bỏ qua. */
+  function mergeCustomWordsIntoDeck(lessonId) {
+    if (!customWordsCache || !customWordsCache.length) return;
+    for (var i = 0; i < customWordsCache.length; i++) {
+      var cw = customWordsCache[i];
+      if (!cw || cw.lesson_id !== lessonId) continue;
+      var deckWord = mapCustomWordToDeck(cw);
+      if (!deckWord) continue; // dòng link mà từ Kho không còn trong cache — bỏ qua, không crash
+      var already = false;
+      for (var j = 0; j < words.length; j++) { if (words[j].id === deckWord.id) { already = true; break; } }
+      if (!already) words.push(deckWord);
+    }
+  }
+  /* (chặng gộp, mục (2) 10/12; deck link, M) từ link: từ Kho xuất hiện
+   * ở bài này nhưng bài gốc (w.lesson_id) là bài khác. Cách nhận biết:
+   * so lesson_id của từ Kho với bài đang mở. (Mô hình cũ: link bằng cách
+   * thêm WordOccurrence + XÓA HẲN dòng custom. Mô hình mới, Q1 — Code
+   * Business, dev 4ccb6da: dòng custom được GIỮ LẠI với word_id trỏ tới
+   * từ Kho; deck map dòng link thành từ Kho qua mapCustomWordToDeck nên
+   * từ trong deck vẫn là từ Kho có lesson_id = bài gốc — cách nhận biết
+   * này vẫn đúng.) Trả về id bài gốc, hoặc null nếu không phải link (từ
+   * tự tạo, từ Kho đúng bài gốc, hoặc không rõ bài gốc).
+   * Chấm link KHÔNG cần code riêng: wordKind trả kind "kho" nên postGrade
+   * đã đi /study/grade-word với key w:<id> của từ Kho đích — tiến độ
+   * chung là tự động; chỉ cần hiển thị rõ. */
+  function linkHomeLessonId(w) {
+    if (!w || w.custom_word_id) return null;
+    if (!w.lesson_id) return null;
+    if (!curLesson || w.lesson_id === curLesson.id) return null;
+    return w.lesson_id;
+  }
+  /* Tên bài gốc của từ link (tìm trong các khóa đã tải: khóa hiện tại +
+   * các khóa preload); không tìm thấy thì trả null (hiển thị "bài khác"). */
+  function linkHomeLessonName(homeLessonId) {
+    var all = lessons || [];
+    for (var i = 0; i < all.length; i++) { if (all[i] && all[i].id === homeLessonId) return all[i].name; }
+    var cids = Object.keys(lessonsByCourse || {});
+    for (var j = 0; j < cids.length; j++) {
+      var ls = lessonsByCourse[cids[j]] || [];
+      for (var k = 0; k < ls.length; k++) { if (ls[k] && ls[k].id === homeLessonId) return ls[k].name; }
+    }
+    return null;
+  }
+
+  /* =====================================================================
+   * CACHE-DELTA — nối MarubatsuCache vào trang Học (mục (3), 10/12).
+   * Kế hoạch: workspace/checkpoints/ke-hoach-cache-delta-trang-hoc.md §3.
+   * Luồng (§3.3): cache-first — đọc IndexedDB qua MarubatsuCache ngay,
+   * render từ cache; rồi GET /sync/version 1 lần (no-store, bypass SW);
+   * khớp thì xong (warm: 1 request version cho Kho); khác thì gọi delta
+   * (đã đăng nhập: /sync/delta; guest: /catalog/delta) rồi merge (§3.7).
+   * Cold (chưa cache / schema đổi): đường cold A — giữ code tải hiện tại
+   * (per-course/per-lesson, 73 request) làm cold loader, KHÔNG đổi sang
+   * /catalog/full ở phase 1 (§3.4).
+   * ===================================================================== */
+  /* fetch no-store (version/delta): không qua SW cache (§3.9; SW đã bypass
+   * /sync/* + /catalog/delta — Code UI làm xong 10/12 ~23:05). */
+  function fetchNoStore(path) {
+    return fetch(API_BASE + path, { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("API " + res.status + " " + path);
+      return res.json();
+    });
+  }
+  /* (e) chữ "chỉ tải lần đầu" — CHỈ hiện khi đang tải đầy đủ lần đầu
+   * (cold load). Warm load và delta merge thì không hiện. */
+  function showFirstLoadNote(show) {
+    var n = $("firstLoadNote");
+    if (!n) return;
+    if (show) n.classList.remove("hidden");
+    else n.classList.add("hidden");
+  }
+  /* Gom nhóm phẳng (courses/lessons/words/occurrences) từ dữ liệu
+   * per-lesson trong bộ nhớ (fetchCourseData). QUAN TRỌNG: occurrences
+   * được xây theo thứ tự (bài, vị trí) — vì /catalog/full trả occurrences
+   * KHÔNG theo thứ tự bài, và từ link (lesson_id = bài gốc) chỉ khôi phục
+   * đúng bài qua occurrences (lọc words theo lesson_id sẽ mất từ link).
+   * occurrences id là id tổng hợp "occ:<lesson_id>:<word_id>" (per-lesson
+   * /words không trả occurrence id thật); delta có occurrences thật thì
+   * mergeDelta thay toàn bộ bằng danh sách server. */
+  function buildGroupsFromMemory() {
+    /* KHÔNG trả grammar_points: trang Học không tải nhóm này — trả [] sẽ
+     * "nhiễm" cache dùng chung (Ngữ pháp đọc cache sẽ thấy 0 điểm).
+     * Module (Code UI) bỏ qua nhóm thiếu khi merge; trang Học chỉ trả
+     * nhóm mình thực sự tải (courses/lessons/words/occurrences). */
+    var groups = { courses: [], lessons: [], words: [], occurrences: [] };
+    groups.courses = (courses || []).slice();
+    var wordById = {};
+    var words = [];
+    (courses || []).forEach(function (c) {
+      var lsList = lessonsByCourse[c.id] || [];
+      lsList.forEach(function (ls) {
+        groups.lessons.push(ls);
+        var ws = wordsByLesson[ls.id] || [];
+        ws.forEach(function (w) {
+          groups.occurrences.push({ id: "occ:" + ls.id + ":" + w.id, lesson_id: ls.id, word_id: w.id });
+          if (!wordById[w.id]) { wordById[w.id] = true; words.push(w); }
+        });
+      });
+    });
+    groups.words = words;
+    return groups;
+  }
+  /* Cold loader cho MarubatsuCache (đường cold A, §3.3/§3.4): dùng đúng
+   * code tải hiện tại — apiGet("/catalog/courses") → preloadOtherCourses
+   * (ý 18, kích sớm + thử lại 1 lần) → fetchCourseData đủ mọi khóa
+   * (dùng chung promise với preload, không fetch trùng). Khóa lỗi thì bỏ
+   * qua khóa đó, không chặn cold load. versions: đã đăng nhập thì lấy từ
+   * /sync/full (restoreOnOpen đã gọi, §3.3); guest (hoặc /sync/full lỗi)
+   * thì gọi 1 lần GET /sync/version lấy mốc. */
+  function studyColdLoader() {
+    coldLoaderRan = false;
+    showFirstLoadNote(true);
+    return apiGet("/catalog/courses").then(function (cs) {
+      courses = (cs || []).slice().sort(function (a, b) {
+        return (a.code || "").localeCompare(b.code || "");
+      });
+      preloadOtherCourses();
+      var ps = courses.map(function (c) {
+        return fetchCourseData(c).catch(function () { return null; });
+      });
+      return Promise.all(ps).then(function () {
+        coldLoaderRan = true;
+        var groups = buildGroupsFromMemory();
+        /* (M) cold load: applyGroupsToMemory không chạy — dựng lại index
+         * wordsById từ groups.words (từ Kho đã tải) để tra theo word_id
+         * cho dòng link; không làm vậy thì wordsById giữ dữ liệu stale
+         * từ lần warm load trước và che mất dữ liệu tươi trong
+         * wordsByLesson (findKhoWordById ưu tiên wordsById trước). */
+        var _byId = {};
+        (groups.words || []).forEach(function (w) { if (w && w.id != null) _byId[w.id] = w; });
+        wordsById = _byId;
+        if (lastFullVersions) return { groups: groups, versions: lastFullVersions };
+        return fetchNoStore("/sync/version").then(function (v) {
+          return { groups: groups, versions: v };
+        }).catch(function () {
+          return { groups: groups, versions: null };
+        });
+      });
+    });
+  }
+  /* Dựng lessonsByCourse/wordsByLesson trong bộ nhớ từ nhóm phẳng
+   * (cache-first §3.3): lessons gom theo course_id + sortLessons; words
+   * gom theo occurrences (giữ thứ tự mảng occurrences) rồi tra word theo
+   * id — vì từ link có lesson_id = bài gốc, KHÔNG lọc words theo
+   * lesson_id được. Dự phòng: từ Kho nào chưa có occurrence mà có
+   * lesson_id thì thêm vào cuối bài gốc (đề phòng cache cũ thiếu
+   * occurrences). Xóa cache promise/xáo cũ (dữ liệu đã đổi). */
+  function applyGroupsToMemory(groups) {
+    if (!groups) return;
+    courses = (groups.courses || []).slice().sort(function (a, b) {
+      return (a.code || "").localeCompare(b.code || "");
+    });
+    var byCourse = {};
+    (groups.lessons || []).forEach(function (ls) {
+      if (!byCourse[ls.course_id]) byCourse[ls.course_id] = [];
+      byCourse[ls.course_id].push(ls);
+    });
+    lessonsByCourse = {};
+    Object.keys(byCourse).forEach(function (cid) {
+      lessonsByCourse[cid] = sortLessons(byCourse[cid]);
+    });
+    var wordById = {};
+    (groups.words || []).forEach(function (w) { if (w && w.id != null) wordById[w.id] = w; });
+    wordsById = wordById; // index tra Kho theo id cho dòng link (M) — dựng lại cùng wordsByLesson
+    wordsByLesson = {};
+    (groups.occurrences || []).forEach(function (occ) {
+      if (!occ || !occ.lesson_id || !occ.word_id) return;
+      var w = wordById[occ.word_id];
+      if (!w) return;
+      if (!wordsByLesson[occ.lesson_id]) wordsByLesson[occ.lesson_id] = [];
+      wordsByLesson[occ.lesson_id].push(w);
+    });
+    (groups.words || []).forEach(function (w) {
+      if (!w || !w.lesson_id) return;
+      var list = wordsByLesson[w.lesson_id];
+      if (!list) { wordsByLesson[w.lesson_id] = [w]; return; }
+      var found = false;
+      for (var i = 0; i < list.length; i++) { if (list[i].id === w.id) { found = true; break; } }
+      if (!found) list.push(w);
+    });
+    courseDataPromise = {};
+    shuffledWordsByLesson = {};
+  }
+  /* (c) Tải HẾT written character của 1 bài qua endpoint gom (1 request/
+   * bài, qua MarubatsuCache.getLessonCharacters); lưu theo ký tự vào
+   * IndexedDB (dedupe). Không chặn render; lỗi thì trả false (ký tự thiếu
+   * sẽ tải lẻ qua fetchStroke). Xong thì prefetch các từ tiếp theo. */
+  function loadLessonCharacters(lessonId) {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.getLessonCharacters) return Promise.resolve(false);
+    return window.MarubatsuCache.getLessonCharacters(lessonId).then(function (list) {
+      lessonCharsLoaded[lessonId] = true;
+      prefetchNextCharacters();
+      return true;
+    }).catch(function () { return false; });
+  }
+  /* Các ký tự riêng trong written_form (đã làm sạch qua writeForm). */
+  function uniqueCharsOfWord(w) {
+    var form = writeForm(w ? (w.written_form || "") : "");
+    var seen = {}, out = [];
+    for (var i = 0; i < form.length; i++) {
+      var ch = form.charAt(i);
+      if (!seen[ch]) { seen[ch] = true; out.push(ch); }
+    }
+    return out;
+  }
+  /* (c) Prefetch tuần tự written character của các từ tiếp theo trong lúc
+   * học từ hiện tại (mặc định 3 từ tới), theo thứ tự deck đã xáo. Đọc
+   * từ MarubatsuCache để làm ấm strokeCache — ký tự thiếu thì getCharacter
+   * fetch bù lẻ qua GET /catalog/characters/{ch} (D16 (ii) / V12) rồi lưu
+   * vào kho, nên prefetch cũng có thể thêm request mạng cho ký tự mới dùng
+   * sau đổi link; ký tự đã có trong kho thì không thêm request. Chỉ chạy
+   * khi ký tự của bài đã tải xong (lessonCharsLoaded). */
+  function prefetchNextCharacters(count) {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.getCharacter) return Promise.resolve();
+    if (!curLesson || !lessonCharsLoaded[curLesson.id]) return Promise.resolve();
+    count = count || 3;
+    var upcoming = [];
+    for (var i = 1; i <= count && (curIdx + i) < words.length; i++) {
+      if (words[curIdx + i]) upcoming.push(words[curIdx + i]);
+    }
+    var chain = Promise.resolve();
+    upcoming.forEach(function (w) {
+      uniqueCharsOfWord(w).forEach(function (ch) {
+        chain = chain.then(function () {
+          if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return;
+          return window.MarubatsuCache.getCharacter(ch).then(function (entry) {
+            if (entry && entry.stroke_data) {
+              var sd = entry.stroke_data;
+              strokeCache[ch] = (sd && sd.p && sd.m) ? sd : null;
+            }
+          }).catch(function () {});
+        });
+      });
+    });
+    return chain.catch(function () {});
+  }
+  /* (d) Chặn iframe ẩn tải lại dữ liệu — hoãn fetch tới khi nhận
+   * marubatsu:view-shown (mẫu trang Tra cứu, lookup/index.html). Trang Học
+   * chạy trong iframe ẩn của tab-shell thì KHÔNG fetch gì (không gọi
+   * version/delta/catalog//sync/full) cho tới khi nhận sự kiện. Top-level
+   * (mở trực tiếp /study) hoặc iframe đã hiện sẵn thì tải ngay (tránh kẹt
+   * nếu sự kiện đã phát trước khi listener đăng ký). */
+  var loadStarted = false; // true khi loadCourses đã bắt đầu (chống tải lại 2 lần: DOMContentLoaded + view-shown + gọi trực tiếp)
+  var viewShown = false; // true khi đã nhận marubatsu:view-shown cho /study
+  function startInitialLoad() {
+    if (loadStarted) return false;
+    loadStarted = true;
+    loadCourses();
+    return true;
+  }
+  function onViewShown(ev) {
+    var view = ev && ev.detail && ev.detail.view;
+    if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
+    viewShown = true;
+    startInitialLoad();
+  }
+  function shouldLoadImmediately() {
+    /* Chỉ tải ngay khi mở trực tiếp (top-level). Trong iframe thì LUÔN đợi
+     * marubatsu:view-shown — KHÔNG dùng document.visibilityState làm fallback
+     * (iframe display:none vẫn báo "visible" ở một số trình duyệt nên gate
+     * không chặn được; Tra cứu/Ngữ pháp cũng chỉ dùng self === top). */
+    try { if (window === window.top) return true; } catch (e) {}
+    return false;
+  }
 
   function loadCourses() {
+    loadStarted = true; // đã bắt đầu (dù gọi trực tiếp hay qua view-shown) — chống tải lại 2 lần
     setStatus("Đang tải khóa học…");
     startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
     /* (auto-sync 16:08) mở trang: đẩy cache chưa pushed lên DB TRƯỚC rồi
@@ -2398,67 +2846,124 @@
     /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
      * để trang nháy sang A1-1 rồi mới nhảy về bài đã lưu). */
     return pushBeforeRestore().then(function () { return restoreOnOpen(); }).then(function (target) {
-      return apiGet("/catalog/courses").then(function (cs) {
-        courses = (cs || []).slice().sort(function (a, b) {
-          return (a.code || "").localeCompare(b.code || "");
-        });
-        var initial = null;
-        if (target && target.course_id) {
-          initial = courses.filter(function (c) { return c.id === target.course_id; })[0];
-        }
-        var a11 = courses.filter(function (c) { return c.code === "A1-1"; })[0];
-        /* (anh 12:47 — sửa 10/12 theo kiểm live) tải sẵn các khóa khác
-           NGAY từ đây (song song với tải khóa hiện tại) thay vì chờ khóa
-           hiện tại xong — lần chuyển khóa nhanh cũng kịp cache. Khóa hiện
-           tại vẫn fetch riêng qua selectCourse (dùng chung promise nếu
-           preload đã khởi động nó); render khóa hiện tại không chờ
-           preload khóa khác. */
-        preloadOtherCourses();
-        suppressStateSave = true; // đang khôi phục: không ghi đè state bằng vị trí mặc định
-        var chosen = initial || a11 || courses[0];
-        var deepLink = parseStudyDeepLink();
-        var dlCourse = deepLink ? courses.filter(function (c) { return c.id === deepLink.course_id; })[0] : null;
-        if (!deepLink || !dlCourse) {
-          return selectCourse(chosen, { restoreTarget: target }).then(function () {
-            suppressStateSave = false;
-          });
-        }
-        /* (học từ này, anh báo 15:29) deep link: kiểm chứng bài + từ trên
-           dữ liệu đã tải TRƯỚC khi dùng — khóa/bài/từ không khớp thì fallback
-           về khôi phục ý 17 (không crash, không rơi nhầm bài). fetchCourseData
-           dùng chung promise đang tải (preload đã khởi động) nên không fetch
-           trùng; selectCourse sau đó đi nhánh cache-hit. */
-        return fetchCourseData(dlCourse).then(function (sorted) {
-          var dlLesson = null;
-          for (var i = 0; i < sorted.length; i++) { if (sorted[i].id === deepLink.lesson_id) { dlLesson = sorted[i]; break; } }
-          var deepLinkWord = null;
-          var valid = !!dlLesson;
-          if (valid && deepLink.type === "custom") {
-            var cw = findCustomWord(deepLink.word_id);
-            if (!cw || cw.lesson_id !== deepLink.lesson_id) valid = false;
-            else deepLinkWord = mapCustomWordToDeck(cw);
-          } else if (valid) {
-            var ws = wordsByLesson[deepLink.lesson_id] || [];
-            valid = false;
-            for (var j = 0; j < ws.length; j++) { if (ws[j].id === deepLink.word_id) { valid = true; break; } }
-          }
-          if (!valid) return selectCourse(chosen, { restoreTarget: target });
-          var useTarget = { course_id: deepLink.course_id, lesson_id: deepLink.lesson_id,
-            word_id: deepLink.word_id, word_index: 0,
-            write_mode: (target && target.write_mode) || "guide", updated_at: null };
-          studyState = useTarget; // vị trí deep link thành vị trí đã lưu (như restoreOnOpen)
-          persistLocalCaches();
-          return selectCourse(dlCourse, { restoreTarget: useTarget, deepLinkWord: deepLinkWord });
-        }).catch(function () {
-          return selectCourse(chosen, { restoreTarget: target });
-        }).then(function () {
-          suppressStateSave = false;
-        });
+      /* (cache-delta, mục (3) — a) cache-first qua MarubatsuCache. Không có
+       * module (môi trường cũ) thì dùng đường tải cũ (per-lesson). */
+      if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
+        return loadCoursesLegacy(target);
+      }
+      return isLoggedIn().then(function (loggedIn) {
+        return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader });
+      }).then(function (res) {
+        showFirstLoadNote(false);
+        var groups = res && res.groups;
+        /* Cold load: coldLoader đã dựng bộ nhớ (fetchCourseData) — không
+         * apply lại. Warm/delta/migrate: dựng bộ nhớ từ nhóm đã gộp. */
+        if (!coldLoaderRan) applyGroupsToMemory(groups);
+        coldLoaderRan = false;
+        return continueLoadCourses(target, false);
+      }).catch(function (err) {
+        showFirstLoadNote(false);
+        console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
+        return loadCoursesLegacy(target);
       });
     }).catch(function (err) {
       suppressStateSave = false;
       console.error("[write] lỗi tải khóa học", err);
       setStatus("Không kết nối được API ở " + (API_BASE || window.location.origin) + " (" + err.message + ").");
+    });
+  }
+  /* Đường tải cũ (không có MarubatsuCache): per-lesson như trước khi nối
+   * cache-delta — apiGet("/catalog/courses") → preloadOtherCourses (ý 18). */
+  function loadCoursesLegacy(target) {
+    return apiGet("/catalog/courses").then(function (cs) {
+      courses = (cs || []).slice().sort(function (a, b) {
+        return (a.code || "").localeCompare(b.code || "");
+      });
+      return continueLoadCourses(target, true);
+    });
+  }
+  /* Phần chung sau khi đã có courses + lessonsByCourse/wordsByLesson trong
+   * bộ nhớ (dù từ cache hay từ tải mới): chọn khóa/bài ban đầu, kiểm chứng
+   * deep link, render. isLegacy=true thì gọi preloadOtherCourses như cũ;
+   * đường mới thì KHÔNG preload (coldLoader đã preload; warm/delta không
+   * preload — kế hoạch §3.5). */
+  function continueLoadCourses(target, isLegacy) {
+    var initial = null;
+    if (target && target.course_id) {
+      initial = courses.filter(function (c) { return c.id === target.course_id; })[0];
+    }
+    var a11 = courses.filter(function (c) { return c.code === "A1-1"; })[0];
+    /* (anh 12:47 — sửa 10/12 theo kiểm live) tải sẵn các khóa khác NGAY
+       từ đây (song song với tải khóa hiện tại) thay vì chờ khóa hiện tại
+       xong — lần chuyển khóa nhanh cũng kịp cache. Chỉ đường cũ mới gọi ở
+       đây; đường mới thì coldLoader đã gọi, warm/delta thì không gọi. */
+    if (isLegacy) preloadOtherCourses();
+    suppressStateSave = true; // đang khôi phục: không ghi đè state bằng vị trí mặc định
+    var chosen = initial || a11 || courses[0];
+    var deepLink = parseStudyDeepLink();
+    var dlCourse = deepLink ? courses.filter(function (c) { return c.id === deepLink.course_id; })[0] : null;
+    if (!deepLink || !dlCourse) {
+      return selectCourse(chosen, { restoreTarget: target }).then(function () {
+        suppressStateSave = false;
+      });
+    }
+    /* (học từ này, anh báo 15:29) deep link: kiểm chứng bài + từ trên
+       dữ liệu đã tải TRƯỚC khi dùng — khóa/bài/từ không khớp thì fallback
+       về khôi phục ý 17 (không crash, không rơi nhầm bài). fetchCourseData
+       dùng chung promise đang tải (preload đã khởi động) nên không fetch
+       trùng; selectCourse sau đó đi nhánh cache-hit. */
+    return fetchCourseData(dlCourse).then(function (sorted) {
+      var dlLesson = null;
+      for (var i = 0; i < sorted.length; i++) { if (sorted[i].id === deepLink.lesson_id) { dlLesson = sorted[i]; break; } }
+      var deepLinkWord = null;
+      var valid = !!dlLesson;
+      /* Kết thúc deep link: hợp lệ thì tới đúng từ, không thì fallback
+       * về khôi phục ý 17 / bài mặc định (không crash). */
+      function finishDeepLink() {
+        if (!valid) return selectCourse(chosen, { restoreTarget: target });
+        /* (deck link, M) deep link tới dòng link: deck word có id = word_id
+         * của từ Kho (không phải id dòng custom), nên restore target phải
+         * dùng id của deck word (deepLinkWord.id) để applyRestoredPosition
+         * tìm thấy. Deep link tới từ custom thuần thì deepLinkWord.id
+         * chính là id dòng custom — giống cũ. type=word thì deepLinkWord
+         * không đặt — dùng word_id trên URL như cũ. */
+        var useTarget = { course_id: deepLink.course_id, lesson_id: deepLink.lesson_id,
+          word_id: (deepLinkWord && deepLinkWord.id) || deepLink.word_id, word_index: 0,
+          write_mode: (target && target.write_mode) || "guide", updated_at: null };
+        studyState = useTarget; // vị trí deep link thành vị trí đã lưu (như restoreOnOpen)
+        persistLocalCaches();
+        return selectCourse(dlCourse, { restoreTarget: useTarget, deepLinkWord: deepLinkWord });
+      }
+      if (valid && deepLink.type === "custom") {
+        var cw = findCustomWord(deepLink.word_id);
+        if (cw && cw.lesson_id === deepLink.lesson_id) {
+          deepLinkWord = mapCustomWordToDeck(cw);
+          return finishDeepLink();
+        }
+        /* (B2 10/12) từ chưa có trong customWordsCache — có thể /sync/full
+         * bị SW trả bản cache cũ (stale-while-revalidate). Lấy lại tươi
+         * rồi kiểm lại 1 lần trước khi fallback; vẫn không thấy thì
+         * fallback như cũ (từ thật sự không tồn tại). Lỗi lấy lại thì
+         * cũng fallback (không crash). */
+        return refreshCustomWordsCache().then(function () {
+          var cw2 = findCustomWord(deepLink.word_id);
+          if (cw2 && cw2.lesson_id === deepLink.lesson_id) deepLinkWord = mapCustomWordToDeck(cw2);
+          else valid = false;
+          return finishDeepLink();
+        }).catch(function () {
+          valid = false;
+          return finishDeepLink();
+        });
+      } else if (valid) {
+        var ws = wordsByLesson[deepLink.lesson_id] || [];
+        valid = false;
+        for (var j = 0; j < ws.length; j++) { if (ws[j].id === deepLink.word_id) { valid = true; break; } }
+      }
+      return finishDeepLink();
+    }).catch(function () {
+      return selectCourse(chosen, { restoreTarget: target });
+    }).then(function () {
+      suppressStateSave = false;
     });
   }
 
@@ -2580,7 +3085,7 @@
           note.classList.remove("hidden");
         }
         revealMeaning(); // bấm chấm xong CHỈ hiện bản dịch nghĩa (ý 13)
-        updateFlipButton(); // sau khi chấm thì hiện nút "Lật lại" (anh 16:07)
+        updateFlipButton(); // sau khi chấm nút "Lật lại" vẫn hiện (anh 16:07)
         /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
            nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
            status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
@@ -2594,15 +3099,20 @@
         renderTodayStats(); // (lỗi 15:20) chấm xong vẽ lại thẻ tiến độ ngay, không cần reload
       });
     });
-    /* Nút "Lật lại" (anh 16:07): chỉ hiện sau khi chấm; bấm thì ẩn/hiện
-       dòng đọc–romaji–nghĩa, không đổi điểm, không tự chuyển từ. */
+    /* Nút "Lật lại" (anh 16:07; anh đổi 19:04: hiện cả trước khi chấm
+       để xem trước): bấm thì ẩn/hiện dòng đọc–romaji–nghĩa, không đổi
+       điểm, không tự chuyển từ. */
     var flipBtn = $("flipReading");
     if (flipBtn) flipBtn.addEventListener("click", toggleFlipReading);
-    /* Nạp dữ liệu thật */
-    loadCourses();
+    /* Nạp dữ liệu thật — (cache-delta, mục (3) — d) chặn iframe ẩn tải lại
+     * dữ liệu: chỉ bắt đầu khi nhận marubatsu:view-shown (tab-shell phát
+     * khi hiện trang /study), hoặc tải ngay khi mở trực tiếp (top-level,
+     * shouldLoadImmediately — window === window.top). Trong iframe thì
+     * LUÔN đợi sự kiện, không dùng visibilityState làm fallback. */
+    window.addEventListener("marubatsu:view-shown", onViewShown);
+    if (shouldLoadImmediately()) startInitialLoad();
   });
 })();
 </script>
-<script src="assets/offline-data.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>

@@ -18,6 +18,13 @@
   'use strict';
 
   var KEY_REFRESH = 'marubatsu-refresh-token';
+  /* Cache /auth/me (anh dặn 10/12 ~23:45 qua giám đốc): luu trong app
+   * (bo nho JS + localStorage), KHONG qua SW hay HTTP cache theo URL
+   * (se ro thong tin user nay sang user khac nhu loi /sync/* — SW cache
+   * theo URL khong theo token). Chi tai lai khi dang nhap, dang xuat,
+   * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
+   * lieu chinh (topAuth), khong tu goi rieng. */
+  var KEY_ME = 'marubatsu-me';
   var accessToken = null;
   var accessExpiresAt = 0; // ms epoch
   var refreshPromise = null;
@@ -137,19 +144,42 @@
     if (data.refresh_token) {
       try { localStorage.setItem(KEY_REFRESH, data.refresh_token); } catch (e) {}
     }
-    meCache = null;
-    mePromise = null;
+    clearMeCache(); // dang nhap: xoa cache /auth/me cu de lan sau tai lai moi
   }
   function clearTokens() {
     accessToken = null;
     accessExpiresAt = 0;
-    meCache = null;
-    mePromise = null;
+    clearMeCache(); // dang xuat: xoa ca cache /auth/me (JS + localStorage)
     try { localStorage.removeItem(KEY_REFRESH); } catch (e) {}
   }
   function storedRefresh() {
     try { return localStorage.getItem(KEY_REFRESH); } catch (e) { return null; }
   }
+
+  /* Doc cache /auth/me tu localStorage. Chi dung khi van con refresh
+   * token (dang dang nhap); khong co token thi bo qua (da dang xuat)
+   * de khong dung du lieu user cu. Tra ve user object hoac null. */
+  function readMeCache() {
+    try {
+      if (!storedRefresh()) return null;
+      var raw = localStorage.getItem(KEY_ME);
+      if (!raw) return null;
+      var u = JSON.parse(raw);
+      if (!u || typeof u !== 'object' || !u.id) return null;
+      return u;
+    } catch (e) { return null; }
+  }
+  function writeMeCache(u) {
+    try { if (u) localStorage.setItem(KEY_ME, JSON.stringify(u)); } catch (e) {}
+  }
+  /* Xoa cache /auth/me ca bo nho JS lan localStorage (dang nhap, dang
+   * xuat, doi vai tro, sua ho so deu goi ham nay de lan sau tai lai). */
+  function clearMeCache() {
+    meCache = null;
+    mePromise = null;
+    try { localStorage.removeItem(KEY_ME); } catch (e) {}
+  }
+  function invalidateMe() { clearMeCache(); }
 
   /* Lay access token moi neu het han (chi top-level refresh). */
   function refresh() {
@@ -157,31 +187,52 @@
     if (refreshPromise) return refreshPromise;
     var rt = storedRefresh();
     if (!rt) return Promise.resolve(false);
-    refreshPromise = fetch(apiBase() + '/auth/refresh', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: rt })
-    }).then(function (res) {
-      /* CHI xoa token khi 401 (token that su het han/khong hop le).
-       * Loi tam thoi (429/500/502/503/...) thi GIU token, chi tra false —
-       * lan refresh sau (tai lai trang / API call ke) se thu lai duoc.
-       * Truoc day: bat ky !res.ok nao cung xoa token -> loi tam thoi
-       * (vd Koyeb free instance dang ngu, refresh timeout) lam mat han
-       * phien (anh bao 15:44; Code Business xac nhan BE dung 11/12 ~04:55). */
-      if (res.status === 401) {
-        /* Bao ve chong xoay token o tab/context khac (Kiem thu tai hien
-         * vong 1: 401 tren token VUA MOI cap vai giay truoc — kho giai
-         * thich bang "het han"; co the tab/context khac da refresh/xoay
-         * token trong luc request nay dang chay): neu localStorage da co
-         * token KHAC token vua dung (tab khac da xoay thanh cong) thi
-         * 401 nay la do token CU da bi xoay — KHONG xoa token moi.
-         * Chi xoa khi token da luu van la token vua dung (that su sai). */
-        if (storedRefresh() !== rt) { return false; }
-        clearTokens(); return false;
-      }
-      if (!res.ok) { return false; }
-      return res.json().then(function (data) { applyTokens(data); return true; });
-    }).catch(function () { return false; })   /* loi mang/timeout: GIU token */
+    /* Thu refresh 1 lan; neu 401 thi thu lai 1 lan nua voi token moi
+     * nhat da luu truoc khi ket luan token chet (Kiem thu bao token
+     * con hieu luc (curl refresh tra 200) nhung app van xoa khi tai
+     * trang — 401 co the la nhat thoi do 2 refresh chay song song /
+     * server race, khong phai token that su het han). Chi xoa khi
+     * 401 lap lai 2 lan lien tiep voi cung 1 token. */
+    function doRefresh(token, isRetry) {
+      return fetch(apiBase() + '/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: token })
+      }).then(function (res) {
+        /* CHI xoa token khi 401 (token that su het han/khong hop le).
+         * Loi tam thoi (429/500/502/503/...) thi GIU token, chi tra false —
+         * lan refresh sau (tai lai trang / API call ke) se thu lai duoc.
+         * Truoc day: bat ky !res.ok nao cung xoa token -> loi tam thoi
+         * (vd Koyeb free instance dang ngu, refresh timeout) lam mat han
+         * phien (anh bao 15:44; Code Business xac nhan BE dung 11/12 ~04:55). */
+        if (res.status === 401) {
+          /* Bao ve chong xoay token o tab/context khac (Kiem thu tai hien
+           * vong 1: 401 tren token VUA MOI cap vai giay truoc — kho giai
+           * thich bang "het han"; co the tab/context khac da refresh/xoay
+           * token trong luc request nay dang chay): neu localStorage da co
+           * token KHAC token vua dung (tab khac da xoay thanh cong) thi
+           * 401 nay la do token CU da bi xoay — KHONG xoa token moi.
+           * Chi xoa khi token da luu van la token vua dung (that su sai). */
+          if (storedRefresh() !== token) { return false; }
+          if (!isRetry) {
+            /* 401 lan dau: thu lai 1 lan voi token moi nhat da luu
+             * (co the 401 la nhat thoi do race; neu token that su
+             * chet thi lan thu lai cung 401 roi moi xoa). */
+            var fresh = storedRefresh();
+            if (fresh && fresh !== token) { return false; }
+            if (fresh) return doRefresh(fresh, true);
+          }
+          /* 401 lap lai (hoac khong con token de thu lai): token chet.
+           * Chi xoa khi token da luu van la token vua thu (tranh xoa
+           * token moi do tab khac xoay trong luc thu lai). */
+          if (storedRefresh() === token) { clearTokens(); }
+          return false;
+        }
+        if (!res.ok) { return false; }
+        return res.json().then(function (data) { applyTokens(data); return true; });
+      }).catch(function () { return false; });   /* loi mang/timeout: GIU token */
+    }
+    refreshPromise = doRefresh(rt, false)
       .then(function (ok) { refreshPromise = null; return ok; });
     return refreshPromise;
   }
@@ -208,6 +259,12 @@
     function ensureFresh() {
       if (method === 'GET') return Promise.resolve();
       var baseline = window.__marubatsuVersion;
+      /* Neu o trong iframe an (tab-shell): ban cua iframe khong tu goi
+       * /__version (INJECT trong serve.py chi goi o tai lieu chinh) —
+       * doc ban tu tai lieu chinh (top) de van kiem tra tuoi khi ghi. */
+      if (!baseline && window !== window.top) {
+        try { baseline = window.top.__marubatsuVersion; } catch (e) {}
+      }
       if (!baseline) return Promise.resolve();
       return fetch('/__version', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
         if (t !== baseline) {
@@ -222,6 +279,7 @@
       return fetch(apiBase() + path, {
         method: method,
         headers: headers,
+        cache: opts.cache || 'default',
         body: opts.body ? JSON.stringify(opts.body) : undefined
       }).then(function (res) {
         if (res.status === 204) return null;
@@ -255,16 +313,25 @@
     });
   }
 
-  /* Nguoi dung hien tai (cache trong phien). Iframe doc tu top. */
+  /* Nguoi dung hien tai (cache trong phien + localStorage). Iframe doc tu top.
+   * Thu tu: bo nho JS -> localStorage (chi khi con refresh token) -> goi API.
+   * Go API dung cache:'no-store' de trinh duyet khong luu HTTP cache (KHONG
+   * dung SW/HTTP cache theo URL — se ro user nhu loi /sync/*). */
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
+    var cached = readMeCache();
+    if (cached) {
+      meCache = cached;
+      return Promise.resolve(cached);
+    }
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
-      return api('/auth/me', { auth: true }).then(function (u) {
+      return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
         meCache = u;
+        writeMeCache(u);
         return u;
       }).catch(function () { return null; });
     }).then(function (u) { mePromise = null; return u; });
@@ -279,11 +346,19 @@
               captcha: captchaValue() }
     }).then(function (data) { applyTokens(data); return data; });
   }
-  function register(name, email, password) {
+  /* Phien ban Chinh sach bao mat hien hanh (muc phap ly, anh chot 11/12):
+   * form dang ky gui kem policy_version nay; trang /privacy-policy cung
+   * hien "Phien ban 1.0". Khi chinh sach doi phien ban thi doi ca 2 cho
+   * (hang nay + trang chinh sach) va hang CURRENT_POLICY_VERSION o Backend. */
+  var POLICY_VERSION = '1.0';
+  function register(name, email, password, opts) {
+    opts = opts || {};
     return api('/auth/register', {
       method: 'POST', auth: false,
       body: { name: name, email: email, password: password,
-              captcha: captchaValue() }
+              captcha: captchaValue(),
+              consent: opts.consent === true,
+              policy_version: opts.policyVersion || POLICY_VERSION }
     });
   }
   function logout(redirectTo) {
@@ -312,20 +387,93 @@
       body: { token: token, new_password: newPassword }
     });
   }
+  /* Xac minh email (Đ6 ĐẢO LẠI 10/12 — đưa xác minh trở lại, SMTP thật):
+   * bam link trong email -> GET /auth/verify-email?token=... de kich hoat.
+   * Gui lai link: POST /auth/resend-verification {email}. */
+  function verifyEmail(token) {
+    return api('/auth/verify-email?token=' + encodeURIComponent(token), {
+      method: 'GET', auth: false
+    });
+  }
+  function resendVerification(email) {
+    return api('/auth/resend-verification', {
+      method: 'POST', auth: false, body: { email: email }
+    });
+  }
+  /* Cho trang dang ky lang nghe socket doi xac minh xong (muc mail 3,
+   * anh chot 11/12): sau khi dang ky xong, trang dang ky mo WebSocket
+   * toi /auth/verify-wait?email=...; khi user bam link xac minh trong
+   * mail, backend day message {"type":"verified","email":...} thi goi
+   * onVerified (trang dang ky luu tai khoan vao sessionStorage roi sang
+   * /login dien san — KHONG truyen mat khau qua URL).
+   * HOP DONG SOCKET (FE gia dinh, Backend can trien khai theo — hien
+   * Backend CHUA co endpoint nay):
+   *   - URL: ws(s)://<api-host>/auth/verify-wait?email=<email>
+   *     (ws:// khi trang http, wss:// khi trang https; port 8000 khi
+   *     frontend chay :3000, cung origin khi production).
+   *   - Message: JSON {"type":"verified","email":"..."}.
+   * Neu socket loi/khong noi duoc thi im lang that bai — user van xac
+   * minh bang link trong mail roi bam "Dang nhap" thu cong duoc. */
+  function waitForVerification(email, onVerified) {
+    try {
+      var base = apiBase();
+      var wsBase;
+      if (base) {
+        wsBase = base.replace(/^http/, 'ws');
+      } else {
+        wsBase = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host;
+      }
+      var ws = new WebSocket(wsBase + '/auth/verify-wait?email=' + encodeURIComponent(email));
+      ws.onmessage = function (ev) {
+        try {
+          var d = JSON.parse(ev.data);
+          if (d && d.type === 'verified' && (!d.email || d.email === email)) {
+            try { ws.close(); } catch (e) {}
+            onVerified();
+          }
+        } catch (e) {}
+      };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      return ws;
+    } catch (e) { return null; }
+  }
   function changePassword(currentPassword, newPassword) {
     return api('/auth/change-password', {
       method: 'POST',
       body: { current_password: currentPassword, new_password: newPassword }
-    });
+    }).then(function (r) { clearMeCache(); return r; }); // sua ho so: tai lai /auth/me lan sau
+  }
+  /* Xoa tai khoan (muc phap ly 2, anh chot lam truoc, Backend quyet
+   * Q1–Q3 11/12): DELETE /auth/me, body { password } bat buoc, thanh
+   * cong 204 No Content. 401 = mat khau sai (api() se thu refresh 1
+   * lan roi moi tra loi — loi 401 van toi duoc cho goi). 403 = admin
+   * cuoi cung (khong duoc xoa). Q1 xoa cung, Q2 bat nhap lai mat
+   * khau, Q3 giu feedback an danh. */
+  function deleteAccount(password) {
+    return api('/auth/me', { method: 'DELETE', body: { password: password } });
   }
   function adminListUsers(offset, limit) {
-    return api('/auth/admin/users?offset=' + (offset || 0) +
-      '&limit=' + (limit || 100), {});
+    /* GET /auth/admin/users tra PageOut {items, total} (khong phai mang
+       tran) — boc lay items de cac cho goi cu (renderRows, loadAll)
+       nhan duoc mang nhu truoc. Khong truyen limit thi backend tra tat ca. */
+    var q = '/auth/admin/users?offset=' + (offset || 0);
+    if (limit) q += '&limit=' + limit;
+    return api(q, {}).then(function (data) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.items)) return data.items;
+      return [];
+    });
+  }
+  function adminCreateUser(data) {
+    return api('/auth/admin/users', { method: 'POST', body: data });
+  }
+  function adminDeleteUser(userId) {
+    return api('/auth/admin/users/' + userId, { method: 'DELETE' });
   }
   function adminSetRole(userId, role) {
     return api('/auth/admin/users/' + userId + '/role', {
       method: 'PATCH', body: { role: role }
-    });
+    }).then(function (r) { clearMeCache(); return r; }); // doi vai tro: tai lai /auth/me lan sau
   }
   function adminSetActivated(userId, isActivated) {
     return api('/auth/admin/users/' + userId + '/activated', {
@@ -344,8 +492,8 @@
     return api('/catalog/lessons/' + lessonId + '/words?offset=' + (offset || 0) +
       '&limit=' + (limit || 100), {});
   }
-  function adminListGrammar(lessonId) {
-    return api('/catalog/lessons/' + lessonId + '/grammar?limit=100', {});
+  function adminListGrammar(lessonId, limit) {
+    return api('/catalog/lessons/' + lessonId + '/grammar?limit=' + (limit || 100), {});
   }
   function adminUpdateKhoWord(wordId, data) {
     return api('/kho/words/' + wordId, { method: 'PATCH', body: data });
@@ -358,6 +506,48 @@
   }
   function adminDeleteWord(wordId) {
     return api('/kho/words/' + wordId, { method: 'DELETE' });
+  }
+  function adminCreateKhoWord(data) {
+    /* POST /kho/words (201) — admin them tu vao Kho (nhom 1, giam doc
+       giao 10/12 ~22:06: da co san tren VM). */
+    return api('/kho/words', { method: 'POST', body: data });
+  }
+  function adminCreateGrammar(data) {
+    /* POST /kho/grammar (201) — admin them diem ngu phap (nhom 2). */
+    return api('/kho/grammar', { method: 'POST', body: data });
+  }
+  function adminUpdateGrammar(grammarId, data) {
+    /* PATCH /kho/grammar/{id} — sua diem ngu phap (ghi de toan bo
+       truong); gui is_deleted=false de khoi phuc diem da xoa mem. */
+    return api('/kho/grammar/' + grammarId, { method: 'PATCH', body: data });
+  }
+  function adminDeleteGrammar(grammarId) {
+    /* DELETE /kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
+       is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
+    return api('/kho/grammar/' + grammarId, { method: 'DELETE' });
+  }
+  function adminListFoundations() {
+    /* GET /kho/foundations — danh sach admin (PageOut {items, total});
+       khong truyen limit thi tra tat ca. */
+    return api('/kho/foundations', {});
+  }
+  function adminCreateFoundation(data) {
+    /* POST /kho/foundations (201) — admin them kien thuc nen (nhom 3,
+       giam doc giao 10/12 ~22:38: da co san tren VM, Code Business
+       kiem live 12/12 + suite 263 passed). */
+    return api('/kho/foundations', { method: 'POST', body: data });
+  }
+  function adminUpdateFoundation(foundationId, data) {
+    /* PATCH /kho/foundations/{id} — PARTIAL (chi sua truong gui len,
+       khac PATCH ngu phap ghi de toan bo); gui is_deleted=false de khoi
+       phuc muc da xoa mem; example "" de xoa vi du, null thi giu nguyen
+       (theo ghi chu cua Code Business). */
+    return api('/kho/foundations/' + foundationId, { method: 'PATCH', body: data });
+  }
+  function adminDeleteFoundation(foundationId) {
+    /* DELETE /kho/foundations/{id} — XOA MEM (tra FoundationOut voi
+       is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
+    return api('/kho/foundations/' + foundationId, { method: 'DELETE' });
   }
 
   /* ---- Vung auth o header (layout.js ve <div id="authArea">) ---- */
@@ -382,6 +572,106 @@
       adminLink.classList.toggle('hidden', !isAdmin);
       adminLink.classList.toggle('flex', isAdmin);
     }
+    /* Tim ham dong bo cua trang Hoc (anh dan 12:35): trang Hoc mo
+       window.MarubatsuStudySync.pushNow (POST /sync/push 1 lan).
+       Header chi GOI ham nay, khong tu viet luong dong bo. Trang Hoc
+       co the nam trong iframe cua tab-shell nen tim ca trong iframe. */
+    function findStudySync() {
+      if (window.MarubatsuStudySync && typeof window.MarubatsuStudySync.pushNow === 'function') {
+        return window.MarubatsuStudySync;
+      }
+      var frames = document.querySelectorAll('iframe');
+      for (var i = 0; i < frames.length; i++) {
+        try {
+          var w = frames[i].contentWindow;
+          if (w && w.MarubatsuStudySync && typeof w.MarubatsuStudySync.pushNow === 'function') {
+            return w.MarubatsuStudySync;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+    function wireAvatarMenu() {
+      var btn = document.getElementById('avatarBtn');
+      var menu = document.getElementById('avatarMenu');
+      var syncBtn = document.getElementById('syncBtn');
+      var syncStatus = document.getElementById('syncStatus');
+      if (!btn || !menu) return;
+      function closeMenu() {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+      /* Click trong iframe cua tab-shell khong noi len document goc
+         (iframe chi chuyen tiep click tren link tab) nen phai gan
+         listener truc tiep vao document cua moi iframe de dong menu
+         khi bam ra ngoai. Iframe tai dong nen gan lai moi lan mo menu. */
+      function closeOnIframeClick() {
+        var frames = document.querySelectorAll('iframe');
+        for (var i = 0; i < frames.length; i++) {
+          try {
+            var doc = frames[i].contentDocument;
+            if (doc && !doc.__avatarMenuListener) {
+              doc.__avatarMenuListener = true;
+              doc.addEventListener('click', function () { closeMenu(); }, true);
+            }
+          } catch (e) {}
+        }
+      }
+      function openMenu() {
+        menu.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        closeOnIframeClick();
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
+      });
+      /* Capture phase: chay TRUOC stopPropagation() cua cac nut tren trang
+         (vd nut loc cua Tra cuu) nen bam ra ngoai luon dong duoc menu. */
+      document.addEventListener('click', function (e) {
+        if (menu.classList.contains('hidden')) return;
+        if (menu.contains(e.target) || btn.contains(e.target)) return;
+        closeMenu();
+      }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu();
+      });
+      if (syncBtn) {
+        syncBtn.addEventListener('click', function () {
+          var sync = findStudySync();
+          if (!sync) {
+            if (syncStatus) {
+              syncStatus.textContent = 'Chưa sẵn sàng — mở trang Học rồi bấm Đồng bộ lại.';
+              syncStatus.classList.remove('hidden');
+            }
+            return;
+          }
+          syncBtn.disabled = true;
+          if (syncStatus) {
+            syncStatus.textContent = 'Đang đồng bộ…';
+            syncStatus.classList.remove('hidden');
+          }
+          Promise.resolve(sync.pushNow()).then(function (res) {
+            res = res || {};
+            if (syncStatus) {
+              if (res.loggedIn === false) {
+                syncStatus.textContent = 'Cần đăng nhập để đồng bộ.';
+              } else if (res.pushed > 0) {
+                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ.';
+              } else if (res.skipped422) {
+                syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
+              } else {
+                syncStatus.textContent = 'Không có gì mới để đồng bộ.';
+              }
+            }
+          }).catch(function () {
+            if (syncStatus) syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
+          }).then(function () {
+            syncBtn.disabled = false;
+          });
+        });
+      }
+    }
     currentUser().then(function (user) {
       toggleAdminLink(user);
       if (!area) return;
@@ -389,10 +679,21 @@
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
         return;
       }
-      area.innerHTML = '<a href="/profile" title="' +
+      /* Dropdown avatar (anh dan 12:35): bam avatar mo menu co muc
+         Profile + nut Sync. Bam Profile vao /profile (khong bam anh
+         de vao nhu truoc). Nut Sync goi MarubatsuStudySync.pushNow
+         cua trang Hoc (POST /sync/push), hien trang thai that. */
+      area.innerHTML = '<div class="relative">' +
+        '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
         esc(user.name || user.email || '') +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0">' +
-        esc(initialOf(user)) + '</a>';
+        esc(initialOf(user)) + '</button>' +
+        '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
+        '<a href="/profile" class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">Hồ sơ</a>' +
+        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">Đồng bộ</button>' +
+        '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-white/5"></p>' +
+        '</div></div>';
+      wireAvatarMenu();
     });
   }
 
@@ -430,17 +731,25 @@
     api: api,
     login: login,
     register: register,
+    POLICY_VERSION: POLICY_VERSION,
     logout: logout,
     logoutEverywhere: logoutEverywhere,
     forgotPassword: forgotPassword,
     resetPassword: resetPassword,
+    verifyEmail: verifyEmail,
+    resendVerification: resendVerification,
+    waitForVerification: waitForVerification,
     captchaChallengeUrl: captchaChallengeUrl,
     captchaValue: captchaValue,
     isSecureContext: isSecureContext,
     ensureFallbackCaptcha: ensureFallbackCaptcha,
     resetCaptcha: resetCaptcha,
     changePassword: changePassword,
+    deleteAccount: deleteAccount,
+    clearTokens: clearTokens,
     adminListUsers: adminListUsers,
+    adminCreateUser: adminCreateUser,
+    adminDeleteUser: adminDeleteUser,
     adminSetRole: adminSetRole,
     adminSetActivated: adminSetActivated,
     adminListCourses: adminListCourses,
@@ -451,7 +760,16 @@
     adminSoftDeleteWord: adminSoftDeleteWord,
     adminRestoreWord: adminRestoreWord,
     adminDeleteWord: adminDeleteWord,
+    adminCreateKhoWord: adminCreateKhoWord,
+    adminCreateGrammar: adminCreateGrammar,
+    adminUpdateGrammar: adminUpdateGrammar,
+    adminDeleteGrammar: adminDeleteGrammar,
+    adminListFoundations: adminListFoundations,
+    adminCreateFoundation: adminCreateFoundation,
+    adminUpdateFoundation: adminUpdateFoundation,
+    adminDeleteFoundation: adminDeleteFoundation,
     currentUser: currentUser,
+    invalidateMe: invalidateMe,
     requireAuth: requireAuth,
     requireAdmin: requireAdmin,
     updateAuthArea: updateAuthArea,

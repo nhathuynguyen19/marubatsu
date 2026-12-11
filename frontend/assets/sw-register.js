@@ -21,10 +21,18 @@
     /* updateViaCache:'none' de trinh duyet luon kiem tra sw.js moi khi mo trang. */
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
   });
-  /* SW mới kích hoạt (skipWaiting) thì tải lại 1 lần để dùng bản mới. */
+  /* SW mới kích hoạt (skipWaiting) thì tải lại 1 lần để dùng bản mới.
+   * CHI tai lai khi trang DA CO SW cu dieu khien (cap nhat ban moi).
+   * Lan dau dang ky SW: clients.claim() cung kich hoat controllerchange
+   * (controller chuyen tu null -> SW moi) — luc do trang vua tai xong
+   * tu mang, khong co ban cu nao can thay, tai lai chi xoa sach o nhap
+   * user vua dien (vd form Dang nhap) ma khong duoc gi. Nen chi tai
+   * lai khi luc nap script da co controller (tuc la dang cap nhat). */
   var reloaded = false;
+  var hadController = false;
+  try { hadController = !!navigator.serviceWorker.controller; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!reloaded) { reloaded = true; window.location.reload(); }
+    if (!reloaded && hadController) { reloaded = true; window.location.reload(); }
   });
 })();
 
@@ -34,9 +42,12 @@
  * manifest da luu o localStorage; file nao doi hash thi tai lai bang
  * cache:'reload' (cap nhat HTTP cache) roi tai lai trang 1 lan de hien ban moi.
  * Mat mang / server khong co manifest thi bo qua, dung ban da cache nhu cu.
- * Neu co SW (secure context) thi SW tu kiem tra, khoi nay khong chay. */
+ * Neu co SW (secure context) thi SW tu kiem tra, khoi nay khong chay.
+ * Chi chay o tai lieu chinh — iframe an khong tu goi /__manifest rieng
+ * (tai lieu chinh da kiem tra, iframe dung chung ket qua qua localStorage). */
 (function () {
   if (('serviceWorker' in navigator) && window.isSecureContext) return;
+  if (window !== window.top) return;
   var KEY = 'marubatsu-manifest';
   function checkVersion() {
     var stored = null;
