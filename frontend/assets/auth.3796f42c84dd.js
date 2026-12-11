@@ -914,7 +914,9 @@
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
-        '</div></div>';
+        '</div>' +
+        '<button type="button" id="homeSyncLogout" class="w-full h-10 mt-2 rounded-xl text-red-600 font-semibold text-sm">Đăng xuất</button>' +
+        '</div>';
       wireAvatarMenu();
       return user;
     });
@@ -1078,4 +1080,46 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', attach);
   } else { attach(); }
+})();
+
+/* Modal dong bo dung chung toan trang (Chu tich): tab nao cung hien
+ * khi dang nhap + co tien do tren may + chua chon dong bo, khong chi
+ * trang chu / tab Hoc tu vung. Chong mo trung bang id + co window. */
+(function () {
+  function check() {
+    try {
+      if (window.__marubatsuSyncModalShown) return;
+      if (window !== window.top) return; /* chi top, iframe khong mo trung */
+      var grade = JSON.parse(localStorage.getItem('marubatsu-grade-cache-v1') || '{}');
+      if (!Object.keys(grade).length) return;
+      if (!localStorage.getItem('marubatsu-refresh-token')) return;
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      var uid = me && (me.id || me.user_id);
+      if (uid && localStorage.getItem('marubatsu-sync-choice-v1:' + uid)) return;
+      if (document.getElementById('homeSyncModal')) return;
+      window.__marubatsuSyncModalShown = true;
+      var box = document.createElement('div');
+      box.id = 'homeSyncModal';
+      box.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4';
+      box.innerHTML = '<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 max-w-sm w-full shadow-xl">' +
+        '<h2 class="font-bold text-lg">Đồng bộ tiến độ trên máy này?</h2>' +
+        '<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Máy này có tiến độ học chưa đồng bộ với tài khoản của bạn.</p>' +
+        '<p class="text-sm mt-2"><strong>Đồng bộ</strong> sẽ gộp dữ liệu trên máy và trong tài khoản lại với nhau: từ tự tạo trên máy vẫn được giữ nguyên, tiến độ từng từ lấy theo lần chấm mới nhất, dấu đã từng thuộc vẫn được giữ, vị trí học lấy bản mới nhất. Nếu một từ được chấm mới hơn ở một bên, lần chấm mới đó sẽ quyết định trạng thái của từ.</p>' +
+        '<div class="flex gap-2 mt-4">' +
+        '<a href="/study-vocabulary" class="flex-1 text-center h-10 leading-10 rounded-xl bg-[#2F4B7C] text-white font-semibold text-sm">Đồng bộ</a>' +
+        '<a href="/study-vocabulary" class="flex-1 text-center h-10 leading-10 rounded-xl border font-semibold text-sm">Không đồng bộ</a>' +
+        '</div></div>';
+      document.body.appendChild(box);
+      document.getElementById('homeSyncLogout').addEventListener('click', function () {
+        if (window.MarubatsuAuth && window.MarubatsuAuth.logout) window.MarubatsuAuth.logout();
+      });
+      /* Khong co nut De sau: modal hien moi tab/tai lai cho den khi
+       * nguoi dung chon mot trong hai lua chon o trang Hoc tu vung
+       * (co sync-choice duoc ghi o do). */
+    } catch (e) {}
+  }
+  window.MarubatsuSyncModal = { check: check };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', check);
+  } else { check(); }
 })();
