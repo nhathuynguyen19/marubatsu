@@ -147,11 +147,26 @@ def _sha256_hex(raw: str) -> str:
     return hashlib.sha256(raw.encode("ascii")).hexdigest()
 
 
+# Chủ tịch hạ bcrypt 12 xuống 11 (11/12): đo checkpw 455ms
+# xuống 239ms trên VM, mật khẩu mới cost 11, đăng nhập lại
+# nâng cấp hash cũ sang 11.
+BCRYPT_ROUNDS = 11
+
+
 def _hash_password(password: str) -> str:
-    """BCrypt — Đ9. Trả về chuỗi 60 ký tự, vừa cột password_hash."""
+    """BCrypt cost 11 — trả chuỗi 60 ký tự, vừa cột password_hash."""
     return bcrypt.hashpw(
-        password.encode("utf-8"), bcrypt.gensalt()
+        password.encode("utf-8"),
+        bcrypt.gensalt(rounds=BCRYPT_ROUNDS),
     ).decode("ascii")
+
+
+def _bcrypt_rounds(password_hash: str) -> int | None:
+    parts = password_hash.split("$")
+    try:
+        return int(parts[2])
+    except (IndexError, ValueError):
+        return None
 
 
 def _check_password(password: str, password_hash: str) -> bool:
@@ -164,7 +179,7 @@ def _check_password(password: str, password_hash: str) -> bool:
 
 
 # Giới hạn bcrypt chạy song song (Giám đốc Backend chốt 11/12:
-# semaphore 2-4, giữ 1 worker): bcrypt cost 12 ăn CPU, không giới
+# semaphore 2-4, giữ 1 worker): bcrypt cost 11 ăn CPU, không giới
 # hạn thì nhiều login cùng lúc tranh CPU làm mọi request chậm;
 # quá giới hạn thì xếp hàng ở event loop, không chiếm thread.
 _BCRYPT_CONCURRENCY = 3
@@ -182,15 +197,15 @@ def _bcrypt_semaphore() -> asyncio.Semaphore:
     return semaphore
 
 
-# Hash giả cost 12 cho email không tồn tại: login vẫn chạy checkpw
+# Hash giả cost 11 cho email không tồn tại: login vẫn chạy checkpw
 # đủ thời gian như email thật, tránh lộ email tồn tại qua timing.
 _DUMMY_PASSWORD_HASH = (
-    "$2b$12$LWHqUz6NirBfyhFBDWtErOmw1cmt5I2NvfUVMiP6ncKlTJoWKt6lS"
+    "$2b$11$Yj4lrzJ9cb51QC8bbBsEYe2yeC7B.ZzhtoT/mBH7Jle4uFadn.gF2"
 )
 
 
 async def _hash_password_async(password: str) -> str:
-    """Hash mật khẩu ở threadpool — bcrypt cost 12 giữ nguyên
+    """Hash mật khẩu ở threadpool — bcrypt cost 11 giữ nguyên
     (gensalt mặc định), nhưng chạy đồng bộ trong handler async
     sẽ khóa event loop ~0,5s/lần, chặn mọi request song song."""
     async with _bcrypt_semaphore():
@@ -1088,7 +1103,7 @@ class DefaultAuthService(ServiceBase):
         )
         if user is None:
             # Không tiết lộ "email chưa tồn tại" (§7.3) cả qua
-            # timing: vẫn checkpw với hash giả cost 12 như email
+            # timing: vẫn checkpw với hash giả cost 11 như email
             # thật rồi mới báo sai chung chung.
             await _check_password_async(password, _DUMMY_PASSWORD_HASH)
             self._attempts.record_failure(email, ts)
@@ -1119,6 +1134,9 @@ class DefaultAuthService(ServiceBase):
                 reason="email_unverified",
             )
         self._attempts.record_success(email)
+        if _bcrypt_rounds(user.password_hash) != BCRYPT_ROUNDS:
+            user.password_hash = await _hash_password_async(password)
+            await self._users.update(user)
         # last_login_at ghi ở nền sau phản hồi (router BackgroundTasks
         # gọi record_last_login) — bớt 1 UPDATE + vòng DB khỏi login.
         return await self._issue_tokens(
