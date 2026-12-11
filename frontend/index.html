@@ -237,14 +237,23 @@
   /* Huong dan lan dau 9 buoc (Chu tich duyet 11/12): nen mo den,
      khoanh sang vi tri that, modal nho troi + mui ten. Mau tuong minh
      sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
-  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; }
+  /* touch-action:none: cham tren overlay khong cuon trang sau lung,
+     tranh khoanh/modal phai duoi theo scroll gay nhap nhay dien thoai. */
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; touch-action: none; }
   #studyTourOverlay.open { display: block; }
+  /* Transition CHI khi chuyen buoc (tour-glide). Khi scroll/resize,
+     dinh vi lai tuc thi khong transition: truoc day transition .3s +
+     listener scroll moi frame lam khoanh/modal duoi theo muc tieu dang
+     cuon muot, restart transition lien tuc -> nhap nhay/giat tren
+     dien thoai (do duoc lech toi 215px, modal chong vung khoanh). */
   #studyTourSpot { position: fixed; border-radius: 14px; pointer-events: none;
-    box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65);
-    transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65); }
   #studyTourCard { position: fixed; width: min(330px, calc(100vw - 24px));
     background: #FFFFFF; color: #111827; border-radius: 16px; padding: 16px;
-    box-shadow: 0 18px 48px rgba(0,0,0,.35); transition: top .3s ease, left .3s ease; }
+    box-shadow: 0 18px 48px rgba(0,0,0,.35); }
+  #studyTourOverlay.tour-glide #studyTourSpot {
+    transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+  #studyTourOverlay.tour-glide #studyTourCard { transition: top .3s ease, left .3s ease; }
   .dark #studyTourCard { background: #1C1C1E; color: #F9FAFB; border: 1px solid #3A3A3A; }
   #studyTourArrow { position: absolute; width: 14px; height: 14px; background: inherit;
     transform: rotate(45deg); }
@@ -4760,6 +4769,11 @@
    * ===================================================================== */
   var STUDY_TOUR_SEEN_PREFIX = "marubatsu-study-tour-seen-v1:";
   var tourStep = -1, tourOpen = false, tourPreviewBar = false, tourAutoTried = false;
+  /* Chong nhap nhay dien thoai: tourBelow giu phia modal cua buoc hien
+     tai (scroll/resize thanh dia chi khong lat tren/duoi qua lai),
+     tourPlaced de buoc dau dat thang khong truot tu goc man hinh,
+     tourSuppressScrollUntil bo qua scroll event cua chinh tourShowStep. */
+  var tourBelow = null, tourPlaced = false, tourPosTimer = null, tourSuppressScrollUntil = 0;
   function tourSeenLocal() {
     var id = cacheIdentity();
     if (!id) return null; // co token chua biet chu: chua ket luan
@@ -4823,24 +4837,39 @@
       tourPreviewBar = false;
     }
   }
-  function tourPosition() {
+  /* Chi ghi style khi gia tri doi that (>0.5px): ghi lai cung gia tri
+     moi frame scroll lam trinh duyet dien thoai ve lai bong 9999px. */
+  function tourSetPx(el, prop, val) {
+    var px = Math.round(val) + "px";
+    if (el.style[prop] !== px) el.style[prop] = px;
+  }
+  function tourPosition(keepSide) {
     if (!tourOpen) return;
     var step = TOUR_STEPS[tourStep];
     var el = tourTarget(step.sel) || $("studyCard");
     if (!el) return;
     var r = el.getBoundingClientRect(), pad = step.pad || 6;
     var spot = $("studyTourSpot"), card = $("studyTourCard"), arrow = $("studyTourArrow");
-    spot.style.top = (r.top - pad) + "px";
-    spot.style.left = (r.left - pad) + "px";
-    spot.style.width = (r.width + pad * 2) + "px";
-    spot.style.height = (r.height + pad * 2) + "px";
+    tourSetPx(spot, "top", r.top - pad);
+    tourSetPx(spot, "left", r.left - pad);
+    tourSetPx(spot, "width", r.width + pad * 2);
+    tourSetPx(spot, "height", r.height + pad * 2);
     var cw = card.offsetWidth, ch = card.offsetHeight;
     var vw = window.innerWidth, vh = window.innerHeight, gap = step.gap || 16;
     /* Chon phia du cho; khong phia nao du thi phia rong hon, va kep
-       top de modal khong chong len vung khoanh (spot da cong pad). */
+       top de modal khong chong len vung khoanh (spot da cong pad).
+       keepSide (scroll/resize): giu phia cua buoc, chi lat khi phia
+       cu het cho han (>48px) va phia kia du — thanh dia chi dien
+       thoai an/hien doi vh lien tuc khong lam modal nhay tren/duoi. */
     var spotTop = r.top - pad, spotBottom = r.bottom + pad;
     var below = spotBottom + gap + ch <= vh - 8 ||
       (r.top - gap - ch < 8 && vh - spotBottom >= spotTop);
+    if (keepSide && tourBelow !== null && below !== tourBelow) {
+      var curFits = tourBelow ? spotBottom + gap + ch <= vh + 40
+                              : spotTop - gap - ch >= -40;
+      if (curFits) below = tourBelow;
+    }
+    tourBelow = below;
     var top = below ? spotBottom + gap : spotTop - gap - ch;
     top = Math.min(Math.max(8, top), Math.max(8, vh - ch - 8));
     if (below && top < spotBottom + 12 && spotBottom + 12 + ch <= vh - 8) top = spotBottom + 12;
@@ -4857,10 +4886,10 @@
         if (fabTop + ch <= spotTop - 12 || fabTop >= spotBottom + 12) top = fabTop;
       }
     }
-    card.style.top = top + "px";
-    card.style.left = left + "px";
+    tourSetPx(card, "top", top);
+    tourSetPx(card, "left", left);
     var ax = Math.min(Math.max(18, r.left + r.width / 2 - left - 7), cw - 32);
-    arrow.style.left = ax + "px";
+    tourSetPx(arrow, "left", ax);
     if (below) { arrow.style.top = "-7px"; arrow.style.bottom = "auto";
       arrow.style.borderLeft = "2px solid #22C55E"; arrow.style.borderTop = "2px solid #22C55E";
       arrow.style.borderRight = "none"; arrow.style.borderBottom = "none"; }
@@ -4880,22 +4909,39 @@
     var dots = $("studyTourDots").children;
     for (var d = 0; d < dots.length; d++) dots[d].classList.toggle("active", d === tourStep);
     var el = tourTarget(step.sel);
+    /* Cuon TUC THI (khong smooth): cuon muot tren dien thoai keo dai
+       >360ms, khoanh/modal fixed phai duoi theo muc tieu dang chay +
+       transition restart moi frame = nhap nhay. Cuon xong ngay, roi
+       khoanh/modal truot (glide) mot lan toi vi tri cuoi. */
+    tourSuppressScrollUntil = Date.now() + 500;
     if (el && el.scrollIntoView) {
-      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { el.scrollIntoView(); }
+      try { el.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { el.scrollIntoView(); }
     }
-    tourPosition();
-    setTimeout(tourPosition, 360); // sau khi cuon muot xong
+    var overlay = $("studyTourOverlay");
+    if (tourPlaced) overlay.classList.add("tour-glide");
+    tourBelow = null; // buoc moi chon lai phia modal
+    tourPosition(false);
+    tourPlaced = true;
+    if (tourPosTimer) clearTimeout(tourPosTimer);
+    tourPosTimer = setTimeout(function () {
+      tourPosTimer = null;
+      overlay.classList.remove("tour-glide");
+      tourPosition(true); // chot vi tri chinh xac, khong transition
+    }, 340);
   }
   function tourClose(markSeen) {
     tourOpen = false; tourStep = -1;
+    tourPlaced = false; tourBelow = null;
+    if (tourPosTimer) { clearTimeout(tourPosTimer); tourPosTimer = null; }
     tourSetPreviewBar(false);
     $("studyTourOverlay").classList.remove("open");
+    $("studyTourOverlay").classList.remove("tour-glide");
     document.body.classList.remove("study-tour-open");
     if (markSeen) tourMarkSeen();
   }
   function tourStart() {
     if (tourOpen) return;
-    tourOpen = true;
+    tourOpen = true; tourPlaced = false; tourBelow = null;
     document.body.classList.add("study-tour-open");
     $("studyTourOverlay").classList.add("open");
     tourShowStep(0);
@@ -4968,10 +5014,18 @@
       var raf = null;
       var reposition = function () {
         if (!tourOpen || raf) return;
-        raf = requestAnimationFrame(function () { raf = null; tourPosition(); });
+        raf = requestAnimationFrame(function () {
+          raf = null;
+          /* Scroll/resize: dinh vi tuc thi, tat glide, giu phia modal. */
+          $("studyTourOverlay").classList.remove("tour-glide");
+          tourPosition(true);
+        });
       };
       window.addEventListener("resize", reposition);
-      window.addEventListener("scroll", reposition, true);
+      window.addEventListener("scroll", function () {
+        if (Date.now() < tourSuppressScrollUntil) return; // scroll cua tourShowStep
+        reposition();
+      }, true);
     }
     /* Tu mo lan dau: doi ke/the render + restore trang thai tai khoan. */
     var tries = 0;
