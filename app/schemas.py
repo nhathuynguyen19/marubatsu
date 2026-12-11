@@ -322,14 +322,6 @@ class SyncPushStateIn(BaseModel):
     updated_at: datetime
 
 
-class SyncPushIn(BaseModel):
-    """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
-    client đẩy lên server theo lô để gộp."""
-
-    progress: list[SyncPushProgressIn] = []
-    states: list[SyncPushStateIn] = []
-
-
 class GroupVersionOut(BaseModel):
     """Version + số lượng của một nhóm Kho (cache-delta, V5)."""
 
