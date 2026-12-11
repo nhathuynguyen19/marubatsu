@@ -348,6 +348,7 @@ async def list_kanji(
     stroke_count: int | None = None,
     min_strokes: int | None = None,
     max_strokes: int | None = None,
+    include_stroke_data: bool = False,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Toàn bộ chữ kanji công khai (on/kun/nghĩa/Hán-Việt) — frontend
@@ -358,6 +359,7 @@ async def list_kanji(
         stroke_count=stroke_count,
         min_strokes=min_strokes,
         max_strokes=max_strokes,
+        include_stroke_data=include_stroke_data,
     )
 
 

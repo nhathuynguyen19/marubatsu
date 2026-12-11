@@ -191,6 +191,7 @@ class KanjiOut(_Out):
     meaning: str | None = None
     han_viet: str | None = None
     stroke_data: dict | None = None
+    stroke_count_value: int = Field(default=0, exclude=True)
     # Khóa/bài đầu tiên kanji xuất hiện, hiện ở tab Kanji.
     course: str | None = None
     course_id: UUID | None = None
@@ -209,9 +210,9 @@ class KanjiOut(_Out):
     @property
     def stroke_count(self) -> int:
         """Số nét kanji suy từ stroke_data.p."""
-        if isinstance(self.stroke_data, dict):
+        if isinstance(self.stroke_data, dict) and self.stroke_data.get("p"):
             return len(self.stroke_data.get("p") or [])
-        return 0
+        return self.stroke_count_value
 
 
 class WordCharacterOut(_Out):
