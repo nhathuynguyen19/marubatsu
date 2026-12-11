@@ -45,7 +45,7 @@ class User(Base):
             name="ck_users_role",
         ),
         # V14: username duy nhất, không chữ hoa (Chủ tịch chốt
-        # 11/12 ~15:42: regex a-z0-9_. dài 3–30, bắt đầu chữ/số;
+        # 11/12 ~16:02 chốt cuối: regex a-z0-9_. dài 3–30, bắt đầu chữ/số;
         # API/FE kiểm trước, CHECK ở DB là chốt chặn cuối).
         Index(
             "uq_users_username_lower",

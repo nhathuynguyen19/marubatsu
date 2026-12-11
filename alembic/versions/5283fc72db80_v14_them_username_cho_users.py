@@ -8,7 +8,8 @@ Create Date: 2026-12-11
   khau, kiem trung + regex o FE/BE; ten hien thi (name) khong bat
   buoc nua, cho phep NULL, doi sau; username bat buoc de bang xep
   hang hien @<username> (ten mo nho ben duoi neu co).
-- Regex Chu tich CHOT 11/12 ~15:42: a-z0-9_. dai 3-30, bat dau
+- Regex Chu tich CHOT CUOI 11/12 ~16:02 (bo dinh chinh hoa
+  thuong 16:01): a-z0-9_. dai 3-30, bat dau
   bang chu hoac so, KHONG chu hoa, duy nhat (bo dinh chinh phan
   biet hoa thuong truoc do). DB giu UNIQUE tren lower(username) +
   CHECK dinh dang '^[a-z0-9][a-z0-9._]{2,29}$' lam chot chan cuoi;

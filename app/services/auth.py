@@ -179,7 +179,7 @@ def _validate_email(email: str) -> None:
         raise ValidationError("Email không đúng định dạng.")
 
 
-# Username (Chủ tịch chốt 11/12): a-z0-9_. dài 3-30, bắt đầu bằng
+# Username (Chủ tịch chốt cuối 11/12 ~16:02): a-z0-9_. dài 3-30, bắt đầu bằng
 # chữ hoặc số, KHÔNG chữ hoa; duy nhất không phân biệt hoa thường
 # (UNIQUE lower(username) + CHECK định dạng ở DB, V14).
 _USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.]{2,29}$")
