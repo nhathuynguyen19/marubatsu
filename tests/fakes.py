@@ -1265,6 +1265,29 @@ class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
                 return row
         return None
 
+    async def _with_user(self, row):
+        if row is None:
+            return None
+        user = None
+        for candidate in self._store.table(User).values():
+            if candidate.id == row.user_id and not candidate.is_deleted:
+                user = candidate
+                break
+        return (row, user)
+
+    async def get_by_token_hash_with_user(self, token_hash: str):
+        return await self._with_user(
+            await self.get_by_token_hash(token_hash)
+        )
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ):
+        return await self._with_user(
+            await self.get_by_previous_token_hash(token_hash)
+        )
+
+
     async def list_by_user(
         self,
         user_id,

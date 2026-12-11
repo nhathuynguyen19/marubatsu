@@ -220,6 +220,37 @@ class PostgresRefreshTokenRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def _get_with_user(
+        self, condition
+    ) -> tuple[RefreshToken, User | None] | None:
+        stmt = (
+            select(RefreshToken, User)
+            .outerjoin(
+                User,
+                (User.id == RefreshToken.user_id)
+                & (User.is_deleted.is_(False)),
+            )
+            .where(condition)
+            .with_for_update(of=RefreshToken)
+        )
+        row = (await self._session.execute(stmt)).one_or_none()
+        return (row[0], row[1]) if row is not None else None
+
+    async def get_by_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        return await self._get_with_user(
+            RefreshToken.token_hash == token_hash
+        )
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        return await self._get_with_user(
+            RefreshToken.previous_token_hash == token_hash
+        )
+
+
     async def list_by_user(
         self,
         user_id: UUID,

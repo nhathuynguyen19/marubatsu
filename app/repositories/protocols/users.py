@@ -144,6 +144,21 @@ class RefreshTokenRepository(EntityRepository[RefreshToken]):
         """
         ...
 
+    async def get_by_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        """Dòng refresh + user của nó trong 1 query JOIN (refresh
+        bớt 1 vòng DB xa); khóa FOR UPDATE chỉ dòng refresh. User
+        đã xóa mềm trả None như get_by_id mặc định, user bị khóa
+        vẫn trả để service báo account_locked."""
+        ...
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        """Như get_by_token_hash_with_user nhưng theo hash grace."""
+        ...
+
     async def list_by_user(
         self,
         user_id: UUID,
