@@ -1132,16 +1132,24 @@ class DefaultAuthService(ServiceBase):
         tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ts = _now(now)
-        row = await self._refresh_tokens.get_by_token_hash(
-            _sha256_hex(refresh_token)
+        # JOIN refresh + user 1 query (Giám đốc Backend duyệt 11/12:
+        # bớt 1 vòng DB xa mỗi refresh).
+        found = (
+            await self._refresh_tokens.get_by_token_hash_with_user(
+                _sha256_hex(refresh_token)
+            )
         )
+        row, user = found if found is not None else (None, None)
         if row is None:
             # Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ
             # vừa bị thay thế vẫn xoay tiếp được trong 60 giây — 2
             # tab refresh cùng lúc không đá nhau ra ngoài.
-            row = await self._refresh_tokens.get_by_previous_token_hash(
-                _sha256_hex(refresh_token)
+            found = await (
+                self._refresh_tokens.get_by_previous_token_hash_with_user(
+                    _sha256_hex(refresh_token)
+                )
             )
+            row, user = found if found is not None else (None, None)
             if (
                 row is None
                 or row.previous_token_expires_at is None
@@ -1156,9 +1164,6 @@ class DefaultAuthService(ServiceBase):
                 "Refresh token đã hết hạn.",
                 reason="refresh_token_expired",
             )
-        user = await self._users.get_by_id(
-            row.user_id, include_inactive=True
-        )
         if user is None:
             raise AuthenticationError(
                     "Refresh token không hợp lệ.",

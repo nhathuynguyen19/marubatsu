@@ -12,13 +12,15 @@ engine = create_async_engine(
     settings.database_url,
     echo=settings.app_env == "dev",
     # Pool: Supabase session pooler cap 15 kết nối — giữ tổng ≤ 15
-    # (5 + 5 = 10, chừa chỗ cho truy vấn trực tiếp/Deploy); pre-ping
-    # bỏ kết nối chết do pooler đóng thay vì 500, recycle tránh
-    # kết nối cũ. (Mặc định SQLAlchemy 5 + 10 = 15 đã cạn đúng
-    # giới hạn khi 66 bài tải song song + N+1 giữ kết nối lâu.)
+    # (5 + 5 = 10, chừa chỗ cho truy vấn trực tiếp/Deploy); recycle
+    # tránh kết nối cũ. KHÔNG pool_pre_ping (Giám đốc Backend duyệt
+    # bỏ 11/12): mỗi checkout tốn thêm 1 vòng Frankfurt–Singapore
+    # ~0,4s cho mọi request chạm DB; kết nối chết hiếm sau idle dài
+    # sẽ lỗi 1 request rồi pool tự thay, recycle 1800s giảm rủi ro.
+    # (Mặc định SQLAlchemy 5 + 10 = 15 đã cạn đúng giới hạn khi 66
+    # bài tải song song + N+1 giữ kết nối lâu.)
     pool_size=5,
     max_overflow=5,
-    pool_pre_ping=True,
     pool_recycle=1800,
     # Tham số kết nối thêm (settings.database_connect_args):
     # SSL "require" khi DB là Supabase + statement_cache_size=0
