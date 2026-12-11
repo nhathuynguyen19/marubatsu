@@ -150,6 +150,30 @@ class CatalogService(Protocol):
         """Một điểm ngữ pháp theo id dạng g-uuid."""
         ...
 
+    async def list_grammar_by_course(
+        self,
+        course_id: UUID | None = None,
+        *,
+        lesson_id: UUID | None = None,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[GrammarPoint]:
+        """Lọc/tìm ngữ pháp theo khóa/bài, mặc định tất cả."""
+        ...
+
+    async def create_grammar_point(
+        self, **fields
+    ) -> GrammarPoint:
+        """Admin tạo điểm ngữ pháp, course_id đồng bộ từ bài."""
+        ...
+
+    async def update_grammar_point(
+        self, grammar_point_id: str, **fields
+    ) -> GrammarPoint:
+        """Admin sửa điểm ngữ pháp, đổi bài thì course_id theo bài."""
+        ...
+
     async def create_foundation(
         self,
         *,
@@ -621,6 +645,74 @@ class DefaultCatalogService(ServiceBase):
         return await self._grammar_points.get_by_id(
             grammar_point_id, only_public=True
         )
+
+    async def list_grammar_by_course(
+        self,
+        course_id: UUID | None = None,
+        *,
+        lesson_id: UUID | None = None,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[GrammarPoint]:
+        return await self._grammar_points.list_by_course(
+            course_id,
+            lesson_id=lesson_id,
+            query=query,
+            offset=offset,
+            limit=limit,
+            only_public=True,
+        )
+
+    async def _grammar_course_id(
+        self, lesson_id: UUID, course_id: UUID | None
+    ) -> UUID:
+        lesson = await self._lessons.get_by_id(lesson_id)
+        if lesson is None:
+            raise NotFoundError(f"không có bài {lesson_id}")
+        if course_id is not None and course_id != lesson.course_id:
+            raise ValidationError(
+                "course_id không khớp khóa của bài — course_id "
+                "được đồng bộ từ lesson_id"
+            )
+        return lesson.course_id
+
+    @atomic
+    async def create_grammar_point(self, **fields) -> GrammarPoint:
+        course_id = await self._grammar_course_id(
+            fields["lesson_id"], fields.pop("course_id", None)
+        )
+        point = GrammarPoint(
+            id=f"g-{uuid4()}",
+            course_id=course_id,
+            edited_at=datetime.now(timezone.utc),
+            **fields,
+        )
+        await self._grammar_points.add(point)
+        return point
+
+    @atomic
+    async def update_grammar_point(
+        self, grammar_point_id: str, **fields
+    ) -> GrammarPoint:
+        point = await self._grammar_points.get_by_id(
+            grammar_point_id, include_inactive=True
+        )
+        if point is None:
+            raise NotFoundError(
+                f"không có điểm ngữ pháp {grammar_point_id}"
+            )
+        course_id = fields.pop("course_id", None)
+        lesson_id = fields.get("lesson_id") or point.lesson_id
+        point.course_id = await self._grammar_course_id(
+            lesson_id, course_id
+        )
+        for key, value in fields.items():
+            if value is not None:
+                setattr(point, key, value)
+        point.edited_at = datetime.now(timezone.utc)
+        await self._grammar_points.update(point)
+        return point
 
     # -- Admin quản trị kiến thức nền (Đ15) ------------------------------
 

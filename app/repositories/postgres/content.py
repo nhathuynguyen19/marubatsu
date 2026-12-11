@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -304,6 +304,38 @@ class PostgresGrammarPointRepository(
                 )
             )
             .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_course(
+        self,
+        course_id: UUID | None = None,
+        *,
+        lesson_id: UUID | None = None,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        stmt = select(GrammarPoint).where(
+            *self._visibility_filters(only_public=only_public)
+        )
+        if course_id is not None:
+            stmt = stmt.where(GrammarPoint.course_id == course_id)
+        if lesson_id is not None:
+            stmt = stmt.where(GrammarPoint.lesson_id == lesson_id)
+        if query:
+            like = f"%{query}%"
+            stmt = stmt.where(
+                or_(
+                    GrammarPoint.title.ilike(like),
+                    GrammarPoint.pattern.ilike(like),
+                )
+            )
+        stmt = (
+            stmt.order_by(*self._pk_order())
             .offset(offset)
             .limit(limit)
         )

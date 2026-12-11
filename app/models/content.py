@@ -20,6 +20,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -229,11 +230,21 @@ class WordOccurrence(Base):
 
 class GrammarPoint(Base):
     __tablename__ = "grammar_points"
+    __table_args__ = (
+        Index("ix_grammar_points_course_id", "course_id"),
+    )
 
     # Giữ nguyên id live dạng g-uuid, vd g-1bffb4c5-... — KHÔNG phải UUID.
     id: Mapped[str] = mapped_column(String(38), primary_key=True)
     lesson_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False
+    )
+    # V16: khóa của điểm ngữ pháp để lọc/tìm theo khóa trực tiếp
+    # (Chủ tịch giao 11/12 ~15:53); backfill từ lessons.course_id.
+    course_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("courses.id", name="fk_grammar_points_course_id"),
+        nullable=False,
     )
     title: Mapped[str] = mapped_column(String(250), nullable=False)
     pattern: Mapped[str] = mapped_column(String(500), nullable=False)

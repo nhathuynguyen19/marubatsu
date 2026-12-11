@@ -48,6 +48,8 @@ class StudyStateService(Protocol):
         current_word_id: UUID | None | object = _UNSET,
         current_course_id: UUID | None | object = _UNSET,
         current_lesson_id: UUID | None | object = _UNSET,
+        grammar_course_id: UUID | None | object = _UNSET,
+        grammar_lesson_id: UUID | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -92,6 +94,8 @@ class DefaultStudyStateService(ServiceBase):
         current_word_id: UUID | None | object = _UNSET,
         current_course_id: UUID | None | object = _UNSET,
         current_lesson_id: UUID | None | object = _UNSET,
+        grammar_course_id: UUID | None | object = _UNSET,
+        grammar_lesson_id: UUID | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -153,6 +157,16 @@ class DefaultStudyStateService(ServiceBase):
                     if current_lesson_id is not _UNSET
                     else None
                 ),
+                grammar_course_id=(
+                    grammar_course_id
+                    if grammar_course_id is not _UNSET
+                    else None
+                ),
+                grammar_lesson_id=(
+                    grammar_lesson_id
+                    if grammar_lesson_id is not _UNSET
+                    else None
+                ),
                 checkpoint=(
                     checkpoint if checkpoint is not _UNSET else None
                 ),
@@ -172,6 +186,10 @@ class DefaultStudyStateService(ServiceBase):
                 state.current_course_id = current_course_id
             if current_lesson_id is not _UNSET:
                 state.current_lesson_id = current_lesson_id
+            if grammar_course_id is not _UNSET:
+                state.grammar_course_id = grammar_course_id
+            if grammar_lesson_id is not _UNSET:
+                state.grammar_lesson_id = grammar_lesson_id
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint
             if write_mode is not _UNSET:

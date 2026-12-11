@@ -66,12 +66,57 @@ class WordOccurrenceOut(_Out):
 class GrammarPointOut(_Out):
     id: str
     lesson_id: UUID
+    course_id: UUID | None = None
     title: str
     pattern: str
     usage: str
     examples: dict | list
     url: str | None = None
     canonical_point_id: str | None = None
+
+
+class GrammarPointIn(BaseModel):
+    """Admin tạo điểm ngữ pháp — course_id suy từ lesson, client
+    gửi course_id lệch bài sẽ bị từ chối để giữ đồng bộ."""
+
+    lesson_id: UUID
+    course_id: UUID | None = None
+    title: str
+    pattern: str
+    usage: str
+    examples: dict | list
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarPointPatch(BaseModel):
+    """Admin sửa điểm ngữ pháp — đổi lesson_id thì course_id tự
+    đồng bộ theo bài mới."""
+
+    lesson_id: UUID | None = None
+    course_id: UUID | None = None
+    title: str | None = None
+    pattern: str | None = None
+    usage: str | None = None
+    examples: dict | list | None = None
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarTabStateIn(BaseModel):
+    """Trạng thái tab Ngữ pháp V17: khóa/bài đang lọc, null = tất cả."""
+
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+
+
+class GrammarTabOut(BaseModel):
+    """Tab Ngữ pháp: trạng thái đã lưu + danh sách theo khóa/bài,
+    chưa lưu trạng thái thì mặc định tất cả."""
+
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    grammar_points: list[GrammarPointOut] = []
 
 
 class FoundationIn(BaseModel):
@@ -243,6 +288,8 @@ class UserStudyStateOut(_Out):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -254,6 +301,8 @@ class SaveStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -321,6 +370,8 @@ class SyncPushStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -429,6 +480,8 @@ class SyncPushStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
