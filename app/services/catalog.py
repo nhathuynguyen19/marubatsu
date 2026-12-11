@@ -860,14 +860,96 @@ class DefaultCatalogService(ServiceBase):
             character_type, offset=offset, limit=limit, only_public=True
         )
 
-    async def list_kanji(self) -> list[Kanji]:
-        # Danh sách đầy đủ, không phân trang — frontend tải 1 lần
-        # để cache (§3.4); chỉ lấy dòng công khai (Q2, V10).
-        return await self._page(
+    async def list_kanji(
+        self,
+        *,
+        stroke_count: int | None = None,
+        min_strokes: int | None = None,
+        max_strokes: int | None = None,
+    ) -> list[dict]:
+        # Danh sách đầy đủ kèm strokes/course/lesson_name, lọc số
+        # nét phía backend (Giám đốc giao 11/12).
+        rows = await self._page(
             lambda o, l: self._kanji.list(
                 offset=o, limit=l, only_public=True
             )
         )
+        cache = self._cache
+        if cache is not None and cache.available:
+            words = list(cache.words.values())
+            occurrences = list(cache.occurrences.values())
+            lessons = cache.lessons
+            courses = cache.courses
+        else:
+            words = await self._page(
+                lambda o, l: self._words.list(
+                    offset=o, limit=l, only_public=True
+                )
+            )
+            occurrences = await self._page(
+                lambda o, l: self._occurrences.list(
+                    offset=o, limit=l, only_public=True
+                )
+            )
+            lessons = {
+                row.id: row
+                for row in await self._page(
+                    lambda o, l: self._lessons.list(
+                        offset=o, limit=l, only_public=True
+                    )
+                )
+            }
+            courses = {
+                row.id: row
+                for row in await self._page(
+                    lambda o, l: self._courses.list(
+                        offset=o, limit=l, only_public=True
+                    )
+                )
+            }
+        word_lesson = {}
+        for occ in occurrences:
+            word_lesson.setdefault(occ.word_id, occ.lesson_id)
+        char_lesson: dict[str, object] = {}
+        for word in words:
+            lesson_id = word_lesson.get(word.id)
+            if lesson_id is None:
+                continue
+            for ch in word.written_form or "":
+                char_lesson.setdefault(ch, lesson_id)
+        result = []
+        for row in rows:
+            strokes = []
+            if isinstance(row.stroke_data, dict):
+                strokes = list(row.stroke_data.get("p") or [])
+            count = len(strokes)
+            if stroke_count is not None and count != stroke_count:
+                continue
+            if min_strokes is not None and count < min_strokes:
+                continue
+            if max_strokes is not None and count > max_strokes:
+                continue
+            lesson_id = char_lesson.get(row.character)
+            lesson = lessons.get(lesson_id) if lesson_id else None
+            course = (
+                courses.get(lesson.course_id) if lesson else None
+            )
+            result.append(
+                {
+                    "id": row.id,
+                    "character": row.character,
+                    "on_reading": row.on_reading,
+                    "kun_reading": row.kun_reading,
+                    "meaning": row.meaning,
+                    "han_viet": row.han_viet,
+                    "stroke_data": row.stroke_data,
+                    "course": (course.code or course.name) if course else None,
+                    "course_id": course.id if course else None,
+                    "lesson_name": lesson.name if lesson else None,
+                    "lesson_id": lesson.id if lesson else None,
+                }
+            )
+        return result
 
     async def get_character(
         self, character: str

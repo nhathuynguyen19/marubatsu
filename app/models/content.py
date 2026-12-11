@@ -324,7 +324,7 @@ class WrittenCharacter(Base):
 
 
 class Kanji(Base):
-    """Bảng tương lai — chưa có dữ liệu on/kun ở đâu cả."""
+    """Kanji trong Kho: on/kun, nghĩa Việt, Hán-Việt, dữ liệu nét."""
 
     __tablename__ = "kanji"
 
@@ -334,6 +334,10 @@ class Kanji(Base):
     character: Mapped[str] = mapped_column(
         String(10), unique=True, nullable=False
     )
+    # V22: dữ liệu nét {p: [...], m: [...]} để vẽ/viết ở tab Kanji
+    # (Chủ tịch báo thiếu nét 11/12 ~16:00); seed/backfill từ
+    # written_characters.stroke_data theo character.
+    stroke_data: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     on_reading: Mapped[str | None] = mapped_column(String(100), nullable=True)
     kun_reading: Mapped[str | None] = mapped_column(
         String(100), nullable=True

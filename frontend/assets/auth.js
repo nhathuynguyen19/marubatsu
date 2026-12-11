@@ -1029,3 +1029,53 @@
   };
   autoInit();
 })();
+
+/* Dieu kien mat khau hien ngay duoi o nhap (dang ky / dat lai / doi
+ * mat khau): tung dieu kien thieu bao do, du bao xanh, cap nhat khi go.
+ * Dieu kien: it nhat 8 ky tu; nhap lai khop (neu co o nhap lai). */
+(function () {
+  function attach() {
+    var fields = document.querySelectorAll('input[autocomplete="new-password"]');
+    if (!fields.length) return;
+    var pw = fields[0];
+    var pw2 = fields.length > 1 ? fields[1] : null;
+    if (document.getElementById('pwRules')) return;
+    var box = document.createElement('ul');
+    box.id = 'pwRules';
+    box.className = 'mt-1.5 space-y-0.5 text-xs';
+    box.innerHTML =
+      '<li data-rule="len">✗ Ít nhất 8 ký tự</li>' +
+      '<li data-rule="upper">✗ Có chữ hoa</li>' +
+      '<li data-rule="lower">✗ Có chữ thường</li>' +
+      '<li data-rule="digit">✗ Có chữ số</li>' +
+      '<li data-rule="special">✗ Có ký tự đặc biệt</li>' +
+      (pw2 ? '<li data-rule="match">✗ Nhập lại mật khẩu khớp</li>' : '');
+    pw.insertAdjacentElement('afterend', box);
+    function render() {
+      var lenOk = pw.value.length >= 8;
+      var lenEl = box.querySelector('[data-rule="len"]');
+      lenEl.textContent = (lenOk ? '✓' : '✗') + ' Ít nhất 8 ký tự';
+      lenEl.className = lenOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+      [['upper', /[A-Z]/, 'Có chữ hoa'], ['lower', /[a-z]/, 'Có chữ thường'],
+       ['digit', /[0-9]/, 'Có chữ số'], ['special', /[^A-Za-z0-9]/, 'Có ký tự đặc biệt']]
+        .forEach(function (r) {
+          var ok = r[1].test(pw.value);
+          var el = box.querySelector('[data-rule="' + r[0] + '"]');
+          el.textContent = (ok ? '✓' : '✗') + ' ' + r[2];
+          el.className = ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+        });
+      if (pw2) {
+        var matchOk = pw2.value.length > 0 && pw2.value === pw.value;
+        var matchEl = box.querySelector('[data-rule="match"]');
+        matchEl.textContent = (matchOk ? '✓' : '✗') + ' Nhập lại mật khẩu khớp';
+        matchEl.className = matchOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+      }
+    }
+    pw.addEventListener('input', render);
+    if (pw2) pw2.addEventListener('input', render);
+    render();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attach);
+  } else { attach(); }
+})();
