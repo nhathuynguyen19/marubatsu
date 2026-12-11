@@ -833,7 +833,7 @@
 <span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
-<script src="assets/offline-data.75cd7e88c4a5.js" defer></script>
+<script src="assets/offline-data.30f327b3f481.js" defer></script>
 <script>
 (function () {
   "use strict";
@@ -2954,6 +2954,19 @@
      hien khi bam chot (meaningShown) hoac dang giu xem nhanh
      (cardPeeking, tha la an neu chua bam chot). */
   function answerShown() { return meaningShown || cardPeeking; }
+  /* Mat truoc CHI cach viet written_form (kanji day du, khong rut
+     kana): tuyet doi khong fallback sang reading — du lieu/cache
+     thieu written_form thi hien … chu khong lo cach doc kana o mat
+     truoc (loi production 11/12: mat truoc thieu kanji). Chi khi
+     giu/bam hien dap an cach doc kana moi thay the o hang chinh. */
+  function frontWrittenForm(w) {
+    var form = w && w.written_form ? String(w.written_form).trim() : "";
+    return form || "…";
+  }
+  function revealedReadingForm(w) {
+    var form = w && w.reading ? String(w.reading).trim() : "";
+    return form || frontWrittenForm(w);
+  }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
@@ -3039,7 +3052,7 @@
       face.classList.toggle("card-peeking", cardPeeking);
       face.setAttribute("aria-pressed", shown ? "true" : "false");
     }
-    var reading = w.reading || w.written_form || "—";
+    var reading = revealedReadingForm(w);
     var roma = kanaToRomaji(w.reading || "");
     var romaText = (roma && roma !== w.reading) ? roma : "…";
     var meaning = w.meaning || "—";
@@ -3074,7 +3087,7 @@
     if (!shown) {
       /* Mat truoc chi cach viet; romaji/nghia khong con trong DOM
          (visual/accessibility deu khong lo), chi … mo giu cho. */
-      if (wf) wf.textContent = w.written_form;
+      if (wf) wf.textContent = frontWrittenForm(w);
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
       var writtenH = formRow ? formRow.offsetHeight : 0;
@@ -3360,7 +3373,7 @@
     var counter = $("wordCounter");
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
-    if (wf) wf.textContent = w.written_form;
+    if (wf) wf.textContent = frontWrittenForm(w);
     /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
      * dong rieng o day (thong tin bai goc o #lessonLink phia tren) nen
      * an han, khong de khoang trong thua. */

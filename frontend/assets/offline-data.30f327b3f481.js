@@ -498,8 +498,20 @@
       if (!it || it.id == null) return;
       var k = String(it.id);
       if (Object.prototype.hasOwnProperty.call(byId, k)) {
+        /* Delta slim/thieu truong khong duoc ghi de mat noi dung da
+           cache: written_form (kanji) / reading / meaning rong hoac
+           thieu thi giu ban cu, tranh mat truoc mat kanji thanh kana
+           (loi production 11/12). */
+        var prev = byId[k], merged = {};
+        Object.keys(prev).forEach(function (f) { merged[f] = prev[f]; });
+        Object.keys(it).forEach(function (f) {
+          if ((f === 'written_form' || f === 'reading' || f === 'meaning') &&
+              (it[f] == null || String(it[f]).trim() === '') && prev[f]) return;
+          merged[f] = it[f];
+        });
+        byId[k] = merged;
         for (var i = 0; i < out.length; i++) {
-          if (String(out[i].id) === k) { out[i] = it; break; }
+          if (String(out[i].id) === k) { out[i] = merged; break; }
         }
       } else {
         out.push(it);
