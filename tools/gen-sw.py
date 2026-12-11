@@ -31,7 +31,7 @@ fonts = sorted('assets/fonts/' + os.path.basename(p) for p in glob.glob(FE + '/a
                if not re.search(r'\.[0-9a-f]{12}\.woff2$', p))
 data = sorted('assets/data/' + os.path.basename(p) for p in glob.glob(FE + '/assets/data/*.json'))
 shell = [
-    '/', '/study', '/grammar', '/foundations',
+    '/', '/vocabulary', '/grammar', '/foundations',
     '/lookup', '/add-words', '/kana',
     '/login', '/register', '/forgot-password', '/reset-password',
     '/profile', '/admin',

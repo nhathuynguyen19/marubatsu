@@ -38,9 +38,13 @@ def test_home_and_study_pages(client):
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
     assert "Marubatsu — Học tiếng Nhật mỗi ngày" in r.text
-    r = client.get("/study")
+    r = client.get("/vocabulary")
     assert r.status_code == 200
     assert "Học — Từ vựng" in r.text
+    # /study cu giu chuyen huong 301 sang route dung nghia.
+    r = client.get("/study", follow_redirects=False)
+    assert r.status_code == 301
+    assert r.headers["location"] == "/vocabulary"
 
 
 def test_all_clean_routes_200(client):
@@ -72,9 +76,10 @@ def test_old_routes_redirect_301(client):
         ("/tra-cuu", "/lookup"),
         ("/bo-sung-tu-vung", "/add-words"),
         ("/bang-chu-cai", "/kana"),
-        ("/index", "/study"),
+        ("/index", "/vocabulary"),
+        ("/study", "/vocabulary"),
         ("/home", "/"),
-        ("/index.html", "/study"),
+        ("/index.html", "/vocabulary"),
         ("/ngu-phap.html", "/grammar"),
     ]
     for path, target in cases:
@@ -105,7 +110,7 @@ def test_static_assets_and_cache_headers(client):
     r = client.get("/sw.js")
     assert r.status_code == 200
     assert r.headers["cache-control"] == "no-cache"
-    r = client.get("/study")
+    r = client.get("/vocabulary")
     assert "no-cache" in r.headers["cache-control"]
 
 
@@ -188,7 +193,7 @@ def test_inject_matches_serve_py(client):
 
     assert INJECT == mod.INJECT
     # Trang phuc vu phai co INJECT (khong co thi ensureFresh mat baseline).
-    r = client.get("/study")
+    r = client.get("/vocabulary")
     assert r.status_code == 200
     assert "window.__marubatsuVersion" in r.text
     # Whitelist auto-sync (anh chot 16:08, thay quy tac cu "khong co
@@ -255,7 +260,7 @@ def test_src_templates_and_sourcemaps_not_served(client):
 
 def test_security_headers_present(client):
     """Moi response co header bao mat co ban (ra lo thong tin 11/12)."""
-    for path in ["/study", "/health", "/khong-ton-tai"]:
+    for path in ["/vocabulary", "/health", "/khong-ton-tai"]:
         r = client.get(path)
         assert r.headers.get("x-content-type-options") == "nosniff", path
         assert r.headers.get("x-frame-options") == "SAMEORIGIN", path

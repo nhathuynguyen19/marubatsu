@@ -28,7 +28,7 @@ serve.py local, roi chay 2 test doi chieu trong
 - Chi kich hoat khi thu muc frontend ton tai (FRONTEND_ROOT env hoac
   <repo>/frontend); khong co thi API chay mot minh (Koyeb API-only,
   test khong co frontend). Dang ky SAU cac router API de API thang
-  truoc (vd /study/grade-word la API, /study la trang).
+  truoc (vd /study/grade-word la API, /vocabulary la trang).
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 # sua o day, chay tools/gen-serve-constants.py de sinh sang serve.py.
 ROUTES = {
     "/": "home.html",  # Home (trang mac dinh)
-    "/study": "index.html",  # Hoc — Tu vung
+    "/vocabulary": "index.html",  # Hoc — Tu vung (route dung nghia; /study cu redirect o OLD_ROUTES)
     "/grammar": "ngu-phap.html",  # Hoc — Ngu phap
     "/foundations": "kien-thuc-nen.html",  # Hoc — Kien thuc nen
     "/lookup": "tra-cuu.html",  # Tra cuu
@@ -66,6 +66,7 @@ ROUTES = {
 }
 # Duong dan tieng Viet cu (route sach truoc day) -> 301 ve route tieng Anh moi.
 OLD_ROUTES = {
+    "/study": "/vocabulary",
     "/ngu-phap": "/grammar",
     "/kien-thuc-nen": "/foundations",
     "/tra-cuu": "/lookup",
@@ -243,7 +244,7 @@ def _resolve(root: Path, urlpath: str) -> Response:
     if urlpath in OLD_ROUTES:
         return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
     if urlpath == "/index":
-        return RedirectResponse(url="/study", status_code=301)
+        return RedirectResponse(url="/vocabulary", status_code=301)
     if urlpath == "/home":
         return RedirectResponse(url="/", status_code=301)
     if urlpath.endswith(".html"):
@@ -308,7 +309,7 @@ def create_frontend_router(root: Path) -> APIRouter:
             urlpath = urlpath.rstrip("/")
         if urlpath in ROUTES or urlpath in OLD_ROUTES:
             return _resolve(root, urlpath)
-        # Duong dan API la ma (vd /study/xyz): tra 404 JSON nhu FastAPI.
+        # Duong dan API la ma (vd /study/xyz, /api/xyz): tra 404 JSON nhu FastAPI.
         stripped = urlpath.lstrip("/")
         if stripped.startswith(API_PREFIXES):
             raise HTTPException(status_code=404, detail="Not Found")

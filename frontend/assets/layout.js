@@ -392,7 +392,7 @@
     if (studyParent) {
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
-      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/ranking');
+      var onStudyPage = (path === '/vocabulary' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/ranking');
       /* baseCollapsed: trang thai "co dinh" cua nhom Hoc. Luc mo trang,
        * neu dang o trang Hoc thi bat mo de thay muc dang chon; con lai
        * lay theo localStorage. Bam tab Hoc thi doi baseCollapsed (va

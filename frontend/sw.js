@@ -17,7 +17,7 @@
 var CACHE = 'marubatsu-v4';
 var SHELL = [
     '/',
-    '/study',
+    '/vocabulary',
     '/grammar',
     '/foundations',
     '/lookup',
@@ -31,9 +31,9 @@ var SHELL = [
     '/admin',
     'assets/app.57c721c2e0bc.css',
     'assets/fonts.ea87b5a9a9a8.css',
-    'assets/tab-shell.0b0f2ad2f048.js',
+    'assets/tab-shell.fbff5d1c9772.js',
     'assets/offline-data.75cd7e88c4a5.js',
-    'assets/layout.d72c4ba29ae2.js',
+    'assets/layout.31d53f79031a.js',
     'assets/auth.ac02ef415f28.js',
     'assets/sw-register.8491fdd1753a.js',
     'assets/img/icon-marubatsu-64.png',
