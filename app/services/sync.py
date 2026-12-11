@@ -739,7 +739,10 @@ class DefaultSyncService(ServiceBase):
                     current_lesson_id=item.current_lesson_id,
                     grammar_course_id=item.grammar_course_id,
                     grammar_lesson_id=item.grammar_lesson_id,
-                    sidebar_is_collapsed=item.sidebar_is_collapsed,
+                    # V19 NOT NULL: client khong gui (None) thi mac dinh
+                    # mo (False) — ghi explicit None se 500 khi tao dong
+                    # moi (modal dong bo merge 11/12).
+                    sidebar_is_collapsed=bool(item.sidebar_is_collapsed),
                     checkpoint=item.checkpoint,
                     write_mode=item.write_mode,
                     sound_on=item.sound_on,
@@ -755,7 +758,10 @@ class DefaultSyncService(ServiceBase):
             existing.current_lesson_id = item.current_lesson_id
             existing.grammar_course_id = item.grammar_course_id
             existing.grammar_lesson_id = item.grammar_lesson_id
-            existing.sidebar_is_collapsed = item.sidebar_is_collapsed
+            # None = client khong gui: giu nguyen trang thai sidebar tren
+            # tai khoan, khong ghi null vao cot NOT NULL.
+            if item.sidebar_is_collapsed is not None:
+                existing.sidebar_is_collapsed = item.sidebar_is_collapsed
             existing.checkpoint = item.checkpoint
             existing.write_mode = item.write_mode
             existing.sound_on = item.sound_on
