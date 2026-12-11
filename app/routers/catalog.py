@@ -15,6 +15,7 @@ from app.heavy_queue import heavy_api_slot
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
+    FoundationOut,
     CourseOut,
     GrammarPointIn,
     GrammarPointOut,
@@ -42,6 +43,16 @@ from .deps import (
 )
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+@router.get("/foundations", response_model=list[FoundationOut])
+async def public_foundations(
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    items, _ = await catalog.list_foundations(
+        is_deleted=False, limit=10000
+    )
+    return [x for x in items if getattr(x, "is_public", True)]
 
 
 @router.get(
