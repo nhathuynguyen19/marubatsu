@@ -104,18 +104,18 @@ class GrammarPointPatch(BaseModel):
 
 
 class GrammarTabStateIn(BaseModel):
-    """Trạng thái tab Ngữ pháp: khóa/bài đang lọc, null = tất cả."""
+    """Trạng thái tab Ngữ pháp V17: khóa/bài đang lọc, null = tất cả."""
 
-    current_course_id: UUID | None = None
-    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
 
 
 class GrammarTabOut(BaseModel):
     """Tab Ngữ pháp: trạng thái đã lưu + danh sách theo khóa/bài,
     chưa lưu trạng thái thì mặc định tất cả."""
 
-    current_course_id: UUID | None = None
-    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     grammar_points: list[GrammarPointOut] = []
 
 
@@ -288,6 +288,8 @@ class UserStudyStateOut(_Out):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -299,6 +301,8 @@ class SaveStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -366,6 +370,8 @@ class SyncPushStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -474,6 +480,8 @@ class SyncPushStateIn(BaseModel):
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None

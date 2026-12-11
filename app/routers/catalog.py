@@ -262,15 +262,15 @@ async def get_grammar_tab(
 ):
     """Đọc trạng thái tab Ngữ pháp + tải ngữ pháp khóa/bài đã lưu;
     chưa lưu trạng thái thì mặc định tất cả."""
-    state = await states.get_state(user.id, "grammar")
-    course_id = state.current_course_id if state else None
-    lesson_id = state.current_lesson_id if state else None
+    state = await states.get_state(user.id, "study")
+    course_id = state.grammar_course_id if state else None
+    lesson_id = state.grammar_lesson_id if state else None
     points = await catalog.list_grammar_by_course(
         course_id, lesson_id=lesson_id, limit=1000
     )
     return GrammarTabOut(
-        current_course_id=course_id,
-        current_lesson_id=lesson_id,
+        grammar_course_id=course_id,
+        grammar_lesson_id=lesson_id,
         grammar_points=points,
     )
 
@@ -286,18 +286,18 @@ async def save_grammar_tab(
     cả) rồi trả danh sách ngữ pháp tương ứng."""
     await states.save_state(
         user.id,
-        "grammar",
-        current_course_id=body.current_course_id,
-        current_lesson_id=body.current_lesson_id,
+        "study",
+        grammar_course_id=body.grammar_course_id,
+        grammar_lesson_id=body.grammar_lesson_id,
     )
     points = await catalog.list_grammar_by_course(
-        body.current_course_id,
-        lesson_id=body.current_lesson_id,
+        body.grammar_course_id,
+        lesson_id=body.grammar_lesson_id,
         limit=1000,
     )
     return GrammarTabOut(
-        current_course_id=body.current_course_id,
-        current_lesson_id=body.current_lesson_id,
+        grammar_course_id=body.grammar_course_id,
+        grammar_lesson_id=body.grammar_lesson_id,
         grammar_points=points,
     )
 

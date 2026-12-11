@@ -81,14 +81,14 @@ def test_grammar_tab_state_default_all_and_saved_filter():
     _create(w, w.lesson_a2_3_l1, title="〜なければならない")
     # Chưa lưu trạng thái: mặc định tất cả.
     tab = run(get_grammar_tab(user, w.study_state, w.catalog))
-    assert tab.current_course_id is None
+    assert tab.grammar_course_id is None
     assert len(tab.grammar_points) == 2
     # Ghi trạng thái khóa/bài rồi đọc lại đúng lọc đó.
     tab = run(
         save_grammar_tab(
             GrammarTabStateIn(
-                current_course_id=w.course_a1_1.id,
-                current_lesson_id=w.lesson_a1_l1.id,
+                grammar_course_id=w.course_a1_1.id,
+                grammar_lesson_id=w.lesson_a1_l1.id,
             ),
             user,
             w.study_state,
@@ -97,5 +97,5 @@ def test_grammar_tab_state_default_all_and_saved_filter():
     )
     assert [p.title for p in tab.grammar_points] == ["〜たい"]
     tab = run(get_grammar_tab(user, w.study_state, w.catalog))
-    assert tab.current_lesson_id == w.lesson_a1_l1.id
+    assert tab.grammar_lesson_id == w.lesson_a1_l1.id
     assert len(tab.grammar_points) == 1
