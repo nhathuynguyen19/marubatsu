@@ -48,3 +48,9 @@ def test_is_own_avatar_key_false():
     assert not is_own_avatar_key(1, "avatars/12/1.webp")
     assert not is_own_avatar_key(123, "avatars/123/1.webp.bak")
     assert not is_own_avatar_key(123, "other/123/1.webp")
+
+
+def test_webp_too_large():
+    data = b"RIFF" + b"1234" + b"WEBP" + b"x" * (2 * 1024 * 1024)
+    with pytest.raises(ValueError):
+        validate_webp(data)
