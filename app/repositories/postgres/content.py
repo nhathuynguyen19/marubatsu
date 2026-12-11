@@ -140,7 +140,6 @@ class PostgresWordRepository(
         stmt = (
             select(Word)
             .where(Word.written_form == written_form)
-            .where(Word.reading == reading)
             .where(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
