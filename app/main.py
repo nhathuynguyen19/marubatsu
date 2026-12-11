@@ -160,6 +160,9 @@ app.include_router(sync.router)
 app.include_router(feedback.router)
 app.include_router(ranking.router)
 app.include_router(foundations.router)
+from app.seo import create_seo_router
+
+app.include_router(create_seo_router())
 
 
 # Cache kết quả kiểm tra DB cho /health: Koyeb health check + cron
