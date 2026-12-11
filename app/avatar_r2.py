@@ -33,3 +33,72 @@ def is_own_avatar_key(user_id, key: str) -> bool:
     return key.startswith(f"avatars/{user_id}/") and key.endswith(
         ".webp"
     )
+
+
+async def r2_put(settings, key: str, data: bytes) -> None:
+    """PUT object lên R2 bằng SigV4, không log khóa bí mật."""
+    import hashlib
+    import hmac
+    from datetime import datetime, timezone
+    from urllib.parse import urlparse
+
+    import httpx
+
+    endpoint = settings.r2_endpoint.rstrip("/")
+    url = f"{endpoint}/{settings.r2_bucket}/{key}"
+    parsed = urlparse(url)
+    now = datetime.now(timezone.utc)
+    amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = now.strftime("%Y%m%d")
+    payload_hash = hashlib.sha256(data).hexdigest()
+    headers = {
+        "host": parsed.netloc,
+        "x-amz-content-sha256": payload_hash,
+        "x-amz-date": amz_date,
+        "content-type": "image/webp",
+    }
+    signed = ";".join(sorted(headers))
+    canonical_headers = "".join(
+        f"{k}:{headers[k]}\n" for k in sorted(headers)
+    )
+    canonical = "\n".join(
+        [
+            "PUT",
+            parsed.path,
+            "",
+            canonical_headers,
+            signed,
+            payload_hash,
+        ]
+    )
+    scope = f"{date_stamp}/auto/s3/aws4_request"
+    to_sign = "\n".join(
+        [
+            "AWS4-HMAC-SHA256",
+            amz_date,
+            scope,
+            hashlib.sha256(canonical.encode()).hexdigest(),
+        ]
+    )
+
+    def _hmac(key_bytes, msg):
+        return hmac.new(key_bytes, msg.encode(), hashlib.sha256).digest()
+
+    k_date = _hmac(
+        ("AWS4" + settings.r2_secret_access_key).encode(), date_stamp
+    )
+    k_region = _hmac(k_date, "auto")
+    k_service = _hmac(k_region, "s3")
+    k_signing = _hmac(k_service, "aws4_request")
+    signature = hmac.new(
+        k_signing, to_sign.encode(), hashlib.sha256
+    ).hexdigest()
+    headers["Authorization"] = (
+        "AWS4-HMAC-SHA256 "
+        f"Credential={settings.r2_access_key_id}/{scope}, "
+        f"SignedHeaders={signed}, Signature={signature}"
+    )
+    async with httpx.AsyncClient(timeout=20) as client:
+        response = await client.put(url, content=data, headers=headers)
+    if response.status_code >= 300:
+        raise RuntimeError(f"r2_status_{response.status_code}")
