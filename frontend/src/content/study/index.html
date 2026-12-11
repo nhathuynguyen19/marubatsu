@@ -517,8 +517,9 @@
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
             <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="written" aria-label="Sao chép chữ" title="Sao chép chữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
           </div>
-          <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
-               "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
+          <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo.
+               Từ liên kết KHÔNG còn dòng riêng dưới mặt chữ (Giám đốc 11/12);
+               thông tin bài gốc giữ ở dòng phía trên (#lessonLink). -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <div id="answerPanel" class="hidden" aria-hidden="true">
             <div class="answer-reading-col">
@@ -3103,24 +3104,32 @@
       link.textContent = mixedMode
         ? ("Học trộn " + selectedLessonIds.length + " bài · từ thuộc " + courseLessonLabel(srcCourse, srcLesson))
         : ("Đang học " + courseLessonLabel(curCourse, curLesson));
+      /* Tu lien ket: thong tin bai goc giu o dong phia tren nay, khong
+       * con dong rieng duoi mat chu (Giam doc 11/12). Hoc tron da co
+       * "tu thuoc <bai nguon>" o tren nen khong lap lai. */
+      if (!mixedMode) {
+        var homeIdTop = linkHomeLessonId(w);
+        if (homeIdTop) {
+          var homeLabelTop = linkHomeLessonLabel(homeIdTop);
+          /* Badge ben trai da hien bai dang hoc; dong nay rut gon de
+           * nguon goc hien du, khong bi cat chu tren mobile/desktop. */
+          link.textContent = "Đang học · liên kết từ " + (homeLabelTop || "bài khác");
+        }
+      }
       link.title = link.textContent;
     }
     var counter = $("wordCounter");
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
     if (wf) wf.textContent = w.written_form;
-    /* (chặng gộp, mục (2) 10/12) nhãn loại từ: từ tự tạo / từ link (tên bài
-     * gốc) / từ Kho đúng bài gốc thì ẩn. */
+    /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
+     * dong rieng o day (thong tin bai goc o #lessonLink phia tren) nen
+     * an han, khong de khoang trong thua. */
     var kindTag = $("wordKindTag");
     if (kindTag) {
       var wKind = wordKind(w);
-      var homeId = linkHomeLessonId(w);
       if (wKind && wKind.kind === "custom") {
         kindTag.textContent = "✎ Từ tự tạo";
-        kindTag.classList.remove("hidden");
-      } else if (homeId) {
-        var homeLabel = linkHomeLessonLabel(homeId);
-        kindTag.textContent = homeLabel ? ("🔗 Từ liên kết từ " + homeLabel) : "🔗 Từ liên kết từ bài khác";
         kindTag.classList.remove("hidden");
       } else {
         kindTag.textContent = "";
