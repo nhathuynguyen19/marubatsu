@@ -295,12 +295,18 @@ def test_custom_word_link_flow_real_db(pg_uri):
             meaning="đắt",
         )
         assert linked.kind == "linked"
+        assert linked.occurrence is None  # (A): user không chèn occurrence
         occ = await repos["occurrences"].get_by_lesson_and_word(
             seed["l2"].id, takai.id
         )
-        assert occ is not None
+        assert occ is None
         customs = await repos["custom_words"].list_by_user(USER1)
-        assert [c.written_form for c in customs] == ["ともだち"]
+        # (A): link giữ lại custom row nên còn cả 2 dòng; so sánh
+        # theo tập vì list_by_user xếp theo PK (UUID), không theo
+        # thứ tự tạo.
+        assert {c.written_form for c in customs} == {"ともだち", "高い"}
+        assert linked.custom_word is not None
+        assert linked.custom_word.word_id == takai.id
 
     asyncio.run(_run_test(pg_uri, body))
 
@@ -557,10 +563,11 @@ def test_bosung_duplicate_real_db(pg_uri):
         )
         assert linked.kind == "linked"
         assert linked.word.id == kho_sakura.id
+        assert linked.occurrence is None  # (A): user không chèn occurrence
         occ = await repos["occurrences"].get_by_lesson_and_word(
             seed["l2"].id, kho_sakura.id
         )
-        assert occ is not None  # occurrence link ở bài của từ tự tạo
+        assert occ is None
         progress = await repos["progress"].get_by_user_word(
             USER1, kho_sakura.id
         )
@@ -568,10 +575,12 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert progress.custom_word_id is None
         assert float(progress.stability) == 3.17
         assert progress.mastery_level == "known"
-        gone = await repos["custom_words"].get_by_user_pair(
+        kept = await repos["custom_words"].get_by_user_pair(
             USER1, "さくら", "さくら"
         )
-        assert gone is None  # dòng custom đã xóa, nghĩa tự tạo bỏ (Đ17)
+        assert kept is not None  # (A): dòng custom giữ lại làm link riêng
+        assert kept.word_id == kho_sakura.id
+        assert kept.meaning == "hoa anh đào"  # nghĩa riêng giữ nguyên (FE hiện nghĩa Kho theo Đ17)
 
         # 5. Từ tự tạo ở bài khác + trùng Kho bài khác nữa: thêm vào
         # bài đang tạo thì link ở cả 2 bài, tiến độ gộp 1 mối.
@@ -621,26 +630,28 @@ def test_bosung_duplicate_real_db(pg_uri):
         )
         assert linked2.kind == "linked"
         assert linked2.word.id == kho_hon.id
+        assert linked2.occurrence is None  # (A): user không chèn occurrence
         assert (
             await repos["occurrences"].get_by_lesson_and_word(
                 seed["l2"].id, kho_hon.id
             )
-            is not None
-        )  # link ở bài đang tạo
+            is None
+        )  # không chèn occurrence ở bài đang tạo
         assert (
             await repos["occurrences"].get_by_lesson_and_word(
                 l3.id, kho_hon.id
             )
-            is not None
-        )  # link ở bài của từ tự tạo cũ
+            is None
+        )  # không chèn occurrence ở bài của từ tự tạo cũ
         progress2 = await repos["progress"].get_by_user_word(
             USER1, kho_hon.id
         )
         assert progress2 is not None and progress2.custom_word_id is None
-        assert (
-            await repos["custom_words"].get_by_user_pair(USER1, "ほん", "ほん")
-            is None
-        )  # không còn vừa custom vừa link
+        kept_hon = await repos["custom_words"].get_by_user_pair(
+            USER1, "ほん", "ほん"
+        )
+        assert kept_hon is not None  # (A): dòng custom giữ lại làm link riêng
+        assert kept_hon.word_id == kho_hon.id
 
         # 6. Xóa mềm từ tự tạo rồi thêm lại cùng cặp → khôi phục dòng
         # cũ (giữ tiến độ), không chèn dòng mới (UNIQUE cấm).
@@ -1401,7 +1412,7 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
     downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
     theo edited_at.
 
-    Lưu ý V12: head nay là V12 (d4118d97ba56), không còn V11;
+    Lưu ý V12 + (A): head nay là V13 (50f7655b0956), không còn V11/V12;
     written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
     "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
 
@@ -1416,11 +1427,11 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V12; 2 bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V13; 2 bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["d4118d97ba56"], f"head sai: {heads}"
+        assert heads == ["50f7655b0956"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1504,8 +1515,11 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
     """V12 cache server (khuyến nghị (ii)) trên Postgres thật:
     migration thêm edited_at cho written_characters, backfill bằng
     một thời điểm migration duy nhất cho mọi dòng hiện có (như V5,
-    V11), downgrade → upgrade lại được, đúng 1 head = V12, version
-    nhóm written_characters nhích theo edited_at."""
+    V11), downgrade → upgrade lại được, đúng 1 head, version
+    nhóm written_characters nhích theo edited_at.
+
+    Lưu ý (A): head nay là V13 (50f7655b0956), không còn V12 (V13
+    thêm word_id cho custom_words, không đụng written_characters)."""
 
     async def body(session):
         import asyncio
@@ -1518,11 +1532,11 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V12; bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V13; bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["d4118d97ba56"], f"head sai: {heads}"
+        assert heads == ["50f7655b0956"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(

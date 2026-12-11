@@ -62,7 +62,9 @@ def test_create_missing_lesson_not_found():
 
 
 def test_create_duplicate_kho_other_lesson_becomes_link():
-    # Đ16 (b): trùng Kho ở bài khác → thêm link, nghĩa tự tạo BỎ (Đ17).
+    # Đ16 (b) + (A) điểm 5: user trùng Kho ở bài khác → link RIÊNG:
+    # giữ dòng custom, đặt word_id trỏ từ Kho, KHÔNG chèn occurrence;
+    # nghĩa lấy từ Kho (Đ17).
     w = seed_basic()
     result = run(
         w.words_svc.create_custom_word(
@@ -75,11 +77,16 @@ def test_create_duplicate_kho_other_lesson_becomes_link():
     )
     assert result.kind == "linked"
     assert result.word.id == w.w_akarui.id
-    assert result.occurrence is not None
-    assert result.occurrence.lesson_id == w.lesson_a2_4_l1.id
-    # Không tạo dòng custom_words.
-    assert run(w.custom_words.list_by_user(USER1)) == []
-    # Link hiện nghĩa từ gốc.
+    assert result.occurrence is None  # (A): user không chèn occurrence
+    assert result.custom_word is not None
+    assert result.custom_word.word_id == w.w_akarui.id
+    assert result.custom_word.lesson_id == w.lesson_a2_4_l1.id
+    # Dòng custom được GIỮ làm link riêng; nghĩa riêng giữ nguyên
+    # trên dòng (FE hiện nghĩa Kho theo Đ17, tra cache theo word_id).
+    assert run(w.custom_words.list_by_user(USER1)) == [
+        result.custom_word
+    ]
+    assert result.custom_word.meaning == "nghĩa tự tạo sẽ bị bỏ"
     assert result.word.meaning == "sáng, tươi sáng"
 
 
@@ -102,13 +109,17 @@ def test_create_duplicate_kho_other_lesson_idempotent():
         )
     )
     assert first.kind == second.kind == "linked"
-    assert first.occurrence.id == second.occurrence.id
+    assert first.custom_word.id == second.custom_word.id
+    assert first.custom_word.word_id == w.w_akarui.id
+    assert first.occurrence is None and second.occurrence is None
+    assert len(run(w.custom_words.list_by_user(USER1))) == 1
 
 
 def test_create_kho_other_lesson_converts_existing_custom():
-    # Đ16 (b) + Đ4-a: đã có từ tự tạo trùng cặp mà thêm lại khi Kho
-    # đã có ở bài khác → chuyển từ tự tạo thành link, gộp tiến độ,
-    # không để vừa custom vừa link.
+    # Đ16 (b) + (A) điểm 5 + Đ4-a: đã có từ tự tạo trùng cặp mà thêm
+    # lại khi Kho đã có ở bài khác → từ tự tạo GIỮ LẠI thành link
+    # riêng (đặt word_id, gộp tiến độ sang từ Kho), KHÔNG chèn
+    # occurrence, không để vừa custom vừa link.
     w = seed_basic()
     created = run(
         w.words_svc.create_custom_word(
@@ -143,20 +154,31 @@ def test_create_kho_other_lesson_converts_existing_custom():
     )
     assert linked.kind == "linked"
     assert linked.word.id == kho.id
+    assert linked.occurrence is None
     moved = run(w.progress.get_by_user_word(USER1, kho.id))
     assert moved.id == custom_progress.id
     assert moved.custom_word_id is None
+    kept = run(
+        w.custom_words.get_by_user_pair(USER1, "さくら", "さくら")
+    )
+    assert kept is not None
+    assert kept.id == created.custom_word.id
+    assert kept.word_id == kho.id
+    assert kept.meaning == "hoa anh đào"  # nghĩa riêng giữ nguyên (FE hiện nghĩa Kho theo Đ17)
     assert (
         run(
-            w.custom_words.get_by_user_pair(USER1, "さくら", "さくら")
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a1_l2.id, kho.id
+            )
         )
         is None
     )
 
 
-def test_create_kho_other_lesson_links_both_lessons():
-    # Từ tự tạo ở bài A, thêm lại ở bài B khi Kho ở bài C → link ở
-    # cả bài A (của từ cũ) lẫn bài B (đang tạo), chung 1 tiến độ.
+def test_create_kho_other_lesson_user_private_link_keeps_custom():
+    # (A) điểm 5: từ tự tạo ở bài A, thêm lại ở bài B khi Kho ở bài C
+    # → user thành link RIÊNG: dòng custom giữ lại (đặt word_id),
+    # KHÔNG chèn occurrence ở bài nào, tiến độ gộp 1 mối sang Kho.
     w = seed_basic()
     created = run(
         w.words_svc.create_custom_word(
@@ -186,6 +208,88 @@ def test_create_kho_other_lesson_links_both_lessons():
     )
     assert linked.kind == "linked"
     assert linked.word.id == kho.id
+    assert linked.occurrence is None
+    assert linked.custom_word.id == created.custom_word.id
+    assert linked.custom_word.word_id == kho.id
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a1_l2.id, kho.id
+            )
+        )
+        is None
+    )  # không chèn occurrence ở bài đang tạo
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_3_l1.id, kho.id
+            )
+        )
+        is None
+    )  # không chèn occurrence ở bài của từ cũ
+    assert (
+        run(w.progress.get_by_user_word(USER1, kho.id)) is not None
+    )
+    kept = run(w.custom_words.get_by_user_pair(USER1, "ほん", "ほん"))
+    assert kept is not None
+    assert kept.word_id == kho.id
+
+
+def test_create_duplicate_kho_other_lesson_admin_becomes_shared_link():
+    # (A) điểm 5: ADMIN trùng Kho ở bài khác → link CHUNG như cũ:
+    # chèn occurrence (ai cũng thấy), không tạo dòng custom.
+    w = seed_basic()
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="nghĩa tự tạo sẽ bị bỏ",
+            is_admin=True,
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
+    assert result.occurrence is not None
+    assert result.occurrence.lesson_id == w.lesson_a2_4_l1.id
+    assert run(w.custom_words.list_by_user(USER1)) == []
+
+
+def test_create_kho_other_lesson_admin_converts_existing_custom():
+    # (A) điểm 5: ADMIN thêm lại ở bài khác khi đã có từ tự tạo trùng
+    # cặp → chuyển thành link CHUNG: chèn occurrence ở cả bài của từ
+    # cũ lẫn bài đang tạo, gộp tiến độ Đ4-a, xóa dòng custom.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_3_l1.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+        )
+    )
+    assert created.kind == "created"
+    w.progress_row(
+        USER1,
+        custom_word=created.custom_word,
+        mastery_level="known",
+        reps=1,
+    )
+    kho = w.word(w.lesson_a1_l1, "ほん", "ほん", "quyển sách")
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="ほん",
+            reading="ほん",
+            meaning="sách",
+            is_admin=True,
+        )
+    )
+    assert linked.kind == "linked"
+    assert linked.word.id == kho.id
     assert linked.occurrence.lesson_id == w.lesson_a1_l2.id
     assert (
         run(
@@ -195,13 +299,52 @@ def test_create_kho_other_lesson_links_both_lessons():
         )
         is not None
     )
-    assert (
-        run(w.progress.get_by_user_word(USER1, kho.id)) is not None
-    )
+    moved = run(w.progress.get_by_user_word(USER1, kho.id))
+    assert moved is not None
+    assert moved.custom_word_id is None
     assert (
         run(w.custom_words.get_by_user_pair(USER1, "ほん", "ほん"))
         is None
     )
+
+
+def test_create_duplicate_kho_other_lesson_restores_soft_deleted_as_link():
+    # (A) điểm 5: user thêm lại ở bài khác mà từ tự tạo cùng cặp đang
+    # xóa mềm → khôi phục dòng cũ thành link riêng (đặt word_id),
+    # KHÔNG chèn dòng mới (UNIQUE cấm), không chèn occurrence.
+    w = seed_basic()
+    created = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+    )
+    assert created.kind == "created"
+    run(
+        w.words_svc.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=created.custom_word.id
+        )
+    )
+    kho = w.word(w.lesson_a1_l1, "さくら", "さくら", "cây anh đào")
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l2.id,
+            written_form="さくら",
+            reading="さくら",
+            meaning="hoa anh đào",
+        )
+    )
+    assert linked.kind == "linked"
+    assert linked.word.id == kho.id
+    assert linked.occurrence is None
+    assert linked.custom_word.id == created.custom_word.id
+    assert linked.custom_word.word_id == kho.id
+    assert linked.custom_word.meaning == "hoa anh đào"
+    assert len(run(w.custom_words.list_by_user(USER1))) == 1
 
 
 def test_create_same_pair_after_soft_delete_restores():
@@ -771,6 +914,9 @@ def test_update_custom_word_ok_lesson_unchanged():
 
 
 def test_update_custom_word_to_kho_other_lesson_becomes_link():
+    # (A) điểm 5: user sửa từ tự tạo sang cặp trùng Kho ở bài khác →
+    # dòng custom GIỮ LẠI thành link riêng (đặt word_id), KHÔNG chèn
+    # occurrence; nghĩa lấy từ Kho (Đ17).
     w = seed_basic()
     custom = w.custom_word(
         USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
@@ -786,7 +932,39 @@ def test_update_custom_word_to_kho_other_lesson_becomes_link():
     )
     assert result.kind == "linked"
     assert result.word.id == w.w_akarui.id
-    # Dòng custom đã xóa (thành link).
+    assert result.occurrence is None
+    # Dòng custom giữ lại, thành link riêng.
+    kept = run(w.custom_words.get_by_id(custom.id))
+    assert kept is not None
+    assert kept.word_id == w.w_akarui.id
+    assert kept.meaning == "sáng"  # nghĩa riêng giữ nguyên (FE hiện nghĩa Kho theo Đ17)
+    occ = run(
+        w.occurrences.get_by_lesson_and_word(
+            w.lesson_a2_4_l1.id, w.w_akarui.id
+        )
+    )
+    assert occ is None
+
+
+def test_update_custom_word_to_kho_other_lesson_admin_becomes_link():
+    # (A) điểm 5: ADMIN sửa từ tự tạo sang cặp trùng Kho ở bài khác →
+    # thành link CHUNG: chèn occurrence, xóa dòng custom.
+    w = seed_basic()
+    custom = w.custom_word(
+        USER1, w.lesson_a2_4_l1, "ともだち", "ともだち", "bạn bè"
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=custom.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+            is_admin=True,
+        )
+    )
+    assert result.kind == "linked"
+    assert result.word.id == w.w_akarui.id
     assert run(w.custom_words.get_by_id(custom.id)) is None
     occ = run(
         w.occurrences.get_by_lesson_and_word(
@@ -837,6 +1015,78 @@ def test_update_custom_word_to_kho_same_lesson_links_for_user():
     assert state.checkpoint["id"] == str(w.w_akarui.id)
     after = run(w.occurrences.list_by_word(w.w_akarui.id))
     assert [o.id for o in after] == [o.id for o in before]
+
+
+
+def test_update_linked_custom_word_rejected():
+    # (A) điểm 5: dòng link là CHỈ ĐỌC — PATCH dòng đã có word_id thì
+    # từ chối (sửa cặp sẽ phá vỡ bất biến "cặp của dòng link khớp cặp
+    # từ Kho").
+    w = seed_basic()
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert linked.kind == "linked"
+    assert linked.custom_word.word_id == w.w_akarui.id
+    with pytest.raises(ValidationError, match="không sửa được"):
+        run(
+            w.words_svc.update_custom_word(
+                user_id=USER1,
+                custom_word_id=linked.custom_word.id,
+                written_form="あかるい",
+                reading="あかるい",
+                meaning="nghĩa khác",
+            )
+        )
+    # Dòng link giữ nguyên, không đổi gì.
+    kept = run(w.custom_words.get_by_id(linked.custom_word.id))
+    assert kept.meaning == "sáng"
+    assert kept.word_id == w.w_akarui.id
+
+
+def test_soft_delete_linked_custom_word():
+    # (A) điểm 5: xóa link KHÔNG đổi gì — soft-delete dòng link chạy
+    # như dòng custom thường (chủ sở hữu mới được xóa; từ Kho không
+    # bị đụng, không mất occurrence nào vì link riêng không có).
+    w = seed_basic()
+    linked = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a2_4_l1.id,
+            written_form="あかるい",
+            reading="あかるい",
+            meaning="sáng",
+        )
+    )
+    assert linked.kind == "linked"
+    run(
+        w.words_svc.soft_delete_custom_word(
+            user_id=USER1, custom_word_id=linked.custom_word.id
+        )
+    )
+    deleted = run(
+        w.custom_words.get_by_id(
+            linked.custom_word.id, include_deleted=True
+        )
+    )
+    assert deleted is not None and deleted.is_deleted is True
+    assert deleted.word_id == w.w_akarui.id
+    # Từ Kho còn nguyên.
+    assert run(w.words.get_by_id(w.w_akarui.id)) is not None
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a2_4_l1.id, w.w_akarui.id
+            )
+        )
+        is None
+    )
 
 
 def test_update_custom_word_to_kho_same_lesson_admin_links():
@@ -1365,7 +1615,21 @@ def test_restore_custom_word_becomes_link_when_kho_appeared():
     )
     assert result.kind == "linked"
     assert result.word.id == kho.id
-    assert run(w.custom_words.get_by_id(custom.id)) is None
+    # (A) điểm 5: khôi phục là hành động của chính user → link RIÊNG:
+    # dòng custom khôi phục lại (không xóa mềm nữa), đặt word_id.
+    kept = run(w.custom_words.get_by_id(custom.id))
+    assert kept is not None
+    assert kept.is_deleted is False
+    assert kept.word_id == kho.id
+    assert kept.meaning == "bạn bè"  # nghĩa riêng giữ nguyên (FE hiện nghĩa Kho theo Đ17)
+    assert (
+        run(
+            w.occurrences.get_by_lesson_and_word(
+                w.lesson_a1_l1.id, kho.id
+            )
+        )
+        is None
+    )  # không chèn occurrence chung
 
 
 # -- Admin sửa Kho + Đ18 --------------------------------------------------

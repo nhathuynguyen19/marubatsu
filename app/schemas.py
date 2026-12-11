@@ -138,6 +138,9 @@ class CustomWordOut(_Out):
     id: UUID
     user_id: UUID
     lesson_id: UUID
+    # (A) Đ16 điểm 5: id từ Kho khi dòng custom là link riêng của user.
+    # None = từ tự tạo thuần (không link). FE hiện link từ trường này.
+    word_id: UUID | None = None
     written_form: str
     reading: str
     meaning: str | None = None

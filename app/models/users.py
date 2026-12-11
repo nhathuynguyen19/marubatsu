@@ -163,6 +163,13 @@ class CustomWord(Base):
     lesson_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=False
     )
+    # (A) Đ16 điểm 5: link RIÊNG của user tới từ Kho — dòng custom được
+    # giữ lại, đặt word_id trỏ từ Kho, KHÔNG chèn occurrence. NULL =
+    # từ tự tạo thuần (không link). Admin link ở nhánh (b) vẫn chèn
+    # occurrence (link chung) nên không dùng cột này.
+    word_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("words.id"), nullable=True
+    )
     written_form: Mapped[str] = mapped_column(String(50), nullable=False)
     reading: Mapped[str] = mapped_column(String(50), nullable=False)
     meaning: Mapped[str | None] = mapped_column(String(200), nullable=True)

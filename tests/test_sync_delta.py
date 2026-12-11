@@ -323,10 +323,10 @@ def test_restore_word_moves_words_version_and_returns_word_in_delta():
     assert w.w_takai.id not in delta.deleted_word_ids
 
 
-def test_linking_custom_word_to_kho_other_lesson_moves_occurrences_version():
-    """Tạo từ tự tạo trùng Kho ở bài khác → thành link + thêm
-    occurrence mới (đóng dấu edited_at=now) → version nhóm
-    occurrences nhích, delta trả đủ occurrences."""
+def test_linking_custom_word_to_kho_other_lesson_keeps_occurrences_version():
+    """Tạo từ tự tạo trùng Kho ở bài khác → thành link (A: user
+    không chèn occurrence) → version + count nhóm occurrences
+    KHÔNG đổi, delta không trả occurrences."""
     w = seed_basic()
     before = run(w.sync.get_versions())
     result = run(
@@ -340,11 +340,11 @@ def test_linking_custom_word_to_kho_other_lesson_moves_occurrences_version():
     )
     assert result.kind == "linked"
     after = run(w.sync.get_versions())
-    assert after.occurrences.version > before.occurrences.version
-    assert after.occurrences.count == before.occurrences.count + 1
+    assert after.occurrences.version == before.occurrences.version
+    assert after.occurrences.count == before.occurrences.count
     assert after.words == before.words
     delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
-    assert len(delta.occurrences) == after.occurrences.count
+    assert delta.occurrences == []
 
 
 
