@@ -145,6 +145,7 @@ async def save_sidebar(
         user.id,
         "study",
         sidebar_is_collapsed=body.sidebar_is_collapsed,
+        selected_lesson_ids=body.selected_lesson_ids,
     )
     return SidebarStateOut(
         sidebar_is_collapsed=body.sidebar_is_collapsed
