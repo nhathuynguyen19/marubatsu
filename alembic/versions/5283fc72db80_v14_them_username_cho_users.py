@@ -8,18 +8,17 @@ Create Date: 2026-12-11
   khau, kiem trung + regex o FE/BE; ten hien thi (name) khong bat
   buoc nua, cho phep NULL, doi sau; username bat buoc de bang xep
   hang hien @<username> (ten mo nho ben duoi neu co).
-- Regex Chu tich duyet 11/12 ~15:42, dinh chinh ngay sau do:
-  A-Za-z0-9_. dai 3-30, bat dau bang chu hoac so, PHAN BIET hoa
-  thuong (Huy/huy khac nhau) — thay ban khong phan biet hoa thuong
-  truoc do. DB giu UNIQUE thuong tren username (Postgres phan biet
-  hoa thuong) + do dai cot 30; regex chi tiet kiem o API/FE, khong
-  khoa CHECK o DB.
+- Regex Chu tich CHOT 11/12 ~15:42: a-z0-9_. dai 3-30, bat dau
+  bang chu hoac so, KHONG chu hoa, duy nhat (bo dinh chinh phan
+  biet hoa thuong truoc do). DB giu UNIQUE tren username + CHECK
+  dinh dang '^[a-z0-9][a-z0-9._]{2,29}$' lam chot chan cuoi; API/FE
+  van kiem regex + trung truoc de bao loi ro.
 - Tai khoan cu chua co username: backfill tu phan truoc @ cua
-  email (giu nguyen hoa thuong, ky tu ngoai [A-Za-z0-9._] doi thanh
-  '_', bo dau cham/gach duoi o dau-cuoi, cat 30 ky tu, ngan hon 3
-  thi them hau to, trung dung hoa thuong thi them _2/_3...), thu tu
-  created_at, id de xac dinh. Sau backfill moi dat NOT NULL. Khong
-  xoa/sua du lieu cu: name giu nguyen, chi bo NOT NULL.
+  email (ha chu thuong, ky tu ngoai [a-z0-9._] doi thanh '_', bo
+  dau cham/gach duoi o dau-cuoi, cat 30 ky tu, ngan hon 3 thi them
+  hau to, trung thi them _2/_3...), thu tu created_at, id de xac
+  dinh. Sau backfill moi dat NOT NULL. Khong xoa/sua du lieu cu:
+  name giu nguyen, chi bo NOT NULL.
 - Downgrade: name NULL duoc dien '' roi dat lai NOT NULL (name da
   cho phep NULL tu V14 nen co the co dong NULL), xoa index + cot
   username.
@@ -38,11 +37,11 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 _USERNAME_MAX = 30
-_INVALID = re.compile(r'[^A-Za-z0-9._]')
+_INVALID = re.compile(r'[^a-z0-9._]')
 
 
 def _base_username(email: str) -> str:
-    local = email.split('@', 1)[0]
+    local = email.split('@', 1)[0].lower()
     base = _INVALID.sub('_', local).strip('._')
     if len(base) < 3:
         base = (base + '_user').strip('._') if base else 'user'
@@ -81,6 +80,11 @@ def upgrade() -> None:
         ['username'],
         unique=True,
     )
+    op.create_check_constraint(
+        'ck_users_username_format',
+        'users',
+        "username ~ '^[a-z0-9][a-z0-9._]{2,29}$'",
+    )
     op.alter_column('users', 'username', nullable=False)
     op.alter_column('users', 'name', nullable=True)
 
@@ -88,5 +92,6 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("UPDATE users SET name = '' WHERE name IS NULL")
     op.alter_column('users', 'name', nullable=False)
+    op.drop_constraint('ck_users_username_format', 'users', type_='check')
     op.drop_index('uq_users_username', table_name='users')
     op.drop_column('users', 'username')
