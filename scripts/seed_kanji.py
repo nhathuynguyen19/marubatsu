@@ -16,10 +16,20 @@ Nguồn:
   án B ngày 11/12/2026: cột `meaning` lưu nghĩa tiếng Việt.
   Nghĩa tiếng Anh đã lưu riêng ở scripts/data/kanji-meaning-en.json
   (không mất). Mazii KHÔNG dùng (ToS §17 cấm scrape).
-- Hán-Việt: scripts/data/kanji-hanviet.json — CHỈ 14 chữ (từ KANJI_SAMPLE
-  ở tab Kanji, cây VM). 823 chữ còn lại để han_viet = NULL, KHÔNG bịa.
-  Khi có danh sách Hán-Việt đầy đủ (anh duyệt nguồn mới) thì thêm vào
-  file JSON đó rồi chạy lại script (idempotent).
+- Hán-Việt: scripts/data/kanji-hanviet.json — 608 chữ (14 chữ mẫu +
+  594 chữ Unihan kVietnamese, Chủ tịch chốt 11/12/2026). 229 chữ còn
+  lại để han_viet = NULL, KHÔNG bịa.
+- stroke_data (V18): lấy từ written_characters.stroke_data trong
+  cùng DB. Nguồn gốc nét KANJI: KanjiVG, giấy phép CC BY-SA 3.0
+  (© Ulrich Apel và cộng tác viên, https://github.com/KanjiVG/kanjivg,
+  giấy phép https://creativecommons.org/licenses/by-sa/3.0/).
+  Lấy các file SVG riêng từng chữ ngày 2026-12-04, chuyển thể thành
+  {p: path SVG theo thứ tự nét, m: median} (định dạng marugoto-strokes
+  v1 trong strokes.json). Phần dữ liệu nét kanji đã chuyển thể chịu
+  điều kiện ghi công + chia sẻ tương tự CC BY-SA 3.0 (Chủ tịch quyết
+  11/12/2026); ghi công ở footer/README do Thiết kế/Code UI phụ trách.
+  Nét KANA là đội tự vẽ, quyền riêng của dự án, không nằm trong
+  bảng kanji và không theo CC BY-SA — ghi tách ở seed_vocab_temp.py.
 
 Bảng nạp: kanji (character unique). Danh sách 837 chữ lấy từ DB
 (written_characters WHERE character_type='kanji') — DB là nguồn đúng
@@ -142,6 +152,10 @@ async def main() -> None:
 
     kmap = parse_kanjidic2(args.kanjidic2)
     print(f"kanjidic2: {len(kmap)} chữ")
+    print("Nguồn nét kanji: KanjiVG CC BY-SA 3.0 (© Ulrich Apel và "
+          "cộng tác viên, github.com/KanjiVG/kanjivg, lấy 2026-12-04, "
+          "chuyển thể thành stroke_data {p, m}); nét kana tự vẽ, "
+          "quyền riêng của dự án, ghi tách.")
 
     engine = create_async_engine(
         settings.database_url, connect_args={"statement_cache_size": 0}
