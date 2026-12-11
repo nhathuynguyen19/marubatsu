@@ -119,6 +119,10 @@ class PostgresUserRepository(
             .where(
                 User.is_deleted.is_(False),
                 User.is_activated.is_not(False),
+                # Ẩn tài khoản QA/kiểm thử khỏi xếp hạng thật.
+                ~User.username.like("qa_%"),
+                ~User.username.like("kiemthu%"),
+                ~User.email.like("%@marubatsu.local"),
             )
             .group_by(User.id, User.username, User.name)
             .order_by(words.desc(), times.desc(), User.username.asc())
