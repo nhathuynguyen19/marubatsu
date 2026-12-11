@@ -34,7 +34,7 @@ var SHELL = [
     'assets/tab-shell.e81a6fa9910e.js',
     'assets/offline-data.71115e0d763b.js',
     'assets/layout.141bdc2bf6b3.js',
-    'assets/auth.b6276621c3ad.js',
+    'assets/auth.0d730bd4ecd1.js',
     'assets/sw-register.9f02d8a9e64c.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
