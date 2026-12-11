@@ -42,7 +42,7 @@
     '/kanji',             // Học — Kanji
     '/ranking',           // Học — Xếp hạng
     '/lookup',            // Tra cứu
-    '/add-words',         // Bổ sung từ vựng
+    '/add-words',         // Ghi chép từ vựng
     '/kana',              // Bảng chữ cái
     '/admin'              // Quản trị (admin): iframe giu song nhu tab khac,
                           // khong tai lai trang moi lan chuyen tab
