@@ -7,13 +7,14 @@ times giảm, username tăng. Công khai username/name; có Bearer thì
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
 
 from app.repositories.protocols.users import UserRepository
 from app.schemas import RankingEntryOut, RankingOut
-from app.services.auth import AuthService
 
-from .deps import get_auth_service, get_user_repository
+from .deps import get_optional_user_id, get_user_repository
 
 router = APIRouter(tags=["ranking"])
 
@@ -21,18 +22,13 @@ router = APIRouter(tags=["ranking"])
 @router.get("/ranking/data", response_model=RankingOut)
 async def get_ranking(
     limit: int = 100,
-    authorization: str | None = Header(default=None),
+    me_id: UUID | None = Depends(get_optional_user_id),
     users: UserRepository = Depends(get_user_repository),
-    auth: AuthService = Depends(get_auth_service),
 ):
+    # Guest không token: me null. Có token sai/hết hạn: 401 để
+    # frontend refresh rồi gọi lại, không âm thầm coi như guest
+    # làm is_me false và me null (Giám đốc báo 11/12).
     rows = await users.ranking(limit=max(limit, 1000))
-    me_id = None
-    if authorization and authorization.lower().startswith("bearer "):
-        try:
-            claims = auth.decode_access_token(token=authorization[7:])
-            me_id = claims.user_id
-        except Exception:
-            me_id = None
     entries = []
     me = None
     for idx, row in enumerate(rows):
