@@ -653,6 +653,8 @@ class DefaultSyncService(ServiceBase):
 
     @staticmethod
     async def _page(fetch) -> list:
+        # Perf (11/12): dừng khi batch nhỏ hơn cỡ trang — xem
+        # CatalogService._page (cùng logic, cùng lý do).
         result: list = []
         offset = 0
         while True:
@@ -661,4 +663,6 @@ class DefaultSyncService(ServiceBase):
                 break
             result.extend(batch)
             offset += len(batch)
+            if len(batch) < _PAGE:
+                break
         return result

@@ -597,6 +597,11 @@ class DefaultCatalogService(ServiceBase):
     @staticmethod
     async def _page(fetch) -> list:
         # Quét toàn bộ theo trang 500 — giống SyncService._page.
+        # Perf (11/12): dừng khi batch nhỏ hơn cỡ trang — batch
+        # thiếu nghĩa là hết dòng, khỏi fetch thêm 1 lần rỗng cuối
+        # (tiết kiệm 1 query/bảng). Ngoại lệ: bảng có đúng bội số
+        # của 500 dòng thì batch cuối đúng 500, vẫn fetch thêm 1 lần
+        # để xác nhận hết — không tránh được.
         result: list = []
         offset = 0
         while True:
@@ -605,4 +610,6 @@ class DefaultCatalogService(ServiceBase):
                 break
             result.extend(batch)
             offset += len(batch)
+            if len(batch) < _PAGE:
+                break
         return result

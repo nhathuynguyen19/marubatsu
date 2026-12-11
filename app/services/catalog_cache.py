@@ -450,7 +450,9 @@ def _to_json(rows: dict, out_model) -> dict:
 
 
 async def _page_all(fetch, **kwargs) -> list:
-    """Quét toàn bộ theo trang 500 — giống CatalogService._page."""
+    """Quét toàn bộ theo trang 500 — giống CatalogService._page.
+    Perf (11/12): dừng khi batch nhỏ hơn cỡ trang — xem
+    CatalogService._page (cùng logic, cùng lý do)."""
     result: list = []
     offset = 0
     while True:
@@ -459,6 +461,8 @@ async def _page_all(fetch, **kwargs) -> list:
             break
         result.extend(batch)
         offset += len(batch)
+        if len(batch) < _PAGE:
+            break
     return result
 
 

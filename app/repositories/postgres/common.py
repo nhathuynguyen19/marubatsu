@@ -107,26 +107,31 @@ class PostgresEntityRepository(Generic[T]):
         version nhích, COUNT khớp số dòng trong /catalog/full.
         MAX vẫn tính cả dòng công khai đã xóa mềm (xóa mềm từ công
         khai phải nhích version để client lấy `deleted_word_ids`).
+
+        Perf (11/12): MAX + COUNT gộp chung 1 SELECT bằng
+        ``FILTER (WHERE ...)`` — 1 round-trip + 1 lần quét bảng thay
+        vì 2 câu riêng. Ngữ nghĩa giữ nguyên: MAX lọc theo
+        ``is_public`` (khi ``only_public``), COUNT lọc theo
+        ``_visibility_filters`` — 2 tập lọc khác nhau nên không gộp
+        chung WHERE được, phải dùng FILTER riêng cho từng aggregate.
         """
-        max_stmt = select(func.max(timestamp_expr)).select_from(
-            self._model
-        )
+        max_filters: list[Any] = []
         if only_public and hasattr(self._model, "is_public"):
-            max_stmt = max_stmt.where(self._model.is_public.is_(True))
-        max_ts = (await self._session.execute(max_stmt)).scalar_one()
-        count_stmt = (
-            select(func.count())
-            .select_from(self._model)
-            .where(
-                *self._visibility_filters(
-                    include_deleted=False,
-                    include_inactive=False,
-                    only_public=only_public,
-                )
-            )
+            max_filters.append(self._model.is_public.is_(True))
+        count_filters = self._visibility_filters(
+            include_deleted=False,
+            include_inactive=False,
+            only_public=only_public,
         )
-        count = (await self._session.execute(count_stmt)).scalar_one()
-        return max_ts, count
+        max_agg = func.max(timestamp_expr)
+        if max_filters:
+            max_agg = max_agg.filter(*max_filters)
+        count_agg = func.count()
+        if count_filters:
+            count_agg = count_agg.filter(*count_filters)
+        stmt = select(max_agg, count_agg).select_from(self._model)
+        row = (await self._session.execute(stmt)).one()
+        return row[0], row[1]
 
     async def _managed(self, entity: T) -> T:
         """Đưa entity về trạng thái được session quản lý."""
