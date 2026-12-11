@@ -61,6 +61,17 @@ class UserRepository(EntityRepository[User]):
         """Tìm user theo email (UNIQUE — khóa đăng nhập)."""
         ...
 
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        """Tìm user theo username, không phân biệt hoa thường
+        (V14: UNIQUE lower(username) ở DB)."""
+        ...
+
     async def get_by_reset_token_hash(
         self, token_hash: str
     ) -> User | None:

@@ -54,6 +54,7 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import re
 import secrets
 import smtplib
 from dataclasses import dataclass
@@ -84,6 +85,7 @@ from .errors import (
     ForbiddenError,
     NotFoundError,
     ServiceError,
+    UsernameTakenError,
     ValidationError,
 )
 
@@ -175,6 +177,35 @@ def _validate_email(email: str) -> None:
     local, sep, domain = email.partition("@")
     if not sep or not local or "." not in domain:
         raise ValidationError("Email không đúng định dạng.")
+
+
+# Username (Chủ tịch chốt cuối 11/12 ~16:02): a-z0-9_. dài 3-30, bắt đầu bằng
+# chữ hoặc số, KHÔNG chữ hoa; duy nhất không phân biệt hoa thường
+# (UNIQUE lower(username) + CHECK định dạng ở DB, V14).
+_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.]{2,29}$")
+_USERNAME_INVALID = re.compile(r"[^a-z0-9._]")
+
+
+def _validate_username(username: str) -> str:
+    username = username.strip()
+    if not _USERNAME_RE.match(username):
+        raise ValidationError(
+            "Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch "
+            "dưới, dấu chấm; bắt đầu bằng chữ hoặc số."
+        )
+    return username
+
+
+def _derive_username_base(email: str) -> str:
+    """Username suy từ email cho caller nội bộ/cũ không truyền
+    username (API đăng ký bắt buộc truyền) — cùng luật backfill
+    V14: hạ chữ thường, ký tự lạ thành '_', bỏ chấm/gạch đầu-cuối,
+    ngắn hơn 3 thì thêm hậu tố, cắt 30."""
+    local = email.split("@", 1)[0].lower()
+    base = _USERNAME_INVALID.sub("_", local).strip("._")
+    if len(base) < 3:
+        base = (base + "_user").strip("._") if base else "user"
+    return base[:30].strip("._") or "user"
 
 
 def create_access_token(
@@ -543,8 +574,9 @@ class AuthService(Protocol):
         *,
         email: str,
         password: str,
-        name: str,
-        consent: bool,
+        name: str | None = None,
+        username: str | None = None,
+        consent: bool = False,
         policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
@@ -653,7 +685,8 @@ class AuthService(Protocol):
         admin_id: UUID,
         email: str,
         password: str,
-        name: str,
+        name: str | None = None,
+        username: str | None = None,
         role: str = "user",
         now: datetime | None = None,
     ) -> User:
@@ -754,14 +787,49 @@ class DefaultAuthService(ServiceBase):
 
     # -- Đăng ký ------------------------------------------------------------
 
+    async def _resolve_username(
+        self, username: str | None, email: str
+    ) -> str:
+        """Username truyền vào: kiểm trùng không phân biệt hoa
+        thường (kể cả tài khoản đã xóa mềm/tắt — UNIQUE ở DB tính
+        mọi dòng). Không truyền (caller nội bộ/cũ; API bắt buộc):
+        suy từ email, trùng thì thêm hậu tố _2/_3 như backfill V14."""
+        if username is not None:
+            existing = await self._users.get_by_username(
+                username,
+                include_deleted=True,
+                include_inactive=True,
+            )
+            if existing is not None:
+                raise UsernameTakenError(
+                    "Tên đăng nhập này đã được sử dụng."
+                )
+            return username
+        base = _derive_username_base(email)
+        candidate = base
+        suffix = 2
+        while (
+            await self._users.get_by_username(
+                candidate,
+                include_deleted=True,
+                include_inactive=True,
+            )
+            is not None
+        ):
+            tail = f"_{suffix}"
+            candidate = base[: 30 - len(tail)].rstrip("._") + tail
+            suffix += 1
+        return candidate
+
     @atomic
     async def register(
         self,
         *,
         email: str,
         password: str,
-        name: str,
-        consent: bool,
+        name: str | None = None,
+        username: str | None = None,
+        consent: bool = False,
         policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
@@ -769,8 +837,11 @@ class DefaultAuthService(ServiceBase):
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
-        if not name.strip():
-            raise ValidationError("Tên không được để trống.")
+        # Username kiểm định dạng ở bước validate (trước cờ đồng ý
+        # và kiểm trùng — thứ tự cố định review Bảo mật); tên hiển
+        # thị không bắt buộc nữa (V14 name NULL).
+        if username is not None:
+            username = _validate_username(username)
         # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
         # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
         # email nào đã có tài khoản qua mã lỗi (§7.2).
@@ -802,10 +873,12 @@ class DefaultAuthService(ServiceBase):
             # thứ tự trong code thật.
             await self._mailer.send_account_exists_notice(email=email)
             raise EmailTakenError("Email đã được sử dụng.")
+        username = await self._resolve_username(username, email)
         user = User(
             email=email,
+            username=username,
             password_hash=_hash_password(password),
-            name=name.strip(),
+            name=(name or "").strip() or None,
             role="user",
             # Chưa xác minh — bấm link trong email thì verify_email
             # đặt email_verified_at (Đ6 đảo lại 2026-12-10).
@@ -815,7 +888,11 @@ class DefaultAuthService(ServiceBase):
         )
         try:
             await self._users.add(user)
-        except IntegrityError:
+        except IntegrityError as exc:
+            if "username" in str(exc).lower():
+                raise UsernameTakenError(
+                    "Tên đăng nhập này đã được sử dụng."
+                ) from None
             # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
             # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
             # — email đã có unique=True nên lần insert thứ 2 ném
@@ -1240,7 +1317,8 @@ class DefaultAuthService(ServiceBase):
         admin_id: UUID,
         email: str,
         password: str,
-        name: str,
+        name: str | None = None,
+        username: str | None = None,
         role: str = "user",
         now: datetime | None = None,
     ) -> User:
@@ -1250,17 +1328,19 @@ class DefaultAuthService(ServiceBase):
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
-        if not name.strip():
-            raise ValidationError("Tên không được để trống.")
+        if username is not None:
+            username = _validate_username(username)
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
         if existing is not None:
             raise ValidationError("Email này đã có tài khoản.")
+        username = await self._resolve_username(username, email)
         user = User(
             email=email,
+            username=username,
             password_hash=_hash_password(password),
-            name=name.strip(),
+            name=(name or "").strip() or None,
             role=role,
             # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
             # ngay — tài khoản đăng nhập được luôn, không cần gửi

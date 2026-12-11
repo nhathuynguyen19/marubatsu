@@ -31,6 +31,12 @@ class EmailTakenError(ValidationError):
     frontend phân biệt bằng code, không so chuỗi message."""
 
 
+class UsernameTakenError(ValidationError):
+    """Username đã có người dùng — đăng ký trùng username (Chủ tịch
+    giao 11/12). Router map riêng sang code "username_taken" (422)
+    để frontend hiện lỗi ở ô tên đăng nhập."""
+
+
 class GradingRejectedError(ServiceError):
     """Chấm bị từ chối theo luật — vd chấm 50-50 cho từ đã từng thuộc (§3.4)."""
 

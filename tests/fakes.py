@@ -1095,6 +1095,12 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 continue
             if row.email == entity.email:
                 raise ValueError("UNIQUE(email)")
+            if (
+                getattr(row, "username", None)
+                and getattr(entity, "username", None)
+                and row.username.lower() == entity.username.lower()
+            ):
+                raise ValueError("UNIQUE(username)")
 
     async def get_by_email(
         self,
@@ -1108,6 +1114,26 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 row,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+            ):
+                return row
+        return None
+
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        for row in self._rows():
+            if (
+                getattr(row, "username", None)
+                and row.username.lower() == username.lower()
+                and _visible(
+                    row,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
             ):
                 return row
         return None

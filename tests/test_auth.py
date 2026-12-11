@@ -293,12 +293,16 @@ def test_register_bad_email_rejected():
         )
 
 
-def test_register_empty_name_rejected():
+def test_register_empty_name_allowed_as_none():
+    # V14 (Chủ tịch chốt 11/12): tên hiển thị không bắt buộc,
+    # name rỗng lưu NULL, username suy từ email nếu không truyền.
     w = World()
-    with pytest.raises(ValidationError):
-        run(
-            w.auth.register(email="a@b.co", password=PASSWORD, name="   ", consent=True)
-        )
+    res = run(
+        w.auth.register(email="a@b.co", password=PASSWORD, name="   ", consent=True)
+    )
+    user = run(w.users.get_by_id(res.user_id))
+    assert user.name is None
+    assert user.username == "a_user"
 
 
 def test_register_existing_email_rejected():
