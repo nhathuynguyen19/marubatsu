@@ -542,6 +542,16 @@ class SyncPushStateIn(BaseModel):
     updated_at: datetime
 
 
+class SyncPushCustomWordIn(BaseModel):
+    """Từ bổ sung local của khách đẩy lên khi đăng nhập đồng bộ."""
+
+    client_id: UUID
+    lesson_id: UUID
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+
+
 class SyncPushIn(BaseModel):
     """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
     client đẩy lên server theo lô để gộp.
@@ -555,6 +565,9 @@ class SyncPushIn(BaseModel):
         default=[], max_length=3000
     )
     states: list[SyncPushStateIn] = Field(default=[], max_length=100)
+    custom_words: list[SyncPushCustomWordIn] = Field(
+        default=[], max_length=1000
+    )
     mode: Literal["newer_wins", "merge"] = "newer_wins"
 
 
@@ -670,6 +683,22 @@ class UserOut(_Out):
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
     last_sync_at: datetime | None = None
+
+    @computed_field
+    @property
+    def needs_username_setup(self) -> bool:
+        """Tài khoản cũ username suy từ email: nhắc đặt username
+        riêng, không hiện email làm username (Giám đốc báo 11/12)."""
+        import re
+
+        local = self.email.split("@", 1)[0].lower()
+        derived = re.sub(r"[^a-z0-9_.]", "_", local).strip("._")
+        if len(derived) < 3:
+            derived = (derived + "_user").strip("._") if derived else "user"
+        derived = derived[:30].strip("._") or "user"
+        return self.username == derived or self.username.startswith(
+            derived + "_"
+        ) and self.username[len(derived) + 1 :].isdigit()
 
 
 class TokenOut(BaseModel):

@@ -1,7 +1,7 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
-  "app.css": "app.57c721c2e0bc.css",
-  "auth.js": "auth.fd71a98713d2.js",
+  "app.css": "app.9ba23937c497.css",
+  "auth.js": "auth.8bd42929c6cd.js",
   "fonts.css": "fonts.ea87b5a9a9a8.css",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2",
@@ -137,12 +137,12 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.a459f1e2ad8e.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
-  "layout.js": "layout.d72c4ba29ae2.js",
+  "layout.js": "layout.2b047e47807a.js",
   "offline-data.js": "offline-data.75cd7e88c4a5.js",
   "search.js": "search.3a690858a5c7.js",
   "sha256.js": "sha256.3135bfe27309.js",
   "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.8491fdd1753a.js",
-  "sync-modal.js": "sync-modal.9e36c2521952.js",
+  "sync-modal.js": "sync-modal.4b9a5645aee2.js",
   "tab-shell.js": "tab-shell.0b0f2ad2f048.js"
 }

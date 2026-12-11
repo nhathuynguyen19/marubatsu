@@ -32,3 +32,27 @@ def test_change_username_rules():
         run(w.auth.change_username(user_id=other.id, username="new_name"))
     with pytest.raises(ValidationError):
         run(w.auth.change_username(user_id=other.id, username="Upper"))
+
+
+def test_change_username_double_submit_and_login_old_new():
+    from app.services.errors import AuthenticationError
+    from tests.test_auth import PASSWORD
+
+    w = seed_basic()
+    user = register_user(w, "race1@example.com")
+    user.username = "race_one"
+    updated = run(
+        w.auth.change_username(user_id=user.id, username="race_new")
+    )
+    # Gửi hai lần cùng tên: lần hai trả nguyên, không lỗi giới hạn.
+    again = run(
+        w.auth.change_username(user_id=user.id, username="race_new")
+    )
+    assert again.username == updated.username
+    # Đăng nhập tên mới được, tên cũ không.
+    result = run(
+        w.auth.login(email="race_new", password=PASSWORD)
+    )
+    assert result.user_id == user.id
+    with pytest.raises(AuthenticationError):
+        run(w.auth.login(email="race_one", password=PASSWORD))

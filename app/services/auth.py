@@ -1116,23 +1116,29 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> LoginResult:
         ts = _now(now)
+        identifier = email.strip().lower()
         email = _normalize_email(email)
-        if self._attempts.is_locked(email, ts):
+        if self._attempts.is_locked(identifier, ts):
             raise AccountLockedError(
                 "Đăng nhập bị khóa tạm thời sau nhiều lần sai — "
                 "thử lại sau 15 phút."
             )
-        user = await self._users.get_by_email(
-            email, include_inactive=True
-        )
+        if "@" in identifier:
+            user = await self._users.get_by_email(
+                email, include_inactive=True
+            )
+        else:
+            user = await self._users.get_by_username(
+                identifier, include_inactive=True
+            )
         if user is None:
             # Không tiết lộ "email chưa tồn tại" (§7.3) cả qua
             # timing: vẫn checkpw với hash giả cost 11 như email
             # thật rồi mới báo sai chung chung.
             await _check_password_async(password, _DUMMY_PASSWORD_HASH)
-            self._attempts.record_failure(email, ts)
+            self._attempts.record_failure(identifier, ts)
             raise AuthenticationError(
-                "Email hoặc mật khẩu không đúng.",
+                "Tên đăng nhập, email hoặc mật khẩu không đúng.",
                 reason="bad_credentials",
             )
         if user.is_activated is False:
@@ -1140,9 +1146,9 @@ class DefaultAuthService(ServiceBase):
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
         if not await _check_password_async(password, user.password_hash):
-            self._attempts.record_failure(email, ts)
+            self._attempts.record_failure(identifier, ts)
             raise AuthenticationError(
-                "Email hoặc mật khẩu không đúng.",
+                "Tên đăng nhập, email hoặc mật khẩu không đúng.",
                 reason="bad_credentials",
             )
         # Cổng xác minh email (Đ6 đảo lại + anh chốt 2026-12-10 16:53):
@@ -1157,7 +1163,7 @@ class DefaultAuthService(ServiceBase):
                 "chức năng gửi lại email xác minh.",
                 reason="email_unverified",
             )
-        self._attempts.record_success(email)
+        self._attempts.record_success(identifier)
         # Không rehash xuống: hash cũ cost 12 giữ nguyên, chỉ
         # mật khẩu mới dùng cost cấu hình (Giám đốc chốt 11/12).
         # last_login_at ghi ở nền sau phản hồi (router BackgroundTasks
@@ -1498,7 +1504,14 @@ class DefaultAuthService(ServiceBase):
             )
         user.username = new_username
         user.username_changed_at = now
-        await self._users.update(user)
+        try:
+            await self._users.update(user)
+        except IntegrityError as exc:
+            # Race giành tên: unique index chặn, trả 409 trùng tên
+            # thay vì 500 (Giám đốc báo 11/12).
+            raise UsernameTakenError(
+                "Tên đăng nhập này đã được sử dụng."
+            ) from exc
         user_cache.invalidate(user_id)
         return user
 

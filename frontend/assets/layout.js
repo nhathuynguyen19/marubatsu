@@ -242,11 +242,12 @@
           });
       send.then(function () {
         form.classList.add('hidden');
-        if (ok) ok.classList.remove('hidden');
+        if (ok) { ok.textContent = 'Đã gửi góp ý. Cảm ơn bạn!'; ok.classList.remove('hidden'); }
+        if (typeof showToast === 'function') showToast('Đã gửi góp ý. Cảm ơn bạn!');
         msg.value = '';
       }).catch(function () {
         if (err) {
-          err.textContent = 'Chưa gửi được góp ý. Bạn cần đăng nhập để gửi góp ý, hoặc kiểm tra mạng rồi bấm Gửi lại nhé.';
+          err.textContent = 'Chưa gửi được góp ý. Nội dung vẫn được giữ, kiểm tra mạng rồi bấm Gửi lại nhé.';
           err.classList.remove('hidden');
         }
       }).then(function () {

@@ -37,7 +37,12 @@ from app.schemas import (
     SyncVersionOut,
 )
 from app.services.catalog_versions import GroupVersion
-from app.services.sync import ProgressPushItem, StatePushItem, SyncService
+from app.services.sync import (
+    CustomWordPushItem,
+    ProgressPushItem,
+    StatePushItem,
+    SyncService,
+)
 from .deps import (
     get_current_user,
     get_sync_service,
@@ -159,6 +164,16 @@ async def push_progress(
                 updated_at=item.updated_at,
             )
             for item in body.states
+        ],
+        custom_words=[
+            CustomWordPushItem(
+                client_id=item.client_id,
+                lesson_id=item.lesson_id,
+                written_form=item.written_form,
+                reading=item.reading,
+                meaning=item.meaning,
+            )
+            for item in body.custom_words
         ],
     )
     background.add_task(record_last_sync_background, user.id)
