@@ -520,7 +520,7 @@
   function login(email, password) {
     return api('/auth/login', {
       method: 'POST', auth: false,
-      body: { email: email, password: password, device_label: 'web',
+      body: { email: email, identifier: email, password: password, device_label: 'web',
               captcha: captchaValue() }
     }).then(function (data) { applyTokens(data); return data; });
   }
