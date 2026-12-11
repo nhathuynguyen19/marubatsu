@@ -154,7 +154,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     ForbiddenError: (403, "forbidden"),
     ValidationError: (422, "validation_error"),
     EmailTakenError: (422, "email_taken"),
-    UsernameTakenError: (422, "username_taken"),
+    UsernameTakenError: (409, "username_taken"),
     UsernameCooldownError: (422, "username_change_cooldown"),
     GradingRejectedError: (422, "grading_rejected"),
     AuthenticationError: (401, "authentication_error"),

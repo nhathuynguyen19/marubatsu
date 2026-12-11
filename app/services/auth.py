@@ -1504,7 +1504,14 @@ class DefaultAuthService(ServiceBase):
             )
         user.username = new_username
         user.username_changed_at = now
-        await self._users.update(user)
+        try:
+            await self._users.update(user)
+        except IntegrityError as exc:
+            # Race giành tên: unique index chặn, trả 409 trùng tên
+            # thay vì 500 (Giám đốc báo 11/12).
+            raise UsernameTakenError(
+                "Tên đăng nhập này đã được sử dụng."
+            ) from exc
         user_cache.invalidate(user_id)
         return user
 
