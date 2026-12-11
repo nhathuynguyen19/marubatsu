@@ -81,6 +81,18 @@
    * hàng cuối đều căn giữa trong thẻ, màn hẹp lẫn rộng (grid chỉ căn
    * được khối, hàng cuối vẫn dồn trái trong khối). */
   #wgrid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  /* Nut Lat lai (Chu tich 11/12): noi bat phia DUOI the/o ly, hang rieng
+     can giua, de thay de bam ca may tinh + dien thoai, khong che nut cham. */
+  #flipRow { display: flex; justify-content: center; margin-top: 16px; }
+  #flipReading { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; max-width: 340px; min-height: 52px; padding: 12px 24px;
+    border-radius: 14px; border: 2px solid #2F4B7C; background-color: #2F4B7C;
+    color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 2px 8px rgba(47,75,124,.35);
+    cursor: pointer; }
+  #flipReading:hover { filter: brightness(1.12); }
+  #flipReading:active { transform: translateY(1px); }
+  #flipReading.hidden { display: none; }
+  .dark #flipReading { background-color: #7FA6D9; border-color: #7FA6D9; color: #14213D; }
   /* Màn hẹp: lưới tràn nhẹ vào padding của thẻ để 2 ô lớn vừa 390px. */
   @media (max-width: 480px) { #writeGrid { margin-left: -9px; margin-right: -9px; } }
   /* Sidebar thu gọn (nút thu gọn trên desktop) */
@@ -183,7 +195,7 @@
             <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
           </span>
         </div>
-        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe, Lật lại (nút nhỏ phía trên thẻ) -->
+        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -200,14 +212,6 @@
           <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             <span id="listenLabel">Nghe</span>
-          </button>
-          <!-- Nút lật lại nhỏ phía trên thẻ (Chủ tịch nhắc lại 11/12): hiện
-               cả trước khi chấm, lật qua lại tự do không cần chấm trước;
-               bấm thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên
-               "Lật lại" ở cả 2 trạng thái. -->
-          <button type="button" id="flipReading" class="hidden flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            Lật lại
           </button>
         </div>
 
@@ -231,6 +235,18 @@
         </div>
 
         <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
+
+        <!-- Nút Lật lại nổi bật phía dưới thẻ/ô ly (Chủ tịch 11/12, thay vị
+             trí nhỏ phía trên thẻ): hiện cả trước khi chấm, lật qua lại tự
+             do không cần chấm trước; bấm ẩn/hiện dòng đọc–romaji–nghĩa;
+             nhãn giữ nguyên "Lật lại" cả 2 trạng thái; hàng riêng căn giữa
+             trên hàng điều hướng/chấm nên không che nút chấm điểm. -->
+        <div id="flipRow">
+          <button type="button" id="flipReading" class="hidden" aria-label="Lật lại xem cách đọc và nghĩa">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            Lật lại
+          </button>
+        </div>
 
         <!-- Điều hướng từ -->
         <div class="flex gap-2.5 mt-4">
@@ -472,6 +488,29 @@
   // course_id/lesson_id/word_id/word_index.
   var STATE_CACHE_KEY = "marubatsu-study-state-v1"; // vị trí học (cache client)
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1"; // tiến độ chấm (cache client, để Sync đẩy lên DB)
+  /* Chu so huu grade/state cache (may dung chung nhieu tai khoan):
+   * "guest" | "user:<id>"; vang = cache cu truoc khi co dau, coi nhu
+   * guest nhan duoc (modal dong bo van gop nhu cu). Cache thuoc tai
+   * khoan khac thi khong hien/khong day len tai khoan hien tai. */
+  var GRADE_CACHE_OWNER_KEY = "marubatsu-grade-cache-owner-v1";
+  var foreignGradeCache = false; // cache tren may thuoc tai khoan khac: khong doc/ghi de toi khi cham/luu vi tri moi
+  function cacheIdentity() {
+    try {
+      if (!window.localStorage.getItem("marubatsu-refresh-token")) return "guest";
+      var me = JSON.parse(window.localStorage.getItem("marubatsu-me") || "null");
+      return (me && me.id) ? ("user:" + me.id) : null; // co token chua co me: chua biet chu
+    } catch (e) { return null; }
+  }
+  function gradeCacheOwner() { return lsGet(GRADE_CACHE_OWNER_KEY) || null; }
+  function stampGradeCacheOwner() {
+    var owner = gradeCacheOwner(), id = cacheIdentity();
+    if (!id || foreignGradeCache) return;
+    if (!owner) { lsSet(GRADE_CACHE_OWNER_KEY, id); return; }
+    /* Guest -> dang nhap: giu dau guest toi khi modal chon Dong bo/Khong
+     * (sync-modal dong dau user luc do) de Dang xuat o modal giu du lieu khach. */
+    if (owner === "guest" && id === "guest") return;
+    if (owner === id) return;
+  }
   /* (modal đăng nhập bước 6, 11/12) cờ "đã hỏi đồng bộ" theo tài khoản:
    * localStorage key = SYNC_CHOICE_KEY_PREFIX + userId, value JSON
    * {choice: "synced"|"skipped", at: ISO}. Hỏi lại chỉ khi máy có dữ
@@ -493,10 +532,16 @@
   function loadLocalCaches() {
     try { var s = JSON.parse(lsGet(STATE_CACHE_KEY) || "null"); if (s && typeof s === "object") studyState = s; } catch (e) {}
     try { var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null"); if (g && typeof g === "object") gradeCache = g; } catch (e) {}
+    var owner = gradeCacheOwner(), id = cacheIdentity();
+    if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
+      foreignGradeCache = true; gradeCache = {}; studyState = null;
+    }
   }
   function persistLocalCaches() {
+    if (foreignGradeCache) return; // khong ghi de cache tai khoan khac
     lsSet(STATE_CACHE_KEY, JSON.stringify(studyState || null));
     lsSet(GRADE_CACHE_KEY, JSON.stringify(gradeCache));
+    stampGradeCacheOwner();
   }
   loadLocalCaches();
   /* Gọi API cần đăng nhập qua cơ chế auth hiện có (MarubatsuAuth.api: tự
@@ -643,6 +688,7 @@
    *   UI; lần Sync sau POST lại vẫn 422 thì vẫn giữ nguyên.
    * - Guest -> chỉ cache (pushed=false). */
   function postGrade(w, gradeLabel) {
+    if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     var kind = wordKind(w);
     if (!kind || !kind.id) return Promise.resolve(null);
     var key = gradeCacheKey(kind);
@@ -698,6 +744,7 @@
   }
   /* Lưu vị trí đang học (bài + từ) vào cache, rồi PUT lên server nếu đăng nhập. */
   function saveStudyState() {
+    if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     if (suppressStateSave) return; // đang khôi phục vị trí: không ghi đè
     if (!curLesson || !curWord()) return;
     studyState = {
@@ -2205,8 +2252,9 @@
   window.addEventListener("resize", layoutGridDebounced);
 
   /* ---------- hiện 1 từ thật ---------- */
-  /* Nghĩa ẩn mặc định, hiện khi chấm rồi tự chuyển từ tiếp theo sau
-   * 900ms (Chủ tịch 11/12). Đây cũng là đáp án câu hỏi (a) từ
+  /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ chấm Thuộc mới tự chuyển từ
+   * tiếp theo sau 900ms, các mức còn lại ở lại xem đáp án (Chủ tịch
+   * 11/12). Đây cũng là đáp án câu hỏi (a) từ
    * 07/12: nghĩa ẩn mặc định là đúng ý anh. Nút "Lật lại" hiện CẢ TRƯỚC
    * khi chấm (anh đổi 19:04, đảo lại quyết định chỉ hiện nút sau khi
    * chấm): trước khi chấm bấm để xem trước cách đọc + nghĩa (bấm lần nữa
@@ -2363,17 +2411,22 @@
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
   }
-  /* Chấm xong tự chuyển từ tiếp theo (Chủ tịch 11/12, thay ý 13 không tự
-   * chuyển): hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Lưu tiến độ
-   * chạy nền (postGrade không chờ) nên chuyển thẻ không bị chặn bởi mạng.
-   * Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để không nhảy đôi;
-   * từ cuối không vòng lại, hiện thông báo hết bài rõ ràng. */
+  /* Chỉ chấm Thuộc/Đã thuộc mới tự chuyển từ tiếp theo (Chủ tịch 11/12):
+   * hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Chưa thuộc/50-50/
+   * Quên chỉ lật thẻ xem đáp án và ở lại từ hiện tại để học/chấm lại.
+   * Lưu tiến độ chạy nền (postGrade không chờ) nên chuyển thẻ không bị
+   * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
+   * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
   var gradeAdvanceTimer = null;
   function cancelGradeAdvance() {
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
   }
+  function isKnownGradeLabel(gradeLabel) {
+    return gradeLabel === "Đã thuộc" || gradeLabel === "Thuộc";
+  }
   function scheduleGradeAdvance(gradedWord, gradeLabel) {
     cancelGradeAdvance();
+    if (!isKnownGradeLabel(gradeLabel)) return; // mức còn lại ở lại xem đáp án
     if (curIdx >= words.length - 1) {
       var noteEnd = $("gradeNote");
       if (noteEnd) {
@@ -3911,9 +3964,10 @@
       if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
     });
     /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
-     * chỉ cache, Sync đẩy sau. Chấm xong hiện nghĩa rồi TỰ chuyển từ tiếp
-     * theo sau 900ms (Chủ tịch 11/12, thay ý 13 không tự chuyển); lưu nền
-     * không chặn chuyển thẻ. Từ cuối ở nguyên + thông báo hết bài. */
+     * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
+     * theo sau 900ms; Chưa thuộc/50-50/Quên lật xem đáp án, ở lại chấm
+     * lại được (Chủ tịch 11/12). Lưu nền không chặn thẻ; Thuộc ở từ
+     * cuối ở nguyên + thông báo hết bài. */
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -3927,24 +3981,29 @@
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
         btn.classList.add("grade-selected");
         var grade = btn.dataset.grade || btn.textContent.trim();
+        var knownGrade = isKnownGradeLabel(grade);
         if (note) {
-          note.textContent = 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.';
+          note.textContent = knownGrade
+            ? 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.'
+            : 'Đã chấm "' + w.written_form + '" là "' + grade + '" — xem đáp án và ở lại từ này để học lại hoặc chấm lại.';
           note.classList.remove("hidden");
         }
-        revealMeaning(); // hiện nghĩa của từ vừa chấm trước khi tự chuyển
+        revealMeaning(); // lật thẻ xem đáp án ở mọi mức chấm
         updateFlipButton(); // sau khi chấm nút "Lật lại" vẫn hiện (anh 16:07)
-        /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
-           nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
-           status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
+        /* Thuộc: ẩn hàng chấm trong 900ms chờ tự chuyển + đậm nút tiếp.
+         * Mức còn lại: giữ hàng chấm để chấm lại ngay, không đậm nút tiếp
+         * như thể sắp tự chuyển; status/màu vẫn đổi theo nút vừa bấm. */
         setGradeStatus(grade);
         var gr = $("gradeRow");
-        if (gr) gr.classList.add("hidden");
+        if (gr) gr.classList.toggle("hidden", knownGrade);
         var nx = $("nextWord");
-        if (nx) nx.classList.add("next-graded");
-        postGrade(w, grade); // cache trước, POST nền không chờ (không chặn tự chuyển)
-        saveStudyState(); // lưu vị trí hiện tại; tự chuyển xong lưu vị trí mới
+        if (nx) nx.classList.toggle("next-graded", knownGrade);
+        postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
+        if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
+        saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
         renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
-        scheduleGradeAdvance(w, grade); // tự sang từ sau; cuối bài báo hết bài
+        if (knownGrade) scheduleGradeAdvance(w, grade); // chỉ Thuộc tự sang từ sau
+        else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
     });
     /* Nút "Lật lại" (anh 16:07; anh đổi 19:04: hiện cả trước khi chấm

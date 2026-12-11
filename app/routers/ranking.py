@@ -28,7 +28,9 @@ async def get_ranking(
     # Guest không token: me null. Có token sai/hết hạn: 401 để
     # frontend refresh rồi gọi lại, không âm thầm coi như guest
     # làm is_me false và me null (Giám đốc báo 11/12).
-    rows = await users.ranking(limit=max(limit, 1000))
+    rows = await users.ranking(
+        limit=max(limit, 1000), include_user_id=me_id
+    )
     entries = []
     me = None
     for idx, row in enumerate(rows):

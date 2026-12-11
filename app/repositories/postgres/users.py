@@ -100,7 +100,9 @@ class PostgresUserRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
-    async def ranking(self, limit: int = 100) -> list[dict]:
+    async def ranking(
+        self, limit: int = 100, include_user_id=None
+    ) -> list[dict]:
         words = func.count(LearningProgress.id).filter(
             LearningProgress.mastery_level == "known"
         )
@@ -122,9 +124,14 @@ class PostgresUserRepository(
                 User.is_deleted.is_(False),
                 User.is_activated.is_not(False),
                 # Ẩn tài khoản QA/kiểm thử khỏi xếp hạng thật.
-                ~User.username.like("qa_%"),
-                ~User.username.like("kiemthu%"),
-                ~User.email.like("%@marubatsu.local"),
+                or_(
+                    User.id == include_user_id,
+                    (
+                        ~User.username.like("qa_%")
+                        & ~User.username.like("kiemthu%")
+                        & ~User.email.like("%@marubatsu.local")
+                    ),
+                ),
             )
             .group_by(User.id, User.username, User.name)
             .order_by(

@@ -169,10 +169,12 @@ class DefaultStudyStateService(ServiceBase):
                     if grammar_lesson_id is not _UNSET
                     else None
                 ),
+                # Cot NOT NULL (V19): chua truyen/None khi tao dong moi
+                # thi mac dinh mo (False), khong ghi explicit None.
                 sidebar_is_collapsed=(
-                    sidebar_is_collapsed
+                    bool(sidebar_is_collapsed)
                     if sidebar_is_collapsed is not _UNSET
-                    else None
+                    else False
                 ),
                 checkpoint=(
                     checkpoint if checkpoint is not _UNSET else None
@@ -197,7 +199,7 @@ class DefaultStudyStateService(ServiceBase):
                 state.grammar_course_id = grammar_course_id
             if grammar_lesson_id is not _UNSET:
                 state.grammar_lesson_id = grammar_lesson_id
-            if sidebar_is_collapsed is not _UNSET:
+            if sidebar_is_collapsed is not _UNSET and sidebar_is_collapsed is not None:
                 state.sidebar_is_collapsed = sidebar_is_collapsed
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint

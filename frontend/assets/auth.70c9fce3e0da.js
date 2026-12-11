@@ -193,6 +193,17 @@
      * nen currentUser lai goi /auth/me noi tiep (~1,68s live) chan
      * chuoi tai. Login tra kem user (neu backend bo sung) thi ghi
      * thang vao cache, document sau dung ngay. */
+    var newUid = (data.user && data.user.id) || data.user_id || null;
+    if (newUid) {
+      try {
+        var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
+        if (owner && owner.indexOf('user:') === 0 && owner !== 'user:' + newUid) {
+          localStorage.removeItem('marubatsu-grade-cache-v1');
+          localStorage.removeItem('marubatsu-study-state-v1');
+          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+        }
+      } catch (e) {}
+    }
     if (data.user && data.user.id) {
       meCache = data.user;
       writeMeCache(data.user);
@@ -202,7 +213,21 @@
       if (!cached || String(cached.id) !== String(data.user_id)) clearMeCache();
     }
   }
+  /* Cache tien do thuoc tai khoan: dang xuat/doi tai khoan thi xoa de
+   * tai khoan sau/khach khong thay tien do nguoi truoc tren may chung.
+   * Cache guest (chua chon dong bo o modal) giu nguyen. */
+  function clearAccountOwnedCaches() {
+    try {
+      var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
+      if (owner && owner.indexOf('user:') === 0) {
+        localStorage.removeItem('marubatsu-grade-cache-v1');
+        localStorage.removeItem('marubatsu-study-state-v1');
+        localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+      }
+    } catch (e) {}
+  }
   function clearTokens() {
+    clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
     clearMeCache(); // dang xuat: xoa ca cache /auth/me (JS + localStorage)

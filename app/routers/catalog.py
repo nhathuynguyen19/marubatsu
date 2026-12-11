@@ -86,6 +86,37 @@ async def get_catalog_delta(
     return await catalog.get_catalog_delta(since=since)
 
 
+@router.get("/lookup/filters")
+async def lookup_filters(
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Dữ liệu lọc Tra cứu: khóa, bài, trạng thái học."""
+    courses = await catalog.list_courses(offset=0, limit=100)
+    lessons = await catalog.list_all_lessons(offset=0, limit=1000)
+    return {
+        "courses": [
+            {"id": str(c.id), "code": c.code, "name": c.name}
+            for c in courses
+        ],
+        "lessons": [
+            {
+                "id": str(lesson.id),
+                "course_id": str(lesson.course_id),
+                "name": lesson.name,
+                "lesson_number": lesson.lesson_number,
+                "book_type": lesson.book_type,
+            }
+            for lesson in lessons
+        ],
+        "statuses": [
+            {"value": "known", "label": "Đã thuộc"},
+            {"value": "half", "label": "Thuộc một nửa"},
+            {"value": "unknown", "label": "Chưa thuộc"},
+            {"value": "forgotten", "label": "Đã quên"},
+        ],
+    }
+
+
 @router.get("/courses", response_model=list[CourseOut])
 async def list_courses(
     offset: int = 0,
