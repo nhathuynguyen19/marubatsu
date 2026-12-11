@@ -220,12 +220,38 @@
         return;
       }
       if (err) err.classList.add('hidden');
-      /* Khung goi API (cho phong Backend ban giao endpoint luu feedback):
-       * thay doan hien cam on ngay ben duoi bang goi API that, vi du:
-       *   sendFeedback({ type: ..., message: ... }).then(showSuccess)
-       * Hien tai chua co API nen chi hien trang thai cam on (HTML-first). */
-      form.classList.add('hidden');
-      if (ok) ok.classList.remove('hidden');
+      /* Gui gop y that: POST /feedback {type, message, page_url};
+       * dang nhap thi kem Bearer qua MarubatsuAuth.api, guest gui
+       * thuong. Loi thi bao ngay trong form, khong mat noi dung. */
+      var typeEl = document.getElementById('feedbackType');
+      var payload = {
+        type: typeEl ? typeEl.value : 'other',
+        content: msg.value.trim() + '\n\n[Trang: ' + window.location.pathname + ']'
+      };
+      var submitBtn = document.getElementById('feedbackSubmit');
+      if (submitBtn) submitBtn.disabled = true;
+      var send = (window.MarubatsuAuth && window.MarubatsuAuth.api)
+        ? window.MarubatsuAuth.api('/feedback', { method: 'POST', body: payload })
+        : fetch('/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(function (r) {
+            if (!r.ok) throw new Error('feedback ' + r.status);
+            return r.json().catch(function () { return {}; });
+          });
+      send.then(function () {
+        form.classList.add('hidden');
+        if (ok) ok.classList.remove('hidden');
+        msg.value = '';
+      }).catch(function () {
+        if (err) {
+          err.textContent = 'Chưa gửi được góp ý. Bạn cần đăng nhập để gửi góp ý, hoặc kiểm tra mạng rồi bấm Gửi lại nhé.';
+          err.classList.remove('hidden');
+        }
+      }).then(function () {
+        if (submitBtn) submitBtn.disabled = false;
+      });
     });
     if (msg) msg.addEventListener('input', function () {
       if (err) err.classList.add('hidden');
