@@ -1,19 +1,23 @@
-/* Marubatsu — Tab shell: tải trước (preload) các tab + chuyển tab tức thì.
+/* Marubatsu — Tab shell: tải lười (lazy) các tab + chuyển tab không nháy.
  *
- * Cách hoạt động (theo yêu cầu):
+ * Cách hoạt động (theo yêu cầu, sửa 11/12 — bỏ tải trước):
  * 1. Mở 1 đường dẫn: trình duyệt tải view đó trước (chính là tài liệu đang
  *    mở), dữ liệu của trang đó (đang nhúng sẵn trong HTML) có trước.
- * 2. Sau đó chạy ngầm: tải trước các tab còn lại, mỗi tab là 1 iframe ẩn,
- *    tải lần lượt, ưu tiên thấp, không chặn trang chính.
- * 3. Chuyển tab: KHÔNG gọi endpoint, KHÔNG tải lại trang — chỉ hiện view
- *    đã tải trước (iframe đã load xong, hoặc tài liệu hiện tại khi quay
- *    về tab gốc). URL đổi bằng history.pushState; nút Back/Forward của
- *    trình duyệt cũng chuyển tab theo cùng cách, không tải lại.
- * 4. Fallback: nếu JS tắt hoặc iframe tải lỗi thì link điều hướng bình
- *    thường, không kẹt.
+ * 2. KHÔNG tải trước các tab khác lúc mở trang (trước đây tạo 8 iframe ẩn
+ *    cùng tải — vừa nhân bản gọi API, vừa gây nháy khi chuyển tab từ home).
+ *    Iframe của 1 tab chỉ tạo khi bấm tab đó lần đầu (lazy); lúc chờ thì
+ *    hiện trạng thái đang tải, giữ nguyên khung shell (sidebar) — không
+ *    nháy trắng toàn màn hình.
+ * 3. Chuyển tab: KHÔNG gọi endpoint, KHÔNG tải lại trang khi view đã sẵn
+ *    sàng — chỉ hiện view đã tải (iframe đã load xong, hoặc tài liệu hiện
+ *    tại khi quay về tab gốc). URL đổi bằng history.pushState; nút
+ *    Back/Forward của trình duyệt cũng chuyển tab theo cùng cách, không
+ *    tải lại.
+ * 4. Fallback: nếu JS tắt hoặc iframe tải lỗi/quá 5s thì link điều hướng
+ *    bình thường, không kẹt.
  *
- * Vì sao dùng iframe thay vì thay nội dung trong trang: 6 trang hiện tại
- * chưa thống nhất markup (sidebar 2 họ class side-* / sb-*, config
+ * Vì sao dùng iframe thay vì thay nội dung trong trang: các trang hiện
+ * tại chưa thống nhất markup (sidebar 2 họ class side-* / sb-*, config
  * Tailwind brand / maru khác nhau, script riêng từng trang). Thay nội
  * dung sẽ vỡ style và gắn trùng event (vd toggle theme bấm 1 lần thành
  * 2 lần). Mỗi view giữ nguyên tài liệu riêng của nó thì không đụng nhau.
@@ -27,8 +31,11 @@
   'use strict';
 
   /* Các view theo thứ tự sidebar. Học có 5 view con.
-     Đường dẫn là route sạch, tên tiếng Anh (không đuôi .html). */
+     Đường dẫn là route sạch, tên tiếng Anh (không đuôi .html).
+     Trang chủ (/) cũng là 1 view tab-shell (anh chốt 11/12): chuyển sang
+     Home mượt như các tab khác, không tải lại trang. */
   var VIEWS = [
+    '/',                  // Trang chủ
     '/study',             // Học — Từ vựng
     '/grammar',           // Học — Ngữ pháp
     '/foundations',       // Học — Kiến thức nền
@@ -41,6 +48,8 @@
 
   /* Đường dẫn cũ (tiếng Việt, có hoặc không có .html) -> route tiếng Anh mới. */
   var LEGACY = {
+    '/home': '/',
+ '/home.html': '/',
     '/ngu-phap': '/grammar', '/ngu-phap.html': '/grammar',
     '/kien-thuc-nen': '/foundations', '/kien-thuc-nen.html': '/foundations',
     '/tra-cuu': '/lookup', '/tra-cuu.html': '/lookup',
@@ -108,7 +117,7 @@
   var frames = {};                  /* path -> { iframe, state, waiters } */
   var scrollY = {};                 /* path -> vị trí cuộn đã lưu */
   var container = null;
-  var preloadStarted = false;
+  var loadingEl = null;             /* thẻ trạng thái đang tải (hiện lúc chờ iframe) */
 
   /* CSS ẩn nội dung gốc khi đang hiện 1 iframe (khung iframe không bị ẩn
      vì nó không có class flex và không phải thẻ nav/footer). */
@@ -117,9 +126,43 @@
     st.textContent =
       'body.showing-frame > div.flex{display:none !important;}' +
       'body.showing-frame > nav{display:none !important;}' +
-      'body.showing-frame > footer{display:none !important;}';
+      'body.showing-frame > footer{display:none !important;}' +
+      '@keyframes tab-spin{to{transform:rotate(360deg);}}';
     document.head.appendChild(st);
   })();
+
+  /* Trạng thái đang tải (sửa 11/12): hiện lúc chờ iframe tab mới tải xong.
+   * Chỉ là 1 thẻ nhỏ ở giữa màn hình — trang hiện tại (kể cả sidebar)
+   * vẫn nguyên phía sau, không nháy trắng toàn màn hình. Ẩn khi iframe
+   * đã sẵn sàng (chuyển tab ngay) hoặc khi quay về view gốc / điều hướng
+   * thường. */
+  function showLoading() {
+    if (loadingEl) return;
+    loadingEl = document.createElement('div');
+    loadingEl.id = 'tab-loading';
+    loadingEl.setAttribute('role', 'status');
+    loadingEl.setAttribute('aria-live', 'polite');
+    var dark = document.documentElement.classList.contains('dark');
+    loadingEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);' +
+      'z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;' +
+      'border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,0.18);' +
+      'background:' + (dark ? '#1F2937' : '#FFFFFF') + ';' +
+      'color:' + (dark ? '#F9FAFB' : '#1F2937') + ';';
+    var spin = document.createElement('span');
+    spin.setAttribute('aria-hidden', 'true');
+    spin.style.cssText = 'width:18px;height:18px;border:2px solid #2F4B7C;' +
+      'border-top-color:transparent;border-radius:50%;display:inline-block;' +
+      'animation:tab-spin 0.8s linear infinite;';
+    loadingEl.appendChild(spin);
+    loadingEl.appendChild(document.createTextNode('Đang tải…'));
+    document.body.appendChild(loadingEl);
+  }
+
+  function hideLoading() {
+    if (!loadingEl) return;
+    try { loadingEl.remove(); } catch (e) {}
+    loadingEl = null;
+  }
 
   function ensureContainer() {
     if (container) return container;
@@ -141,7 +184,9 @@
     w.forEach(function (fn) { fn(ok); });
   }
 
-  /* Tải trước 1 view: tạo iframe ẩn, tải nền. */
+  /* Tạo iframe cho 1 view khi cần (lười — chỉ gọi khi bấm tab lần đầu,
+   * không tạo trước lúc mở trang). Iframe tải nền; xong thì đánh dấu sẵn
+   * sàng qua onFrameDone. */
   function preload(path) {
     if (path === current || frames[path]) return;
     var rec = { iframe: null, state: 'loading', waiters: [] };
@@ -248,47 +293,35 @@
     } catch (e) { /* khac origin hoac iframe chua san sang thi bo qua */ }
   }
 
-  /* Chuyển tab: view sẵn sàng thì hiện ngay; chưa xong thì đợi nó tải
-     (fetch đã chạy ngầm từ trước) — quá 5s hoặc lỗi thì điều hướng thường. */
+  /* Chuyển tab: view sẵn sàng thì hiện ngay; chưa xong thì hiện trạng
+     thái đang tải rồi đợi nó tải (iframe tạo lười lúc bấm lần đầu) — quá
+     5s hoặc lỗi thì điều hướng thường. */
   function go(path, push) {
     if (VIEWS.indexOf(path) === -1) return;
     if (path === shownView) return;
     var seq = ++goSeq;
     if (path === current) {
+      hideLoading();
       showView(path);
       if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
       return;
     }
+    /* Iframe đã sẵn sàng thì hiện ngay, không hiện trạng thái tải. */
+    var rec0 = frames[path];
+    if (rec0 && rec0.state === 'ready') {
+      hideLoading();
+      showView(path);
+      if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
+      return;
+    }
+    showLoading();
     whenReady(path, function (ok) {
       if (seq !== goSeq) return; /* da co lenh chuyen tab moi hon: bo qua callback cu */
+      hideLoading();
       if (!ok) { window.location.assign(path); return; }
       showView(path);
       if (push) { try { history.pushState({ view: path }, '', path); } catch (e) {} }
     });
-  }
-
-  /* Tải trước lần lượt các tab còn lại, sau khi trang chính xong. */
-  function pump(queue) {
-    if (!queue.length) return;
-    var path = queue.shift();
-    preload(path);
-    var t0 = Date.now();
-    (function wait() {
-      var rec = frames[path];
-      if (!rec || rec.state !== 'loading' || Date.now() - t0 > 4000) { pump(queue); return; }
-      setTimeout(wait, 200);
-    })();
-  }
-
-  function schedulePreload() {
-    if (preloadStarted) return;
-    preloadStarted = true;
-    var rest = VIEWS.filter(function (p) { return p !== current; });
-    var run = function () { pump(rest.slice()); };
-    if (window.requestIdleCallback) {
-      try { window.requestIdleCallback(run, { timeout: 2000 }); return; } catch (e) {}
-    }
-    setTimeout(run, 600);
   }
 
   /* Bấm link tab: chặn điều hướng, chuyển sang view đã tải trước. */
@@ -309,8 +342,6 @@
 
   /* Cho iframe con gọi lên. */
   window.__marubatsuShell = { go: go, currentView: function () { return shownView; } };
-
-  if (document.readyState === 'complete') schedulePreload();
-  else window.addEventListener('load', schedulePreload);
-  setTimeout(schedulePreload, 4000); /* fallback nếu sự kiện load kẹt */
+  /* Không tải trước iframe lúc mở trang (sửa 11/12): iframe chỉ tạo khi
+   * bấm tab lần đầu (lazy, qua whenReady -> preload). */
 })();
