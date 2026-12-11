@@ -128,7 +128,7 @@
   tokenPromise.catch(function () { return null; }).then(function (token) {
     var headers = {};
     if (token) headers.Authorization = 'Bearer ' + token;
-    return fetch('/ranking?limit=100', { headers: headers });
+    return fetch('/ranking/data?limit=100', { headers: headers });
   })
     .then(function (r) { return r.json(); })
     .then(function (data) {
