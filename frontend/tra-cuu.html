@@ -8,7 +8,7 @@
 <title>Tra cứu · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
-<link rel="stylesheet" href="assets/app.9ba23937c497.css">
+<link rel="stylesheet" href="assets/app.740a8428faf5.css">
 <meta name="referrer" content="no-referrer">
 <style>
   html { -webkit-text-size-adjust: 100%; }
@@ -497,6 +497,11 @@
     });
     highlightedRows = q ? slice : [];
     emptyState.classList.toggle('hidden', rows.length !== 0);
+    var filtering = !!q || currentFilter !== 'all' || currentCourse !== 'all' || currentLesson !== 'all';
+    var total = list.querySelectorAll('.word-row').length;
+    subtitle.textContent = filtering
+      ? 'Tìm thấy ' + rows.length + ' từ (trong ' + total + ' từ)'
+      : 'Tìm từ trong ' + total + ' từ · Danh sách';
     renderPagination(totalPages);
   }
 
@@ -528,6 +533,20 @@
   function closeAllMenus(except){
     [filterMenu, courseMenu, lessonMenu, perPageMenu].forEach(function(m){ if (m !== except) m.classList.add('hidden'); });
   }
+  /* Escape dong menu loc + modal chi tiet (Giam doc Backend - Kaito bao
+   * 11/12 Escape khong dong). */
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    closeAllMenus(null);
+    [filterBtn, courseBtn, lessonBtn, perPageBtn].forEach(function(b){
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+    var modal = document.getElementById('wordModal');
+    if (modal && !modal.classList.contains('hidden')) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  });
   document.addEventListener('click', function(e){
     if (!filterMenu.contains(e.target) && e.target !== filterBtn) filterMenu.classList.add('hidden');
     if (!courseMenu.contains(e.target) && e.target !== courseBtn) courseMenu.classList.add('hidden');
@@ -932,6 +951,7 @@
     return p.then(function (full) {
       coldUserParts = { custom_words: full.custom_words || [], progress: full.progress || [] };
       lastProgress = full.progress || [];
+      saveProgressCache(lastProgress);
       return {
         groups: {
           courses: full.courses || [],
@@ -952,6 +972,31 @@
    * - Warm load + da dang nhap: GET /custom-words (nhe, moi) cho tu tao;
    *   progress lay tu lan tai day du gan nhat trong phien.
    * - Guest: khong co du lieu user. */
+  /* Tien do ben vung qua lan tai trang (Giam doc Backend - Kaito bao
+   * 11/12 loc Da thuoc ra 0): warm load truoc day lay progress tu
+   * lastProgress trong bo nho phien — tai lai trang la rong, moi tu
+   * thanh Chua thuoc. Luu progress kem chu so huu (khoa owner dung
+   * chung voi gradeCache) de warm load dung lai; chua tung luu thi
+   * tai /sync/full mot lan lay tien do that. */
+  var PROGRESS_CACHE_KEY = 'marubatsu-progress-cache-v1';
+  function progressOwner(){
+    try { return localStorage.getItem('marubatsu-grade-cache-owner-v1') || ''; } catch (e) { return ''; }
+  }
+  function saveProgressCache(progress){
+    try {
+      localStorage.setItem(PROGRESS_CACHE_KEY, JSON.stringify({
+        owner: progressOwner(), progress: progress || [], savedAt: new Date().toISOString()
+      }));
+    } catch (e) {}
+  }
+  function readProgressCache(){
+    try {
+      var c = JSON.parse(localStorage.getItem(PROGRESS_CACHE_KEY) || 'null');
+      if (!c || !Array.isArray(c.progress)) return null;
+      if (c.owner && progressOwner() && c.owner !== progressOwner()) return null; // khac tai khoan
+      return c.progress;
+    } catch (e) { return null; }
+  }
   function loadUserParts(res, preCustom){
     var data = {
       courses: (res.groups && res.groups.courses) || [],
@@ -977,10 +1022,29 @@
     /* Cache-buster (?_t=) cho /custom-words: duong nay KHONG nam trong
      * danh sach SW bypass (chi /sync/* + /catalog/delta) nen SW co the
      * tra danh sach cu theo URL — doi URL moi lan de luon di thang mang. */
-    return syncClient().api('/custom-words?_t=' + Date.now()).catch(function(){ return []; }).then(function (cws) {
-      data.custom_words = cws || [];
-      data.progress = lastProgress || [];
+    var cachedProgress = (lastProgress && lastProgress.length) ? lastProgress : readProgressCache();
+    if (cachedProgress) {
+      return syncClient().api('/custom-words?_t=' + Date.now()).catch(function(){ return []; }).then(function (cws) {
+        data.custom_words = cws || [];
+        data.progress = cachedProgress;
+        lastProgress = cachedProgress;
+        return data;
+      });
+    }
+    /* Chua tung luu tien do (vd dang nhap sau khi Kho da cache tu luc
+     * khach): tai day du mot lan de loc trang thai dung, roi luu lai. */
+    return syncClient().api('/sync/full?_t=' + Date.now()).then(function (full) {
+      data.custom_words = full.custom_words || [];
+      data.progress = full.progress || [];
+      lastProgress = data.progress;
+      saveProgressCache(lastProgress);
       return data;
+    }).catch(function () {
+      return syncClient().api('/custom-words?_t=' + Date.now()).catch(function(){ return []; }).then(function (cws) {
+        data.custom_words = cws || [];
+        data.progress = [];
+        return data;
+      });
     });
   }
 
@@ -995,6 +1059,7 @@
     }
     p.then(function(data){
       lastProgress = data.progress || [];
+      if (data.progress) saveProgressCache(lastProgress);
       processData(data);
     }).catch(function(){ dataLoading = false; showError(); });
   }
