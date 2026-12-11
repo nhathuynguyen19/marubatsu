@@ -483,6 +483,21 @@ class DefaultWordService(ServiceBase):
                 other.meaning = meaning
             other.edited_at = now
             await self._custom_words.update(other)
+            if existing is not None and (
+                existing.lesson_id != other.lesson_id
+            ):
+                # Điểm 3 (Đ16): luồng sửa chọn "lấy mới" trùng custom
+                # KHÁC bài — gộp tiến độ sang từ khác (Đ4-a) rồi xóa
+                # hẳn từ đang sửa. Trùng CÙNG bài không vào đây (điểm 1
+                # chặn phẳng trước đó); giữ nguyên hành vi cũ cho tới
+                # khi điểm 1 lên dev.
+                await self._merge_progress_custom_to_custom(
+                    user_id, existing, other
+                )
+                await self._repoint_study_states(
+                    user_id, existing.id, other.id
+                )
+                await self._custom_words.hard_delete(existing)
             return CustomWordResult(
                 kind="replaced_custom", custom_word=other
             )
@@ -741,11 +756,31 @@ class DefaultWordService(ServiceBase):
             custom_progress.custom_word_id = None
             await self._progress.update(custom_progress)
 
+    async def _merge_progress_custom_to_custom(
+        self, user_id: UUID, source: CustomWord, target: CustomWord
+    ) -> None:
+        """Gộp tiến độ Đ4-a, custom→custom (điểm 3 Đ16): từ đích giữ
+        tiến độ của nó nếu đã có; chỉ khi từ đích chưa có dòng thì lấy
+        nguyên dòng của từ nguồn (đổi khóa sang từ đích)."""
+        target_progress = await self._progress.get_by_user_custom_word(
+            user_id, target.id
+        )
+        source_progress = await self._progress.get_by_user_custom_word(
+            user_id, source.id
+        )
+        if target_progress is not None:
+            if source_progress is not None:
+                await self._progress.hard_delete(source_progress)
+        elif source_progress is not None:
+            source_progress.custom_word_id = target.id
+            await self._progress.update(source_progress)
+
     async def _repoint_study_states(
         self, user_id: UUID, old_custom_id: UUID, new_word_id: UUID
     ) -> None:
-        """Trỏ lại vị trí/checkpoint từ id tự tạo cũ sang id từ Kho
-        (§5.2 (b)) — chỉ quét trạng thái của chính user đó."""
+        """Trỏ lại vị trí/checkpoint từ id tự tạo cũ sang id đích —
+        id từ Kho (§5.2 (b)) hoặc id từ tự tạo khác (Đ16 điểm 3).
+        Chỉ quét trạng thái của chính user đó."""
         states = await self._study_states.list_by_user(
             user_id, offset=0, limit=500
         )
