@@ -32,7 +32,7 @@ var SHELL = [
     'assets/app.924f4b657894.css',
     'assets/fonts.ea87b5a9a9a8.css',
     'assets/tab-shell.e81a6fa9910e.js',
-    'assets/offline-data.3cb492ba0fcc.js',
+    'assets/offline-data.75cd7e88c4a5.js',
     'assets/layout.c9879927d4be.js',
     'assets/auth.69c476911108.js',
     'assets/sw-register.8491fdd1753a.js',

@@ -836,10 +836,42 @@
           }
         }).catch(function () {});
       }
+      /* Hop dong voi trang Hoc: course cua bai, words dung thu tu
+       * occurrence (position), versions de trang doi chieu, characters
+       * net. Custom/deck-link la du lieu user (khong nam trong cache
+       * Kho) — trang Hoc tu gop tu local state. Cache miss/bai khong
+       * con tra null o loadLessonFirst de trang fallback cold load. */
+      var course = null;
+      for (var i = 0; i < courses.length; i++) {
+        if (String(courses[i].id) === String(lesson.course_id)) { course = courses[i]; break; }
+      }
+      var order = {};
+      (lessonOccurrences || []).forEach(function (o, idx) {
+        order[String(o.word_id)] = (o.position != null ? o.position : idx);
+      });
+      var orderedWords = lessonWords.slice().sort(function (a, b) {
+        var pa = order[String(a.id)], pb = order[String(b.id)];
+        if (pa == null && pb == null) return 0;
+        if (pa == null) return 1;
+        if (pb == null) return -1;
+        return pa - pb;
+      });
+      /* versions/schema khong hop le thi khong render tu cache nay. */
+      if (!stored || !stored.catalog_version ||
+          (stored.schema != null && stored.schema !== SCHEMA_VERSION)) return null;
+      lesson.word_count = orderedWords.length;
       return {
-        courses: courses, lessons: lessons, lesson: lesson,
-        words: lessonWords, occurrences: lessonOccurrences,
+        courses: courses, lessons: lessons, course: course, lesson: lesson,
+        words: orderedWords, occurrences: lessonOccurrences,
         characters: lessonCharacters || [],
+        charactersComplete: !!(lessonCharacters && lessonCharacters.length),
+        versions: {
+          catalog_version: stored.catalog_version,
+          schema: SCHEMA_VERSION,
+          /* stale: chua biet server doi chua — van render, delta nen
+           * cap nhat + catalog-updated, khong nhay the. */
+          stale: false
+        },
         fromCache: true
       };
   }
