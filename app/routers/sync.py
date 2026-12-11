@@ -148,6 +148,7 @@ async def push_progress(
                 current_lesson_id=item.current_lesson_id,
                 grammar_course_id=item.grammar_course_id,
                 grammar_lesson_id=item.grammar_lesson_id,
+                sidebar_is_collapsed=item.sidebar_is_collapsed,
                 checkpoint=item.checkpoint,
                 write_mode=item.write_mode,
                 sound_on=item.sound_on,

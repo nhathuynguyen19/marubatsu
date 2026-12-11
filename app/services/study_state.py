@@ -50,6 +50,7 @@ class StudyStateService(Protocol):
         current_lesson_id: UUID | None | object = _UNSET,
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
+        sidebar_is_collapsed: bool | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -96,6 +97,7 @@ class DefaultStudyStateService(ServiceBase):
         current_lesson_id: UUID | None | object = _UNSET,
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
+        sidebar_is_collapsed: bool | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -167,6 +169,11 @@ class DefaultStudyStateService(ServiceBase):
                     if grammar_lesson_id is not _UNSET
                     else None
                 ),
+                sidebar_is_collapsed=(
+                    sidebar_is_collapsed
+                    if sidebar_is_collapsed is not _UNSET
+                    else None
+                ),
                 checkpoint=(
                     checkpoint if checkpoint is not _UNSET else None
                 ),
@@ -190,6 +197,8 @@ class DefaultStudyStateService(ServiceBase):
                 state.grammar_course_id = grammar_course_id
             if grammar_lesson_id is not _UNSET:
                 state.grammar_lesson_id = grammar_lesson_id
+            if sidebar_is_collapsed is not _UNSET:
+                state.sidebar_is_collapsed = sidebar_is_collapsed
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint
             if write_mode is not _UNSET:

@@ -167,6 +167,7 @@ class StatePushItem:
     current_lesson_id: UUID | None = None
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -696,6 +697,7 @@ class DefaultSyncService(ServiceBase):
                     current_lesson_id=item.current_lesson_id,
                     grammar_course_id=item.grammar_course_id,
                     grammar_lesson_id=item.grammar_lesson_id,
+                    sidebar_is_collapsed=item.sidebar_is_collapsed,
                     checkpoint=item.checkpoint,
                     write_mode=item.write_mode,
                     sound_on=item.sound_on,
@@ -711,6 +713,7 @@ class DefaultSyncService(ServiceBase):
             existing.current_lesson_id = item.current_lesson_id
             existing.grammar_course_id = item.grammar_course_id
             existing.grammar_lesson_id = item.grammar_lesson_id
+            existing.sidebar_is_collapsed = item.sidebar_is_collapsed
             existing.checkpoint = item.checkpoint
             existing.write_mode = item.write_mode
             existing.sound_on = item.sound_on
