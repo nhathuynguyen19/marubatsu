@@ -689,6 +689,26 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  /* Icon rieng tung muc dropdown profile (Chu tich giao 11/12). */
+  var MENU_ICONS = {
+    profile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
+    sync: '<svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
+  };
+  var KEY_LAST_SYNC = 'marubatsu-last-sync-at';
+  function fmtSyncTime(ts) {
+    var d = new Date(ts);
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function lastSyncText() {
+    try {
+      var ts = Number(localStorage.getItem(KEY_LAST_SYNC) || 0);
+      if (ts > 0) return 'Đồng bộ lần cuối: ' + fmtSyncTime(ts);
+    } catch (e) {}
+    return '';
+  }
   function initialOf(user) {
     var name = (user && user.name) || (user && user.email) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
@@ -729,6 +749,14 @@
       var menu = document.getElementById('avatarMenu');
       var syncBtn = document.getElementById('syncBtn');
       var syncStatus = document.getElementById('syncStatus');
+      var logoutBtn = document.getElementById('logoutBtn');
+      if (syncStatus && lastSyncText()) {
+        syncStatus.textContent = lastSyncText();
+        syncStatus.classList.remove('hidden');
+      }
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () { logout('/login'); });
+      }
       if (!btn || !menu) return;
       function closeMenu() {
         menu.classList.add('hidden');
@@ -780,6 +808,17 @@
             return;
           }
           syncBtn.disabled = true;
+          var syncIcon = document.getElementById('syncIcon');
+          if (syncIcon) {
+            syncIcon.style.transition = 'transform 0.8s linear';
+            syncIcon.style.animation = 'marubatsu-sync-spin 0.8s linear infinite';
+            if (!document.getElementById('syncSpinStyle')) {
+              var st = document.createElement('style');
+              st.id = 'syncSpinStyle';
+              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
+              document.head.appendChild(st);
+            }
+          }
           if (syncStatus) {
             syncStatus.textContent = 'Đang đồng bộ…';
             syncStatus.classList.remove('hidden');
@@ -790,17 +829,21 @@
               if (res.loggedIn === false) {
                 syncStatus.textContent = 'Cần đăng nhập để đồng bộ.';
               } else if (res.pushed > 0) {
-                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ.';
+                try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
+                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
-                syncStatus.textContent = 'Không có gì mới để đồng bộ.';
+                try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
+                syncStatus.textContent = 'Không có gì mới để đồng bộ. ' + lastSyncText();
               }
             }
           }).catch(function () {
             if (syncStatus) syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
           }).then(function () {
             syncBtn.disabled = false;
+            var icon = document.getElementById('syncIcon');
+            if (icon) icon.style.animation = '';
           });
         });
       }
@@ -822,9 +865,10 @@
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0">' +
         esc(initialOf(user)) + '</button>' +
         '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
-        '<a href="/profile" class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">Hồ sơ</a>' +
-        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">Đồng bộ</button>' +
-        '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-white/5"></p>' +
+        '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
+        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
+        '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
+        '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();
       return user;
