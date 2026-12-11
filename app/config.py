@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     # URL gốc của trang web (frontend) — link trong email tro ve day
     # (/reset-password), khong phai ve API.
     frontend_base_url: str = "http://localhost:3000"
+    # SEO/crawler (app/seo.py): ma xac minh Google Search Console /
+    # Bing Webmaster + khoa IndexNow. De trong = khong chen meta /
+    # khong phuc vu file khoa. Gia tri that dat o env production.
+    google_site_verification: str = ""
+    bing_site_verification: str = ""
+    indexnow_key: str = ""
     # --- Email SMTP (Gmail — gửi mail xác minh + đặt lại mật khẩu) ---
     # Chưa đặt đủ smtp_user + smtp_password thì app dùng DevMailer
     # (chỉ ghi log, không gửi thật) — xem app/routers/deps.py.

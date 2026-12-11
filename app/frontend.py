@@ -202,11 +202,22 @@ def cache_control(path: str) -> str:
     return "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800"
 
 
-def _serve_html(root: Path, rel_file: str, status: int = 200) -> Response:
-    """Doc 1 file .html, chen INJECT (luu version vao
-    window.__marubatsuVersion) truoc </body> — nhu serve.py."""
+def _serve_html(
+    root: Path, rel_file: str, status: int = 200, route: str | None = None
+) -> Response:
+    """Doc 1 file .html, chen SEO meta/canonical truoc </head> va
+    INJECT (luu version vao window.__marubatsuVersion) truoc </body>
+    — nhu serve.py."""
     full = root / rel_file
     data = full.read_bytes()
+    # SEO meta theo route (app/seo.py); import tre de tranh vong lap
+    # (seo import ROUTES tu file nay).
+    from app.seo import seo_head_tags
+
+    head_marker = b"</head>"
+    head_idx = data.lower().find(head_marker)
+    if head_idx >= 0:
+        data = data[:head_idx] + seo_head_tags(route) + data[head_idx:]
     marker = b"</body>"
     idx = data.lower().rfind(marker)
     if idx >= 0:
@@ -239,7 +250,7 @@ def _not_found_page(root: Path) -> Response:
 def _resolve(root: Path, urlpath: str) -> Response:
     """Giai quyet 1 duong dan nhu serve.py (da bo dau '/' cuoi, tru '/')."""
     if urlpath in ROUTES:
-        return _serve_html(root, ROUTES[urlpath])
+        return _serve_html(root, ROUTES[urlpath], route=urlpath)
     if urlpath in OLD_ROUTES:
         return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
     if urlpath == "/index":
@@ -288,15 +299,15 @@ def create_frontend_router(root: Path) -> APIRouter:
     # Route trang sach (dang ky truoc de thang catch-all ben duoi).
     for clean_path in ROUTES:
 
-        def _make_handler(rel_file: str):
+        def _make_handler(rel_file: str, route: str):
             async def _handler():
-                return _serve_html(root, rel_file)
+                return _serve_html(root, rel_file, route=route)
 
             return _handler
 
         router.add_api_route(
             clean_path,
-            _make_handler(ROUTES[clean_path]),
+            _make_handler(ROUTES[clean_path], clean_path),
             methods=["GET"],
             include_in_schema=False,
         )
