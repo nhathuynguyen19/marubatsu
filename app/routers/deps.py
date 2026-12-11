@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
-from app.db import get_session
+from app.db import AsyncSessionLocal, get_session
 from app.models import User
 from app.repositories.postgres import (
     PostgresCourseRepository,
@@ -360,6 +360,20 @@ async def require_admin(
     if "admin" not in claims.roles:
         raise ForbiddenError("Chỉ admin mới được làm việc này.")
     return claims
+
+
+async def record_last_login_background(user_id, at) -> None:
+    """Ghi last_login_at ở nền sau phản hồi login (Chủ tịch quyết
+    11/12) — session riêng, lỗi chỉ log không ảnh hưởng login."""
+    try:
+        async with AsyncSessionLocal() as session:
+            await get_auth_service(session).record_last_login(
+                user_id=user_id, at=at
+            )
+    except Exception:
+        logging.getLogger("app.auth").exception(
+            "ghi last_login_at ở nền thất bại user_id=%s", user_id
+        )
 
 
 def get_feedback_service(

@@ -557,13 +557,23 @@ def test_login_success_resets_failure_count():
         )
 
 
-def test_login_success_sets_last_login_at():
+def test_login_last_login_written_in_background():
+    # Chủ tịch quyết 11/12: giữ ghi last_login_at nhưng ở nền sau
+    # phản hồi — login không tự ghi, record_last_login ghi sau.
     w = World()
     user = register_user(w, "lan@x.co")
     assert user.last_login_at is None
-    login_ok(w, "lan@x.co")
+    result = login_ok(w, "lan@x.co")
     fresh = run(w.users.get_by_id(user.id))
-    assert fresh.last_login_at is not None
+    assert fresh.last_login_at is None
+    assert result.login_at is not None
+    run(
+        w.auth.record_last_login(
+            user_id=user.id, at=result.login_at
+        )
+    )
+    fresh = run(w.users.get_by_id(user.id))
+    assert fresh.last_login_at == result.login_at
 
 
 # -- Refresh / đăng xuất ---------------------------------------------------------
