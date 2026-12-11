@@ -592,7 +592,10 @@
    * Riêng hard + ever_known (§3.4): server TỪ CHỐI (422) nhưng cache
    * vẫn GIỮ mức chấm của user như bình thường (local-first, hợp đồng
    * 13:40 — không lỗi UI, không xóa cache); lần Sync sau POST lại vẫn
-   * 422 thì vẫn giữ nguyên. */
+   * 422 thì vẫn giữ nguyên.
+   * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn theo
+   * statsEntryDue) KHÔNG cộng reps/số lần thuộc — khớp backend
+   * (Kaito báo 11/12); đúng hạn mới cộng. Trạng thái/màu vẫn known. */
   function localGradeResult(gradeLabel, existing) {
     var g = GRADE_API[gradeLabel] || gradeLabel;
     if (g !== "again" && g !== "hard" && g !== "good") return null;
@@ -602,7 +605,11 @@
     else if (everKnown) {
       if (g === "again") { mastery = "forgotten"; reps = 0; }
       else if (g === "hard") { mastery = "half"; reps = existing.reps + 1; } // local-first: server 422 nhưng cache vẫn giữ
-      else { mastery = "known"; reps = existing.reps + 1; }
+      else {
+        mastery = "known";
+        reps = (existing.mastery_level === "known" && !statsEntryDue(existing))
+          ? existing.reps : existing.reps + 1;
+      }
     } else {
       mastery = MASTERY_BY_GRADE[g];
       reps = (g === "again" ? 0 : existing.reps + 1);
