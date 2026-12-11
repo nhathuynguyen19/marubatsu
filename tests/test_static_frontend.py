@@ -109,6 +109,23 @@ def test_static_assets_and_cache_headers(client):
     assert "no-cache" in r.headers["cache-control"]
 
 
+def test_hashed_assets_are_immutable():
+    from app.frontend import cache_control
+
+    # Ten co bam noi dung 12 hex: cache vinh vien.
+    assert cache_control("assets/app.924f4b657894.css") == (
+        "public, max-age=31536000, immutable"
+    )
+    assert "immutable" in cache_control(
+        "assets/fonts/font.100.ebd0b58e4285.woff2"
+    )
+    # Ten thuong giu nguyen chinh sach cu.
+    assert "max-age=86400" in cache_control("assets/app.css")
+    assert "immutable" not in cache_control("assets/search.js")
+    assert cache_control("sw.js") == "no-cache"
+    assert "no-cache" in cache_control("index.html")
+
+
 def test_unknown_path_serves_designed_404(client):
     r = client.get("/khong-co-trang-nay")
     assert r.status_code == 404

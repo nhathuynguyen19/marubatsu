@@ -12,8 +12,9 @@ serve.py local, roi chay 2 test doi chieu trong
 - /__version: text/plain max_mtime (repr float), no-store.
 - /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
 - Tep tinh: Content-Type theo mimetypes; Cache-Control nhu serve.py
-  (sw.js no-cache; .html no-cache + stale-if-error 1 ngay; tai san
-  public, max-age 1 ngay, stale-while-revalidate 7 ngay...).
+  (sw.js no-cache; .html no-cache + stale-if-error 1 ngay; tai san co
+  bam noi dung trong ten immutable 1 nam; tai san khac public, max-age
+  1 ngay, stale-while-revalidate 7 ngay...).
 - Khong co trang/tep nao khop: tra 404.html, status 404.
 - HTML duoc chen INJECT (1 lan luc mo trang: fetch /__version, luu vao
   window.__marubatsuVersion) — giong serve.py. KHONG poll lien tuc:
@@ -36,6 +37,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -154,12 +156,20 @@ def build_manifest(root: Path) -> dict:
     return data
 
 
+# Ten tep co doan bam noi dung 12 ky tu hex truoc duoi tep
+# (vd app.924f4b657894.css, font ...100.ebd0b58e4285.woff2):
+# noi dung doi thi ten doi, cache vinh vien duoc.
+_HASHED_NAME = re.compile(r"\.[0-9a-f]{12}\.[^.]+$")
+
+
 def cache_control(path: str) -> str:
     name = os.path.basename(path)
     if name == "sw.js":
         return "no-cache"
     if path.endswith(".html"):
         return "no-cache, stale-if-error=86400"
+    if _HASHED_NAME.search(name):
+        return "public, max-age=31536000, immutable"
     return "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800"
 
 
