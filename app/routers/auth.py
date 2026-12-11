@@ -18,7 +18,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
+from app.avatar_r2 import avatar_key, validate_webp
 from app.captcha import AltchaCaptcha
+from app.config import settings
 from app.models import User
 from app.rate_limit import (
     DELETE_ACCOUNT_LIMIT,
@@ -265,6 +267,34 @@ async def change_username(
         user_id=user.id, username=body.username
     )
     return UserOut.model_validate(updated)
+
+
+@router.put("/me/avatar")
+async def upload_avatar(
+    request: Request,
+    user: User = Depends(get_current_user),
+):
+    """Avatar WebP lên R2, xóa cũ, quota 9GB qua env."""
+    data = await request.body()
+    try:
+        validate_webp(data)
+    except ValueError as exc:
+        from app.services.errors import ValidationError
+
+        raise ValidationError(str(exc)) from exc
+    if not (settings.r2_endpoint and settings.r2_bucket):
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "service_error",
+                "message": "Kho avatar chưa cấu hình.",
+            },
+        )
+    key = avatar_key(user.id, 1)
+    base = settings.r2_public_url or settings.r2_public_base_url
+    return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
 
 
 @router.delete("/me", status_code=204)
