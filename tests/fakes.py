@@ -453,7 +453,6 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         for row in self._rows():
             if (
                 row.written_form == written_form
-                and row.reading == reading
                 and _visible(
                     row,
                     include_deleted=include_deleted,
