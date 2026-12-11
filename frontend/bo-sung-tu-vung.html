@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.141bdc2bf6b3.js"></script>
+<script src="assets/layout.c9879927d4be.js"></script>
 <title>Bổ sung từ vựng · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -70,6 +70,15 @@
   .saved-row.dup-highlight { background: #FEF3C7; border-radius: 8px; }
   /* Ô search danh sách đã lưu */
   #listSearch:disabled { opacity: .5; }
+  /* Nút phân trang (như trang Tra cứu) */
+  .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
+  .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
+  .page-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; font-weight: 600; }
+  .dark .page-btn { border-color: rgba(255,255,255,.1); background: #1C1C1E; color: #F5F5F5; }
+  .dark .page-btn:hover { border-color: #5B7DB8; color: #8AA6D6; }
+  .dark .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; }
+  .page-ellipsis { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; }
 </style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
@@ -86,11 +95,11 @@
   <nav class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
     <a href="/" data-nav="home" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="side-label">Trang chủ</span></a>
     <button type="button" data-nav="study-parent" aria-expanded="true" class="side-nav-item flex items-center gap-2.5 w-full text-left rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="side-label">Học</span><svg class="study-chevron w-4 h-4 shrink-0 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-    <a href="/study" data-nav="vocab" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span class="side-label">Từ vựng</span></a>
-    <a href="/grammar" data-nav="grammar" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="side-label">Ngữ pháp</span></a>
-    <a href="/foundations" data-nav="foundations" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="side-label">Kiến thức nền</span></a>
-    <a href="/kanji" data-nav="kanji" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg><span class="side-label">Kanji</span></a>
-    <a href="/ranking" data-nav="ranking" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="side-label">Xếp hạng</span></a>
+    <a href="/study" data-nav="vocab" title="Từ vựng" aria-label="Từ vựng" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span class="side-label">Từ vựng</span></a>
+    <a href="/grammar" data-nav="grammar" title="Ngữ pháp" aria-label="Ngữ pháp" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="side-label">Ngữ pháp</span></a>
+    <a href="/foundations" data-nav="foundations" title="Kiến thức nền" aria-label="Kiến thức nền" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="side-label">Kiến thức nền</span></a>
+    <a href="/kanji" data-nav="kanji" title="Kanji" aria-label="Kanji" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg><span class="side-label">Kanji</span></a>
+    <a href="/ranking" data-nav="ranking" title="Xếp hạng" aria-label="Xếp hạng" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="side-label">Xếp hạng</span></a>
     <a href="/lookup" data-nav="lookup" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="side-label">Tra cứu</span></a>
     <a href="/add-words" aria-current="page" data-nav="add-words" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 bg-[#DCE4F0] dark:bg-[#33415E] text-brand dark:text-white font-semibold text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="side-label">Bổ sung từ vựng</span></a>
     <a href="/kana" data-nav="kana" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg><span class="side-label">Bảng chữ cái</span></a>
@@ -128,9 +137,10 @@
       <div>
         <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
         <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm">
-          <option value="general">Góp ý chung</option>
+          <option value="other">Góp ý chung</option>
           <option value="bug">Báo lỗi</option>
-          <option value="feature">Đề xuất tính năng</option>
+          <option value="suggestion">Đề xuất tính năng</option>
+          <option value="question">Câu hỏi</option>
           <option value="other">Khác</option>
         </select>
       </div>
@@ -196,6 +206,11 @@
 </div>
 
       </div>
+      <!-- Luu y (Chu tich 11/12): phai chon khoa + bai truoc moi xem duoc
+           tu tu tao va them tu; chua chon du thi hien dong huong dan nay o
+           vi tri de thay ngay duoi 2 dropdown, chon du thi an
+           (updateAddInputs dieu khien noi dung + an/hien). -->
+      <div id="selectNotice" class="mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200" role="note"><strong>Lưu ý:</strong> Hãy chọn khóa và bài trước — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.</div>
       <!-- Dong trang thai: bao loi / ket qua luu / link / chan -->
       <p id="addStatus" class="mt-3 text-sm text-gray-500 dark:text-gray-400" role="status"></p>
 
@@ -252,6 +267,24 @@
         </div>
       </section>
 
+      <!-- Phan trang danh sach tu tu tao (Chu tich 11/12, nhu trang Tra cuu):
+           chon so tu/trang + nut chuyen trang << < 1 2 3 … > >>; loc truoc
+           roi moi phan trang. An khi chua co tu nao (khach/chua tai xong). -->
+      <div id="paginationBar" class="hidden mt-4 flex-wrap items-center gap-3">
+        <div class="relative">
+          <button id="perPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <span id="perPageLabel">10 từ/trang</span>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="perPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-40 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
+            <button type="button" data-perpage="10" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">10 từ/trang</button>
+            <button type="button" data-perpage="20" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">20 từ/trang</button>
+            <button type="button" data-perpage="50" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">50 từ/trang</button>
+          </div>
+        </div>
+        <nav id="pagination" class="ml-auto flex items-center gap-1.5 flex-wrap justify-end" aria-label="Phân trang"></nav>
+      </div>
+
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mt-3 text-sm">
         <p class="text-gray-500 dark:text-gray-400">Enter để lưu từ · Tab để sang dòng mới</p>
         <p class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold">✓ <span id="savedCount">Đã lưu 0 từ</span></p>
@@ -267,6 +300,7 @@
     <span>Học tiếng Nhật mỗi ngày</span>
     <a href="/privacy-policy" class="hover:underline">Chính sách bảo mật</a>
     <span>© 2026 Marubatsu</span>
+    <span class="w-full text-center text-xs text-gray-400 dark:text-gray-500">Dữ liệu kana: © Marubatsu, giữ quyền riêng. Dữ liệu nét kanji: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener" class="hover:underline">KanjiVG</a> © Ulrich Apel, giấy phép <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener" class="hover:underline">CC BY-SA 3.0</a></span>
   </div>
 </footer>
   </div>
@@ -298,8 +332,8 @@
 </button>
 <span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
-<script src="assets/sw-register.9f02d8a9e64c.js" defer></script>
-<script src="assets/offline-data.71115e0d763b.js" defer></script>
+<script src="assets/sw-register.8491fdd1753a.js" defer></script>
+<script src="assets/offline-data.75cd7e88c4a5.js" defer></script>
 <!-- Modal xác nhận xoá từ -->
 <div id="deleteModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -403,12 +437,18 @@
   var inReading = document.getElementById('inReading');
   var inMeaning = document.getElementById('inMeaning');
   var statusEl = document.getElementById('addStatus');
+  var selectNotice = document.getElementById('selectNotice');
   var listLoading = document.getElementById('listLoading');
   var listError = document.getElementById('listError');
   var listEmpty = document.getElementById('listEmpty');
   var listSearch = document.getElementById('listSearch');
   var filterCountEl = document.getElementById('filterCount');
   var listNoMatch = document.getElementById('listNoMatch');
+  var paginationBar = document.getElementById('paginationBar');
+  var paginationNav = document.getElementById('pagination');
+  var perPageBtn = document.getElementById('perPageBtn');
+  var perPageMenu = document.getElementById('perPageMenu');
+  var perPageLabel = document.getElementById('perPageLabel');
   var courseBtn = document.getElementById('courseBtn');
   var courseMenu = document.getElementById('courseMenu');
   var courseLabel = document.getElementById('courseLabel');
@@ -427,6 +467,9 @@
      FE chi chan nhanh truong hop thuong gap. */
   var customWords = [];
   var pendingDup = null;   /* { body, duplicate, isEdit, customWordId } cho hop chon trung custom */
+  /* Phan trang danh sach (Chu tich 11/12, nhu Tra cuu): mac dinh 10 tu/trang. */
+  var perPage = 10;
+  var currentPage = 1;
 
   function setStatus(msg, isError) {
     statusEl.textContent = msg || '';
@@ -450,10 +493,10 @@
 
   // ---- Dropdown khoa / bai (theo mau Tra cuu) ----
   function closeAllMenus(except) {
-    [courseMenu, lessonMenu].forEach(function (m) {
+    [courseMenu, lessonMenu, perPageMenu].forEach(function (m) {
       if (m && m !== except) m.classList.add('hidden');
     });
-    [[courseBtn, courseMenu], [lessonBtn, lessonMenu]].forEach(function (pair) {
+    [[courseBtn, courseMenu], [lessonBtn, lessonMenu], [perPageBtn, perPageMenu]].forEach(function (pair) {
       var b = pair[0], m = pair[1];
       if (b) b.setAttribute('aria-expanded', String(!!m && !m.classList.contains('hidden')));
     });
@@ -512,6 +555,7 @@
   function selectCourse(id) {
     currentCourseId = id || '';
     currentLessonId = '';
+    currentPage = 1; /* doi bo loc thi ve trang 1 (phan trang nhu Tra cuu) */
     courseLabel.textContent = !id ? 'Chọn khóa' : 'Khóa · ' + (coursesById[id] ? coursesById[id].code : id);
     lessonLabel.textContent = 'Chọn bài';
     lessonBtn.disabled = !id;
@@ -533,6 +577,7 @@
   }
   function selectLesson(id) {
     currentLessonId = id || '';
+    currentPage = 1; /* doi bo loc thi ve trang 1 (phan trang nhu Tra cuu) */
     lessonLabel.textContent = !id ? 'Chọn bài' : 'Bài ' + (lessonsById[id] ? lessonsById[id].lesson_number + ' ' + (lessonsById[id].name || '') : id);
     updateAddInputs();
     applyFilters();
@@ -546,6 +591,17 @@
   function updateAddInputs() {
     var locked = !currentCourseId || !currentLessonId;
     [inWord, inReading, inMeaning].forEach(function (inp) { inp.disabled = locked; });
+    /* Dong luu y chon khoa/bai (Chu tich 11/12): chua chon du thi hien
+       huong dan ro rang ngay duoi 2 dropdown (phai chon khoa + bai roi
+       moi xem duoc tu tu tao va them tu); chon du thi an. */
+    if (selectNotice) {
+      selectNotice.classList.toggle('hidden', !locked);
+      if (locked) {
+        selectNotice.innerHTML = !currentCourseId
+          ? '<strong>Lưu ý:</strong> Hãy chọn khóa và bài trước — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.'
+          : '<strong>Lưu ý:</strong> Hãy chọn bài — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.';
+      }
+    }
     if (locked) {
       if (!statusEl.textContent || statusEl.textContent.indexOf('Chọn khóa và bài') === 0) {
         setStatus('Chọn khóa và bài trước rồi mới nhập từ.');
@@ -639,13 +695,12 @@
     var needle = String(q).toLowerCase();
     return (w.written_form + ' ' + w.reading + ' ' + w.meaning).toLowerCase().indexOf(needle) !== -1;
   }
-  function applyFilters() {
+  /* Cac dong khop bo loc hien tai (khoa/bai/search), theo thu tu trong DOM.
+     Phan trang cat lat tu danh sach nay (loc truoc, phan trang sau). */
+  function matchedRows() {
     var q = listSearch ? listSearch.value.trim() : '';
-    var filtering = !!currentCourseId || !!currentLessonId || !!q;
-    var shown = 0;
-    var total = 0;
+    var matched = [];
     savedList.querySelectorAll('.saved-row, .linked-row').forEach(function (row) {
-      total++;
       var ok = true;
       if (currentLessonId) {
         ok = ok && row.dataset.lessonId === currentLessonId;
@@ -656,8 +711,26 @@
         ok = ok && (!cid || cid === currentCourseId);
       }
       if (ok) ok = rowMatchesSearch(row, q);
-      row.classList.toggle('hidden', !ok);
-      if (ok) shown++;
+      if (ok) matched.push(row);
+    });
+    return matched;
+  }
+  function applyFilters() {
+    var q = listSearch ? listSearch.value.trim() : '';
+    var filtering = !!currentCourseId || !!currentLessonId || !!q;
+    var total = savedList.querySelectorAll('.saved-row, .linked-row').length;
+    var matched = matchedRows();
+    var shown = matched.length;
+    /* Phan trang (Chu tich 11/12, nhu Tra cuu): chi hien lat cat cua trang
+       hien tai; trang vuot tong so trang (vd xoa tu o trang cuoi) thi kep
+       ve trang cuoi. */
+    var totalPages = Math.max(1, Math.ceil(shown / perPage));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+    var start = (currentPage - 1) * perPage;
+    var pageRows = matched.slice(start, start + perPage);
+    savedList.querySelectorAll('.saved-row, .linked-row').forEach(function (row) {
+      row.classList.toggle('hidden', pageRows.indexOf(row) === -1);
     });
     /* Dem hien thi + trang thai khong khop (chi khi co tu nhung loc het). */
     if (filtering && total > 0) {
@@ -668,9 +741,82 @@
     }
     listNoMatch.classList.toggle('hidden', !(filtering && total > 0 && shown === 0));
     if (savedCount > 0) listEmpty.classList.add('hidden');
+    renderPagination(totalPages, total);
   }
   if (listSearch) {
-    listSearch.addEventListener('input', applyFilters);
+    listSearch.addEventListener('input', function () { currentPage = 1; applyFilters(); });
+  }
+
+  /* ---- Phan trang << < 1 2 3 … > >> (Chu tich 11/12, theo Tra cuu) ---- */
+  function pageList(cur, total) {
+    if (total <= 7) { var a = []; for (var i = 1; i <= total; i++) a.push(i); return a; }
+    var nums = [];
+    [1, total, cur - 1, cur, cur + 1].forEach(function (n) {
+      if (n >= 1 && n <= total && nums.indexOf(n) === -1) nums.push(n);
+    });
+    nums.sort(function (a, b) { return a - b; });
+    var out = [];
+    for (var j = 0; j < nums.length; j++) {
+      if (j > 0 && nums[j] - nums[j - 1] > 1) out.push('…');
+      out.push(nums[j]);
+    }
+    return out;
+  }
+  function pageButton(label, page, opts) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'page-btn' + (opts && opts.active ? ' active' : '');
+    b.textContent = label;
+    if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
+    if (opts && opts.disabled) { b.disabled = true; }
+    else b.addEventListener('click', function () {
+      currentPage = page;
+      applyFilters();
+      savedList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return b;
+  }
+  function renderPagination(totalPages, total) {
+    if (!paginationBar || !paginationNav) return;
+    /* Chua co tu nao (khach/chua tai xong) thi an ca thanh phan trang. */
+    paginationBar.classList.toggle('hidden', total === 0);
+    paginationBar.classList.toggle('flex', total > 0);
+    paginationNav.innerHTML = '';
+    if (total === 0) return;
+    paginationNav.appendChild(pageButton('<<', 1, { disabled: currentPage === 1, aria: 'Trang đầu' }));
+    paginationNav.appendChild(pageButton('<', currentPage - 1, { disabled: currentPage === 1, aria: 'Trang trước' }));
+    pageList(currentPage, totalPages).forEach(function (p) {
+      if (p === '…') {
+        var s = document.createElement('span');
+        s.className = 'page-ellipsis';
+        s.textContent = '…';
+        paginationNav.appendChild(s);
+      } else {
+        paginationNav.appendChild(pageButton(String(p), p, { active: p === currentPage, aria: 'Trang ' + p }));
+      }
+    });
+    paginationNav.appendChild(pageButton('>', currentPage + 1, { disabled: currentPage === totalPages, aria: 'Trang sau' }));
+    paginationNav.appendChild(pageButton('>>', totalPages, { disabled: currentPage === totalPages, aria: 'Trang cuối' }));
+  }
+  /* Chon so tu/trang (10/20/50 nhu Tra cuu); doi thi ve trang 1. */
+  if (perPageBtn && perPageMenu) {
+    perPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasHidden = perPageMenu.classList.contains('hidden');
+      closeAllMenus(perPageMenu);
+      perPageMenu.classList.toggle('hidden', !wasHidden);
+      perPageBtn.setAttribute('aria-expanded', String(wasHidden));
+    });
+    perPageMenu.querySelectorAll('.perpage-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        perPage = parseInt(btn.dataset.perpage, 10) || 10;
+        perPageLabel.textContent = perPage + ' từ/trang';
+        perPageMenu.classList.add('hidden');
+        perPageBtn.setAttribute('aria-expanded', 'false');
+        currentPage = 1;
+        applyFilters();
+      });
+    });
   }
 
   /* ---- Chan trung o FE truoc khi goi API (viec 15): cung cap (chu, doc)
@@ -691,6 +837,13 @@
   }
   function highlightRow(row) {
     if (!row) return;
+    /* Phan trang: dong trung co the o trang khac — nhay toi trang chua
+       dong do (theo thu tu dong dang khop loc) truoc khi to sang. */
+    var idx = matchedRows().indexOf(row);
+    if (idx !== -1) {
+      currentPage = Math.floor(idx / perPage) + 1;
+      applyFilters();
+    }
     row.scrollIntoView({ block: 'nearest' });
     row.classList.add('dup-highlight');
     setTimeout(function () { row.classList.remove('dup-highlight'); }, 2500);
@@ -1015,6 +1168,7 @@
         customWords.unshift(cw);
         savedList.insertBefore(makeRow(cw), savedList.firstChild);
         updateCount();
+        currentPage = 1; /* tu moi o dau danh sach — ve trang 1 de thay ngay */
         applyFilters();
       }
       setStatus('Đã lưu từ mới: ' + (cw ? cw.written_form : '') + '.');
@@ -1071,6 +1225,7 @@
       if (w.written_form) {
         savedList.insertBefore(makeLinkRow(w, occ, linkCustomId), savedList.firstChild);
         updateCount();
+        currentPage = 1; /* dong link moi o dau danh sach — ve trang 1 de thay ngay */
         applyFilters();
       }
       if (!ctx.isEdit && ctx.onDone) ctx.onDone(w);
@@ -1366,8 +1521,8 @@
   }
 })();
 </script>
-<script src="assets/search.add48d40aada.js" defer></script>
-<script src="assets/auth.b6276621c3ad.js" defer></script>
+<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/auth.69c476911108.js" defer></script>
 <script src="assets/tab-shell.e81a6fa9910e.js" defer></script>
 </body>
 </html>

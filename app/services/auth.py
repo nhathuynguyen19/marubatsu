@@ -54,6 +54,7 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import re
 import secrets
 import smtplib
 from dataclasses import dataclass
@@ -76,6 +77,7 @@ from app.repositories.protocols import (
     UserRepository,
     UserStudyStateRepository,
 )
+from . import user_cache
 from .common import ServiceBase, atomic
 from .errors import (
     AccountLockedError,
@@ -84,6 +86,7 @@ from .errors import (
     ForbiddenError,
     NotFoundError,
     ServiceError,
+    UsernameTakenError,
     ValidationError,
 )
 
@@ -158,6 +161,50 @@ def _check_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# Giới hạn bcrypt chạy song song (Giám đốc Backend chốt 11/12:
+# semaphore 2-4, giữ 1 worker): bcrypt cost 12 ăn CPU, không giới
+# hạn thì nhiều login cùng lúc tranh CPU làm mọi request chậm;
+# quá giới hạn thì xếp hàng ở event loop, không chiếm thread.
+_BCRYPT_CONCURRENCY = 3
+_bcrypt_semaphores: dict[int, asyncio.Semaphore] = {}
+
+
+def _bcrypt_semaphore() -> asyncio.Semaphore:
+    """Semaphore theo event loop đang chạy (test chạy nhiều loop
+    qua asyncio.run nên không dùng chung 1 semaphore toàn cục)."""
+    loop = asyncio.get_running_loop()
+    semaphore = _bcrypt_semaphores.get(id(loop))
+    if semaphore is None:
+        semaphore = asyncio.Semaphore(_BCRYPT_CONCURRENCY)
+        _bcrypt_semaphores[id(loop)] = semaphore
+    return semaphore
+
+
+# Hash giả cost 12 cho email không tồn tại: login vẫn chạy checkpw
+# đủ thời gian như email thật, tránh lộ email tồn tại qua timing.
+_DUMMY_PASSWORD_HASH = (
+    "$2b$12$LWHqUz6NirBfyhFBDWtErOmw1cmt5I2NvfUVMiP6ncKlTJoWKt6lS"
+)
+
+
+async def _hash_password_async(password: str) -> str:
+    """Hash mật khẩu ở threadpool — bcrypt cost 12 giữ nguyên
+    (gensalt mặc định), nhưng chạy đồng bộ trong handler async
+    sẽ khóa event loop ~0,5s/lần, chặn mọi request song song."""
+    async with _bcrypt_semaphore():
+        return await asyncio.to_thread(_hash_password, password)
+
+
+async def _check_password_async(
+    password: str, password_hash: str
+) -> bool:
+    """Kiểm mật khẩu ở threadpool, cùng lý do _hash_password_async."""
+    async with _bcrypt_semaphore():
+        return await asyncio.to_thread(
+            _check_password, password, password_hash
+        )
+
+
 def _validate_password(password: str) -> None:
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValidationError(
@@ -175,6 +222,35 @@ def _validate_email(email: str) -> None:
     local, sep, domain = email.partition("@")
     if not sep or not local or "." not in domain:
         raise ValidationError("Email không đúng định dạng.")
+
+
+# Username (Chủ tịch chốt cuối 11/12 ~16:02): a-z0-9_. dài 3-30, bắt đầu bằng
+# chữ hoặc số, KHÔNG chữ hoa; duy nhất không phân biệt hoa thường
+# (UNIQUE lower(username) + CHECK định dạng ở DB, V14).
+_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.]{2,29}$")
+_USERNAME_INVALID = re.compile(r"[^a-z0-9._]")
+
+
+def _validate_username(username: str) -> str:
+    username = username.strip()
+    if not _USERNAME_RE.match(username):
+        raise ValidationError(
+            "Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch "
+            "dưới, dấu chấm; bắt đầu bằng chữ hoặc số."
+        )
+    return username
+
+
+def _derive_username_base(email: str) -> str:
+    """Username suy từ email cho caller nội bộ/cũ không truyền
+    username (API đăng ký bắt buộc truyền) — cùng luật backfill
+    V14: hạ chữ thường, ký tự lạ thành '_', bỏ chấm/gạch đầu-cuối,
+    ngắn hơn 3 thì thêm hậu tố, cắt 30."""
+    local = email.split("@", 1)[0].lower()
+    base = _USERNAME_INVALID.sub("_", local).strip("._")
+    if len(base) < 3:
+        base = (base + "_user").strip("._") if base else "user"
+    return base[:30].strip("._") or "user"
 
 
 def create_access_token(
@@ -206,10 +282,12 @@ def _decode_jwt(token: str, secret_key: str) -> dict:
     try:
         return jwt.decode(token, secret_key, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
-        raise AuthenticationError("Link/token đã hết hạn.") from None
+        raise AuthenticationError(
+            "Link/token đã hết hạn.", reason="expired_token"
+        ) from None
     except jwt.InvalidTokenError:
         raise AuthenticationError(
-            "Link/token không hợp lệ."
+            "Link/token không hợp lệ.", reason="invalid_token"
         ) from None
 
 
@@ -519,6 +597,14 @@ class LoginResult:
     refresh_token: str
     access_expires_at: datetime
     refresh_expires_at: datetime
+    # Hồ sơ user kèm token (TokenOut.user) — chính dòng user vừa
+    # đọc ở login/refresh, không query thêm.
+    user: User
+    # Thời điểm đăng nhập để router ghi last_login_at ở nền sau
+    # phản hồi (Chủ tịch quyết 11/12: giữ ghi, không chặn login).
+    login_at: datetime | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -543,8 +629,9 @@ class AuthService(Protocol):
         *,
         email: str,
         password: str,
-        name: str,
-        consent: bool,
+        name: str | None = None,
+        username: str | None = None,
+        consent: bool = False,
         policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
@@ -582,6 +669,12 @@ class AuthService(Protocol):
         """Đăng nhập — CHẶN khi chưa xác minh email (Đ6 đảo lại +
         anh chốt 2026-12-10 16:53: xác minh CHỈ CHẶN ĐĂNG NHẬP);
         Đ14 khóa 15 phút sau 5 lần sai liên tiếp."""
+        ...
+
+    async def record_last_login(
+        self, *, user_id: UUID, at: datetime
+    ) -> None:
+        """Ghi last_login_at ở nền sau khi login đã phản hồi."""
         ...
 
     async def refresh(
@@ -653,7 +746,8 @@ class AuthService(Protocol):
         admin_id: UUID,
         email: str,
         password: str,
-        name: str,
+        name: str | None = None,
+        username: str | None = None,
         role: str = "user",
         now: datetime | None = None,
     ) -> User:
@@ -754,14 +848,49 @@ class DefaultAuthService(ServiceBase):
 
     # -- Đăng ký ------------------------------------------------------------
 
+    async def _resolve_username(
+        self, username: str | None, email: str
+    ) -> str:
+        """Username truyền vào: kiểm trùng không phân biệt hoa
+        thường (kể cả tài khoản đã xóa mềm/tắt — UNIQUE ở DB tính
+        mọi dòng). Không truyền (caller nội bộ/cũ; API bắt buộc):
+        suy từ email, trùng thì thêm hậu tố _2/_3 như backfill V14."""
+        if username is not None:
+            existing = await self._users.get_by_username(
+                username,
+                include_deleted=True,
+                include_inactive=True,
+            )
+            if existing is not None:
+                raise UsernameTakenError(
+                    "Tên đăng nhập này đã được sử dụng."
+                )
+            return username
+        base = _derive_username_base(email)
+        candidate = base
+        suffix = 2
+        while (
+            await self._users.get_by_username(
+                candidate,
+                include_deleted=True,
+                include_inactive=True,
+            )
+            is not None
+        ):
+            tail = f"_{suffix}"
+            candidate = base[: 30 - len(tail)].rstrip("._") + tail
+            suffix += 1
+        return candidate
+
     @atomic
     async def register(
         self,
         *,
         email: str,
         password: str,
-        name: str,
-        consent: bool,
+        name: str | None = None,
+        username: str | None = None,
+        consent: bool = False,
         policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
@@ -769,8 +898,11 @@ class DefaultAuthService(ServiceBase):
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
-        if not name.strip():
-            raise ValidationError("Tên không được để trống.")
+        # Username kiểm định dạng ở bước validate (trước cờ đồng ý
+        # và kiểm trùng — thứ tự cố định review Bảo mật); tên hiển
+        # thị không bắt buộc nữa (V14 name NULL).
+        if username is not None:
+            username = _validate_username(username)
         # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
         # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
         # email nào đã có tài khoản qua mã lỗi (§7.2).
@@ -802,10 +934,12 @@ class DefaultAuthService(ServiceBase):
             # thứ tự trong code thật.
             await self._mailer.send_account_exists_notice(email=email)
             raise EmailTakenError("Email đã được sử dụng.")
+        username = await self._resolve_username(username, email)
         user = User(
             email=email,
-            password_hash=_hash_password(password),
-            name=name.strip(),
+            username=username,
+            password_hash=await _hash_password_async(password),
+            name=(name or "").strip() or None,
             role="user",
             # Chưa xác minh — bấm link trong email thì verify_email
             # đặt email_verified_at (Đ6 đảo lại 2026-12-10).
@@ -815,7 +949,11 @@ class DefaultAuthService(ServiceBase):
         )
         try:
             await self._users.add(user)
-        except IntegrityError:
+        except IntegrityError as exc:
+            if "username" in str(exc).lower():
+                raise UsernameTakenError(
+                    "Tên đăng nhập này đã được sử dụng."
+                ) from None
             # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
             # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
             # — email đã có unique=True nên lần insert thứ 2 ném
@@ -917,16 +1055,25 @@ class DefaultAuthService(ServiceBase):
             email, include_inactive=True
         )
         if user is None:
-            # Không tiết lộ "email chưa tồn tại" (§7.3).
+            # Không tiết lộ "email chưa tồn tại" (§7.3) cả qua
+            # timing: vẫn checkpw với hash giả cost 12 như email
+            # thật rồi mới báo sai chung chung.
+            await _check_password_async(password, _DUMMY_PASSWORD_HASH)
             self._attempts.record_failure(email, ts)
-            raise AuthenticationError("Email hoặc mật khẩu không đúng.")
+            raise AuthenticationError(
+                "Email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
         if user.is_activated is False:
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
-        if not _check_password(password, user.password_hash):
+        if not await _check_password_async(password, user.password_hash):
             self._attempts.record_failure(email, ts)
-            raise AuthenticationError("Email hoặc mật khẩu không đúng.")
+            raise AuthenticationError(
+                "Email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
         # Cổng xác minh email (Đ6 đảo lại + anh chốt 2026-12-10 16:53):
         # xác minh CHỈ CHẶN ĐĂNG NHẬP — học/tra cứu (endpoint công
         # khai) không bị chặn. Kiểm tra SAU khi mật khẩu đúng để
@@ -936,11 +1083,12 @@ class DefaultAuthService(ServiceBase):
             raise AuthenticationError(
                 "Email chưa xác minh — kiểm tra hộp thư để bấm link "
                 "xác minh (link có hiệu lực 24 giờ). Gửi lại link qua "
-                "chức năng gửi lại email xác minh."
+                "chức năng gửi lại email xác minh.",
+                reason="email_unverified",
             )
         self._attempts.record_success(email)
-        user.last_login_at = ts
-        await self._users.update(user)
+        # last_login_at ghi ở nền sau phản hồi (router BackgroundTasks
+        # gọi record_last_login) — bớt 1 UPDATE + vòng DB khỏi login.
         return await self._issue_tokens(
             user, device_label=device_label, now=ts
         )
@@ -975,14 +1123,38 @@ class DefaultAuthService(ServiceBase):
             expires_at=access_expires_at,
             issued_at=now,
         )
+        state = await self._study_states.get_by_user_scope(
+            user.id, "study"
+        )
         return LoginResult(
             user_id=user.id,
             roles=[user.role],
+            current_course_id=(
+                state.current_course_id if state is not None else None
+            ),
+            current_lesson_id=(
+                state.current_lesson_id if state is not None else None
+            ),
             access_token=access_token,
             refresh_token=raw_refresh,
             access_expires_at=access_expires_at,
             refresh_expires_at=refresh_expires_at,
+            user=user,
+            login_at=now,
         )
+
+    @atomic
+    async def record_last_login(
+        self, *, user_id: UUID, at: datetime
+    ) -> None:
+        user = await self._users.get_by_id(
+            user_id, include_inactive=True
+        )
+        if user is None:
+            return
+        if user.last_login_at is None or user.last_login_at < at:
+            user.last_login_at = at
+            await self._users.update(user)
 
     @atomic
     async def refresh(
@@ -995,29 +1167,43 @@ class DefaultAuthService(ServiceBase):
         tiếp được trong 60 giây grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ts = _now(now)
-        row = await self._refresh_tokens.get_by_token_hash(
-            _sha256_hex(refresh_token)
+        # JOIN refresh + user 1 query (Giám đốc Backend duyệt 11/12:
+        # bớt 1 vòng DB xa mỗi refresh).
+        found = (
+            await self._refresh_tokens.get_by_token_hash_with_user(
+                _sha256_hex(refresh_token)
+            )
         )
+        row, user = found if found is not None else (None, None)
         if row is None:
             # Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ
             # vừa bị thay thế vẫn xoay tiếp được trong 60 giây — 2
             # tab refresh cùng lúc không đá nhau ra ngoài.
-            row = await self._refresh_tokens.get_by_previous_token_hash(
-                _sha256_hex(refresh_token)
+            found = await (
+                self._refresh_tokens.get_by_previous_token_hash_with_user(
+                    _sha256_hex(refresh_token)
+                )
             )
+            row, user = found if found is not None else (None, None)
             if (
                 row is None
                 or row.previous_token_expires_at is None
                 or row.previous_token_expires_at <= ts
             ):
-                raise AuthenticationError("Refresh token không hợp lệ.")
+                raise AuthenticationError(
+                "Refresh token không hợp lệ.",
+                reason="refresh_token_invalid",
+            )
         if row.expires_at is not None and row.expires_at <= ts:
-            raise AuthenticationError("Refresh token đã hết hạn.")
-        user = await self._users.get_by_id(
-            row.user_id, include_inactive=True
-        )
+            raise AuthenticationError(
+                "Refresh token đã hết hạn.",
+                reason="refresh_token_expired",
+            )
         if user is None:
-            raise AuthenticationError("Refresh token không hợp lệ.")
+            raise AuthenticationError(
+                    "Refresh token không hợp lệ.",
+                    reason="refresh_token_invalid",
+                )
         if user.is_activated is False:
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
@@ -1037,6 +1223,9 @@ class DefaultAuthService(ServiceBase):
             expires_at=access_expires_at,
             issued_at=ts,
         )
+        state = await self._study_states.get_by_user_scope(
+            user.id, "study"
+        )
         return LoginResult(
             user_id=user.id,
             roles=[user.role],
@@ -1044,6 +1233,13 @@ class DefaultAuthService(ServiceBase):
             refresh_token=new_raw,
             access_expires_at=access_expires_at,
             refresh_expires_at=new_expires_at,
+            user=user,
+            current_course_id=(
+                state.current_course_id if state is not None else None
+            ),
+            current_lesson_id=(
+                state.current_lesson_id if state is not None else None
+            ),
         )
 
     async def _rotate_refresh(
@@ -1132,7 +1328,7 @@ class DefaultAuthService(ServiceBase):
             user.reset_password_token_hash or "", _sha256_hex(token)
         ):
             raise AuthenticationError("Link đặt lại không hợp lệ.")
-        user.password_hash = _hash_password(new_password)
+        user.password_hash = await _hash_password_async(new_password)
         user.reset_password_token_hash = None
         user.reset_password_token_expired_at = None
         await self._users.update(user)
@@ -1151,10 +1347,12 @@ class DefaultAuthService(ServiceBase):
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("Không tìm thấy tài khoản.")
-        if not _check_password(current_password, user.password_hash):
+        if not await _check_password_async(
+            current_password, user.password_hash
+        ):
             raise AuthenticationError("Mật khẩu hiện tại không đúng.")
         _validate_password(new_password)
-        user.password_hash = _hash_password(new_password)
+        user.password_hash = await _hash_password_async(new_password)
         await self._users.update(user)
         # §7.5: đổi mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
@@ -1192,7 +1390,7 @@ class DefaultAuthService(ServiceBase):
             # kiểm tra này để service gọi trực tiếp cũng cho 401,
             # không lộ tài khoản tồn tại/bị khóa.
             raise AuthenticationError("Tài khoản không còn tồn tại.")
-        if not _check_password(password, user.password_hash):
+        if not await _check_password_async(password, user.password_hash):
             raise AuthenticationError("Mật khẩu không đúng.")
         if user.role == "admin" and not await self._other_admin_exists(
             user.id
@@ -1229,6 +1427,7 @@ class DefaultAuthService(ServiceBase):
         # đã nạp thành NULL khi user bị xóa, cột NOT NULL nên lỗi FK.
         await self._consents.delete_by_user(user.id)
         await self._users.hard_delete(user)
+        user_cache.invalidate(user.id)
         return None
 
     # -- Quản trị user (Đ15) --------------------------------------------------
@@ -1240,7 +1439,8 @@ class DefaultAuthService(ServiceBase):
         admin_id: UUID,
         email: str,
         password: str,
-        name: str,
+        name: str | None = None,
+        username: str | None = None,
         role: str = "user",
         now: datetime | None = None,
     ) -> User:
@@ -1250,17 +1450,19 @@ class DefaultAuthService(ServiceBase):
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
-        if not name.strip():
-            raise ValidationError("Tên không được để trống.")
+        if username is not None:
+            username = _validate_username(username)
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
         if existing is not None:
             raise ValidationError("Email này đã có tài khoản.")
+        username = await self._resolve_username(username, email)
         user = User(
             email=email,
-            password_hash=_hash_password(password),
-            name=name.strip(),
+            username=username,
+            password_hash=await _hash_password_async(password),
+            name=(name or "").strip() or None,
             role=role,
             # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
             # ngay — tài khoản đăng nhập được luôn, không cần gửi
@@ -1314,6 +1516,7 @@ class DefaultAuthService(ServiceBase):
             cw.is_deleted = True
             await self._custom_words.update(cw)
         await self._refresh_tokens.delete_by_user(target.id)
+        user_cache.invalidate(target.id)
         return target
 
     async def _require_admin(self, admin_id: UUID) -> User:
@@ -1376,6 +1579,7 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.role = role
         await self._users.update(target)
+        user_cache.invalidate(target.id)
         return target
 
     @atomic
@@ -1404,6 +1608,7 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.is_activated = is_activated
         await self._users.update(target)
+        user_cache.invalidate(target.id)
         if not is_activated:
             # Đ15: tài khoản bị khóa thì refresh token bị thu hồi.
             await self._refresh_tokens.delete_by_user(target.id)

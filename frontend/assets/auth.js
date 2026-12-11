@@ -25,8 +25,41 @@
    * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
    * lieu chinh (topAuth), khong tu goi rieng. */
   var KEY_ME = 'marubatsu-me';
+  /* Access token luu sessionStorage (tang toc login/refresh, Chu tich
+   * hoi 11/12): document moi (redirect sau login, chuyen trang) dung
+   * lai token con han thay vi POST /auth/refresh noi tiep (~2,65s live)
+   * roi moi goi duoc API. sessionStorage xoa khi dong tab; refresh
+   * token van o localStorage nhu cu. Het han thi refresh nhu cu. */
+  var KEY_ACCESS = 'marubatsu-access-token';
+  /* Ban sao access token o localStorage de tab khac dung chung khi
+   * single-flight refresh (chong bao 250 request/phut, Giam doc
+   * Backend - Kaito bao 11/12): tab dang refresh giu khoa, tab khac
+   * cho roi lay token chia se thay vi refresh tranh nhau (xoay token
+   * -> 401 hang loat). Refresh token von da o localStorage. */
+  var KEY_ACCESS_SHARED = 'marubatsu-access-token-shared';
+  var KEY_REFRESH_LOCK = 'marubatsu-refresh-lock';
+  var refreshCooldownUntil = 0; // backoff sau refresh that bai/401
   var accessToken = null;
   var accessExpiresAt = 0; // ms epoch
+  function readSharedAccess() {
+    try {
+      var raw = localStorage.getItem(KEY_ACCESS_SHARED);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (d && d.token && d.expiresAt && Date.now() < d.expiresAt - 30000) return d;
+    } catch (e) {}
+    return null;
+  }
+  (function restoreAccessToken() {
+    try {
+      var raw = sessionStorage.getItem(KEY_ACCESS);
+      var d = raw ? JSON.parse(raw) : readSharedAccess();
+      if (d && d.token && d.expiresAt && Date.now() < d.expiresAt - 30000) {
+        accessToken = d.token;
+        accessExpiresAt = d.expiresAt;
+      }
+    } catch (e) {}
+  })();
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
@@ -141,16 +174,41 @@
     accessToken = data.access_token || null;
     accessExpiresAt = data.access_expires_at
       ? Date.parse(data.access_expires_at) : 0;
+    try {
+      if (accessToken && accessExpiresAt) {
+        var payload = JSON.stringify({ token: accessToken, expiresAt: accessExpiresAt });
+        sessionStorage.setItem(KEY_ACCESS, payload);
+        localStorage.setItem(KEY_ACCESS_SHARED, payload);
+      } else {
+        sessionStorage.removeItem(KEY_ACCESS);
+        localStorage.removeItem(KEY_ACCESS_SHARED);
+      }
+    } catch (e) {}
+    refreshCooldownUntil = 0;
     if (data.refresh_token) {
       try { localStorage.setItem(KEY_REFRESH, data.refresh_token); } catch (e) {}
     }
-    clearMeCache(); // dang nhap: xoa cache /auth/me cu de lan sau tai lai moi
+    /* Cache /auth/me: chi xoa khi DOI tai khoan (user_id khac cache).
+     * Refresh cung phien thi giu — truoc day moi refresh xoa cache me
+     * nen currentUser lai goi /auth/me noi tiep (~1,68s live) chan
+     * chuoi tai. Login tra kem user (neu backend bo sung) thi ghi
+     * thang vao cache, document sau dung ngay. */
+    if (data.user && data.user.id) {
+      meCache = data.user;
+      writeMeCache(data.user);
+    } else if (data.user_id) {
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem(KEY_ME) || 'null'); } catch (e) {}
+      if (!cached || String(cached.id) !== String(data.user_id)) clearMeCache();
+    }
   }
   function clearTokens() {
     accessToken = null;
     accessExpiresAt = 0;
     clearMeCache(); // dang xuat: xoa ca cache /auth/me (JS + localStorage)
     try { localStorage.removeItem(KEY_REFRESH); } catch (e) {}
+    try { sessionStorage.removeItem(KEY_ACCESS); } catch (e) {}
+    try { localStorage.removeItem(KEY_ACCESS_SHARED); } catch (e) {}
   }
   function storedRefresh() {
     try { return localStorage.getItem(KEY_REFRESH); } catch (e) { return null; }
@@ -232,8 +290,94 @@
         return res.json().then(function (data) { applyTokens(data); return true; });
       }).catch(function () { return false; });   /* loi mang/timeout: GIU token */
     }
+    /* Single-flight xuyen tab + backoff 401 (chong bao request):
+     * - Refresh vua that bai: nghi 30 giay, khong ban refresh don dap
+     *   (moi API call 401 lai kich refresh -> bao 401).
+     * - Tab khac dang refresh (khoa localStorage con tuoi <10s): cho
+     *   toi da 6 giay lay access token chia se, khong refresh tranh
+     *   nhau lam xoay token. Iframe von muon token top (PR #71). */
+    if (Date.now() < refreshCooldownUntil) return Promise.resolve(false);
+    /* Web Locks (Giam doc Backend - Kaito yeu cau gap vang login):
+     * khoa refresh xuyen tab that su, cho khoa toi da 15s; trong khoa
+     * doc lai token moi nhat (tab khac co the da xoay) va dung access
+     * chia se neu con tuoi, khong refresh tranh lam xoay token roi
+     * 401 vang login. 401 token moi thu lai da co trong doRefresh. */
+    if (navigator.locks && navigator.locks.request) {
+      var lockSignal = null;
+      try { lockSignal = AbortSignal.timeout(15000); } catch (e) {}
+      refreshPromise = navigator.locks.request(
+        'marubatsu-refresh',
+        lockSignal ? { signal: lockSignal } : {},
+        function () {
+          var shared = readSharedAccess();
+          if (shared) {
+            accessToken = shared.token;
+            accessExpiresAt = shared.expiresAt;
+            return true;
+          }
+          var fresh = storedRefresh();
+          if (!fresh) return false;
+          return doRefresh(fresh, false);
+        }
+      ).then(function (ok) {
+        refreshPromise = null;
+        if (!ok) refreshCooldownUntil = Date.now() + 30000;
+        return ok;
+      }).catch(function () {
+        /* Cho khoa qua 15s / loi khoa: khong xoa token, nghi ngan. */
+        refreshPromise = null;
+        refreshCooldownUntil = Date.now() + 3000;
+        return false;
+      });
+      return refreshPromise;
+    }
+    var lockId = Math.random().toString(36).slice(2);
+    function readLock() {
+      try { return JSON.parse(localStorage.getItem(KEY_REFRESH_LOCK) || 'null'); } catch (e) { return null; }
+    }
+    var held = readLock();
+    if (held && held.id !== lockId && (Date.now() - held.at) < 10000) {
+      refreshPromise = new Promise(function (resolve) {
+        var waited = 0;
+        var iv = setInterval(function () {
+          waited += 250;
+          var shared = readSharedAccess();
+          var lock = readLock();
+          if (shared) {
+            accessToken = shared.token;
+            accessExpiresAt = shared.expiresAt;
+            clearInterval(iv);
+            resolve(true);
+          } else if (!lock || (Date.now() - lock.at) >= 10000 || waited >= 15000) {
+            clearInterval(iv);
+            resolve(false);
+          }
+        }, 250);
+      }).then(function (ok) { refreshPromise = null; return ok; });
+      return refreshPromise;
+    }
+    try { localStorage.setItem(KEY_REFRESH_LOCK, JSON.stringify({ id: lockId, at: Date.now() })); } catch (e) {}
+    /* Gia han khoa moi 3s trong luc refresh (fallback khong Web Locks)
+     * de tab khac khong tuong khoa chet ma refresh tranh. */
+    var lockHeartbeat = setInterval(function () {
+      try {
+        var cur = readLock();
+        if (cur && cur.id === lockId) {
+          localStorage.setItem(KEY_REFRESH_LOCK, JSON.stringify({ id: lockId, at: Date.now() }));
+        }
+      } catch (e) {}
+    }, 3000);
     refreshPromise = doRefresh(rt, false)
-      .then(function (ok) { refreshPromise = null; return ok; });
+      .then(function (ok) {
+        clearInterval(lockHeartbeat);
+        refreshPromise = null;
+        try {
+          var lock = readLock();
+          if (lock && lock.id === lockId) localStorage.removeItem(KEY_REFRESH_LOCK);
+        } catch (e) {}
+        if (!ok) refreshCooldownUntil = Date.now() + 30000;
+        return ok;
+      });
     return refreshPromise;
   }
 
@@ -333,6 +477,7 @@
    * Thu tu: bo nho JS -> localStorage (chi khi con refresh token) -> goi API.
    * Go API dung cache:'no-store' de trinh duyet khong luu HTTP cache (KHONG
    * dung SW/HTTP cache theo URL — se ro user nhu loi /sync/*). */
+  var meRevalidated = false; // da kiem tra lai /auth/me nen trong document nay chua
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
@@ -341,6 +486,23 @@
     var cached = readMeCache();
     if (cached) {
       meCache = cached;
+      /* Tra cache ngay (khong chan nap hoc), kiem tra lai /auth/me o
+       * nen 1 lan/document: doi vai tro/ten thi cap nhat cache + vung
+       * auth. Loi thi giu cache, khong pha trang. */
+      if (!meRevalidated) {
+        meRevalidated = true;
+        getAccessToken().then(function (token) {
+          if (!token) return null;
+          return api('/auth/me', { auth: true, cache: 'no-store' });
+        }).then(function (u) {
+          if (u && u.id) {
+            var changed = JSON.stringify(u) !== JSON.stringify(meCache);
+            meCache = u;
+            writeMeCache(u);
+            if (changed && typeof updateAuthArea === 'function') updateAuthArea();
+          }
+        }).catch(function () {});
+      }
       return Promise.resolve(cached);
     }
     mePromise = getAccessToken().then(function (token) {
@@ -371,7 +533,7 @@
     opts = opts || {};
     return api('/auth/register', {
       method: 'POST', auth: false,
-      body: { name: name, email: email, password: password,
+      body: { username: opts.username || '', name: name || null, email: email, password: password,
               captcha: captchaValue(),
               consent: opts.consent === true,
               policy_version: opts.policyVersion || POLICY_VERSION }
@@ -572,6 +734,26 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  /* Icon rieng tung muc dropdown profile (Chu tich giao 11/12). */
+  var MENU_ICONS = {
+    profile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
+    sync: '<svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
+  };
+  var KEY_LAST_SYNC = 'marubatsu-last-sync-at';
+  function fmtSyncTime(ts) {
+    var d = new Date(ts);
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function lastSyncText() {
+    try {
+      var ts = Number(localStorage.getItem(KEY_LAST_SYNC) || 0);
+      if (ts > 0) return 'Đồng bộ lần cuối: ' + fmtSyncTime(ts);
+    } catch (e) {}
+    return '';
+  }
   function initialOf(user) {
     var name = (user && user.name) || (user && user.email) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
@@ -612,6 +794,14 @@
       var menu = document.getElementById('avatarMenu');
       var syncBtn = document.getElementById('syncBtn');
       var syncStatus = document.getElementById('syncStatus');
+      var logoutBtn = document.getElementById('logoutBtn');
+      if (syncStatus && lastSyncText()) {
+        syncStatus.textContent = lastSyncText();
+        syncStatus.classList.remove('hidden');
+      }
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () { logout('/login'); });
+      }
       if (!btn || !menu) return;
       function closeMenu() {
         menu.classList.add('hidden');
@@ -663,6 +853,17 @@
             return;
           }
           syncBtn.disabled = true;
+          var syncIcon = document.getElementById('syncIcon');
+          if (syncIcon) {
+            syncIcon.style.transition = 'transform 0.8s linear';
+            syncIcon.style.animation = 'marubatsu-sync-spin 0.8s linear infinite';
+            if (!document.getElementById('syncSpinStyle')) {
+              var st = document.createElement('style');
+              st.id = 'syncSpinStyle';
+              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
+              document.head.appendChild(st);
+            }
+          }
           if (syncStatus) {
             syncStatus.textContent = 'Đang đồng bộ…';
             syncStatus.classList.remove('hidden');
@@ -673,17 +874,21 @@
               if (res.loggedIn === false) {
                 syncStatus.textContent = 'Cần đăng nhập để đồng bộ.';
               } else if (res.pushed > 0) {
-                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ.';
+                try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
+                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
-                syncStatus.textContent = 'Không có gì mới để đồng bộ.';
+                try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
+                syncStatus.textContent = 'Không có gì mới để đồng bộ. ' + lastSyncText();
               }
             }
           }).catch(function () {
             if (syncStatus) syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
           }).then(function () {
             syncBtn.disabled = false;
+            var icon = document.getElementById('syncIcon');
+            if (icon) icon.style.animation = '';
           });
         });
       }
@@ -705,9 +910,10 @@
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0">' +
         esc(initialOf(user)) + '</button>' +
         '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
-        '<a href="/profile" class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">Hồ sơ</a>' +
-        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">Đồng bộ</button>' +
-        '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-white/5"></p>' +
+        '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
+        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
+        '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
+        '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();
       return user;

@@ -21,6 +21,8 @@ from app.schemas import (
     GradeWordIn,
     LearningProgressOut,
     SaveStateIn,
+    SidebarStateIn,
+    SidebarStateOut,
     UserStudyStateOut,
 )
 from app.services.errors import NotFoundError
@@ -116,6 +118,37 @@ async def reset_custom_word_progress(
         user_id=user.id, custom_word_id=custom_word_id
     )
     return Response(status_code=204)
+
+
+@router.get("/sidebar", response_model=SidebarStateOut)
+async def get_sidebar(
+    user: User = Depends(get_current_user),
+    service: StudyStateService = Depends(get_study_state_service),
+):
+    """Đọc trạng thái thu gọn sidebar, chưa chọn thì mở."""
+    state = await service.get_state(user.id, "study")
+    return SidebarStateOut(
+        sidebar_is_collapsed=bool(
+            state and state.sidebar_is_collapsed
+        )
+    )
+
+
+@router.put("/sidebar", response_model=SidebarStateOut)
+async def save_sidebar(
+    body: SidebarStateIn,
+    user: User = Depends(get_current_user),
+    service: StudyStateService = Depends(get_study_state_service),
+):
+    """Ghi trạng thái thu gọn sidebar theo tài khoản."""
+    await service.save_state(
+        user.id,
+        "study",
+        sidebar_is_collapsed=body.sidebar_is_collapsed,
+    )
+    return SidebarStateOut(
+        sidebar_is_collapsed=body.sidebar_is_collapsed
+    )
 
 
 @router.get("/states", response_model=list[UserStudyStateOut])

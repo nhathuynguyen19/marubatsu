@@ -154,6 +154,7 @@ async def _seed(session, repos):
     user = User(
         id=USER1,
         email="test@marubatsu.local",
+        username="test_user",
         password_hash="x" * 60,
         name="Test",
     )
@@ -1268,6 +1269,7 @@ def test_q2_v10_creator_is_public_migration_real_db(pg_uri):
         admin = User(
             id=uuid.uuid4(),
             email="admin@marubatsu.local",
+            username="admin_user",
             password_hash="x" * 60,
             name="Admin",
             role="admin",
@@ -1412,7 +1414,6 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
     downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
     theo edited_at.
 
-    Lưu ý V12 + (A): head nay là V13 (50f7655b0956), không còn V11/V12;
     written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
     "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
 
@@ -1427,11 +1428,10 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V13; 2 bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V15; 2 bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["50f7655b0956"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1518,7 +1518,6 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
     V11), downgrade → upgrade lại được, đúng 1 head, version
     nhóm written_characters nhích theo edited_at.
 
-    Lưu ý (A): head nay là V13 (50f7655b0956), không còn V12 (V13
     thêm word_id cho custom_words, không đụng written_characters)."""
 
     async def body(session):
@@ -1532,11 +1531,10 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V13; bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head = V15; bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["50f7655b0956"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(

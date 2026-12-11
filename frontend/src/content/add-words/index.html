@@ -61,6 +61,15 @@
   .saved-row.dup-highlight { background: #FEF3C7; border-radius: 8px; }
   /* Ô search danh sách đã lưu */
   #listSearch:disabled { opacity: .5; }
+  /* Nút phân trang (như trang Tra cứu) */
+  .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
+  .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
+  .page-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; font-weight: 600; }
+  .dark .page-btn { border-color: rgba(255,255,255,.1); background: #1C1C1E; color: #F5F5F5; }
+  .dark .page-btn:hover { border-color: #5B7DB8; color: #8AA6D6; }
+  .dark .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; }
+  .page-ellipsis { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -71,6 +80,11 @@
         <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn khóa</button> -->
         <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_ATTRS:  disabled | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn bài</button> -->
       </div>
+      <!-- Luu y (Chu tich 11/12): phai chon khoa + bai truoc moi xem duoc
+           tu tu tao va them tu; chua chon du thi hien dong huong dan nay o
+           vi tri de thay ngay duoi 2 dropdown, chon du thi an
+           (updateAddInputs dieu khien noi dung + an/hien). -->
+      <div id="selectNotice" class="mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200" role="note"><strong>Lưu ý:</strong> Hãy chọn khóa và bài trước — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.</div>
       <!-- Dong trang thai: bao loi / ket qua luu / link / chan -->
       <p id="addStatus" class="mt-3 text-sm text-gray-500 dark:text-gray-400" role="status"></p>
 
@@ -126,6 +140,24 @@
           </div>
         </div>
       </section>
+
+      <!-- Phan trang danh sach tu tu tao (Chu tich 11/12, nhu trang Tra cuu):
+           chon so tu/trang + nut chuyen trang << < 1 2 3 … > >>; loc truoc
+           roi moi phan trang. An khi chua co tu nao (khach/chua tai xong). -->
+      <div id="paginationBar" class="hidden mt-4 flex-wrap items-center gap-3">
+        <div class="relative">
+          <button id="perPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+            <span id="perPageLabel">10 từ/trang</span>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="perPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-40 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
+            <button type="button" data-perpage="10" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">10 từ/trang</button>
+            <button type="button" data-perpage="20" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">20 từ/trang</button>
+            <button type="button" data-perpage="50" class="perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">50 từ/trang</button>
+          </div>
+        </div>
+        <nav id="pagination" class="ml-auto flex items-center gap-1.5 flex-wrap justify-end" aria-label="Phân trang"></nav>
+      </div>
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mt-3 text-sm">
         <p class="text-gray-500 dark:text-gray-400">Enter để lưu từ · Tab để sang dòng mới</p>
@@ -237,12 +269,18 @@
   var inReading = document.getElementById('inReading');
   var inMeaning = document.getElementById('inMeaning');
   var statusEl = document.getElementById('addStatus');
+  var selectNotice = document.getElementById('selectNotice');
   var listLoading = document.getElementById('listLoading');
   var listError = document.getElementById('listError');
   var listEmpty = document.getElementById('listEmpty');
   var listSearch = document.getElementById('listSearch');
   var filterCountEl = document.getElementById('filterCount');
   var listNoMatch = document.getElementById('listNoMatch');
+  var paginationBar = document.getElementById('paginationBar');
+  var paginationNav = document.getElementById('pagination');
+  var perPageBtn = document.getElementById('perPageBtn');
+  var perPageMenu = document.getElementById('perPageMenu');
+  var perPageLabel = document.getElementById('perPageLabel');
   var courseBtn = document.getElementById('courseBtn');
   var courseMenu = document.getElementById('courseMenu');
   var courseLabel = document.getElementById('courseLabel');
@@ -261,6 +299,9 @@
      FE chi chan nhanh truong hop thuong gap. */
   var customWords = [];
   var pendingDup = null;   /* { body, duplicate, isEdit, customWordId } cho hop chon trung custom */
+  /* Phan trang danh sach (Chu tich 11/12, nhu Tra cuu): mac dinh 10 tu/trang. */
+  var perPage = 10;
+  var currentPage = 1;
 
   function setStatus(msg, isError) {
     statusEl.textContent = msg || '';
@@ -284,10 +325,10 @@
 
   // ---- Dropdown khoa / bai (theo mau Tra cuu) ----
   function closeAllMenus(except) {
-    [courseMenu, lessonMenu].forEach(function (m) {
+    [courseMenu, lessonMenu, perPageMenu].forEach(function (m) {
       if (m && m !== except) m.classList.add('hidden');
     });
-    [[courseBtn, courseMenu], [lessonBtn, lessonMenu]].forEach(function (pair) {
+    [[courseBtn, courseMenu], [lessonBtn, lessonMenu], [perPageBtn, perPageMenu]].forEach(function (pair) {
       var b = pair[0], m = pair[1];
       if (b) b.setAttribute('aria-expanded', String(!!m && !m.classList.contains('hidden')));
     });
@@ -346,6 +387,7 @@
   function selectCourse(id) {
     currentCourseId = id || '';
     currentLessonId = '';
+    currentPage = 1; /* doi bo loc thi ve trang 1 (phan trang nhu Tra cuu) */
     courseLabel.textContent = !id ? 'Chọn khóa' : 'Khóa · ' + (coursesById[id] ? coursesById[id].code : id);
     lessonLabel.textContent = 'Chọn bài';
     lessonBtn.disabled = !id;
@@ -367,6 +409,7 @@
   }
   function selectLesson(id) {
     currentLessonId = id || '';
+    currentPage = 1; /* doi bo loc thi ve trang 1 (phan trang nhu Tra cuu) */
     lessonLabel.textContent = !id ? 'Chọn bài' : 'Bài ' + (lessonsById[id] ? lessonsById[id].lesson_number + ' ' + (lessonsById[id].name || '') : id);
     updateAddInputs();
     applyFilters();
@@ -380,6 +423,17 @@
   function updateAddInputs() {
     var locked = !currentCourseId || !currentLessonId;
     [inWord, inReading, inMeaning].forEach(function (inp) { inp.disabled = locked; });
+    /* Dong luu y chon khoa/bai (Chu tich 11/12): chua chon du thi hien
+       huong dan ro rang ngay duoi 2 dropdown (phai chon khoa + bai roi
+       moi xem duoc tu tu tao va them tu); chon du thi an. */
+    if (selectNotice) {
+      selectNotice.classList.toggle('hidden', !locked);
+      if (locked) {
+        selectNotice.innerHTML = !currentCourseId
+          ? '<strong>Lưu ý:</strong> Hãy chọn khóa và bài trước — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.'
+          : '<strong>Lưu ý:</strong> Hãy chọn bài — chọn đủ khóa và bài rồi mới xem được từ tự tạo và thêm từ mới.';
+      }
+    }
     if (locked) {
       if (!statusEl.textContent || statusEl.textContent.indexOf('Chọn khóa và bài') === 0) {
         setStatus('Chọn khóa và bài trước rồi mới nhập từ.');
@@ -473,13 +527,12 @@
     var needle = String(q).toLowerCase();
     return (w.written_form + ' ' + w.reading + ' ' + w.meaning).toLowerCase().indexOf(needle) !== -1;
   }
-  function applyFilters() {
+  /* Cac dong khop bo loc hien tai (khoa/bai/search), theo thu tu trong DOM.
+     Phan trang cat lat tu danh sach nay (loc truoc, phan trang sau). */
+  function matchedRows() {
     var q = listSearch ? listSearch.value.trim() : '';
-    var filtering = !!currentCourseId || !!currentLessonId || !!q;
-    var shown = 0;
-    var total = 0;
+    var matched = [];
     savedList.querySelectorAll('.saved-row, .linked-row').forEach(function (row) {
-      total++;
       var ok = true;
       if (currentLessonId) {
         ok = ok && row.dataset.lessonId === currentLessonId;
@@ -490,8 +543,26 @@
         ok = ok && (!cid || cid === currentCourseId);
       }
       if (ok) ok = rowMatchesSearch(row, q);
-      row.classList.toggle('hidden', !ok);
-      if (ok) shown++;
+      if (ok) matched.push(row);
+    });
+    return matched;
+  }
+  function applyFilters() {
+    var q = listSearch ? listSearch.value.trim() : '';
+    var filtering = !!currentCourseId || !!currentLessonId || !!q;
+    var total = savedList.querySelectorAll('.saved-row, .linked-row').length;
+    var matched = matchedRows();
+    var shown = matched.length;
+    /* Phan trang (Chu tich 11/12, nhu Tra cuu): chi hien lat cat cua trang
+       hien tai; trang vuot tong so trang (vd xoa tu o trang cuoi) thi kep
+       ve trang cuoi. */
+    var totalPages = Math.max(1, Math.ceil(shown / perPage));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+    var start = (currentPage - 1) * perPage;
+    var pageRows = matched.slice(start, start + perPage);
+    savedList.querySelectorAll('.saved-row, .linked-row').forEach(function (row) {
+      row.classList.toggle('hidden', pageRows.indexOf(row) === -1);
     });
     /* Dem hien thi + trang thai khong khop (chi khi co tu nhung loc het). */
     if (filtering && total > 0) {
@@ -502,9 +573,82 @@
     }
     listNoMatch.classList.toggle('hidden', !(filtering && total > 0 && shown === 0));
     if (savedCount > 0) listEmpty.classList.add('hidden');
+    renderPagination(totalPages, total);
   }
   if (listSearch) {
-    listSearch.addEventListener('input', applyFilters);
+    listSearch.addEventListener('input', function () { currentPage = 1; applyFilters(); });
+  }
+
+  /* ---- Phan trang << < 1 2 3 … > >> (Chu tich 11/12, theo Tra cuu) ---- */
+  function pageList(cur, total) {
+    if (total <= 7) { var a = []; for (var i = 1; i <= total; i++) a.push(i); return a; }
+    var nums = [];
+    [1, total, cur - 1, cur, cur + 1].forEach(function (n) {
+      if (n >= 1 && n <= total && nums.indexOf(n) === -1) nums.push(n);
+    });
+    nums.sort(function (a, b) { return a - b; });
+    var out = [];
+    for (var j = 0; j < nums.length; j++) {
+      if (j > 0 && nums[j] - nums[j - 1] > 1) out.push('…');
+      out.push(nums[j]);
+    }
+    return out;
+  }
+  function pageButton(label, page, opts) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'page-btn' + (opts && opts.active ? ' active' : '');
+    b.textContent = label;
+    if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
+    if (opts && opts.disabled) { b.disabled = true; }
+    else b.addEventListener('click', function () {
+      currentPage = page;
+      applyFilters();
+      savedList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return b;
+  }
+  function renderPagination(totalPages, total) {
+    if (!paginationBar || !paginationNav) return;
+    /* Chua co tu nao (khach/chua tai xong) thi an ca thanh phan trang. */
+    paginationBar.classList.toggle('hidden', total === 0);
+    paginationBar.classList.toggle('flex', total > 0);
+    paginationNav.innerHTML = '';
+    if (total === 0) return;
+    paginationNav.appendChild(pageButton('<<', 1, { disabled: currentPage === 1, aria: 'Trang đầu' }));
+    paginationNav.appendChild(pageButton('<', currentPage - 1, { disabled: currentPage === 1, aria: 'Trang trước' }));
+    pageList(currentPage, totalPages).forEach(function (p) {
+      if (p === '…') {
+        var s = document.createElement('span');
+        s.className = 'page-ellipsis';
+        s.textContent = '…';
+        paginationNav.appendChild(s);
+      } else {
+        paginationNav.appendChild(pageButton(String(p), p, { active: p === currentPage, aria: 'Trang ' + p }));
+      }
+    });
+    paginationNav.appendChild(pageButton('>', currentPage + 1, { disabled: currentPage === totalPages, aria: 'Trang sau' }));
+    paginationNav.appendChild(pageButton('>>', totalPages, { disabled: currentPage === totalPages, aria: 'Trang cuối' }));
+  }
+  /* Chon so tu/trang (10/20/50 nhu Tra cuu); doi thi ve trang 1. */
+  if (perPageBtn && perPageMenu) {
+    perPageBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasHidden = perPageMenu.classList.contains('hidden');
+      closeAllMenus(perPageMenu);
+      perPageMenu.classList.toggle('hidden', !wasHidden);
+      perPageBtn.setAttribute('aria-expanded', String(wasHidden));
+    });
+    perPageMenu.querySelectorAll('.perpage-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        perPage = parseInt(btn.dataset.perpage, 10) || 10;
+        perPageLabel.textContent = perPage + ' từ/trang';
+        perPageMenu.classList.add('hidden');
+        perPageBtn.setAttribute('aria-expanded', 'false');
+        currentPage = 1;
+        applyFilters();
+      });
+    });
   }
 
   /* ---- Chan trung o FE truoc khi goi API (viec 15): cung cap (chu, doc)
@@ -525,6 +669,13 @@
   }
   function highlightRow(row) {
     if (!row) return;
+    /* Phan trang: dong trung co the o trang khac — nhay toi trang chua
+       dong do (theo thu tu dong dang khop loc) truoc khi to sang. */
+    var idx = matchedRows().indexOf(row);
+    if (idx !== -1) {
+      currentPage = Math.floor(idx / perPage) + 1;
+      applyFilters();
+    }
     row.scrollIntoView({ block: 'nearest' });
     row.classList.add('dup-highlight');
     setTimeout(function () { row.classList.remove('dup-highlight'); }, 2500);
@@ -849,6 +1000,7 @@
         customWords.unshift(cw);
         savedList.insertBefore(makeRow(cw), savedList.firstChild);
         updateCount();
+        currentPage = 1; /* tu moi o dau danh sach — ve trang 1 de thay ngay */
         applyFilters();
       }
       setStatus('Đã lưu từ mới: ' + (cw ? cw.written_form : '') + '.');
@@ -905,6 +1057,7 @@
       if (w.written_form) {
         savedList.insertBefore(makeLinkRow(w, occ, linkCustomId), savedList.firstChild);
         updateCount();
+        currentPage = 1; /* dong link moi o dau danh sach — ve trang 1 de thay ngay */
         applyFilters();
       }
       if (!ctx.isEdit && ctx.onDone) ctx.onDone(w);

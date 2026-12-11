@@ -8,7 +8,16 @@ from __future__ import annotations
 
 
 class ServiceError(Exception):
-    """Lỗi nghiệp vụ chung."""
+    """Lỗi nghiệp vụ chung.
+
+    ``reason`` là mã máy đọc được cho log chẩn đoán (vd lý do 401:
+    ``expired_token``/``invalid_token``/``refresh_token_expired``);
+    không hiện cho client, response vẫn {code, message} như cũ.
+    """
+
+    def __init__(self, message: str = "", *, reason: str | None = None):
+        super().__init__(message)
+        self.reason = reason
 
 
 class NotFoundError(ServiceError):
@@ -29,6 +38,12 @@ class EmailTakenError(ValidationError):
     ValidationError nên test/service cũ bắt ValidationError vẫn
     đúng; router map riêng sang code "email_taken" (422) để
     frontend phân biệt bằng code, không so chuỗi message."""
+
+
+class UsernameTakenError(ValidationError):
+    """Username đã có người dùng — đăng ký trùng username (Chủ tịch
+    giao 11/12). Router map riêng sang code "username_taken" (422)
+    để frontend hiện lỗi ở ô tên đăng nhập."""
 
 
 class GradingRejectedError(ServiceError):

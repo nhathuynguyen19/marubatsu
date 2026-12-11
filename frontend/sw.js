@@ -32,10 +32,10 @@ var SHELL = [
     'assets/app.924f4b657894.css',
     'assets/fonts.ea87b5a9a9a8.css',
     'assets/tab-shell.e81a6fa9910e.js',
-    'assets/offline-data.71115e0d763b.js',
-    'assets/layout.141bdc2bf6b3.js',
-    'assets/auth.b6276621c3ad.js',
-    'assets/sw-register.9f02d8a9e64c.js',
+    'assets/offline-data.75cd7e88c4a5.js',
+    'assets/layout.c9879927d4be.js',
+    'assets/auth.69c476911108.js',
+    'assets/sw-register.8491fdd1753a.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2',
@@ -286,6 +286,10 @@ self.addEventListener('fetch', function (event) {
   //   /catalog/full thi GIU SW cache (cu o do tu sua duoc qua version
   //   check — /sync/version da bypass).
   if (url.pathname.indexOf('/sync/') === 0) return;
+  // Google TTS (translate_tts): audio ngoai origin, bypass de tranh
+  // SWR cache audio + Range request (Tinh chinh UI - Yuki de xuat).
+  if (url.hostname === 'translate.google.com' ||
+      url.pathname.indexOf('translate_tts') !== -1) return;
   if (url.pathname === '/catalog/delta') return;
 
   // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,

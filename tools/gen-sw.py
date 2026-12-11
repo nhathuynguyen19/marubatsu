@@ -178,6 +178,10 @@ self.addEventListener('fetch', function (event) {
   //   /catalog/full thi GIU SW cache (cu o do tu sua duoc qua version
   //   check — /sync/version da bypass).
   if (url.pathname.indexOf('/sync/') === 0) return;
+  // Google TTS (translate_tts): audio ngoai origin, bypass de tranh
+  // SWR cache audio + Range request (Tinh chinh UI - Yuki de xuat).
+  if (url.hostname === 'translate.google.com' ||
+      url.pathname.indexOf('translate_tts') !== -1) return;
   if (url.pathname === '/catalog/delta') return;
 
   // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,

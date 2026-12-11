@@ -14,14 +14,14 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
 
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
-from app.db import get_session
+from app.db import AsyncSessionLocal, get_session
 from app.models import User
 from app.repositories.postgres import (
     PostgresCourseRepository,
@@ -57,12 +57,14 @@ from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
     EmailTakenError,
+    UsernameTakenError,
     ForbiddenError,
     GradingRejectedError,
     NotFoundError,
     ServiceError,
     ValidationError,
 )
+from app.services import user_cache
 from app.services.feedback import (
     DefaultFeedbackService,
     FeedbackService,
@@ -116,6 +118,11 @@ def _build_mailer():
             base_url=settings.app_base_url,
             frontend_base_url=settings.frontend_base_url,
         )
+    _log.warning(
+        "SMTP_USER/SMTP_PASSWORD chua dat — dung DevMailer: mail KHONG "
+        "gui that, link xac minh/reset (chua token) ghi vao log server. "
+        "Tren production phai dat SMTP de tranh lo token qua log."
+    )
     return DevMailer(
         base_url=settings.app_base_url,
         frontend_base_url=settings.frontend_base_url,
@@ -128,7 +135,14 @@ _reset_cooldown = PasswordResetCooldown()
 # CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
 _captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# auto_error=False để tự log lý do 401 thiếu token (missing_token)
+# trong get_current_claims; response giữ nguyên dạng FastAPI mặc
+# định 401 {"detail": "Not authenticated"} + WWW-Authenticate.
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/auth/login", auto_error=False
+)
+
+logger = logging.getLogger("app.auth")
 
 
 # -- Map lỗi nghiệp vụ → HTTP --------------------------------------------
@@ -139,6 +153,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     ForbiddenError: (403, "forbidden"),
     ValidationError: (422, "validation_error"),
     EmailTakenError: (422, "email_taken"),
+    UsernameTakenError: (422, "username_taken"),
     GradingRejectedError: (422, "grading_rejected"),
     AuthenticationError: (401, "authentication_error"),
     AccountLockedError: (423, "account_locked"),
@@ -153,6 +168,17 @@ async def service_error_handler(request, exc: ServiceError):
         if cls in _ERROR_MAP:
             status, code = _ERROR_MAP[cls]
             break
+    if status in (401, 423):
+        # Log lý do xác thực thất bại để chẩn đoán từ log server
+        # (phân biệt thiếu/hết hạn/sai token, refresh chết, khóa
+        # tài khoản) — chỉ method/path/reason, không token/email.
+        logger.info(
+            "auth_failed method=%s path=%s status=%s reason=%s",
+            request.method,
+            request.url.path,
+            status,
+            getattr(exc, "reason", None) or code,
+        )
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
@@ -167,6 +193,12 @@ async def service_error_handler(request, exc: ServiceError):
 def get_captcha_verifier() -> AltchaCaptcha:
     """Bộ kiểm tra CAPTCHA dùng chung tiến trình."""
     return _captcha
+
+
+def get_user_repository(
+    session: AsyncSession = Depends(get_session),
+) -> PostgresUserRepository:
+    return PostgresUserRepository(session)
 
 
 def get_auth_service(
@@ -253,6 +285,35 @@ def get_study_state_service(
     )
 
 
+async def record_last_sync_background(user_id) -> None:
+    """Ghi last_sync_at ở nền sau sync push, throttle 60 giây.
+
+    Giám đốc Backend duyệt 11/12: không chặn phản hồi, chỉ ghi khi
+    chưa có hoặc đã quá 60 giây. Lỗi chỉ log, không hỏng sync.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    try:
+        now = datetime.now(timezone.utc)
+        async with AsyncSessionLocal() as session:
+            user = await PostgresUserRepository(session).get_by_id(
+                user_id, include_inactive=True
+            )
+            if user is None:
+                return
+            if (
+                user.last_sync_at is not None
+                and user.last_sync_at > now - timedelta(seconds=60)
+            ):
+                return
+            user.last_sync_at = now
+            await session.commit()
+    except Exception:
+        logging.getLogger("app.sync").exception(
+            "record_last_sync failed"
+        )
+
+
 def get_sync_service(
     request: Request,
     session: AsyncSession = Depends(get_session),
@@ -280,11 +341,36 @@ def get_sync_service(
 # -- Auth: user hiện tại / admin ------------------------------------------
 
 
+async def _require_token(
+    request: Request,
+    token: str | None = Depends(oauth2_scheme),
+) -> str:
+    """Thiếu Authorization: log reason=missing_token rồi trả 401
+    đúng dạng FastAPI mặc định. Là dependency riêng đứng trước
+    get_auth_service để thiếu token thì 401 ngay, không dựng
+    service/session DB thừa (và không 500 khi cấu hình lỗi)."""
+    if token is None:
+        logger.info(
+            "auth_failed method=%s path=%s status=401 "
+            "reason=missing_token",
+            request.method,
+            request.url.path,
+        )
+        raise HTTPException(
+            status_code=401,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return token
+
+
 async def get_current_claims(
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(_require_token),
     auth: AuthService = Depends(get_auth_service),
 ) -> AccessClaims:
-    """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError)."""
+    """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError
+    kèm reason expired_token/invalid_token, log ở
+    service_error_handler)."""
     return auth.decode_access_token(token=token)
 
 
@@ -292,26 +378,51 @@ async def get_current_user(
     claims: AccessClaims = Depends(get_current_claims),
     session: AsyncSession = Depends(get_session),
 ) -> User:
-    """User đang đăng nhập — đọc lại từ DB để bắt tài khoản bị xóa/khóa
-    sau khi token đã cấp."""
+    """User đang đăng nhập — cache snapshot TTL 30 giây (Giám đốc
+    Backend duyệt 11/12), khóa/xóa/đổi role invalidate ngay ở
+    service; hết TTL đọc lại DB để bắt tài khoản bị xóa/khóa sau
+    khi token đã cấp. Không cache âm."""
+    cached = user_cache.get(claims.user_id)
+    if cached is not None:
+        return cached
     user = await PostgresUserRepository(session).get_by_id(claims.user_id)
     if user is None:
-        raise AuthenticationError("Tài khoản không còn tồn tại.")
+        raise AuthenticationError(
+            "Tài khoản không còn tồn tại.", reason="user_not_found"
+        )
     if user.is_activated is False:
         raise AccountLockedError(
-            "Tài khoản đã bị khóa — liên hệ quản trị viên."
+            "Tài khoản đã bị khóa — liên hệ quản trị viên.",
+            reason="account_locked",
         )
-    return user
+    return user_cache.put(user)
 
 
 async def require_admin(
     claims: AccessClaims = Depends(get_current_claims),
+    user: User = Depends(get_current_user),
 ) -> AccessClaims:
-    """Chặn non-admin — role lấy từ claims JWT (đổi role có hiệu lực
-    chậm nhất ở lần refresh sau, Đ15)."""
+    """Chặn non-admin — kiểm tồn tại/khóa qua get_current_user
+    (cache TTL 30 giây, invalidate khi khóa/xóa) rồi role từ
+    claims JWT (đổi role có hiệu lực chậm nhất ở lần refresh sau,
+    Đ15). Admin bị khóa/xóa sau khi token cấp không qua được."""
     if "admin" not in claims.roles:
         raise ForbiddenError("Chỉ admin mới được làm việc này.")
     return claims
+
+
+async def record_last_login_background(user_id, at) -> None:
+    """Ghi last_login_at ở nền sau phản hồi login (Chủ tịch quyết
+    11/12) — session riêng, lỗi chỉ log không ảnh hưởng login."""
+    try:
+        async with AsyncSessionLocal() as session:
+            await get_auth_service(session).record_last_login(
+                user_id=user_id, at=at
+            )
+    except Exception:
+        logging.getLogger("app.auth").exception(
+            "ghi last_login_at ở nền thất bại user_id=%s", user_id
+        )
 
 
 def get_feedback_service(

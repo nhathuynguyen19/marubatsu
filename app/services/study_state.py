@@ -46,6 +46,11 @@ class StudyStateService(Protocol):
         scope_key: str,
         *,
         current_word_id: UUID | None | object = _UNSET,
+        current_course_id: UUID | None | object = _UNSET,
+        current_lesson_id: UUID | None | object = _UNSET,
+        grammar_course_id: UUID | None | object = _UNSET,
+        grammar_lesson_id: UUID | None | object = _UNSET,
+        sidebar_is_collapsed: bool | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -88,6 +93,11 @@ class DefaultStudyStateService(ServiceBase):
         scope_key: str,
         *,
         current_word_id: UUID | None | object = _UNSET,
+        current_course_id: UUID | None | object = _UNSET,
+        current_lesson_id: UUID | None | object = _UNSET,
+        grammar_course_id: UUID | None | object = _UNSET,
+        grammar_lesson_id: UUID | None | object = _UNSET,
+        sidebar_is_collapsed: bool | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -112,6 +122,21 @@ class DefaultStudyStateService(ServiceBase):
         if checkpoint is not _UNSET and checkpoint is not None:
             if not isinstance(checkpoint, dict):
                 raise ValidationError("checkpoint phải là dict")
+            # Client cũ chỉ gửi checkpoint: suy khóa/bài đang học
+            # từ checkpoint để cột V15 luôn có dữ liệu tải trước.
+            for field, key in (
+                ("current_course_id", "course_id"),
+                ("current_lesson_id", "lesson_id"),
+            ):
+                if locals()[field] is _UNSET and checkpoint.get(key):
+                    try:
+                        parsed = UUID(str(checkpoint[key]))
+                    except (ValueError, TypeError):
+                        continue
+                    if field == "current_course_id":
+                        current_course_id = parsed
+                    else:
+                        current_lesson_id = parsed
         existing = await self._study_states.get_by_user_scope(
             user_id, scope_key
         )
@@ -122,6 +147,31 @@ class DefaultStudyStateService(ServiceBase):
                 current_word_id=(
                     current_word_id
                     if current_word_id is not _UNSET
+                    else None
+                ),
+                current_course_id=(
+                    current_course_id
+                    if current_course_id is not _UNSET
+                    else None
+                ),
+                current_lesson_id=(
+                    current_lesson_id
+                    if current_lesson_id is not _UNSET
+                    else None
+                ),
+                grammar_course_id=(
+                    grammar_course_id
+                    if grammar_course_id is not _UNSET
+                    else None
+                ),
+                grammar_lesson_id=(
+                    grammar_lesson_id
+                    if grammar_lesson_id is not _UNSET
+                    else None
+                ),
+                sidebar_is_collapsed=(
+                    sidebar_is_collapsed
+                    if sidebar_is_collapsed is not _UNSET
                     else None
                 ),
                 checkpoint=(
@@ -139,6 +189,16 @@ class DefaultStudyStateService(ServiceBase):
             state = existing
             if current_word_id is not _UNSET:
                 state.current_word_id = current_word_id
+            if current_course_id is not _UNSET:
+                state.current_course_id = current_course_id
+            if current_lesson_id is not _UNSET:
+                state.current_lesson_id = current_lesson_id
+            if grammar_course_id is not _UNSET:
+                state.grammar_course_id = grammar_course_id
+            if grammar_lesson_id is not _UNSET:
+                state.grammar_lesson_id = grammar_lesson_id
+            if sidebar_is_collapsed is not _UNSET:
+                state.sidebar_is_collapsed = sidebar_is_collapsed
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint
             if write_mode is not _UNSET:

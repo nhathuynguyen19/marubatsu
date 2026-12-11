@@ -305,9 +305,34 @@ class FakeEntityRepository(Generic[T]):
             self._load_includes(row, relationships)
         return rows
 
+    async def get_many_by_ids(
+        self,
+        entity_ids,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[T]:
+        rows = []
+        for entity_id in entity_ids:
+            row = await self.get_by_id(
+                entity_id,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+                only_public=only_public,
+            )
+            if row is not None:
+                rows.append(row)
+        return rows
+
     async def add_range(self, entities: list[T]) -> list[T]:
         for entity in entities:
             await self.add(entity)
+        return entities
+
+    async def update_range(self, entities: list[T]) -> list[T]:
+        for entity in entities:
+            await self.update(entity)
         return entities
 
     # -- Mở rộng cho subclass ------------------------------------------
@@ -609,6 +634,30 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
                 include_inactive=include_inactive,
                 only_public=only_public,
             )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def list_by_course(
+        self,
+        course_id=None,
+        *,
+        lesson_id=None,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if (course_id is None or r.course_id == course_id)
+            and (lesson_id is None or r.lesson_id == lesson_id)
+            and (
+                not query
+                or query.lower() in r.title.lower()
+                or query.lower() in r.pattern.lower()
+            )
+            and _visible(r, include_deleted=False, include_inactive=False, only_public=only_public)
         ]
         return _page(rows, offset=offset, limit=limit)
 
@@ -956,6 +1005,24 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
                 return row
         return None
 
+    async def list_by_user_targets(
+        self, user_id, *, word_ids, custom_word_ids
+    ) -> list[LearningProgress]:
+        word_set = set(word_ids)
+        custom_set = set(custom_word_ids)
+        return [
+            row
+            for row in self._rows()
+            if row.user_id == user_id
+            and (
+                (row.word_id is not None and row.word_id in word_set)
+                or (
+                    row.custom_word_id is not None
+                    and row.custom_word_id in custom_set
+                )
+            )
+        ]
+
     async def list_by_user(
         self,
         user_id,
@@ -1072,6 +1139,7 @@ class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
         status: str | None = None,
         type: str | None = None,
         user_id=None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -1081,6 +1149,7 @@ class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
             if (status is None or r.status == status)
             and (type is None or r.type == type)
             and (user_id is None or r.user_id == user_id)
+            and (page is None or getattr(r, "page", None) == page)
         ]
         return _page(self._newest(rows), offset=offset, limit=limit)
 
@@ -1095,6 +1164,43 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 continue
             if row.email == entity.email:
                 raise ValueError("UNIQUE(email)")
+            if (
+                getattr(row, "username", None)
+                and getattr(entity, "username", None)
+                and row.username.lower() == entity.username.lower()
+            ):
+                raise ValueError("UNIQUE(username)")
+
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        from app.models import LearningProgress
+
+        progress = list(
+            self._store.table(LearningProgress).values()
+        )
+        rows = []
+        for user in self._rows():
+            if getattr(user, "is_deleted", False) is True:
+                continue
+            if getattr(user, "is_activated", True) is False:
+                continue
+            mine = [r for r in progress if r.user_id == user.id]
+            rows.append(
+                {
+                    "user_id": user.id,
+                    "username": user.username,
+                    "name": user.name,
+                    "words": sum(
+                        1
+                        for r in mine
+                        if r.mastery_level == "known"
+                    ),
+                    "times": sum(r.reps or 0 for r in mine),
+                }
+            )
+        rows.sort(
+            key=lambda r: (-r["words"], -r["times"], r["username"])
+        )
+        return rows[:limit]
 
     async def get_by_email(
         self,
@@ -1108,6 +1214,26 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 row,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+            ):
+                return row
+        return None
+
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        for row in self._rows():
+            if (
+                getattr(row, "username", None)
+                and row.username.lower() == username.lower()
+                and _visible(
+                    row,
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
             ):
                 return row
         return None
@@ -1195,6 +1321,29 @@ class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
             if row.previous_token_hash == token_hash:
                 return row
         return None
+
+    async def _with_user(self, row):
+        if row is None:
+            return None
+        user = None
+        for candidate in self._store.table(User).values():
+            if candidate.id == row.user_id and not candidate.is_deleted:
+                user = candidate
+                break
+        return (row, user)
+
+    async def get_by_token_hash_with_user(self, token_hash: str):
+        return await self._with_user(
+            await self.get_by_token_hash(token_hash)
+        )
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ):
+        return await self._with_user(
+            await self.get_by_previous_token_hash(token_hash)
+        )
+
 
     async def list_by_user(
         self,

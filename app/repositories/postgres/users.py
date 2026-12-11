@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -80,6 +80,61 @@ class PostgresUserRepository(
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        stmt = (
+            select(User)
+            .where(func.lower(User.username) == username.lower())
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        words = func.count(LearningProgress.id).filter(
+            LearningProgress.mastery_level == "known"
+        )
+        times = func.coalesce(func.sum(LearningProgress.reps), 0)
+        stmt = (
+            select(
+                User.id,
+                User.username,
+                User.name,
+                words.label("words"),
+                times.label("times"),
+            )
+            .outerjoin(
+                LearningProgress, LearningProgress.user_id == User.id
+            )
+            .where(
+                User.is_deleted.is_(False),
+                User.is_activated.is_not(False),
+            )
+            .group_by(User.id, User.username, User.name)
+            .order_by(words.desc(), times.desc(), User.username.asc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [
+            {
+                "user_id": row.id,
+                "username": row.username,
+                "name": row.name,
+                "words": int(row.words or 0),
+                "times": int(row.times or 0),
+            }
+            for row in rows
+        ]
 
     async def get_by_reset_token_hash(
         self, token_hash: str
@@ -201,6 +256,37 @@ class PostgresRefreshTokenRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def _get_with_user(
+        self, condition
+    ) -> tuple[RefreshToken, User | None] | None:
+        stmt = (
+            select(RefreshToken, User)
+            .outerjoin(
+                User,
+                (User.id == RefreshToken.user_id)
+                & (User.is_deleted.is_(False)),
+            )
+            .where(condition)
+            .with_for_update(of=RefreshToken)
+        )
+        row = (await self._session.execute(stmt)).one_or_none()
+        return (row[0], row[1]) if row is not None else None
+
+    async def get_by_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        return await self._get_with_user(
+            RefreshToken.token_hash == token_hash
+        )
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        return await self._get_with_user(
+            RefreshToken.previous_token_hash == token_hash
+        )
+
+
     async def list_by_user(
         self,
         user_id: UUID,
@@ -252,6 +338,29 @@ class PostgresLearningProgressRepository(
             .where(LearningProgress.custom_word_id == custom_word_id)
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user_targets(
+        self,
+        user_id: UUID,
+        *,
+        word_ids: list[UUID],
+        custom_word_ids: list[UUID],
+    ) -> list[LearningProgress]:
+        conditions = []
+        if word_ids:
+            conditions.append(LearningProgress.word_id.in_(word_ids))
+        if custom_word_ids:
+            conditions.append(
+                LearningProgress.custom_word_id.in_(custom_word_ids)
+            )
+        if not conditions:
+            return []
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.user_id == user_id)
+            .where(or_(*conditions))
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_user(
         self,
@@ -391,6 +500,7 @@ class PostgresFeedbackRepository(
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -406,6 +516,8 @@ class PostgresFeedbackRepository(
             stmt = stmt.where(Feedback.type == type)
         if user_id is not None:
             stmt = stmt.where(Feedback.user_id == user_id)
+        if page is not None:
+            stmt = stmt.where(Feedback.page == page)
         return list((await self._session.execute(stmt)).scalars().all())
 
 

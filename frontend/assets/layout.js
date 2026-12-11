@@ -73,11 +73,89 @@
     'body.study-collapsed #sidebar [data-nav="vocab"],' +
     'body.study-collapsed #sidebar [data-nav="grammar"],' +
     'body.study-collapsed #sidebar [data-nav="foundations"],' +
-    'body.study-collapsed #sidebar [data-nav="kanji"] { display: none !important; }' +
+    'body.study-collapsed #sidebar [data-nav="kanji"],' +
+    'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
+    /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
+       ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
+    'body.sidebar-collapsed #sidebar .side-nav-item { margin-left: 0 !important; }' +
     /* Mui ten o tab Hoc: xoay khi dong nhom; an khi sidebar thu gon. */
     '.study-chevron { transition: transform .2s; }' +
     'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
-    'body.sidebar-collapsed .study-chevron { display: none !important; }';
+    'body.sidebar-collapsed .study-chevron { display: none !important; }' +
+    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12): sidebar mo
+       rong desktop, vien doc manh ben trai thang hang duoi icon Hoc,
+       moi subtab gach ngang ngan noi tu vien vao chu nhu so do cay,
+       muc dang chon nen xam dam, vien giu mau nhat. Thu gon bo vien. */
+    '@media (min-width: 1024px) {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"] {' +
+    'position: relative; margin-left: 28px !important; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    'content: ""; position: absolute; left: -16px; top: -4px; bottom: -4px;' +
+    'border-left: 1px solid #E5E7EB; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'content: ""; position: absolute; left: -16px; top: 50%; width: 12px;' +
+    'border-top: 1px solid #E5E7EB; }' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'border-color: #333333; }' +
+    '}' +
+    /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
+       vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
+       chut, gach ngang ngan noi vao vien doc, du Xep hang, re chuot
+       hien ten muc (title). */
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"] {' +
+    'position: relative; margin-left: 14px !important; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before {' +
+    'content: ""; position: absolute; left: -8px; top: -4px; bottom: -4px;' +
+    'border-left: 1px solid #E5E7EB; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
+    'content: ""; position: absolute; left: -8px; top: 50%; width: 6px;' +
+    'border-top: 1px solid #E5E7EB; }' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
+    'border-color: #333333; }';
   var styleEl = document.createElement('style');
   styleEl.textContent = collapseCss;
   document.head.appendChild(styleEl);
@@ -142,12 +220,38 @@
         return;
       }
       if (err) err.classList.add('hidden');
-      /* Khung goi API (cho phong Backend ban giao endpoint luu feedback):
-       * thay doan hien cam on ngay ben duoi bang goi API that, vi du:
-       *   sendFeedback({ type: ..., message: ... }).then(showSuccess)
-       * Hien tai chua co API nen chi hien trang thai cam on (HTML-first). */
-      form.classList.add('hidden');
-      if (ok) ok.classList.remove('hidden');
+      /* Gui gop y that: POST /feedback {type, message, page_url};
+       * dang nhap thi kem Bearer qua MarubatsuAuth.api, guest gui
+       * thuong. Loi thi bao ngay trong form, khong mat noi dung. */
+      var typeEl = document.getElementById('feedbackType');
+      var payload = {
+        type: typeEl ? typeEl.value : 'other',
+        content: msg.value.trim() + '\n\n[Trang: ' + window.location.pathname + ']'
+      };
+      var submitBtn = document.getElementById('feedbackSubmit');
+      if (submitBtn) submitBtn.disabled = true;
+      var send = (window.MarubatsuAuth && window.MarubatsuAuth.api)
+        ? window.MarubatsuAuth.api('/feedback', { method: 'POST', body: payload })
+        : fetch('/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(function (r) {
+            if (!r.ok) throw new Error('feedback ' + r.status);
+            return r.json().catch(function () { return {}; });
+          });
+      send.then(function () {
+        form.classList.add('hidden');
+        if (ok) ok.classList.remove('hidden');
+        msg.value = '';
+      }).catch(function () {
+        if (err) {
+          err.textContent = 'Chưa gửi được góp ý. Bạn cần đăng nhập để gửi góp ý, hoặc kiểm tra mạng rồi bấm Gửi lại nhé.';
+          err.classList.remove('hidden');
+        }
+      }).then(function () {
+        if (submitBtn) submitBtn.disabled = false;
+      });
     });
     if (msg) msg.addEventListener('input', function () {
       if (err) err.classList.add('hidden');
@@ -260,7 +364,7 @@
     if (studyParent) {
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
-      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations');
+      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/ranking');
       /* baseCollapsed: trang thai "co dinh" cua nhom Hoc. Luc mo trang,
        * neu dang o trang Hoc thi bat mo de thay muc dang chon; con lai
        * lay theo localStorage. Bam tab Hoc thi doi baseCollapsed (va
@@ -284,7 +388,7 @@
        * chuot that (ke ca F12 gia lap man nho). Roi chuot khoi nhom Hoc thi
        * tra ve trang thai co dinh (baseCollapsed), khong ghi de localStorage. */
       onRealMouse(function () {
-        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji'].map(function (n) {
+        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
           return document.querySelector('#sidebar [data-nav="' + n + '"]');
         }).filter(function (el) { return !!el; });
         var studyGroup = [studyParent].concat(studySubs);
@@ -300,6 +404,61 @@
             if (inStudyGroup(e.relatedTarget)) return;
             applyStudyCollapsed();
           });
+        });
+        /* Sidebar thu gon: di chuot vao tab cha Hoc thi bang subtab bay
+         * ra ben phai, khong day noi dung trang; cau noi chuot vo hinh
+         * giua icon va bang de di cheo xuong chon subtab khong bi dong;
+         * chi dong khi chuot roi han ca icon lan bang, dong tre 250ms
+         * (Chu tich duyet hinh 11/12). */
+        var flyout = document.createElement('div');
+        flyout.id = 'studyFlyout';
+        flyout.setAttribute('role', 'menu');
+        flyout.style.cssText = 'position:fixed;left:72px;z-index:60;display:none;' +
+          'min-width:190px;padding:6px;border-radius:12px;' +
+          'background:var(--flyout-bg,#fff);border:1px solid #E8E8E8;' +
+          'box-shadow:0 12px 32px rgba(0,0,0,.14);';
+        flyout.innerHTML = studySubs.map(function (a) {
+          var label = a.querySelector('.side-label');
+          var icon = a.querySelector('svg');
+          return '<a href="' + a.getAttribute('href') + '" data-flyout-nav="' +
+            a.getAttribute('data-nav') + '" role="menuitem" ' +
+            'style="display:flex;align-items:center;gap:10px;padding:8px 10px;' +
+            'border-radius:8px;font-size:14px;color:inherit;text-decoration:none;">' +
+            (icon ? icon.outerHTML : '') +
+            '<span>' + (label ? label.textContent : a.getAttribute('data-nav')) + '</span></a>';
+        }).join('');
+        document.body.appendChild(flyout);
+        /* Cau noi vo hinh: vung trong suot ben trai bang, noi icon voi bang. */
+        var bridge = document.createElement('div');
+        bridge.style.cssText = 'position:absolute;left:-24px;top:0;bottom:0;width:24px;';
+        flyout.appendChild(bridge);
+        flyout.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('mouseenter', function () { a.style.background = 'rgba(127,127,127,.14)'; });
+          a.addEventListener('mouseleave', function () { a.style.background = ''; });
+        });
+        var flyoutTimer = null;
+        var showFlyout = function () {
+          if (!document.body.classList.contains('sidebar-collapsed')) return;
+          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
+          var r = studyParent.getBoundingClientRect();
+          flyout.style.top = Math.max(8, r.top) + 'px';
+          flyout.style.display = 'block';
+        };
+        var scheduleHideFlyout = function () {
+          if (flyoutTimer) clearTimeout(flyoutTimer);
+          flyoutTimer = setTimeout(function () { flyout.style.display = 'none'; }, 250);
+        };
+        studyParent.addEventListener('mouseenter', showFlyout);
+        studyParent.addEventListener('mouseleave', function (e) {
+          if (flyout.contains(e.relatedTarget)) return;
+          scheduleHideFlyout();
+        });
+        flyout.addEventListener('mouseenter', function () {
+          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
+        });
+        flyout.addEventListener('mouseleave', function (e) {
+          if (studyParent.contains(e.relatedTarget)) return;
+          scheduleHideFlyout();
         });
       });
     }

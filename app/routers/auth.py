@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
 from app.captcha import AltchaCaptcha
 from app.models import User
@@ -46,10 +46,13 @@ from app.schemas import (
 )
 from app.services.auth import AccessClaims, AuthService, LoginResult
 from app.services.errors import ValidationError
+from app.services.study_state import StudyStateService
 from .deps import (
     get_auth_service,
     get_captcha_verifier,
     get_current_user,
+    get_study_state_service,
+    record_last_login_background,
     require_admin,
 )
 
@@ -64,6 +67,9 @@ def _token_out(result: LoginResult) -> TokenOut:
         refresh_expires_at=result.refresh_expires_at,
         user_id=result.user_id,
         roles=result.roles,
+        user=UserOut.model_validate(result.user),
+        current_course_id=result.current_course_id,
+        current_lesson_id=result.current_lesson_id,
     )
 
 
@@ -98,6 +104,7 @@ async def register(
             "Xác minh CAPTCHA không thành công — tải lại trang và thử lại."
         )
     result = await auth.register(
+        username=body.username,
         email=body.email,
         password=body.password,
         name=body.name,
@@ -143,6 +150,7 @@ async def resend_verification(
 async def login(
     request: Request,
     body: LoginIn,
+    background_tasks: BackgroundTasks,
     auth: AuthService = Depends(get_auth_service),
     verifier: AltchaCaptcha = Depends(get_captcha_verifier),
 ):
@@ -155,6 +163,12 @@ async def login(
         password=body.password,
         device_label=body.device_label,
     )
+    if result.login_at is not None:
+        background_tasks.add_task(
+            record_last_login_background,
+            result.user_id,
+            result.login_at,
+        )
     return _token_out(result)
 
 
@@ -225,8 +239,18 @@ async def change_password(
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)):
-    return user
+async def me(
+    user: User = Depends(get_current_user),
+    states: StudyStateService = Depends(get_study_state_service),
+):
+    # Denormalized khóa/bài đang học để máy mới hiện đúng bài
+    # trước khi tải full (V15).
+    state = await states.get_state(user.id, "study")
+    out = UserOut.model_validate(user)
+    if state is not None:
+        out.current_course_id = state.current_course_id
+        out.current_lesson_id = state.current_lesson_id
+    return out
 
 
 @router.delete("/me", status_code=204)
@@ -270,6 +294,7 @@ async def create_user(
         email=body.email,
         password=body.password,
         name=body.name,
+        username=body.username,
         role=body.role,
     )
 

@@ -163,6 +163,11 @@ class StatePushItem:
 
     scope_key: str = ""
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -416,11 +421,7 @@ class DefaultSyncService(ServiceBase):
             self._validate_progress_item(item)
         for item in states:
             self._validate_state_item(item)
-        for item in progress:
-            if mode == "merge":
-                await self._merge_progress(user_id, item)
-            else:
-                await self._push_progress(user_id, item)
+        await self._push_progress_batch(user_id, progress, mode)
         for item in states:
             await self._push_state(user_id, item)
         # Trả toàn bộ đã gộp để client thay cache 1 lần (đọc trong
@@ -496,83 +497,110 @@ class DefaultSyncService(ServiceBase):
         ):
             raise ValidationError("checkpoint phải là dict")
 
-    async def _push_progress(
-        self, user_id: UUID, item: ProgressPushItem
+    async def _push_progress_batch(
+        self,
+        user_id: UUID,
+        progress: list[ProgressPushItem],
+        mode: str,
     ) -> None:
-        # Mục trỏ tới từ không còn tồn tại (cache cũ, từ Kho đã xóa
-        # hẳn / từ tự tạo không phải của user) thì BỎ QUA — không
-        # tạo dòng mồ côi, không làm hỏng cả lô đẩy.
-        if item.word_id is not None:
-            if await self._words.get_by_id(item.word_id) is None:
-                return
-            existing = await self._progress.get_by_user_word(
-                user_id, item.word_id
-            )
-        else:
-            custom = await self._custom_words.get_by_id(
-                item.custom_word_id  # type: ignore[arg-type]
-            )
-            if custom is None or custom.user_id != user_id:
-                return
-            existing = await self._progress.get_by_user_custom_word(
-                user_id,
-                item.custom_word_id,  # type: ignore[arg-type]
-            )
-        if existing is None:
-            await self._progress.add(
-                LearningProgress(
-                    user_id=user_id,
-                    word_id=item.word_id,
-                    custom_word_id=item.custom_word_id,
-                    mastery_level=item.mastery_level,
-                    last_marked_at=item.last_marked_at,
-                    reps=item.reps,
-                    difficulty=item.difficulty,
-                    stability=item.stability,
-                    ever_known=item.ever_known,
-                )
-            )
-            return
-        # Chỉ ghi đè khi bản client mới hơn — bằng mốc thì giữ server
-        # (đẩy lại cùng dữ liệu 2 lần không đổi gì, không nhân đôi).
-        assert item.last_marked_at is not None
-        if item.last_marked_at > existing.last_marked_at:
-            existing.mastery_level = item.mastery_level
-            existing.last_marked_at = item.last_marked_at
-            existing.reps = item.reps
-            existing.difficulty = item.difficulty
-            existing.stability = item.stability
-            existing.ever_known = item.ever_known
-            await self._progress.update(existing)
+        """Đẩy tiến độ theo lô, giữ nguyên ngữ nghĩa từng mục cũ.
 
-    async def _merge_progress(
-        self, user_id: UUID, item: ProgressPushItem
-    ) -> None:
-        # Q4 (§6.4.1) — gộp theo từng trường, chỉ dùng cho lần đồng bộ
-        # lúc đăng nhập qua modal (mode="merge"). Khác newer-wins:
-        # không ghi đè toàn dòng, mà giữ phần đúng nhất của mỗi bên.
-        # Cùng skip như _push_progress: từ không tồn tại / custom word
-        # lạ thì bỏ qua, không tạo dòng mồ côi. Không lọc theo
-        # mastery_level — đồng bộ TẤT CẢ các dòng progress.
-        if item.word_id is not None:
-            if await self._words.get_by_id(item.word_id) is None:
-                return
-            existing = await self._progress.get_by_user_word(
-                user_id, item.word_id
+        Trước đây mỗi mục tốn 3 query tuần tự (kiểm từ, đọc tiến độ
+        cũ, ghi) — production mỗi query ~0,4s nên lô 100 mục ~120s.
+        Nay: kiểm từ Kho qua RAM cache, phần trượt RAM mới 1 query
+        IN (từ nháp không vào RAM vẫn kiểm đúng ở DB); từ tự tạo
+        1 query IN; tiến độ cũ 1 SELECT theo đích; ghi bulk
+        add_range/update_range flush một lần. Mục vẫn xử lý tuần
+        tự trong bộ nhớ theo thứ tự đầu vào nên mục trùng đích ở
+        sau thấy dòng mục trước vừa tạo/sửa, đúng như bản cũ.
+        Mục trỏ tới từ không tồn tại / từ tự tạo của user khác thì
+        bỏ qua, không tạo dòng mồ côi, không hỏng cả lô.
+        """
+        if not progress:
+            return
+        word_ids = list(
+            dict.fromkeys(
+                item.word_id for item in progress if item.word_id
             )
-        else:
-            custom = await self._custom_words.get_by_id(
-                item.custom_word_id  # type: ignore[arg-type]
+        )
+        custom_ids = list(
+            dict.fromkeys(
+                item.custom_word_id
+                for item in progress
+                if item.custom_word_id
             )
-            if custom is None or custom.user_id != user_id:
-                return
-            existing = await self._progress.get_by_user_custom_word(
+        )
+
+        existing_word_ids: set[UUID] = set()
+        if word_ids:
+            cache_words: dict[UUID, Word] = {}
+            if await self._use_cache() and self._cache is not None:
+                cache_words = self._cache.words
+            existing_word_ids = {
+                wid for wid in word_ids if wid in cache_words
+            }
+            miss_ids = [
+                wid for wid in word_ids if wid not in existing_word_ids
+            ]
+            if miss_ids:
+                existing_word_ids.update(
+                    word.id
+                    for word in await self._words.get_many_by_ids(
+                        miss_ids
+                    )
+                )
+        custom_by_id: dict[UUID, CustomWord] = {}
+        if custom_ids:
+            custom_by_id = {
+                custom.id: custom
+                for custom in await self._custom_words.get_many_by_ids(
+                    custom_ids
+                )
+            }
+
+        valid_word_ids = [
+            wid for wid in word_ids if wid in existing_word_ids
+        ]
+        valid_custom_ids = [
+            cid
+            for cid in custom_ids
+            if cid in custom_by_id
+            and custom_by_id[cid].user_id == user_id
+        ]
+        by_target: dict[
+            tuple[UUID | None, UUID | None], LearningProgress
+        ] = {}
+        if valid_word_ids or valid_custom_ids:
+            for row in await self._progress.list_by_user_targets(
                 user_id,
-                item.custom_word_id,  # type: ignore[arg-type]
-            )
-        if existing is None:
-            await self._progress.add(
-                LearningProgress(
+                word_ids=valid_word_ids,
+                custom_word_ids=valid_custom_ids,
+            ):
+                by_target[(row.word_id, row.custom_word_id)] = row
+
+        new_rows: list[LearningProgress] = []
+        changed_rows: list[LearningProgress] = []
+        new_keys: set[tuple[UUID | None, UUID | None]] = set()
+        changed_keys: set[tuple[UUID | None, UUID | None]] = set()
+
+        def mark_changed(key, row) -> None:
+            if key not in new_keys and key not in changed_keys:
+                changed_rows.append(row)
+                changed_keys.add(key)
+
+        for item in progress:
+            assert item.last_marked_at is not None
+            if item.word_id is not None:
+                if item.word_id not in existing_word_ids:
+                    continue
+            else:
+                custom = custom_by_id.get(item.custom_word_id)  # type: ignore[arg-type]
+                if custom is None or custom.user_id != user_id:
+                    continue
+            key = (item.word_id, item.custom_word_id)
+            existing = by_target.get(key)
+            if existing is None:
+                row = LearningProgress(
                     user_id=user_id,
                     word_id=item.word_id,
                     custom_word_id=item.custom_word_id,
@@ -583,44 +611,73 @@ class DefaultSyncService(ServiceBase):
                     stability=item.stability,
                     ever_known=item.ever_known,
                 )
-            )
-            return
-        assert item.last_marked_at is not None
-        # Bên mới nhất theo last_marked_at — bằng mốc thì DB thắng
-        # (đúng quy ước /sync/push: đẩy lại cùng dữ liệu không đổi gì).
-        client_newer = item.last_marked_at > existing.last_marked_at
-        if client_newer:
-            newest_mastery = item.mastery_level
-            newest_reps = item.reps
-            newest_difficulty = item.difficulty
-            newest_stability = item.stability
-        else:
-            newest_mastery = existing.mastery_level
-            newest_reps = existing.reps
-            newest_difficulty = existing.difficulty
-            newest_stability = existing.stability
-        existing.mastery_level = newest_mastery
-        existing.last_marked_at = max(
-            item.last_marked_at, existing.last_marked_at
-        )
-        # Ngoại lệ (anh dặn 06:11): từ vừa chấm `again` thì mastery
-        # mới nhất là `forgotten` và reps bên mới nhất là 0 — lấy MAX
-        # (chuỗi dài cũ) sẽ lệch với mastery (từ đã quên mà reps vẫn
-        # cao), nên lấy reps theo bên mới nhất (= 0).
-        if newest_mastery == "forgotten":
-            existing.reps = newest_reps
-        else:
-            existing.reps = max(item.reps, existing.reps)
-        # difficulty/stability KHÔNG tính lại — lấy đúng giá trị bên
-        # mới nhất, kể cả khi là None (giống newer-wins hiện tại).
-        existing.difficulty = newest_difficulty
-        existing.stability = newest_stability
-        existing.ever_known = item.ever_known or existing.ever_known
-        await self._progress.update(existing)
+                by_target[key] = row
+                new_rows.append(row)
+                new_keys.add(key)
+                continue
+            if mode == "merge":
+                # Q4 (§6.4.1) gộp theo trường, chỉ cho đồng bộ lúc
+                # đăng nhập qua modal: bên mới nhất theo
+                # last_marked_at (bằng mốc DB thắng) cho mastery/
+                # difficulty/stability không tính lại; reps MAX trừ
+                # khi mastery mới nhất forgotten thì lấy reps bên
+                # mới nhất; last_marked_at MAX; ever_known OR.
+                client_newer = (
+                    item.last_marked_at > existing.last_marked_at
+                )
+                if client_newer:
+                    newest_mastery = item.mastery_level
+                    newest_reps = item.reps
+                else:
+                    newest_mastery = existing.mastery_level
+                    newest_reps = existing.reps
+                merged_reps = (
+                    newest_reps
+                    if newest_mastery == "forgotten"
+                    else max(item.reps, existing.reps)
+                )
+                merged_last = max(
+                    item.last_marked_at, existing.last_marked_at
+                )
+                merged_ever = item.ever_known or existing.ever_known
+                if client_newer:
+                    existing.mastery_level = item.mastery_level
+                    existing.difficulty = item.difficulty
+                    existing.stability = item.stability
+                existing.last_marked_at = merged_last
+                existing.reps = merged_reps
+                existing.ever_known = merged_ever
+                mark_changed(key, existing)
+            elif item.last_marked_at > existing.last_marked_at:
+                # newer_wins: chỉ ghi đè khi client mới hơn, bằng
+                # mốc giữ server (đẩy lại cùng dữ liệu không đổi).
+                existing.mastery_level = item.mastery_level
+                existing.last_marked_at = item.last_marked_at
+                existing.reps = item.reps
+                existing.difficulty = item.difficulty
+                existing.stability = item.stability
+                existing.ever_known = item.ever_known
+                mark_changed(key, existing)
+
+        if new_rows:
+            await self._progress.add_range(new_rows)
+        if changed_rows:
+            await self._progress.update_range(changed_rows)
 
     async def _push_state(
         self, user_id: UUID, item: StatePushItem
     ) -> None:
+        # Client cũ chỉ gửi checkpoint: suy khóa/bài đang học V15.
+        if isinstance(item.checkpoint, dict):
+            for field, key in (
+                ("current_course_id", "course_id"),
+                ("current_lesson_id", "lesson_id"),
+            ):
+                if getattr(item, field) is None and item.checkpoint.get(key):
+                    try:
+                        setattr(item, field, UUID(str(item.checkpoint[key])))
+                    except (ValueError, TypeError):
+                        pass
         existing = await self._study_states.get_by_user_scope(
             user_id, item.scope_key
         )
@@ -636,6 +693,11 @@ class DefaultSyncService(ServiceBase):
                     user_id=user_id,
                     scope_key=item.scope_key,
                     current_word_id=item.current_word_id,
+                    current_course_id=item.current_course_id,
+                    current_lesson_id=item.current_lesson_id,
+                    grammar_course_id=item.grammar_course_id,
+                    grammar_lesson_id=item.grammar_lesson_id,
+                    sidebar_is_collapsed=item.sidebar_is_collapsed,
                     checkpoint=item.checkpoint,
                     write_mode=item.write_mode,
                     sound_on=item.sound_on,
@@ -647,6 +709,11 @@ class DefaultSyncService(ServiceBase):
         server_time = existing.updated_at
         if server_time is None or item.updated_at > server_time:
             existing.current_word_id = item.current_word_id
+            existing.current_course_id = item.current_course_id
+            existing.current_lesson_id = item.current_lesson_id
+            existing.grammar_course_id = item.grammar_course_id
+            existing.grammar_lesson_id = item.grammar_lesson_id
+            existing.sidebar_is_collapsed = item.sidebar_is_collapsed
             existing.checkpoint = item.checkpoint
             existing.write_mode = item.write_mode
             existing.sound_on = item.sound_on

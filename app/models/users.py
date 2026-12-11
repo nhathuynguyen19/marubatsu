@@ -44,12 +44,27 @@ class User(Base):
             "role IN ('user', 'admin')",
             name="ck_users_role",
         ),
+        # V14: username duy nhất, không chữ hoa (Chủ tịch chốt
+        # 11/12 ~16:02 chốt cuối: regex a-z0-9_. dài 3–30, bắt đầu chữ/số;
+        # API/FE kiểm trước, CHECK ở DB là chốt chặn cuối).
+        Index(
+            "uq_users_username_lower",
+            sa.text("lower(username)"),
+            unique=True,
+        ),
+        CheckConstraint(
+            "username ~ '^[a-z0-9][a-z0-9._]{2,29}$'",
+            name="ck_users_username_format",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    # V14: bắt buộc, hiện @<username> ở bảng xếp hạng; tài khoản cũ
+    # được backfill từ email trong migration.
+    username: Mapped[str] = mapped_column(String(30), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(60), nullable=False)
     role: Mapped[str] = mapped_column(
         String(10),
@@ -60,7 +75,8 @@ class User(Base):
     email_verified_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # V14: tên hiển thị không bắt buộc, cho phép NULL, đổi sau.
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -72,6 +88,10 @@ class User(Base):
         onupdate=func.now(),
     )
     last_login_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # V18: lần đồng bộ cuối, ghi nền sau sync push throttle 60s.
+    last_sync_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     # Refresh token KHÔNG lưu ở đây nữa (Đ8): xem bảng refresh_tokens.
@@ -321,6 +341,8 @@ class UserStudyState(Base):
             name="ck_user_study_state_write_mode",
         ),
         Index("ix_user_study_state_user_scope", "user_id", "scope_key"),
+        Index("ix_user_study_state_grammar_course_id", "grammar_course_id"),
+        Index("ix_user_study_state_grammar_lesson_id", "grammar_lesson_id"),
     )
 
     # PK tổ hợp (user_id, scope_key) — KHÔNG có cột id riêng.
@@ -335,6 +357,39 @@ class UserStudyState(Base):
     # §4.6 bắt đầu từ đầu deck khi không tìm thấy từ.
     current_word_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
+    )
+    # V15: khóa/bài đang học — cột thật để tải trước + đọc state
+    # không phải soi checkpoint JSON (checkpoint vẫn giữ tương thích).
+    current_course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id"), nullable=True
+    )
+    current_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=True
+    )
+    # V17: khóa/bài đang chọn ở tab Ngữ pháp để lần sau chỉ tải ngữ
+    # pháp của khóa/bài đó (Chủ tịch giao 11/12 ~15:59); NULL =
+    # chưa chọn = bộ lọc tất cả.
+    grammar_course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "courses.id",
+            name="fk_user_study_state_grammar_course_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    grammar_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "lessons.id",
+            name="fk_user_study_state_grammar_lesson_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    # V19: sidebar thu gọn theo tài khoản, mặc định mở.
+    sidebar_is_collapsed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
     )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)

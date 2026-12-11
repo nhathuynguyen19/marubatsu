@@ -66,12 +66,77 @@ class WordOccurrenceOut(_Out):
 class GrammarPointOut(_Out):
     id: str
     lesson_id: UUID
+    course_id: UUID | None = None
     title: str
     pattern: str
     usage: str
     examples: dict | list
     url: str | None = None
     canonical_point_id: str | None = None
+
+
+class GrammarPointIn(BaseModel):
+    """Admin tạo điểm ngữ pháp — course_id suy từ lesson, client
+    gửi course_id lệch bài sẽ bị từ chối để giữ đồng bộ."""
+
+    lesson_id: UUID
+    course_id: UUID | None = None
+    title: str
+    pattern: str
+    usage: str
+    examples: dict | list
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarPointPatch(BaseModel):
+    """Admin sửa điểm ngữ pháp — đổi lesson_id thì course_id tự
+    đồng bộ theo bài mới."""
+
+    lesson_id: UUID | None = None
+    course_id: UUID | None = None
+    title: str | None = None
+    pattern: str | None = None
+    usage: str | None = None
+    examples: dict | list | None = None
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarTabStateIn(BaseModel):
+    """Trạng thái tab Ngữ pháp V17: khóa/bài đang lọc, null = tất cả."""
+
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+
+
+class GrammarTabOut(BaseModel):
+    """Tab Ngữ pháp: trạng thái đã lưu + danh sách theo khóa/bài,
+    chưa lưu trạng thái thì mặc định tất cả."""
+
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    grammar_points: list[GrammarPointOut] = []
+
+
+class SidebarStateIn(BaseModel):
+    sidebar_is_collapsed: bool
+
+
+class SidebarStateOut(BaseModel):
+    sidebar_is_collapsed: bool = False
+class RankingEntryOut(BaseModel):
+    rank: int
+    username: str
+    name: str | None = None
+    words: int
+    times: int
+    is_me: bool = False
+
+
+class RankingOut(BaseModel):
+    entries: list[RankingEntryOut] = []
+    me: RankingEntryOut | None = None
 
 
 class FoundationIn(BaseModel):
@@ -241,6 +306,11 @@ class UserStudyStateOut(_Out):
     user_id: UUID
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -250,6 +320,11 @@ class UserStudyStateOut(_Out):
 
 class SaveStateIn(BaseModel):
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -315,6 +390,11 @@ class SyncPushStateIn(BaseModel):
 
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -421,6 +501,11 @@ class SyncPushStateIn(BaseModel):
 
     scope_key: str
     current_word_id: UUID | None = None
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_course_id: UUID | None = None
+    grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -460,9 +545,12 @@ class PublicCatalogOut(BaseModel):
 
 
 class RegisterIn(BaseModel):
+    # Chủ tịch giao 11/12: đăng ký nhập username + email + mật
+    # khẩu; tên hiển thị không bắt buộc (name NULL, đổi sau).
+    username: str
     email: str
     password: str = Field(min_length=8)
-    name: str
+    name: str | None = None
     captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
     # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
     # hoặc False thì 422. policy_version là phiên bản chính sách mà
@@ -491,16 +579,6 @@ class LoginIn(BaseModel):
 
 class RefreshIn(BaseModel):
     refresh_token: str
-
-
-class TokenOut(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    access_expires_at: datetime
-    refresh_expires_at: datetime
-    user_id: UUID
-    roles: list[str]
 
 
 class ForgotPasswordIn(BaseModel):
@@ -533,7 +611,8 @@ class CreateUserIn(BaseModel):
 
     email: str
     password: str = Field(min_length=8)
-    name: str
+    name: str | None = None
+    username: str | None = None
     role: str = "user"
 
 
@@ -548,12 +627,35 @@ class SetActivatedIn(BaseModel):
 class UserOut(_Out):
     id: UUID
     email: str
-    name: str
+    username: str
+    name: str | None = None
     role: str
     email_verified_at: datetime | None = None
     avatar_url: str | None = None
     is_activated: bool = True
     created_at: datetime | None = None
+    # Denormalized từ user_study_state scope "study" ở /auth/me;
+    # danh sách admin không điền (null).
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    last_sync_at: datetime | None = None
+
+
+class TokenOut(BaseModel):
+    """Cặp token + hồ sơ user (Giám đốc Backend chốt 11/12): login/
+    refresh trả luôn ``user`` như GET /auth/me để frontend khỏi
+    gọi thêm /auth/me sau đăng nhập (bớt 1 vòng DB xa)."""
+
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    access_expires_at: datetime
+    refresh_expires_at: datetime
+    user_id: UUID
+    roles: list[str]
+    user: UserOut
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
 
 
 class MessageOut(BaseModel):
@@ -566,6 +668,7 @@ class MessageOut(BaseModel):
 class FeedbackCreateIn(BaseModel):
     type: str
     content: str = Field(min_length=1, max_length=5000)
+    page: str | None = Field(default=None, max_length=255)
 
 
 class FeedbackUpdateIn(BaseModel):
@@ -579,6 +682,7 @@ class FeedbackOut(_Out):
     type: str
     content: str
     status: str
+    page: str | None = None
     admin_reply: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None

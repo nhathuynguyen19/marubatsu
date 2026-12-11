@@ -61,6 +61,23 @@ class UserRepository(EntityRepository[User]):
         """Tìm user theo email (UNIQUE — khóa đăng nhập)."""
         ...
 
+    async def get_by_username(
+        self,
+        username: str,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> User | None:
+        """Tìm user theo username, không phân biệt hoa thường
+        (V14: UNIQUE lower(username) ở DB)."""
+        ...
+
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        """Xếp hạng tiến độ thật: words = số từ mastery known,
+        times = tổng reps; sắp words giảm, times giảm, username
+        tăng. Chỉ user chưa xóa, đang kích hoạt."""
+        ...
+
     async def get_by_reset_token_hash(
         self, token_hash: str
     ) -> User | None:
@@ -133,6 +150,21 @@ class RefreshTokenRepository(EntityRepository[RefreshToken]):
         """
         ...
 
+    async def get_by_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        """Dòng refresh + user của nó trong 1 query JOIN (refresh
+        bớt 1 vòng DB xa); khóa FOR UPDATE chỉ dòng refresh. User
+        đã xóa mềm trả None như get_by_id mặc định, user bị khóa
+        vẫn trả để service báo account_locked."""
+        ...
+
+    async def get_by_previous_token_hash_with_user(
+        self, token_hash: str
+    ) -> tuple[RefreshToken, User | None] | None:
+        """Như get_by_token_hash_with_user nhưng theo hash grace."""
+        ...
+
     async def list_by_user(
         self,
         user_id: UUID,
@@ -167,6 +199,17 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
     ) -> LearningProgress | None:
         """Tiến độ của user trên một từ tự tạo
         (UNIQUE(user_id, custom_word_id))."""
+        ...
+
+    async def list_by_user_targets(
+        self,
+        user_id: UUID,
+        *,
+        word_ids: list[UUID],
+        custom_word_ids: list[UUID],
+    ) -> list[LearningProgress]:
+        """Tiến độ của user trên các đích cho trước trong 1 query
+        (sync push theo lô). Hai danh sách đều rỗng trả []."""
         ...
 
     async def list_by_user(
@@ -257,6 +300,7 @@ class FeedbackRepository(EntityRepository[Feedback]):
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:

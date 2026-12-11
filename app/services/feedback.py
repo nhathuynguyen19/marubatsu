@@ -45,7 +45,8 @@ class FeedbackService(Protocol):
     """Gửi + xem + xử lý phản hồi (bảng feedbacks)."""
 
     async def create_feedback(
-        self, user_id: UUID, *, type: str, content: str
+        self, user_id: UUID, *, type: str, content: str,
+        page: str | None = None,
     ) -> Feedback:
         """User gửi phản hồi mới (mặc định status='new')."""
         ...
@@ -62,6 +63,7 @@ class FeedbackService(Protocol):
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -101,7 +103,8 @@ class DefaultFeedbackService(ServiceBase):
 
     @atomic
     async def create_feedback(
-        self, user_id: UUID, *, type: str, content: str
+        self, user_id: UUID, *, type: str, content: str,
+        page: str | None = None,
     ) -> Feedback:
         if type not in FEEDBACK_TYPES:
             raise ValidationError(
@@ -131,7 +134,10 @@ class DefaultFeedbackService(ServiceBase):
                 "Bạn gửi quá nhiều phản hồi — thử lại sau 1 giờ."
             )
         return await self._feedbacks.add(
-            Feedback(user_id=user_id, type=type, content=text)
+            Feedback(
+                user_id=user_id, type=type, content=text,
+                page=(page or "").strip()[:255] or None,
+            )
         )
 
     async def list_mine(
@@ -147,6 +153,7 @@ class DefaultFeedbackService(ServiceBase):
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -164,6 +171,7 @@ class DefaultFeedbackService(ServiceBase):
             status=status,
             type=type,
             user_id=user_id,
+            page=page,
             offset=offset,
             limit=limit,
         )

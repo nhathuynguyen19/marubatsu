@@ -293,12 +293,16 @@ def test_register_bad_email_rejected():
         )
 
 
-def test_register_empty_name_rejected():
+def test_register_empty_name_allowed_as_none():
+    # V14 (Chủ tịch chốt 11/12): tên hiển thị không bắt buộc,
+    # name rỗng lưu NULL, username suy từ email nếu không truyền.
     w = World()
-    with pytest.raises(ValidationError):
-        run(
-            w.auth.register(email="a@b.co", password=PASSWORD, name="   ", consent=True)
-        )
+    res = run(
+        w.auth.register(email="a@b.co", password=PASSWORD, name="   ", consent=True)
+    )
+    user = run(w.users.get_by_id(res.user_id))
+    assert user.name is None
+    assert user.username == "a_user"
 
 
 def test_register_existing_email_rejected():
@@ -553,13 +557,23 @@ def test_login_success_resets_failure_count():
         )
 
 
-def test_login_success_sets_last_login_at():
+def test_login_last_login_written_in_background():
+    # Chủ tịch quyết 11/12: giữ ghi last_login_at nhưng ở nền sau
+    # phản hồi — login không tự ghi, record_last_login ghi sau.
     w = World()
     user = register_user(w, "lan@x.co")
     assert user.last_login_at is None
-    login_ok(w, "lan@x.co")
+    result = login_ok(w, "lan@x.co")
     fresh = run(w.users.get_by_id(user.id))
-    assert fresh.last_login_at is not None
+    assert fresh.last_login_at is None
+    assert result.login_at is not None
+    run(
+        w.auth.record_last_login(
+            user_id=user.id, at=result.login_at
+        )
+    )
+    fresh = run(w.users.get_by_id(user.id))
+    assert fresh.last_login_at == result.login_at
 
 
 # -- Refresh / đăng xuất ---------------------------------------------------------

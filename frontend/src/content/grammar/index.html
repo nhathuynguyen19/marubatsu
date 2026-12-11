@@ -1,5 +1,12 @@
 <!-- @@TITLE@@ -->Học — Ngữ pháp · Marubatsu
 <!-- @@HEAD@@ -->
+<style>
+  /* To sang phan trung khi tim kiem (module search dung chung boc <mark>) */
+  mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .dark mark { background: rgba(245, 197, 66, 0.45); }
+  .grammar-toggle svg { transition: transform .2s ease; }
+  .grammar-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+</style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
@@ -7,8 +14,13 @@
 
       <!-- @include:partials/page-header.html | PAGE_TITLE: Ngữ pháp | PAGE_SUBTITLE: Các điểm ngữ pháp Marugoto | PAGE_SUBTITLE_ID_ATTR: id="grammarSubtitle" -->
 
-      <!-- Dropdown Khóa/Bài (như Tra cứu) -->
-      <div class="flex flex-nowrap gap-2" id="grammarFilters">
+      <!-- Search + Dropdown Khóa/Bài (như Tra cứu) -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="grammarSearch" type="text" placeholder="Tìm mẫu ngữ pháp, tiếng Nhật hoặc tiếng Việt..." autocomplete="off" class="w-full h-10 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        </div>
+        <div class="flex flex-nowrap gap-2" id="grammarFilters">
         <div class="relative flex-1 min-w-0 sm:flex-none">
           <button id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
             <span id="courseLabel" class="truncate min-w-0">Khóa</span>
@@ -28,6 +40,7 @@
           </div>
         </div>
       </div>
+      </div>
 
       <!-- Lưới thẻ ngữ pháp (dữ liệu thật từ API, JS vẽ thẻ) -->
       <div id="grammarGrid" class="grid md:grid-cols-2 gap-4"></div>
@@ -42,6 +55,7 @@
     </main>
 <!-- @@MODALS@@ -->
 <!-- @@SCRIPTS@@ -->
+<script src="assets/search.js"></script>
 <script>
 (function () {
   // ---- Ngữ pháp: dữ liệu thật từ API catalog (không còn mock seed) ----
@@ -64,12 +78,14 @@
   var lessonBtn = document.getElementById('lessonBtn');
   var lessonMenu = document.getElementById('lessonMenu');
   var lessonLabel = document.getElementById('lessonLabel');
+  var searchInput = document.getElementById('grammarSearch');
 
   var courses = [];
   var lessonsByCourse = {};
   var points = [];
   var currentCourse = 'all';
   var currentLesson = 'all';
+  var currentQuery = '';
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -126,7 +142,6 @@
       buildCourseMenu();
       buildLessonMenu();
       renderCards();
-      updateSubtitle();
       dataLoaded = true;
       dataLoading = false;
     }).catch(function () {
@@ -172,7 +187,6 @@
     buildCourseMenu();
     buildLessonMenu();
     renderCards();
-    updateSubtitle();
     dataLoaded = true;
     dataLoading = false;
   }
@@ -230,44 +244,111 @@
     });
   }
 
-  function updateSubtitle(){
+  function updateSubtitle(shownCount){
     if (!subtitle) return;
+    if (currentQuery) {
+      subtitle.textContent = 'Tìm thấy ' + (shownCount || 0) + ' điểm ngữ pháp';
+      return;
+    }
     var per = {};
     points.forEach(function (p) { per[p.course] = (per[p.course] || 0) + 1; });
     var parts = Object.keys(per).sort().map(function (c) { return c + ': ' + per[c]; });
     subtitle.textContent = points.length + ' điểm ngữ pháp' + (parts.length ? ' · ' + parts.join(' · ') : '');
   }
 
-  function cardHtml(p){
-    var ex = p.examples;
-    var exHtml = '';
-    if (ex.length) {
-      exHtml = '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
-        + '<p class="font-jp text-[17px]">' + esc(ex[0]) + '</p>';
-      ex.slice(1, 3).forEach(function (e) {
-        exHtml += '<p class="font-jp text-[15px] mt-1">' + esc(e) + '</p>';
-      });
-      if (ex.length > 3) {
-        exHtml += '<p class="text-xs text-[#9CA3AF] dark:text-[#6B7280] mt-1">＋' + (ex.length - 3) + ' ví dụ nữa</p>';
-      }
+  /* Tim kiem ngu phap: dung chung module MarubatsuSearch (assets/search.js)
+   * — normalize bo dau tieng Viet + katakana->hiragana, khop chuoi con.
+   * Chi muc tim cua 1 diem: title + pattern + usage + examples + ten bai
+   * + khoa (mau ngu phap / tieng Nhat / tieng Viet nhu du lieu hien co),
+   * xay 1 lan roi cache tren chinh diem do. Tim trong bo nho, khong goi API. */
+  function normalizeText(s){
+    s = String(s == null ? '' : s);
+    if (window.MarubatsuSearch && window.MarubatsuSearch.normalize) {
+      return window.MarubatsuSearch.normalize(s);
     }
-    return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">'
-      + '<h2 class="font-jp text-xl font-bold">' + esc(p.title) + '</h2>'
-      + '<p class="font-jp text-[15px] text-brand dark:text-brand-bright mt-1.5">' + esc(p.pattern) + '</p>'
-      + '<p class="text-[15px] mt-1">' + esc(p.usage) + '</p>'
-      + exHtml
-      + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1 mt-3">'
-      + esc(p.lessonName) + '</span></article>';
+    return s.toLowerCase();
+  }
+  /* Loc theo tu khoa bang module search dung chung matchesFields
+   * (title/pattern/usage/examples/ten bai/khoa), trong bo nho, khong API. */
+  function matchesQuery(p){
+    if (!currentQuery) return true;
+    if (window.MarubatsuSearch && window.MarubatsuSearch.matchesFields) {
+      return window.MarubatsuSearch.matchesFields(currentQuery,
+        [p.title || '', p.pattern || '', p.usage || '',
+         (p.examples || []).join(' '), p.lessonName || '', p.course || '']);
+    }
+    return normalizeText([p.title || '', p.pattern || '', p.usage || '',
+      (p.examples || []).join(' '), p.lessonName || '', p.course || ''].join(' '))
+      .indexOf(currentQuery) !== -1;
+  }
+
+  /* To sang phan trung (module search dung chung); thieu module thi chi escape. */
+  function hl(text){
+    if (window.MarubatsuSearch && window.MarubatsuSearch.highlight) {
+      return window.MarubatsuSearch.highlight(text, currentQuery);
+    }
+    return esc(text);
+  }
+
+  var expandedIds = {}; // mo rong thu cong theo id diem ngu phap
+
+  /* Trung trong du lieu chi tiet (cach dung / vi du) thi tu mo rong the
+   * de thay vung to sang (Chu tich giao 11/12). */
+  function detailMatches(p){
+    if (!currentQuery) return false;
+    if (normalizeText(p.usage).indexOf(currentQuery) !== -1) return true;
+    return (p.examples || []).some(function (e) {
+      return normalizeText(e).indexOf(currentQuery) !== -1;
+    });
+  }
+  function isExpanded(p){
+    if (Object.prototype.hasOwnProperty.call(expandedIds, p.id)) return !!expandedIds[p.id];
+    return detailMatches(p);
+  }
+
+  /* The ngu phap (Chu tich giao 11/12): hien title + pattern + thong tin
+   * khoa/bai; bam dropdown "Chi tiet" mo rong xuong xem cach dung + toan
+   * bo vi du (bo kieu "+n vi du nua"). Tim kiem to sang moi cho trung,
+   * trung trong chi tiet thi tu mo rong. */
+  function cardHtml(p){
+    var expanded = isExpanded(p);
+    var exHtml = '';
+    (p.examples || []).forEach(function (e, i) {
+      exHtml += '<p class="font-jp ' + (i === 0 ? 'text-[17px]' : 'text-[15px] mt-1') + '">' + hl(e) + '</p>';
+    });
+    var meta = (p.course ? p.course + ' · ' : '') + (p.lessonName || '');
+    return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5" data-id="' + esc(p.id) + '">'
+      + '<h2 class="font-jp text-xl font-bold">' + hl(p.title) + '</h2>'
+      + '<p class="font-jp text-[15px] text-brand dark:text-brand-bright mt-1.5">' + hl(p.pattern) + '</p>'
+      + '<div class="flex items-center justify-between gap-2 mt-3">'
+      + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1">'
+      + hl(meta) + '</span>'
+      + '<button type="button" class="grammar-toggle flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="Xem chi tiết điểm ngữ pháp">'
+      + '<span>' + (expanded ? 'Thu gọn' : 'Chi tiết') + '</span>'
+      + '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+      + '</button></div>'
+      + '<div class="grammar-detail' + (expanded ? '' : ' hidden') + '">'
+      + '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
+      + (p.usage ? '<p class="text-[15px]">' + hl(p.usage) + '</p>' : '')
+      + (exHtml ? '<div class="mt-2">' + exHtml + '</div>' : '')
+      + '</div></article>';
   }
 
   function renderCards(){
     var shown = points.filter(function (p) {
       return (currentCourse === 'all' || p.course === currentCourse)
-        && (currentLesson === 'all' || p.lessonId === currentLesson);
+        && (currentLesson === 'all' || p.lessonId === currentLesson)
+        && matchesQuery(p);
     });
     grid.innerHTML = shown.map(cardHtml).join('');
     var loading = !grammarLoading.classList.contains('hidden');
-    if (grammarEmpty) grammarEmpty.classList.toggle('hidden', shown.length > 0 || loading);
+    if (grammarEmpty) {
+      grammarEmpty.textContent = currentQuery
+        ? 'Không tìm thấy điểm ngữ pháp nào khớp với tìm kiếm.'
+        : 'Không có điểm ngữ pháp nào cho lựa chọn này.';
+      grammarEmpty.classList.toggle('hidden', shown.length > 0 || loading);
+    }
+    updateSubtitle(shown.length);
   }
 
   function buildCourseMenu(){
@@ -347,6 +428,34 @@
     renderCards();
   });
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
+
+  /* Thanh tim kiem: go toi dau loc toi do trong bo nho (khong goi API),
+   * ket hop AND voi loc khoa/bai. Doi tu khoa thi xoa trang thai mo rong
+   * thu cong de the trung trong chi tiet tu mo rong theo tu khoa moi. */
+  if (searchInput) {
+    searchInput.addEventListener('input', function(){
+      currentQuery = normalizeText(searchInput.value || '').trim();
+      expandedIds = {};
+      renderCards();
+    });
+  }
+
+  /* Bam dropdown "Chi tiet" tren the: mo rong/thu gon phan chi tiet
+   * (uy quyen click tren luoi vi the ve lai bang innerHTML). */
+  grid.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.grammar-toggle') : null;
+    if (!btn) return;
+    var card = btn.closest('.grammar-card');
+    if (!card) return;
+    var detail = card.querySelector('.grammar-detail');
+    if (!detail) return;
+    var nowExpanded = detail.classList.contains('hidden');
+    detail.classList.toggle('hidden', !nowExpanded);
+    btn.setAttribute('aria-expanded', String(nowExpanded));
+    var label = btn.querySelector('span');
+    if (label) label.textContent = nowExpanded ? 'Thu gọn' : 'Chi tiết';
+    expandedIds[card.dataset.id] = nowExpanded;
+  });
 
   /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
    * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
