@@ -637,6 +637,28 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def list_by_course(
+        self,
+        course_id=None,
+        *,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if (course_id is None or r.course_id == course_id)
+            and (
+                not query
+                or query.lower() in r.title.lower()
+                or query.lower() in r.pattern.lower()
+            )
+            and _visible(r, include_deleted=False, include_inactive=False, only_public=only_public)
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
     async def list_by_canonical(
         self,
         canonical_point_id: str,

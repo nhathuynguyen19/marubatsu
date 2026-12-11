@@ -66,10 +66,39 @@ class WordOccurrenceOut(_Out):
 class GrammarPointOut(_Out):
     id: str
     lesson_id: UUID
+    course_id: UUID | None = None
     title: str
     pattern: str
     usage: str
     examples: dict | list
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarPointIn(BaseModel):
+    """Admin tạo điểm ngữ pháp — course_id suy từ lesson, client
+    gửi course_id lệch bài sẽ bị từ chối để giữ đồng bộ."""
+
+    lesson_id: UUID
+    course_id: UUID | None = None
+    title: str
+    pattern: str
+    usage: str
+    examples: dict | list
+    url: str | None = None
+    canonical_point_id: str | None = None
+
+
+class GrammarPointPatch(BaseModel):
+    """Admin sửa điểm ngữ pháp — đổi lesson_id thì course_id tự
+    đồng bộ theo bài mới."""
+
+    lesson_id: UUID | None = None
+    course_id: UUID | None = None
+    title: str | None = None
+    pattern: str | None = None
+    usage: str | None = None
+    examples: dict | list | None = None
     url: str | None = None
     canonical_point_id: str | None = None
 

@@ -290,6 +290,7 @@ class World:
             GrammarPoint(
                 id=f"g-{uuid.uuid4()}",
                 lesson_id=lesson.id,
+                course_id=lesson.course_id,
                 title=title,
                 pattern="〜",
                 usage="dùng khi ...",

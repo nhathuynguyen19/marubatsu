@@ -15,7 +15,9 @@ from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
     CourseOut,
+    GrammarPointIn,
     GrammarPointOut,
+    GrammarPointPatch,
     KanjiOut,
     LessonOut,
     PublicCatalogOut,
@@ -26,7 +28,8 @@ from app.schemas import (
 )
 from app.services.catalog import CatalogService
 from app.services.errors import NotFoundError
-from .deps import get_catalog_service
+from app.services.auth import AccessClaims
+from .deps import get_catalog_service, require_admin
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -220,6 +223,48 @@ async def list_characters_of_word(
 ):
     return await catalog.list_characters_of_word(
         word_id, offset=offset, limit=limit
+    )
+
+
+@router.get("/grammar", response_model=list[GrammarPointOut])
+async def list_grammar_by_course(
+    course_id: UUID | None = None,
+    q: str | None = None,
+    offset: int = 0,
+    limit: int = 100,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Lọc/tìm ngữ pháp theo khóa (course_id V16) + q title/pattern."""
+    return await catalog.list_grammar_by_course(
+        course_id, query=q, offset=offset, limit=limit
+    )
+
+
+@router.post(
+    "/kho/grammar", response_model=GrammarPointOut, status_code=201
+)
+async def create_grammar_point(
+    body: GrammarPointIn,
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Admin tạo điểm ngữ pháp — course_id đồng bộ từ lesson_id."""
+    return await catalog.create_grammar_point(**body.model_dump())
+
+
+@router.patch(
+    "/kho/grammar/{grammar_point_id}",
+    response_model=GrammarPointOut,
+)
+async def update_grammar_point(
+    grammar_point_id: str,
+    body: GrammarPointPatch,
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Admin sửa điểm ngữ pháp — đổi bài thì course_id theo bài."""
+    return await catalog.update_grammar_point(
+        grammar_point_id, **body.model_dump(exclude_unset=True)
     )
 
 

@@ -230,6 +230,18 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         công khai (``is_public = true``)."""
         ...
 
+    async def list_by_course(
+        self,
+        course_id: UUID | None = None,
+        *,
+        query: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        """Lọc ngữ pháp theo khóa (course_id V16) + tìm title/pattern."""
+        ...
+
     async def list_by_canonical(
         self,
         canonical_point_id: str,
