@@ -430,9 +430,31 @@
       return Array.isArray(v) ? v : null;
     }).catch(function () { return null; });
   }
+  /* Index theo bai (tai dung bai dang hoc truoc, Chu tich de xuat
+   * 11/12): ghi words/occurrences thi tach san theo lesson_id vao khoa
+   * rieng de loadLessonFirst doc dung 1 bai, khong doc ca nhom
+   * 2395 tu truoc khi hien the. */
+  function lessonIndexKey(kind, lessonId) {
+    return 'catalog:lesson-' + kind + ':' + lessonId;
+  }
+  function indexByLesson(kind, items) {
+    var byLesson = {};
+    (items || []).forEach(function (item) {
+      if (!item || item.lesson_id == null) return;
+      var k = String(item.lesson_id);
+      if (!byLesson[k]) byLesson[k] = [];
+      byLesson[k].push(item);
+    });
+    return Promise.all(Object.keys(byLesson).map(function (lessonId) {
+      return cachePut(lessonIndexKey(kind, lessonId), byLesson[lessonId]);
+    })).catch(function () {});
+  }
   function putGroup(group, items) {
     if (!Array.isArray(items)) items = [];
-    return cachePut(groupKey(group), items);
+    var writes = [cachePut(groupKey(group), items)];
+    if (group === 'words') writes.push(indexByLesson('words', items));
+    if (group === 'occurrences') writes.push(indexByLesson('occurrences', items));
+    return Promise.all(writes).then(function () { return undefined; });
   }
   function readAllGroups() {
     /* 5 nhom doc song song (Viec 73) — khoa khac nhau, khong phu thuoc. */
@@ -752,24 +774,56 @@
    * chan. Chua co cache thi tra null de trang cold load nhu cu. */
   function loadLessonFirst(lessonId, opts) {
     opts = opts || {};
+    /* Duong nhanh: doc khoa index rieng cua bai + courses/lessons nho,
+     * khong doc ca nhom words/occurrences. Chua co index (cache cu
+     * truoc ban nay) thi roi ve duong doc nhom + ghi index cho lan sau. */
     return Promise.all([
       getGroup('courses'), getGroup('lessons'),
-      getGroup('words'), getGroup('occurrences'), getVersions()
+      cacheGet(lessonIndexKey('words', lessonId)),
+      cacheGet(lessonIndexKey('occurrences', lessonId)),
+      getVersions(),
+      /* Du lieu net cua dung bai (Chu tich bo sung 11/12): vao hoc la
+       * viet duoc ngay, khong cho tai net. Co cache thi kem ngay;
+       * chua co thi tai nen + su kien lesson-characters-ready. */
+      cacheGet(lessonCharsKey(lessonId))
     ]).then(function (parts) {
-      var courses = parts[0], lessons = parts[1], words = parts[2],
-        occurrences = parts[3], stored = parts[4];
-      if (!courses || !lessons || !words) return null;
+      var courses = parts[0], lessons = parts[1], lessonWords = parts[2],
+        lessonOccurrences = parts[3], stored = parts[4],
+        lessonCharacters = Array.isArray(parts[5]) ? parts[5] : null;
+      if (!lessonCharacters) {
+        getLessonCharacters(lessonId).then(function (chars) {
+          try {
+            window.dispatchEvent(new CustomEvent('marubatsu:lesson-characters-ready',
+              { detail: { lessonId: lessonId, characters: chars } }));
+          } catch (e) {}
+        }).catch(function () {});
+        lessonCharacters = [];
+      }
+      if (!courses || !lessons) return null;
       var lesson = null;
       for (var i = 0; i < lessons.length; i++) {
         if (String(lessons[i].id) === String(lessonId)) { lesson = lessons[i]; break; }
       }
       if (!lesson) return null;
-      var lessonWords = words.filter(function (w) {
-        return String(w.lesson_id) === String(lessonId);
-      });
-      var lessonOccurrences = (occurrences || []).filter(function (o) {
-        return String(o.lesson_id) === String(lessonId);
-      });
+      if (!Array.isArray(lessonWords)) {
+        return Promise.all([getGroup('words'), getGroup('occurrences')]).then(function (full) {
+          if (!full[0]) return null;
+          lessonWords = full[0].filter(function (w) {
+            return String(w.lesson_id) === String(lessonId);
+          });
+          lessonOccurrences = (full[1] || []).filter(function (o) {
+            return String(o.lesson_id) === String(lessonId);
+          });
+          indexByLesson('words', full[0]);
+          indexByLesson('occurrences', full[1] || []);
+          return finishLessonFirst(courses, lessons, lesson, lessonWords, lessonOccurrences, stored, opts, lessonCharacters);
+        });
+      }
+      return finishLessonFirst(courses, lessons, lesson, lessonWords,
+        Array.isArray(lessonOccurrences) ? lessonOccurrences : [], stored, opts, lessonCharacters);
+    }).catch(function () { return null; });
+  }
+  function finishLessonFirst(courses, lessons, lesson, lessonWords, lessonOccurrences, stored, opts, lessonCharacters) {
       if (stored && stored.catalog_version) {
         readAllGroups().then(function (groups) {
           return warmSyncCatalog(!!opts.authed, stored, groups);
@@ -785,9 +839,9 @@
       return {
         courses: courses, lessons: lessons, lesson: lesson,
         words: lessonWords, occurrences: lessonOccurrences,
+        characters: lessonCharacters || [],
         fromCache: true
       };
-    }).catch(function () { return null; });
   }
 
   /* Kho character dùng chung (anh dặn 15:53): khóa theo ký tự, dedupe
