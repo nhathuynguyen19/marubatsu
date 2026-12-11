@@ -19,6 +19,7 @@ logging.basicConfig(level=logging.INFO)
 
 from app.db import AsyncSessionLocal
 from app.rate_limit import limiter, rate_limit_exceeded_handler
+from app.request_timing import RequestTimingMiddleware
 from app.routers import (
     admin,
     auth,
@@ -111,6 +112,12 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
+
+# Log timing request (Giám đốc Backend duyệt 11/12): thêm CUỐI CÙNG để
+# nằm ngoài cùng (Starlette: middleware thêm sau chạy trước), đo cả
+# thời gian qua CORS/rate-limit/gzip và ghi cả request bị chặn 429.
+# Chỉ method/path/status/duration_ms, không query/header/body/token.
+app.add_middleware(RequestTimingMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 
