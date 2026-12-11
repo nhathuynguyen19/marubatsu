@@ -4,8 +4,9 @@
 - Request tối đa 30 giây, quá trả 503 thay vì treo instance.
 """
 
-from app.constants import ErrorCode
 from __future__ import annotations
+
+from app.constants import ErrorCode
 
 import asyncio
 

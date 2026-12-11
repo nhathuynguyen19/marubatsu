@@ -7,8 +7,9 @@ không dồn DB/CPU làm sập instance nhỏ. Dữ liệu Kho đã cache RAM,
 hàng đợi chỉ chặn bão request đồng thời.
 """
 
-from app.constants import ErrorCode
 from __future__ import annotations
+
+from app.constants import ErrorCode
 
 import asyncio
 import logging

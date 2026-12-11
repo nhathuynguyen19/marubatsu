@@ -38,8 +38,9 @@ Key là IP thật của client (request.client.host) — uvicorn --proxy-headers
 IP thật từ X-Forwarded-For (xem Dockerfile).
 """
 
-from app.constants import ErrorCode
 from __future__ import annotations
+
+from app.constants import ErrorCode
 
 import base64
 import json
