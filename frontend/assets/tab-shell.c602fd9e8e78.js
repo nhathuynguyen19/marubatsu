@@ -36,7 +36,7 @@
      Home mượt như các tab khác, không tải lại trang. */
   var VIEWS = [
     '/',                  // Trang chủ
-    '/study',             // Học — Từ vựng
+    '/study-vocabulary',             // Học — Từ vựng
     '/grammar',           // Học — Ngữ pháp
     '/foundations',       // Học — Kiến thức nền
     '/kanji',             // Học — Kanji
@@ -57,7 +57,9 @@
     '/tra-cuu': '/lookup', '/tra-cuu.html': '/lookup',
     '/bo-sung-tu-vung': '/add-words', '/bo-sung-tu-vung.html': '/add-words',
     '/bang-chu-cai': '/kana', '/bang-chu-cai.html': '/kana',
-    '/index.html': '/study', '/index': '/study'
+    '/index.html': '/study-vocabulary', '/index': '/study-vocabulary',
+    '/study': '/study-vocabulary',
+    '/vocabulary': '/study-vocabulary'
   };
 
   function normalize(path) {

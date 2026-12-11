@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var q = new URLSearchParams(window.location.search).get('next');
       if (q && q.startsWith('/') && !q.startsWith('//')) return q;
     } catch (e) {}
-    return '/study';
+    return '/study-vocabulary';
   }
 
   form.addEventListener('submit', function (e) {

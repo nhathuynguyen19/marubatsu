@@ -844,12 +844,10 @@
       });
       if (syncBtn) {
         syncBtn.addEventListener('click', function () {
-          var sync = (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
-            ? { pushNow: function () { return window.MarubatsuSyncModal.syncNow({ notify: true }); } }
-            : findStudySync();
+          var sync = findStudySync();
           if (!sync) {
             if (syncStatus) {
-              syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
+              syncStatus.textContent = 'Đồng bộ bấm được ngay, không cần mở trang Học từ vựng trước. Thử lại sau ít giây nhé.';
               syncStatus.classList.remove('hidden');
             }
             return;
@@ -878,8 +876,6 @@
               } else if (res.pushed > 0) {
                 try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
                 syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
-              } else if (res.modal) {
-                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.' : 'Đã xử lý đồng bộ trên máy này.';
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
@@ -1082,34 +1078,4 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', attach);
   } else { attach(); }
-})();
-
-/* Modal dong bo dung chung toan trang (Chu tich): logic buoc 6 nam o
- * assets/sync-modal.js, auth.js (nap moi trang) chi nap module do va
- * phoi MOT API window.MarubatsuSyncModal {check, syncNow, isOpen}.
- * Chi document top mo modal (module tu chan iframe), chua chon thi
- * chuyen tab/tai lai check() hien lai. Trang Hoc nap san sync-modal.js
- * (defer) nen loader thay module that thi chi goi check. */
-(function () {
-  if (window !== window.top) return;
-  var readyResolve;
-  window.MarubatsuSyncModalReady = new Promise(function (r) { readyResolve = r; });
-  function runCheck() {
-    readyResolve(window.MarubatsuSyncModal || null);
-    if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.check) {
-      window.MarubatsuSyncModal.check();
-    }
-  }
-  function start() {
-    if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real) { runCheck(); return; }
-    var s = document.createElement('script');
-    var cur = document.currentScript && document.currentScript.src;
-    s.src = cur ? cur.replace(/auth(\.[0-9a-f]{12})?\.js(\?.*)?$/, 'sync-modal.js') : 'assets/sync-modal.js';
-    s.onload = runCheck;
-    s.onerror = function () { readyResolve(null); };
-    document.head.appendChild(s);
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
-  } else { start(); }
 })();
