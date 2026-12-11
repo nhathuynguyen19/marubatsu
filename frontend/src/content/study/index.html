@@ -25,6 +25,18 @@
   /* Sách đang chọn trên kệ (renderBookshelf gắn class active): viền ring
    * 3px đậm + quầng mờ ngoài, thấy rõ cả 2 theme. */
   .book.active { box-shadow: 0 0 0 3px #2F4B7C, 0 0 0 5px rgba(47,75,124,.35); }
+  /* Chon nhieu bai hoc tron (Chu tich 11/12): sach da chon vien xanh la
+     + dau tick goc tren, phan biet sach dang hoc (ring xanh duong). */
+  .book { position: relative; }
+  .book.selected { box-shadow: 0 0 0 3px #16A34A, 0 0 0 6px rgba(22,163,74,.45), 0 0 18px 4px rgba(22,163,74,.55); filter: brightness(1.12); }
+  .multi-guide-mobile { display: none; }
+  @media (max-width: 767px) {
+    .multi-guide-desktop { display: none; }
+    .multi-guide-mobile { display: inline; }
+  }
+  .book .book-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px;
+    border-radius: 9999px; background-color: #16A34A; color: #fff; font-size: 13px;
+    font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   /* (anh 12:47) ten khoa: mobile chi hien ma gon (.course-code), desktop
      (md+) hien ten day du (.course-full) va an ma. Chi doi hien thi, khong
      doi bo cuc. */
@@ -93,6 +105,21 @@
   #flipReading:active { transform: translateY(1px); }
   #flipReading.hidden { display: none; }
   .dark #flipReading { background-color: #7FA6D9; border-color: #7FA6D9; color: #14213D; }
+  /* UX lat the (Chu tich chot 11/12): mat dau chi cach viet; giu chuot/ngon
+     tren khoi tu -> cach doc (romaji nho + ban dich duoi), tha -> cach viet;
+     bam nhanh -> lat han giu mat sau, bam lai -> mat truoc. Chi khoi tu
+     (#wordFace) nhan cu chi, khong dung o luyen viet/nut nghe/nut cham;
+     touch-action pan-y de vuot doc van cuon trang (pointercancel huy giu). */
+  #wordFace { cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    transition: background-color .15s ease; }
+  #wordFace.card-peeking { background-color: #EFF6FF; }
+  .dark #wordFace.card-peeking { background-color: #172554; }
+  #wordFace:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  #cardFlipHint { font-size: 13px; color: #9CA3AF; margin-top: 6px; }
+  .dark #cardFlipHint { color: #6B7280; }
+  #cardFlipHint.hidden { display: none; }
+  .reading-romaji { font-size: 12px; opacity: .85; }
   /* Màn hẹp: lưới tràn nhẹ vào padding của thẻ để 2 ô lớn vừa 390px. */
   @media (max-width: 480px) { #writeGrid { margin-left: -9px; margin-right: -9px; } }
   /* Sidebar thu gọn (nút thu gọn trên desktop) */
@@ -167,6 +194,7 @@
         <div class="flex items-center justify-between gap-3 mb-4">
           <!-- Tiêu đề kệ (anh yêu cầu hiện lại 10/12) -->
           <h2 class="text-lg font-bold min-w-0 truncate" id="shelfTitle">Kệ sách</h2>
+          <button type="button" id="multiSelectToggle" class="shrink-0 rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-1.5 text-sm font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-pressed="false">Chọn nhiều bài</button>
           <!-- Dropdown Khóa (gọn, cùng hàng với tiêu đề kệ, góc phải) -->
           <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabel" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Đang tải khóa học… | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
         </div>
@@ -174,7 +202,21 @@
         </div>
         <!-- Gáy kệ -->
         <div class="h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-3"></div>
-        <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3">Bấm vào một quyển sách để mở ra học.</p>
+        <div id="multiSelectBar" class="hidden mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
+          <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ</span>
+          <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A">Học các bài đã chọn</button>
+          <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
+        </div>
+        <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3">Bấm vào một quyển sách để mở ra học.</p>
+        <p id="multiSelectGuide" class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">
+          <span class="multi-guide-desktop">Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
+          <span class="multi-guide-mobile">Bấm Chọn nhiều rồi chạm các bài</span>
+        </p>
+        <div id="multiSelectHint" class="hidden mt-2 flex items-center gap-2 rounded-xl bg-[#EFF6FF] dark:bg-[#172554] border border-[#BFDBFE] dark:border-[#1D4ED8] px-3 py-2 text-sm text-[#1E40AF] dark:text-[#93C5FD]">
+          <span class="multi-guide-desktop">Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
+          <span class="multi-guide-mobile">Bấm Chọn nhiều rồi chạm các bài</span>
+          <button type="button" id="multiSelectHintClose" class="ml-auto shrink-0 font-bold px-1" aria-label="Đóng gợi ý">✕</button>
+        </div>
       </section>
 
       <!-- Thẻ học -->
@@ -216,12 +258,13 @@
         </div>
 
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
-        <div class="mt-5 min-w-0">
+        <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem cách đọc, bấm nhanh để lật thẻ">
           <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
           <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
                "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
+          <p id="cardFlipHint" class="hidden">Giữ trên thẻ để xem cách đọc · Bấm nhanh để lật thẻ</p>
         </div>
 
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
@@ -456,6 +499,13 @@
   var courseDataPromise = {}; // courseId -> promise đang tải dở (chống fetch trùng)
   var loadErrors = {}; // lessonId -> true nếu tải từ của bài đó lỗi (L5)
   var curCourse = null, curLesson = null, words = [], curIdx = 0;
+  /* Chon nhieu bai hoc tron (Chu tich 11/12): selectedLessonIds giu thu
+   * tu chon, luu local + checkpoint.selected_lesson_ids + truong
+   * selected_lesson_ids top-level PUT/sync (contract Code Business).
+   * mixedMode = deck hien tai la deck tron nhieu bai. */
+  var multiSelectMode = false, mixedMode = false, selectedLessonIds = [], mixedRestored = false;
+  var multiAnchorLessonId = null; // moc Shift chon day lien tiep tren ke hien tai
+  var MULTI_HINT_KEY = "marubatsu-multi-hint-seen-v1";
   var curWord = function () { return words[curIdx] || null; };
   /* (cache-delta, mục (3) 10/12) trạng thái kho cache-first. */
   var lastFullVersions = null; // versions từ /sync/full mà restoreOnOpen đã gọi (đã đăng nhập) — cold loader dùng làm mốc, không gọi thêm /sync/version
@@ -532,9 +582,12 @@
   function loadLocalCaches() {
     try { var s = JSON.parse(lsGet(STATE_CACHE_KEY) || "null"); if (s && typeof s === "object") studyState = s; } catch (e) {}
     try { var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null"); if (g && typeof g === "object") gradeCache = g; } catch (e) {}
+    if (studyState && Array.isArray(studyState.selected_lesson_ids)) {
+      selectedLessonIds = studyState.selected_lesson_ids.filter(function (id) { return !!id; });
+    }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null;
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = [];
     }
   }
   function persistLocalCaches() {
@@ -592,7 +645,10 @@
    * Riêng hard + ever_known (§3.4): server TỪ CHỐI (422) nhưng cache
    * vẫn GIỮ mức chấm của user như bình thường (local-first, hợp đồng
    * 13:40 — không lỗi UI, không xóa cache); lần Sync sau POST lại vẫn
-   * 422 thì vẫn giữ nguyên. */
+   * 422 thì vẫn giữ nguyên.
+   * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn theo
+   * statsEntryDue) KHÔNG cộng reps/số lần thuộc — khớp backend
+   * (Kaito báo 11/12); đúng hạn mới cộng. Trạng thái/màu vẫn known. */
   function localGradeResult(gradeLabel, existing) {
     var g = GRADE_API[gradeLabel] || gradeLabel;
     if (g !== "again" && g !== "hard" && g !== "good") return null;
@@ -602,7 +658,11 @@
     else if (everKnown) {
       if (g === "again") { mastery = "forgotten"; reps = 0; }
       else if (g === "hard") { mastery = "half"; reps = existing.reps + 1; } // local-first: server 422 nhưng cache vẫn giữ
-      else { mastery = "known"; reps = existing.reps + 1; }
+      else {
+        mastery = "known";
+        reps = (existing.mastery_level === "known" && !statsEntryDue(existing))
+          ? existing.reps : existing.reps + 1;
+      }
     } else {
       mastery = MASTERY_BY_GRADE[g];
       reps = (g === "again" ? 0 : existing.reps + 1);
@@ -747,11 +807,15 @@
     if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     if (suppressStateSave) return; // đang khôi phục vị trí: không ghi đè
     if (!curLesson || !curWord()) return;
+    var srcLessonId = (mixedMode && curWord()._srcLessonId) || curLesson.id;
+    var srcCourse = courseOfLesson(srcLessonId) || curCourse;
     studyState = {
-      course_id: curCourse ? curCourse.id : null,
-      lesson_id: curLesson.id,
+      course_id: srcCourse ? srcCourse.id : null,
+      lesson_id: srcLessonId,
       word_id: curWord().id,
       word_index: curIdx,
+      deck_order: words.map(function (w) { return w.id; }),
+      selected_lesson_ids: mixedMode ? selectedLessonIds.slice() : [],
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
@@ -764,7 +828,8 @@
       current_word_id: studyState.word_id || null,
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [] },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -797,6 +862,9 @@
       lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
       word_id: row.current_word_id || cp.word_id || row.word_id || null,
       word_index: (typeof cp.word_index === "number") ? cp.word_index : (typeof row.word_index === "number" ? row.word_index : 0),
+      deck_order: Array.isArray(cp.deck_order) ? cp.deck_order : (Array.isArray(row.deck_order) ? row.deck_order : null),
+      selected_lesson_ids: Array.isArray(row.selected_lesson_ids) ? row.selected_lesson_ids.filter(function (id) { return !!id; })
+        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : []),
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -911,7 +979,7 @@
     var sec = $("todayStats");
     if (!sec) return;
     var g = statsGlobalCounts();
-    var lessonList = (curLesson && wordsByLesson[curLesson.id]) ? wordsByLesson[curLesson.id] : [];
+    var lessonList = mixedMode ? words : ((curLesson && wordsByLesson[curLesson.id]) ? wordsByLesson[curLesson.id] : []);
     var l = statsCountsForWords(lessonList);
     var lessonTotal = lessonList.length;
     var setText = function (id, txt) { var el = $(id); if (el) el.textContent = txt; };
@@ -1111,15 +1179,54 @@
    * deck mới (thứ tự đã xáo) — thấy thì bắt đầu từ đó, KHÔNG thấy thì học
    * từ đầu deck (hợp đồng 13:40; không dùng word_index đã lưu làm dự phòng).
    * Bài trống thì thôi. */
+  function reorderDeckByIds(order) {
+    if (!Array.isArray(order) || !order.length || !words.length) return false;
+    var byId = {}, out = [], seen = {};
+    words.forEach(function (w) { byId[w.id] = w; });
+    order.forEach(function (id) {
+      if (byId[id] && !seen[id]) { seen[id] = true; out.push(byId[id]); }
+    });
+    if (!out.length) return false;
+    words.forEach(function (w) { if (!seen[w.id]) out.push(w); });
+    words = out;
+    if (curLesson && !mixedMode) shuffledWordsByLesson[curLesson.id] = words;
+    return true;
+  }
+  /* Ghi vi tri thuc te dang hien vao cache local (khong PUT, giu
+   * updated_at cua target): mo lai trang khach/da dang nhap khoi phuc
+   * dung tu + thu tu deck + word_index, ke ca khi chua cham/chuyen tu.
+   * updated_at null khi chua tung luu -> state server moi hon van thang. */
+  function persistRestoredPositionLocal(target) {
+    if (!curLesson || !curWord()) return;
+    if (!mixedMode && target && target.lesson_id && String(target.lesson_id) !== String(curLesson.id)) return;
+    var srcLessonId2 = (mixedMode && curWord()._srcLessonId) || curLesson.id;
+    var srcCourse2 = courseOfLesson(srcLessonId2) || curCourse;
+    studyState = {
+      course_id: srcCourse2 ? srcCourse2.id : (target && target.course_id) || null,
+      lesson_id: srcLessonId2,
+      word_id: curWord().id,
+      word_index: curIdx,
+      deck_order: words.map(function (w) { return w.id; }),
+      selected_lesson_ids: (target && Array.isArray(target.selected_lesson_ids) && target.selected_lesson_ids.length)
+        ? target.selected_lesson_ids.slice() : selectedLessonIds.slice(),
+      write_mode: writeMode,
+      updated_at: (target && target.updated_at) || null
+    };
+    if (studyState.selected_lesson_ids.length) selectedLessonIds = studyState.selected_lesson_ids.slice();
+    persistLocalCaches();
+  }
   function applyRestoredPosition(target) {
-    if (!target || !curLesson || target.lesson_id !== curLesson.id || !words.length) return false;
-    var idx = 0;
+    if (!target || !curLesson || String(target.lesson_id) !== String(curLesson.id) || !words.length) return false;
+    reorderDeckByIds(target.deck_order);
+    var idx = 0, found = false;
     if (target.word_id) {
-      for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; break; } }
+      for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; found = true; break; } }
     }
     curIdx = idx;
     renderWord();
-    saveStudyState();
+    /* Tu da luu khong con trong deck: giu nguyen state cu (khong ghi de
+     * bang tu dau deck) de lan tai sau du lieu du van khoi phuc duoc. */
+    if (!target.word_id || found) persistRestoredPositionLocal(target);
     return true;
   }
   /* Nút Sync (Code UI làm UI trong dropdown avatar ở layout/header): trang
@@ -2265,8 +2372,30 @@
    * dòng — tức quyết định (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng
    * ở ý (e)) nay làm luôn theo hình duyệt. */
   var meaningShown = false;
+  /* UX lat the (Chu tich 11/12): cardPeeking = dang giu chuot/ngon tren
+     khoi tu, hien mat doi dien tam thoi; tha sau giu lau (>=300ms) ve
+     mat nen, bam nhanh (<300ms) lat han (toggle readingFlipped). Mat sau
+     nen = meaningShown XOR readingFlipped (cham xong mac dinh mat sau,
+     nut Lat lai/bam nhanh dao mat). */
+  var cardPeeking = false;
+  function cardBackShown() {
+    var base = meaningShown !== readingFlipped;
+    return cardPeeking ? !base : base;
+  }
+  var CARD_FLIP_HINT_KEY = "marubatsu-card-flip-hint-v1";
+  function showCardFlipHint() {
+    var h = $("cardFlipHint"); if (!h) return;
+    var seen = false;
+    try { seen = !!localStorage.getItem(CARD_FLIP_HINT_KEY); } catch (e) {}
+    h.classList.toggle("hidden", seen || !curWord());
+  }
+  function markCardFlipHintSeen() {
+    try { localStorage.setItem(CARD_FLIP_HINT_KEY, "1"); } catch (e) {}
+    var h = $("cardFlipHint"); if (h) h.classList.add("hidden");
+  }
   function revealMeaning() {
     if (!curWord()) return;
+    cardPeeking = false;
     meaningShown = true;
     /* (anh 19:04, truong hop bien B7) cham thi ve mac dinh sau khi cham
      * (cach doc hien): reset trang thai lat de viec xem truoc bang nut
@@ -2278,24 +2407,37 @@
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
     var rl = $("readingLine");
+    var wf = $("wordForm");
+    var face = $("wordFace");
     if (!rl) return;
-    if (meaningShown === readingFlipped) {
-      /* Dong doc an khi trang thai cham va trang thai lat TRUNG nhau:
-         chua cham + chua lat = an mac dinh (anh 12:54, hinh duyet);
-         da cham + da lat = an theo nut lat. Dong hien khi KHAC nhau:
-         chua cham + da lat = xem truoc bang nut "Lat lai" (anh 19:04);
-         da cham + chua lat = hien sau khi cham. */
+    var back = cardBackShown();
+    if (face) {
+      face.classList.toggle("card-peeking", cardPeeking);
+      face.setAttribute("aria-pressed", back ? "true" : "false");
+    }
+    if (!back) {
+      /* Mat truoc: chi cach viet, dong doc gach cham an. */
+      if (wf) wf.textContent = w.written_form;
       rl.textContent = "";
       rl.classList.add("reading-hidden");
+      showCardFlipHint();
       return;
     }
+    /* Mat sau: cach doc thay cho cach viet o dong lon, duoi la romaji
+       nho + ban dich (Chu tich chot 11/12). */
+    if (wf) wf.textContent = w.reading || w.written_form;
     var roma = kanaToRomaji(w.reading || "");
-    var parts = [];
-    if (w.reading) parts.push(w.reading);
-    if (roma && roma !== w.reading) parts.push(roma);
-    if (w.meaning) parts.push(w.meaning);
-    rl.textContent = parts.join(" · ") || "—";
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    var htmlParts = [], textParts = [];
+    if (roma && roma !== w.reading) {
+      htmlParts.push('<span class="reading-romaji">' + esc(roma) + "</span>");
+      textParts.push(roma);
+    }
+    if (w.meaning) { htmlParts.push(esc(w.meaning)); textParts.push(w.meaning); }
+    rl.textContent = textParts.join(" · ") || "—";
+    rl.innerHTML = htmlParts.join(" · ") || "—";
     rl.classList.remove("reading-hidden");
+    showCardFlipHint();
   }
   /* Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ nút
    * "Lật lại"; anh đổi 19:04: nút hiện CẢ TRƯỚC khi chấm để xem trước):
@@ -2316,8 +2458,67 @@
   }
   function toggleFlipReading() {
     if (!curWord()) return;
+    cardPeeking = false;
     readingFlipped = !readingFlipped;
+    markCardFlipHintSeen();
     renderReadingLine();
+  }
+  /* Cu chi tren khoi tu: chi #wordFace (cach viet/doc + dong nghia),
+     khong gan len o luyen viet (#writeGrid), nut nghe/cham/dieu huong
+     hay thanh cong cu — cac vung do nam ngoai #wordFace nen khong xung
+     dot. Vuot de cuon trang: touch-action pan-y + di chuyen >12px hoac
+     pointercancel thi huy giu/bam, khong lat nham. */
+  function bindCardFlipGesture() {
+    var face = $("wordFace");
+    if (!face || face._cardFlipBound) return;
+    face._cardFlipBound = true;
+    var press = null;
+    function endPeek() {
+      if (cardPeeking) { cardPeeking = false; renderReadingLine(); }
+    }
+    face.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    face.addEventListener("pointerdown", function (e) {
+      if (!curWord()) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target && (/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "") ||
+          (e.target.closest && e.target.closest("#writeGrid, #gradeRow, #flipRow")))) return;
+      press = { id: e.pointerId, x: e.clientX || 0, y: e.clientY || 0,
+                t: Date.now(), word: curWord(), cancelled: false };
+      cardPeeking = true;
+      markCardFlipHintSeen();
+      renderReadingLine();
+    });
+    face.addEventListener("pointermove", function (e) {
+      if (!press || e.pointerId !== press.id || press.cancelled) return;
+      var dx = (e.clientX || 0) - press.x, dy = (e.clientY || 0) - press.y;
+      if (dx * dx + dy * dy > 144) { press.cancelled = true; endPeek(); }
+    });
+    face.addEventListener("pointerup", function (e) {
+      if (!press || e.pointerId !== press.id) return;
+      var p = press; press = null;
+      var quick = Date.now() - p.t < 300;
+      cardPeeking = false;
+      /* Bam nhanh: lat han giu mat sau (bam lai mat truoc). Giu lau roi
+         tha: chi ve mat nen, khong lat han. Tu da doi giua cu chi (cham
+         Thuoc tu chuyen) thi khong lat tu moi. */
+      if (!p.cancelled && quick && curWord() === p.word) {
+        readingFlipped = !readingFlipped;
+      }
+      renderReadingLine();
+    });
+    function cancelPress(e) {
+      if (press && e.pointerId === press.id) press = null;
+      endPeek();
+    }
+    face.addEventListener("pointercancel", cancelPress);
+    face.addEventListener("pointerleave", cancelPress);
+    face.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        loadUserInteracted = true;
+        toggleFlipReading();
+      }
+    });
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham (xam); sau khi cham doi chu + mau theo nut vua bam — Da thuoc
@@ -2455,6 +2656,7 @@
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
     /* Đổi từ thì nghĩa ẩn lại; dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
+    cardPeeking = false;
     readingFlipped = false; // đổi từ thì nút lật cũng reset (đọc về mặc định ẩn, nút vẫn hiện)
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
@@ -2482,14 +2684,19 @@
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
+      var ch0 = $("cardFlipHint"); if (ch0) ch0.classList.add("hidden");
       resetGradeUI(); // khong co tu: ve trang thai chua cham
       return;
     }
     var badge = $("lessonBadge");
-    if (badge && curLesson) badge.textContent = curCourse.code + " · " + curLesson.name;
+    var srcLesson = (mixedMode && w._srcLessonId) ? lessonById(w._srcLessonId) : curLesson;
+    var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
+    if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     var link = $("lessonLink");
-    if (link && curLesson) {
-      link.textContent = "Đang học " + courseLessonLabel(curCourse, curLesson);
+    if (link && srcLesson) {
+      link.textContent = mixedMode
+        ? ("Học trộn " + selectedLessonIds.length + " bài · từ thuộc " + courseLessonLabel(srcCourse, srcLesson))
+        : ("Đang học " + courseLessonLabel(curCourse, curLesson));
       link.title = link.textContent;
     }
     var counter = $("wordCounter");
@@ -2578,7 +2785,8 @@
         var btn = dd ? dd.querySelector(".dropdown-btn") : null;
         if (btn) btn.classList.remove("open");
         loadUserInteracted = true;
-        selectCourse(c);
+        if (multiSelectMode) selectCourseShelfOnly(c);
+        else selectCourse(c);
       });
       li.appendChild(b);
       menu.appendChild(li);
@@ -2592,17 +2800,245 @@
     var title = $("shelfTitle");
     if (title && curCourse) setCourseNameSpans(title, curCourse, "Kệ sách – ");
     var order = { "Katsudoo": 0, "Rikai": 1 };
-    lessons.forEach(function (ls) {
+    lessons.forEach(function (ls, lsIdx) {
       var count = (wordsByLesson[ls.id] || []).length || ls.word_count || 0;
       var short = "L" + ls.lesson_number + "-" + (ls.book_type === "Katsudoo" ? "KD" : "RK");
       var b = el("button", "book rounded-lg px-1.5 py-6 md:px-2 md:py-0 md:w-20 md:h-28 md:mx-auto md:flex md:flex-col md:items-center md:justify-center text-white hover:brightness-110 transition " + (ls.book_type === "Katsudoo" ? "bg-[#22355C]" : "bg-[#3E5F8F]"));
       b.type = "button";
-      if (curLesson && ls.id === curLesson.id) b.classList.add("active");
+      b.dataset.lessonId = ls.id;
+      if (curLesson && ls.id === curLesson.id && !mixedMode) b.classList.add("active");
+      if (selectedLessonIds.indexOf(ls.id) >= 0) {
+        b.classList.add("selected");
+        b.appendChild(el("span", "book-check", "✓"));
+      }
       b.appendChild(el("span", "block font-bold text-xs md:text-sm leading-tight", short));
       b.appendChild(el("span", "block text-[10px] md:text-xs opacity-90 mt-0.5", count + " từ"));
-      b.addEventListener("click", function () { loadUserInteracted = true; selectLesson(ls); });
+      b.addEventListener("click", function (e) {
+        loadUserInteracted = true;
+        /* Chu tich duyet anh mau: bam thuong 1 bai; Ctrl/Command them/bo
+         * nhieu; Shift day lien tiep; dien thoai nut Chon nhieu roi cham. */
+        if (e && e.shiftKey) { selectLessonRange(lsIdx); return; }
+        if (multiSelectMode || (e && (e.ctrlKey || e.metaKey))) {
+          multiAnchorLessonId = ls.id;
+          toggleLessonSelection(ls);
+          return;
+        }
+        multiAnchorLessonId = ls.id;
+        selectLesson(ls);
+      });
       grid.appendChild(b);
     });
+    var msHintClose = $("multiSelectHintClose");
+    if (msHintClose) msHintClose.addEventListener("click", function () { markMultiHintSeen(); });
+    renderMultiSelectBar();
+  }
+  /* ---------- chon nhieu bai hoc tron (Chu tich 11/12) ---------- */
+  function lessonById(id) {
+    var cids = Object.keys(lessonsByCourse || {});
+    for (var i = 0; i < cids.length; i++) {
+      var list = lessonsByCourse[cids[i]] || [];
+      for (var j = 0; j < list.length; j++) if (list[j] && String(list[j].id) === String(id)) return list[j];
+    }
+    for (var k = 0; k < (lessons || []).length; k++) if (lessons[k] && String(lessons[k].id) === String(id)) return lessons[k];
+    return null;
+  }
+  function courseOfLesson(lessonId) {
+    var ls = lessonById(lessonId);
+    if (ls && ls.course_id) {
+      for (var i = 0; i < courses.length; i++) if (courses[i] && String(courses[i].id) === String(ls.course_id)) return courses[i];
+    }
+    var cids = Object.keys(lessonsByCourse || {});
+    for (var j = 0; j < cids.length; j++) {
+      var list = lessonsByCourse[cids[j]] || [];
+      for (var k = 0; k < list.length; k++) {
+        if (list[k] && String(list[k].id) === String(lessonId)) {
+          for (var m = 0; m < courses.length; m++) if (courses[m] && String(courses[m].id) === String(cids[j])) return courses[m];
+        }
+      }
+    }
+    return null;
+  }
+  function selectedWordCount() {
+    var seen = {}, n = 0, allLoaded = selectedLessonIds.length > 0;
+    selectedLessonIds.forEach(function (lid) {
+      var list = wordsByLesson[lid];
+      if (!list) { allLoaded = false; var ls = lessonById(lid); n += (ls && ls.word_count) || 0; return; }
+      list.forEach(function (w) { if (w && w.id && !seen[w.id]) { seen[w.id] = true; n++; } });
+    });
+    return n;
+  }
+  function renderMultiSelectBar() {
+    var bar = $("multiSelectBar"), sum = $("multiSelectSummary"), start = $("multiSelectStart");
+    var toggle = $("multiSelectToggle"), hint = $("shelfHint");
+    if (toggle) {
+      toggle.textContent = multiSelectMode ? "Đang chọn nhiều bài ✓" : "Chọn nhiều bài";
+      toggle.setAttribute("aria-pressed", multiSelectMode ? "true" : "false");
+      toggle.classList.toggle("mode-btn", false);
+      toggle.style.backgroundColor = multiSelectMode ? "#16A34A" : "";
+      toggle.style.color = multiSelectMode ? "#fff" : "";
+      toggle.style.borderColor = multiSelectMode ? "#16A34A" : "";
+    }
+    if (hint) hint.textContent = multiSelectMode
+      ? "Chạm sách để chọn/bỏ chọn — đổi khóa vẫn giữ các bài đã chọn."
+      : "Bấm vào một quyển sách để mở ra học.";
+    renderMultiHint();
+    if (!bar) return;
+    var show = multiSelectMode || selectedLessonIds.length > 0;
+    bar.classList.toggle("hidden", !show);
+    bar.classList.toggle("flex", show);
+    if (sum) sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ";
+    if (start) start.disabled = selectedLessonIds.length < 2;
+  }
+  function persistSelectionLocal() {
+    if (!studyState) studyState = { course_id: curCourse ? curCourse.id : null, lesson_id: curLesson ? curLesson.id : null,
+      word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }),
+      write_mode: writeMode, updated_at: null };
+    studyState.selected_lesson_ids = selectedLessonIds.slice();
+    persistLocalCaches();
+  }
+  function toggleLessonSelection(ls) {
+    var i = selectedLessonIds.indexOf(ls.id);
+    if (i >= 0) selectedLessonIds.splice(i, 1);
+    else selectedLessonIds.push(ls.id);
+    markMultiHintSeen();
+    persistSelectionLocal();
+    renderBookshelf();
+  }
+  function markMultiHintSeen() {
+    lsSet(MULTI_HINT_KEY, "1");
+    var h = $("multiSelectHint");
+    if (h) { h.classList.add("hidden"); h.classList.remove("flex"); }
+  }
+  function renderMultiHint() {
+    var h = $("multiSelectHint");
+    if (!h) return;
+    var seen = !!lsGet(MULTI_HINT_KEY);
+    h.classList.toggle("hidden", seen);
+    h.classList.toggle("flex", !seen);
+  }
+  /* Shift: chon day lien tiep tu moc (bai bam truoc) toi bai nay tren ke
+   * hien tai, cong vao lua chon (giu bai khoa khac). Chua co moc thi
+   * coi nhu chon bai nay lam moc. */
+  function selectLessonRange(toIdx) {
+    var fromIdx = -1;
+    for (var i = 0; i < lessons.length; i++) if (lessons[i].id === multiAnchorLessonId) { fromIdx = i; break; }
+    if (fromIdx < 0) fromIdx = toIdx;
+    var lo = Math.min(fromIdx, toIdx), hi = Math.max(fromIdx, toIdx);
+    for (var j = lo; j <= hi; j++) {
+      if (selectedLessonIds.indexOf(lessons[j].id) < 0) selectedLessonIds.push(lessons[j].id);
+    }
+    markMultiHintSeen();
+    persistSelectionLocal();
+    renderBookshelf();
+  }
+  function clearLessonSelection() {
+    var wasMixed = mixedMode;
+    selectedLessonIds = [];
+    multiSelectMode = false;
+    persistSelectionLocal();
+    if (wasMixed && curLesson) {
+      mixedMode = false;
+      selectLesson(curLesson, { keepSelection: true });
+    } else renderBookshelf();
+    saveStudyState();
+  }
+  function setMultiSelectMode(on) {
+    multiSelectMode = !!on;
+    if (multiSelectMode && !selectedLessonIds.length && curLesson) selectedLessonIds = [curLesson.id];
+    persistSelectionLocal();
+    renderBookshelf();
+  }
+  /* Doi khoa trong luc chon nhieu bai: chi doi ke sach, giu deck dang hoc
+   * + cac bai da chon o khoa khac. */
+  function selectCourseShelfOnly(c) {
+    curCourse = c;
+    renderCourseMenu();
+    if (lessonsByCourse[c.id]) { lessons = lessonsByCourse[c.id]; renderBookshelf(); return Promise.resolve(); }
+    return fetchCourseData(c).then(function (sorted) {
+      if (curCourse && curCourse.id === c.id) { lessons = sorted; renderBookshelf(); }
+    }).catch(function () { lessons = []; renderBookshelf(); });
+  }
+  function mixedPriority(w) {
+    var kind = wordKind(w);
+    var e = kind ? gradeCache[gradeCacheKey(kind)] : null;
+    var b = statsBucket(e);
+    if (b === "due") return 0;      // den han / chua thuoc / da quen truoc
+    if (b === "half") return 1;     // thuoc 50-50
+    if (!b) return 2;               // chua cham
+    return 3;                       // da thuoc chua den han cuoi
+  }
+  function buildMixedDeck() {
+    var seen = {}, buckets = [[], [], [], []];
+    selectedLessonIds.forEach(function (lid) {
+      (wordsByLesson[lid] || []).forEach(function (w) {
+        if (!w || !w.id || seen[w.id]) return; // dedupe tu link xuat hien nhieu bai
+        seen[w.id] = true;
+        var copy = {};
+        Object.keys(w).forEach(function (k) { copy[k] = w[k]; });
+        copy._srcLessonId = lid;
+        buckets[mixedPriority(copy)].push(copy);
+      });
+      /* Tu tu tao cua tung bai da chon (dedupe theo id nhu deck don). */
+      (customWordsCache || []).forEach(function (cw) {
+        if (!cw || cw.lesson_id !== lid) return;
+        var dw = mapCustomWordToDeck(cw);
+        if (!dw || seen[dw.id]) return;
+        seen[dw.id] = true;
+        dw._srcLessonId = lid;
+        buckets[mixedPriority(dw)].push(dw);
+      });
+    });
+    var deck = [];
+    buckets.forEach(function (b) { deck = deck.concat(shuffleArray(b)); });
+    return deck;
+  }
+  function ensureSelectedLessonsLoaded() {
+    var need = {};
+    selectedLessonIds.forEach(function (lid) {
+      if (!wordsByLesson[lid]) { var c = courseOfLesson(lid); if (c) need[c.id] = c; }
+    });
+    var ps = Object.keys(need).map(function (cid) { return fetchCourseData(need[cid]).catch(function () { return null; }); });
+    return Promise.all(ps);
+  }
+  function startMixedStudy(opts) {
+    opts = opts || {};
+    if (selectedLessonIds.length < 2) return Promise.resolve(false);
+    return ensureSelectedLessonsLoaded().then(function () {
+      var deck = buildMixedDeck();
+      if (!deck.length) { setStatus("Các bài đã chọn chưa có từ."); return false; }
+      mixedMode = true;
+      multiSelectMode = false;
+      words = deck;
+      curIdx = 0;
+      var firstLesson = lessonById(selectedLessonIds[0]);
+      if (firstLesson) { curLesson = firstLesson; var fc = courseOfLesson(firstLesson.id); if (fc) curCourse = fc; }
+      selectedLessonIds.forEach(function (lid) { loadLessonCharacters(lid); });
+      renderCourseMenu();
+      renderBookshelf();
+      var target = opts.restoreTarget;
+      if (target && (target.deck_order || target.word_id)) {
+        reorderDeckByIds(target.deck_order);
+        if (target.word_id) {
+          for (var i = 0; i < words.length; i++) if (String(words[i].id) === String(target.word_id)) { curIdx = i; break; }
+        }
+      }
+      renderWord();
+      if (opts.restore) persistRestoredPositionLocal(target || studyState);
+      else saveStudyState();
+      renderTodayStats();
+      return true;
+    });
+  }
+  /* Khoi phuc deck tron sau khi catalog nen xong: bai dau da render nhanh
+   * bang lesson-first, deck tron ap khi du du lieu + chua tuong tac. */
+  function maybeRestoreMixedDeck() {
+    if (mixedRestored || mixedMode || loadUserInteracted || parseStudyDeepLink()) return Promise.resolve(false);
+    var ids = (studyState && Array.isArray(studyState.selected_lesson_ids) && studyState.selected_lesson_ids.length)
+      ? studyState.selected_lesson_ids : selectedLessonIds;
+    if (!ids || ids.length < 2) return Promise.resolve(false);
+    mixedRestored = true;
+    selectedLessonIds = ids.slice();
+    return startMixedStudy({ restore: true, restoreTarget: studyState ? normalizeStateRow(studyState) : null });
   }
   /* (anh 12:47) tai du lieu 1 khoa: bai + tu cua tung bai. UI-free: tra ve
      promise resolve [lesson] da sap; loi tai bai thi reject (de selectCourse
@@ -2723,6 +3159,7 @@
   }
   function selectLesson(ls, opts) {
     opts = opts || {};
+    if (!opts.keepSelection) { mixedMode = false; if (!opts.restoreTarget) selectedLessonIds = []; }
     curLesson = ls;
     /* (cache-delta, mục (3) — c) tải HẾT written character của bài ngay từ
      * đầu qua endpoint gom (1 request/bài, qua MarubatsuCache); không chặn
@@ -2755,7 +3192,9 @@
     } else {
       renderWord();
     }
-    if (!suppressStateSave && !opts.restoreTarget) saveStudyState();
+    if (opts.restoreTarget && (!opts.restoreTarget.word_id || (curWord() && String(curWord().id) === String(opts.restoreTarget.word_id)))) persistRestoredPositionLocal(opts.restoreTarget);
+    else if (suppressStateSave) persistRestoredPositionLocal(null);
+    else saveStudyState();
     renderTodayStats(); // đổi bài/khóa (kể cả lúc load) -> vẽ lại thẻ bài + tổng (lỗi 15:20)
     if (typeof markFirstRenderDone === "function") markFirstRenderDone();
   }
@@ -3587,7 +4026,12 @@
       return Promise.resolve(warmP).then(function () {
         if (serverStateApplied || loadUserInteracted) return false;
         if (curLesson && String(curLesson.id) === String(target.lesson_id)) {
-          serverStateApplied = true; studyState = target; persistLocalCaches();
+          serverStateApplied = true;
+          if (!curWord() || String(curWord().id) !== String(target.word_id || "")) {
+            applyRestoredPosition(target);
+          } else {
+            studyState = target; persistLocalCaches();
+          }
           renderTodayStats(); return true;
         }
         /* Catalog nen da ap xong (state ve muon): dung bo nho day du
@@ -3655,7 +4099,7 @@
       .then(function () { return restoreOnOpen(); })
       .then(function (target) {
         if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
-          if (firstRenderDone && !loadUserInteracted) return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), true);
+          if (firstRenderDone && !loadUserInteracted) return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }), write_mode: writeMode, updated_at: null } : lessonFirstTarget()), true);
           if (!firstRenderDone) return loadCoursesLegacy(target);
           renderTodayStats(); return null;
         }
@@ -3679,7 +4123,7 @@
           if ((changed || target || lessonFirstRendered) && !loadUserInteracted) {
             if (groups && (changed || lessonFirstRendered)) applyGroupsToMemory(groups);
             lessonFirstRendered = false;
-            return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), false);
+            return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }), write_mode: writeMode, updated_at: null } : lessonFirstTarget()), false);
           }
           /* Da tuong tac: apply catalog day du vao bo nho (doi khoa/bai
            * sau khong fetch lai) + Ke sach/so dem, KHONG render lai the. */
@@ -3696,7 +4140,7 @@
           return null;
         });
       })
-      .then(function (res) { loadCatalogBackgroundDone = true; return res; })
+      .then(function (res) { loadCatalogBackgroundDone = true; return maybeRestoreMixedDeck().then(function () { return res; }); })
       .then(function () {
         if (!firstRenderDone) setStatus("");
         markFirstRenderDone(true);
@@ -4011,6 +4455,18 @@
        điểm, không tự chuyển từ. */
     var flipBtn = $("flipReading");
     if (flipBtn) flipBtn.addEventListener("click", function () { loadUserInteracted = true; toggleFlipReading(); });
+    bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
+    /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
+    var msToggle = $("multiSelectToggle");
+    if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
+    var msStart = $("multiSelectStart");
+    if (msStart) msStart.addEventListener("click", function () {
+      loadUserInteracted = true;
+      startMixedStudy().then(function (ok) { if (ok) scrollStudyCardIntoView(); });
+    });
+    var msClear = $("multiSelectClear");
+    if (msClear) msClear.addEventListener("click", function () { loadUserInteracted = true; clearLessonSelection(); });
+    renderMultiSelectBar();
     } catch (e) {
       /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);

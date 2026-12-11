@@ -743,6 +743,11 @@ class DefaultSyncService(ServiceBase):
                     # mo (False) — ghi explicit None se 500 khi tao dong
                     # moi (modal dong bo merge 11/12).
                     sidebar_is_collapsed=bool(item.sidebar_is_collapsed),
+                    selected_lesson_ids=(
+                        [str(x) for x in item.selected_lesson_ids]
+                        if getattr(item, "selected_lesson_ids", None)
+                        else None
+                    ),
                     checkpoint=item.checkpoint,
                     write_mode=item.write_mode,
                     sound_on=item.sound_on,
@@ -762,6 +767,10 @@ class DefaultSyncService(ServiceBase):
             # tai khoan, khong ghi null vao cot NOT NULL.
             if item.sidebar_is_collapsed is not None:
                 existing.sidebar_is_collapsed = item.sidebar_is_collapsed
+            if getattr(item, "selected_lesson_ids", None) is not None:
+                existing.selected_lesson_ids = [
+                    str(x) for x in item.selected_lesson_ids
+                ]
             existing.checkpoint = item.checkpoint
             existing.write_mode = item.write_mode
             existing.sound_on = item.sound_on

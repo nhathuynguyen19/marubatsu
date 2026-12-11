@@ -106,7 +106,12 @@ class PostgresUserRepository(
         words = func.count(LearningProgress.id).filter(
             LearningProgress.mastery_level == "known"
         )
-        times = func.coalesce(func.sum(LearningProgress.reps), 0)
+        times = func.coalesce(
+            func.sum(LearningProgress.reps).filter(
+                LearningProgress.mastery_level == "known"
+            ),
+            0,
+        )
         updated_at = func.max(LearningProgress.last_marked_at)
         stmt = (
             select(

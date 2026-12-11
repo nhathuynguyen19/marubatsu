@@ -34,8 +34,8 @@ var SHELL = [
     'assets/tab-shell.a02ca846eef8.js',
     'assets/offline-data.75cd7e88c4a5.js',
     'assets/layout.2b047e47807a.js',
-    'assets/auth.70c9fce3e0da.js',
-    'assets/sync-modal.7285383853bc.js',
+    'assets/auth.b226ca8a218d.js',
+    'assets/sync-modal.8fae2ed9dab1.js',
     'assets/sw-register.8491fdd1753a.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
@@ -268,6 +268,16 @@ self.addEventListener('fetch', function (event) {
   // danh sach admin thay doi theo DB; tra ban cu gay sai quyen). De trinh
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
+  // Du lieu theo tai khoan / kho quan tri: bypass, khong cache SW.
+  if (url.pathname.indexOf('/custom-words') === 0 ||
+      url.pathname.indexOf('/feedback') === 0 ||
+      url.pathname.indexOf('/admin/') === 0 ||
+      url.pathname.indexOf('/study/') === 0 ||
+      url.pathname.indexOf('/ranking/data') === 0) return;
+  // URL chua token (xac minh email / dat lai mat khau): KHONG cache,
+  // khong de token nam trong Cache API.
+  if (url.searchParams.has('token') || url.searchParams.has('access_token') ||
+      url.searchParams.has('refresh_token')) return;
 
   // Dong bo + delta (module cache MarubatsuCache, Việc 14): KHONG cache.
   // - /sync/*: du lieu THEO TAI KHOAN (progress, custom words, study

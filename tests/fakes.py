@@ -1201,7 +1201,11 @@ class FakeUserRepository(FakeEntityRepository[User]):
                         for r in mine
                         if r.mastery_level == "known"
                     ),
-                    "times": sum(r.reps or 0 for r in mine),
+                    "times": sum(
+                        r.reps or 0
+                        for r in mine
+                        if r.mastery_level == "known"
+                    ),
                 }
             )
         rows.sort(

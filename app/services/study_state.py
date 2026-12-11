@@ -51,6 +51,7 @@ class StudyStateService(Protocol):
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
         sidebar_is_collapsed: bool | None | object = _UNSET,
+        selected_lesson_ids: list | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -98,6 +99,7 @@ class DefaultStudyStateService(ServiceBase):
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
         sidebar_is_collapsed: bool | None | object = _UNSET,
+        selected_lesson_ids: list | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
         sound_on: bool | None | object = _UNSET,
@@ -176,6 +178,11 @@ class DefaultStudyStateService(ServiceBase):
                     if sidebar_is_collapsed is not _UNSET
                     else False
                 ),
+                selected_lesson_ids=(
+                    [str(x) for x in selected_lesson_ids]
+                    if selected_lesson_ids not in (_UNSET, None)
+                    else None
+                ),
                 checkpoint=(
                     checkpoint if checkpoint is not _UNSET else None
                 ),
@@ -201,6 +208,12 @@ class DefaultStudyStateService(ServiceBase):
                 state.grammar_lesson_id = grammar_lesson_id
             if sidebar_is_collapsed is not _UNSET and sidebar_is_collapsed is not None:
                 state.sidebar_is_collapsed = sidebar_is_collapsed
+            if selected_lesson_ids is not _UNSET:
+                state.selected_lesson_ids = (
+                    [str(x) for x in selected_lesson_ids]
+                    if selected_lesson_ids is not None
+                    else None
+                )
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint
             if write_mode is not _UNSET:

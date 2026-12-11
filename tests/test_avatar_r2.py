@@ -1,24 +1,56 @@
 import pytest
+from app.avatar_r2 import validate_webp, avatar_key, old_avatar_keys, is_own_avatar_key
 
-from app.avatar_r2 import check_quota, validate_webp
-from app.config import Settings
+def _valid_webp(total_size=12):
+    data = b"RIFF" + b"\x00\x00\x00\x00" + b"WEBP"
+    if total_size <= len(data):
+        return data[:total_size]
+    return data + b"\x00" * (total_size - len(data))
 
+def test_validate_webp_valid():
+    validate_webp(_valid_webp())
+    validate_webp(_valid_webp(100))
+    validate_webp(_valid_webp(2 * 1024 * 1024))
 
-def test_webp_magic_and_quota():
-    validate_webp(b"RIFF" + b"1234" + b"WEBP" + b"data")
+def test_validate_webp_invalid_header_and_too_short():
     with pytest.raises(ValueError):
-        validate_webp(b"PNG")
+        validate_webp(b"")
     with pytest.raises(ValueError):
-        check_quota(used_bytes=9, new_bytes=2, quota_bytes=10)
-    assert Settings().r2_avatar_quota_bytes == 9 * 1024**3
+        validate_webp(b"RIFF\x00\x00\x00\x00WEB")
+    with pytest.raises(ValueError):
+        validate_webp(b"RIFX" + b"\x00" * 4 + b"WEBP")
+    with pytest.raises(ValueError):
+        validate_webp(b"RIFF" + b"\x00" * 4 + b"WEBX")
+
+def test_validate_webp_too_large():
+    with pytest.raises(ValueError):
+        validate_webp(_valid_webp(2 * 1024 * 1024 + 1))
+
+def test_avatar_key():
+    assert avatar_key(123, 1) == "avatars/123/1.webp"
+    assert avatar_key("user-abc", 42) == "avatars/user-abc/42.webp"
+
+def test_old_avatar_keys_multiple_versions():
+    assert old_avatar_keys(7, 4) == ["avatars/7/1.webp", "avatars/7/2.webp", "avatars/7/3.webp"]
+    assert old_avatar_keys(7, 2) == ["avatars/7/1.webp"]
+
+def test_old_avatar_keys_current_version_one():
+    assert old_avatar_keys(7, 1) == []
+
+def test_is_own_avatar_key_true():
+    assert is_own_avatar_key(123, "avatars/123/1.webp")
+    assert is_own_avatar_key("u1", "avatars/u1/99.webp")
+
+def test_is_own_avatar_key_false():
+    assert not is_own_avatar_key(123, "avatars/124/1.webp")
+    assert not is_own_avatar_key(123, "avatars/123/1.png")
+    assert not is_own_avatar_key(123, "avatars/1234/1.webp")
+    assert not is_own_avatar_key(1, "avatars/12/1.webp")
+    assert not is_own_avatar_key(123, "avatars/123/1.webp.bak")
+    assert not is_own_avatar_key(123, "other/123/1.webp")
 
 
-def test_delete_old_avatar_twice_safe():
-    from app.avatar_r2 import is_own_avatar_key, old_avatar_keys
-
-    assert old_avatar_keys("u1", 3) == [
-        "avatars/u1/1.webp",
-        "avatars/u1/2.webp",
-    ]
-    assert is_own_avatar_key("u1", "avatars/u1/1.webp")
-    assert not is_own_avatar_key("u1", "avatars/u2/1.webp")
+def test_webp_too_large():
+    data = b"RIFF" + b"1234" + b"WEBP" + b"x" * (2 * 1024 * 1024)
+    with pytest.raises(ValueError):
+        validate_webp(data)

@@ -568,7 +568,15 @@
     var rt = storedRefresh();
     var done = function () {
       clearTokens();
-      if (redirectTo) window.location.href = redirectTo;
+      /* Dang xuat xoa cache SW theo tai khoan, tranh user sau thay
+       * du lieu user truoc tren cung profile. */
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}).then(function () {
+          if (redirectTo) window.location.href = redirectTo;
+        });
+      } else if (redirectTo) window.location.href = redirectTo;
     };
     if (!rt) { done(); return Promise.resolve(); }
     return api('/auth/logout', {
