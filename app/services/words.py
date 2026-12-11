@@ -38,6 +38,8 @@ claims JWT, §7.9); service kiểm tra lại cờ trước mọi thao tác admin
 
 from __future__ import annotations
 
+import unicodedata
+
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -370,8 +372,8 @@ class DefaultWordService(ServiceBase):
         custom_duplicate_choice: CustomDuplicateChoice | None,
         meaning_choice: MeaningChoice,
     ) -> CustomWordResult:
-        written_form = written_form.strip()
-        reading = reading.strip()
+        written_form = unicodedata.normalize("NFC", written_form.strip())
+        reading = unicodedata.normalize("NFC", reading.strip())
         if not written_form or not reading:
             raise ValidationError(
                 "Mặt chữ và cách đọc không được trống.",
@@ -706,8 +708,8 @@ class DefaultWordService(ServiceBase):
     ) -> Word:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới sửa được dữ liệu Kho")
-        written_form = written_form.strip()
-        reading = reading.strip()
+        written_form = unicodedata.normalize("NFC", written_form.strip())
+        reading = unicodedata.normalize("NFC", reading.strip())
         if not written_form or not reading:
             raise ValidationError(
                 "Mặt chữ và cách đọc không được trống.",
