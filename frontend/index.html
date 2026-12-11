@@ -227,8 +227,8 @@
      hien/an ngay duoi — desktop trai cach doc+romaji, phai dich noi
      bat vung xanh; mobile doc tren, dich rong toan the duoi. Chu lon
      dam sang ca sang/toi, mau tuong minh khong phu thuoc app.css. */
-  #answerPanel { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
-    gap: 12px; margin-top: 12px; align-items: stretch; }
+  #answerPanel { display: grid; grid-template-columns: minmax(0,1fr);
+    gap: 10px; margin-top: 12px; align-items: start; }
   #answerPanel.hidden { display: none; }
   .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
     text-transform: uppercase; color: #6B7280; margin-bottom: 2px; }
@@ -239,10 +239,12 @@
   .dark #answerReading { color: #F9FAFB; }
   #answerRomaji { font-size: 16px; font-weight: 600; color: #374151; }
   .dark #answerRomaji { color: #D1D5DB; }
-  .answer-meaning-col { background: #F0FDF4; border: 1px solid #A7D7B8;
-    border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column;
-    justify-content: center; min-width: 0; }
-  .dark .answer-meaning-col { background: #12241B; border-color: #2F5D43; }
+  /* Nghia khong khung (dinh chinh 11/12): chu xanh diu tren nen the,
+     khong nen/vien/padding hop — mau toi gian sang/toi. */
+  .answer-meaning-col { background: transparent; border: none;
+    border-radius: 0; padding: 0; display: flex; flex-direction: column;
+    justify-content: flex-start; min-width: 0; }
+  .dark .answer-meaning-col { background: transparent; border-color: transparent; }
   .answer-meaning-col .answer-label { color: #3F7A57; }
   .dark .answer-meaning-col .answer-label { color: #7FB08F; }
   #answerMeaning { font-size: 24px; font-weight: 800; line-height: 1.3; color: #166534; }
@@ -254,20 +256,18 @@
   }
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
-  /* Bo cuc doc/viet (Giam doc 11/12): desktop the doc trai, vung viet
-     phai cung luc, hang nut cham duoi cung; mobile doc tren viet duoi.
-     Cot trai chua mat chu + dap an (doc/romaji/dich xep doc), cot phai
-     chua thanh che do viet + luoi o ly. */
-  #studyMainGrid { display: grid; grid-template-columns: minmax(0,1fr);
-    gap: 16px; margin-top: 20px; align-items: start; }
+  /* Dinh chinh (Giam doc 11/12): desktop KHONG luoi hai cot — giu doc
+     hien tai doc tren viet duoi toan chieu rong the, hang cham duoi
+     cung. Chu dai xuong hang, chu ngan (narau) mot hang; co chu co
+     gian theo be rong the (clamp vw), khong cot hep ep xuong hang. */
+  #studyMainGrid { display: block; margin-top: 20px; }
   #studyMainGrid #wordFace { margin-top: 0; }
-  #writeCol { min-width: 0; }
+  #writeCol { min-width: 0; margin-top: 16px; }
   #writeCol #studyToolbarRow2 { margin-top: 0; }
-  @media (min-width: 1024px) {
-    #studyMainGrid { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 24px; }
-    /* Dap an trong cot trai: doc/romaji tren, dich duoi (khong chen 2 cot hep). */
-    #answerPanel { grid-template-columns: minmax(0,1fr); }
-  }
+  #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
+    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto; }
+  #answerReading { overflow-wrap: anywhere; }
+  #answerMeaning { overflow-wrap: anywhere; }
   /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
      + ke sach, chi the lon doc/romaji/dich + tien do (desktop) + cham;
      mobile chi the + cham (an ca tien do). Tat Minimal day du nhu cu. */
@@ -287,24 +287,39 @@
   #minimalToggle:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   body.study-minimal #bookshelfCard,
   body.study-minimal #writeCol { display: none; }
-  body.study-minimal #studyMainGrid { grid-template-columns: minmax(0,1fr); }
-  body.study-minimal #wordFace { text-align: center; padding: 28px 16px 20px; }
+  /* Minimal nho, khong khung ngoai (dinh chinh 11/12): the hoc mat
+     nen/vien/bong, chi chu + dap an + cham; nghia khong khung (tren),
+     mau toi gian, nut gon. */
+  body.study-minimal #studyCard { background: transparent; border: none;
+    box-shadow: none; padding-left: 4px; padding-right: 4px; }
+  .dark body.study-minimal #studyCard { background: transparent; }
+  body.study-minimal #wordFace { text-align: center; padding: 12px 8px 8px;
+    margin-left: 0; margin-right: 0; }
+  body.study-minimal #wordFace.card-peeking { background-color: transparent; }
   body.study-minimal .word-form-row { justify-content: center; }
-  body.study-minimal #wordForm { font-size: 64px; }
-  body.study-minimal #answerPanel { text-align: left; margin-top: 20px; }
-  body.study-minimal #answerReading { font-size: 36px; }
-  body.study-minimal #answerRomaji { font-size: 19px; }
-  body.study-minimal #answerMeaning { font-size: 32px; }
+  body.study-minimal #wordForm { font-size: clamp(40px, 7vw, 56px); flex: 0 1 auto; }
+  body.study-minimal #answerPanel { text-align: center; margin-top: 14px;
+    justify-items: center; }
+  body.study-minimal .answer-reading-row,
+  body.study-minimal .answer-romaji-row,
+  body.study-minimal .answer-meaning-row { justify-content: center; }
+  body.study-minimal #answerReading { font-size: 30px; }
+  body.study-minimal #answerRomaji { font-size: 17px; }
+  body.study-minimal #answerMeaning { font-size: 26px; }
   body.study-minimal #cardFlipHint { text-align: center; }
-  @media (min-width: 1024px) {
-    body.study-minimal #answerPanel { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); }
-  }
+  body.study-minimal #studyButtonRow { margin-top: 10px; gap: 6px; }
+  body.study-minimal .grade-btn { height: 34px; padding: 0 10px; font-size: 13px; }
+  body.study-minimal #prevWord { width: 32px; height: 34px; }
+  body.study-minimal #nextWord { height: 34px; padding: 0 10px; font-size: 13px; }
   @media (max-width: 767px) {
     body.study-minimal #todayStats { display: none; }
-    body.study-minimal #wordFace { padding: 20px 8px 14px; }
-    body.study-minimal #wordForm { font-size: 52px; }
-    body.study-minimal #answerReading { font-size: 30px; }
-    body.study-minimal #answerMeaning { font-size: 26px; }
+    body.study-minimal #wordFace { padding: 10px 4px 6px; }
+    body.study-minimal #wordForm { font-size: clamp(36px, 11vw, 46px); }
+    body.study-minimal #answerReading { font-size: 26px; }
+    body.study-minimal #answerMeaning { font-size: 23px; }
+    body.study-minimal .grade-btn { height: 34px; padding: 0 3px; font-size: 12.5px; }
+    body.study-minimal #prevWord { flex-basis: 26px; width: 26px; height: 34px; }
+    body.study-minimal #nextWord { height: 34px; padding: 0 6px; }
   }
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
@@ -630,7 +645,7 @@
           </span>
           <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
         </div>
-        <!-- Desktop doc trai viet phai cung luc, cham duoi; mobile doc tren viet duoi (Giam doc 11/12). -->
+        <!-- Doc tren viet duoi toan chieu rong, cham duoi; desktop khong luoi hai cot (dinh chinh Giam doc 11/12). -->
         <div id="studyMainGrid">
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
