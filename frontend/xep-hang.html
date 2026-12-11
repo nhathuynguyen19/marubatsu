@@ -113,6 +113,7 @@
   <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bảng xếp hạng mức độ thuộc bài</p>
 </div>
 
+
       <!-- Top 3 noi bat -->
       <section class="mt-5">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Top 3</h2>
@@ -264,13 +265,18 @@
     userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
     '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>';
   }
-  var headers = {};
+  /* getAccessToken tra Promise: cho token xong moi goi, guest token
+   * null thi goi cong khai khong Bearer. */
+  var tokenPromise = Promise.resolve(null);
   try {
     var topAuth = window.top && window.top.MarubatsuAuth;
-    var token = topAuth && topAuth.getAccessToken && topAuth.getAccessToken();
-    if (token) headers.Authorization = 'Bearer ' + token;
+    if (topAuth && topAuth.getAccessToken) tokenPromise = topAuth.getAccessToken();
   } catch (e) {}
-  fetch('/ranking?limit=100', { headers: headers })
+  tokenPromise.catch(function () { return null; }).then(function (token) {
+    var headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    return fetch('/ranking?limit=100', { headers: headers });
+  })
     .then(function (r) { return r.json(); })
     .then(function (data) {
       RANKING = data.entries || [];
