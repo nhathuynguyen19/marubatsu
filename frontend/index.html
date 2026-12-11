@@ -452,6 +452,14 @@
   /* Bán kính mắc nét của CHUỘT (ý 14a: max(3.2px, 3% ô)/ô, tính lại
    * theo CELL mới trong layoutGrid). Cảm ứng không dùng cổng này. */
   var HIT_R = Math.max(3.2, CELL * 0.03) / CELL;
+  /* Ngưỡng bắt điểm đầu nét theo px thật, tính động theo CELL hiện tại
+   * (ô lớn dần 176-184px không làm vùng bắt phình theo): cảm ứng 24px
+   * cho ngón tay nhưng vẫn phải chạm gần chấm (Chủ tịch báo 11/12 chạm
+   * lệch đã tự vẽ), chuột 12px rộng nhẹ dễ bắt (bổ sung 11/12, trước
+   * 4.2px), bút giữ HIT_R chính xác. */
+  function startHitR(pointerType) {
+    return (pointerType === "touch" ? 24 : pointerType === "mouse" ? 12 : Math.max(3.2, CELL * 0.03)) / CELL;
+  }
   var DEBOUNCE_MS = 80;
 
   /* ---- Thứ tự từ trong bài theo vocab.json (TẠM) ----
@@ -1856,15 +1864,13 @@
     /* Chỉ gắn khi con trỏ ở trong/lân cận ô (tự động gắn nét sau của
      * completeDragStroke truyền tọa độ con trỏ thật; ngoài ô thì thôi). */
     if (p.x < -0.1 || p.x > 1.1 || p.y < -0.1 || p.y > 1.1) return;
-    /* Chuột/bút: cổng chấm. Cảm ứng: gắn ngay. */
-    if (e.pointerType !== "touch") {
-      var d0 = Math.hypot(p.x - med[0].x, p.y - med[0].y);
-      if (d0 > HIT_R) return;
-    }
+    var d0 = Math.hypot(p.x - med[0].x, p.y - med[0].y);
+    if (d0 > startHitR(e.pointerType)) return;
     var proj = projectOnMedian(p, med, 0, 1);
     G.engaged = true;
     G.gesture = "draw";
-    G.progFrac = Math.max(0, Math.min(0.9, proj.frac));
+    /* Cảm ứng tiến độ từ 0, nét theo ngón — không chiếu nhảy/tự vẽ. */
+    G.progFrac = e.pointerType === "touch" ? 0 : Math.max(0, Math.min(0.9, proj.frac));
     G.curPt = pointAtFrac(med, G.progFrac);
     G.devSum = 0; G.devN = 0; G.stray = 0;
     paperOff();
@@ -1933,54 +1939,38 @@
       }
       return;
     }
-    /* Chưa mắc: gắn nét (ý 11/14a, anh chốt 10/12) — phân biệt loại con trỏ:
-     * - Chuột/bút (chính xác, như trang cũ): chỉ gắn khi con trỏ tới trong
-     *   hitR (~0.03 ô) của chấm đầu nét. Chưa tới chấm thì không nhận,
-     *   không vẽ. Không có pointerType thì coi như chuột (mặc định an toàn).
-     * - Cảm ứng: gắn ngay khi chạm/kéo trong ô (chấm 4px gần như không chạm
-     *   trúng được bằng ngón tay); tiến độ khởi tạo bằng phép chiếu vị trí
-     *   chạm lên đường tâm nét (tối đa 0.9). Vuốt dọc để cuộn trang vẫn
-     *   được: phân loại cử chỉ ở MỌI lần di sớm (chưa có tiến độ vẽ thật)
-     *   — vuốt chủ yếu dọc + vượt ~16px mà xa đường tâm nét thì coi là
-     *   cuộn, không gắn (M1); chạm gần đường tâm (dist <= 0.10) thì coi
-     *   là vẽ, gắn ngay; chưa phân loại được (độ dời nhỏ, xa đường tâm)
-     *   thì chờ thêm, chưa gắn. */
+    /* Chưa mắc: cổng chấm đầu nét mọi loại con trỏ (Chủ tịch 11/12):
+     * cảm ứng điểm chạm đầu tiên phải trong 24px của chấm, chạm lệch cả
+     * cử chỉ không gắn (vuốt dọc lệch phân loại cuộn, trượt qua chấm
+     * giữa cử chỉ không tự mắc), gắn xong tiến độ 0 theo ngón tay;
+     * chuột trong 12px, bút HIT_R. */
     var proj0 = projectOnMedian(p, med, 0, 1);
     var inCell = p.x >= -0.1 && p.x <= 1.1 && p.y >= -0.1 && p.y <= 1.1;
     if (e.pointerType === "touch") {
+      if (G.gesture === "scroll") return;
+      var dStart = Math.hypot(p.x - med[0].x, p.y - med[0].y);
       if (downInfo && downInfo.cell === G.ci) {
-        if (G.gesture === "scroll") return; // đã quyết là cuộn: không gắn nữa
-        if (G.gesture !== "draw") {
+        var r0 = cv.getBoundingClientRect();
+        var dp = { x: (downInfo.x - r0.left) / r0.width, y: (downInfo.y - r0.top) / r0.height };
+        if (Math.hypot(dp.x - med[0].x, dp.y - med[0].y) > startHitR("touch")) {
           var ddx = e.clientX - downInfo.x, ddy = e.clientY - downInfo.y;
-          var moved = Math.hypot(ddx, ddy);
-          if (moved > 16 && Math.abs(ddy) > Math.abs(ddx) * 1.5 && proj0.dist > 0.10) {
-            G.gesture = "scroll";
-            return;
-          }
-          if (proj0.dist <= 0.10) {
-            G.gesture = "draw";
-          } else if (moved <= 16) {
-            return; // chưa phân loại được: chờ lần di sau, chưa gắn
-          } else {
-            /* Đã di chuyển > 16px nhưng không thỏa điều kiện cuộn (đi ngang,
-             * hoặc đi dọc nhưng vẫn gần đường tâm): coi là vẽ. */
-            G.gesture = "draw";
-          }
+          if (Math.hypot(ddx, ddy) > 16 && Math.abs(ddy) > Math.abs(ddx) * 1.5) G.gesture = "scroll";
+          return;
         }
-      }
+      } else if (dStart > startHitR("touch")) return;
+      G.gesture = "draw";
     } else {
-      /* Chuột/bút (kể cả khi pointerType thiếu): cổng chấm. */
       var d0 = Math.hypot(p.x - med[0].x, p.y - med[0].y);
-      if (d0 > HIT_R) return;
+      if (d0 > startHitR(e.pointerType)) return;
       G.gesture = "draw";
     }
     if (inCell) {
       G.engaged = true;
-      G.progFrac = Math.max(0, Math.min(0.9, proj0.frac));
+      G.progFrac = e.pointerType === "touch" ? 0 : Math.max(0, Math.min(0.9, proj0.frac));
       G.curPt = pointAtFrac(med, G.progFrac);
       G.devSum = 0; G.devN = 0; G.stray = 0;
       drawCell(G.ci);
-      guideDrag(e, cv); // xử lý luôn sự kiện này như khi đã mắc
+      if (e.pointerType !== "touch") guideDrag(e, cv);
     }
   }
   function completeDragStroke() {
@@ -2185,7 +2175,7 @@
     var med = cell.med[done];
     if (!med || !med.length) return false;
     var p = normPt(e, cv);
-    return Math.hypot(p.x - med[0].x, p.y - med[0].y) <= 0.25;
+    return Math.hypot(p.x - med[0].x, p.y - med[0].y) <= startHitR("touch");
   }
   function attachCellHandlers(cellBtn, i) {
     var cv = cellBtn.querySelector("canvas");
