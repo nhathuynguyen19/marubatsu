@@ -4619,7 +4619,9 @@
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
       body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm nhanh một cái để lật hẳn thẻ, bấm nữa để lật lại." },
-    { sel: "#gradeRow",
+    /* #gradeRow la display:contents (rect rong) nen khoanh hang nut
+       that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
+    { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
       body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển từ tiếp theo; Chưa thuộc/50-50 ở lại xem đáp án, nút Từ tiếp theo sẽ hiện để bạn bấm sang khi sẵn sàng." },
     { sel: "#writeGrid",
@@ -4642,16 +4644,23 @@
     var step = TOUR_STEPS[tourStep];
     var el = tourTarget(step.sel) || $("studyCard");
     if (!el) return;
-    var r = el.getBoundingClientRect(), pad = 6;
+    var r = el.getBoundingClientRect(), pad = step.pad || 6;
     var spot = $("studyTourSpot"), card = $("studyTourCard"), arrow = $("studyTourArrow");
     spot.style.top = (r.top - pad) + "px";
     spot.style.left = (r.left - pad) + "px";
     spot.style.width = (r.width + pad * 2) + "px";
     spot.style.height = (r.height + pad * 2) + "px";
     var cw = card.offsetWidth, ch = card.offsetHeight;
-    var vw = window.innerWidth, vh = window.innerHeight, gap = 16;
-    var below = r.bottom + gap + ch <= vh - 8;
-    var top = below ? r.bottom + gap : Math.max(8, r.top - gap - ch);
+    var vw = window.innerWidth, vh = window.innerHeight, gap = step.gap || 16;
+    /* Chon phia du cho; khong phia nao du thi phia rong hon, va kep
+       top de modal khong chong len vung khoanh (spot da cong pad). */
+    var spotTop = r.top - pad, spotBottom = r.bottom + pad;
+    var below = spotBottom + gap + ch <= vh - 8 ||
+      (r.top - gap - ch < 8 && vh - spotBottom >= spotTop);
+    var top = below ? spotBottom + gap : spotTop - gap - ch;
+    top = Math.min(Math.max(8, top), Math.max(8, vh - ch - 8));
+    if (below && top < spotBottom + 12 && spotBottom + 12 + ch <= vh - 8) top = spotBottom + 12;
+    if (!below && top + ch > spotTop - 12 && spotTop - 12 - ch >= 8) top = spotTop - 12 - ch;
     var left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), Math.max(12, vw - cw - 12));
     /* Khong che nut feedback (FAB goc duoi phai tren dien thoai). */
     var fab = $("feedbackFab");
@@ -4659,7 +4668,9 @@
       var fr = fab.getBoundingClientRect();
       if (fr.width > 0 && left < fr.right && left + cw > fr.left &&
           top < fr.bottom && top + ch > fr.top) {
-        top = Math.max(8, fr.top - ch - 12);
+        var fabTop = Math.max(8, fr.top - ch - 12);
+        /* Chi day len khi khong de len vung khoanh/nut dang chi. */
+        if (fabTop + ch <= spotTop - 12 || fabTop >= spotBottom + 12) top = fabTop;
       }
     }
     card.style.top = top + "px";
@@ -4667,10 +4678,10 @@
     var ax = Math.min(Math.max(18, r.left + r.width / 2 - left - 7), cw - 32);
     arrow.style.left = ax + "px";
     if (below) { arrow.style.top = "-7px"; arrow.style.bottom = "auto";
-      arrow.style.borderLeft = "1px solid #E5E7EB"; arrow.style.borderTop = "1px solid #E5E7EB";
+      arrow.style.borderLeft = "2px solid #22C55E"; arrow.style.borderTop = "2px solid #22C55E";
       arrow.style.borderRight = "none"; arrow.style.borderBottom = "none"; }
     else { arrow.style.bottom = "-7px"; arrow.style.top = "auto";
-      arrow.style.borderRight = "1px solid #E5E7EB"; arrow.style.borderBottom = "1px solid #E5E7EB";
+      arrow.style.borderRight = "2px solid #22C55E"; arrow.style.borderBottom = "2px solid #22C55E";
       arrow.style.borderLeft = "none"; arrow.style.borderTop = "none"; }
   }
   function tourShowStep(i) {
