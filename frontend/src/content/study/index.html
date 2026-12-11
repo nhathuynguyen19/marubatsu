@@ -3513,6 +3513,14 @@
 
   /* ---------- khởi tạo ---------- */
   document.addEventListener("DOMContentLoaded", function () {
+    /* Gieo thong ke ngay khi mo trang (giam doc duyet 11/12): gradeCache
+     * da doc tu localStorage luc script chay + knownTotal da luu ->
+     * tong/tiến độ hiện ngay, khong doi push/restore/catalog (truoc day
+     * "Tong … tu" khoang 9 giay moi lan tai lai du sidebar da biet tong).
+     * Tong gieo tu words.count cua /sync/version (offline-data.js phat
+     * marubatsu:total-known) thi ve lai khi version tra ve. */
+    renderTodayStats();
+    window.addEventListener("marubatsu:total-known", function () { renderTodayStats(); });
     /* Dropdown chung (nút Lọc + nút khóa học; item khóa học gắn riêng) */
     document.querySelectorAll(".dropdown-btn").forEach(function (btn) {
       btn.addEventListener("click", function (e) {

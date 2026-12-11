@@ -247,11 +247,66 @@
     return cachePut(KEY_VERSIONS, v).then(function () { return v; });
   }
 
+  /* Goi /sync/version SOM (Viec 73 — load song song): version la public,
+   * khong phu thuoc auth/layout — ban fetch ngay khi module nap (neu da
+   * co cache, tuc warm load se can den no) de no chay song song voi
+   * boot/auth/me, thay vi doi loadCatalog (sau modal/push/restore) moi
+   * goi. Quyet dinh delta/full van doi version xong (thu tu bat buoc
+   * giu nguyen), chi la fetch bat dau som. Ban som qua 60s thi
+   * checkVersion fetch lai (tranh dung ban cu khi user dung lau o modal
+   * dang nhap). Ban som loi (blip mang) thi luc can that thu lai 1 lan. */
+  var earlyVersion = null; // {promise, at}
+  /* Gieo tong so tu tu words.count cua /sync/version (giam doc duyet
+   * 11/12): tong hien ngay khi version tra ve, khong doi /sync/full/
+   * catalog tai xong (profile moi chua co knownTotal thi sidebar +
+   * thong ke het ket "…" luc full cham). Ghi vao localStorage
+   * marubatsu-sidebar-stats (giu due da luu) roi phat su kien de
+   * layout/Study render lai. Tong that khi catalog tai du se ghi de
+   * (catalogTotalWords) nhu cu. */
+  function seedTotalFromVersion(remote) {
+    try {
+      var count = remote && remote.words && remote.words.count;
+      if (typeof count !== 'number' || !(count > 0)) return;
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('marubatsu-sidebar-stats') || 'null'); } catch (e) {}
+      if (saved && saved.total === count) return;
+      var due = (saved && typeof saved.due === 'number') ? saved.due : 0;
+      localStorage.setItem('marubatsu-sidebar-stats', JSON.stringify({ total: count, due: due }));
+      window.dispatchEvent(new CustomEvent('marubatsu:total-known', { detail: { total: count } }));
+    } catch (e) {}
+  }
+  function startEarlyVersion() {
+    if (earlyVersion) return earlyVersion.promise;
+    var p = fetchNoStore('/sync/version').then(function (remote) {
+      seedTotalFromVersion(remote);
+      return remote;
+    }).catch(function () { return null; });
+    earlyVersion = { promise: p, at: Date.now() };
+    return p;
+  }
+  function remoteVersion() {
+    if (earlyVersion && (Date.now() - earlyVersion.at) < 60000) {
+      return earlyVersion.promise.then(function (remote) {
+        if (remote) return remote;
+        earlyVersion = null;
+        return fetchNoStore('/sync/version');
+      });
+    }
+    return fetchNoStore('/sync/version');
+  }
+  /* Ban fetch version som khi module nap. Warm load: checkVersion dung
+   * lai ban som (Viec 73). Cold load (chua co cache): van ban som de
+   * gieo tong so tu tu words.count (seedTotalFromVersion) — 1 request
+   * nhe, khong doi full; quyet dinh delta/full khong doi. */
+  startEarlyVersion();
+
   /* Gọi GET /sync/version 1 lần (no-store, bypass SW), so với version đã
-   * lưu. Chỉ gọi 1 lần lúc mở trang, KHÔNG poll. Lỗi thì dùng cache. */
+   * lưu. Chỉ gọi 1 lần lúc mở trang, KHÔNG poll. Lỗi thì dùng cache.
+   * Fetch remote dung ban som o tren neu con tuoi (Viec 73). */
   function checkVersion() {
     return getVersions().then(function (stored) {
-      return fetchNoStore('/sync/version').then(function (remote) {
+      return remoteVersion().then(function (remote) {
+        seedTotalFromVersion(remote);
         var groupsChanged = [];
         var countMismatch = [];
         if (!stored || !stored.catalog_version) {
@@ -301,14 +356,14 @@
     return cachePut(groupKey(group), items);
   }
   function readAllGroups() {
-    var out = {};
-    var chain = Promise.resolve();
-    GROUP_NAMES.forEach(function (g) {
-      chain = chain.then(function () {
-        return getGroup(g).then(function (items) { out[g] = items; });
-      });
+    /* 5 nhom doc song song (Viec 73) — khoa khac nhau, khong phu thuoc. */
+    return Promise.all(GROUP_NAMES.map(function (g) {
+      return getGroup(g).then(function (items) { return [g, items]; });
+    })).then(function (pairs) {
+      var out = {};
+      pairs.forEach(function (pair) { out[pair[0]] = pair[1]; });
+      return out;
     });
-    return chain.then(function () { return out; });
   }
 
   /* Gọi delta: đã đăng nhập dùng /sync/delta (có dữ liệu user),
@@ -373,48 +428,41 @@
     return getVersions().then(function (stored) {
       var storedGroups = (stored && stored.groups) || {};
       var remoteGroups = (versions && versions.groups) || {};
-      var chain = Promise.resolve({ changedGroups: [] });
+      /* 5 nhom merge song song (Viec 73) — khoa khac nhau, khong phu
+       * thuoc nhau. Moi viec tra ten nhom neu co doi, null neu khong. */
+      var tasks = [];
       /* words */
-      chain = chain.then(function (acc) {
-        return getGroup('words').then(function (words) {
-          words = words || [];
-          words = upsertById(words, delta.words);
-          words = removeByIds(words, delta.deleted_word_ids);
-          return putGroup('words', words).then(function () {
-            if ((delta.words && delta.words.length) || (delta.deleted_word_ids && delta.deleted_word_ids.length)) acc.changedGroups.push('words');
-            return acc;
-          });
+      tasks.push(getGroup('words').then(function (words) {
+        words = words || [];
+        words = upsertById(words, delta.words);
+        words = removeByIds(words, delta.deleted_word_ids);
+        return putGroup('words', words).then(function () {
+          return ((delta.words && delta.words.length) || (delta.deleted_word_ids && delta.deleted_word_ids.length)) ? 'words' : null;
         });
-      });
+      }));
       /* grammar_points */
-      chain = chain.then(function (acc) {
-        return getGroup('grammar_points').then(function (gps) {
-          gps = gps || [];
-          gps = upsertById(gps, delta.grammar_points);
-          gps = removeByIds(gps, delta.deleted_grammar_point_ids);
-          return putGroup('grammar_points', gps).then(function () {
-            if ((delta.grammar_points && delta.grammar_points.length) || (delta.deleted_grammar_point_ids && delta.deleted_grammar_point_ids.length)) acc.changedGroups.push('grammar_points');
-            return acc;
-          });
+      tasks.push(getGroup('grammar_points').then(function (gps) {
+        gps = gps || [];
+        gps = upsertById(gps, delta.grammar_points);
+        gps = removeByIds(gps, delta.deleted_grammar_point_ids);
+        return putGroup('grammar_points', gps).then(function () {
+          return ((delta.grammar_points && delta.grammar_points.length) || (delta.deleted_grammar_point_ids && delta.deleted_grammar_point_ids.length)) ? 'grammar_points' : null;
         });
-      });
+      }));
       /* occurrences: danh sách thì thay toàn bộ, null thì giữ nguyên */
-      chain = chain.then(function (acc) {
-        if (delta.occurrences === null || delta.occurrences === undefined) return acc;
-        if (!Array.isArray(delta.occurrences)) return acc;
-        return putGroup('occurrences', delta.occurrences).then(function () {
-          acc.changedGroups.push('occurrences');
-          return acc;
-        });
-      });
+      tasks.push((function () {
+        if (delta.occurrences === null || delta.occurrences === undefined) return Promise.resolve(null);
+        if (!Array.isArray(delta.occurrences)) return Promise.resolve(null);
+        return putGroup('occurrences', delta.occurrences).then(function () { return 'occurrences'; });
+      })());
       /* courses/lessons: version nhóm đổi thì tải lại toàn bộ nhóm */
       ['courses', 'lessons'].forEach(function (group) {
-        chain = chain.then(function (acc) {
+        tasks.push((function () {
           var sv = storedGroups[group] && storedGroups[group].version;
           var rv = remoteGroups[group] && remoteGroups[group].version;
           var deltaItems = delta[group] || [];
-          if (rv && sv && rv === sv && deltaItems.length === 0) return acc;
-          if (!rv && deltaItems.length === 0) return acc;
+          if (rv && sv && rv === sv && deltaItems.length === 0) return Promise.resolve(null);
+          if (!rv && deltaItems.length === 0) return Promise.resolve(null);
           return reloadGroupFromApi(group).then(function (full) {
             return putGroup(group, full);
           }).catch(function () {
@@ -422,13 +470,11 @@
             return getGroup(group).then(function (cur) {
               return putGroup(group, upsertById(cur || [], deltaItems));
             });
-          }).then(function () {
-            acc.changedGroups.push(group);
-            return acc;
-          });
-        });
+          }).then(function () { return group; });
+        })());
       });
-      return chain.then(function (acc) {
+      return Promise.all(tasks).then(function (changed) {
+        var acc = { changedGroups: changed.filter(function (g) { return !!g; }) };
         /* Chỉ lưu version SAU KHI merge xong. */
         if (versions && versions.catalog_version) {
           return saveVersions(versions).then(function () { return acc; });
@@ -451,11 +497,8 @@
         grammar_points: full.grammar_points || [],
         occurrences: full.occurrences || []
       };
-      var chain = Promise.resolve();
-      GROUP_NAMES.forEach(function (g) {
-        chain = chain.then(function () { return putGroup(g, groups[g]); });
-      });
-      return chain.then(function () {
+      /* Ghi 5 nhom song song (Viec 73) — khoa khac nhau. */
+      return Promise.all(GROUP_NAMES.map(function (g) { return putGroup(g, groups[g]); })).then(function () {
         return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
           if (full.versions) return saveVersions(full.versions);
           return null;
@@ -477,11 +520,8 @@
           grammar_points: full.grammar_points || [],
           occurrences: full.occurrences || []
         };
-        var chain = Promise.resolve();
-        GROUP_NAMES.forEach(function (g) {
-          chain = chain.then(function () { return putGroup(g, groups[g]); });
-        });
-        return chain.then(function () {
+        /* Ghi 5 nhom song song (Viec 73) — khoa khac nhau. */
+        return Promise.all(GROUP_NAMES.map(function (g) { return putGroup(g, groups[g]); })).then(function () {
           return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
             if (full.versions) return saveVersions(full.versions);
             return fetchNoStore('/sync/version').then(function (v) { return saveVersions(v); }).catch(function () { return null; });
@@ -498,9 +538,14 @@
   function loadCatalog(opts) {
     opts = opts || {};
     var authed = !!opts.authed;
-    return getSchema().then(function (schema) {
-      return getVersions().then(function (stored) {
-        return readAllGroups().then(function (groups) {
+    /* Doc schema/versions/groups song song (Viec 73) — doc lap nhau:
+     * bat dau ca 3 ngay tu dau, await theo thu tu cu. */
+    var schemaP = getSchema();
+    var storedP = getVersions();
+    var groupsP = readAllGroups();
+    return schemaP.then(function (schema) {
+      return storedP.then(function (stored) {
+        return groupsP.then(function (groups) {
           var hasCache = stored && stored.catalog_version && groups.words !== null && groups.courses !== null;
           if (schema !== null && schema !== SCHEMA_VERSION) hasCache = false; // schema khác → cold load
           if (!hasCache) {
@@ -510,19 +555,17 @@
               var loader = (typeof opts.coldLoader === 'function')
                 ? opts.coldLoader().then(function (r) {
                     var g = r.groups || {};
-                    var chain = Promise.resolve();
-                    GROUP_NAMES.forEach(function (gn) {
-                      /* Nhóm thiếu (cold loader không tải, vd trang Học
-                       * không trả grammar_points) thì BỎ QUA — không ghi
-                       * đè cache dùng chung (trả [] sẽ "nhiễm" cache:
-                       * Ngữ pháp đọc cache thấy 0 điểm). Chỉ ghi nhóm
-                       * nào loader thực sự trả. (Sửa lỗi "nhiễm" cache,
-                       * Tinh chỉnh UI phát hiện 11/12, giám đốc giao.) */
-                      if (g[gn] !== undefined && g[gn] !== null) {
-                        chain = chain.then(function () { return putGroup(gn, g[gn]); });
-                      }
-                    });
-                    return chain.then(function () {
+                    /* Ghi cac nhom loader tra song song (Viec 73). Nhóm
+                     * thiếu (cold loader không tải, vd trang Học
+                     * không trả grammar_points) thì BỎ QUA — không ghi
+                     * đè cache dùng chung (trả [] sẽ "nhiễm" cache:
+                     * Ngữ pháp đọc cache thấy 0 điểm). Chỉ ghi nhóm
+                     * nào loader thực sự trả. (Sửa lỗi "nhiễm" cache,
+                     * Tinh chỉnh UI phát hiện 11/12, giám đốc giao.) */
+                    var writes = GROUP_NAMES.filter(function (gn) {
+                      return g[gn] !== undefined && g[gn] !== null;
+                    }).map(function (gn) { return putGroup(gn, g[gn]); });
+                    return Promise.all(writes).then(function () {
                       return cachePut(KEY_SCHEMA, SCHEMA_VERSION).then(function () {
                         if (r.versions) return saveVersions(r.versions);
                         return null;
@@ -634,28 +677,25 @@
     });
   }
   function getCharacters(chars) {
+    /* Doc/fetch cac ky tu song song (Viec 73) — dedupe fetch trung ky tu
+     * da co trong fetchCharacterCompensation. */
     var out = {};
-    var chain = Promise.resolve();
-    (chars || []).forEach(function (ch) {
-      chain = chain.then(function () {
-        return getCharacter(ch).then(function (d) { out[ch] = d; });
-      });
-    });
-    return chain.then(function () { return out; });
+    return Promise.all((chars || []).map(function (ch) {
+      return getCharacter(ch).then(function (d) { out[ch] = d; });
+    })).then(function () { return out; });
   }
   /* Lấy written character của 1 bài qua endpoint gom, cache theo ký tự.
    * Trả mảng ký tự (mỗi phần tử giữ nguyên dạng endpoint trả về). */
   function getLessonCharacters(lessonId) {
     return fetchNoStore('/catalog/lessons/' + encodeURIComponent(lessonId) + '/characters').then(function (d) {
       var list = Array.isArray(d) ? d : (d && Array.isArray(d.characters) ? d.characters : (d && Array.isArray(d.items) ? d.items : []));
-      var chain = Promise.resolve();
+      /* Ghi cache cac ky tu song song (Viec 73). */
+      var writes = [];
       list.forEach(function (item) {
         var ch = item && (item.character || item.ch || item.written_form);
-        if (ch) {
-          chain = chain.then(function () { return putCharacter(ch, item); });
-        }
+        if (ch) writes.push(putCharacter(ch, item));
       });
-      return chain.then(function () { return list; });
+      return Promise.all(writes).then(function () { return list; });
     }).catch(function () { return []; });
   }
 
