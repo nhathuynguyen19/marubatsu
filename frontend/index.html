@@ -16,7 +16,9 @@
    * rộng tối đa 184px không khổng lồ), căn giữa khối + hàng cuối. */
   .write-cell { position: relative; width: var(--cell-size, 176px); height: var(--cell-size, 176px); flex: none; touch-action: pan-y; cursor: crosshair; }
   /* Thẻ học: chừa chỗ cho header sticky khi cuộn lên đầu sau bấm next/prev. */
-  #studyCard { scroll-margin-top: 76px; }
+  #studyCard { scroll-margin-top: 76px; background: #FCFCFC;
+    border-color: #E5E7EB; box-shadow: none; }
+  .dark #studyCard { background: #1A1A1A; border-color: #2A2A2A; }
   /* Tieu de Hoc tu vung: mau tuong minh sang/toi. */
   #studyPageTitle { font-size: 28px; line-height: 1.2; font-weight: 800; color: #111827; }
   #studyPageDesc { margin-top: 4px; font-size: 15px; color: #6B7280; }
@@ -39,12 +41,12 @@
      day), dien thoai hang can giua rut nhan 50-50/Tiep. Mau tuong
      minh o day (app.css thieu dark:* moi): diu ro, hoa nen sang/toi,
      tuong phan chu >= 4.5:1; nut dang chon dam hon cung mau. */
-  #studyButtonRow { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  #studyButtonRow { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
   #studyButtonRow .btn-row-spacer { flex: 1 1 auto; }
-  #prevWord { flex: none; width: 38px; height: 38px; padding: 0; font-size: 20px; line-height: 1; }
+  #prevWord { flex: none; width: 32px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
   #gradeRow { display: contents; }
   #gradeRow.hidden { display: none; }
-  .grade-btn { flex: none; height: 38px; padding: 0 14px; font-size: 14px; }
+  .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
   .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
      #7DD3A7 nen #17352A vien #3F8F6B nut #9FE3BD; 50-50 #E7C46A/
@@ -52,28 +54,37 @@
      #FFB4BD. Ap nguyen ma ca sang/toi (chip dam tren the sang van
      tuong phan 5.3-7.5:1); dang chon = nen mau nut, chu mau nen
      (7.96-9.02:1). Thanh/so tien do Code UI giu (PR248). */
-  .grade-btn.grade-half { background-color: #3A3320; color: #E7C46A; border-color: #A98A3D; }
-  .grade-btn.grade-known { background-color: #17352A; color: #7DD3A7; border-color: #3F8F6B; }
-  .grade-btn.grade-again { background-color: #44272C; color: #E58A8A; border-color: #B45B67; }
-  .grade-btn.grade-half.grade-selected { background-color: #F3D98B !important; color: #3A3320 !important; border-color: #A98A3D !important; }
-  .grade-btn.grade-known.grade-selected { background-color: #9FE3BD !important; color: #17352A !important; border-color: #3F8F6B !important; }
-  .grade-btn.grade-again.grade-selected { background-color: #FFB4BD !important; color: #44272C !important; border-color: #B45B67 !important; }
+  /* Ban Hoc cuoi (11/12): xam trung tinh, mau trang thai nhe, chu
+     cham mau trang thai — sang nen tint nhat, toi nen tint tram,
+     tuong phan chu >= 4.5:1 ca hai theme. */
+  .grade-btn.grade-half { background-color: #FBF6E9; color: #8A6D1F; border-color: #E3D3A3; }
+  .grade-btn.grade-known { background-color: #EFF6F1; color: #2F6B4F; border-color: #BCD8C6; }
+  .grade-btn.grade-again { background-color: #FBF0F0; color: #A63D3D; border-color: #E4BCBC; }
+  .dark .grade-btn.grade-half { background-color: #2B281C; color: #D9BE7A; border-color: #5C5133; }
+  .dark .grade-btn.grade-known { background-color: #1D2A22; color: #8FC7A8; border-color: #355544; }
+  .dark .grade-btn.grade-again { background-color: #2E2124; color: #D99A9A; border-color: #5E3A40; }
+  .grade-btn.grade-half.grade-selected { background-color: #F3E3B3 !important; color: #6B5410 !important; border-color: #D9BE7A !important; }
+  .grade-btn.grade-known.grade-selected { background-color: #CDE8D6 !important; color: #1E4D36 !important; border-color: #8FC7A8 !important; }
+  .grade-btn.grade-again.grade-selected { background-color: #F3CCCC !important; color: #7A2828 !important; border-color: #D99A9A !important; }
+  .dark .grade-btn.grade-half.grade-selected { background-color: #4A4023 !important; color: #F3E3B3 !important; border-color: #8A6D1F !important; }
+  .dark .grade-btn.grade-known.grade-selected { background-color: #2C4A38 !important; color: #CDE8D6 !important; border-color: #2F6B4F !important; }
+  .dark .grade-btn.grade-again.grade-selected { background-color: #4E2E33 !important; color: #F3CCCC !important; border-color: #A63D3D !important; }
   /* Tu tiep theo (Chu tich chot 11/12): mac dinh AN truoc cham,
      giu cho du tru (visibility, khong display) nen hang nut khong
      nhay desktop/mobile. Cham Chua thuoc/50-50/Quen moi hien de
      bam tu sang; Da thuoc tu sang, khong hien nut. */
-  #nextWord { flex: none; height: 38px; padding: 0 16px; font-size: 14px; visibility: hidden; }
+  #nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; visibility: hidden; }
   #nextWord.next-visible { visibility: visible; }
   #nextWord .next-label-short { display: none; }
   @media (max-width: 639px) {
     /* Man nho (Chu tich bao tran min-width 11/12): hang nut co theo
        the, nut cham chia deu min-width 0, khong tran/cat hai dau. */
     #studyButtonRow { justify-content: center; gap: 3px; width: 100%; max-width: 100%; }
-    #prevWord { flex: 0 0 28px; width: 28px; height: 36px; }
-    .grade-btn { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 4px;
+    #prevWord { flex: 0 0 28px; width: 28px; height: 34px; }
+    .grade-btn { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 4px;
       font-size: 13px; gap: 0; white-space: nowrap; overflow: hidden; }
     .grade-btn svg { display: none; }
-    #nextWord { flex: 0 0 auto; height: 36px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
+    #nextWord { flex: 0 0 auto; height: 34px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
     #studyButtonRow .btn-row-spacer { display: none; }
     .grade-btn.grade-half .grade-label { display: none; }
     .grade-btn.grade-half .grade-label-short { display: inline; }
@@ -93,7 +104,8 @@
   /* Nút chế độ viết đang chọn (setWriteMode toggle class active;
    * !important để thắng class Tailwind; nút chưa chọn dùng viền xám như
    * modeFree — KHÔNG để class tĩnh bg-brand trong HTML quyết trạng thái). */
-  .mode-btn.active { background-color: #2F4B7C !important; color: #fff !important; border-color: #2F4B7C !important; }
+  .mode-btn.active { background-color: #374151 !important; color: #fff !important; border-color: #374151 !important; }
+  .dark .mode-btn.active { background-color: #E5E7EB !important; color: #111827 !important; border-color: #E5E7EB !important; }
   /* Sách đang chọn trên kệ (renderBookshelf gắn class active): viền ring
    * 3px đậm + quầng mờ ngoài, thấy rõ cả 2 theme. */
   .book.active { box-shadow: 0 0 0 3px #2F4B7C, 0 0 0 5px rgba(47,75,124,.35); }
@@ -219,12 +231,158 @@
   #wordFace { cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
     touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     transition: background-color .15s ease; }
-  #wordFace.card-peeking { background-color: #EFF6FF; }
-  .dark #wordFace.card-peeking { background-color: #172554; }
+  #wordFace.card-peeking { background-color: #F3F4F6; }
+  .dark #wordFace.card-peeking { background-color: #262626; }
   #wordFace:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   #cardFlipHint { font-size: 13px; color: #6B7280; margin-top: 6px; }
+  /* The hoc KHONG lat (Chu tich 11/12): cach viet luon o tren, dap an
+     hien/an ngay duoi — desktop trai cach doc+romaji, phai dich noi
+     bat vung xanh; mobile doc tren, dich rong toan the duoi. Chu lon
+     dam sang ca sang/toi, mau tuong minh khong phu thuoc app.css. */
+  /* Hang co dinh (ban Hoc cuoi 11/12): panel dap an luon chiem cho —
+     hang chu/doc, romaji, nhan NGHIA, vung nghia co chieu cao toi
+     thieu co dinh; chua hien thi romaji/nghia la … mo + duong manh,
+     giu/bam/cham ngoai Da thuoc khong xe dich nut cham/vung viet. */
+  #answerPanel { display: grid; grid-template-columns: minmax(0,1fr);
+    gap: 6px; margin-top: 10px; align-items: start; }
+  .word-form-row { min-height: 58px; }
+  .answer-label { min-height: 16px; }
+  .answer-reading-row { min-height: 38px; }
+  .answer-romaji-row { min-height: 24px; }
+  .answer-meaning-row { min-height: 64px; align-items: flex-start; }
+  /* Lop giu cho … phu tren noi dung that (visibility hidden van chiem
+     dung chieu cao that cua tu/doc/nghia dai) -> giu/bam/cham khong
+     xe dich ke ca tu dai xuong nhieu hang. */
+  #answerPanel { position: relative; }
+  .answer-placeholder { display: none; }
+  #answerPanel.answer-hidden .answer-reading-col,
+  #answerPanel.answer-hidden .answer-meaning-col { visibility: hidden; }
+  #answerPanel.answer-hidden .answer-placeholder .answer-meaning-col { visibility: visible; }
+  #answerPanel.answer-hidden .answer-placeholder { display: grid;
+    grid-template-columns: minmax(0,1fr); gap: 6px;
+    position: absolute; inset: 0; align-content: start; }
+  .answer-placeholder .ph-reading { font-size: 28px; font-weight: 600;
+    line-height: 1.2; color: #C4C9D1; }
+  .answer-placeholder .ph-romaji { font-size: 16px; font-weight: 600; color: #C4C9D1; }
+  .answer-placeholder .ph-meaning { font-size: 24px; font-weight: 600;
+    line-height: 1.3; color: #C4C9D1; }
+  .dark .answer-placeholder .ph-reading,
+  .dark .answer-placeholder .ph-romaji,
+  .dark .answer-placeholder .ph-meaning { color: #4B5563; }
+  @media (max-width: 767px) {
+    .answer-placeholder .ph-reading { font-size: 26px; }
+    .answer-placeholder .ph-meaning { font-size: 22px; }
+  }
+  body.study-minimal .answer-placeholder { text-align: center; justify-items: center; }
+  body.study-minimal .answer-placeholder .ph-reading { font-size: 30px; }
+  body.study-minimal .answer-placeholder .ph-meaning { font-size: 26px; }
+  @media (max-width: 767px) {
+    body.study-minimal .answer-placeholder .ph-reading { font-size: 26px; }
+    body.study-minimal .answer-placeholder .ph-meaning { font-size: 23px; }
+  }
+  .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
+  .dark .answer-meaning-col { border-top-color: #2A2A2A; }
+  .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: #6B7280; margin-bottom: 2px; }
+  .dark .answer-label { color: #9CA3AF; }
+  .answer-reading-row, .answer-romaji-row, .answer-meaning-row {
+    display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #answerReading { font-size: 28px; font-weight: 800; line-height: 1.2; color: #111827; }
+  .dark #answerReading { color: #F9FAFB; }
+  #answerRomaji { font-size: 16px; font-weight: 600; color: #374151; }
+  .dark #answerRomaji { color: #D1D5DB; }
+  /* Nghia khong khung (dinh chinh 11/12): chu xanh diu tren nen the,
+     khong nen/vien/padding hop — mau toi gian sang/toi. */
+  .answer-meaning-col { background: transparent;
+    border-left: none; border-right: none; border-bottom: none;
+    border-radius: 0; display: flex; flex-direction: column;
+    justify-content: flex-start; min-width: 0; }
+  .answer-meaning-col .answer-label { color: #6B7280; }
+  .dark .answer-meaning-col .answer-label { color: #9CA3AF; }
+  #answerMeaning { font-size: 24px; font-weight: 800; line-height: 1.3; color: #1F2937; }
+  .dark #answerMeaning { color: #F3F4F6; }
+  @media (max-width: 767px) {
+    #answerPanel { grid-template-columns: minmax(0,1fr); gap: 6px; }
+    .word-form-row { min-height: 44px; }
+    .answer-reading-row { min-height: 36px; }
+    .answer-meaning-row { min-height: 58px; }
+    #answerReading { font-size: 26px; }
+    #answerMeaning { font-size: 22px; }
+  }
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
+  /* Dinh chinh (Giam doc 11/12): desktop KHONG luoi hai cot — giu doc
+     hien tai doc tren viet duoi toan chieu rong the, hang cham duoi
+     cung. Chu dai xuong hang, chu ngan (narau) mot hang; co chu co
+     gian theo be rong the (clamp vw), khong cot hep ep xuong hang. */
+  #studyMainGrid { display: block; margin-top: 20px; }
+  #studyMainGrid #wordFace { margin-top: 0; }
+  #writeCol { min-width: 0; margin-top: 16px; }
+  #writeCol #studyToolbarRow2 { margin-top: 0; }
+  #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
+    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto; }
+  #answerReading, #answerRomaji { overflow-wrap: anywhere; min-width: 0; }
+  #answerMeaning { overflow-wrap: anywhere; }
+  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
+     + ke sach, chi the lon doc/romaji/dich + tien do (desktop) + cham;
+     mobile chi the + cham (an ca tien do). Tat Minimal day du nhu cu. */
+  #minimalToggle { display: inline-flex; align-items: center; gap: 7px; flex: none;
+    border-radius: 999px; border: 1px solid #D1D5DB; padding: 5px 10px 5px 12px;
+    font-size: 13px; font-weight: 700; color: #374151; background: #F9FAFB; cursor: pointer; }
+  .dark #minimalToggle { border-color: #3A3A3A; color: #D1D5DB; background: #262626; }
+  #minimalToggle .minimal-knob { width: 34px; height: 19px; border-radius: 999px;
+    background: #D1D5DB; position: relative; flex: none; transition: background .15s ease; }
+  #minimalToggle .minimal-knob::after { content: ""; position: absolute; top: 2px; left: 2px;
+    width: 15px; height: 15px; border-radius: 999px; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s ease; }
+  #minimalToggle[aria-pressed="true"] { border-color: #9CA3AF; color: #1F2937; background: #F3F4F6; }
+  .dark #minimalToggle[aria-pressed="true"] { color: #F3F4F6; background: #262626; border-color: #4B5563; }
+  #minimalToggle[aria-pressed="true"] .minimal-knob { background: #6B7280; }
+  #minimalToggle[aria-pressed="true"] .minimal-knob::after { left: 17px; }
+  #minimalToggle:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  body.study-minimal #bookshelfCard,
+  body.study-minimal #writeCol { display: none; }
+  /* Minimal nho, khong khung ngoai (dinh chinh 11/12): the hoc mat
+     nen/vien/bong, chi chu + dap an + cham; nghia khong khung (tren),
+     mau toi gian, nut gon. */
+  body.study-minimal #studyCard { background: transparent; border: none;
+    box-shadow: none; padding-left: 4px; padding-right: 4px; }
+  .dark body.study-minimal #studyCard { background: transparent; }
+  body.study-minimal #wordFace { text-align: center; padding: 12px 8px 8px;
+    margin-left: 0; margin-right: 0; }
+  body.study-minimal #wordFace.card-peeking { background-color: transparent; }
+  body.study-minimal .word-form-row { justify-content: center; }
+  body.study-minimal #wordForm { font-size: clamp(40px, 7vw, 56px); flex: 0 1 auto; }
+  body.study-minimal #answerPanel { text-align: center; margin-top: 12px;
+    justify-items: center; }
+  body.study-minimal .word-form-row { min-height: 70px; }
+  body.study-minimal .answer-reading-row { min-height: 40px; }
+  body.study-minimal .answer-meaning-row { min-height: 68px; }
+  body.study-minimal .answer-meaning-col { width: 100%; }
+  body.study-minimal .answer-reading-row,
+  body.study-minimal .answer-romaji-row,
+  body.study-minimal .answer-meaning-row { justify-content: center; }
+  body.study-minimal #answerReading { font-size: 30px; }
+  body.study-minimal #answerRomaji { font-size: 17px; }
+  body.study-minimal #answerMeaning { font-size: 26px; }
+  body.study-minimal #cardFlipHint { text-align: center; }
+  body.study-minimal #studyButtonRow { margin-top: 10px; gap: 6px; }
+  body.study-minimal .grade-btn { height: 34px; padding: 0 10px; font-size: 13px; }
+  body.study-minimal #prevWord { width: 32px; height: 34px; }
+  body.study-minimal #nextWord { height: 34px; padding: 0 10px; font-size: 13px; }
+  @media (max-width: 767px) {
+    body.study-minimal #todayStats { display: none; }
+    body.study-minimal #wordFace { padding: 10px 4px 6px; }
+    body.study-minimal #wordForm { font-size: clamp(36px, 11vw, 46px); }
+    body.study-minimal .word-form-row { min-height: 58px; }
+    body.study-minimal .answer-reading-row { min-height: 36px; }
+    body.study-minimal .answer-meaning-row { min-height: 60px; }
+    body.study-minimal #answerReading { font-size: 26px; }
+    body.study-minimal #answerMeaning { font-size: 23px; }
+    body.study-minimal .grade-btn { height: 34px; padding: 0 3px; font-size: 12.5px; }
+    body.study-minimal #prevWord { flex-basis: 26px; width: 26px; height: 34px; }
+    body.study-minimal #nextWord { height: 34px; padding: 0 6px; }
+  }
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
      mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
@@ -547,7 +705,54 @@
             <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
             <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
           </span>
+          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
         </div>
+        <!-- Doc tren viet duoi toan chieu rong, cham duoi; desktop khong luoi hai cot (dinh chinh Giam doc 11/12). -->
+        <div id="studyMainGrid">
+        <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
+        <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
+          <div class="word-form-row">
+            <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
+            <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="written" aria-label="Sao chép chữ" title="Sao chép chữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          </div>
+          <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo.
+               Từ liên kết KHÔNG còn dòng riêng dưới mặt chữ (Giám đốc 11/12);
+               thông tin bài gốc giữ ở dòng phía trên (#lessonLink). -->
+          <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
+          <div id="answerPanel" class="answer-hidden" aria-hidden="true">
+            <div class="answer-reading-col">
+              <p class="answer-label">Cách đọc</p>
+              <div class="answer-reading-row">
+                <span id="answerReading" class="font-jp min-w-0">…</span>
+                <button type="button" class="copy-btn" data-copy-field="reading" aria-label="Sao chép cách đọc" title="Sao chép cách đọc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+              <div class="answer-romaji-row" id="answerRomajiRow">
+                <span id="answerRomaji" class="min-w-0">…</span>
+                <button type="button" class="copy-btn" data-copy-field="romaji" aria-label="Sao chép romaji" title="Sao chép romaji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+            <div class="answer-meaning-col">
+              <p class="answer-label">Nghĩa</p>
+              <div class="answer-meaning-row">
+                <span id="answerMeaning" class="min-w-0">…</span>
+                <button type="button" class="copy-btn" data-copy-field="meaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+            <div class="answer-placeholder" aria-hidden="true">
+              <div>
+                <p class="answer-label">Cách đọc</p>
+                <div class="answer-reading-row"><span class="ph-reading">…</span></div>
+                <div class="answer-romaji-row"><span class="ph-romaji">…</span></div>
+              </div>
+              <div class="answer-meaning-col">
+                <p class="answer-label">Nghĩa</p>
+                <div class="answer-meaning-row"><span class="ph-meaning">…</span></div>
+              </div>
+            </div>
+          </div>
+          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
+        </div>
+          <div id="writeCol">
         <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
@@ -568,17 +773,20 @@
           </button>
         </div>
 
-        <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
-        <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem cách đọc, bấm nhanh để lật thẻ">
-          <div class="word-form-row">
-            <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
-            <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="written" aria-label="Sao chép chữ" title="Sao chép chữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+        <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
+             760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
+        <div id="writeGrid" class="mt-5">
+          <div id="wgrid"></div>
+          <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+          <!-- (cache-delta, mục (3) — e) chỉ hiện khi tải đầy đủ lần đầu (cold
+               load); warm load (dùng cache, version khớp) và delta merge thì ẩn. -->
+          <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
+        </div>
+
+        <p id="writeHelp" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
+
+
           </div>
-          <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
-               "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
-          <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
-          <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
-          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để lật hẳn</p>
         </div>
         <div id="copyToast" role="status" aria-live="polite"></div>
 
@@ -607,19 +815,6 @@
           </div>
           <button type="button" id="nextWord" class="rounded-lg font-semibold bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-white hover:brightness-105 disabled:opacity-40"><span class="next-label">Từ tiếp theo →</span><span class="next-label-short">Tiếp ›</span></button>
         </div>
-
-        <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
-             760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
-        <div id="writeGrid" class="mt-5">
-          <div id="wgrid"></div>
-          <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
-          <!-- (cache-delta, mục (3) — e) chỉ hiện khi tải đầy đủ lần đầu (cold
-               load); warm load (dùng cache, version khớp) và delta merge thì ẩn. -->
-          <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
-        </div>
-
-        <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
-
 
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
@@ -870,6 +1065,8 @@
   var multiSelectMode = false, mixedMode = false, selectedLessonIds = [], mixedRestored = false;
   var deckMode = "priority"; // priority | random | sequential (mac dinh Uu tien on)
   var deckFilter = "all"; // all | due | unknown | half | unlearned | known
+  var minimalMode = false; // Minimal: chi the lon + cham (+ tien do desktop), an vung viet/ke
+  var MINIMAL_KEY = "marubatsu-study-minimal-v1";
   var recentWordIds = []; // tu vua hoc trong phien: tranh lap ngay khi dung lai hang doi
   function normalizeDeckMode(v) { return (v === "random" || v === "sequential") ? v : "priority"; }
   function normalizeDeckFilter(v) {
@@ -961,10 +1158,15 @@
       studyTourSeenAt = studyState.study_tour_seen_at || (studyState.checkpoint && studyState.checkpoint.study_tour_seen_at) || null;
       deckMode = normalizeDeckMode(studyState.deck_mode || studyState.mode);
       deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter);
+      minimalMode = studyState.minimal_mode === true ||
+        (studyState.checkpoint && studyState.checkpoint.minimal_mode === true) ||
+        lsGet(MINIMAL_KEY) === "1";
+    } else {
+      minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; deckMode = "priority"; deckFilter = "all";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; deckMode = "priority"; deckFilter = "all"; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -974,6 +1176,29 @@
     stampGradeCacheOwner();
   }
   loadLocalCaches();
+  /* Minimal (Giam doc 11/12): gat an vung viet + ke sach, the lon
+     doc/romaji/dich hien san (giu/bam van hien/an, the khong lat),
+     cham duoi; tat thi day du nhu cu. Luu local + checkpoint
+     minimal_mode (PUT/sync, khong bia cot rieng). */
+  function applyMinimalMode() {
+    if (document.body) document.body.classList.toggle("study-minimal", minimalMode);
+    var t = $("minimalToggle");
+    if (t) t.setAttribute("aria-pressed", minimalMode ? "true" : "false");
+    if (minimalMode && curWord()) { meaningShown = true; renderReadingLine(); }
+    if (!minimalMode && typeof layoutGrid === "function") {
+      /* Vung viet hien lai: do lai be rong cot phai de o ly dung co. */
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { layoutGrid(); });
+      else layoutGrid();
+    }
+  }
+  function setMinimalMode(on) {
+    minimalMode = !!on;
+    lsSet(MINIMAL_KEY, minimalMode ? "1" : "0");
+    applyMinimalMode();
+    if (curLesson && curWord()) saveStudyState(); // checkpoint minimal_mode len tai khoan
+    else { if (studyState) studyState.minimal_mode = minimalMode; persistLocalCaches(); }
+  }
+  applyMinimalMode();
   /* Gọi API cần đăng nhập qua cơ chế auth hiện có (MarubatsuAuth.api: tự
    * gắn Bearer + refresh khi 401). Nếu auth.js chưa nạp (môi trường test)
    * thì dùng fetch trần không kèm token để mock đếm được — ở trình duyệt
@@ -1196,6 +1421,7 @@
       deck_mode: deckMode,
       deck_filter: deckFilter,
       study_tour_seen_at: studyTourSeenAt,
+      minimal_mode: minimalMode,
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
@@ -1213,7 +1439,8 @@
       deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter),
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt) },
+      minimal_mode: studyState.minimal_mode === true || minimalMode,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -1252,6 +1479,7 @@
       deck_mode: normalizeDeckMode(row.deck_mode || cp.deck_mode || cp.mode || row.mode),
       deck_filter: normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
+      minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -1514,7 +1742,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.d3bb91bc7433.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.404f6dab01fe.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -1599,12 +1827,18 @@
       deck_mode: normalizeDeckMode((target && (target.deck_mode || target.mode)) || deckMode),
       deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter),
       study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
+      minimal_mode: (target && typeof target.minimal_mode === "boolean") ? target.minimal_mode : minimalMode,
       write_mode: writeMode,
       updated_at: (target && target.updated_at) || null
     };
     if (studyState.selected_lesson_ids.length) selectedLessonIds = studyState.selected_lesson_ids.slice();
     deckMode = studyState.deck_mode; deckFilter = studyState.deck_filter;
     if (studyState.study_tour_seen_at) studyTourSeenAt = studyState.study_tour_seen_at;
+    if (typeof studyState.minimal_mode === "boolean" && studyState.minimal_mode !== minimalMode) {
+      minimalMode = studyState.minimal_mode;
+      lsSet(MINIMAL_KEY, minimalMode ? "1" : "0");
+      applyMinimalMode();
+    }
     persistLocalCaches();
   }
   function applyRestoredPosition(target) {
@@ -2752,19 +2986,16 @@
 
   /* ---------- hiện 1 từ thật ---------- */
   /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ Thuộc tự chuyển sau 900ms.
-   * Lật thẻ chỉ bằng giữ/bấm trên khối từ + hint thường trực, không
-   * còn nút phía dưới (Chủ tịch 11/12). */
+   * Thẻ không lật: giữ xem nhanh thả ẩn, bấm hiện/ẩn đáp án ngay,
+   * hint thường trực, không nút phía dưới (Chủ tịch 11/12). */
   var meaningShown = false;
-  /* UX lat the (Chu tich 11/12): cardPeeking = dang giu chuot/ngon tren
-     khoi tu, hien mat doi dien tam thoi; tha sau giu lau (>=300ms) ve
-     mat nen, bam nhanh (<300ms) lat han (toggle readingFlipped). Mat sau
-     nen = meaningShown XOR readingFlipped (cham xong mac dinh mat sau,
-     bam nhanh dao mat). */
+  /* cardPeeking = dang giu chuot/ngon tren khoi tu, hien dap an tam
+     thoi; tha sau giu lau (>=300ms) an lai neu chua bam chot. */
   var cardPeeking = false;
-  function cardBackShown() {
-    var base = meaningShown !== readingFlipped;
-    return cardPeeking ? !base : base;
-  }
+  /* The KHONG lat: cach viet luon hien; dap an hien khi bam chot
+     (meaningShown) hoac dang giu xem nhanh (cardPeeking, tha la an
+     neu chua bam chot). */
+  function answerShown() { return meaningShown || cardPeeking; }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
@@ -2777,8 +3008,6 @@
     if (!curWord()) return;
     cardPeeking = false;
     meaningShown = true;
-    /* Cham thi ve mac dinh sau khi cham (cach doc hien). */
-    readingFlipped = false;
     renderReadingLine();
   }
   /* Nut sao chep canh tung truong: mat truoc nut canh chu sao chep
@@ -2847,53 +3076,46 @@
   }
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
-    var rl = $("readingLine");
+    var panel = $("answerPanel");
     var wf = $("wordForm");
     var face = $("wordFace");
-    if (!rl) return;
-    var back = cardBackShown();
+    if (!panel) return;
+    var shown = answerShown();
     if (face) {
       face.classList.toggle("card-peeking", cardPeeking);
-      face.setAttribute("aria-pressed", back ? "true" : "false");
+      face.setAttribute("aria-pressed", shown ? "true" : "false");
     }
+    /* Cach viet luon o dong lon, the khong lat; nut sao chep canh chu
+       luon sao chep cach viet, cach doc/romaji/nghia co nut rieng
+       trong panel dap an. */
+    if (wf) wf.textContent = w.written_form;
     var copyBtn = $("copyWordBtn");
     if (copyBtn) {
       copyBtn.classList.remove("hidden");
-      copyBtn.dataset.copyField = back ? "reading" : "written";
-      var copyLabel = back ? "Sao chép cách đọc" : "Sao chép chữ";
-      copyBtn.setAttribute("aria-label", copyLabel);
-      copyBtn.title = copyLabel;
+      copyBtn.dataset.copyField = "written";
+      copyBtn.setAttribute("aria-label", "Sao chép chữ");
+      copyBtn.title = "Sao chép chữ";
     }
-    if (!back) {
-      /* Mat truoc: chi cach viet, dong doc gach cham an. */
-      if (wf) wf.textContent = w.written_form;
-      rl.textContent = "";
-      rl.classList.add("reading-hidden");
-      showCardFlipHint();
-      return;
-    }
-    /* Mat sau: cach doc thay cho cach viet o dong lon, duoi la romaji
-       nho + ban dich (Chu tich chot 11/12). */
-    if (wf) wf.textContent = w.reading || w.written_form;
+    var rd = $("answerReading"), romaEl = $("answerRomaji"),
+        romaRow = $("answerRomajiRow"), meanEl = $("answerMeaning");
+    /* Noi dung that luon render (an bang visibility + lop … mo phu
+       tren) de chieu cao hang co dinh dung ca tu dai. Romaji
+       trong/same reading van giu hang … de khong nhay. */
+    if (rd) rd.textContent = w.reading || w.written_form || "—";
     var roma = kanaToRomaji(w.reading || "");
-    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-    var htmlParts = [], textParts = [];
-    if (roma && roma !== w.reading) {
-      htmlParts.push('<span class="reading-romaji">' + esc(roma) + "</span>" + copyBtnHtml("romaji", "romaji"));
-      textParts.push(roma);
-    }
-    if (w.meaning) { htmlParts.push(esc(w.meaning) + copyBtnHtml("meaning", "nghĩa")); textParts.push(w.meaning); }
-    rl.textContent = textParts.join(" · ") || "—";
-    rl.innerHTML = htmlParts.join(" · ") || "—";
-    rl.classList.remove("reading-hidden");
+    if (romaEl) romaEl.textContent = (roma && roma !== w.reading) ? roma : "…";
+    if (romaRow) romaRow.style.display = "";
+    if (meanEl) meanEl.textContent = w.meaning || "—";
+    panel.classList.remove("hidden");
+    panel.classList.toggle("answer-hidden", !shown);
+    panel.setAttribute("aria-hidden", shown ? "false" : "true");
     showCardFlipHint();
   }
-  /* Bam nhanh/ban phim dao mat the; khong doi diem/mang. */
-  var readingFlipped = false;
+  /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
   function toggleFlipReading() {
     if (!curWord()) return;
     cardPeeking = false;
-    readingFlipped = !readingFlipped;
+    meaningShown = !meaningShown;
     markCardFlipHintSeen();
     renderReadingLine();
   }
@@ -2932,11 +3154,11 @@
       var p = press; press = null;
       var quick = Date.now() - p.t < 300;
       cardPeeking = false;
-      /* Bam nhanh: lat han giu mat sau (bam lai mat truoc). Giu lau roi
-         tha: chi ve mat nen, khong lat han. Tu da doi giua cu chi (cham
-         Thuoc tu chuyen) thi khong lat tu moi. */
+      /* Bam nhanh: hien/an dap an ngay (chot trang thai). Giu lau roi
+         tha: an lai neu chua bam chot. Tu da doi giua cu chi (cham
+         Thuoc tu chuyen) thi khong doi tu moi. */
       if (!p.cancelled && quick && curWord() === p.word) {
-        readingFlipped = !readingFlipped;
+        meaningShown = !meaningShown;
       }
       renderReadingLine();
     });
@@ -3049,7 +3271,7 @@
   }
   /* Chỉ chấm Thuộc/Đã thuộc mới tự chuyển từ tiếp theo (Chủ tịch 11/12):
    * hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Chưa thuộc/50-50/
-   * Quên chỉ lật thẻ xem đáp án và ở lại từ hiện tại để học/chấm lại.
+   * Quên chỉ hiện đáp án và ở lại từ hiện tại để học/chấm lại.
    * Lưu tiến độ chạy nền (postGrade không chờ) nên chuyển thẻ không bị
    * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
    * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
@@ -3089,10 +3311,10 @@
   }
   function renderWord() {
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
-    /* Đổi từ thì nghĩa ẩn lại; dừng tiếng đang phát của từ cũ. */
-    meaningShown = false;
-    cardPeeking = false;
-    readingFlipped = false; // đổi từ thì nút lật cũng reset (đọc về mặc định ẩn, nút vẫn hiện)
+    /* Đổi từ thì nghĩa ẩn lại (Minimal: the lon hien san doc/dich,
+     * giu/bam van an/hien duoc); dừng tiếng đang phát của từ cũ. */
+    meaningShown = minimalMode;
+    cardPeeking = false; // đổi từ: đáp án ẩn lại mặc định
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (w && w.id) {
@@ -3106,7 +3328,7 @@
       if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
       else setStatus("Bài này chưa có từ.");
       var wf0 = $("wordForm"); if (wf0) wf0.textContent = "…";
-      var rl0 = $("readingLine"); if (rl0) rl0.textContent = "…";
+      var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ct0 = $("wordCounter"); if (ct0) ct0.textContent = "Từ – / –";
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
@@ -3137,24 +3359,32 @@
       link.textContent = mixedMode
         ? ("Học trộn " + selectedLessonIds.length + " bài · từ thuộc " + courseLessonLabel(srcCourse, srcLesson))
         : ("Đang học " + courseLessonLabel(curCourse, curLesson));
+      /* Tu lien ket: thong tin bai goc giu o dong phia tren nay, khong
+       * con dong rieng duoi mat chu (Giam doc 11/12). Hoc tron da co
+       * "tu thuoc <bai nguon>" o tren nen khong lap lai. */
+      if (!mixedMode) {
+        var homeIdTop = linkHomeLessonId(w);
+        if (homeIdTop) {
+          var homeLabelTop = linkHomeLessonLabel(homeIdTop);
+          /* Badge ben trai da hien bai dang hoc; dong nay rut gon de
+           * nguon goc hien du, khong bi cat chu tren mobile/desktop. */
+          link.textContent = "Đang học · liên kết từ " + (homeLabelTop || "bài khác");
+        }
+      }
       link.title = link.textContent;
     }
     var counter = $("wordCounter");
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
     if (wf) wf.textContent = w.written_form;
-    /* (chặng gộp, mục (2) 10/12) nhãn loại từ: từ tự tạo / từ link (tên bài
-     * gốc) / từ Kho đúng bài gốc thì ẩn. */
+    /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
+     * dong rieng o day (thong tin bai goc o #lessonLink phia tren) nen
+     * an han, khong de khoang trong thua. */
     var kindTag = $("wordKindTag");
     if (kindTag) {
       var wKind = wordKind(w);
-      var homeId = linkHomeLessonId(w);
       if (wKind && wKind.kind === "custom") {
         kindTag.textContent = "✎ Từ tự tạo";
-        kindTag.classList.remove("hidden");
-      } else if (homeId) {
-        var homeLabel = linkHomeLessonLabel(homeId);
-        kindTag.textContent = homeLabel ? ("🔗 Từ liên kết từ " + homeLabel) : "🔗 Từ liên kết từ bài khác";
         kindTag.classList.remove("hidden");
       } else {
         kindTag.textContent = "";
@@ -4917,7 +5147,7 @@
       body: "Đã thuộc (xanh), Thuộc 50-50 (vàng), Đến hạn ôn (đỏ) và tổng số từ — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
-      body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm nhanh một cái để lật hẳn thẻ, bấm nữa để lật lại." },
+      body: "Giữ tay/chuột trên thẻ để xem nhanh cách đọc và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi — thẻ không lật, mặt chữ luôn ở trên." },
     /* #gradeRow la display:contents (rect rong) nen khoanh hang nut
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
@@ -5089,6 +5319,7 @@
     if (replay && !replay.dataset.bound) {
       replay.dataset.bound = "1";
       replay.addEventListener("click", function () {
+        if (minimalMode) setMinimalMode(false); // tour khoanh ke/vung viet: tat Minimal truoc
         /* Nut xem lai dat tour_seen=false (contract PR250), xem xong
            tourMarkSeen dat lai true. */
         isLoggedIn().then(function (loggedIn) {
@@ -5274,7 +5505,7 @@
     });
     /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
      * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
-     * theo sau 900ms; Chưa thuộc/50-50/Quên lật xem đáp án, ở lại chấm
+     * theo sau 900ms; Chưa thuộc/50-50/Quên hiện đáp án, ở lại chấm
      * lại được (Chủ tịch 11/12). Lưu nền không chặn thẻ; Thuộc ở từ
      * cuối ở nguyên + thông báo hết bài. */
     var note = $("gradeNote");
@@ -5297,7 +5528,7 @@
             : 'Đã chấm "' + w.written_form + '" là "' + grade + '" — xem đáp án và ở lại từ này để học lại hoặc chấm lại.';
           note.classList.remove("hidden");
         }
-        revealMeaning(); // lật thẻ xem đáp án ở mọi mức chấm
+        revealMeaning(); // hiện đáp án ở mọi mức chấm
         showCardFlipHint();
         /* Thuộc: ẩn hàng chấm trong 900ms chờ tự chuyển + đậm nút tiếp.
          * Mức còn lại: giữ hàng chấm để chấm lại ngay, không đậm nút tiếp
@@ -5315,6 +5546,9 @@
         else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
     });
+    var minToggle = $("minimalToggle");
+    if (minToggle) minToggle.addEventListener("click", function () { loadUserInteracted = true; setMinimalMode(!minimalMode); });
+    applyMinimalMode();
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
     bindCopyButtons(); // nut sao chep chu/cach doc/romaji/nghia, khong lat the
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
@@ -5343,7 +5577,7 @@
   });
 })();
 </script>
-<script src="assets/sync-modal.d3bb91bc7433.js" defer></script>
+<script src="assets/sync-modal.404f6dab01fe.js" defer></script>
 <script src="assets/auth.b226ca8a218d.js" defer></script>
 <script src="assets/tab-shell.3146354a6d7b.js" defer></script>
 </body>
