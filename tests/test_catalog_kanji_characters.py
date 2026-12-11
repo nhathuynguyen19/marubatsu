@@ -102,14 +102,14 @@ def test_list_characters_no_type_returns_all_types():
     w = seed_basic()
     _seed_chars(w)
     rows = run(w.catalog.list_characters(None))
-    assert {r["character"] for r in rows} == {"日", "あ", "ア"}
+    assert {r.character for r in rows} == {"日", "あ", "ア"}
 
 
 def test_list_characters_with_type_still_filters():
     w = seed_basic()
     _seed_chars(w)
     rows = run(w.catalog.list_characters("hiragana"))
-    assert {r["character"] for r in rows} == {"あ"}
+    assert {r.character for r in rows} == {"あ"}
 
 
 def test_list_characters_no_type_pagination():
