@@ -1,8 +1,10 @@
-"""Hàng đợi deck nhiều bài: ưu tiên ôn, ngẫu nhiên hoặc theo thứ tự.
+"""Hàng đợi một đường cho một hoặc nhiều bài.
 
-Mức ưu tiên đúng thứ tự: đến hạn, quên, thuộc 50-50, chưa thuộc,
-chưa học, đã thuộc. Xáo trong cùng mức, trộn bài và tránh từ vừa học
-đứng đầu khi còn lựa chọn cùng mức.
+``deck_filter`` là giá trị duy nhất của dropdown Hàng đợi:
+``default`` tuần tự theo FSRS (đến hạn hoặc chưa từng thuộc), ``all``
+mọi từ ngẫu nhiên, ``unlearned``/``unknown``/``due`` tuần tự.
+``mode`` chỉ còn để đọc state cũ: ``all`` + ``random`` là Tất cả;
+``all`` với mode khác và filter cũ ``half``/``known`` về Mặc định.
 """
 
 from __future__ import annotations
@@ -10,21 +12,21 @@ from __future__ import annotations
 import random
 from collections import Counter
 
-_MODES = {"priority", "random", "sequential"}
-_FILTERS = {"all", "due", "unknown", "half", "unlearned", "known"}
+_FILTERS = {"default", "all", "unlearned", "unknown", "due"}
 
 
-def _level(item):
-    mastery = item.get("mastery_level")
-    if mastery == "forgotten":
-        return 1
-    if mastery == "unknown":
-        return 3
-    if mastery == "half":
-        return 0 if item.get("due") else 2
-    if mastery == "known":
-        return 0 if item.get("due") else 5
-    return 4
+def normalize_deck_filter(deck_filter, mode=None):
+    if deck_filter in {"default", "unlearned", "unknown", "due"}:
+        return deck_filter
+    if deck_filter == "all":
+        return "all" if mode == "random" else "default"
+    return "default"
+
+
+def _ever_known(item):
+    if isinstance(item.get("ever_known"), bool):
+        return item["ever_known"]
+    return item.get("mastery_level") in {"known", "forgotten"}
 
 
 def _matches(item, deck_filter):
@@ -33,16 +35,14 @@ def _matches(item, deck_filter):
         return True
     if deck_filter == "unlearned":
         return mastery is None
+    if deck_filter == "default":
+        return mastery is None or not _ever_known(item) or bool(item.get("due"))
+    if mastery is None:
+        return False
     if deck_filter == "due":
-        return mastery in {"unknown", "forgotten"} or (
-            mastery in {"known", "half"} and bool(item.get("due"))
-        )
+        return bool(item.get("due"))
     if deck_filter == "unknown":
-        return mastery in {"unknown", "forgotten"}
-    if deck_filter == "half":
-        return mastery == "half"
-    if deck_filter == "known":
-        return mastery == "known" and not item.get("due")
+        return mastery == "unknown"
     return True
 
 
@@ -66,29 +66,18 @@ def _interleave(items, rng):
     return out
 
 
-def order_deck(items, *, seed=0, mode="priority", deck_filter="all", recent_ids=()):
+def order_deck(items, *, seed=0, mode=None, deck_filter="default", recent_ids=()):
     """Sắp hàng đợi; ``deck_order`` là [item["id"] for item in kết quả]."""
-    mode = mode if mode in _MODES else "priority"
-    deck_filter = deck_filter if deck_filter in _FILTERS else "all"
+    deck_filter = normalize_deck_filter(deck_filter, mode)
     selected = [item for item in items if _matches(item, deck_filter)]
-    if mode == "sequential":
+    if deck_filter != "all":
         return selected
-    rng = random.Random(seed)
-    if mode == "random":
-        deck = _interleave(selected, rng)
-    else:
-        deck = []
-        for level in range(6):
-            deck.extend(
-                _interleave([item for item in selected if _level(item) == level], rng)
-            )
+    deck = _interleave(selected, random.Random(seed))
     recent = {str(item_id) for item_id in recent_ids}
     if len(deck) > 1 and str(deck[0].get("id")) in recent:
         for index in range(1, len(deck)):
             if str(deck[index].get("id")) in recent:
                 continue
-            if mode == "priority" and _level(deck[index]) != _level(deck[0]):
-                break
             deck[0], deck[index] = deck[index], deck[0]
             break
     return deck
