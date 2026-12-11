@@ -141,6 +141,7 @@
   "offline-data.js": "offline-data.3cb492ba0fcc.js",
   "search.js": "search.3a690858a5c7.js",
   "sha256.js": "sha256.3135bfe27309.js",
+  "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.8491fdd1753a.js",
   "tab-shell.js": "tab-shell.e81a6fa9910e.js"
 }

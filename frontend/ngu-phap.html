@@ -9,7 +9,13 @@
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
 <link rel="stylesheet" href="assets/app.924f4b657894.css">
-
+<style>
+  /* To sang phan trung khi tim kiem (module search dung chung boc <mark>) */
+  mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .dark mark { background: rgba(245, 197, 66, 0.45); }
+  .grammar-toggle svg { transition: transform .2s ease; }
+  .grammar-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+</style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
 <div class="flex min-h-screen">
@@ -409,38 +415,70 @@
     }
     return s.toLowerCase();
   }
-  function pointSearchText(p){
-    if (typeof p._search === 'string') return p._search;
-    var examplesText = p.examples ? p.examples.join(' ') : '';
-    p._search = normalizeText([p.title || '', p.pattern || '', p.usage || '',
-      examplesText, p.lessonName || '', p.course || ''].join(' '));
-    return p._search;
-  }
+  /* Loc theo tu khoa bang module search dung chung matchesFields
+   * (title/pattern/usage/examples/ten bai/khoa), trong bo nho, khong API. */
   function matchesQuery(p){
     if (!currentQuery) return true;
-    return pointSearchText(p).indexOf(currentQuery) !== -1;
+    if (window.MarubatsuSearch && window.MarubatsuSearch.matchesFields) {
+      return window.MarubatsuSearch.matchesFields(currentQuery,
+        [p.title || '', p.pattern || '', p.usage || '',
+         (p.examples || []).join(' '), p.lessonName || '', p.course || '']);
+    }
+    return normalizeText([p.title || '', p.pattern || '', p.usage || '',
+      (p.examples || []).join(' '), p.lessonName || '', p.course || ''].join(' '))
+      .indexOf(currentQuery) !== -1;
   }
 
-  function cardHtml(p){
-    var ex = p.examples;
-    var exHtml = '';
-    if (ex.length) {
-      exHtml = '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
-        + '<p class="font-jp text-[17px]">' + esc(ex[0]) + '</p>';
-      ex.slice(1, 3).forEach(function (e) {
-        exHtml += '<p class="font-jp text-[15px] mt-1">' + esc(e) + '</p>';
-      });
-      if (ex.length > 3) {
-        exHtml += '<p class="text-xs text-[#9CA3AF] dark:text-[#6B7280] mt-1">＋' + (ex.length - 3) + ' ví dụ nữa</p>';
-      }
+  /* To sang phan trung (module search dung chung); thieu module thi chi escape. */
+  function hl(text){
+    if (window.MarubatsuSearch && window.MarubatsuSearch.highlight) {
+      return window.MarubatsuSearch.highlight(text, currentQuery);
     }
-    return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">'
-      + '<h2 class="font-jp text-xl font-bold">' + esc(p.title) + '</h2>'
-      + '<p class="font-jp text-[15px] text-brand dark:text-brand-bright mt-1.5">' + esc(p.pattern) + '</p>'
-      + '<p class="text-[15px] mt-1">' + esc(p.usage) + '</p>'
-      + exHtml
-      + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1 mt-3">'
-      + esc(p.lessonName) + '</span></article>';
+    return esc(text);
+  }
+
+  var expandedIds = {}; // mo rong thu cong theo id diem ngu phap
+
+  /* Trung trong du lieu chi tiet (cach dung / vi du) thi tu mo rong the
+   * de thay vung to sang (Chu tich giao 11/12). */
+  function detailMatches(p){
+    if (!currentQuery) return false;
+    if (normalizeText(p.usage).indexOf(currentQuery) !== -1) return true;
+    return (p.examples || []).some(function (e) {
+      return normalizeText(e).indexOf(currentQuery) !== -1;
+    });
+  }
+  function isExpanded(p){
+    if (Object.prototype.hasOwnProperty.call(expandedIds, p.id)) return !!expandedIds[p.id];
+    return detailMatches(p);
+  }
+
+  /* The ngu phap (Chu tich giao 11/12): hien title + pattern + thong tin
+   * khoa/bai; bam dropdown "Chi tiet" mo rong xuong xem cach dung + toan
+   * bo vi du (bo kieu "+n vi du nua"). Tim kiem to sang moi cho trung,
+   * trung trong chi tiet thi tu mo rong. */
+  function cardHtml(p){
+    var expanded = isExpanded(p);
+    var exHtml = '';
+    (p.examples || []).forEach(function (e, i) {
+      exHtml += '<p class="font-jp ' + (i === 0 ? 'text-[17px]' : 'text-[15px] mt-1') + '">' + hl(e) + '</p>';
+    });
+    var meta = (p.course ? p.course + ' · ' : '') + (p.lessonName || '');
+    return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5" data-id="' + esc(p.id) + '">'
+      + '<h2 class="font-jp text-xl font-bold">' + hl(p.title) + '</h2>'
+      + '<p class="font-jp text-[15px] text-brand dark:text-brand-bright mt-1.5">' + hl(p.pattern) + '</p>'
+      + '<div class="flex items-center justify-between gap-2 mt-3">'
+      + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1">'
+      + hl(meta) + '</span>'
+      + '<button type="button" class="grammar-toggle flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="Xem chi tiết điểm ngữ pháp">'
+      + '<span>' + (expanded ? 'Thu gọn' : 'Chi tiết') + '</span>'
+      + '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+      + '</button></div>'
+      + '<div class="grammar-detail' + (expanded ? '' : ' hidden') + '">'
+      + '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
+      + (p.usage ? '<p class="text-[15px]">' + hl(p.usage) + '</p>' : '')
+      + (exHtml ? '<div class="mt-2">' + exHtml + '</div>' : '')
+      + '</div></article>';
   }
 
   function renderCards(){
@@ -539,13 +577,32 @@
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
 
   /* Thanh tim kiem: go toi dau loc toi do trong bo nho (khong goi API),
-   * ket hop AND voi loc khoa/bai. */
+   * ket hop AND voi loc khoa/bai. Doi tu khoa thi xoa trang thai mo rong
+   * thu cong de the trung trong chi tiet tu mo rong theo tu khoa moi. */
   if (searchInput) {
     searchInput.addEventListener('input', function(){
       currentQuery = normalizeText(searchInput.value || '').trim();
+      expandedIds = {};
       renderCards();
     });
   }
+
+  /* Bam dropdown "Chi tiet" tren the: mo rong/thu gon phan chi tiet
+   * (uy quyen click tren luoi vi the ve lai bang innerHTML). */
+  grid.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.grammar-toggle') : null;
+    if (!btn) return;
+    var card = btn.closest('.grammar-card');
+    if (!card) return;
+    var detail = card.querySelector('.grammar-detail');
+    if (!detail) return;
+    var nowExpanded = detail.classList.contains('hidden');
+    detail.classList.toggle('hidden', !nowExpanded);
+    btn.setAttribute('aria-expanded', String(nowExpanded));
+    var label = btn.querySelector('span');
+    if (label) label.textContent = nowExpanded ? 'Thu gọn' : 'Chi tiết';
+    expandedIds[card.dataset.id] = nowExpanded;
+  });
 
   /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
    * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
