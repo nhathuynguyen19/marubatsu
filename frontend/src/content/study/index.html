@@ -217,6 +217,30 @@
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
   .reading-romaji { font-size: 12px; opacity: .85; }
+  /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
+     mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
+  .word-form-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .copy-btn { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex;
+    align-items: center; justify-content: center; border-radius: 6px;
+    border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
+    cursor: pointer; padding: 0; vertical-align: middle; }
+  .copy-btn svg { width: 13px; height: 13px; }
+  .copy-btn:hover { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
+  .copy-btn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; }
+  .dark .copy-btn { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
+  .dark .copy-btn:hover { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
+  .copy-btn.hidden { display: none; }
+  .reading-copy-btn { margin-left: 4px; }
+  /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
+     khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
+  #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
+    z-index: 70; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: #111827; color: #F9FAFB; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #copyToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .dark #copyToast { background: #F9FAFB; color: #111827; }
+  @media (max-width: 767px) { #copyToast { bottom: 88px; } }
   /* Màn hẹp: lưới tràn nhẹ vào padding của thẻ để 2 ô lớn vừa 390px. */
   @media (max-width: 480px) { #writeGrid { margin-left: -9px; margin-right: -9px; } }
   /* Sidebar thu gọn (nút thu gọn trên desktop) */
@@ -425,13 +449,17 @@
 
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem cách đọc, bấm nhanh để lật thẻ">
-          <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
+          <div class="word-form-row">
+            <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
+            <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="written" aria-label="Sao chép chữ" title="Sao chép chữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          </div>
           <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
                "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để lật hẳn</p>
         </div>
+        <div id="copyToast" role="status" aria-live="polite"></div>
 
         <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
              nho — ‹ trai cung; Thuoc 50-50, Da thuoc giua, Chua thuoc
@@ -2590,6 +2618,70 @@
     readingFlipped = false;
     renderReadingLine();
   }
+  /* Nut sao chep canh tung truong: mat truoc nut canh chu sao chep
+     cach viet, mat sau nut do sao chep cach doc (dong lon dang hien
+     cach doc); romaji/nghia co nut rieng o dong doc mat sau. Bam nut
+     khong lat the: cu chi the da bo qua BUTTON, handler con chan
+     pointerdown/click noi len #wordFace. */
+  var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var copyToastTimer = null;
+  function showCopyToast(text) {
+    var t = $("copyToast"); if (!t) return;
+    t.textContent = text;
+    t.classList.add("show");
+    if (copyToastTimer) clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+  }
+  function copyTextFallback(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.pointerEvents = "none";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyFieldText(field, label) {
+    var w = curWord(); if (!w) return;
+    var text = field === "written" ? (w.written_form || "")
+      : field === "reading" ? (w.reading || w.written_form || "")
+      : field === "romaji" ? kanaToRomaji(w.reading || "")
+      : (w.meaning || "");
+    if (!text) { showCopyToast("Không có " + label + " để sao chép"); return; }
+    var done = function (ok) {
+      showCopyToast(ok ? "Đã sao chép " + label : "Không sao chép được " + label);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); },
+        function () { done(copyTextFallback(text)); });
+    } else {
+      done(copyTextFallback(text));
+    }
+  }
+  function copyBtnHtml(field, label) {
+    return '<button type="button" class="copy-btn reading-copy-btn" data-copy-field="' + field +
+      '" aria-label="Sao chép ' + label + '" title="Sao chép ' + label + '">' + COPY_SVG + "</button>";
+  }
+  function bindCopyButtons() {
+    var face = $("wordFace");
+    if (!face || face._copyBound) return;
+    face._copyBound = true;
+    /* Chan cu chi lat the ngay tu pointerdown tren nut sao chep. */
+    face.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".copy-btn")) e.stopPropagation();
+    }, true);
+    face.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest(".copy-btn") : null;
+      if (!btn) return;
+      e.preventDefault(); e.stopPropagation();
+      var labels = { written: "chữ", reading: "cách đọc", romaji: "romaji", meaning: "nghĩa" };
+      copyFieldText(btn.dataset.copyField, labels[btn.dataset.copyField] || "nội dung");
+    });
+  }
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
     var rl = $("readingLine");
@@ -2600,6 +2692,14 @@
     if (face) {
       face.classList.toggle("card-peeking", cardPeeking);
       face.setAttribute("aria-pressed", back ? "true" : "false");
+    }
+    var copyBtn = $("copyWordBtn");
+    if (copyBtn) {
+      copyBtn.classList.remove("hidden");
+      copyBtn.dataset.copyField = back ? "reading" : "written";
+      var copyLabel = back ? "Sao chép cách đọc" : "Sao chép chữ";
+      copyBtn.setAttribute("aria-label", copyLabel);
+      copyBtn.title = copyLabel;
     }
     if (!back) {
       /* Mat truoc: chi cach viet, dong doc gach cham an. */
@@ -2616,10 +2716,10 @@
     var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
     var htmlParts = [], textParts = [];
     if (roma && roma !== w.reading) {
-      htmlParts.push('<span class="reading-romaji">' + esc(roma) + "</span>");
+      htmlParts.push('<span class="reading-romaji">' + esc(roma) + "</span>" + copyBtnHtml("romaji", "romaji"));
       textParts.push(roma);
     }
-    if (w.meaning) { htmlParts.push(esc(w.meaning)); textParts.push(w.meaning); }
+    if (w.meaning) { htmlParts.push(esc(w.meaning) + copyBtnHtml("meaning", "nghĩa")); textParts.push(w.meaning); }
     rl.textContent = textParts.join(" · ") || "—";
     rl.innerHTML = htmlParts.join(" · ") || "—";
     rl.classList.remove("reading-hidden");
@@ -2684,6 +2784,7 @@
     face.addEventListener("pointercancel", cancelPress);
     face.addEventListener("pointerleave", cancelPress);
     face.addEventListener("keydown", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".copy-btn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -5052,6 +5153,7 @@
       });
     });
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
+    bindCopyButtons(); // nut sao chep chu/cach doc/romaji/nghia, khong lat the
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
     var msToggle = $("multiSelectToggle");
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
