@@ -337,6 +337,8 @@ class UserStudyState(Base):
             name="ck_user_study_state_write_mode",
         ),
         Index("ix_user_study_state_user_scope", "user_id", "scope_key"),
+        Index("ix_user_study_state_current_course_id", "current_course_id"),
+        Index("ix_user_study_state_current_lesson_id", "current_lesson_id"),
     )
 
     # PK tổ hợp (user_id, scope_key) — KHÔNG có cột id riêng.
@@ -351,6 +353,27 @@ class UserStudyState(Base):
     # §4.6 bắt đầu từ đầu deck khi không tìm thấy từ.
     current_word_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
+    )
+    # V15: khóa/bài đang học để trang Học tải trước đúng chỗ từ
+    # cache (Chủ tịch giao 11/12 ~15:48). FK SET NULL: khóa/bài bị
+    # xóa thì vị trí resume trống, không mất dòng state/tiến độ.
+    current_course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "courses.id",
+            name="fk_user_study_state_current_course_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    current_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "lessons.id",
+            name="fk_user_study_state_current_lesson_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
     )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
