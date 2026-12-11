@@ -51,8 +51,18 @@
   .bar-due { background-color: #C93A1D; }
   .bar-half { background-color: #EAB308; }
   .bar-known { background-color: #16A34A; }
+  /* Chuan mau so lieu (Chu tich 11/12): Da thuoc xanh la, Thuoc 50-50
+     vang, Den han on do, Tong so tu trung tinh — ap nhat quan so lon,
+     nhan duoi so, cham + chu chu thich; thanh tien do dung bar-* tren.
+     Mau chu dam hon mau thanh de du tuong phan sang/toi. */
   .stat-known-num { color: #15803D; }
   .dark .stat-known-num { color: #4ADE80; }
+  .stat-half-num { color: #B45309; }
+  .dark .stat-half-num { color: #FBBF24; }
+  .stat-due-num { color: #C93A1D; }
+  .dark .stat-due-num { color: #F87171; }
+  .stat-total-num { color: #374151; }
+  .dark .stat-total-num { color: #D1D5DB; }
   /* Dong cach doc – romaji – nghia an truoc khi cham: chi con gach cham. */
   .reading-hidden { border-bottom: 2px dotted #D8D5CE; min-height: 1.5em; }
   .dark .reading-hidden { border-color: #3A3A3A; }
@@ -94,19 +104,19 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
           <div>
             <p id="statKnown" class="stat-known-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
-            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đã thuộc</p>
+            <p class="stat-known-num text-[13px] font-medium mt-1">Đã thuộc</p>
           </div>
           <div>
-            <p id="statHalf" class="text-[28px] md:text-[32px] leading-none font-bold">0</p>
-            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thuộc 50-50</p>
+            <p id="statHalf" class="stat-half-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p class="stat-half-num text-[13px] font-medium mt-1">Thuộc 50-50</p>
           </div>
           <div>
-            <p id="statDue" class="text-[28px] md:text-[32px] leading-none font-bold text-brand">0</p>
-            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đến hạn ôn</p>
+            <p id="statDue" class="stat-due-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
+            <p class="stat-due-num text-[13px] font-medium mt-1">Đến hạn ôn</p>
           </div>
           <div>
-            <p id="statTotal" class="text-[28px] md:text-[32px] leading-none font-bold">…</p>
-            <p class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tổng số từ</p>
+            <p id="statTotal" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
+            <p class="stat-total-num text-[13px] font-medium mt-1">Tổng số từ</p>
           </div>
         </div>
         <div class="mt-4 space-y-3">
@@ -133,9 +143,9 @@
             </div>
           </div>
           <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-due"></span>Đến hạn</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc</span>
+            <span class="stat-due-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-due"></span>Đến hạn</span>
+            <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50</span>
+            <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc</span>
           </p>
         </div>
       </section>
