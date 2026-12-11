@@ -42,6 +42,20 @@
           </div>
         </section>
 
+
+        <!-- Doi username: cach 1 ngay moi doi lai duoc -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Tên đăng nhập</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiện tại: <span id="profileUsername" class="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">—</span>. Đổi tên đăng nhập cách nhau ít nhất 1 ngày.</p>
+          <div id="usernameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="usernameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên đăng nhập.</div>
+          <p id="usernameCooldown" class="hidden text-sm text-amber-700 dark:text-amber-300 mt-3"></p>
+          <form id="usernameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
+            <input id="newUsername" type="text" autocomplete="username" placeholder="Tên đăng nhập mới (chữ thường, số, _ .)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <button id="usernameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên đăng nhập</button>
+          </form>
+        </section>
+
         <!-- Doi mat khau -->
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <h2 class="text-lg font-bold">Đổi mật khẩu</h2>
@@ -154,6 +168,24 @@ document.addEventListener('DOMContentLoaded', function () {
       (user.name || user.email || '?').trim().charAt(0).toUpperCase();
     document.getElementById('profileName').textContent = user.name || '—';
     document.getElementById('profileEmail').textContent = user.email || '—';
+    document.getElementById('profileUsername').textContent =
+      user.username ? '@' + user.username : '—';
+    /* Chan som chua du 1 ngay: doc username_changed_at /
+     * next_username_change_at neu backend tra, khoa form + bao ro
+     * thoi diem doi lai duoc. */
+    (function () {
+      var nextAt = user.next_username_change_at || null;
+      if (!nextAt && user.username_changed_at) {
+        nextAt = new Date(new Date(user.username_changed_at).getTime() + 24 * 3600 * 1000).toISOString();
+      }
+      if (nextAt && new Date(nextAt) > new Date()) {
+        var cd = document.getElementById('usernameCooldown');
+        cd.textContent = 'Chưa đủ 1 ngày kể từ lần đổi trước. Bạn đổi lại được từ ' + fmtDate(nextAt) + '.';
+        cd.classList.remove('hidden');
+        document.getElementById('newUsername').disabled = true;
+        document.getElementById('usernameBtn').disabled = true;
+      }
+    })();
     document.getElementById('profileCreated').textContent = fmtDate(user.created_at);
     document.getElementById('roleBadge').textContent =
       user.role === 'admin' ? 'Quản trị viên' : 'Người dùng';
@@ -182,6 +214,42 @@ document.addEventListener('DOMContentLoaded', function () {
     if (user.role === 'admin') {
       document.getElementById('adminBox').classList.remove('hidden');
     }
+  });
+
+
+  document.getElementById('usernameForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errBox = document.getElementById('usernameError');
+    var okBox = document.getElementById('usernameOk');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    var value = document.getElementById('newUsername').value.trim();
+    if (!/^[a-z0-9][a-z0-9_.]{2,29}$/.test(value)) {
+      errBox.textContent = 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    var btn = document.getElementById('usernameBtn');
+    btn.disabled = true;
+    A.api('/auth/me/username', { method: 'PATCH', body: { username: value } })
+      .then(function (data) {
+        var name = (data && data.username) || value;
+        document.getElementById('profileUsername').textContent = '@' + name;
+        okBox.classList.remove('hidden');
+        document.getElementById('usernameForm').reset();
+      })
+      .catch(function (err) {
+        var code = err && err.data && err.data.detail && err.data.detail.code;
+        if (code === 'username_taken') {
+          errBox.textContent = 'Tên đăng nhập này đã được sử dụng.';
+        } else if (code === 'username_change_cooldown' || (err && err.status === 429)) {
+          errBox.textContent = 'Chưa đủ 1 ngày kể từ lần đổi trước, chưa đổi lại được. Thử lại sau nhé.';
+        } else {
+          errBox.textContent = (err && err.message) || 'Đổi tên đăng nhập thất bại.';
+        }
+        errBox.classList.remove('hidden');
+      })
+      .finally(function () { btn.disabled = false; });
   });
 
   document.getElementById('pwForm').addEventListener('submit', function (e) {
