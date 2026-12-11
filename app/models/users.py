@@ -401,6 +401,11 @@ class UserStudyState(Base):
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     sound_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # V19: sidebar desktop đang thu gọn hay mở rộng, giữ nguyên khi
+    # tải lại trang (Chủ tịch giao 11/12 ~16:09).
+    sidebar_is_collapsed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
     sound_volume: Mapped[float | None] = mapped_column(
         Numeric(3, 2), nullable=True
     )
