@@ -292,9 +292,22 @@ async def upload_avatar(
                 "message": "Kho avatar chưa cấu hình.",
             },
         )
-    key = avatar_key(user.id, 1)
-    base = settings.r2_public_url or settings.r2_public_base_url
-    return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
+    try:
+        key = avatar_key(user.id, 1)
+        base = settings.r2_public_url or settings.r2_public_base_url
+        if not base:
+            raise RuntimeError("missing public url")
+        return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
+    except Exception:
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "service_error",
+                "message": "Kho avatar đang bận, thử lại sau.",
+            },
+        )
 
 
 @router.delete("/me", status_code=204)
