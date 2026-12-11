@@ -217,6 +217,7 @@ def get_auth_service(
         mailer=_mailer,
         secret_key=settings.secret_key,
         access_token_expire_minutes=settings.access_token_expire_minutes,
+        refresh_token_expire_days=settings.refresh_token_expire_days,
         attempts=_attempts,
         reset_cooldown=_reset_cooldown,
     )

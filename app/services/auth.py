@@ -845,6 +845,7 @@ class DefaultAuthService(ServiceBase):
         mailer: Mailer,
         secret_key: str,
         access_token_expire_minutes: int = 60,
+        refresh_token_expire_days: int = REFRESH_TOKEN_EXPIRE_DAYS,
         attempts: LoginAttemptTracker | None = None,
         reset_cooldown: PasswordResetCooldown | None = None,
     ) -> None:
@@ -868,6 +869,12 @@ class DefaultAuthService(ServiceBase):
         self._mailer = mailer
         self._secret_key = secret_key
         self._access_token_expire_minutes = access_token_expire_minutes
+        if refresh_token_expire_days <= 0:
+            raise ValueError(
+                "refresh_token_expire_days phải lớn hơn 0 "
+                "(mặc định 7 ngày từ REFRESH_TOKEN_EXPIRE_DAYS)."
+            )
+        self._refresh_token_expire_days = refresh_token_expire_days
         self._attempts = attempts or LoginAttemptTracker()
         self._reset_cooldown = reset_cooldown or PasswordResetCooldown()
 
@@ -1131,7 +1138,7 @@ class DefaultAuthService(ServiceBase):
             minutes=self._access_token_expire_minutes
         )
         refresh_expires_at = now + timedelta(
-            days=REFRESH_TOKEN_EXPIRE_DAYS
+            days=self._refresh_token_expire_days
         )
         await self._refresh_tokens.add(
             RefreshToken(
@@ -1316,7 +1323,7 @@ class DefaultAuthService(ServiceBase):
             seconds=REFRESH_TOKEN_GRACE_SECONDS
         )
         row.token_hash = _sha256_hex(raw)
-        row.expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        row.expires_at = now + timedelta(days=self._refresh_token_expire_days)
         row.last_used_at = now
         await self._refresh_tokens.update(row)
         return raw, row.expires_at
