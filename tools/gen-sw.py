@@ -37,6 +37,7 @@ shell = [
     '/profile', '/admin',
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
+    'assets/sync-modal.js',
     'assets/sw-register.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
 ] + fonts + data

@@ -1142,7 +1142,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.9e36c2521952.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.4b9a5645aee2.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -1150,6 +1150,7 @@
    * flag. 3 lua chon Dong bo/Khong dong bo/Dang xuat o module. */
   var prefetchedFull = null;
   var prefetchedFullFailed = false;
+  var syncChoiceUnknown = false; // check() loi /sync/full: chua biet co can chon dong bo hay khong -> cam push truoc khi chon
   function syncModalModule() {
     return (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
       ? window.MarubatsuSyncModal : null;
@@ -1167,7 +1168,7 @@
     renderTodayStats();
   }
   if (typeof window.addEventListener === "function") {
-    window.addEventListener("marubatsu:sync-modal-resolved", function () { reloadCachesFromLocal(); });
+    window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
     window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
   }
   function checkLoginSyncModal() {
@@ -1178,12 +1179,13 @@
       : (window.MarubatsuSyncModalReady || Promise.resolve(null));
     return ready.then(function () {
       var m = syncModalModule();
-      if (!m) return false;
+      if (!m) { syncChoiceUnknown = hasUnpushedProgress(); return false; }
       return m.check();
     }).then(function (r) {
       if (!r) return false;
       if (r.full) prefetchedFull = r.full;
       if (r.fullFailed) prefetchedFullFailed = true;
+      syncChoiceUnknown = !!r.fullFailed;
       if (r.shown) reloadCachesFromLocal();
       return !!r.shown;
     }).catch(function () { return false; });
@@ -1225,6 +1227,10 @@
     });
   }
   function syncNow() {
+    if (syncChoiceUnknown && hasUnpushedProgress()) {
+      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true });
+    }
     if (isSyncModalShown()) {
       showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
@@ -1269,6 +1275,13 @@
     });
   }
   function pushBeforeRestore() {
+    if (syncChoiceUnknown && hasUnpushedProgress()) {
+      // /sync/full loi nen chua biet co can hoi chon dong bo hay khong:
+      // khong push truoc khi chon; render/restore van chay, check lai o
+      // lan mo tab/tai lai sau (modal hien den khi chon).
+      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      return Promise.resolve(false);
+    }
     if (syncInFlightNow() || !hasUnpushedProgress()) return Promise.resolve(false);
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return false;
@@ -3984,8 +3997,8 @@
   });
 })();
 </script>
-<script src="assets/sync-modal.9e36c2521952.js" defer></script>
-<script src="assets/auth.fd71a98713d2.js" defer></script>
+<script src="assets/sync-modal.4b9a5645aee2.js" defer></script>
+<script src="assets/auth.8bd42929c6cd.js" defer></script>
 <script src="assets/tab-shell.0b0f2ad2f048.js" defer></script>
 </body>
 </html>

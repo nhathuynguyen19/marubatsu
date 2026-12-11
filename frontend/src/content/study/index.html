@@ -987,6 +987,7 @@
    * flag. 3 lua chon Dong bo/Khong dong bo/Dang xuat o module. */
   var prefetchedFull = null;
   var prefetchedFullFailed = false;
+  var syncChoiceUnknown = false; // check() loi /sync/full: chua biet co can chon dong bo hay khong -> cam push truoc khi chon
   function syncModalModule() {
     return (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
       ? window.MarubatsuSyncModal : null;
@@ -1004,7 +1005,7 @@
     renderTodayStats();
   }
   if (typeof window.addEventListener === "function") {
-    window.addEventListener("marubatsu:sync-modal-resolved", function () { reloadCachesFromLocal(); });
+    window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
     window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
   }
   function checkLoginSyncModal() {
@@ -1015,12 +1016,13 @@
       : (window.MarubatsuSyncModalReady || Promise.resolve(null));
     return ready.then(function () {
       var m = syncModalModule();
-      if (!m) return false;
+      if (!m) { syncChoiceUnknown = hasUnpushedProgress(); return false; }
       return m.check();
     }).then(function (r) {
       if (!r) return false;
       if (r.full) prefetchedFull = r.full;
       if (r.fullFailed) prefetchedFullFailed = true;
+      syncChoiceUnknown = !!r.fullFailed;
       if (r.shown) reloadCachesFromLocal();
       return !!r.shown;
     }).catch(function () { return false; });
@@ -1062,6 +1064,10 @@
     });
   }
   function syncNow() {
+    if (syncChoiceUnknown && hasUnpushedProgress()) {
+      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true });
+    }
     if (isSyncModalShown()) {
       showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
@@ -1106,6 +1112,13 @@
     });
   }
   function pushBeforeRestore() {
+    if (syncChoiceUnknown && hasUnpushedProgress()) {
+      // /sync/full loi nen chua biet co can hoi chon dong bo hay khong:
+      // khong push truoc khi chon; render/restore van chay, check lai o
+      // lan mo tab/tai lai sau (modal hien den khi chon).
+      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      return Promise.resolve(false);
+    }
     if (syncInFlightNow() || !hasUnpushedProgress()) return Promise.resolve(false);
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return false;

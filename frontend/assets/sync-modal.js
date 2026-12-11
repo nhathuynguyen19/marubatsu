@@ -136,7 +136,9 @@
       if (t > newest) newest = t;
     });
     if (newest > at) return true;
-    return Object.keys(gradeCache).some(function (k) { return gradeCache[k] && gradeCache[k].pushed === false; });
+    // Dong pushed=false nhung cham truoc luc chon da nam trong lan chon do
+    // (merge loi thi flag khong ghi) -> khong hoi lai chi vi co pushed=false.
+    return false;
   }
   function findUnsyncedVsFull(full, gradeCache) {
     var dbProgress = {};
@@ -237,7 +239,7 @@
     var btnSkip = choiceBtn("syncModalChoiceSkip",
       "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]",
       "Không đồng bộ", "syncModalChoiceSkipDesc",
-      "Coi như máy này chưa có gì — tiến độ học trên tài khoản sẽ được tải về và ghi đè lên trình duyệt. Tiến độ học trên máy này sẽ mất.");
+      "Coi như máy này chưa có gì — tiến độ học trên tài khoản sẽ được tải về thay cho tiến độ trên trình duyệt này. Tiến độ học trên máy này sẽ mất.");
     var btnLogout = choiceBtn("syncModalChoiceLogout",
       "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]",
       "Đăng xuất", "syncModalChoiceLogoutDesc",
@@ -326,7 +328,15 @@
   function chooseLogout() {
     var p = pending; if (!p) return;
     setBusy(true, "Đang đăng xuất…");
-    var done = function () { resolvePending("logout", null); };
+    var done = function () {
+      // Cap nhat avatar/menu ngay (khong cho tai lai trang moi het trang thai dang nhap).
+      try {
+        if (window.MarubatsuAuth && typeof window.MarubatsuAuth.updateAuthArea === "function") {
+          window.MarubatsuAuth.updateAuthArea();
+        }
+      } catch (e) {}
+      resolvePending("logout", null);
+    };
     if (window.MarubatsuAuth && window.MarubatsuAuth.logout) {
       window.MarubatsuAuth.logout().then(done).catch(done);
     } else done();
@@ -420,6 +430,12 @@
     opts = opts || {};
     if (opts.skipCheck) return pushNow(opts);
     return check().then(function (r) {
+      if (r && r.fullFailed) {
+        // Chua xac dinh duoc co can chon dong bo hay khong (/sync/full loi):
+        // KHONG push truoc khi nguoi dung chon; thu lai sau (tab/tai lai/profile).
+        if (opts.notify) showToast("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.");
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true };
+      }
       if (r && r.shown) {
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, choice: r.choice };
       }
