@@ -38,6 +38,7 @@ async def get_ranking(
             name=row["name"],
             words=row["words"],
             times=row["times"],
+            updated_at=row.get("updated_at"),
             is_me=me_id is not None and row["user_id"] == me_id,
         )
         if entry.is_me:
