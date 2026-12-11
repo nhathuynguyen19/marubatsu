@@ -170,6 +170,7 @@ class FoundationUpdateIn(BaseModel):
 class FoundationOut(_Out):
     id: UUID
     topic: str
+    group_name: str | None = None
     content: str
     example: str | None = None
     is_deleted: bool = False

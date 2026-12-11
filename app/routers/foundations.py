@@ -61,6 +61,18 @@ async def list_foundations(
     )
 
 
+@router.get("/groups")
+async def foundation_groups(
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    items, _ = await catalog.list_foundations(limit=10000)
+    groups = sorted(
+        {getattr(x, "group_name", None) or x.topic for x in items}
+    )
+    return {"groups": groups[:15], "total": len(groups)}
+
+
 @router.patch("/{foundation_id}", response_model=FoundationOut)
 async def update_foundation(
     foundation_id: UUID,
