@@ -1255,6 +1255,8 @@
     return [{
       scope_key: STUDY_SCOPE,
       current_word_id: studyState.word_id || null,
+      current_course_id: studyState.course_id || null,
+      current_lesson_id: studyState.lesson_id || null,
       checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined,
@@ -3130,6 +3132,8 @@
    * modal/cham; replaceState go focus giu word/lesson/course/type de
    * reload khong nhay. scroll-margin-top:76px san tren #studyCard. */
   var studyCardFocusDone = false;
+  var studyCardFocusUserScrolled = false;
+  var studyCardFocusRetryTimer = null;
   function scrollStudyCardIntoView() {
     var card = $("studyCard");
     if (!card || !card.scrollIntoView) return false;
@@ -3141,6 +3145,16 @@
   function maybeScrollStudyCardFocus(deepLink) {
     if (studyCardFocusDone || !deepLink || !deepLink.focusStudyCard) return false;
     studyCardFocusDone = true;
+    studyCardFocusUserScrolled = false;
+    /* Nguoi dung tu cuon (wheel/cham/phim) truoc lan thu lai -> huy
+     * retry, khong giat trang khoi tay nguoi hoc. Cuon chuong trinh
+     * (scrollIntoView) khong phat cac su kien nay. */
+    try {
+      var markUserScroll = function () { studyCardFocusUserScrolled = true; };
+      window.addEventListener("wheel", markUserScroll, { passive: true, once: true });
+      window.addEventListener("touchmove", markUserScroll, { passive: true, once: true });
+      window.addEventListener("keydown", markUserScroll, { once: true });
+    } catch (e) {}
     try {
       var qs = (window.location && window.location.search) || "";
       var kept = qs.replace(/^\?/, "").split("&").filter(function (pair) {
@@ -3151,7 +3165,22 @@
        * trang mat cuon). Reload tay sau do khong con focus -> khong nhay. */
       if (window.history && window.history.replaceState) window.history.replaceState(null, "", url);
     } catch (e) {}
-    return scrollStudyCardIntoView();
+    var scrolled = scrollStudyCardIntoView();
+    /* Kiem live 11/12: luc cuon lan dau trang con thap (catalog/Ke/
+     * thong ke chua render xong) nen scroll bi kep, cardTop 277-309px
+     * thay vi ~76px; layout no ra sau do ma co mot lan khong cuon lai.
+     * Thu lai DUNG MOT LAN sau khoang ngan neu cardTop chua ~76px va
+     * nguoi dung chua tu cuon; da dung vi tri thi khong cuon them. */
+    if (studyCardFocusRetryTimer) clearTimeout(studyCardFocusRetryTimer);
+    studyCardFocusRetryTimer = setTimeout(function () {
+      studyCardFocusRetryTimer = null;
+      if (studyCardFocusUserScrolled) return;
+      var card = $("studyCard");
+      if (!card || !card.getBoundingClientRect) return;
+      var top = card.getBoundingClientRect().top;
+      if (Math.abs(top - 76) > 8) scrollStudyCardIntoView();
+    }, 900);
+    return scrolled;
   }
   function findCustomWord(id) {
     for (var i = 0; i < customWordsCache.length; i++) {
@@ -3539,8 +3568,10 @@
    * IndexedDB (dedupe). Không chặn render; lỗi thì trả false (ký tự thiếu
    * sẽ tải lẻ qua fetchStroke). Xong thì prefetch các từ tiếp theo. */
   var lessonCharsPromise = {};
+  var lessonCharsPending = {}; // loadLessonFirst da kich fetch net nen cho bai nay (miss cache): selectLesson khong goi lai endpoint lan 2
   function loadLessonCharacters(lessonId) {
     if (lessonCharsLoaded[lessonId]) return Promise.resolve(true);
+    if (lessonCharsPending[lessonId]) return Promise.resolve(false); // ready event se bo sung luoi
     if (lessonCharsPromise[lessonId]) return lessonCharsPromise[lessonId];
     if (!window.MarubatsuCache || !window.MarubatsuCache.getLessonCharacters) return Promise.resolve(false);
     /* Net bai hien tai: characters cache trong loadLessonFirst truoc;
@@ -3638,11 +3669,15 @@
    * restore/refresh/me/full/version chay nen; trang thai tai co thoi
    * han + thong bao/Thu lai + watchdog thay ket im lang. */
   var firstRenderDone = false;
+  var loadCatalogBackgroundDone = false; // catalog nen da ap xong: server-state ve muon khong force render 1 bai de bo nho day du
   var loadChainInFlight = false;
   var loadUserInteracted = false;
   var loadSlowTimer = null;
   var loadWatchdogTimer = null;
   var loadNoticeEls = null;
+  var loadNoticePriority = 0; // 1 thong bao nen, 2 loi/Thu lai: nen khong ghi de loi
+  var loadNoticeKind = ""; // slow | retry | background
+  var loadNoticeTimer = null;
   function buildLoadNotice() {
     if (loadNoticeEls) return loadNoticeEls;
     var box = el("div", "hidden");
@@ -3676,6 +3711,14 @@
   function showLoadNotice(text, retry) {
     try {
       var n = buildLoadNotice();
+      var prio = retry ? 2 : 1;
+      if (n.box.style.display === "flex" && loadNoticePriority > prio) return;
+      loadNoticePriority = prio;
+      loadNoticeKind = retry ? "retry" : (text.indexOf("Tải dữ liệu lâu") === 0 ? "slow" : "background");
+      if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
+      if (loadNoticeKind === "background") {
+        loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
+      }
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
       n.box.classList.remove("hidden");
@@ -3683,15 +3726,22 @@
     } catch (e) { setStatus(text); }
   }
   function hideLoadNotice() {
+    loadNoticePriority = 0; loadNoticeKind = "";
+    if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
     if (!loadNoticeEls) return;
     loadNoticeEls.box.classList.add("hidden");
     loadNoticeEls.box.style.display = "none";
   }
-  function markFirstRenderDone() {
+  function markFirstRenderDone(forceHideNotice) {
+    var wasDone = firstRenderDone;
     firstRenderDone = true;
     if (loadSlowTimer) { clearTimeout(loadSlowTimer); loadSlowTimer = null; }
     if (loadWatchdogTimer) { clearTimeout(loadWatchdogTimer); loadWatchdogTimer = null; }
-    hideLoadNotice();
+    /* selectLesson goi ham nay moi lan doi bai: chi an thong bao tai
+     * cham o lan render dau; thong bao nen/loi dang hien thi giu lai,
+     * tru khi chuoi tai xong thanh cong ep an (forceHideNotice). */
+    if ((forceHideNotice && (loadNoticeKind === "retry" || loadNoticeKind === "slow")) ||
+        (!wasDone && loadNoticePriority < 2 && loadNoticeKind !== "background")) hideLoadNotice();
   }
   function startLoadWatchdog() {
     if (loadSlowTimer) clearTimeout(loadSlowTimer);
@@ -3770,12 +3820,16 @@
    * phong thu ca ban chua PR #90 (thieu course/versions/word_count/
    * charactersComplete) lan ban day du. Miss/null -> false, caller roi
    * renderWarmCacheFirst/catalog/A1-1 nhu cu. */
-  function renderLessonFirst(targetOverride, force) {
+  function renderLessonFirst(targetOverride, force, guard) {
     if (!window.MarubatsuCache || !window.MarubatsuCache.loadLessonFirst) return Promise.resolve(false);
     var target = targetOverride || lessonFirstTarget();
     if (!target || !target.lesson_id) return Promise.resolve(false);
     var authed = !!(window.MarubatsuAuth && window.MarubatsuAuth.hasRefreshToken && window.MarubatsuAuth.hasRefreshToken());
     return window.MarubatsuCache.loadLessonFirst(target.lesson_id, { authed: authed, courseId: target.course_id }).then(function (res) {
+      /* Race server-state: kiem lai guard SAU await (tuong tac trong
+       * luc cho / catalog nen da xong) truoc khi dung bo nho/render —
+       * khong nhay the, khong thay bo nho day du bang du lieu 1 bai. */
+      if (guard && !guard()) return false;
       if (!res || (firstRenderDone && !force) || !res.lesson || String(res.lesson.id) !== String(target.lesson_id)) return false;
       if (!Array.isArray(res.courses) || !res.courses.length || !Array.isArray(res.lessons) || !Array.isArray(res.words)) return false;
       courses = res.courses.slice().sort(function (a, b) { return (a.code || "").localeCompare(b.code || ""); });
@@ -3801,6 +3855,14 @@
       courseDataPromise = {}; shuffledWordsByLesson = {};
       var seeded = seedStrokeCache(res.characters);
       if (res.charactersComplete) lessonCharsLoaded[res.lesson.id] = true;
+      else if (!lessonCharsLoaded[res.lesson.id] && seeded === 0) {
+        /* Miss cache net: loadLessonFirst da tu fetch endpoint bai o
+         * nen + ready event; danh dau pending de selectLesson khong
+         * goi getLessonCharacters lan 2 (trung request). Ready xoa
+         * pending; timeout phong ready khong bao gio toi. */
+        lessonCharsPending[res.lesson.id] = true;
+        setTimeout(function () { delete lessonCharsPending[res.lesson.id]; }, 20000);
+      }
       if (!target.course_id) target.course_id = res.lesson.course_id || (res.course && res.course.id) || null;
       lessonFirstRendered = true;
       return continueLoadCourses(target, false).then(function () {
@@ -3828,12 +3890,30 @@
       if (lTs > sTs) return false; // local moi hon giu local
       return Promise.resolve(warmP).then(function () {
         if (serverStateApplied || loadUserInteracted) return false;
-        serverStateApplied = true;
-        studyState = target; persistLocalCaches();
-        if (curLesson && String(curLesson.id) === String(target.lesson_id)) { renderTodayStats(); return true; }
-        return renderLessonFirst(target, true).then(function (ok) {
-          if (ok) return true;
-          if (courses.length && lessonsByCourse[target.course_id]) return continueLoadCourses(target, false).then(function () { return true; });
+        if (curLesson && String(curLesson.id) === String(target.lesson_id)) {
+          serverStateApplied = true; studyState = target; persistLocalCaches();
+          renderTodayStats(); return true;
+        }
+        /* Catalog nen da ap xong (state ve muon): dung bo nho day du
+         * hien co, khong force renderLessonFirst thay wordsByLesson
+         * day du bang 1 bai. */
+        if (loadCatalogBackgroundDone && courses.length && lessonsByCourse[target.course_id]) {
+          if (loadUserInteracted) return false;
+          serverStateApplied = true; studyState = target; persistLocalCaches();
+          return continueLoadCourses(target, false).then(function () { return true; });
+        }
+        return renderLessonFirst(target, true, function () {
+          return !loadUserInteracted && (!loadCatalogBackgroundDone || !lessonsByCourse[target.course_id]);
+        }).then(function (ok) {
+          if (loadUserInteracted) return false; // tuong tac trong luc cho: giu the dang hoc
+          if (ok) {
+            serverStateApplied = true; studyState = target; persistLocalCaches();
+            return true;
+          }
+          if (courses.length && lessonsByCourse[target.course_id]) {
+            serverStateApplied = true; studyState = target; persistLocalCaches();
+            return continueLoadCourses(target, false).then(function () { return true; });
+          }
           return false;
         });
       });
@@ -3862,6 +3942,7 @@
     loadChainInFlight = true;
     loadUserInteracted = false;
     firstRenderDone = false;
+    loadCatalogBackgroundDone = false;
     setStatus("Đang tải khóa học…");
     renderTodayStats();
     startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
@@ -3919,8 +4000,10 @@
           return null;
         });
       })
+      .then(function (res) { loadCatalogBackgroundDone = true; return res; })
       .then(function () {
-        if (!firstRenderDone) { markFirstRenderDone(); setStatus(""); }
+        if (!firstRenderDone) setStatus("");
+        markFirstRenderDone(true);
         renderTodayStats();
         return true;
       })
@@ -4076,7 +4159,7 @@
     window.addEventListener("marubatsu:lesson-characters-ready", function (ev) {
       var d = ev && ev.detail; if (!d) return;
       seedStrokeCache(d.characters);
-      if (d.lessonId) lessonCharsLoaded[d.lessonId] = true;
+      if (d.lessonId) { lessonCharsLoaded[d.lessonId] = true; delete lessonCharsPending[d.lessonId]; }
       if (curLesson && String(curLesson.id) === String(d.lessonId) && curWord()) {
         buildGuide(curWord()); renderGrid();
       }
