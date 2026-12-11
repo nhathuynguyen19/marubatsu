@@ -68,6 +68,13 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "CACHE = 'marubatsu-v5'" in gen_sw  # prod khong ket shell cu
 
 
+def test_front_word_centered_horizontally():
+    """Mat truoc can giua ngang moi che do; tu dai xuong hang van giua."""
+    for f, s in _texts():
+        assert ".word-form-row { display: flex; align-items: center; justify-content: center;" in s, f
+        assert "text-align: center; }" in s, f
+
+
 def test_next_word_always_visible_clickable_before_grade():
     """Chu tich bo hide 11/12 23:57: Tu tiep theo luon hien, bam
     duoc chua cham; Da thuoc tu sang, Chua/50-50/Quen o lai."""
