@@ -93,7 +93,8 @@ class CustomWordResult:
     kind:
     - "created": đã lưu từ tự tạo mới.
     - "linked": đã thành link tới từ Kho (thêm occurrence nếu chưa có).
-    - "blocked": trùng Kho cùng bài, user thường — không lưu gì.
+    - "blocked": trùng Kho cùng bài (user thường) hoặc trùng từ tự tạo
+      cùng bài — không lưu gì (kèm `custom_word` để FE tô sáng dòng cũ).
     - "duplicate_custom": trùng từ tự tạo khác — chưa lưu, cần user
       chọn (xem `duplicate`); gọi lại kèm `custom_duplicate_choice`.
     - "kept_custom": user chọn giữ từ tự tạo cũ — không đổi gì.
@@ -463,6 +464,14 @@ class DefaultWordService(ServiceBase):
         if other is not None and (
             existing is None or other.id != existing.id
         ):
+            if other.lesson_id == lesson_id:
+                # Đ16 điểm 1 (anh duyệt 11/12): trùng custom CÙNG bài
+                # chặn phẳng — không hộp chọn, không cho keep/replace,
+                # kể cả gọi API trực tiếp kèm lựa chọn. Kèm custom_word
+                # để FE tô sáng dòng cũ (schema đã có trường này).
+                return CustomWordResult(
+                    kind="blocked", custom_word=other
+                )
             if custom_duplicate_choice is None:
                 return CustomWordResult(
                     kind="duplicate_custom",

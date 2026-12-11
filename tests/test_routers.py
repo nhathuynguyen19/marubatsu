@@ -765,7 +765,7 @@ def test_create_custom_word_duplicate_returns_dialog(client):
     r = client.post(
         "/custom-words",
         json={
-            "lesson_id": str(w.lesson_a1_l1.id),
+            "lesson_id": str(w.lesson_a1_l2.id),
             "written_form": "あたらしい",
             "reading": "あたらしい",
             "meaning": "mới toanh",

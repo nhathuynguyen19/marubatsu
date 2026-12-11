@@ -474,6 +474,79 @@ def test_duplicate_custom_replace_meaning_choice_old():
     assert result.custom_word.meaning == "bạn cũ"
 
 
+# -- Trùng custom cùng bài: chặn phẳng (Đ16 điểm 1, anh duyệt 11/12) ---
+
+
+def test_create_duplicate_custom_same_lesson_blocked():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+        )
+    )
+    assert result.kind == "blocked"
+    assert result.custom_word.id == old.id
+    # Không lưu gì — vẫn chỉ 1 dòng custom, dòng cũ giữ nguyên.
+    assert len(run(w.custom_words.list_by_user(USER1))) == 1
+    kept = run(w.custom_words.get_by_id(old.id))
+    assert kept.meaning == "bạn cũ"
+
+
+def test_create_duplicate_custom_same_lesson_blocked_even_with_choice():
+    # Đường lách: gọi API trực tiếp kèm lựa chọn replace vẫn bị chặn.
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    result = run(
+        w.words_svc.create_custom_word(
+            user_id=USER1,
+            lesson_id=w.lesson_a1_l1.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+            custom_duplicate_choice="replace",
+        )
+    )
+    assert result.kind == "blocked"
+    assert result.custom_word.id == old.id
+    kept = run(w.custom_words.get_by_id(old.id))
+    assert kept.meaning == "bạn cũ"
+    assert len(run(w.custom_words.list_by_user(USER1))) == 1
+
+
+def test_update_duplicate_custom_same_lesson_blocked_keeps_old():
+    w = seed_basic()
+    old = w.custom_word(
+        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
+    )
+    mine = w.custom_word(
+        USER1, w.lesson_a1_l1, "なかま", "なかま", "đồng đội"
+    )
+    result = run(
+        w.words_svc.update_custom_word(
+            user_id=USER1,
+            custom_word_id=mine.id,
+            written_form="ともだち",
+            reading="ともだち",
+            meaning="bạn mới",
+        )
+    )
+    assert result.kind == "blocked"
+    assert result.custom_word.id == old.id
+    # Từ đang sửa giữ nguyên, không đổi gì.
+    kept = run(w.custom_words.get_by_id(mine.id))
+    assert kept.written_form == "なかま"
+    assert kept.meaning == "đồng đội"
+
+
 # -- Luồng sửa chọn "lấy mới" trùng custom khác bài (Đ16 điểm 3) ------
 
 
@@ -637,32 +710,6 @@ def test_update_duplicate_custom_replace_meaning_old_still_deletes():
     assert run(w.custom_words.get_by_id(existing.id)) is None
     moved = run(w.progress.get_by_user_custom_word(USER1, other.id))
     assert moved.id == existing_progress.id
-
-
-def test_update_duplicate_custom_same_lesson_replace_keeps_edited_word():
-    # Trùng CÙNG bài: điểm 3 chỉ áp cho khác bài — đường replace giữ
-    # nguyên hành vi cũ (từ đang sửa còn nguyên) cho tới khi điểm 1
-    # (chặn phẳng cùng bài) lên dev.
-    w = seed_basic()
-    other = w.custom_word(
-        USER1, w.lesson_a1_l1, "ともだち", "ともだち", "bạn cũ"
-    )
-    existing = w.custom_word(
-        USER1, w.lesson_a1_l1, "なまえ", "なまえ", "tên"
-    )
-    result = run(
-        w.words_svc.update_custom_word(
-            user_id=USER1,
-            custom_word_id=existing.id,
-            written_form="ともだち",
-            reading="ともだち",
-            meaning="bạn mới",
-            custom_duplicate_choice="replace",
-        )
-    )
-    assert result.kind == "replaced_custom"
-    assert result.custom_word.meaning == "bạn mới"
-    assert run(w.custom_words.get_by_id(existing.id)) is not None
 
 
 def test_same_pair_different_user_is_not_duplicate():

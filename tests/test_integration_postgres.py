@@ -432,9 +432,10 @@ def test_sync_delta_real_db(pg_uri):
 def test_bosung_duplicate_real_db(pg_uri):
     """Kiểm tra trùng khi thêm từ ở Bổ sung, trên Postgres thật:
     trùng Kho cùng bài → chặn (không tạo occurrence thứ 2); trùng từ
-    tự tạo khác → hộp chọn + thay nghĩa mới; từ Kho đã xóa mềm thì
-    không tính là trùng (Đ18 d1); trùng Kho bài khác → thành link,
-    gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
+    tự tạo ở bài KHÁC → hộp chọn + thay nghĩa mới; trùng từ tự tạo
+    cùng bài → chặn phẳng (Đ16 điểm 1, kiểm ở tests/test_words.py);
+    từ Kho đã xóa mềm thì không tính là trùng (Đ18 d1); trùng Kho bài
+    khác → thành link, gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
 
     async def body(session):
         from app.models import Word
@@ -459,7 +460,9 @@ def test_bosung_duplicate_real_db(pg_uri):
         ) == 1  # không tạo occurrence thứ 2
         assert await repos["custom_words"].list_by_user(USER1) == []
 
-        # 2. Trùng từ tự tạo khác → hộp chọn, rồi chọn thay nghĩa mới.
+        # 2. Trùng từ tự tạo ở bài KHÁC → hộp chọn, rồi chọn thay nghĩa mới.
+        # (Đ16 điểm 1: trùng cùng bài chặn phẳng, nên ca hộp chọn phải
+        # khác bài — từ gốc ở l2, lần trùng ở l1.)
         first = await words.create_custom_word(
             user_id=USER1,
             lesson_id=seed["l2"].id,
@@ -470,7 +473,7 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert first.kind == "created"
         dup = await words.create_custom_word(
             user_id=USER1,
-            lesson_id=seed["l2"].id,
+            lesson_id=seed["l1"].id,
             written_form="ともだち",
             reading="ともだち",
             meaning="bạn thân",
@@ -480,7 +483,7 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert dup.duplicate.new_meaning == "bạn thân"
         replaced = await words.create_custom_word(
             user_id=USER1,
-            lesson_id=seed["l2"].id,
+            lesson_id=seed["l1"].id,
             written_form="ともだち",
             reading="ともだち",
             meaning="bạn thân",
