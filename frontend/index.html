@@ -915,6 +915,7 @@
       lesson_id: curLesson.id,
       word_id: curWord().id,
       word_index: curIdx,
+      deck_order: words.map(function (w) { return w.id; }),
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
@@ -927,7 +928,7 @@
       current_word_id: studyState.word_id || null,
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -960,6 +961,7 @@
       lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
       word_id: row.current_word_id || cp.word_id || row.word_id || null,
       word_index: (typeof cp.word_index === "number") ? cp.word_index : (typeof row.word_index === "number" ? row.word_index : 0),
+      deck_order: Array.isArray(cp.deck_order) ? cp.deck_order : (Array.isArray(row.deck_order) ? row.deck_order : null),
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -1222,7 +1224,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.7285383853bc.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.e1088f5f3c16.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -1274,15 +1276,49 @@
    * deck mới (thứ tự đã xáo) — thấy thì bắt đầu từ đó, KHÔNG thấy thì học
    * từ đầu deck (hợp đồng 13:40; không dùng word_index đã lưu làm dự phòng).
    * Bài trống thì thôi. */
+  function reorderDeckByIds(order) {
+    if (!Array.isArray(order) || !order.length || !words.length) return false;
+    var byId = {}, out = [], seen = {};
+    words.forEach(function (w) { byId[w.id] = w; });
+    order.forEach(function (id) {
+      if (byId[id] && !seen[id]) { seen[id] = true; out.push(byId[id]); }
+    });
+    if (!out.length) return false;
+    words.forEach(function (w) { if (!seen[w.id]) out.push(w); });
+    words = out;
+    if (curLesson) shuffledWordsByLesson[curLesson.id] = words;
+    return true;
+  }
+  /* Ghi vi tri thuc te dang hien vao cache local (khong PUT, giu
+   * updated_at cua target): mo lai trang khach/da dang nhap khoi phuc
+   * dung tu + thu tu deck + word_index, ke ca khi chua cham/chuyen tu.
+   * updated_at null khi chua tung luu -> state server moi hon van thang. */
+  function persistRestoredPositionLocal(target) {
+    if (!curLesson || !curWord()) return;
+    if (target && target.lesson_id && String(target.lesson_id) !== String(curLesson.id)) return;
+    studyState = {
+      course_id: curCourse ? curCourse.id : (target && target.course_id) || null,
+      lesson_id: curLesson.id,
+      word_id: curWord().id,
+      word_index: curIdx,
+      deck_order: words.map(function (w) { return w.id; }),
+      write_mode: writeMode,
+      updated_at: (target && target.updated_at) || null
+    };
+    persistLocalCaches();
+  }
   function applyRestoredPosition(target) {
-    if (!target || !curLesson || target.lesson_id !== curLesson.id || !words.length) return false;
-    var idx = 0;
+    if (!target || !curLesson || String(target.lesson_id) !== String(curLesson.id) || !words.length) return false;
+    reorderDeckByIds(target.deck_order);
+    var idx = 0, found = false;
     if (target.word_id) {
-      for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; break; } }
+      for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; found = true; break; } }
     }
     curIdx = idx;
     renderWord();
-    saveStudyState();
+    /* Tu da luu khong con trong deck: giu nguyen state cu (khong ghi de
+     * bang tu dau deck) de lan tai sau du lieu du van khoi phuc duoc. */
+    if (!target.word_id || found) persistRestoredPositionLocal(target);
     return true;
   }
   /* Nút Sync (Code UI làm UI trong dropdown avatar ở layout/header): trang
@@ -2918,7 +2954,9 @@
     } else {
       renderWord();
     }
-    if (!suppressStateSave && !opts.restoreTarget) saveStudyState();
+    if (opts.restoreTarget && (!opts.restoreTarget.word_id || (curWord() && String(curWord().id) === String(opts.restoreTarget.word_id)))) persistRestoredPositionLocal(opts.restoreTarget);
+    else if (suppressStateSave) persistRestoredPositionLocal(null);
+    else saveStudyState();
     renderTodayStats(); // đổi bài/khóa (kể cả lúc load) -> vẽ lại thẻ bài + tổng (lỗi 15:20)
     if (typeof markFirstRenderDone === "function") markFirstRenderDone();
   }
@@ -3750,7 +3788,12 @@
       return Promise.resolve(warmP).then(function () {
         if (serverStateApplied || loadUserInteracted) return false;
         if (curLesson && String(curLesson.id) === String(target.lesson_id)) {
-          serverStateApplied = true; studyState = target; persistLocalCaches();
+          serverStateApplied = true;
+          if (!curWord() || String(curWord().id) !== String(target.word_id || "")) {
+            applyRestoredPosition(target);
+          } else {
+            studyState = target; persistLocalCaches();
+          }
           renderTodayStats(); return true;
         }
         /* Catalog nen da ap xong (state ve muon): dung bo nho day du
@@ -3818,7 +3861,7 @@
       .then(function () { return restoreOnOpen(); })
       .then(function (target) {
         if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
-          if (firstRenderDone && !loadUserInteracted) return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), true);
+          if (firstRenderDone && !loadUserInteracted) return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }), write_mode: writeMode, updated_at: null } : lessonFirstTarget()), true);
           if (!firstRenderDone) return loadCoursesLegacy(target);
           renderTodayStats(); return null;
         }
@@ -3842,7 +3885,7 @@
           if ((changed || target || lessonFirstRendered) && !loadUserInteracted) {
             if (groups && (changed || lessonFirstRendered)) applyGroupsToMemory(groups);
             lessonFirstRendered = false;
-            return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), false);
+            return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }), write_mode: writeMode, updated_at: null } : lessonFirstTarget()), false);
           }
           /* Da tuong tac: apply catalog day du vao bo nho (doi khoa/bai
            * sau khong fetch lai) + Ke sach/so dem, KHONG render lai the. */
@@ -4183,7 +4226,7 @@
   });
 })();
 </script>
-<script src="assets/sync-modal.7285383853bc.js" defer></script>
+<script src="assets/sync-modal.e1088f5f3c16.js" defer></script>
 <script src="assets/auth.b226ca8a218d.js" defer></script>
 <script src="assets/tab-shell.a02ca846eef8.js" defer></script>
 </body>

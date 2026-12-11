@@ -101,6 +101,8 @@
       word_id: row.current_word_id || cp.word_id || row.word_id || null,
       word_index: (typeof cp.word_index === "number") ? cp.word_index
         : (typeof row.word_index === "number" ? row.word_index : 0),
+      deck_order: Array.isArray(cp.deck_order) ? cp.deck_order
+        : (Array.isArray(row.deck_order) ? row.deck_order : null),
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -197,7 +199,7 @@
       current_word_id: studyState.word_id || null,
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
       sound_volume: undefined,
