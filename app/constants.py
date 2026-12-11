@@ -24,6 +24,13 @@ class ErrorCode(StrEnum):
     HEAVY_QUEUE_FULL = "heavy_queue_full"
     HEAVY_QUEUE_TIMEOUT = "heavy_queue_timeout"
     RATE_LIMITED = "rate_limited"
+    WORD_LINKED_READONLY = "word_linked_readonly"
+    WORD_EMPTY = "word_empty"
+    LESSON_NOT_FOUND = "lesson_not_found"
+    WORD_ALREADY_DELETED = "word_already_deleted"
+    WORD_NOT_FOUND = "word_not_found"
+    WORD_DUPLICATE_KHO = "word_duplicate_kho"
+    WORD_NOT_OWNER = "word_not_owner"
 
 
 ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -43,4 +50,24 @@ ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.HEAVY_QUEUE_FULL: "Hệ thống đang bận, thử lại sau ít giây.",
     ErrorCode.HEAVY_QUEUE_TIMEOUT: "Hệ thống đang bận, thử lại sau ít giây.",
     ErrorCode.RATE_LIMITED: "Hệ thống đang bận, thử lại sau ít giây.",
+    ErrorCode.WORD_LINKED_READONLY: "Từ này chỉ đọc.",
+    ErrorCode.WORD_EMPTY: "Từ trống.",
+    ErrorCode.LESSON_NOT_FOUND: "Không có bài học này.",
+    ErrorCode.WORD_ALREADY_DELETED: "Từ đã bị xóa.",
+    ErrorCode.WORD_NOT_FOUND: "Không tìm thấy từ.",
+    ErrorCode.WORD_DUPLICATE_KHO: "Từ đã có trong Kho.",
+    ErrorCode.WORD_NOT_OWNER: "Không phải chủ sở hữu từ này.",
 }
+
+# Reason nghiep vu duoc nang thanh code cho client (words service).
+CLIENT_REASON_CODES: frozenset[str] = frozenset(
+    {
+        ErrorCode.WORD_LINKED_READONLY,
+        ErrorCode.WORD_EMPTY,
+        ErrorCode.LESSON_NOT_FOUND,
+        ErrorCode.WORD_ALREADY_DELETED,
+        ErrorCode.WORD_NOT_FOUND,
+        ErrorCode.WORD_DUPLICATE_KHO,
+        ErrorCode.WORD_NOT_OWNER,
+    }
+)

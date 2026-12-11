@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
-from app.constants import ERROR_MESSAGES, ErrorCode
+from app.constants import CLIENT_REASON_CODES, ERROR_MESSAGES, ErrorCode
 from app.db import AsyncSessionLocal, get_session
 from app.models import User
 from app.repositories.postgres import (
@@ -183,8 +183,8 @@ async def service_error_handler(request, exc: ServiceError):
             getattr(exc, "reason", None) or code,
         )
     reason = getattr(exc, "reason", None)
-    if reason and reason.startswith(("word_", "lesson_")):
-        code = reason
+    if reason in CLIENT_REASON_CODES:
+        code = ErrorCode(reason)
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
