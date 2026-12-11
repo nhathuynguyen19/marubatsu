@@ -51,6 +51,25 @@
     .multi-guide-desktop { display: none; }
     .multi-guide-mobile { display: inline; }
   }
+  /* Hint chon nhieu bai (Kaito bao trung/nhay 11/12): MOT hint duy nhat
+     o vi tri co dinh duoi ke sach, tren thanh tom tat. Lan dau noi bat
+     dang hop xanh, da xem thi chu thuong — cung padding/min-height nen
+     dong goi y khong doi chieu cao. Thanh tom tat nam trong slot du tru
+     chieu cao co dinh: chon/bo chon hien-an thanh khong day the hoc. */
+  #multiSelectGuide { display: flex; align-items: center; gap: 8px;
+    box-sizing: border-box; min-height: 40px; margin-top: 12px;
+    padding: 8px 12px; border: 1px solid transparent; border-radius: 12px;
+    font-size: 13px; color: #6B7280; }
+  .dark #multiSelectGuide { color: #9CA3AF; }
+  #multiSelectGuide.is-first { background-color: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
+  .dark #multiSelectGuide.is-first { background-color: #172554; border-color: #1D4ED8; color: #93C5FD; }
+  #multiSelectHintClose { margin-left: auto; flex: none; font-weight: 700; padding: 0 4px; }
+  #multiSelectBarSlot { box-sizing: border-box; min-height: 60px; margin-top: 8px; }
+  #shelfHint { min-height: 20px; }
+  @media (max-width: 767px) {
+    #multiSelectBarSlot { min-height: 104px; }
+    #shelfHint { min-height: 40px; }
+  }
   .book .book-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px;
     border-radius: 9999px; background-color: #16A34A; color: #fff; font-size: 13px;
     font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
@@ -208,27 +227,28 @@
         </div>
         <!-- Gáy kệ -->
         <div class="h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-3"></div>
-        <div id="multiSelectBar" class="hidden mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
-          <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ</span>
-          <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A">Học các bài đã chọn</button>
-          <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
-          <span class="text-sm font-semibold text-[#166534] dark:text-[#86EFAC]">Thứ tự học</span>
-          <span id="deckModeGroup" class="inline-flex flex-wrap gap-1" role="group" aria-label="Thứ tự học">
-            <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="priority" aria-pressed="true">Ưu tiên ôn</button>
-            <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="random" aria-pressed="false">Ngẫu nhiên</button>
-            <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="sequential" aria-pressed="false">Theo thứ tự</button>
-          </span>
-        </div>
-        <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3">Bấm vào một quyển sách để mở ra học.</p>
-        <p id="multiSelectGuide" class="text-[13px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">
+<!-- Mot hint duy nhat, vi tri co dinh duoi ke tren thanh tom tat;
+             lan dau noi bat (is-first), dong/chon lan dau thi chu thuong,
+             cung chieu cao nen khong nhay layout. -->
+        <p id="multiSelectGuide">
           <span class="multi-guide-desktop">Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
           <span class="multi-guide-mobile">Bấm Chọn nhiều rồi chạm các bài</span>
+          <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
         </p>
-        <div id="multiSelectHint" class="hidden mt-2 flex items-center gap-2 rounded-xl bg-[#EFF6FF] dark:bg-[#172554] border border-[#BFDBFE] dark:border-[#1D4ED8] px-3 py-2 text-sm text-[#1E40AF] dark:text-[#93C5FD]">
-          <span class="multi-guide-desktop">Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
-          <span class="multi-guide-mobile">Bấm Chọn nhiều rồi chạm các bài</span>
-          <button type="button" id="multiSelectHintClose" class="ml-auto shrink-0 font-bold px-1" aria-label="Đóng gợi ý">✕</button>
+        <div id="multiSelectBarSlot">
+          <div id="multiSelectBar" class="hidden flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
+            <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ</span>
+            <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A">Học các bài đã chọn</button>
+            <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
+            <span class="text-sm font-semibold text-[#166534] dark:text-[#86EFAC]">Thứ tự học</span>
+            <span id="deckModeGroup" class="inline-flex flex-wrap gap-1" role="group" aria-label="Thứ tự học">
+              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="priority" aria-pressed="true">Ưu tiên ôn</button>
+              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="random" aria-pressed="false">Ngẫu nhiên</button>
+              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="sequential" aria-pressed="false">Theo thứ tự</button>
+            </span>
+          </div>
         </div>
+        <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-2">Bấm vào một quyển sách để mở ra học.</p>
       </section>
 
       <!-- Thẻ học -->
@@ -2825,7 +2845,10 @@
       grid.appendChild(b);
     });
     var msHintClose = $("multiSelectHintClose");
-    if (msHintClose) msHintClose.addEventListener("click", function () { markMultiHintSeen(); });
+    if (msHintClose && !msHintClose.dataset.bound) {
+      msHintClose.dataset.bound = "1";
+      msHintClose.addEventListener("click", function () { markMultiHintSeen(); });
+    }
     renderMultiSelectBar();
   }
   /* ---------- chon nhieu bai hoc tron (Chu tich 11/12) ---------- */
@@ -2918,15 +2941,17 @@
   }
   function markMultiHintSeen() {
     lsSet(MULTI_HINT_KEY, "1");
-    var h = $("multiSelectHint");
-    if (h) { h.classList.add("hidden"); h.classList.remove("flex"); }
+    renderMultiHint();
   }
+  /* Mot hint duy nhat: lan dau noi bat is-first + nut dong, da xem thi
+   * chu thuong van o nguyen vi tri/chieu cao (khong an han, khong nhay). */
   function renderMultiHint() {
-    var h = $("multiSelectHint");
-    if (!h) return;
+    var g = $("multiSelectGuide");
+    if (!g) return;
     var seen = !!lsGet(MULTI_HINT_KEY);
-    h.classList.toggle("hidden", seen);
-    h.classList.toggle("flex", !seen);
+    g.classList.toggle("is-first", !seen);
+    var close = $("multiSelectHintClose");
+    if (close) close.classList.toggle("hidden", seen);
   }
   /* Shift: chon day lien tiep tu moc (bai bam truoc) toi bai nay tren ke
    * hien tai, cong vao lua chon (giu bai khoa khac). Chua co moc thi
