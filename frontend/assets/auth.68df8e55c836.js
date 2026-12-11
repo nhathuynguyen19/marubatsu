@@ -849,7 +849,11 @@
             : findStudySync();
           if (!sync) {
             if (syncStatus) {
+<<<<<<<< HEAD:frontend/assets/auth.fd71a98713d2.js
               syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
+========
+              syncStatus.textContent = 'Đồng bộ bấm được ngay, không cần mở trang Học từ vựng trước. Thử lại sau ít giây nhé.';
+>>>>>>>> ddac86c (Tab Hoc tu vung route /study-vocabulary redirect /study):frontend/assets/auth.68df8e55c836.js
               syncStatus.classList.remove('hidden');
             }
             return;

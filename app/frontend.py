@@ -47,7 +47,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 # sua o day, chay tools/gen-serve-constants.py de sinh sang serve.py.
 ROUTES = {
     "/": "home.html",  # Home (trang mac dinh)
-    "/study": "index.html",  # Hoc — Tu vung
+    "/study-vocabulary": "index.html",  # Hoc — Tu vung
     "/grammar": "ngu-phap.html",  # Hoc — Ngu phap
     "/foundations": "kien-thuc-nen.html",  # Hoc — Kien thuc nen
     "/lookup": "tra-cuu.html",  # Tra cuu
@@ -66,6 +66,8 @@ ROUTES = {
 }
 # Duong dan tieng Viet cu (route sach truoc day) -> 301 ve route tieng Anh moi.
 OLD_ROUTES = {
+    "/study": "/study-vocabulary",
+    "/vocabulary": "/study-vocabulary",
     "/ngu-phap": "/grammar",
     "/kien-thuc-nen": "/foundations",
     "/tra-cuu": "/lookup",
@@ -243,7 +245,7 @@ def _resolve(root: Path, urlpath: str) -> Response:
     if urlpath in OLD_ROUTES:
         return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
     if urlpath == "/index":
-        return RedirectResponse(url="/study", status_code=301)
+        return RedirectResponse(url="/study-vocabulary", status_code=301)
     if urlpath == "/home":
         return RedirectResponse(url="/", status_code=301)
     if urlpath.endswith(".html"):

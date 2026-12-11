@@ -1,4 +1,4 @@
-<!-- @@TITLE@@ -->Học — Từ vựng · Marubatsu
+<!-- @@TITLE@@ -->Học từ vựng · Marubatsu
 <!-- @@HEAD@@ -->
 <meta name="referrer" content="no-referrer">
 <style>
@@ -2625,7 +2625,7 @@
     if (typeof markFirstRenderDone === "function") markFirstRenderDone();
   }
   /* (học từ này, anh báo 15:29) deep link từ Tra cứu:
-   * /study?word=<id>&lesson=<lesson_id>&course=<course_id>&type=word|custom.
+   * /study-vocabulary?word=<id>&lesson=<lesson_id>&course=<course_id>&type=word|custom.
    * Đọc 1 lần lúc mở trang; thiếu 1 trong 3 tham số word/lesson/course ->
    * không phải deep link (fallback về khôi phục ý 17). type khác "custom"
    * thì coi là "word". */
@@ -2682,7 +2682,7 @@
       var kept = qs.replace(/^\?/, "").split("&").filter(function (pair) {
         return pair && pair.split("=")[0] !== "focus";
       });
-      var url = (window.location.pathname || "/study") + (kept.length ? "?" + kept.join("&") : "") + (window.location.hash || "");
+      var url = (window.location.pathname || "/study-vocabulary") + (kept.length ? "?" + kept.join("&") : "") + (window.location.hash || "");
       /* Chi replaceState go focus; KHONG gan location.search (tai lai
        * trang mat cuon). Reload tay sau do khong con focus -> khong nhay. */
       if (window.history && window.history.replaceState) window.history.replaceState(null, "", url);
@@ -3172,7 +3172,7 @@
   }
   function onViewShown(ev) {
     var view = ev && ev.detail && ev.detail.view;
-    if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
+    if (view && view !== "/study-vocabulary" && view !== "study") return; // sự kiện của trang khác
     viewShown = true;
     startInitialLoad();
   }
