@@ -57,6 +57,7 @@ from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
     EmailTakenError,
+    UsernameCooldownError,
     UsernameTakenError,
     ForbiddenError,
     GradingRejectedError,
@@ -154,6 +155,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     ValidationError: (422, "validation_error"),
     EmailTakenError: (422, "email_taken"),
     UsernameTakenError: (422, "username_taken"),
+    UsernameCooldownError: (422, "username_change_cooldown"),
     GradingRejectedError: (422, "grading_rejected"),
     AuthenticationError: (401, "authentication_error"),
     AccountLockedError: (423, "account_locked"),
@@ -372,6 +374,16 @@ async def get_current_claims(
     kèm reason expired_token/invalid_token, log ở
     service_error_handler)."""
     return auth.decode_access_token(token=token)
+
+
+async def get_optional_user_id(
+    token: str | None = Depends(oauth2_scheme),
+    auth: AuthService = Depends(get_auth_service),
+) -> UUID | None:
+    """Guest không token trả None, có token sai thì 401 như thường."""
+    if token is None:
+        return None
+    return auth.decode_access_token(token=token).user_id
 
 
 async def get_current_user(

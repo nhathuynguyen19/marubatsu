@@ -86,6 +86,7 @@ from .errors import (
     ForbiddenError,
     NotFoundError,
     ServiceError,
+    UsernameCooldownError,
     UsernameTakenError,
     ValidationError,
 )
@@ -726,6 +727,12 @@ class AuthService(Protocol):
         token."""
         ...
 
+    async def change_username(
+        self, *, user_id: UUID, username: str
+    ) -> User:
+        """Đổi username duy nhất, regex chữ thường, chặn dưới 1 ngày."""
+        ...
+
     async def delete_own_account(
         self, *, user_id: UUID, password: str
     ) -> None:
@@ -1359,6 +1366,40 @@ class DefaultAuthService(ServiceBase):
         return None
 
     # -- Tự xóa tài khoản (audit pháp lý, mục 2) --------------------------
+
+    @atomic
+    async def change_username(
+        self, *, user_id: UUID, username: str
+    ) -> User:
+        """Đổi username: duy nhất, regex chữ thường, cách lần trước
+        ít nhất 1 ngày, chưa đủ thì báo ngày được đổi lại."""
+        new_username = _validate_username(username)
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("không có tài khoản")
+        if new_username == user.username:
+            return user
+        now = datetime.now(timezone.utc)
+        changed_at = getattr(user, "username_changed_at", None)
+        if changed_at is not None:
+            if changed_at.tzinfo is None:
+                changed_at = changed_at.replace(tzinfo=timezone.utc)
+            next_at = changed_at + timedelta(days=1)
+            if now < next_at:
+                raise UsernameCooldownError(
+                    "Bạn chỉ đổi tên đăng nhập 1 lần mỗi ngày, "
+                    f"đổi lại được từ {next_at:%d/%m/%Y %H:%M} UTC."
+                )
+        existing = await self._users.get_by_username(new_username)
+        if existing is not None and existing.id != user_id:
+            raise UsernameTakenError(
+                "Tên đăng nhập này đã được sử dụng."
+            )
+        user.username = new_username
+        user.username_changed_at = now
+        await self._users.update(user)
+        user_cache.invalidate(user_id)
+        return user
 
     @atomic
     async def delete_own_account(
