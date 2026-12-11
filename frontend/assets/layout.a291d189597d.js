@@ -30,8 +30,30 @@
     }
   } catch (e) {}
 
+  /* ---- 1b. Auth gate (Chủ tịch dặn 11/12 ~13:07): đợi /auth/me xong
+   * rồi mới hiện layout — tránh icon profile nháy sai trạng thái đăng
+   * nhập (mặc định #authArea là nút "Đăng nhập", user đã đăng nhập
+   * thấy nút đó rồi mới đổi thành avatar). File này chạy đồng bộ
+   * trong <head> nên thêm class TRƯỚC lần vẽ đầu tiên; auth.js gỡ
+   * class khi updateAuthArea() xong (hoặc hết timeout 3s). Lưới an
+   * toàn ở đây: trang không nạp auth.js (vd kanji/xep-hang) thì
+   * DOMContentLoaded gỡ class ngay; và sau 5s gỡ bằng mọi giá để
+   * trang không bao giờ kẹt trắng. */
+  root.classList.add('auth-gate');
+  function releaseAuthGate() { root.classList.remove('auth-gate'); }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MarubatsuAuth) releaseAuthGate();
+  });
+  setTimeout(releaseAuthGate, 5000);
+
   /* ---- 2. CSS thu gon sidebar (1 nguon duy nhat) ---- */
   var collapseCss =
+    /* Auth gate: an body khi class auth-gate con tren <html> (them o
+     * muc 1b truoc lan ve dau tien); nen html cung doi theo theme de
+     * trang trang khong chop trang khi dark mode. */
+    'html.auth-gate { background: #F8F9FA; }' +
+    'html.auth-gate.dark { background: #0F0F0F; }' +
+    'html.auth-gate body { visibility: hidden; }' +
     'body.sidebar-collapsed aside#sidebar { width: 72px !important; }' +
     'body.sidebar-collapsed .side-label,' +
     'body.sidebar-collapsed .side-sub-label,' +

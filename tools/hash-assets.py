@@ -25,9 +25,9 @@ import json
 import os
 import re
 
-FE = '/home/hatch/workspace/marubatsu/frontend'
+FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
 ASSETS = os.path.join(FE, 'assets')
-MANIFEST_PATH = '/home/hatch/workspace/marubatsu/tools/asset-hashes.json'
+MANIFEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'asset-hashes.json')
 HASH_LEN = 12
 HASHED_RE = re.compile(r'\.[0-9a-f]{%d}\.(js|css|woff2)$' % HASH_LEN)
 
