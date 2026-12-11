@@ -18,6 +18,7 @@ from app.models import (
     Feedback,
     GrammarFoundation,
     GrammarPoint,
+    Kanji,
     LearningProgress,
     Lesson,
     RefreshToken,
@@ -771,6 +772,11 @@ class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):
             r for r in self._sorted(self._rows()) if r.character_id == character_id
         ]
         return _page(rows, offset=offset, limit=limit)
+
+
+class FakeKanjiRepository(FakeEntityRepository[Kanji]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Kanji)
 
 
 class FakeWordKanjiRepository(FakeEntityRepository[WordKanji]):

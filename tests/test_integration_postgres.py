@@ -45,6 +45,7 @@ def _services(session):
         PostgresCustomWordRepository,
         PostgresGrammarFoundationRepository,
         PostgresGrammarPointRepository,
+        PostgresKanjiRepository,
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
         PostgresRefreshTokenRepository,
@@ -75,6 +76,7 @@ def _services(session):
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
         word_kanji=PostgresWordKanjiRepository(session),
+        kanji=PostgresKanjiRepository(session),
         custom_words=PostgresCustomWordRepository(session),
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),
@@ -125,6 +127,7 @@ def _services(session):
             foundations=repos["foundations"],
             characters=repos["characters"],
             word_characters=repos["word_characters"],
+            kanji=repos["kanji"],
         ),
         "auth": DefaultAuthService(
             session,

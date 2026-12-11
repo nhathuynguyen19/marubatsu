@@ -29,6 +29,7 @@ from app.repositories.postgres import (
     PostgresFeedbackRepository,
     PostgresGrammarFoundationRepository,
     PostgresGrammarPointRepository,
+    PostgresKanjiRepository,
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
     PostgresRefreshTokenRepository,
@@ -198,6 +199,7 @@ def get_catalog_service(
         foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
+        kanji=PostgresKanjiRepository(session),
     )
 
 
