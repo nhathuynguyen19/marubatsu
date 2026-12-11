@@ -213,6 +213,44 @@ def test_push_states_newer_older():
     assert out.study_states[0].updated_at == utc(2026, 12, 6)
 
 
+def test_push_state_sidebar_none_not_null():
+    # V19 sidebar_is_collapsed NOT NULL: client modal dong bo khong gui
+    # truong nay (None) — tao dong moi phai mac dinh False, cap nhat
+    # khong duoc ghi null/de len trang thai sidebar tren tai khoan
+    # (merge push 500 live 11/12 18:06).
+    w = seed_basic()
+    out = run(
+        w.sync.push(
+            user_id=USER1,
+            progress=[],
+            states=[_state("study", updated=utc(2026, 12, 5))],
+        )
+    )
+    assert out.study_states[0].sidebar_is_collapsed is False
+    out = run(
+        w.sync.push(
+            user_id=USER1,
+            progress=[],
+            states=[
+                _state(
+                    "study",
+                    updated=utc(2026, 12, 6),
+                    sidebar_is_collapsed=True,
+                )
+            ],
+        )
+    )
+    assert out.study_states[0].sidebar_is_collapsed is True
+    out = run(
+        w.sync.push(
+            user_id=USER1,
+            progress=[],
+            states=[_state("study", updated=utc(2026, 12, 7))],
+        )
+    )
+    assert out.study_states[0].sidebar_is_collapsed is True
+
+
 def test_push_empty_returns_current_catalog():
     w = seed_basic()
     w.progress_row(USER1, word=w.w_akarui)

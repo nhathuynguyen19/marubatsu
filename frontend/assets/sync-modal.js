@@ -26,6 +26,12 @@
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1";
   var GRADE_CACHE_OWNER_KEY = "marubatsu-grade-cache-owner-v1"; // "guest" | "user:<id>"; vang = cache cu nhu guest
   var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
+  /* Dau "da xac dinh can chon, chua chon": check() sau (chuyen tab/tai
+   * lai) hien modal ngay khong fetch /sync/full lai — endpoint nay bi
+   * gioi han 10 lan/phut/user, fetch moi tab de cham 429 roi modal
+   * khong hien (live FAIL 11/12 18:05). Xoa khi chon Dong bo/Khong
+   * dong bo; Dang xuat giu dau de dang nhap lai hien ngay. */
+  var SYNC_PENDING_KEY_PREFIX = "marubatsu-sync-pending-v1:";
   var STUDY_SCOPE = "study";
 
   var els = null;          // {overlay, btnSync, btnSkip, btnLogout, busy, error, toast}
@@ -131,6 +137,12 @@
   function setFlag(uid, choice) {
     if (!uid) return;
     lsSet(SYNC_CHOICE_KEY_PREFIX + uid, JSON.stringify({ choice: choice, at: new Date().toISOString() }));
+  }
+  function hasPendingMark(uid) { return !!uid && !!lsGet(SYNC_PENDING_KEY_PREFIX + uid); }
+  function setPendingMark(uid) { if (uid) lsSet(SYNC_PENDING_KEY_PREFIX + uid, new Date().toISOString()); }
+  function clearPendingMark(uid) {
+    if (!uid) return;
+    try { window.localStorage.removeItem(SYNC_PENDING_KEY_PREFIX + uid); } catch (e) {}
   }
   function hasLocalUserData(gradeCache, studyState) {
     return Object.keys(gradeCache).length > 0 || !!studyState;
@@ -315,6 +327,7 @@
       if (!merged) throw new Error("empty merge response");
       applyFullToLocal(merged, true, p.uid);
       setFlag(p.uid, "synced");
+      clearPendingMark(p.uid);
       syncInFlight = false;
       showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
       resolvePending("synced", merged);
@@ -328,9 +341,33 @@
   }
   function chooseSkip() {
     var p = pending; if (!p) return;
-    applyFullToLocal(p.full, false, p.uid);
-    setFlag(p.uid, "skipped");
-    resolvePending("skipped", p.full);
+    if (p.full) {
+      applyFullToLocal(p.full, false, p.uid);
+      setFlag(p.uid, "skipped");
+      clearPendingMark(p.uid);
+      resolvePending("skipped", p.full);
+      return;
+    }
+    /* Modal hien tu dau pending (khong fetch full luc check): chi khi
+     * nguoi dung chon Khong dong bo moi tai full de thay cache local.
+     * Loi thi giu modal + du lieu de thu lai. */
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setBusy(true, "Đang tải dữ liệu trên tài khoản…");
+    withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
+      if (!full) throw new Error("empty full response");
+      syncInFlight = false;
+      applyFullToLocal(full, false, p.uid);
+      setFlag(p.uid, "skipped");
+      clearPendingMark(p.uid);
+      resolvePending("skipped", full);
+    }).catch(function (err) {
+      console.warn("[sync-modal] tai full khi Khong dong bo that bai (giu modal):", err);
+      syncInFlight = false;
+      setBusy(false);
+      els.error.textContent = "Chưa tải được dữ liệu trên tài khoản, vui lòng thử lại. Dữ liệu trên máy vẫn còn.";
+      els.error.classList.remove("hidden");
+    });
   }
   function chooseLogout() {
     var p = pending; if (!p) return;
@@ -378,12 +415,17 @@
         }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; });
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
-      if (!hasLocalUserData(gradeCache, studyState)) { lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid); return { shown: false, reason: "empty" }; }
+      if (!hasLocalUserData(gradeCache, studyState)) { clearPendingMark(uid); lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid); return { shown: false, reason: "empty" }; }
       var flag = getFlag(uid);
-      if (flag && !hasNewLocalDataSince(flag, gradeCache)) return { shown: false, reason: "already-chosen" };
+      if (flag && !hasNewLocalDataSince(flag, gradeCache)) { clearPendingMark(uid); return { shown: false, reason: "already-chosen" }; }
+      /* Da xac dinh can chon o lan check truoc va chua chon: hien modal
+       * ngay, KHONG fetch /sync/full lai (rate-limit 10/phut). Khong
+       * dong bo se tu tai full luc chon; Dong bo khong can full. */
+      if (hasPendingMark(uid)) return showModal(uid, null);
       return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
         if (!full) return { shown: false, reason: "no-full" };
-        if (!findUnsyncedVsFull(full, readGradeCache())) return { shown: false, reason: "already-synced", full: full };
+        if (!findUnsyncedVsFull(full, readGradeCache())) { clearPendingMark(uid); return { shown: false, reason: "already-synced", full: full }; }
+        setPendingMark(uid);
         return showModal(uid, full);
       }).catch(function (err) {
         console.warn("[sync-modal] kiem tra modal that bai (bo qua modal):", err);
