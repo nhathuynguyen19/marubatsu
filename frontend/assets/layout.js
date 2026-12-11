@@ -54,7 +54,13 @@
     'html.auth-gate { background: #F8F9FA; }' +
     'html.auth-gate.dark { background: #0F0F0F; }' +
     'html.auth-gate body { visibility: hidden; }' +
-    'body.sidebar-collapsed aside#sidebar { width: 72px !important; }' +
+    /* Sidebar khong co hon be rong noi dung (232px) khi hien (tu md tro
+     * len): thu nho cua so thi sidebar giu du cho cho nhan, khong bi ep
+     * xuong rail 72px lam nhan bi che/vo. Mobile (<768px) sidebar an
+     * (bottom nav) nen min-width khong gay tran ngang. Thu gon bang nut
+     * thi van ve 72px (min-width 72px o duoi ghi de). */
+    '@media (min-width: 768px) { aside#sidebar { min-width: 232px; } }' +
+    'body.sidebar-collapsed aside#sidebar { width: 72px !important; min-width: 72px !important; }' +
     'body.sidebar-collapsed .side-label,' +
     'body.sidebar-collapsed .side-sub-label,' +
     'body.sidebar-collapsed .side-tagline,' +
@@ -200,6 +206,10 @@
      * localStorage (khoa 'marubatsu-sidebar-stats') roi cap nhat
      * .side-total; chua co thi giu fallback "Tổng … từ · đến hạn …". */
     restoreSidebarTotal();
+    /* Tong duoc gieo tu words.count cua /sync/version (offline-data.js)
+     * sau khi trang mo (profile moi chua co knownTotal): doc lai
+     * localStorage cap nhat sidebar ngay, khong doi catalog tai xong. */
+    window.addEventListener('marubatsu:total-known', restoreSidebarTotal);
     var b = document.getElementById('themeToggle');
     if (b) b.addEventListener('click', toggleTheme);
     var bm = document.getElementById('themeToggleMobile');

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.a291d189597d.js"></script>
+<script src="assets/layout.141bdc2bf6b3.js"></script>
 <title>Quản trị · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -170,7 +170,7 @@
 
             <div class="relative flex-1">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong bài..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- Loc theo trang thai (nhu Tra cuu): Tat ca / Dang dung / Da xoa -->
             <select id="wordStatusFilter" aria-label="Lọc theo trạng thái" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
@@ -483,7 +483,7 @@
 <span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.9f02d8a9e64c.js" defer></script>
-<script src="assets/offline-data.278b7c1fe05b.js" defer></script>
+<script src="assets/offline-data.fbb4df41240d.js" defer></script>
 <!-- Modal sua tu vung (Kho) -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
@@ -886,12 +886,46 @@ document.addEventListener('DOMContentLoaded', function () {
   function vocabFiltered() {
     var q = ($('wordSearchInput').value || '').trim().toLowerCase();
     var st = $('wordStatusFilter') ? $('wordStatusFilter').value : 'all';
-    return vocabWords.filter(function (w) {
+    /* Co chu tim kiem thi tim trong TOAN BO Kho (catalogFullCache da nap
+       1 lan) nhu Tra cuu/Bo sung, khong chi bai dang chon — QA bao tim
+       katakana/romaji o Admin ra 0 dong vi tu nam o bai khac. Khong co
+       chu thi hien tu cua bai dang chon nhu cu. */
+    var source = (q && catalogFullCache && Array.isArray(catalogFullCache.words))
+      ? catalogFullCache.words : vocabWords;
+    return source.filter(function (w) {
       if (st === 'active' && !!w.is_deleted) return false;
       if (st === 'deleted' && !w.is_deleted) return false;
       // Tim dung chung (kanji + kana + romaji + nghia, khop chuoi con) — module MarubatsuSearch
       return window.MarubatsuSearch.matches(w, q);
     });
+  }
+  function vocabSearchingAll() {
+    var q = ($('wordSearchInput').value || '').trim();
+    return !!(q && catalogFullCache && Array.isArray(catalogFullCache.words));
+  }
+  /* Tim/cap nhat 1 tu trong ca danh sach bai dang chon lan cache toan
+     Kho (ket qua tim toan Kho co the la tu cua bai khac). */
+  function findVocabWord(id) {
+    var w = vocabWords.find(function (x) { return x.id === id; });
+    if (w) return w;
+    if (catalogFullCache && Array.isArray(catalogFullCache.words)) {
+      return catalogFullCache.words.find(function (x) { return x.id === id; }) || null;
+    }
+    return null;
+  }
+  function replaceVocabWord(u) {
+    var i = vocabWords.findIndex(function (x) { return x.id === u.id; });
+    if (i >= 0) vocabWords[i] = u;
+    if (catalogFullCache && Array.isArray(catalogFullCache.words)) {
+      var j = catalogFullCache.words.findIndex(function (x) { return x.id === u.id; });
+      if (j >= 0) catalogFullCache.words[j] = u;
+    }
+  }
+  function removeVocabWord(id) {
+    vocabWords = vocabWords.filter(function (x) { return x.id !== id; });
+    if (catalogFullCache && Array.isArray(catalogFullCache.words)) {
+      catalogFullCache.words = catalogFullCache.words.filter(function (x) { return x.id !== id; });
+    }
   }
   function renderWords() {
     var shown = vocabFiltered();
@@ -899,9 +933,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (vocabPage > totalPages) vocabPage = totalPages;
     var start = (vocabPage - 1) * vocabPerPage;
     var page = shown.slice(start, start + vocabPerPage);
-    $('wordCountText').textContent = selLessonV
+    $('wordCountText').textContent = vocabSearchingAll()
+      ? ('Hiển thị ' + (shown.length ? (start + 1) : 0) + '–' + Math.min(start + vocabPerPage, shown.length) + ' / ' + shown.length + ' từ khớp trong toàn bộ Kho' + (totalPages > 1 ? ' · Trang ' + vocabPage + '/' + totalPages : ''))
+      : selLessonV
       ? ('Hiển thị ' + (shown.length ? (start + 1) : 0) + '–' + Math.min(start + vocabPerPage, shown.length) + ' / ' + shown.length + ' từ (tổng ' + vocabWords.length + ' từ trong bài) · Bài ' + selLessonV.lesson_number + (totalPages > 1 ? ' · Trang ' + vocabPage + '/' + totalPages : ''))
-      : 'Chọn khóa và bài để xem từ vựng.';
+      : 'Chọn khóa và bài để xem từ vựng, hoặc gõ tìm kiếm để tìm trong toàn bộ Kho.';
     $('wordEmptyText').classList.toggle('hidden', shown.length > 0);
     var body = $('wordsBody');
     body.innerHTML = page.map(function (w) {
@@ -921,7 +957,20 @@ document.addEventListener('DOMContentLoaded', function () {
       vocabPage = p; renderWords();
     });
   }
-  $('wordSearchInput').addEventListener('input', function () { vocabPage = 1; renderWords(); });
+  $('wordSearchInput').addEventListener('input', function () {
+    vocabPage = 1;
+    /* Tim toan Kho can catalogFullCache: chua nap (chua chon bai lan nao)
+       thi nap 1 lan roi render lai. */
+    if (($('wordSearchInput').value || '').trim() && !catalogFullCache) {
+      $('wordCountText').textContent = 'Đang tải dữ liệu Kho…';
+      loadCatalogFull().then(function () { renderWords(); }).catch(function (err) {
+        renderWords();
+        showBox('vocabErrorBox', (err && err.message) || 'Không tải được dữ liệu Kho.');
+      });
+      return;
+    }
+    renderWords();
+  });
   $('wordStatusFilter').addEventListener('change', function () { vocabPage = 1; renderWords(); });
   wirePerPage('vocabPerPageBtn', 'vocabPerPageLabel', 'vocabPerPageMenu', 'vocab-perpage-opt', 'từ', function (pp) {
     vocabPerPage = pp; vocabPage = 1; renderWords();
@@ -930,7 +979,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var el = e.target.closest('[data-action]');
     if (!el) return;
     var id = el.dataset.id;
-    var w = vocabWords.find(function (x) { return x.id === id; });
+    var w = findVocabWord(id);
     if (!w) return;
     if (el.dataset.action === 'edit-word') {
       editingWordId = id;
@@ -943,8 +992,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!window.confirm('Xóa mềm từ "' + (w.written_form || '') + '"? Vẫn khôi phục được sau.')) return;
       el.disabled = true;
       A.adminSoftDeleteWord(id).then(function (u) {
-        var i = vocabWords.findIndex(function (x) { return x.id === id; });
-        if (i >= 0) vocabWords[i] = u;
+        replaceVocabWord(u);
         renderWords();
       }).catch(function (err) {
         showBox('vocabErrorBox', (err && err.message) || 'Xóa từ thất bại.');
@@ -953,8 +1001,7 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (el.dataset.action === 'restore-word') {
       el.disabled = true;
       A.adminRestoreWord(id).then(function (u) {
-        var i = vocabWords.findIndex(function (x) { return x.id === id; });
-        if (i >= 0) vocabWords[i] = u;
+        replaceVocabWord(u);
         renderWords();
       }).catch(function (err) {
         showBox('vocabErrorBox', (err && err.message) || 'Khôi phục từ thất bại.');
@@ -977,8 +1024,7 @@ document.addEventListener('DOMContentLoaded', function () {
       reading: $('editReading').value.trim(),
       meaning: $('editMeaning').value.trim() || null
     }).then(function (u) {
-      var i = vocabWords.findIndex(function (x) { return x.id === editingWordId; });
-      if (i >= 0) vocabWords[i] = u;
+      replaceVocabWord(u);
       renderWords();
       closeWordModal();
     }).catch(function (err) {
@@ -989,11 +1035,11 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('wordHardDeleteBtn').addEventListener('click', function () {
     if (!editingWordId) return;
-    var w = vocabWords.find(function (x) { return x.id === editingWordId; });
+    var w = findVocabWord(editingWordId);
     if (!w) return;
     if (!window.confirm('Xóa HẲN từ "' + (w.written_form || '') + '" khỏi Kho? Không khôi phục được, các link liên quan cũng bị dọn.')) return;
     A.adminDeleteWord(editingWordId).then(function () {
-      vocabWords = vocabWords.filter(function (x) { return x.id !== editingWordId; });
+      removeVocabWord(editingWordId);
       renderWords();
       closeWordModal();
     }).catch(function (err) {

@@ -471,9 +471,58 @@ class DefaultCatalogService(ServiceBase):
             lesson_id, only_public=True
         )
 
+    def _list_words_in_lesson_from_cache(
+        self, cache: CatalogCache, lesson_id: UUID, offset: int, limit: int
+    ) -> list[Word]:
+        # RAM đồng bộ (không await) để đọc dict nguyên tử trong asyncio.
+        # Parity DB: sort theo id (ORDER BY khóa chính), lấy limit đầu,
+        # merge/dedupe và slice cuối giống hệt đường DB. Cache chỉ chứa
+        # dòng công khai chưa xóa mềm; lọc thêm is_activated cho khớp
+        # visibility của DB.
+        primary = sorted(
+            (
+                w
+                for w in cache.words.values()
+                if w.lesson_id == lesson_id and w.is_activated is not False
+            ),
+            key=lambda w: w.id,
+        )[:limit]
+        seen: set[UUID] = set()
+        result: list[Word] = []
+        for word in primary:
+            if word.id not in seen:
+                seen.add(word.id)
+                result.append(word)
+        occurrences = sorted(
+            (o for o in cache.occurrences.values() if o.lesson_id == lesson_id),
+            key=lambda o: o.id,
+        )[:limit]
+        for occ in occurrences:
+            # Từ liên kết tra trong RAM; bỏ qua nếu thiếu (nháp/đã xóa
+            # mềm không vào cache) hoặc chưa activated như DB.
+            word = cache.words.get(occ.word_id)
+            if (
+                word is None
+                or word.is_activated is False
+                or word.id in seen
+            ):
+                continue
+            seen.add(word.id)
+            result.append(word)
+        return result[offset : offset + limit] if offset else result[:limit]
+
     async def list_words_in_lesson(
         self, lesson_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[Word]:
+        # Cache RAM sẵn thì phục vụ từ RAM (cold loader trang Học gọi
+        # 66 lần endpoint này — đọc DB mỗi lần 2,8–4,0s trên production
+        # làm tổng số từ chờ hơn 127s). Chưa sẵn/lỗi thì đọc DB như cũ.
+        if await self._use_cache():
+            cache = self._cache
+            if cache is not None and cache.available:
+                return self._list_words_in_lesson_from_cache(
+                    cache, lesson_id, offset, limit
+                )
         # Từ chính của bài + từ liên kết (occurrences) — gộp, khử trùng.
         seen: set[UUID] = set()
         result: list[Word] = []
