@@ -1171,6 +1171,37 @@ class FakeUserRepository(FakeEntityRepository[User]):
             ):
                 raise ValueError("UNIQUE(username)")
 
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        from app.models import LearningProgress
+
+        progress = list(
+            self._store.table(LearningProgress).values()
+        )
+        rows = []
+        for user in self._rows():
+            if getattr(user, "is_deleted", False) is True:
+                continue
+            if getattr(user, "is_activated", True) is False:
+                continue
+            mine = [r for r in progress if r.user_id == user.id]
+            rows.append(
+                {
+                    "user_id": user.id,
+                    "username": user.username,
+                    "name": user.name,
+                    "words": sum(
+                        1
+                        for r in mine
+                        if r.mastery_level == "known"
+                    ),
+                    "times": sum(r.reps or 0 for r in mine),
+                }
+            )
+        rows.sort(
+            key=lambda r: (-r["words"], -r["times"], r["username"])
+        )
+        return rows[:limit]
+
     async def get_by_email(
         self,
         email: str,

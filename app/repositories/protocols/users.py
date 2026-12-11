@@ -72,6 +72,12 @@ class UserRepository(EntityRepository[User]):
         (V14: UNIQUE lower(username) ở DB)."""
         ...
 
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        """Xếp hạng tiến độ thật: words = số từ mastery known,
+        times = tổng reps; sắp words giảm, times giảm, username
+        tăng. Chỉ user chưa xóa, đang kích hoạt."""
+        ...
+
     async def get_by_reset_token_hash(
         self, token_hash: str
     ) -> User | None:

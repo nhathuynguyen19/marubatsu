@@ -125,6 +125,18 @@ class SidebarStateIn(BaseModel):
 
 class SidebarStateOut(BaseModel):
     sidebar_is_collapsed: bool = False
+class RankingEntryOut(BaseModel):
+    rank: int
+    username: str
+    name: str | None = None
+    words: int
+    times: int
+    is_me: bool = False
+
+
+class RankingOut(BaseModel):
+    entries: list[RankingEntryOut] = []
+    me: RankingEntryOut | None = None
 
 
 class FoundationIn(BaseModel):
