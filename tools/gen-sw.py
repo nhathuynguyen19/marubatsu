@@ -160,6 +160,16 @@ self.addEventListener('fetch', function (event) {
   // danh sach admin thay doi theo DB; tra ban cu gay sai quyen). De trinh
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
+  // Du lieu theo tai khoan / kho quan tri: bypass, khong cache SW.
+  if (url.pathname.indexOf('/custom-words') === 0 ||
+      url.pathname.indexOf('/feedback') === 0 ||
+      url.pathname.indexOf('/admin/') === 0 ||
+      url.pathname.indexOf('/study/') === 0 ||
+      url.pathname.indexOf('/ranking/data') === 0) return;
+  // URL chua token (xac minh email / dat lai mat khau): KHONG cache,
+  // khong de token nam trong Cache API.
+  if (url.searchParams.has('token') || url.searchParams.has('access_token') ||
+      url.searchParams.has('refresh_token')) return;
 
   // Dong bo + delta (module cache MarubatsuCache, Việc 14): KHONG cache.
   // - /sync/*: du lieu THEO TAI KHOAN (progress, custom words, study
