@@ -696,7 +696,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return A.adminListLessons(courseId).then(function (list) {
       vocabLessons = Array.isArray(list) ? list : [];
       var menu = fillMenu('lessonMenuV', vocabLessons.map(function (l) {
-        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+        return { value: l.id, label: (String(l.name || '').trim().split(/\s+/).slice(0, 2).join(' ') || ('L' + l.lesson_number)) };
       }));
       setLessonBtnV(true, 'Chọn bài');
       menu.querySelectorAll('.dropdown-item').forEach(function (b) {
@@ -704,7 +704,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var l = vocabLessons.find(function (x) { return x.id === b.dataset.value; });
           if (!l) return;
           selLessonV = l;
-          $('lessonLabelV').textContent = 'Bài ' + l.lesson_number;
+          $('lessonLabelV').textContent = 'L' + l.lesson_number;
           closeDropdown('lessonMenuV');
           loadVocabWords(l.id);
         });
@@ -1151,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return A.adminListLessons(courseId).then(function (list) {
       grammarLessons = Array.isArray(list) ? list : [];
       var menu = fillMenu('lessonMenuG', grammarLessons.map(function (l) {
-        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+        return { value: l.id, label: (String(l.name || '').trim().split(/\s+/).slice(0, 2).join(' ') || ('L' + l.lesson_number)) };
       }));
       setLessonBtnG(true, 'Chọn bài');
       menu.querySelectorAll('.dropdown-item').forEach(function (b) {
@@ -1159,7 +1159,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var l = grammarLessons.find(function (x) { return x.id === b.dataset.value; });
           if (!l) return;
           selLessonG = l;
-          $('lessonLabelG').textContent = 'Bài ' + l.lesson_number;
+          $('lessonLabelG').textContent = 'L' + l.lesson_number;
           closeDropdown('lessonMenuG');
           loadGrammar(l.id);
         });
