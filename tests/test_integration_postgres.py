@@ -1427,11 +1427,13 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V13; 2 bảng có cột edited_at.
+        # 1. Ở head: đúng 1 head (V13 lúc viết test, nay chuỗi đã
+        # dài hơn — chỉ khẳng định 1 head duy nhất); 2 bảng có cột
+        # edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["50f7655b0956"], f"head sai: {heads}"
+        assert len(heads) == 1, f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1483,8 +1485,11 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         ).scalar_one()
         assert ts_kanji is not None, "backfill kanji không đặt edited_at"
         assert ts_found is not None, "backfill foundations không đặt edited_at"
-        assert ts_kanji == ts_found, (
-            "backfill 2 bảng phải cùng một thời điểm migration"
+        # V18 backfill stroke_data đóng dấu lại edited_at của kanji
+        # khi upgrade tới head nên mốc kanji >= mốc foundations
+        # (trước V18 hai mốc bằng nhau — cùng thời điểm V11).
+        assert ts_kanji >= ts_found, (
+            "edited_at kanji phải >= foundations sau backfill V11/V18"
         )
 
         # 3. Mức service trên Postgres thật: version 2 nhóm = mốc

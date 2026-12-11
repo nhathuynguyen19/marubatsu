@@ -150,16 +150,16 @@ async def main() -> None:
     stats = Counter()
 
     async with session_factory() as s:
-        targets = [
-            row
-            for row in (
-                await s.execute(
-                    select(WrittenCharacter.character).where(
-                        WrittenCharacter.character_type == "kanji"
-                    )
-                )
-            ).scalars().all()
-        ]
+        target_rows = (
+            await s.execute(
+                select(
+                    WrittenCharacter.character,
+                    WrittenCharacter.stroke_data,
+                ).where(WrittenCharacter.character_type == "kanji")
+            )
+        ).all()
+        targets = [row.character for row in target_rows]
+        stroke_by_char = {row.character: row.stroke_data for row in target_rows}
         print(f"Mục tiêu từ written_characters (kanji): {len(targets)} chữ")
         existing = {
             row.character: row
@@ -194,6 +194,14 @@ async def main() -> None:
                 stats["thieu_nghia_vi"] += 1
                 print(f"  CẢNH BÁO: {char} thiếu nghĩa tiếng Việt — dùng tạm nghĩa Anh")
             hv = hanviet.get(char)
+            # V18: dữ liệu nét từ written_characters (nguồn đúng).
+            stroke_data = stroke_by_char.get(char)
+            if stroke_data:
+                stats["co_net"] += 1
+            else:
+                stats["thieu_net"] += 1
+                print(f"  CẢNH BÁO: {char} thiếu stroke_data — bỏ qua")
+                continue
 
             if on is None:
                 stats["khong_on"] += 1
@@ -211,6 +219,7 @@ async def main() -> None:
                 s.add(
                     Kanji(
                         character=char,
+                        stroke_data=stroke_data,
                         on_reading=on,
                         kun_reading=kun,
                         meaning=meaning,
@@ -220,6 +229,7 @@ async def main() -> None:
                 )
                 stats["inserted"] += 1
             else:
+                row.stroke_data = stroke_data
                 row.on_reading = on
                 row.kun_reading = kun
                 row.meaning = meaning
@@ -234,7 +244,8 @@ async def main() -> None:
           f"khong_nghia={stats['khong_nghia']} "
           f"thieu_nghia_vi={stats['thieu_nghia_vi']} "
           f"nghia_vi_cat={stats['nghia_vi_cat']} "
-          f"co_han_viet={stats['co_han_viet']} thieu_han_viet={stats['thieu_han_viet']}")
+          f"co_han_viet={stats['co_han_viet']} thieu_han_viet={stats['thieu_han_viet']} "
+          f"co_net={stats['co_net']} thieu_net={stats['thieu_net']}")
 
 
 if __name__ == "__main__":
