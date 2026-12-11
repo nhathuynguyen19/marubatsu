@@ -298,7 +298,14 @@ async def upload_avatar(
         if not base:
             raise RuntimeError("missing public url")
         return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
-    except Exception:
+    except Exception as exc:
+        import logging
+
+        logging.getLogger("app.avatar").warning(
+            "avatar_r2_failed type=%s code=%s",
+            type(exc).__name__,
+            getattr(exc, "code", "unknown"),
+        )
         from fastapi.responses import JSONResponse
 
         return JSONResponse(
