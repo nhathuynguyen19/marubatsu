@@ -727,7 +727,12 @@ class DefaultWordService(ServiceBase):
         word.written_form = written_form
         word.reading = reading
         word.meaning = meaning
-        word.edited_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        if word.edited_at is not None and now <= word.edited_at:
+            from datetime import timedelta
+
+            now = word.edited_at + timedelta(milliseconds=1)
+        word.edited_at = now
         await self._words.update(word)
         # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành link ngay.
         await self._convert_matching(word)
