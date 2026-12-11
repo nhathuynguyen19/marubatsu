@@ -248,6 +248,11 @@ class CustomWordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
+    source_course: str | None = None
+    source_course_id: UUID | None = None
+    source_lesson_name: str | None = None
+    source_lesson_id: UUID | None = None
+    source_book_type: str | None = None
     # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — theo câu trả
     # lời (c) của Giám đốc: Slim A bỏ 2 trường ở CẢ từ Kho + từ tự tạo
     # (cả 2). Dấu vân customFingerprint vẫn bắt được mọi thay đổi có
