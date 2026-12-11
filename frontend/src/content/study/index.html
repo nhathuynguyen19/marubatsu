@@ -682,6 +682,8 @@
     if (!studyState) return null;
     return {
       current_word_id: studyState.word_id || null,
+      current_course_id: studyState.course_id || null,
+      current_lesson_id: studyState.lesson_id || null,
       checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
@@ -711,8 +713,8 @@
     if (!row) return null;
     var cp = row.checkpoint || {};
     return {
-      course_id: cp.course_id || row.course_id || null,
-      lesson_id: cp.lesson_id || row.lesson_id || null,
+      course_id: row.current_course_id || cp.course_id || row.course_id || null,
+      lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
       word_id: row.current_word_id || cp.word_id || row.word_id || null,
       word_index: (typeof cp.word_index === "number") ? cp.word_index : (typeof row.word_index === "number" ? row.word_index : 0),
       write_mode: row.write_mode || "guide",
