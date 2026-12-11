@@ -184,6 +184,35 @@ class PostgresEntityRepository(Generic[T]):
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def get_many_by_ids(
+        self,
+        entity_ids: list[EntityId],
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[T]:
+        if not entity_ids:
+            return []
+        pk_cols = list(self._model.__table__.primary_key.columns)
+        if len(pk_cols) != 1:
+            raise ValueError(
+                f"{self._model.__tablename__}: get_many_by_ids chỉ "
+                "dùng cho khóa chính 1 cột"
+            )
+        stmt = (
+            select(self._model)
+            .where(pk_cols[0].in_(entity_ids))
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def add(self, entity: T) -> T:
         self._session.add(entity)
         await self._session.flush()
@@ -193,6 +222,11 @@ class PostgresEntityRepository(Generic[T]):
         self._session.add_all(entities)
         await self._session.flush()
         return entities
+
+    async def update_range(self, entities: list[T]) -> list[T]:
+        managed = [await self._managed(entity) for entity in entities]
+        await self._session.flush()
+        return managed
 
     async def update(self, entity: T) -> T:
         managed = await self._managed(entity)

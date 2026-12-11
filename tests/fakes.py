@@ -305,9 +305,34 @@ class FakeEntityRepository(Generic[T]):
             self._load_includes(row, relationships)
         return rows
 
+    async def get_many_by_ids(
+        self,
+        entity_ids,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[T]:
+        rows = []
+        for entity_id in entity_ids:
+            row = await self.get_by_id(
+                entity_id,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+                only_public=only_public,
+            )
+            if row is not None:
+                rows.append(row)
+        return rows
+
     async def add_range(self, entities: list[T]) -> list[T]:
         for entity in entities:
             await self.add(entity)
+        return entities
+
+    async def update_range(self, entities: list[T]) -> list[T]:
+        for entity in entities:
+            await self.update(entity)
         return entities
 
     # -- Mở rộng cho subclass ------------------------------------------
@@ -955,6 +980,24 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
             ):
                 return row
         return None
+
+    async def list_by_user_targets(
+        self, user_id, *, word_ids, custom_word_ids
+    ) -> list[LearningProgress]:
+        word_set = set(word_ids)
+        custom_set = set(custom_word_ids)
+        return [
+            row
+            for row in self._rows()
+            if row.user_id == user_id
+            and (
+                (row.word_id is not None and row.word_id in word_set)
+                or (
+                    row.custom_word_id is not None
+                    and row.custom_word_id in custom_set
+                )
+            )
+        ]
 
     async def list_by_user(
         self,
