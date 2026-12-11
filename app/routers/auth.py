@@ -317,6 +317,19 @@ async def upload_avatar(
         )
 
 
+@router.patch("/me/tour-seen", response_model=UserOut)
+async def set_tour_seen(
+    body: dict,
+    user: User = Depends(get_current_user),
+    auth: AuthService = Depends(get_auth_service),
+):
+    """Khởi tạo false hiện tour, true đã xem, nút xem lại đặt false."""
+    updated = await auth.set_tour_seen(
+        user_id=user.id, tour_seen=bool(body.get("tour_seen", True))
+    )
+    return UserOut.model_validate(updated)
+
+
 @router.delete("/me", status_code=204)
 @limiter.limit(DELETE_ACCOUNT_LIMIT)
 async def delete_own_account(
