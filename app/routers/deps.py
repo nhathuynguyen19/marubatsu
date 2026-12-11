@@ -208,6 +208,9 @@ async def unhandled_error_handler(request, exc: Exception):
             "code": "internal_error",
             "message": "Đã xảy ra lỗi — thử lại sau.",
         },
+    )
+
+
 async def validation_error_handler(request, exc):
     """422 bỏ input: không trả lại mật khẩu/token user đã nhập."""
     errors = [
