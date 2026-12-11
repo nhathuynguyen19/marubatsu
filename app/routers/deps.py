@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
@@ -129,7 +129,14 @@ _reset_cooldown = PasswordResetCooldown()
 # CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
 _captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# auto_error=False để tự log lý do 401 thiếu token (missing_token)
+# trong get_current_claims; response giữ nguyên dạng FastAPI mặc
+# định 401 {"detail": "Not authenticated"} + WWW-Authenticate.
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/auth/login", auto_error=False
+)
+
+logger = logging.getLogger("app.auth")
 
 
 # -- Map lỗi nghiệp vụ → HTTP --------------------------------------------
@@ -155,6 +162,17 @@ async def service_error_handler(request, exc: ServiceError):
         if cls in _ERROR_MAP:
             status, code = _ERROR_MAP[cls]
             break
+    if status in (401, 423):
+        # Log lý do xác thực thất bại để chẩn đoán từ log server
+        # (phân biệt thiếu/hết hạn/sai token, refresh chết, khóa
+        # tài khoản) — chỉ method/path/reason, không token/email.
+        logger.info(
+            "auth_failed method=%s path=%s status=%s reason=%s",
+            request.method,
+            request.url.path,
+            status,
+            getattr(exc, "reason", None) or code,
+        )
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
@@ -282,11 +300,36 @@ def get_sync_service(
 # -- Auth: user hiện tại / admin ------------------------------------------
 
 
+async def _require_token(
+    request: Request,
+    token: str | None = Depends(oauth2_scheme),
+) -> str:
+    """Thiếu Authorization: log reason=missing_token rồi trả 401
+    đúng dạng FastAPI mặc định. Là dependency riêng đứng trước
+    get_auth_service để thiếu token thì 401 ngay, không dựng
+    service/session DB thừa (và không 500 khi cấu hình lỗi)."""
+    if token is None:
+        logger.info(
+            "auth_failed method=%s path=%s status=401 "
+            "reason=missing_token",
+            request.method,
+            request.url.path,
+        )
+        raise HTTPException(
+            status_code=401,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return token
+
+
 async def get_current_claims(
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(_require_token),
     auth: AuthService = Depends(get_auth_service),
 ) -> AccessClaims:
-    """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError)."""
+    """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError
+    kèm reason expired_token/invalid_token, log ở
+    service_error_handler)."""
     return auth.decode_access_token(token=token)
 
 
@@ -298,10 +341,13 @@ async def get_current_user(
     sau khi token đã cấp."""
     user = await PostgresUserRepository(session).get_by_id(claims.user_id)
     if user is None:
-        raise AuthenticationError("Tài khoản không còn tồn tại.")
+        raise AuthenticationError(
+            "Tài khoản không còn tồn tại.", reason="user_not_found"
+        )
     if user.is_activated is False:
         raise AccountLockedError(
-            "Tài khoản đã bị khóa — liên hệ quản trị viên."
+            "Tài khoản đã bị khóa — liên hệ quản trị viên.",
+            reason="account_locked",
         )
     return user
 

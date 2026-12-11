@@ -8,7 +8,16 @@ from __future__ import annotations
 
 
 class ServiceError(Exception):
-    """Lỗi nghiệp vụ chung."""
+    """Lỗi nghiệp vụ chung.
+
+    ``reason`` là mã máy đọc được cho log chẩn đoán (vd lý do 401:
+    ``expired_token``/``invalid_token``/``refresh_token_expired``);
+    không hiện cho client, response vẫn {code, message} như cũ.
+    """
+
+    def __init__(self, message: str = "", *, reason: str | None = None):
+        super().__init__(message)
+        self.reason = reason
 
 
 class NotFoundError(ServiceError):
