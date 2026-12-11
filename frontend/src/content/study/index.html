@@ -3399,9 +3399,22 @@
     setTimeout(function () {
       if (courses && courses.length) return;
       if (typeof isSyncModalShown === "function" && isSyncModalShown()) return;
-      setStatus("Tải dữ liệu chậm hơn bình thường (quá 15 giây). Kiểm tra mạng rồi tải lại trang — tiến độ đã lưu trên máy vẫn còn.");
+      setStatus("Tải dữ liệu chậm hơn bình thường (quá 15 giây). Kiểm tra mạng rồi thử lại — tiến độ đã lưu trên máy vẫn còn.");
       var label = $("courseLabel");
-      if (label && /Đang tải/.test(label.textContent)) label.textContent = "Tải chậm — tải lại trang";
+      if (label && /Đang tải/.test(label.textContent)) label.textContent = "Tải chậm — thử lại";
+      var st = $("writeStatus");
+      if (st && !document.getElementById("loadRetryBtn")) {
+        var btn = document.createElement("button");
+        btn.id = "loadRetryBtn";
+        btn.type = "button";
+        btn.textContent = "Thử lại";
+        btn.className = "mt-2 px-4 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold";
+        btn.addEventListener("click", function () { window.location.reload(); });
+        st.parentNode.insertBefore(btn, st.nextSibling);
+        btn.style.display = "block";
+        btn.style.marginLeft = "auto";
+        btn.style.marginRight = "auto";
+      }
     }, 15000);
     startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
     /* (auto-sync 16:08) mở trang: đẩy cache chưa pushed lên DB TRƯỚC rồi
@@ -3700,8 +3713,10 @@
     var flipBtn = $("flipReading");
     if (flipBtn) flipBtn.addEventListener("click", toggleFlipReading);
     } catch (e) {
-      /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
+      /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau
+       * handler) va khong nuot im lang: bao ro tren trang. */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);
+      setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì tải lại trang nhé.");
     }
   });
 })();
