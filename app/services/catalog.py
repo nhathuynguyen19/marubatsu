@@ -103,6 +103,13 @@ class CatalogService(Protocol):
         """Mọi bài của một khóa."""
         ...
 
+    async def list_all_lessons(
+        self, *, offset: int = 0, limit: int = 1000
+    ) -> list[Lesson]:
+        """Mọi bài công khai mọi khóa — frontend nạp lại cả nhóm
+        lessons khi version đổi (mergeDelta), phục vụ từ RAM."""
+        ...
+
     async def get_lesson(self, lesson_id: UUID) -> Lesson | None:
         """Một bài theo id."""
         ...
@@ -464,6 +471,30 @@ class DefaultCatalogService(ServiceBase):
     ) -> list[Lesson]:
         return await self._lessons.list_by_course(
             course_id, offset=offset, limit=limit, only_public=True
+        )
+
+    async def list_all_lessons(
+        self, *, offset: int = 0, limit: int = 1000
+    ) -> list[Lesson]:
+        # RAM sẵn thì phục vụ từ RAM (frontend mergeDelta gọi khi
+        # version nhóm lessons đổi để nạp lại cả nhóm, gồm loại bài
+        # đã xóa cứng khỏi cache client); chưa sẵn/lỗi đọc DB.
+        # Parity DB: chỉ dòng công khai chưa xóa mềm/tắt, thứ tự
+        # khóa chính, phân trang offset/limit như list().
+        if await self._use_cache():
+            cache = self._cache
+            assert cache is not None
+            rows = sorted(
+                (
+                    lesson
+                    for lesson in cache.lessons.values()
+                    if lesson.is_activated is not False
+                ),
+                key=lambda lesson: lesson.id,
+            )
+            return rows[offset : offset + limit]
+        return await self._lessons.list(
+            offset=offset, limit=limit, only_public=True
         )
 
     async def get_lesson(self, lesson_id: UUID) -> Lesson | None:
