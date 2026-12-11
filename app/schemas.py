@@ -671,6 +671,22 @@ class UserOut(_Out):
     current_lesson_id: UUID | None = None
     last_sync_at: datetime | None = None
 
+    @computed_field
+    @property
+    def needs_username_setup(self) -> bool:
+        """Tài khoản cũ username suy từ email: nhắc đặt username
+        riêng, không hiện email làm username (Giám đốc báo 11/12)."""
+        import re
+
+        local = self.email.split("@", 1)[0].lower()
+        derived = re.sub(r"[^a-z0-9_.]", "_", local).strip("._")
+        if len(derived) < 3:
+            derived = (derived + "_user").strip("._") if derived else "user"
+        derived = derived[:30].strip("._") or "user"
+        return self.username == derived or self.username.startswith(
+            derived + "_"
+        ) and self.username[len(derived) + 1 :].isdigit()
+
 
 class TokenOut(BaseModel):
     """Cặp token + hồ sơ user (Giám đốc Backend chốt 11/12): login/
