@@ -17,6 +17,12 @@
   .write-cell { position: relative; width: var(--cell-size, 176px); height: var(--cell-size, 176px); flex: none; touch-action: pan-y; cursor: crosshair; }
   /* Thẻ học: chừa chỗ cho header sticky khi cuộn lên đầu sau bấm next/prev. */
   #studyCard { scroll-margin-top: 76px; }
+  /* Tieu de Hoc tu vung: mau tuong minh sang/toi. */
+  #studyPageTitle { font-size: 28px; line-height: 1.2; font-weight: 800; color: #111827; }
+  #studyPageDesc { margin-top: 4px; font-size: 15px; color: #6B7280; }
+  .dark #studyPageTitle { color: #F9FAFB; }
+  .dark #studyPageDesc { color: #9CA3AF; }
+  @media (max-width: 639px) { #studyPageTitle { font-size: 24px; } #studyPageDesc { font-size: 14px; } }
   .write-cell .cross-h { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #D8D5CE; pointer-events: none; }
   .dark .write-cell .cross-h { border-color: #333333; }
   .write-cell .cross-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #D8D5CE; pointer-events: none; }
@@ -296,6 +302,12 @@
 <!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
 
+      <!-- Tieu de trang Hoc tu vung (Chu tich duyet 11/12): chi tieu de
+           lon + mo ta tren ke, khong so lieu/nhan/bai dang hoc. -->
+      <header id="studyPageHeader" class="pt-1">
+        <h1 id="studyPageTitle">Học từ vựng</h1>
+        <p id="studyPageDesc">Chọn bài Marugoto, học từ, viết chữ và ôn lại đúng lúc.</p>
+      </header>
 
       <!-- Thẻ Kệ sách -->
       <section id="bookshelfCard" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
