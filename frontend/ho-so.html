@@ -322,18 +322,31 @@
     if (file.size > 2 * 1024 * 1024) {
       showError('Ảnh tối đa 2MB.'); return;
     }
-    showError('');
+    showError('Đang tải ảnh lên…');
     var url = URL.createObjectURL(file);
     big.innerHTML = '<img alt="Ảnh đại diện xem trước" class="w-full h-full object-cover" src="' + url + '">';
-    var fd = new FormData();
-    fd.append('file', file);
-    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
-      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'POST', body: fd })
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      c.toBlob(function (blob) { upload(blob || file); }, 'image/webp', 0.9);
+    };
+    img.onerror = function () { upload(file); };
+    img.src = url;
+    function upload(blob) {
+      if (!(window.MarubatsuAuth && window.MarubatsuAuth.api)) return;
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'PUT', body: blob,
+        headers: { 'Content-Type': 'image/webp' } })
         .then(function (data) {
+          showError('');
           var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
           if (url2) big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + url2 + '">';
         })
-        .catch(function () { showError('Chưa tải được ảnh lên, thử lại nhé.'); });
+        .catch(function (e) {
+          showError(e && e.status === 503 ? 'Hệ thống đang bận, thử lại sau nhé.'
+            : 'Chưa tải được ảnh lên, thử lại nhé.');
+        });
     }
   }
   try {
