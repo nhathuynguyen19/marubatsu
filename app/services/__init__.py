@@ -22,7 +22,6 @@ routers (Phần 5), tính FSRS phía server (§1.1 cấm).
 """
 
 from .auth import (
-    ACCESS_TOKEN_EXPIRE_MINUTES,
     EMAIL_VERIFY_EXPIRE_HOURS,
     LOGIN_LOCK_MINUTES,
     MAX_FAILED_LOGINS,
@@ -87,7 +86,6 @@ from .words import (
 )
 
 __all__ = [
-    "ACCESS_TOKEN_EXPIRE_MINUTES",
     "AccessClaims",
     "AccountLockedError",
     "AuthenticationError",

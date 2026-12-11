@@ -8,7 +8,7 @@ Chỉ làm theo quyết định đã duyệt, không bịa luật mới:
   2026-12-10 16:53) — học/tra cứu vẫn dùng được không cần đăng nhập;
   tài khoản cũ đã có từ trước được backfill xác minh (migration V7)
   nên không bị khóa.
-- Đ7: access JWT 15 phút, refresh 7 ngày (trượt), link reset 1 giờ.
+- Đ7: access JWT 60 phút (anh đổi 2026-12-11, từ 15 phút), refresh 7 ngày (trượt), link reset 1 giờ.
 - Đ8: refresh token ở bảng refresh_tokens riêng (1 dòng / máy).
 - Đ9: mật khẩu BCrypt (VARCHAR(60)), token SHA-256 hex (VARCHAR(64)).
 - Đ14: mật khẩu tối thiểu 8 ký tự (không yêu cầu hoa/số/ký tự đặc
@@ -36,10 +36,11 @@ nhắc tài khoản đã tồn tại. ``SmtpMailer`` gửi thật qua Gmail SMTP
 ``DevMailer`` ghi link ra log + giữ bản sao trong bộ nhớ để test lấy
 link — CHỈ dùng local/test (khi chưa đặt SMTP_USER/SMTP_PASSWORD).
 Mailer thật KHÔNG log link/token (Đ14 cấm log token/secret/mật khẩu).
-Router (Phần 5) truyền ``settings.secret_key`` vào đây; các hằng thời
-hạn dưới đây lấy từ Đ7, KHÔNG đọc ``settings`` (mặc định
-``access_token_expire_minutes = 60`` trong ``app/config.py`` là số cũ,
-không áp cho auth).
+Router (Phần 5) truyền ``settings.secret_key`` và
+``settings.access_token_expire_minutes`` vào đây (hạn access token
+đọc từ biến môi trường ``ACCESS_TOKEN_EXPIRE_MINUTES``, mặc định
+60 phút theo Đ7 đổi 2026-12-11); các hằng thời hạn còn lại lấy
+từ Đ7.
 
 Đếm lần đăng nhập sai lưu trong bộ nhớ tiến trình
 (``LoginAttemptTracker``) — Part 2 không có cột nào cho việc này nên
@@ -90,8 +91,8 @@ from .errors import (
 # Đ14: mật khẩu tối thiểu 8 ký tự; BCrypt tối đa 72 byte.
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_BYTES = 72
-# Đ7: hạn token.
-ACCESS_TOKEN_EXPIRE_MINUTES = 15
+# Đ7: hạn token — access đọc từ settings (mặc định 60 phút, Đ7 đổi
+# 2026-12-11); refresh 7 ngày.
 REFRESH_TOKEN_EXPIRE_DAYS = 7
 # Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ, 10/12):
 # phiên bản chính sách hiện tại mà form đăng ký hiển thị cho user.
@@ -698,6 +699,7 @@ class DefaultAuthService(ServiceBase):
         consents: UserConsentRepository,
         mailer: Mailer,
         secret_key: str,
+        access_token_expire_minutes: int = 60,
         attempts: LoginAttemptTracker | None = None,
         reset_cooldown: PasswordResetCooldown | None = None,
     ) -> None:
@@ -705,6 +707,11 @@ class DefaultAuthService(ServiceBase):
             raise ValueError(
                 "secret_key phải dài ít nhất 32 ký tự "
                 "(đọc từ biến môi trường, không commit)."
+            )
+        if access_token_expire_minutes <= 0:
+            raise ValueError(
+                "access_token_expire_minutes phải lớn hơn 0 "
+                "(Đ7: 60 phút mặc định)."
             )
         super().__init__(session)
         self._users = users
@@ -715,6 +722,7 @@ class DefaultAuthService(ServiceBase):
         self._consents = consents
         self._mailer = mailer
         self._secret_key = secret_key
+        self._access_token_expire_minutes = access_token_expire_minutes
         self._attempts = attempts or LoginAttemptTracker()
         self._reset_cooldown = reset_cooldown or PasswordResetCooldown()
 
@@ -921,7 +929,7 @@ class DefaultAuthService(ServiceBase):
         """Cấp cặp token mới + lưu refresh token (chỉ hash, §7.3)."""
         raw_refresh = secrets.token_hex(TOKEN_BYTES)
         access_expires_at = now + timedelta(
-            minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+            minutes=self._access_token_expire_minutes
         )
         refresh_expires_at = now + timedelta(
             days=REFRESH_TOKEN_EXPIRE_DAYS
@@ -994,7 +1002,7 @@ class DefaultAuthService(ServiceBase):
         # sau (Đ15).
         new_raw, new_expires_at = await self._rotate_refresh(row, now=ts)
         access_expires_at = ts + timedelta(
-            minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+            minutes=self._access_token_expire_minutes
         )
         access_token = create_access_token(
             user_id=user.id,
@@ -1318,7 +1326,6 @@ class DefaultAuthService(ServiceBase):
 
 
 __all__ = [
-    "ACCESS_TOKEN_EXPIRE_MINUTES",
     "LOGIN_LOCK_MINUTES",
     "MAX_FAILED_LOGINS",
     "MIN_PASSWORD_LENGTH",
