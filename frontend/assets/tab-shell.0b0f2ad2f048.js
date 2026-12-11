@@ -43,7 +43,9 @@
     '/ranking',           // Học — Xếp hạng
     '/lookup',            // Tra cứu
     '/add-words',         // Bổ sung từ vựng
-    '/kana'               // Bảng chữ cái
+    '/kana',              // Bảng chữ cái
+    '/admin'              // Quản trị (admin): iframe giu song nhu tab khac,
+                          // khong tai lai trang moi lan chuyen tab
   ];
 
   /* Đường dẫn cũ (tiếng Việt, có hoặc không có .html) -> route tiếng Anh mới. */
