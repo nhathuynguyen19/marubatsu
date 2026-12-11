@@ -2968,15 +2968,19 @@
     persistSelectionLocal();
     renderBookshelf();
   }
+  /* Bo chon het: CHI xoa trang thai chon tai cho. Khong selectLesson/
+   * dung lai deck (truoc day dang hoc tron thi deck bi dung lai ve tu
+   * dau, nhin nhu trang tai lai + mat cuon/vi tri). Giu nguyen deck,
+   * tu hien tai, cuon trang va tien do; chon lai roi Hoc tron thi
+   * startMixedStudy dung deck moi. */
   function clearLessonSelection() {
-    var wasMixed = mixedMode;
     selectedLessonIds = [];
     multiSelectMode = false;
+    mixedMode = false;
     persistSelectionLocal();
-    if (wasMixed && curLesson) {
-      mixedMode = false;
-      selectLesson(curLesson, { keepSelection: true });
-    } else renderBookshelf();
+    renderBookshelf(); // bo khung/tich + an thanh tom tat tai cho
+    var link = $("lessonLink");
+    if (link && curLesson) { link.textContent = "Đang học " + courseLessonLabel(curCourse, curLesson); link.title = link.textContent; }
     saveStudyState();
   }
   function setMultiSelectMode(on) {
@@ -4596,7 +4600,7 @@
       startMixedStudy().then(function (ok) { if (ok) scrollStudyCardIntoView(); });
     });
     var msClear = $("multiSelectClear");
-    if (msClear) msClear.addEventListener("click", function () { loadUserInteracted = true; clearLessonSelection(); });
+    if (msClear) msClear.addEventListener("click", function (ev) { if (ev) ev.preventDefault(); loadUserInteracted = true; clearLessonSelection(); });
     document.querySelectorAll(".deck-mode-btn").forEach(function (b) {
       b.addEventListener("click", function () { loadUserInteracted = true; setDeckMode(b.dataset.deckMode); });
     });
