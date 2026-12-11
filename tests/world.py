@@ -156,6 +156,7 @@ class World:
             grammar_points=self.grammar_points,
             kanji=self.kanji,
             foundations=self.foundations,
+            characters=self.characters,
             custom_words=self.custom_words,
             progress=self.progress,
             study_states=self.study_states,

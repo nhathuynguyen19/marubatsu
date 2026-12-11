@@ -67,6 +67,7 @@ async def get_version(
         grammar_points=_group_out(versions.grammar_points),
         kanji=_group_out(versions.kanji),
         foundations=_group_out(versions.foundations),
+        written_characters=_group_out(versions.written_characters),
     )
 
 

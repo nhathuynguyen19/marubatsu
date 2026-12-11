@@ -112,6 +112,7 @@ def _services(session):
             grammar_points=repos["grammar_points"],
             kanji=repos["kanji"],
             foundations=repos["foundations"],
+            characters=repos["characters"],
             custom_words=repos["custom_words"],
             progress=repos["progress"],
             study_states=repos["study_states"],
@@ -1394,8 +1395,12 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
     """Q8 cache server (V11) trên Postgres thật: migration thêm
     edited_at cho kanji + grammar_foundations, backfill bằng một
     thời điểm migration duy nhất cho cả 2 bảng (như V5),
-    written_characters KHÔNG có cột, downgrade → upgrade lại được,
-    đúng 1 head = V11, version 2 nhóm nhích theo edited_at."""
+    downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
+    theo edited_at.
+
+    Lưu ý V12: head nay là V12 (d4118d97ba56), không còn V11;
+    written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
+    "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
 
     async def body(session):
         import asyncio
@@ -1408,12 +1413,11 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         from alembic.config import Config
         from alembic.script import ScriptDirectory
 
-        # 1. Ở head: đúng 1 head = V11; 2 bảng có cột edited_at;
-        # written_characters KHÔNG có cột (không nằm trong Q8).
+        # 1. Ở head: đúng 1 head = V12; 2 bảng có cột edited_at.
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["52ff3abba15b"], f"head sai: {heads}"
+        assert heads == ["d4118d97ba56"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1424,16 +1428,6 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
             )
         ).scalars().all()
         assert sorted(cols) == ["grammar_foundations", "kanji"]
-        no_cols = (
-            await session.execute(
-                text(
-                    "SELECT column_name FROM information_schema.columns "
-                    "WHERE table_name = 'written_characters' AND "
-                    "column_name = 'edited_at'"
-                )
-            )
-        ).scalars().all()
-        assert no_cols == [], "written_characters không được có edited_at"
 
         # 2. Hạ về V10, chèn dòng thô (chưa có edited_at), nâng lại
         # head — backfill phải đặt edited_at cho cả 2 dòng, và 2
@@ -1498,6 +1492,93 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         versions2 = await svc["sync"].get_versions()
         assert versions2.kanji.version == newer
         assert versions2.foundations.version == ts_found
+        assert versions2.catalog_version == newer
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
+    """V12 cache server (khuyến nghị (ii)) trên Postgres thật:
+    migration thêm edited_at cho written_characters, backfill bằng
+    một thời điểm migration duy nhất cho mọi dòng hiện có (như V5,
+    V11), downgrade → upgrade lại được, đúng 1 head = V12, version
+    nhóm written_characters nhích theo edited_at."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+        from datetime import timedelta
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+
+        # 1. Ở head: đúng 1 head = V12; bảng có cột edited_at.
+        heads = ScriptDirectory.from_config(
+            Config("alembic.ini")
+        ).get_heads()
+        assert heads == ["d4118d97ba56"], f"head sai: {heads}"
+        cols = (
+            await session.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'written_characters' AND "
+                    "column_name = 'edited_at'"
+                )
+            )
+        ).scalars().all()
+        assert cols == ["edited_at"]
+
+        # 2. Hạ về V11, chèn dòng thô (chưa có edited_at), nâng lại
+        # head — backfill phải đặt edited_at cho dòng đó.
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "52ff3abba15b"
+        )
+        raw_char = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO written_characters "
+                "(id, character, character_type, stroke_data) "
+                "VALUES (:id, '水', 'kanji', '{}'::jsonb)"
+            ),
+            {"id": raw_char},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        ts_char = (
+            await session.execute(
+                text(
+                    "SELECT edited_at FROM written_characters "
+                    "WHERE id = :id"
+                ),
+                {"id": raw_char},
+            )
+        ).scalar_one()
+        assert ts_char is not None, "backfill không đặt edited_at"
+
+        # 3. Mức service trên Postgres thật: version nhóm = mốc
+        # backfill, count = 1; sửa edited_at của dòng thì chỉ version
+        # nhóm đó nhích (các nhóm khác vẫn epoch/0).
+        repos, svc = _services(session)
+        versions = await svc["sync"].get_versions()
+        assert versions.written_characters.version == ts_char
+        assert versions.written_characters.count == 1
+        assert versions.catalog_version == ts_char
+        newer = ts_char + timedelta(days=1)
+        await session.execute(
+            text(
+                "UPDATE written_characters SET edited_at = :ts "
+                "WHERE id = :id"
+            ),
+            {"ts": newer, "id": raw_char},
+        )
+        await session.commit()
+        versions2 = await svc["sync"].get_versions()
+        assert versions2.written_characters.version == newer
         assert versions2.catalog_version == newer
 
     asyncio.run(_run_test(pg_uri, body))

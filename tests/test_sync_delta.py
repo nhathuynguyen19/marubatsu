@@ -29,6 +29,7 @@ def test_empty_db_versions_are_epoch():
         versions.grammar_points,
         versions.kanji,
         versions.foundations,
+        versions.written_characters,
     ):
         assert group.version == EPOCH
         assert group.count == 0
@@ -56,7 +57,55 @@ def test_seed_versions():
     assert versions.kanji.count == 0
     assert versions.foundations.version == EPOCH
     assert versions.foundations.count == 0
+    # V12 (khuyến nghị (ii)): seed_basic chưa seed written_characters
+    # → epoch/0.
+    assert versions.written_characters.version == EPOCH
+    assert versions.written_characters.count == 0
     assert versions.catalog_version == utc(2026, 12, 1)
+
+
+def test_written_characters_versions_move_with_edited_at():
+    """V12 (khuyến nghị (ii)): chèn 1 ký tự viết có edited_at thì
+    version nhóm written_characters nhích đúng mốc, count = 1, và
+    catalog_version lấy max của 8 nhóm."""
+    from app.models import WrittenCharacter
+
+    w = World()
+    ts_char = utc(2026, 12, 11)
+    w.put(
+        WrittenCharacter(
+            character="水",
+            character_type="kanji",
+            stroke_data={"p": [], "m": [[]]},
+            edited_at=ts_char,
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.written_characters.version == ts_char
+    assert versions.written_characters.count == 1
+    # catalog_version = max 8 nhóm = mốc ký tự mới nhất.
+    assert versions.catalog_version == ts_char
+    # CatalogService dùng chung logic tính version.
+    assert run(w.catalog.get_versions()) == versions
+
+
+def test_written_characters_version_stays_epoch_without_edited_at():
+    """V12 (khuyến nghị (ii)): ký tự viết chưa có edited_at (NULL)
+    thì version nhóm vẫn epoch — giống quy ước nhóm rỗng hiện có
+    (None → epoch), nhưng count vẫn đếm dòng visible."""
+    from app.models import WrittenCharacter
+
+    w = World()
+    w.put(
+        WrittenCharacter(
+            character="水",
+            character_type="kanji",
+            stroke_data={"p": [], "m": [[]]},
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.written_characters.version == EPOCH
+    assert versions.written_characters.count == 1
 
 
 def test_kanji_and_foundations_versions_move_with_edited_at():

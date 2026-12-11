@@ -64,7 +64,7 @@ class PublicCatalog:
     words: list[Word] = field(default_factory=list)
     occurrences: list[WordOccurrence] = field(default_factory=list)
     grammar_points: list[GrammarPoint] = field(default_factory=list)
-    # Version 5 nhóm Kho (cache-delta): client lấy `catalog_version`
+    # Version 8 nhóm Kho (cache-delta): client lấy `catalog_version`
     # làm `last_sync` cho lần delta sau — KHÔNG dùng `now`.
     versions: CatalogVersions | None = None
 
@@ -223,7 +223,7 @@ class CatalogService(Protocol):
         ...
 
     async def get_versions(self) -> CatalogVersions:
-        """Version 5 nhóm Kho (COUNT + MAX tổng hợp) — GET
+        """Version 8 nhóm Kho (COUNT + MAX tổng hợp) — GET
         /sync/version dùng để kiểm tra nhẹ trước khi lấy delta."""
         ...
 
@@ -568,6 +568,7 @@ class DefaultCatalogService(ServiceBase):
             grammar_points=self._grammar_points,
             kanji=self._kanji,
             foundations=self._foundations,
+            written_characters=self._characters,
             only_public=True,
         )
 
@@ -588,6 +589,7 @@ class DefaultCatalogService(ServiceBase):
             grammar_points=self._grammar_points,
             kanji=self._kanji,
             foundations=self._foundations,
+            written_characters=self._characters,
             since=since,
             now=now,
         )
