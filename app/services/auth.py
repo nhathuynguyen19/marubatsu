@@ -1386,6 +1386,7 @@ class DefaultAuthService(ServiceBase):
             _sha256_hex(refresh_token)
         )
         if row is not None:
+            user_cache.invalidate(row.user_id)
             await self._refresh_tokens.hard_delete(row)
         return None
 
