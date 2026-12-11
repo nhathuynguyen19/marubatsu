@@ -83,11 +83,13 @@
     <button id="wordModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
-    <p id="wordModalWord" class="font-jp text-2xl font-bold pr-8"></p>
-    <p id="wordModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
-    <p id="wordModalMeaning" class="text-[15px] mt-3"></p>
+<div class="flex items-start gap-1.5 pr-8"><p id="wordModalWord" class="font-jp text-2xl font-bold flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalWord" aria-label="Sao chép chữ" title="Sao chép chữ"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="wordModalKana" class="font-jp text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalKana" aria-label="Sao chép cách đọc" title="Sao chép cách đọc"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="wordModalRomaji" class="text-sm text-gray-500 dark:text-gray-400 mt-0.5 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalRomaji" aria-label="Sao chép romaji" title="Sao chép romaji"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="wordModalMeaning" class="text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
+    <p id="copyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
     <div class="flex gap-2 mt-4">
       <button id="wordModalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -620,11 +622,39 @@
     });
     return items.map(function(n){ return n.label; }).join(', ');
   }
+  /* Nut sao chep cuc nho ~22px canh tung truong (Chu tich duyet 11/12):
+   * bam sao chep dung gia tri truong, thong bao ngan khong che noi dung. */
+  var copyToastTimer = null;
+  function showCopyToast(){
+    var toast = document.getElementById('copyToast');
+    if (!toast) return;
+    toast.classList.remove('hidden');
+    clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.copy-btn') : null;
+    if (!btn) return;
+    var target = document.getElementById(btn.dataset.copyTarget);
+    var text = target ? target.textContent.trim() : '';
+    if (!text) return;
+    function done(){ showCopyToast(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) {}
+      ta.remove();
+    }
+  });
   function openWordModal(row){
     wordModalRow = row;
     var d = rowParts(row);
     document.getElementById('wordModalWord').textContent = d.word;
-    document.getElementById('wordModalReading').textContent = d.kana + (d.romaji ? ' · ' + d.romaji : '');
+    document.getElementById('wordModalKana').textContent = d.kana || '';
+    document.getElementById('wordModalRomaji').textContent = d.romaji || '';
     document.getElementById('wordModalMeaning').textContent = d.meaning;
     document.getElementById('wordModalMeta').textContent =
       (d.course ? d.course : '—') + ' · ' + (d.lesson ? d.lesson : '—') + ' · ' + d.status;
