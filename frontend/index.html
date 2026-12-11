@@ -1293,12 +1293,23 @@
     if (syncModalEls) return syncModalEls;
     var overlay = el("div", "hidden fixed inset-0 z-[100] flex items-center justify-center p-4");
     overlay.id = "syncModal";
+    /* CSS modal dong: class z-[100]/max-w-lg khong co trong app.css (dieu
+     * tra 11/12: modal tran viewport, chui duoi sidebar) — dat style truc
+     * tiep, khong phu thuoc class Tailwind chua build. */
+    overlay.style.position = "fixed"; overlay.style.top = "0"; overlay.style.left = "0";
+    overlay.style.right = "0"; overlay.style.bottom = "0"; overlay.style.zIndex = "100";
+    overlay.style.alignItems = "center"; overlay.style.justifyContent = "center";
+    overlay.style.padding = "16px"; overlay.style.boxSizing = "border-box";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     var backdrop = el("div", "absolute inset-0 bg-black/50");
     backdrop.id = "syncModalBackdrop";
     var card = el("div", "relative w-full max-w-lg rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6");
     card.id = "syncModalCard";
+    card.style.position = "relative"; card.style.width = "100%";
+    card.style.maxWidth = "512px"; card.style.margin = "auto";
+    card.style.maxHeight = "calc(100vh - 32px)"; card.style.overflowY = "auto";
+    card.style.boxSizing = "border-box";
     var q = el("p", "text-[17px] md:text-lg font-bold text-[#111827] dark:text-white");
     q.id = "syncModalQuestion";
     q.textContent = "Bạn có muốn đồng bộ tiến độ học trên máy này vào tài khoản không?";
@@ -1332,6 +1343,7 @@
     document.body.appendChild(overlay);
     var toast = el("div", "hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[101] rounded-full bg-[#111827] dark:bg-white text-white dark:text-[#111827] text-sm font-semibold px-4 py-2 shadow-lg");
     toast.id = "syncToast";
+    toast.style.position = "fixed"; toast.style.zIndex = "101";
     document.body.appendChild(toast);
     btnSync.addEventListener("click", function () { chooseSyncMerge(); });
     btnSkip.addEventListener("click", function () { chooseSyncSkip(); });
@@ -1360,6 +1372,7 @@
   function closeSyncModal() {
     var m = syncModalEls; if (!m) return;
     m.overlay.classList.add("hidden");
+    m.overlay.style.display = "none";
     setSyncModalBusy(false);
   }
   function chooseSyncMerge() {
@@ -1368,7 +1381,14 @@
     // Lỗi (mạng/401/422): GIỮ modal mở + hiện lỗi để user thử lại hoặc
     // chọn nhánh B; không xóa dữ liệu máy, không chặn trang.
     var pending = pendingSyncModal;
-    if (!pending || syncInFlight) return;
+    if (!pending) return;
+    if (syncInFlight) {
+      var mm = buildSyncModal();
+      mm.error.textContent = "Đang đồng bộ nền, vui lòng đợi rồi thử lại.";
+      mm.error.classList.remove("hidden");
+      showLoadNotice("Đang đồng bộ nền…", false);
+      return;
+    }
     syncInFlight = true;
     var m = buildSyncModal();
     setSyncModalBusy(true);
@@ -1413,6 +1433,7 @@
     m.busy.classList.add("hidden");
     m.btnSync.disabled = false; m.btnSkip.disabled = false;
     m.overlay.classList.remove("hidden");
+    m.overlay.style.display = "flex";
     return new Promise(function (resolve) {
       pendingSyncModal = { uid: uid, full: full, resolve: resolve };
     });
@@ -1476,7 +1497,14 @@
     });
   }
   function syncNow() {
-    if (syncInFlight) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    if (isSyncModalShown()) {
+      showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    }
+    if (syncInFlight) {
+      showLoadNotice("Đang đồng bộ nền…", false);
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    }
     syncInFlight = true;
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn) return { pushed: 0, skipped422: 0, loggedIn: false };
@@ -1516,6 +1544,7 @@
       }).catch(function (err) {
         // 401/422/405/lỗi mạng: GIỮ NGUYÊN cache, không xóa, không crash.
         console.warn("[write] Sync /sync/push thất bại (giữ cache để lần sau):", err);
+        showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
         return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
       });
     }).then(function (res) {
@@ -1535,7 +1564,7 @@
    *   /sync/full (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
    *   phục bình thường, không chặn trang (chờ push tối đa 8 giây). */
   var AUTO_SYNC_MS = 300000; // 5 phút
-  var AUTO_SYNC_OPEN_TIMEOUT_MS = 2000; // cho push luc mo trang toi da 2 giay (giam doc duyet 11/12: push production cham ~122s/lo 100, Backend dang gop bulk — khong de push chan nap hoc; push van chay nen, luat push-truoc-restore du lieu giu nguyen)
+  var AUTO_SYNC_OPEN_TIMEOUT_MS = 2000; // render-first: cho push luc mo trang toi da 2 giay, push tiep tuc nen
   var autoSyncTimer = null; // id setInterval, chỉ đặt 1 lần
   function startAutoSync() {
     if (autoSyncTimer) return;
@@ -1555,7 +1584,9 @@
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn || !hasUnpushedProgress() || syncInFlight) return false;
       var done = false;
-      var timeout = new Promise(function (resolve) { setTimeout(function () { if (!done) resolve(false); }, AUTO_SYNC_OPEN_TIMEOUT_MS); });
+      var timeout = new Promise(function (resolve) { setTimeout(function () {
+        if (!done) { showLoadNotice("Đang đồng bộ nền…", false); resolve(false); }
+      }, AUTO_SYNC_OPEN_TIMEOUT_MS); });
       var push = syncNow().then(function () { done = true; return true; }).catch(function () { done = true; return false; });
       return Promise.race([push, timeout]);
     }).catch(function () { return false; });
@@ -2885,6 +2916,7 @@
         if (dd) dd.classList.remove("open");
         var btn = dd ? dd.querySelector(".dropdown-btn") : null;
         if (btn) btn.classList.remove("open");
+        loadUserInteracted = true;
         selectCourse(c);
       });
       li.appendChild(b);
@@ -2900,14 +2932,14 @@
     if (title && curCourse) setCourseNameSpans(title, curCourse, "Kệ sách – ");
     var order = { "Katsudoo": 0, "Rikai": 1 };
     lessons.forEach(function (ls) {
-      var count = (wordsByLesson[ls.id] || []).length;
+      var count = (wordsByLesson[ls.id] || []).length || ls.word_count || 0;
       var short = "L" + ls.lesson_number + "-" + (ls.book_type === "Katsudoo" ? "KD" : "RK");
       var b = el("button", "book rounded-lg px-1.5 py-6 md:px-2 md:py-0 md:w-20 md:h-28 md:mx-auto md:flex md:flex-col md:items-center md:justify-center text-white hover:brightness-110 transition " + (ls.book_type === "Katsudoo" ? "bg-[#22355C]" : "bg-[#3E5F8F]"));
       b.type = "button";
       if (curLesson && ls.id === curLesson.id) b.classList.add("active");
       b.appendChild(el("span", "block font-bold text-xs md:text-sm leading-tight", short));
       b.appendChild(el("span", "block text-[10px] md:text-xs opacity-90 mt-0.5", count + " từ"));
-      b.addEventListener("click", function () { selectLesson(ls); });
+      b.addEventListener("click", function () { loadUserInteracted = true; selectLesson(ls); });
       grid.appendChild(b);
     });
   }
@@ -3064,6 +3096,7 @@
     }
     if (!suppressStateSave && !opts.restoreTarget) saveStudyState();
     renderTodayStats(); // đổi bài/khóa (kể cả lúc load) -> vẽ lại thẻ bài + tổng (lỗi 15:20)
+    if (typeof markFirstRenderDone === "function") markFirstRenderDone();
   }
   /* (học từ này, anh báo 15:29) deep link từ Tra cứu:
    * /study?word=<id>&lesson=<lesson_id>&course=<course_id>&type=word|custom.
@@ -3086,7 +3119,36 @@
     });
     if (!params.word || !params.lesson || !params.course) return null;
     return { course_id: params.course, lesson_id: params.lesson, word_id: params.word,
-      type: params.type === "custom" ? "custom" : "word" };
+      type: params.type === "custom" ? "custom" : "word",
+      focusStudyCard: params.focus === "studyCard" };
+  }
+  /* Cuon #studyCard (Tra cuu them &focus=studyCard): helper IIFE dung
+   * chung prev/next + deep-link; chi cuon khi focus=studyCard, mot lan
+   * sau finishDeepLink hop le render dung tu, co chong cuon lai nen/
+   * modal/cham; replaceState go focus giu word/lesson/course/type de
+   * reload khong nhay. scroll-margin-top:76px san tren #studyCard. */
+  var studyCardFocusDone = false;
+  function scrollStudyCardIntoView() {
+    var card = $("studyCard");
+    if (!card || !card.scrollIntoView) return false;
+    var reduced = false;
+    try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+    card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    return true;
+  }
+  function maybeScrollStudyCardFocus(deepLink) {
+    if (studyCardFocusDone || !deepLink || !deepLink.focusStudyCard) return false;
+    studyCardFocusDone = true;
+    try {
+      var qs = (window.location && window.location.search) || "";
+      var kept = qs.replace(/^\?/, "").split("&").filter(function (pair) {
+        return pair && pair.split("=")[0] !== "focus";
+      });
+      var url = (window.location.pathname || "/study") + (kept.length ? "?" + kept.join("&") : "") + (window.location.hash || "");
+      if (window.history && window.history.replaceState) window.history.replaceState(null, "", url);
+      if (window.location) window.location.search = kept.length ? "?" + kept.join("&") : "";
+    } catch (e) {}
+    return scrollStudyCardIntoView();
   }
   function findCustomWord(id) {
     for (var i = 0; i < customWordsCache.length; i++) {
@@ -3473,13 +3535,29 @@
    * bài, qua MarubatsuCache.getLessonCharacters); lưu theo ký tự vào
    * IndexedDB (dedupe). Không chặn render; lỗi thì trả false (ký tự thiếu
    * sẽ tải lẻ qua fetchStroke). Xong thì prefetch các từ tiếp theo. */
+  var lessonCharsPromise = {};
   function loadLessonCharacters(lessonId) {
+    if (lessonCharsLoaded[lessonId]) return Promise.resolve(true);
+    if (lessonCharsPromise[lessonId]) return lessonCharsPromise[lessonId];
     if (!window.MarubatsuCache || !window.MarubatsuCache.getLessonCharacters) return Promise.resolve(false);
-    return window.MarubatsuCache.getLessonCharacters(lessonId).then(function (list) {
+    /* Net bai hien tai: characters cache trong loadLessonFirst truoc;
+     * miss thi endpoint gom GET /catalog/lessons/{id}/characters dung
+     * bai 1 lan dedupe nen + ready, khong cho net chan the. */
+    var p = window.MarubatsuCache.getLessonCharacters(lessonId).then(function (list) {
       lessonCharsLoaded[lessonId] = true;
+      seedStrokeCache(list);
+      try {
+        window.dispatchEvent(new CustomEvent("marubatsu:lesson-characters-ready",
+          { detail: { lessonId: lessonId, characters: list } }));
+      } catch (e) {}
       prefetchNextCharacters();
       return true;
-    }).catch(function () { return false; });
+    }).catch(function () { return false; }).then(function (ok) {
+      delete lessonCharsPromise[lessonId];
+      return ok;
+    });
+    lessonCharsPromise[lessonId] = p;
+    return p;
   }
   /* Các ký tự riêng trong written_form (đã làm sạch qua writeForm). */
   function uniqueCharsOfWord(w) {
@@ -3551,73 +3629,311 @@
     return false;
   }
 
-  function loadCourses() {
-    loadStarted = true; // đã bắt đầu (dù gọi trực tiếp hay qua view-shown) — chống tải lại 2 lần
-    setStatus("Đang tải khóa học…");
-    /* Watchdog chong ket im lang (Chu tich bao 15:26: ket tai khong
-     * thong bao loi gi): qua 15 giay chua co khoa hoc va modal dong bo
-     * khong hien thi bao ro timeout + cach xu ly, thay vi de trang
-     * "Dang tai" mai. Tai xong truoc han thi khong hien gi. */
-    setTimeout(function () {
-      if (courses && courses.length) return;
-      if (typeof isSyncModalShown === "function" && isSyncModalShown()) return;
-      setStatus("Tải dữ liệu chậm hơn bình thường (quá 15 giây). Kiểm tra mạng rồi thử lại — tiến độ đã lưu trên máy vẫn còn.");
-      var label = $("courseLabel");
-      if (label && /Đang tải/.test(label.textContent)) label.textContent = "Tải chậm — thử lại";
-      var st = $("writeStatus");
-      if (st && !document.getElementById("loadRetryBtn")) {
-        var btn = document.createElement("button");
-        btn.id = "loadRetryBtn";
-        btn.type = "button";
-        btn.textContent = "Thử lại";
-        btn.className = "mt-2 px-4 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold";
-        btn.addEventListener("click", function () { window.location.reload(); });
-        st.parentNode.insertBefore(btn, st.nextSibling);
-        btn.style.display = "block";
-        btn.style.marginLeft = "auto";
-        btn.style.marginRight = "auto";
+
+  /* Render-first + chong ket tai (Chu tich bao 11/12 15:26, giam doc
+   * duyet): the/Ke sach/thong ke render tu cache am ngay, modal/push/
+   * restore/refresh/me/full/version chay nen; trang thai tai co thoi
+   * han + thong bao/Thu lai + watchdog thay ket im lang. */
+  var firstRenderDone = false;
+  var loadChainInFlight = false;
+  var loadUserInteracted = false;
+  var loadSlowTimer = null;
+  var loadWatchdogTimer = null;
+  var loadNoticeEls = null;
+  function buildLoadNotice() {
+    if (loadNoticeEls) return loadNoticeEls;
+    var box = el("div", "hidden");
+    box.id = "loadNotice";
+    box.setAttribute("role", "status");
+    box.style.position = "fixed"; box.style.left = "50%"; box.style.bottom = "20px";
+    box.style.transform = "translateX(-50%)"; box.style.zIndex = "90";
+    box.style.maxWidth = "calc(100vw - 32px)"; box.style.boxSizing = "border-box";
+    box.style.background = "#111827"; box.style.color = "#fff";
+    box.style.borderRadius = "12px"; box.style.padding = "10px 14px";
+    box.style.fontSize = "14px"; box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
+    box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "10px";
+    var text = el("span", "");
+    text.id = "loadNoticeText";
+    var btn = el("button", "");
+    btn.id = "loadRetryBtn"; btn.setAttribute("type", "button");
+    btn.textContent = "Thử lại";
+    btn.style.background = "#fff"; btn.style.color = "#111827";
+    btn.style.border = "0"; btn.style.borderRadius = "999px";
+    btn.style.padding = "4px 12px"; btn.style.fontWeight = "700"; btn.style.cursor = "pointer";
+    btn.addEventListener("click", function () {
+      hideLoadNotice();
+      if (loadChainInFlight) { showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false); return; }
+      loadCourses();
+    });
+    box.appendChild(text); box.appendChild(btn);
+    document.body.appendChild(box);
+    loadNoticeEls = { box: box, text: text, btn: btn };
+    return loadNoticeEls;
+  }
+  function showLoadNotice(text, retry) {
+    try {
+      var n = buildLoadNotice();
+      n.text.textContent = text;
+      n.btn.style.display = retry ? "" : "none";
+      n.box.classList.remove("hidden");
+      n.box.style.display = "flex";
+    } catch (e) { setStatus(text); }
+  }
+  function hideLoadNotice() {
+    if (!loadNoticeEls) return;
+    loadNoticeEls.box.classList.add("hidden");
+    loadNoticeEls.box.style.display = "none";
+  }
+  function markFirstRenderDone() {
+    firstRenderDone = true;
+    if (loadSlowTimer) { clearTimeout(loadSlowTimer); loadSlowTimer = null; }
+    if (loadWatchdogTimer) { clearTimeout(loadWatchdogTimer); loadWatchdogTimer = null; }
+    hideLoadNotice();
+  }
+  function startLoadWatchdog() {
+    if (loadSlowTimer) clearTimeout(loadSlowTimer);
+    if (loadWatchdogTimer) clearTimeout(loadWatchdogTimer);
+    loadSlowTimer = setTimeout(function () {
+      if (!firstRenderDone) showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false);
+    }, 5000);
+    loadWatchdogTimer = setTimeout(function () {
+      if (!firstRenderDone) {
+        console.error("[write] load watchdog timeout: chua render the sau 10s");
+        showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
       }
-    }, 15000);
-    startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
-    /* (auto-sync 16:08) mở trang: đẩy cache chưa pushed lên DB TRƯỚC rồi
-     * mới khôi phục (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
-     * phục bình thường, không chặn trang (chờ tối đa 8 giây). */
-    /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
-     * để trang nháy sang A1-1 rồi mới nhảy về bài đã lưu). */
-    /* (modal bước 6) kiểm tra modal đồng bộ TRƯỚC khi đẩy/khôi phục (xem
-     * ghi chú ở đầu khối modal): modal hỏi trước khi dữ liệu máy lên DB —
-     * nếu kiểm tra sau pushBeforeRestore thì dữ liệu đã lên DB rồi, không
-     * còn gì để hỏi. checkLoginSyncModal không bao giờ reject. */
-    return checkLoginSyncModal().then(function () { return pushBeforeRestore(); }).then(function () { return restoreOnOpen(); }).then(function (target) {
-      /* (cache-delta, mục (3) — a) cache-first qua MarubatsuCache. Không có
-       * module (môi trường cũ) thì dùng đường tải cũ (per-lesson). */
-      if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
-        return loadCoursesLegacy(target);
+    }, 10000);
+  }
+  function warmCacheGroups() {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.getGroup) return Promise.resolve(null);
+    var names = ["courses", "lessons", "words", "occurrences"];
+    var versionsP = window.MarubatsuCache.getVersions
+      ? window.MarubatsuCache.getVersions().catch(function () { return null; })
+      : Promise.resolve(null);
+    return versionsP.then(function (versions) {
+      if (!versions || !versions.catalog_version) return null;
+      return Promise.all(names.map(function (n) {
+      return window.MarubatsuCache.getGroup(n).catch(function () { return null; });
+    })).then(function (vals) {
+      var groups = {};
+      names.forEach(function (n, i) { groups[n] = vals[i]; });
+        var okGroups = names.every(function (n) { return Array.isArray(groups[n]) && groups[n].length > 0; });
+        return okGroups ? groups : null;
+      });
+    }).catch(function () { return null; });
+  }
+
+  var lessonFirstRendered = false;
+  function seedStrokeCache(characters) {
+    if (!characters) return 0;
+    var n = 0;
+    function put(ch, entry) {
+      if (!ch || !entry) return;
+      var sd = entry.stroke_data || entry;
+      if (sd && sd.p && sd.m) { strokeCache[ch] = sd; n++; }
+    }
+    if (Array.isArray(characters)) {
+      characters.forEach(function (entry) {
+        if (entry) put(entry.character || entry.ch, entry);
+      });
+    } else if (typeof characters === "object") {
+      Object.keys(characters).forEach(function (ch) { put(ch, characters[ch]); });
+    }
+    return n;
+  }
+  function lessonFirstTarget() {
+    var dl = parseStudyDeepLink();
+    if (dl) return { course_id: dl.course_id, lesson_id: dl.lesson_id, word_id: dl.word_id, word_index: 0, write_mode: (studyState && studyState.write_mode) || "guide", updated_at: null };
+    if (studyState && studyState.lesson_id) return normalizeStateRow(studyState);
+    try {
+      var me = JSON.parse(lsGet("marubatsu-me") || "null");
+      var ss = me && (me.study_state || me.studyState || me.current_study_state);
+      var row = ss || me;
+      if (row) {
+        var t = normalizeStateRow({
+          course_id: row.current_course_id || row.course_id || (row.current_course && row.current_course.id),
+          lesson_id: row.current_lesson_id || row.lesson_id || (row.current_lesson && row.current_lesson.id),
+          current_word_id: row.current_word_id || row.word_id,
+          checkpoint: row.checkpoint, write_mode: row.write_mode, updated_at: row.updated_at
+        });
+        if (t && t.lesson_id) return t;
       }
-      return isLoggedIn().then(function (loggedIn) {
-        return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader, renderFirst: true });
-      }).then(function (res) {
-        showFirstLoadNote(false);
-        /* (bỏ 66 call per-lesson 11/12) bản full đã dùng xong (cold loader
-         * đã tiêu thụ, hoặc warm load không cần) — không giữ tham chiếu
-         * ~1,2 MB sang lần tải sau. */
-        lastFullCatalog = null;
-        var groups = res && res.groups;
-        /* Cold load: coldLoader đã dựng bộ nhớ (fetchCourseData) — không
-         * apply lại. Warm/delta/migrate: dựng bộ nhớ từ nhóm đã gộp. */
-        if (!coldLoaderRan) applyGroupsToMemory(groups);
-        coldLoaderRan = false;
-        return continueLoadCourses(target, false);
-      }).catch(function (err) {
-        showFirstLoadNote(false);
-        console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
-        return loadCoursesLegacy(target);
+    } catch (e) {}
+    return studyState ? normalizeStateRow(studyState) : null;
+  }
+  /* Tai dung bai dang hoc truoc (Chu tich 11/12): doc user state ->
+   * loadLessonFirst cache dung 1 bai + net, render dropdown/Ke/the/luoi
+   * truoc modal/push/restore/auth/version; catalog/delta/modal/push/
+   * restore/custom-link chay nen khong nhay the da tuong tac. Shape
+   * phong thu ca ban chua PR #90 (thieu course/versions/word_count/
+   * charactersComplete) lan ban day du. Miss/null -> false, caller roi
+   * renderWarmCacheFirst/catalog/A1-1 nhu cu. */
+  function renderLessonFirst(targetOverride, force) {
+    if (!window.MarubatsuCache || !window.MarubatsuCache.loadLessonFirst) return Promise.resolve(false);
+    var target = targetOverride || lessonFirstTarget();
+    if (!target || !target.lesson_id) return Promise.resolve(false);
+    var authed = !!(window.MarubatsuAuth && window.MarubatsuAuth.hasRefreshToken && window.MarubatsuAuth.hasRefreshToken());
+    return window.MarubatsuCache.loadLessonFirst(target.lesson_id, { authed: authed, courseId: target.course_id }).then(function (res) {
+      if (!res || (firstRenderDone && !force) || !res.lesson || String(res.lesson.id) !== String(target.lesson_id)) return false;
+      if (!Array.isArray(res.courses) || !res.courses.length || !Array.isArray(res.lessons) || !Array.isArray(res.words)) return false;
+      courses = res.courses.slice().sort(function (a, b) { return (a.code || "").localeCompare(b.code || ""); });
+      lessonsByCourse = {};
+      res.lessons.forEach(function (ls) {
+        if (!ls || !ls.course_id) return;
+        if (!lessonsByCourse[ls.course_id]) lessonsByCourse[ls.course_id] = [];
+        lessonsByCourse[ls.course_id].push(ls);
+      });
+      Object.keys(lessonsByCourse).forEach(function (cid) { lessonsByCourse[cid] = sortLessons(lessonsByCourse[cid]); });
+      courses.forEach(function (c) { if (c && c.id && !lessonsByCourse[c.id]) lessonsByCourse[c.id] = []; });
+      wordsById = {};
+      res.words.forEach(function (w) { if (w && w.id != null) wordsById[w.id] = w; });
+      var ordered = [], seen = {};
+      (res.occurrences || []).forEach(function (occ) {
+        var w = occ && wordsById[occ.word_id];
+        if (w && !seen[w.id]) { seen[w.id] = true; ordered.push(w); }
+      });
+      res.words.forEach(function (w) { if (w && !seen[w.id]) { seen[w.id] = true; ordered.push(w); } });
+      if (!ordered.length) return false;
+      wordsByLesson = {};
+      wordsByLesson[res.lesson.id] = ordered;
+      courseDataPromise = {}; shuffledWordsByLesson = {};
+      var seeded = seedStrokeCache(res.characters);
+      if (res.charactersComplete) lessonCharsLoaded[res.lesson.id] = true;
+      if (!target.course_id) target.course_id = res.lesson.course_id || (res.course && res.course.id) || null;
+      lessonFirstRendered = true;
+      return continueLoadCourses(target, false).then(function () {
+        markFirstRenderDone(); setStatus(""); renderTodayStats(); return true;
       });
     }).catch(function (err) {
-      suppressStateSave = false;
-      console.error("[write] lỗi tải khóa học", err);
-      setStatus("Không kết nối được API ở " + (API_BASE || window.location.origin) + " (" + err.message + ").");
+      console.warn("[write] loadLessonFirst loi, tai binh thuong:", err);
+      return false;
     });
+  }
+  var serverStateApplied = false;
+  /* User state Backend: GET /study/states/study checkpoint course/lesson
+   * fetch NEN song song render dau (khong cho /sync/full chan render);
+   * guest dung local state, deep-link thang. Server moi hon/equal thi
+   * ap mot lan khi chua tuong tac: loadLessonFirst dung bai truoc
+   * catalog nen, miss thi de restore/catalog nen ap target. */
+  function fetchStudyStateBackground(warmP) {
+    if (parseStudyDeepLink()) return Promise.resolve(false);
+    if (!(window.MarubatsuAuth && window.MarubatsuAuth.hasRefreshToken && window.MarubatsuAuth.hasRefreshToken())) return Promise.resolve(false);
+    return withTimeout(authedApi("/study/states/" + STUDY_SCOPE), 10000).then(function (row) {
+      var target = row ? normalizeStateRow(row) : null;
+      if (!target || !target.lesson_id) return false;
+      var sTs = Date.parse(target.updated_at || 0) || 0;
+      var lTs = studyState ? (Date.parse(studyState.updated_at || 0) || 0) : 0;
+      if (lTs > sTs) return false; // local moi hon giu local
+      return Promise.resolve(warmP).then(function () {
+        if (serverStateApplied || loadUserInteracted) return false;
+        serverStateApplied = true;
+        studyState = target; persistLocalCaches();
+        if (curLesson && String(curLesson.id) === String(target.lesson_id)) { renderTodayStats(); return true; }
+        return renderLessonFirst(target, true).then(function (ok) {
+          if (ok) return true;
+          if (courses.length && lessonsByCourse[target.course_id]) return continueLoadCourses(target, false).then(function () { return true; });
+          return false;
+        });
+      });
+    }).catch(function () { return false; });
+  }
+  function renderWarmCacheFirst() {
+    return warmCacheGroups().then(function (groups) {
+      if (!groups || firstRenderDone) return false;
+      applyGroupsToMemory(groups);
+      var target = studyState ? normalizeStateRow(studyState) : null;
+      return continueLoadCourses(target, false).then(function () {
+        markFirstRenderDone();
+        setStatus("");
+        renderTodayStats();
+        return true;
+      });
+    }).catch(function (err) {
+      console.warn("[write] render cache am that bai, tai binh thuong:", err);
+      return false;
+    });
+  }
+
+  function loadCourses() {
+    loadStarted = true; // đã bắt đầu (dù gọi trực tiếp hay qua view-shown) — chống tải lại 2 lần
+    if (loadChainInFlight) return Promise.resolve(false);
+    loadChainInFlight = true;
+    loadUserInteracted = false;
+    firstRenderDone = false;
+    setStatus("Đang tải khóa học…");
+    renderTodayStats();
+    startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
+    startLoadWatchdog();
+    /* Render-first: cache am render ngay; chuoi modal -> push (khong
+     * push truoc khi chon modal) -> restore -> catalog chay nen. Promise
+     * tra ve khi chuoi nen xong (modal da chon xong) de hop dong cu giu
+     * nguyen; render dau khong cho promise nay. */
+    serverStateApplied = false;
+    var warmP = renderLessonFirst().then(function (ok) { return ok || renderWarmCacheFirst(); });
+    fetchStudyStateBackground(warmP);
+    var chain = warmP.then(function () { return checkLoginSyncModal(); })
+      .then(function () { return pushBeforeRestore(); })
+      .then(function () { return restoreOnOpen(); })
+      .then(function (target) {
+        if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
+          if (firstRenderDone && !loadUserInteracted) return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), true);
+          if (!firstRenderDone) return loadCoursesLegacy(target);
+          renderTodayStats(); return null;
+        }
+        return isLoggedIn().then(function (loggedIn) {
+          return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader, renderFirst: true });
+        }).then(function (res) {
+          showFirstLoadNote(false);
+          lastFullCatalog = null;
+          var groups = res && res.groups;
+          var changed = !!(res && res.changed);
+          if (!firstRenderDone) {
+            if (!coldLoaderRan) applyGroupsToMemory(groups);
+            coldLoaderRan = false;
+            return continueLoadCourses(target, false);
+          }
+          coldLoaderRan = false;
+          /* Da render cache: delta/catalog nen chi merge cache + thong
+           * ke, khong dung lai deck/nhay the khi nguoi hoc da tuong tac.
+           * Chua tuong tac ma catalog doi/modal vua chon thi ap vi tri
+           * khoi phuc + du lieu moi mot lan (van la lan tai dau). */
+          if ((changed || target || lessonFirstRendered) && !loadUserInteracted) {
+            if (groups && (changed || lessonFirstRendered)) applyGroupsToMemory(groups);
+            lessonFirstRendered = false;
+            return continueLoadCourses(target || (curCourse && curLesson ? { course_id: curCourse.id, lesson_id: curLesson.id, word_id: curWord() ? curWord().id : null, word_index: curIdx, write_mode: writeMode, updated_at: null } : lessonFirstTarget()), false);
+          }
+          /* Da tuong tac: apply catalog day du vao bo nho (doi khoa/bai
+           * sau khong fetch lai) + Ke sach/so dem, KHONG render lai the. */
+          if (groups && (changed || lessonFirstRendered)) { applyGroupsToMemory(groups); renderBookshelf(); }
+          lessonFirstRendered = false;
+          renderTodayStats();
+          return null;
+        }).catch(function (err) {
+          showFirstLoadNote(false);
+          console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
+          if (!firstRenderDone) return loadCoursesLegacy(target);
+          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          renderTodayStats();
+          return null;
+        });
+      })
+      .then(function () {
+        if (!firstRenderDone) { markFirstRenderDone(); setStatus(""); }
+        renderTodayStats();
+        return true;
+      })
+      .catch(function (err) {
+        suppressStateSave = false;
+        console.error("[write] lỗi tải khóa học", err);
+        if (!firstRenderDone) {
+          setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
+          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+        } else {
+          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+        }
+        return false;
+      })
+      .then(function (res) { loadChainInFlight = false; return res; });
+    return chain;
   }
   /* Đường tải cũ (không có MarubatsuCache): per-lesson như trước khi nối
    * cache-delta — apiGet("/catalog/courses") → preloadOtherCourses (ý 18). */
@@ -3679,7 +3995,9 @@
           write_mode: (target && target.write_mode) || "guide", updated_at: null };
         studyState = useTarget; // vị trí deep link thành vị trí đã lưu (như restoreOnOpen)
         persistLocalCaches();
-        return selectCourse(dlCourse, { restoreTarget: useTarget, deepLinkWord: deepLinkWord });
+        return selectCourse(dlCourse, { restoreTarget: useTarget, deepLinkWord: deepLinkWord }).then(function () {
+          maybeScrollStudyCardFocus(deepLink);
+        });
       }
       if (valid && deepLink.type === "custom") {
         var cw = findCustomWord(deepLink.word_id);
@@ -3749,9 +4067,17 @@
     renderTodayStats();
     window.addEventListener("marubatsu:total-known", function () { renderTodayStats(); });
     /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
-     * KHONG dung lai deck/the dang hoc (chot voi Truong phong Sua UI -
-     * Minh); catalog moi ap tu lan chon bai/tai trang tiep theo. */
+     * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
+     * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
     window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); });
+    window.addEventListener("marubatsu:lesson-characters-ready", function (ev) {
+      var d = ev && ev.detail; if (!d) return;
+      seedStrokeCache(d.characters);
+      if (d.lessonId) lessonCharsLoaded[d.lessonId] = true;
+      if (curLesson && String(curLesson.id) === String(d.lessonId) && curWord()) {
+        buildGuide(curWord()); renderGrid();
+      }
+    });
     /* Nap du lieu NGAY dau handler (Chu tich bao 11/12 ~15:26: dang nhap
      * xong /study ket "Dang tai khoa hoc", Network khong co request du
      * lieu nao): truoc day startInitialLoad nam CUOI handler, sau ~130
@@ -3825,15 +4151,14 @@
     /* Điều hướng từ — đổi từ xong đưa thẻ học lên đầu trang (chỉ 2 nút này,
      * không áp cho đổi bài/khóa); scroll-margin-top trên #studyCard chừa
      * chỗ cho header sticky. */
-    var studyCardEl = $("studyCard");
-    function scrollCardToTop() {
-      if (studyCardEl && studyCardEl.scrollIntoView) studyCardEl.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    function scrollCardToTop() { scrollStudyCardIntoView(); }
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.addEventListener("click", function () {
+      loadUserInteracted = true;
       if (curIdx > 0) { curIdx--; renderWord(); saveStudyState(); scrollCardToTop(); }
     });
     if (nx) nx.addEventListener("click", function () {
+      loadUserInteracted = true;
       if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
     });
     /* Đánh giá (ý 17): lưu cache trước rồi POST grade lên server nếu đăng
@@ -3845,6 +4170,11 @@
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (isSyncModalShown()) {
+          showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+          return;
+        }
+        loadUserInteracted = true;
         var w = curWord();
         if (!w) return;
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
@@ -3873,12 +4203,12 @@
        để xem trước): bấm thì ẩn/hiện dòng đọc–romaji–nghĩa, không đổi
        điểm, không tự chuyển từ. */
     var flipBtn = $("flipReading");
-    if (flipBtn) flipBtn.addEventListener("click", toggleFlipReading);
+    if (flipBtn) flipBtn.addEventListener("click", function () { loadUserInteracted = true; toggleFlipReading(); });
     } catch (e) {
-      /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau
-       * handler) va khong nuot im lang: bao ro tren trang. */
+      /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);
-      setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì tải lại trang nhé.");
+      setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì bấm Thử lại nhé.");
+      showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
     }
   });
 })();
