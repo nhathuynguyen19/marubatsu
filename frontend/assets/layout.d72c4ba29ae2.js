@@ -318,9 +318,37 @@
     if (b) b.addEventListener('click', toggleTheme);
     var bm = document.getElementById('themeToggleMobile');
     if (bm) bm.addEventListener('click', toggleTheme);
+    /* Trang thai thu gon sidebar (sidebar_is_collapsed): ap dung khi
+     * tai trang tu localStorage truoc, dang nhap thi dong bo tu
+     * /auth/me (sidebar_is_collapsed) va luu lai khi bam thu gon/mo
+     * rong qua PUT /study/states/sidebar. Guest chi luu local. */
+    var SIDEBAR_KEY = 'marubatsu-sidebar-collapsed';
+    var applySidebarCollapsed = function (collapsed) {
+      document.body.classList.toggle('sidebar-collapsed', !!collapsed);
+      try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
+    };
+    try {
+      if (localStorage.getItem(SIDEBAR_KEY) === '1') {
+        document.body.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+    if (window.MarubatsuAuth && window.MarubatsuAuth.currentUser) {
+      window.MarubatsuAuth.currentUser().then(function (me) {
+        if (me && typeof me.sidebar_is_collapsed === 'boolean') {
+          applySidebarCollapsed(me.sidebar_is_collapsed);
+        }
+      }).catch(function () {});
+    }
     var cb = document.getElementById('collapseBtn');
     if (cb) cb.addEventListener('click', function () {
-      document.body.classList.toggle('sidebar-collapsed');
+      var collapsed = !document.body.classList.contains('sidebar-collapsed');
+      applySidebarCollapsed(collapsed);
+      if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+        window.MarubatsuAuth.api('/study/states/sidebar', {
+          method: 'PUT',
+          body: { sidebar_is_collapsed: collapsed }
+        }).catch(function () {});
+      }
     });
     /* Form Gop y (desktop, nut o sidebar): mo/đong modal; nut Gui hien
      * trang thai cam on truoc (HTML-first, chua luu that). Khi phong Backend
