@@ -34,7 +34,7 @@ def _deps():
 
 def _make_user(w, email, role="user"):
     res = run(
-        w.auth.register(email=email, password="password123", name="Test", consent=True)
+        w.auth.register(email=email, password="MatKhau123!", name="Test", consent=True)
     )
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
@@ -148,7 +148,7 @@ def test_register_existing_email_422():
     try:
         run(
             w.auth.register(
-                email="trung@example.com", password="password123", name="T",
+                email="trung@example.com", password="MatKhau123!", name="T",
                 consent=True,
             )
         )
@@ -184,7 +184,7 @@ def test_verify_email_via_router():
     try:
         run(
             w.auth.register(
-                email="verify@example.com", password="password123", name="V",
+                email="verify@example.com", password="MatKhau123!", name="V",
                 consent=True,
             )
         )
@@ -212,7 +212,7 @@ def test_resend_verification_via_router():
     try:
         run(
             w.auth.register(
-                email="resend@example.com", password="password123", name="R",
+                email="resend@example.com", password="MatKhau123!", name="R",
                 consent=True,
             )
         )
@@ -243,7 +243,7 @@ def test_register_then_login_via_router():
     try:
         run(
             w.auth.register(
-                email="nv@example.com", password="password123", name="NV",
+                email="nv@example.com", password="MatKhau123!", name="NV",
                 consent=True,
             )
         )

@@ -786,13 +786,13 @@ def test_auth_register_race_same_email_real_db(pg_uri):
             results = await asyncio.gather(
                 auth.register(
                     email="dua@marubatsu.local",
-                    password="Matkhau123",
+                    password="MatKhau123!",
                     name="Một",
                     consent=True,
                 ),
                 auth2.register(
                     email="dua@marubatsu.local",
-                    password="Matkhau123",
+                    password="MatKhau123!",
                     name="Hai",
                     consent=True,
                 ),
@@ -825,7 +825,7 @@ def test_auth_refresh_grace_concurrent_real_db(pg_uri):
         auth = svc["auth"]
         await auth.register(
             email="grace-dong-thoi@marubatsu.local",
-            password="Matkhau123",
+            password="MatKhau123!",
             name="Grace",
             consent=True,
         )

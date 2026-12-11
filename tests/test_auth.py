@@ -279,7 +279,7 @@ def test_smtp_mailer_failure_raises_service_error():
 def test_register_short_password_rejected():
     w = World()
     with pytest.raises(ValidationError):
-        run(w.auth.register(email="a@b.co", password="ngan", name="A", consent=True))
+        run(w.auth.register(email="a@b.co", password="MatKhau123!", name="A", consent=True))
 
 
 def test_register_bad_email_rejected():
@@ -315,7 +315,7 @@ def test_register_existing_email_rejected():
     with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
         run(
             w.auth.register(
-                email="trung@x.co", password="matkhau-khac", name="Khác",
+                email="trung@x.co", password="MatKhau123!", name="Khác",
                 consent=True,
             )
         )
