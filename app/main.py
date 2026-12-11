@@ -7,6 +7,7 @@ luật nghiệp vụ; lỗi business trả về {"code", "message" tiếng Việ
 
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -19,7 +20,11 @@ logging.basicConfig(level=logging.INFO)
 
 from app.config import settings
 from app.db import AsyncSessionLocal
-from app.rate_limit import limiter, rate_limit_exceeded_handler
+from app.rate_limit import (
+    StaticExemptSlowAPIMiddleware,
+    limiter,
+    rate_limit_exceeded_handler,
+)
 from app.request_timing import RequestTimingMiddleware
 from app.security_headers import SecurityHeadersMiddleware
 from app.routers import (
@@ -41,7 +46,7 @@ from app.services.catalog_cache import (
 )
 from app.services.errors import ServiceError
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
+from sqlalchemy import text
 
 
 def create_lifespan(session_factory):
@@ -108,7 +113,7 @@ app.state.catalog_cache = CatalogCache()
 # (middleware — không có nó thì default_limits 50/phút không chạy,
 # decorator @limiter.limit chỉ kiểm tra giới hạn riêng từng route).
 app.state.limiter = limiter
-app.add_middleware(SlowAPIMiddleware)
+app.add_middleware(StaticExemptSlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # CORS local-dev TẠM (2026-12-10, để thử tính năng viết): trang frontend
@@ -146,14 +151,44 @@ app.include_router(ranking.router)
 app.include_router(foundations.router)
 
 
+# Cache kết quả kiểm tra DB cho /health: Koyeb health check + cron
+# keepalive gọi thường xuyên, không query DB mỗi lần (pool chỉ
+# 5+5 kết nối, mỗi checkout tốn vòng Frankfurt-Singapore). TTL 15s
+# đủ tươi để Deploy biết DB sập, đủ thưa để không tốn pool.
+_db_health_cache = {"timestamp": 0.0, "status": "unavailable"}
+_DB_HEALTH_CACHE_TTL = 15.0
+
+
+async def _check_db(session_factory, timeout=2.0) -> str:
+    """Ping DB (SELECT 1) có timeout, cache 15s: "ok"/"unavailable"."""
+    if time.monotonic() - _db_health_cache["timestamp"] < _DB_HEALTH_CACHE_TTL:
+        return _db_health_cache["status"]
+
+    async def _ping():
+        async with session_factory() as session:
+            await session.execute(text("SELECT 1"))
+
+    try:
+        await asyncio.wait_for(_ping(), timeout=timeout)
+        status = "ok"
+    except Exception:
+        status = "unavailable"
+    _db_health_cache["timestamp"] = time.monotonic()
+    _db_health_cache["status"] = status
+    return status
+
+
 @app.get("/health")
 async def health():
     # /health KHÔNG chờ preload (§5.2 — Koyeb health check phải trả
-    # ngay). Chỉ báo thêm khi preload thất bại hẳn để Deploy biết.
-    cache = app.state.catalog_cache
-    if cache.status == "unavailable":
-        return {"status": "ok", "catalog_cache": "unavailable"}
-    return {"status": "ok"}
+    # ngay) và được miễn rate limit (StaticExemptSlowAPIMiddleware).
+    # Luôn trả 200 khi app còn sống: DB/cache sập thì báo trong body
+    # ("db"/"catalog_cache": "unavailable") để Deploy biết — trả 503
+    # làm Koyeb restart app cũng không cứu được DB ngoài.
+    body = {"status": "ok", "db": await _check_db(AsyncSessionLocal)}
+    if app.state.catalog_cache.status == "unavailable":
+        body["catalog_cache"] = "unavailable"
+    return body
 
 
 # Frontend tinh gop chung service (Koyeb 1 service, anh chot 14:46):

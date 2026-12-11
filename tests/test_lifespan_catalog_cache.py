@@ -64,22 +64,34 @@ def test_lifespan_starts_background_preload(monkeypatch):
         assert len(mini.state.catalog_cache.words) == 2
 
 
-def test_health_reports_catalog_cache_status():
-    """Hàm /health thật: chỉ thêm trường khi cache unavailable."""
+def test_health_reports_catalog_cache_status(monkeypatch):
+    """Hàm /health thật: luôn có db, chỉ thêm catalog_cache khi
+    cache unavailable; DB sập vẫn status ok + db unavailable."""
+    import app.main as main_mod
     from app.main import app, health
+
+    async def _db_ok(session_factory, timeout=2.0):
+        return "ok"
+
+    async def _db_down(session_factory, timeout=2.0):
+        return "unavailable"
 
     cache = app.state.catalog_cache
     old_status = cache.status
     try:
+        monkeypatch.setattr(main_mod, "_check_db", _db_ok)
         cache.status = "unavailable"
         assert run(health()) == {
             "status": "ok",
+            "db": "ok",
             "catalog_cache": "unavailable",
         }
         cache.status = "ready"
-        assert run(health()) == {"status": "ok"}
+        assert run(health()) == {"status": "ok", "db": "ok"}
         cache.status = "loading"
-        assert run(health()) == {"status": "ok"}
+        assert run(health()) == {"status": "ok", "db": "ok"}
+        monkeypatch.setattr(main_mod, "_check_db", _db_down)
+        assert run(health()) == {"status": "ok", "db": "unavailable"}
     finally:
         cache.status = old_status
 

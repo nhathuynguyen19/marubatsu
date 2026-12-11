@@ -1,8 +1,12 @@
 """Chống spam request cho endpoint auth — slowapi (trên thư viện `limits`).
 
 Hai lớp chặn, bổ sung cho nhau:
-- slowapi (lớp này): giới hạn chung 50 request/phút/IP cho MỌI
-  endpoint (default_limits) + giới hạn riêng chặt hơn cho 4 endpoint
+- slowapi (lớp này): giới hạn chung 50 request/phút/IP cho endpoint
+  API (default_limits) — MIỄN trừ static/health: GET/HEAD trang, tài
+  sản tĩnh, /__version, /__manifest và /health không tính vào giới
+  hạn chung (StaticExemptSlowAPIMiddleware, kiểm tra theo path vì
+  catch-all frontend đăng ký cuối làm exempt theo handler của slowapi
+  sẽ miễn mọi GET kể cả API). Giới hạn riêng chặt hơn cho 4 endpoint
   auth nhạy cảm (đăng nhập, đăng ký, quên mật khẩu, gửi lại xác minh)
   — N lần / 15 phút, cửa sổ trượt (moving window, không bị dồn ở biên
   cửa sổ). Quá giới hạn thì 429 {"code": "rate_limited"} + header
@@ -42,7 +46,10 @@ import json
 from fastapi import Request
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from starlette.responses import JSONResponse
+
+from app.frontend import API_PREFIXES
 
 # Giới hạn chung: 50 request/phút/IP cho mọi endpoint (anh chốt 10/12).
 # Giới hạn riêng cho endpoint auth (chặt hơn) ở dưới; request phải qua
@@ -159,3 +166,26 @@ def rate_limit_exceeded_handler(
         },
         headers={"Retry-After": str(retry_after)},
     )
+
+
+class StaticExemptSlowAPIMiddleware(SlowAPIMiddleware):
+    """SlowAPIMiddleware miễn giới hạn chung cho static + /health.
+
+    Kiểm tra theo path, không dùng @limiter.exempt theo handler: route
+    catch-all GET /{path:path} của frontend đăng ký cuối cùng nên
+    slowapi luôn resolve handler là catch-all cho mọi GET — exempt
+    handler đó sẽ miễn luôn cả API GET. Ở đây chỉ miễn GET/HEAD mà
+    path không thuộc tiền tố API (trang, tài sản tĩnh, /__version,
+    /__manifest, 404.html) và /health. API GET/POST vẫn qua giới hạn
+    chung 50/phút/IP như cũ; giới hạn riêng từng route (decorator)
+    không đổi.
+    """
+
+    async def dispatch(self, request, call_next):
+        path = request.url.path
+        if request.method in ("GET", "HEAD") and (
+            path == "/health"
+            or not path.lstrip("/").startswith(API_PREFIXES)
+        ):
+            return await call_next(request)
+        return await super().dispatch(request, call_next)
