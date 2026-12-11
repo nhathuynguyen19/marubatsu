@@ -65,7 +65,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v6'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v7'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -81,7 +81,7 @@ def test_next_word_always_visible_clickable_before_grade():
     for f, s in _texts():
         assert "next-visible" not in s, f
         assert "#nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; }" in s, f
-        assert "nx.disabled = curIdx >= words.length - 1" in s, f
+        assert "nx.disabled = !curWord() || curIdx >= words.length - 1" in s, f
         assert "scheduleGradeAdvance(w, grade)" in s, f
         assert "cancelGradeAdvance()" in s, f
 
@@ -95,7 +95,7 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert "Thứ tự học" not in s, f
         assert 'id="multiSelectStart"' in s, f
         assert 'id="multiSelectBar" class="flex flex-wrap' in s, f
-        assert 'startBtn.disabled = !selectedLessonIds.length || remain === 0' in s, f
+        assert 'startBtn.disabled = !selectedLessonIds.length || remain === 0 || remain === "…"' in s, f
         assert 'bar.classList.remove("hidden")' in s, f
         assert 'id="deckModeGroup"' not in s, f
         assert 'data-deck-filter="half"' not in s, f
@@ -114,3 +114,23 @@ def test_one_queue_path_for_one_or_many_lessons():
     sync = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
     assert "function normalizeDeckFilter(value, legacyMode)" in sync
     assert "queue_empty" in sync
+
+
+def test_grade_next_counter_denominator_and_empty_queue():
+    """Cham Da thuoc -> Tu tiep theo chi sang 1 tu, mau so giam ngay
+    (khong doi reload); hang doi rong an the, khong the …; so dem tai
+    dau dung snapshot + reconcile catalog nen ke ca da tuong tac."""
+    for f, s in _texts():
+        assert 'id="studyEmpty"' in s, f
+        assert 'id="studyCard" class="hidden ' in s, f
+        assert "function noteGradedQueueMembership(w)" in s, f
+        assert "function advanceFromKnownGrade()" in s, f
+        assert "if (pendingGradeAdvance) { advanceFromKnownGrade(); return; }" in s, f
+        assert "var removed = removePendingExcludedCurrent();" in s, f
+        assert "queueCountSnapshot = Math.max(0, queueCountSnapshot - 1)" in s, f
+        assert "selected_word_count: selectedCountSnapshot" in s, f
+        assert "queue_word_count: queueCountSnapshot" in s, f
+        assert "function reconcileQueueAfterCatalog()" in s, f
+        assert "if (reconcileQueueAfterCatalog()) return Promise.resolve(true);" in s, f
+        assert "placeDeckFilterDropdown(true)" in s, f
+        assert 'wf0.textContent = "…"' not in s, f
