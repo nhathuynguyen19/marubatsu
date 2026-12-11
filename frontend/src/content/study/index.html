@@ -529,7 +529,7 @@
       </section>
 
       <!-- Thẻ học -->
-      <section id="studyCard" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+      <section id="studyCard" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <!-- Thanh công cụ thẻ học: 2 hàng riêng, mỗi hàng gọn trên 1 hàng (wrap an toàn) -->
         <!-- Hàng 1: thông tin bài (chip, link tới bài, dropdown lọc, số đếm) -->
         <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
@@ -643,6 +643,16 @@
         </div>
         <div id="copyToast" role="status" aria-live="polite"></div>
 
+      </section>
+
+      <!-- Hang doi rong: khong hien the tu "…" — chi thong bao + duong
+           doi Hang doi/chon bai de hoc tiep. -->
+      <section id="studyEmpty" class="hidden py-10 text-center" aria-live="polite">
+        <p id="studyEmptyText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span id="studyEmptyFilterSlot" class="inline-flex"></span>
+          <button type="button" id="studyEmptyAction" class="hidden rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Chọn bài trên kệ</button>
+        </div>
       </section>
 
       <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
@@ -856,6 +866,11 @@
   var queueEmpty = false; // true chi khi nguoi hoc Bo chon het (phan biet state cu selected=[])
   var queuePartial = false; // lesson-first moi co 1 bai trong lua chon nhieu bai
   var queueApplySeq = 0; // chong race khi chon/doi loc lien tiep
+  var queueDetermined = false; // da biet hang doi co tu/rong that (chua biet: an the, khong hien …/so sai)
+  var queueCountSnapshot = null; // so tu con trong hang doi da luu: hien dung ngay luc tai dau/partial
+  var selectedCountSnapshot = null; // tong tu cac bai da chon da luu
+  var pendingExcludedWordId = null; // tu vua cham da ra khoi loc: tru mau so ngay, bo khoi deck khi roi tu
+  var pendingGradeAdvance = null; // {word, gradeLabel}: nut Tu tiep theo tieu thu dung luot tu chuyen nay
   var minimalMode = false; // Minimal: chi the lon + cham (+ tien do desktop), an vung viet/ke
   var MINIMAL_KEY = "marubatsu-study-minimal-v1";
   var recentWordIds = []; // tu vua hoc trong phien: tranh lap ngay khi dung lai hang doi
@@ -959,6 +974,13 @@
       deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter || localCp.deck_filter || localCp.filter,
         studyState.deck_mode || studyState.mode || localCp.deck_mode || localCp.mode);
       deckMode = deckModeForFilter(deckFilter);
+      var localDeckOrder = Array.isArray(studyState.deck_order) ? studyState.deck_order
+        : (Array.isArray(localCp.deck_order) ? localCp.deck_order : null);
+      queueCountSnapshot = typeof studyState.queue_word_count === "number" ? studyState.queue_word_count
+        : (typeof localCp.queue_word_count === "number" ? localCp.queue_word_count
+        : (localDeckOrder ? localDeckOrder.length : null));
+      selectedCountSnapshot = typeof studyState.selected_word_count === "number" ? studyState.selected_word_count
+        : (typeof localCp.selected_word_count === "number" ? localCp.selected_word_count : null);
       minimalMode = studyState.minimal_mode === true ||
         (studyState.checkpoint && studyState.checkpoint.minimal_mode === true) ||
         lsGet(MINIMAL_KEY) === "1";
@@ -967,7 +989,7 @@
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "sequential"; deckFilter = "default"; minimalMode = lsGet(MINIMAL_KEY) === "1";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "sequential"; deckFilter = "default"; queueCountSnapshot = null; selectedCountSnapshot = null; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -1209,6 +1231,44 @@
       });
     });
   }
+  function selectedLessonsLoaded() {
+    return selectedLessonIds.every(function (lid) { return !!wordsByLesson[lid]; });
+  }
+  /* Snapshot so dem chi dung khi dung lua chon + Hang doi; state cu
+   * khong co truong dem thi lay do dai deck_order (hang doi luc luu). */
+  function countSnapshotsFromState(state) {
+    if (!state) return;
+    var ids = Array.isArray(state.selected_lesson_ids) ? state.selected_lesson_ids : [];
+    var filter = normalizeDeckFilter(state.deck_filter || state.filter, state.deck_mode || state.mode);
+    if (JSON.stringify(ids) !== JSON.stringify(selectedLessonIds) || filter !== deckFilter) return;
+    if (typeof state.queue_word_count === "number") queueCountSnapshot = state.queue_word_count;
+    else if (Array.isArray(state.deck_order)) queueCountSnapshot = state.deck_order.length;
+    if (typeof state.selected_word_count === "number") selectedCountSnapshot = state.selected_word_count;
+  }
+  function refreshCountSnapshots() {
+    if (!selectedLessonIds.length) { queueCountSnapshot = 0; selectedCountSnapshot = 0; return; }
+    if (selectedLessonsLoaded()) {
+      selectedCountSnapshot = collectSelectedWords().length;
+      if (!queuePartial) queueCountSnapshot = filteredSelectedWordCount();
+    }
+  }
+  function queueDenominator() {
+    if (queuePartial || !selectedLessonsLoaded()) {
+      if (typeof queueCountSnapshot === "number") return queueCountSnapshot;
+    }
+    return Math.max(0, words.length - (pendingExcludedWordId ? 1 : 0));
+  }
+  function updateWordCounter() {
+    var counter = $("wordCounter");
+    if (!counter) return;
+    if (!curWord()) { counter.textContent = queueDetermined ? "Từ 0 / 0" : "Từ – / –"; return; }
+    counter.textContent = "Từ " + (curIdx + 1) + " / " + queueDenominator();
+  }
+  function updateNavButtons() {
+    var pv = $("prevWord"), nx = $("nextWord");
+    if (pv) pv.disabled = !curWord() || curIdx <= 0;
+    if (nx) nx.disabled = !curWord() || curIdx >= words.length - 1;
+  }
   /* Lưu vị trí đang học (bài + từ) vào cache, rồi PUT lên server nếu đăng nhập. */
   function saveStudyState() {
     if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
@@ -1216,6 +1276,7 @@
     if (!curLesson || !curWord()) return;
     var srcLessonId = curWord()._srcLessonId || curLesson.id;
     var srcCourse = courseOfLesson(srcLessonId) || curCourse;
+    refreshCountSnapshots();
     studyState = {
       course_id: srcCourse ? srcCourse.id : null,
       lesson_id: srcLessonId,
@@ -1226,6 +1287,8 @@
       deck_mode: deckModeForFilter(deckFilter),
       deck_filter: deckFilter,
       queue_empty: false,
+      selected_word_count: selectedCountSnapshot,
+      queue_word_count: queueCountSnapshot,
       study_tour_seen_at: studyTourSeenAt,
       minimal_mode: minimalMode,
       write_mode: writeMode,
@@ -1241,6 +1304,8 @@
     if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     if (suppressStateSave) return;
     deckMode = deckModeForFilter(deckFilter);
+    refreshCountSnapshots();
+    if (!words.length) queueCountSnapshot = 0;
     studyState = {
       course_id: curCourse ? curCourse.id : null,
       lesson_id: selectedLessonIds.length ? (curLesson ? curLesson.id : selectedLessonIds[0]) : null,
@@ -1251,6 +1316,8 @@
       deck_mode: deckMode,
       deck_filter: deckFilter,
       queue_empty: selectedLessonIds.length === 0,
+      selected_word_count: selectedCountSnapshot,
+      queue_word_count: queueCountSnapshot,
       study_tour_seen_at: studyTourSeenAt,
       minimal_mode: minimalMode,
       write_mode: writeMode,
@@ -1272,7 +1339,7 @@
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
       minimal_mode: studyState.minimal_mode === true || minimalMode,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : selectedCountSnapshot, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : queueCountSnapshot, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -1316,6 +1383,12 @@
       deck_mode: deckModeForFilter(normalizedFilter),
       deck_filter: normalizedFilter,
       queue_empty: queueEmptyRow,
+      selected_word_count: typeof cp.selected_word_count === "number" ? cp.selected_word_count
+        : (typeof row.selected_word_count === "number" ? row.selected_word_count : null),
+      queue_word_count: typeof cp.queue_word_count === "number" ? cp.queue_word_count
+        : (typeof row.queue_word_count === "number" ? row.queue_word_count
+        : (Array.isArray(cp.deck_order) ? cp.deck_order.length
+        : (Array.isArray(row.deck_order) ? row.deck_order.length : null))),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
@@ -1653,6 +1726,7 @@
    * updated_at null khi chua tung luu -> state server moi hon van thang. */
   function persistRestoredPositionLocal(target) {
     if (!curLesson || !curWord()) return;
+    countSnapshotsFromState(target); refreshCountSnapshots();
     if (selectedLessonIds.length <= 1 && target && target.lesson_id && String(target.lesson_id) !== String(curLesson.id)) return;
     var srcLessonId2 = curWord()._srcLessonId || curLesson.id;
     var srcCourse2 = courseOfLesson(srcLessonId2) || curCourse;
@@ -1667,6 +1741,8 @@
       deck_mode: deckModeForFilter(normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter, (target && (target.deck_mode || target.mode)) || deckMode)),
       deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter, (target && (target.deck_mode || target.mode)) || deckMode),
       queue_empty: false,
+      selected_word_count: selectedCountSnapshot,
+      queue_word_count: queueCountSnapshot,
       study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
       minimal_mode: (target && typeof target.minimal_mode === "boolean") ? target.minimal_mode : minimalMode,
       write_mode: writeMode,
@@ -3157,13 +3233,61 @@
   var gradeAdvanceTimer = null;
   function cancelGradeAdvance() {
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
+    pendingGradeAdvance = null;
   }
   function isKnownGradeLabel(gradeLabel) {
     return gradeLabel === "Đã thuộc" || gradeLabel === "Thuộc";
   }
+  /* Tu vua cham ra khoi Hang doi (vd Da thuoc o Mac dinh): mau so tru
+   * NGAY luc cham (pendingExcludedWordId + snapshot), deck bo tu do
+   * khi roi tu. Nho vay cham -> Tu tiep theo chi sang dung tu ke tiep
+   * voi mau so moi, khong doi reload moi dung va khong nhay 2 tu. */
+  function noteGradedQueueMembership(w) {
+    if (!w) return;
+    var stillMatches = wordMatchesDeckFilter(w);
+    if (!stillMatches && String(pendingExcludedWordId) !== String(w.id)) {
+      pendingExcludedWordId = w.id;
+      if (typeof queueCountSnapshot === "number") queueCountSnapshot = Math.max(0, queueCountSnapshot - 1);
+    } else if (stillMatches && String(pendingExcludedWordId) === String(w.id)) {
+      pendingExcludedWordId = null;
+      if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
+    }
+    updateWordCounter();
+  }
+  function removePendingExcludedCurrent() {
+    var w = curWord();
+    if (!w || String(pendingExcludedWordId) !== String(w.id)) return false;
+    words.splice(curIdx, 1);
+    pendingExcludedWordId = null;
+    return true;
+  }
+  function advanceFromKnownGrade() {
+    var pending = pendingGradeAdvance;
+    if (!pending || curWord() !== pending.word) { cancelGradeAdvance(); return false; }
+    cancelGradeAdvance();
+    /* Da loai tu vua cham: tu ke tiep truot vao dung curIdx, KHONG
+     * curIdx++ nua. Loc Tat ca tu van trong deck thi moi curIdx++. */
+    var removed = removePendingExcludedCurrent();
+    if (!removed) {
+      if (curIdx >= words.length - 1) return false;
+      curIdx++;
+    }
+    if (curIdx >= words.length) curIdx = words.length; // het hang doi: renderWord an the
+    renderWord();
+    if (curWord()) saveStudyState(); else saveQueueState();
+    scrollStudyCardIntoView();
+    var noteNext = $("gradeNote");
+    if (noteNext && curWord()) {
+      noteNext.textContent = 'Đã chấm "' + pending.word.written_form + '" là "' + pending.gradeLabel + '" — đã chuyển sang từ tiếp theo.';
+      noteNext.classList.remove("hidden");
+    }
+    renderMultiSelectBar();
+    return true;
+  }
   function scheduleGradeAdvance(gradedWord, gradeLabel) {
     cancelGradeAdvance();
     if (!isKnownGradeLabel(gradeLabel)) return; // mức còn lại ở lại xem đáp án
+    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel };
     if (curIdx >= words.length - 1) {
       var noteEnd = $("gradeNote");
       if (noteEnd) {
@@ -3176,17 +3300,39 @@
     }
     gradeAdvanceTimer = setTimeout(function () {
       gradeAdvanceTimer = null;
-      if (curWord() !== gradedWord) return; // đã rời từ này bằng tay
-      curIdx++;
-      renderWord();
-      saveStudyState();
-      scrollStudyCardIntoView();
-      var noteNext = $("gradeNote");
-      if (noteNext) {
-        noteNext.textContent = 'Đã chấm "' + gradedWord.written_form + '" là "' + gradeLabel + '" — đã chuyển sang từ tiếp theo.';
-        noteNext.classList.remove("hidden");
-      }
+      advanceFromKnownGrade();
     }, 900);
+  }
+  /* Di chuyen dropdown Hang doi giua the hoc va panel rong de luc
+   * hang doi rong van doi loc duoc (khong ket o trang thai rong). */
+  function placeDeckFilterDropdown(inEmptyPanel) {
+    var label = $("deckFilterLabel");
+    var dropdown = label ? label.closest(".dropdown") : null;
+    if (!dropdown) return;
+    if (inEmptyPanel) {
+      var slot = $("studyEmptyFilterSlot");
+      if (slot && dropdown.parentNode !== slot) slot.appendChild(dropdown);
+    } else {
+      var toolbar = $("studyToolbarRow1");
+      var counterWrap = $("wordCounter") ? $("wordCounter").parentNode : null;
+      if (toolbar && dropdown.parentNode !== toolbar) toolbar.insertBefore(dropdown, counterWrap);
+    }
+  }
+  function renderStudyEmptyPanel(message) {
+    var card = $("studyCard"), empty = $("studyEmpty");
+    if (card) card.classList.add("hidden");
+    if (!empty) return;
+    if (!queueDetermined || queuePartial) { empty.classList.add("hidden"); return; }
+    var txt = $("studyEmptyText");
+    if (txt) txt.textContent = message || "Hàng đợi đang trống.";
+    placeDeckFilterDropdown(true);
+    var action = $("studyEmptyAction");
+    if (action) {
+      var needShelf = queueEmpty || minimalMode;
+      action.classList.toggle("hidden", !needShelf);
+      action.textContent = minimalMode ? "Hiện kệ sách để chọn bài" : "Chọn bài trên kệ";
+    }
+    empty.classList.remove("hidden");
   }
   function renderWord() {
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
@@ -3202,18 +3348,21 @@
       if (recentWordIds.length > 8) recentWordIds = recentWordIds.slice(-8);
     }
     if (!w) {
-      /* Phân biệt bài trống thật với bài tải lỗi (L5). Dọn sạch giao diện
-       * như khi đổi từ — không để nguyên từ cũ hiển thị. */
-      if (!selectedLessonIds.length && queueEmpty) setStatus("Chưa chọn bài nào. Bấm một bài trên kệ để học.");
-      else if (selectedLessonIds.length && collectSelectedWords().length) setStatus("Không còn từ nào trong Hàng đợi “" + deckFilterLabel(deckFilter) + "”. Đổi Hàng đợi để học tiếp.");
-      else if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
-      else setStatus(selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.");
-      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "…";
+      /* Phân biệt bài trống thật với bài tải lỗi (L5). Hang doi rong
+       * that thi AN the hoc (khong the "…"), chi hien panel rong +
+       * dropdown Hang doi; dang tai thi an ca hai. */
+      var emptyMessage;
+      if (!selectedLessonIds.length && queueEmpty) emptyMessage = "Chưa chọn bài nào. Bấm một bài trên kệ để học.";
+      else if (selectedLessonIds.length && collectSelectedWords().length) emptyMessage = "Không còn từ nào trong Hàng đợi “" + deckFilterLabel(deckFilter) + "”. Đổi Hàng đợi để học tiếp.";
+      else if (curLesson && loadErrors[curLesson.id]) emptyMessage = "Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.";
+      else emptyMessage = selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.";
+      setStatus(queueDetermined ? emptyMessage : "Đang tải dữ liệu học…");
+      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "";
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
-      var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "…";
-      var am0 = $("answerMeaning"); if (am0) am0.textContent = "…";
+      var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
+      var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
       var cb0 = $("copyWordBtn"); if (cb0) { cb0.classList.add("hidden"); cb0.disabled = true; cb0.tabIndex = -1; }
-      var ct0 = $("wordCounter"); if (ct0) ct0.textContent = selectedLessonIds.length || queueEmpty ? "Từ 0 / 0" : "Từ – / –";
+      updateWordCounter();
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
       if (nx0) nx0.disabled = true;
@@ -3243,8 +3392,13 @@
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
       var ch0 = $("cardFlipHint"); if (ch0) ch0.classList.add("hidden");
       resetGradeUI(); // khong co tu: ve trang thai chua cham
+      renderStudyEmptyPanel(emptyMessage);
       return;
     }
+    var studyCardEl = $("studyCard"), studyEmptyEl = $("studyEmpty");
+    if (studyCardEl) studyCardEl.classList.remove("hidden");
+    if (studyEmptyEl) studyEmptyEl.classList.add("hidden");
+    placeDeckFilterDropdown(false);
     var badge = $("lessonBadge");
     var srcLesson = w._srcLessonId ? (lessonById(w._srcLessonId) || curLesson) : curLesson;
     var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
@@ -3268,8 +3422,7 @@
       }
       link.title = link.textContent;
     }
-    var counter = $("wordCounter");
-    if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
+    updateWordCounter();
     var wf = $("wordForm");
     if (wf) wf.textContent = frontWrittenForm(w);
     /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
@@ -3288,9 +3441,7 @@
     }
     renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
     resetGradeUI(); // tu moi: huy hieu khoi phuc tu gradeCache, hang nut cham hien lai (bo nut theo ever_known), nut next ve binh thuong
-    var pv = $("prevWord"), nx = $("nextWord");
-    if (pv) pv.disabled = curIdx <= 0;
-    if (nx) nx.disabled = curIdx >= words.length - 1;
+    updateNavButtons();
     document.querySelectorAll(".grade-btn").forEach(function (b) { b.disabled = false; });
     var gradeNote = $("gradeNote");
     if (gradeNote) { gradeNote.textContent = ""; gradeNote.classList.add("hidden"); }
@@ -3438,15 +3589,21 @@
     return null;
   }
   function selectedWordCount() {
-    var missing = selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; });
-    if (!missing) return collectSelectedWords().length;
-    var seen = {}, n = 0;
+    if (!selectedLessonIds.length) return 0;
+    if (selectedLessonsLoaded()) return collectSelectedWords().length;
+    if (typeof selectedCountSnapshot === "number") return selectedCountSnapshot;
+    var seen = {}, n = 0, unknown = false;
     selectedLessonIds.forEach(function (lid) {
       var list = wordsByLesson[lid];
-      if (!list) { var ls = lessonById(lid); n += (ls && ls.word_count) || 0; return; }
+      if (!list) {
+        var ls = lessonById(lid);
+        if (ls && typeof ls.word_count === "number") n += ls.word_count;
+        else unknown = true;
+        return;
+      }
       list.forEach(function (w) { if (w && w.id && !seen[w.id]) { seen[w.id] = true; n++; } });
     });
-    return n;
+    return unknown ? "…" : n;
   }
   function renderMultiSelectBar() {
     var bar = $("multiSelectBar"), sum = $("multiSelectSummary");
@@ -3469,12 +3626,14 @@
      * khong an mat de nguoi hoc khong biet trang thai lua chon. */
     bar.classList.remove("hidden");
     bar.classList.add("flex");
-    var remain = selectedLessonIds.length ? filteredSelectedWordCount() : 0;
+    var remain = !selectedLessonIds.length ? 0
+      : (selectedLessonsLoaded() && !queuePartial ? filteredSelectedWordCount()
+      : (typeof queueCountSnapshot === "number" ? queueCountSnapshot : "…"));
     if (sum) {
       sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ · còn " + remain + " từ";
     }
     var startBtn = $("multiSelectStart"), clearBtn = $("multiSelectClear");
-    if (startBtn) startBtn.disabled = !selectedLessonIds.length || remain === 0;
+    if (startBtn) startBtn.disabled = !selectedLessonIds.length || remain === 0 || remain === "…";
     if (clearBtn) clearBtn.disabled = !selectedLessonIds.length;
     var fl = $("deckFilterLabel");
     if (fl) fl.textContent = "Hàng đợi: " + deckFilterLabel(deckFilter);
@@ -3492,6 +3651,9 @@
     studyState.deck_filter = deckFilter;
     studyState.queue_empty = selectedLessonIds.length === 0;
     queueEmpty = studyState.queue_empty;
+    refreshCountSnapshots();
+    studyState.selected_word_count = selectedCountSnapshot;
+    studyState.queue_word_count = queueCountSnapshot;
     persistLocalCaches();
   }
   function toggleLessonSelection(ls) {
@@ -3668,7 +3830,12 @@
     var missing = selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; });
     function finish() {
       if (seq !== queueApplySeq) return false;
+      cancelGradeAdvance();
+      pendingExcludedWordId = null;
       queuePartial = !!(opts.allowPartial && selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; }));
+      queueDetermined = !queuePartial;
+      if (queuePartial) countSnapshotsFromState(opts.restoreTarget || studyState);
+      else refreshCountSnapshots();
       var deck = buildQueueDeck();
       if (opts.extraWord && opts.extraWord.id) {
         var hasExtra = deck.some(function (w) { return String(w.id) === String(opts.extraWord.id); });
@@ -3724,6 +3891,7 @@
       } else {
         saveQueueState();
       }
+      if (!queuePartial) refreshCountSnapshots();
       renderTodayStats();
       renderMultiSelectBar();
       if (typeof markFirstRenderDone === "function") markFirstRenderDone();
@@ -3743,10 +3911,61 @@
     return setDeckFilter(mode === "random" ? "all" : "default").then(function () { return deckMode; });
   }
   function startMixedStudy(opts) { return applyQueue(opts || {}); }
+  /* Catalog nen ve du cac bai da chon: dung lai deck DAY DU ngay ca khi
+   * nguoi hoc da tuong tac/cham trong luc cho, giu nguyen tu dang hoc
+   * (ke ca tu vua cham dang cho tu chuyen) — mau so/summary dung ngay,
+   * khong doi reload, khong nhay the. */
+  function reconcileQueueAfterCatalog() {
+    if (!queuePartial || !selectedLessonIds.length) return false;
+    if (selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; })) return false;
+    var current = curWord();
+    var currentId = current ? current.id : null;
+    var fullDeck = buildQueueDeck();
+    var fullIds = {};
+    fullDeck.forEach(function (w) { fullIds[String(w.id)] = true; });
+    var merged;
+    if (deckFilter === "all") {
+      var seenAll = {};
+      merged = words.filter(function (w) { return fullIds[String(w.id)] || String(w.id) === String(pendingExcludedWordId); });
+      merged.forEach(function (w) { seenAll[String(w.id)] = true; });
+      fullDeck.forEach(function (w) { if (!seenAll[String(w.id)]) merged.push(w); });
+    } else {
+      merged = fullDeck.slice();
+      if (current && String(pendingExcludedWordId) === String(current.id) && !fullIds[String(current.id)]) {
+        merged.splice(Math.min(curIdx, merged.length), 0, current);
+      }
+    }
+    words = merged;
+    queuePartial = false;
+    queueDetermined = true;
+    mixedRestored = true;
+    if (currentId) {
+      for (var i = 0; i < words.length; i++) {
+        if (String(words[i].id) === String(currentId)) { curIdx = i; break; }
+      }
+    } else if (curIdx >= words.length) curIdx = Math.max(0, words.length - 1);
+    refreshCountSnapshots();
+    if (curWord()) {
+      var card = $("studyCard"), empty = $("studyEmpty");
+      if (card) card.classList.remove("hidden");
+      if (empty) empty.classList.add("hidden");
+      placeDeckFilterDropdown(false);
+      updateWordCounter();
+      updateNavButtons();
+      saveStudyState();
+    } else {
+      renderWord();
+      saveQueueState();
+    }
+    renderTodayStats();
+    renderMultiSelectBar();
+    return true;
+  }
   /* Sau catalog nen: neu lesson-first moi co 1 bai cua lua chon nhieu
    * bai, hoac custom/link moi ve, ap lai cung duong restore khi chua
    * tuong tac. Bo het thi giu hang doi trong, khong hoi bai cu. */
   function maybeRestoreQueue() {
+    if (reconcileQueueAfterCatalog()) return Promise.resolve(true);
     if (mixedRestored || loadUserInteracted || parseStudyDeepLink()) return Promise.resolve(false);
     var target = studyState ? normalizeStateRow(studyState) : null;
     if (!target) return Promise.resolve(false);
@@ -3858,7 +4077,7 @@
       lessons = lessonsByCourse[c.id];
       renderBookshelf();
       if (lessons.length) selectLesson(restoreLesson(lessons, opts), opts);
-      else setStatus("Khóa này chưa có bài học.");
+      else { queuePartial = false; queueDetermined = true; words = []; curIdx = 0; renderWord(); setStatus("Khóa này chưa có bài học."); }
       return Promise.resolve();
     }
     setStatus("Đang tải bài học…");
@@ -3866,7 +4085,7 @@
       lessons = sorted;
       renderBookshelf();
       if (lessons.length) selectLesson(restoreLesson(lessons, opts), opts);
-      else setStatus("Khóa này chưa có bài học.");
+      else { queuePartial = false; queueDetermined = true; words = []; curIdx = 0; renderWord(); setStatus("Khóa này chưa có bài học."); }
     }).catch(function (err) {
       console.error("[write] lỗi tải khóa học", err);
       /* Kệ trống theo khóa mới — không hiện bài khóa cũ dưới nhãn khóa mới. */
@@ -3875,7 +4094,7 @@
        * số đếm/nút prev-next của khóa cũ còn hiện dưới nhãn khóa mới.
        * renderWord() TRƯỚC setStatus để thông báo lỗi API không bị
        * renderWord ghi đè bằng "Bài này chưa có từ." */
-      words = []; curIdx = 0; curLesson = null; renderWord();
+      words = []; curIdx = 0; curLesson = null; queuePartial = false; queueDetermined = true; renderWord();
       setStatus("Không tải được dữ liệu từ API (" + err.message + "). Kiểm tra backend ở cổng 8000.");
     });
   }
@@ -4853,6 +5072,7 @@
           /* Da tuong tac: apply catalog day du vao bo nho (doi khoa/bai
            * sau khong fetch lai) + Ke sach/so dem, KHONG render lai the. */
           if (groups && (changed || lessonFirstRendered)) { applyGroupsToMemory(groups); renderBookshelf(); }
+          reconcileQueueAfterCatalog();
           lessonFirstRendered = false;
           renderTodayStats();
           return null;
@@ -5219,8 +5439,9 @@
       return;
     }
     /* Chi mo khi ke + the da render that va khong co modal dong bo dang mo. */
-    var grid = $("bookGrid"), wf = $("wordForm");
-    if (!grid || !grid.children.length || !wf || wf.textContent === "…") return;
+    var grid = $("bookGrid"), wf = $("wordForm"), cardEl = $("studyCard");
+    if (!grid || !grid.children.length || !wf || !wf.textContent || wf.textContent === "…") return;
+    if (!cardEl || cardEl.classList.contains("hidden") || cardEl.getBoundingClientRect().width === 0) return;
     if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.isOpen &&
         window.MarubatsuSyncModal.isOpen()) return;
     var shelf = $("bookshelfCard");
@@ -5313,7 +5534,7 @@
     /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
      * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
      * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
-    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); renderMultiSelectBar(); });
+    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); renderMultiSelectBar(); updateWordCounter(); });
     window.addEventListener("marubatsu:lesson-characters-ready", function (ev) {
       var d = ev && ev.detail; if (!d) return;
       seedStrokeCache(d.characters);
@@ -5419,11 +5640,28 @@
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.addEventListener("click", function () {
       loadUserInteracted = true;
-      if (curIdx > 0) { curIdx--; renderWord(); saveStudyState(); scrollCardToTop(); }
+      if (curIdx <= 0) return;
+      cancelGradeAdvance();
+      removePendingExcludedCurrent(); // tu vua cham ra khoi loc: bo khoi deck, tu truoc o curIdx-1
+      curIdx--;
+      renderWord(); saveStudyState(); scrollCardToTop();
     });
     if (nx) nx.addEventListener("click", function () {
       loadUserInteracted = true;
-      if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
+      /* Cham Thuoc roi bam Tu tiep theo = tieu thu dung luot tu chuyen
+       * dang cho, chi sang 1 tu (khong cong them curIdx++). */
+      if (pendingGradeAdvance) { advanceFromKnownGrade(); return; }
+      if (curIdx >= words.length - 1) return;
+      var removedExcluded = removePendingExcludedCurrent();
+      if (!removedExcluded) curIdx++; // da loai tu hien tai: tu ke tiep o dung curIdx
+      renderWord(); saveStudyState(); scrollCardToTop();
+    });
+    var emptyAction = $("studyEmptyAction");
+    if (emptyAction) emptyAction.addEventListener("click", function () {
+      loadUserInteracted = true;
+      if (minimalMode) setMinimalMode(false);
+      var shelf = $("bookshelfCard");
+      if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
      * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
@@ -5461,6 +5699,7 @@
         var nx = $("nextWord");
         if (nx) { nx.classList.remove("next-graded"); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
+        noteGradedQueueMembership(w); // mau so/summary tru ngay neu tu ra khoi Hang doi
         if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
         saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
         renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
