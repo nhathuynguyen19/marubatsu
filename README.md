@@ -75,3 +75,9 @@ alembic/             # migration (env.py nối vào app.models)
   refresh_tokens + users.role, bỏ word_overrides). Chạy
   `alembic upgrade head` sau khi DB chạy; `alembic downgrade -1`
   để về V1.
+
+## Nguồn dữ liệu và giấy phép
+
+- Dữ liệu nét chữ (stroke order) lấy từ [KanjiVG](https://kanjivg.tagaini.net/)
+  © Ulrich Apel, phát hành theo giấy phép
+  [Creative Commons Attribution-Share Alike 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
