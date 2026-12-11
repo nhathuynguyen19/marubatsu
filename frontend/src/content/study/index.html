@@ -281,7 +281,8 @@
   #writeCol { min-width: 0; margin-top: 16px; }
   #writeCol #studyToolbarRow2 { margin-top: 0; }
   #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
-    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto; }
+    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
+    text-align: center; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; }
   #answerMeaning { overflow-wrap: anywhere; }
   /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
@@ -342,7 +343,8 @@
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
      mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
-  .word-form-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .word-form-row { display: flex; align-items: center; justify-content: center;
+    gap: 8px; min-width: 0; }
   .copy-btn { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex;
     align-items: center; justify-content: center; border-radius: 6px;
     border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
