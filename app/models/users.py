@@ -337,6 +337,8 @@ class UserStudyState(Base):
             name="ck_user_study_state_write_mode",
         ),
         Index("ix_user_study_state_user_scope", "user_id", "scope_key"),
+        Index("ix_user_study_state_grammar_course_id", "grammar_course_id"),
+        Index("ix_user_study_state_grammar_lesson_id", "grammar_lesson_id"),
     )
 
     # PK tổ hợp (user_id, scope_key) — KHÔNG có cột id riêng.
@@ -359,6 +361,27 @@ class UserStudyState(Base):
     )
     current_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=True
+    )
+    # V17: khóa/bài đang chọn ở tab Ngữ pháp để lần sau chỉ tải ngữ
+    # pháp của khóa/bài đó (Chủ tịch giao 11/12 ~15:59); NULL =
+    # chưa chọn = bộ lọc tất cả.
+    grammar_course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "courses.id",
+            name="fk_user_study_state_grammar_course_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    grammar_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "lessons.id",
+            name="fk_user_study_state_grammar_lesson_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
     )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
