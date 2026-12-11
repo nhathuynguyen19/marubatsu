@@ -745,6 +745,51 @@
     });
   }
 
+  /* Tai dung bai dang hoc truoc (Chu tich de xuat 11/12): trang Hoc
+   * doc user state (khoa/bai dang hoc) roi goi ham nay — doc cache
+   * song song, tra NGAY tu + occurrence cua dung bai do de render the,
+   * version/delta merge o nen (catalog-updated), phan con lai khong
+   * chan. Chua co cache thi tra null de trang cold load nhu cu. */
+  function loadLessonFirst(lessonId, opts) {
+    opts = opts || {};
+    return Promise.all([
+      getGroup('courses'), getGroup('lessons'),
+      getGroup('words'), getGroup('occurrences'), getVersions()
+    ]).then(function (parts) {
+      var courses = parts[0], lessons = parts[1], words = parts[2],
+        occurrences = parts[3], stored = parts[4];
+      if (!courses || !lessons || !words) return null;
+      var lesson = null;
+      for (var i = 0; i < lessons.length; i++) {
+        if (String(lessons[i].id) === String(lessonId)) { lesson = lessons[i]; break; }
+      }
+      if (!lesson) return null;
+      var lessonWords = words.filter(function (w) {
+        return String(w.lesson_id) === String(lessonId);
+      });
+      var lessonOccurrences = (occurrences || []).filter(function (o) {
+        return String(o.lesson_id) === String(lessonId);
+      });
+      if (stored && stored.catalog_version) {
+        readAllGroups().then(function (groups) {
+          return warmSyncCatalog(!!opts.authed, stored, groups);
+        }).then(function (res) {
+          if (res && res.changed) {
+            try {
+              window.dispatchEvent(new CustomEvent('marubatsu:catalog-updated',
+                { detail: { changed: true } }));
+            } catch (e) {}
+          }
+        }).catch(function () {});
+      }
+      return {
+        courses: courses, lessons: lessons, lesson: lesson,
+        words: lessonWords, occurrences: lessonOccurrences,
+        fromCache: true
+      };
+    }).catch(function () { return null; });
+  }
+
   /* Kho character dùng chung (anh dặn 15:53): khóa theo ký tự, dedupe
    * trước khi tải. Entry: {data, version} — version là catalog_version
    * lúc tải; đọc mà version khác catalog_version hiện tại thì coi như
@@ -841,6 +886,7 @@
     putGroup: putGroup,
     mergeDelta: mergeDelta,
     getWordsByLesson: getWordsByLesson,
+    loadLessonFirst: loadLessonFirst,
     getLessonCharacters: getLessonCharacters,
     getCharacter: getCharacter,
     putCharacter: putCharacter,
