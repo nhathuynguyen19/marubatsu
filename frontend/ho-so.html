@@ -291,7 +291,7 @@
     </div>
   </div>
 </div>
-<script src="assets/auth.ac02ef415f28.js" defer></script>
+<script src="assets/auth.497129deb5e5.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -317,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('loadingBox').style.display = 'none';
     document.getElementById('profileBox').classList.remove('hidden');
     document.getElementById('avatarBig').textContent =
-      (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+      (user.name || user.username || '?').trim().charAt(0).toUpperCase();
     document.getElementById('profileName').textContent = user.name || '—';
     document.getElementById('profileEmail').textContent = user.email || '—';
     document.getElementById('profileUsername').textContent =

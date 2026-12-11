@@ -755,7 +755,7 @@
     return '';
   }
   function initialOf(user) {
-    var name = (user && user.name) || (user && user.email) || '?';
+    var name = (user && user.name) || (user && user.username) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
   }
   function updateAuthArea() {
@@ -906,7 +906,7 @@
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
-        esc(user.name || user.email || '') +
+        esc(user.name || (user.username ? '@' + user.username : '')) +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0">' +
         esc(initialOf(user)) + '</button>' +
         '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
