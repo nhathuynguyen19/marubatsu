@@ -297,6 +297,40 @@
      *   toi da 6 giay lay access token chia se, khong refresh tranh
      *   nhau lam xoay token. Iframe von muon token top (PR #71). */
     if (Date.now() < refreshCooldownUntil) return Promise.resolve(false);
+    /* Web Locks (Giam doc Backend - Kaito yeu cau gap vang login):
+     * khoa refresh xuyen tab that su, cho khoa toi da 15s; trong khoa
+     * doc lai token moi nhat (tab khac co the da xoay) va dung access
+     * chia se neu con tuoi, khong refresh tranh lam xoay token roi
+     * 401 vang login. 401 token moi thu lai da co trong doRefresh. */
+    if (navigator.locks && navigator.locks.request) {
+      var lockSignal = null;
+      try { lockSignal = AbortSignal.timeout(15000); } catch (e) {}
+      refreshPromise = navigator.locks.request(
+        'marubatsu-refresh',
+        lockSignal ? { signal: lockSignal } : {},
+        function () {
+          var shared = readSharedAccess();
+          if (shared) {
+            accessToken = shared.token;
+            accessExpiresAt = shared.expiresAt;
+            return true;
+          }
+          var fresh = storedRefresh();
+          if (!fresh) return false;
+          return doRefresh(fresh, false);
+        }
+      ).then(function (ok) {
+        refreshPromise = null;
+        if (!ok) refreshCooldownUntil = Date.now() + 30000;
+        return ok;
+      }).catch(function () {
+        /* Cho khoa qua 15s / loi khoa: khong xoa token, nghi ngan. */
+        refreshPromise = null;
+        refreshCooldownUntil = Date.now() + 3000;
+        return false;
+      });
+      return refreshPromise;
+    }
     var lockId = Math.random().toString(36).slice(2);
     function readLock() {
       try { return JSON.parse(localStorage.getItem(KEY_REFRESH_LOCK) || 'null'); } catch (e) { return null; }
@@ -314,7 +348,7 @@
             accessExpiresAt = shared.expiresAt;
             clearInterval(iv);
             resolve(true);
-          } else if (!lock || (Date.now() - lock.at) >= 10000 || waited >= 6000) {
+          } else if (!lock || (Date.now() - lock.at) >= 10000 || waited >= 15000) {
             clearInterval(iv);
             resolve(false);
           }
@@ -323,8 +357,19 @@
       return refreshPromise;
     }
     try { localStorage.setItem(KEY_REFRESH_LOCK, JSON.stringify({ id: lockId, at: Date.now() })); } catch (e) {}
+    /* Gia han khoa moi 3s trong luc refresh (fallback khong Web Locks)
+     * de tab khac khong tuong khoa chet ma refresh tranh. */
+    var lockHeartbeat = setInterval(function () {
+      try {
+        var cur = readLock();
+        if (cur && cur.id === lockId) {
+          localStorage.setItem(KEY_REFRESH_LOCK, JSON.stringify({ id: lockId, at: Date.now() }));
+        }
+      } catch (e) {}
+    }, 3000);
     refreshPromise = doRefresh(rt, false)
       .then(function (ok) {
+        clearInterval(lockHeartbeat);
         refreshPromise = null;
         try {
           var lock = readLock();
