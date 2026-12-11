@@ -33,9 +33,11 @@
   .status-known { color: #15803D; }
   .status-half { color: #B45309; }
   .status-unknown { color: #B91C1C; }
+  .status-forgotten { color: #7E22CE; }
   .dark .status-known { color: #4ADE80; }
   .dark .status-half { color: #FBBF24; }
   .dark .status-unknown { color: #F87171; }
+  .dark .status-forgotten { color: #D8B4FE; }
   /* Tô sáng phần trùng khi tìm kiếm (module search dùng chung bọc <mark>) */
   mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
   .dark mark { background: rgba(245, 197, 66, 0.45); }
@@ -300,19 +302,63 @@
   var API_BASE = window.location.port === '3000'
     ? 'http://' + window.location.hostname + ':8000'
     : '';
-  var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc' };
+  var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc', forgotten: 'Đã quên' };
   var STATUS_ICON = {
     known: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',
     half: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
-    unknown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+    unknown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    forgotten: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
   };
   var STATUS_CLASS = {
     known: 'status-known',
     half: 'status-half',
-    unknown: 'status-unknown'
+    unknown: 'status-unknown',
+    forgotten: 'status-forgotten'
   };
-  // mastery_level -> trang thai hien thi (forgotten: quen roi thi coi nhu chua thuoc)
-  var STATUS_FROM_MASTERY = { known: 'known', half: 'half', forgotten: 'unknown', unknown: 'unknown' };
+  // mastery_level -> trang thai hien thi (forgotten: Da quen, tim nhu trang Hoc)
+  var STATUS_FROM_MASTERY = { known: 'known', half: 'half', forgotten: 'forgotten', unknown: 'unknown' };
+  /* Cache cham dung chung voi trang Hoc (Study ghi ngay khi cham, truoc
+   * ca POST nen): Tra cuu phai doc de thay trang thai moi nhat, ke ca
+   * khach (khong co progress server) va khi progress server con cu
+   * (warm load dung lastProgress trong phien). Moi hon thang theo
+   * last_marked_at; bang moc thi server thang. */
+  var GRADE_CACHE_KEY = 'marubatsu-grade-cache-v1';
+  var GRADE_CACHE_OWNER_KEY = 'marubatsu-grade-cache-owner-v1';
+  function cacheIdentity(){
+    try {
+      if (!localStorage.getItem('marubatsu-refresh-token')) return 'guest';
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      return (me && me.id) ? ('user:' + me.id) : null;
+    } catch (e) { return null; }
+  }
+  function readGradeCache(){
+    try {
+      /* Cache thuoc tai khoan khac (may dung chung) khong duoc phu len
+       * trang thai server cua tai khoan/khach hien tai. Cache guest/cu
+       * khong dau thi nhan nhu truoc (modal dong bo se dong dau). */
+      var owner = localStorage.getItem(GRADE_CACHE_OWNER_KEY);
+      if (owner && owner.indexOf('user:') === 0 && owner !== cacheIdentity()) return {};
+      var g = JSON.parse(localStorage.getItem(GRADE_CACHE_KEY) || 'null');
+      return (g && typeof g === 'object') ? g : {};
+    } catch (e) { return {}; }
+  }
+  function overlayGradeCache(progressByWord, progressByCustom){
+    var cache = readGradeCache();
+    Object.keys(cache).forEach(function(key){
+      var e = cache[key];
+      if (!e || !STATUS_FROM_MASTERY[e.mastery_level]) return;
+      var isCustom = key.indexOf('c:') === 0;
+      var id = e.custom_word_id || e.word_id || key.slice(2);
+      if (!id) return;
+      var map = isCustom ? progressByCustom : progressByWord;
+      var cur = map[id];
+      var localAt = Date.parse(e.last_marked_at || 0) || 0;
+      var serverAt = cur ? (Date.parse(cur.at || 0) || 0) : 0;
+      if (!cur || localAt > serverAt) {
+        map[id] = { status: STATUS_FROM_MASTERY[e.mastery_level], mastery: e.mastery_level, at: e.last_marked_at || null };
+      }
+    });
+  }
 
 /* ---------- romaji: dung chung MarubatsuSearch (assets/search.3a690858a5c7.js) ---------- */
   // (ROMA_KANA / ROMA_DIGRAPH / kanaToRomaji da chuyen vao module dung chung;
@@ -352,6 +398,11 @@
     var li = document.createElement('li');
     li.className = 'word-row flex flex-wrap items-start gap-x-3 gap-y-2 px-4 md:px-5 py-3.5';
     li.dataset.status = w.status;
+    li.dataset.mastery = w.mastery || '';
+    li.dataset.progressAt = w.progressAt || '';
+    li.dataset.serverStatus = w.serverStatus || 'unknown';
+    li.dataset.serverMastery = w.serverMastery || '';
+    li.dataset.serverProgressAt = w.serverProgressAt || '';
     li.dataset.course = w.course;
     li.dataset.lesson = w.lessonId;
     li.dataset.lessonName = w.lessonName;
@@ -374,7 +425,7 @@
         '<button type="button" class="row-act" data-act="detail" title="Xem chi tiết" aria-label="Xem chi tiết"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>' +
         '<button type="button" class="row-act" data-act="study" title="Học từ này" aria-label="Học từ này"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 7.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></button>' +
       '</div>' +
-      '<span class="order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>';
+      '<span class="word-status order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>';
     li.querySelectorAll('p')[0].textContent = w.word;
     li.querySelectorAll('p')[1].textContent = w.kana + (romaji ? ' · ' + romaji : '') + (w.meaning ? ' · ' + w.meaning : '');
     return li;
@@ -397,7 +448,7 @@
     var rows = [];
     list.querySelectorAll('.word-row').forEach(function(row){
       var okQ = !q || (row.dataset.search || '').indexOf(q) !== -1;
-      var okF = currentFilter === 'all' || row.dataset.status === currentFilter;
+      var okF = currentFilter === 'all' || row.dataset.status === currentFilter || (currentFilter === 'unknown' && row.dataset.status === 'forgotten');
       var okC = currentCourse === 'all' || row.dataset.course === currentCourse;
       var okL = currentLesson === 'all' || row.dataset.lesson === currentLesson;
       if (okQ && okF && okC && okL) rows.push(row);
@@ -776,16 +827,23 @@
     loadingEl.classList.add('hidden');
     errorEl.classList.remove('hidden');
   }
-  function toRow(w, custom, progressByWord, progressByCustom){
+  function toRow(w, custom, progressByWord, progressByCustom, serverByWord, serverByCustom){
     var lesson = lessonsById[w.lesson_id] || {};
     var course = coursesById[lesson.course_id] || {};
-    var st = custom ? (progressByCustom[w.id] || 'unknown') : (progressByWord[w.id] || 'unknown');
+    var pr = custom ? progressByCustom[w.id] : progressByWord[w.id];
+    var srv = custom ? (serverByCustom || {})[w.id] : (serverByWord || {})[w.id];
+    var st = pr ? pr.status : 'unknown';
     return {
       id: w.id,
       word: w.written_form,
       kana: w.reading || '',
       meaning: w.meaning || '',
       status: st,
+      mastery: pr ? pr.mastery : '',
+      progressAt: pr ? pr.at : null,
+      serverStatus: srv ? srv.status : 'unknown',
+      serverMastery: srv ? srv.mastery : '',
+      serverProgressAt: srv ? srv.at : null,
       course: course.code || '',
       courseId: lesson.course_id || '',
       lessonId: w.lesson_id,
@@ -799,16 +857,19 @@
     var progressByWord = {};
     var progressByCustom = {};
     (data.progress || []).forEach(function(pr){
-      var st = STATUS_FROM_MASTERY[pr.mastery_level] || 'unknown';
-      if (pr.word_id) progressByWord[pr.word_id] = st;
-      if (pr.custom_word_id) progressByCustom[pr.custom_word_id] = st;
+      var entry = { status: STATUS_FROM_MASTERY[pr.mastery_level] || 'unknown', mastery: pr.mastery_level, at: pr.last_marked_at || null };
+      if (pr.word_id) progressByWord[pr.word_id] = entry;
+      if (pr.custom_word_id) progressByCustom[pr.custom_word_id] = entry;
     });
+    var serverByWord = Object.assign({}, progressByWord);
+    var serverByCustom = Object.assign({}, progressByCustom);
+    overlayGradeCache(progressByWord, progressByCustom);
     occurrencesByWord = {};
     (data.occurrences || []).forEach(function(o){
       (occurrencesByWord[o.word_id] = occurrencesByWord[o.word_id] || []).push(o.lesson_id);
     });
-    allWords = (data.words || []).map(function(w){ return toRow(w, false, progressByWord, progressByCustom); });
-    (data.custom_words || []).forEach(function(w){ allWords.push(toRow(w, true, progressByWord, progressByCustom)); });
+    allWords = (data.words || []).map(function(w){ return toRow(w, false, progressByWord, progressByCustom, serverByWord, serverByCustom); });
+    (data.custom_words || []).forEach(function(w){ allWords.push(toRow(w, true, progressByWord, progressByCustom, serverByWord, serverByCustom)); });
     allWords.sort(function(a, b){
       if (a.course !== b.course) return a.course < b.course ? -1 : 1;
       var la = lessonsById[a.lessonId] || {};
@@ -1016,8 +1077,8 @@
    *      kiem version thi B2 van rot.
    *  (2) GET /custom-words (da dang nhap, thuong it dong): so dau van
    *      id + noi dung + moc sua voi lan tai truoc -> bat duoc tu tao
-   *      moi/sua/xoa. (Tien do cham o Hoc khong bat duoc — chi la nhan
-   *      trang thai, se dung o lan tai day du sau.)
+   *      moi/sua/xoa. (Tien do cham o Hoc: refreshStatusesFromGradeCache
+   *      doc cache dung chung khi hien tab, khong can tai lai.)
    * Ca 2 goi qua client cua top doc (iframe khong goi duoc API co xac
    * thuc). Loi kiem tra thi giu du lieu cu, khong bao loi. Version
    * check kem cache-buster de khoi dinh SW cache cu cua /sync/*. */
@@ -1048,6 +1109,48 @@
     });
   }
 
+  /* Cap nhat nhan trang thai tu gradeCache dung chung ngay khi hien tab
+   * hoac khi trang Hoc ghi cache (storage event sang document khac):
+   * khong tai lai catalog, chi doi nhan/mau cac dong doi trang thai. */
+  function refreshStatusesFromGradeCache(){
+    if (!dataLoaded) return;
+    var cache = readGradeCache(); // {} neu cache thuoc tai khoan khac
+    var changed = false;
+    list.querySelectorAll('.word-row').forEach(function(row){
+      var st = row.dataset.serverStatus || 'unknown';
+      var mastery = row.dataset.serverMastery || '';
+      var at = row.dataset.serverProgressAt || '';
+      var key = (row.dataset.custom === '1' ? 'c:' : 'w:') + row.dataset.wordId;
+      var e = cache[key];
+      if (e && STATUS_FROM_MASTERY[e.mastery_level]) {
+        var localAt = Date.parse(e.last_marked_at || 0) || 0;
+        var serverAt = Date.parse(at || 0) || 0;
+        if (!mastery || localAt > serverAt) {
+          st = STATUS_FROM_MASTERY[e.mastery_level];
+          mastery = e.mastery_level;
+          at = e.last_marked_at || '';
+        }
+      }
+      if (row.dataset.status === st && row.dataset.mastery === mastery) {
+        row.dataset.progressAt = at;
+        return;
+      }
+      row.dataset.status = st;
+      row.dataset.mastery = mastery;
+      row.dataset.progressAt = at;
+      var span = row.querySelector('.word-status');
+      if (span) {
+        span.className = 'word-status order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[st];
+        span.innerHTML = STATUS_ICON[st] + STATUS_LABEL[st];
+      }
+      changed = true;
+    });
+    if (changed) applyFilter();
+  }
+  window.addEventListener('storage', function(ev){
+    if (ev && (ev.key === GRADE_CACHE_KEY || ev.key === GRADE_CACHE_OWNER_KEY)) refreshStatusesFromGradeCache();
+  });
+
   buildCourseMenu();
   buildLessonMenu();
   applyFilter();
@@ -1062,6 +1165,7 @@
     var view = ev && ev.detail ? ev.detail.view : '';
     if (view && view !== '/lookup') return;
     if (!dataLoaded) { loadData(); return; } // chua co du lieu: tai lai (fix goc)
+    refreshStatusesFromGradeCache();          // cham o Hoc xong sang day thay ngay (ke ca khach)
     if (!hasRefreshToken()) return;           // chua dang nhap: du lieu Kho khong doi theo user
     checkStalenessAndReload();                // da co du lieu + da dang nhap: kiem tra nhe roi chi tai lai khi doi
   });
@@ -1076,7 +1180,7 @@
 })();
 </script>
 
-<script src="assets/auth.8bd42929c6cd.js" defer></script>
+<script src="assets/auth.70c9fce3e0da.js" defer></script>
 <script src="assets/tab-shell.a02ca846eef8.js" defer></script>
 </body>
 </html>
