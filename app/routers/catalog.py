@@ -202,11 +202,21 @@ async def list_words_in_lesson(
     lesson_id: UUID,
     offset: int = 0,
     limit: int = 100,
+    has_kanji: bool | None = None,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await catalog.list_words_in_lesson(
-        lesson_id, offset=offset, limit=limit
+    words = await catalog.list_words_in_lesson(
+        lesson_id, offset=0, limit=10000
     )
+    if has_kanji is not None:
+        import unicodedata
+
+        def _has(word):
+            form = unicodedata.normalize("NFC", word.written_form)
+            return any("\u4e00" <= ch <= "\u9fff" for ch in form)
+
+        words = [w for w in words if _has(w) == has_kanji]
+    return words[offset : offset + limit]
 
 
 @router.get(
