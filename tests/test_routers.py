@@ -778,7 +778,9 @@ def test_create_custom_word_duplicate_returns_dialog(client):
     assert r.json()["duplicate"]["new_meaning"] == "mới toanh"
 
 
-def test_create_custom_word_blocked_same_lesson_kho(client):
+def test_create_custom_word_links_same_lesson_kho(client):
+    # Đ16 (a1) luật làm lại: POST trùng Kho cùng bài qua router →
+    # 200 linked (không phải blocked), occurrence trong bài đã có.
     w = client.world
     r = client.post(
         "/custom-words",
@@ -790,7 +792,9 @@ def test_create_custom_word_blocked_same_lesson_kho(client):
         },
     )
     assert r.status_code == 200, r.text
-    assert r.json()["kind"] == "blocked"
+    assert r.json()["kind"] == "linked"
+    assert r.json()["word"]["id"] == str(w.w_akarui.id)
+    assert r.json()["occurrence"]["id"] == str(w.occ_origin.id)
 
 
 def test_admin_update_kho_word(client):

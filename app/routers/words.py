@@ -1,9 +1,10 @@
 """Router Words — từ tự tạo của user + quản trị Kho (Phần 3 §5).
 
 - Tạo/sửa từ tự tạo là luồng 2 bước (§5.2): lần đầu chưa kèm lựa
-  chọn mà gặp trùng thì service trả kết quả xung đột (kind
-  "duplicate_custom" / "blocked") để giao diện hiện hộp chọn, KHÔNG
-  phải lỗi HTTP; gọi lại kèm lựa chọn thì áp dụng.
+  chọn mà gặp trùng custom thì service trả kết quả xung đột (kind
+  "duplicate_custom") để giao diện hiện hộp chọn, KHÔNG phải lỗi
+  HTTP; gọi lại kèm lựa chọn thì áp dụng. Trùng Kho cùng bài (a1)
+  thì thành link ngay, không qua hộp chọn.
 - Mọi thao tác Kho (sửa/xóa/khôi phục/bầu cử) chỉ admin — cờ
   ``is_admin`` lấy từ claims JWT, service kiểm tra lại.
 """
@@ -64,8 +65,9 @@ async def create_custom_word(
     claims: AccessClaims = Depends(get_current_claims),
     service: WordService = Depends(get_word_service),
 ):
-    # Admin tạo trùng Kho cùng bài được 2 lựa chọn (§5.2 (a1)) nên
-    # is_admin lấy từ claims; user thường thì service chặn.
+    # Trùng Kho cùng bài (a1) thì cả user + admin đều thành link ở
+    # service (Đ16 luật làm lại, anh duyệt 11/12 ~07:03) — không còn
+    # đường chặn/link/edit_kho nào trong luồng Bổ sung.
     return _result_response(
         await service.create_custom_word(
             user_id=user.id,
@@ -76,7 +78,6 @@ async def create_custom_word(
             is_admin="admin" in claims.roles,
             custom_duplicate_choice=body.custom_duplicate_choice,
             meaning_choice=body.meaning_choice,
-            kho_same_lesson_admin_choice=body.kho_same_lesson_admin_choice,
         )
     )
 
@@ -123,7 +124,6 @@ async def update_custom_word(
             is_admin="admin" in claims.roles,
             custom_duplicate_choice=body.custom_duplicate_choice,
             meaning_choice=body.meaning_choice,
-            kho_same_lesson_admin_choice=body.kho_same_lesson_admin_choice,
         )
     )
 

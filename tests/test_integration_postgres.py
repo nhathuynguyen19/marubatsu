@@ -432,11 +432,12 @@ def test_sync_delta_real_db(pg_uri):
 
 def test_bosung_duplicate_real_db(pg_uri):
     """Kiểm tra trùng khi thêm từ ở Bổ sung, trên Postgres thật:
-    trùng Kho cùng bài → chặn (không tạo occurrence thứ 2); trùng từ
-    tự tạo ở bài KHÁC → hộp chọn + thay nghĩa mới; trùng từ tự tạo
-    cùng bài → chặn phẳng (Đ16 điểm 1, kiểm ở tests/test_words.py);
-    từ Kho đã xóa mềm thì không tính là trùng (Đ18 d1); trùng Kho bài
-    khác → thành link, gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
+    trùng Kho cùng bài → thành link (dùng occurrence đã có, không
+    tạo occurrence thứ 2) — (a1); trùng từ tự tạo ở bài KHÁC → hộp
+    chọn + thay nghĩa mới; trùng từ tự tạo cùng bài → chặn phẳng
+    (Đ16 điểm 1, kiểm ở tests/test_words.py); từ Kho đã xóa mềm thì
+    không tính là trùng (Đ18 d1); trùng Kho bài khác → thành link,
+    gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
 
     async def body(session):
         from app.models import Word
@@ -445,16 +446,18 @@ def test_bosung_duplicate_real_db(pg_uri):
         seed = await _seed(session, repos)
         words = svc["words"]
 
-        # 1. Trùng Kho cùng bài (あかるい đã có ở L1) → chặn.
-        blocked = await words.create_custom_word(
+        # 1. Trùng Kho cùng bài (あかるい đã có ở L1) → thành link
+        # (a1 luật làm lại); dùng occurrence đã có, không tạo thêm.
+        linked = await words.create_custom_word(
             user_id=USER1,
             lesson_id=seed["l1"].id,
             written_form="あかるい",
             reading="あかるい",
             meaning="sáng",
         )
-        assert blocked.kind == "blocked"
-        assert blocked.word.id == seed["word"].id
+        assert linked.kind == "linked"
+        assert linked.word.id == seed["word"].id
+        assert linked.occurrence is not None
         occs_l1 = await repos["occurrences"].list_by_lesson(seed["l1"].id)
         assert len(
             [o for o in occs_l1 if o.word_id == seed["word"].id]
