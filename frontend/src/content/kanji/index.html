@@ -133,16 +133,16 @@
     if (lessons && lessons.length) {
       var first = lessons[0];
       if (first && (first.name || first.title)) return first.name || first.title;
-      if (first && first.lesson_id != null) return 'Bài ' + first.lesson_id;
+      if (first && first.lesson_id != null) return 'L' + first.lesson_id;
     }
-    if (item.lesson_id != null) return 'Bài ' + item.lesson_id;
+    if (item.lesson_id != null) return 'L' + item.lesson_id;
     return '';
   }
   function mapKanjiOut(item) {
     var lessons = Array.isArray(item.lessons) ? item.lessons : [];
     var lessonName = lessonNameOf(item, lessons);
     var lessonNames = lessons.map(function (l) {
-      return (l && (l.name || l.title)) || (l && l.lesson_id != null ? 'Bài ' + l.lesson_id : '');
+      return (l && (l.name || l.title)) || (l && l.lesson_id != null ? 'L' + l.lesson_id : '');
     }).filter(function (s) { return s; });
     return {
       kanji: item.character || '',
@@ -290,7 +290,7 @@
     lessons.sort(function (a, b) { return a - b; });
     var html = '<button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button>';
     lessons.forEach(function (n) {
-      html += '<button type="button" data-lesson="' + n + '" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Bài ' + n + '</button>';
+      html += '<button type="button" data-lesson="' + n + '" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">L' + n + '</button>';
     });
     menu.innerHTML = html;
   }
@@ -313,7 +313,7 @@
   });
   wireDropdown('lessonBtn', 'lessonMenu', function (t) {
     currentLesson = t.dataset.lesson;
-    document.getElementById('lessonLabel').textContent = currentLesson === 'all' ? 'Bài' : 'Bài ' + currentLesson;
+    document.getElementById('lessonLabel').textContent = currentLesson === 'all' ? 'Bài' : 'L' + currentLesson;
   });
   wireDropdown('strokeBtn', 'strokeMenu', function (t) {
     currentStroke = t.dataset.stroke;
