@@ -313,6 +313,7 @@ class PostgresGrammarPointRepository(
         self,
         course_id: UUID | None = None,
         *,
+        lesson_id: UUID | None = None,
         query: str | None = None,
         offset: int = 0,
         limit: int = 100,
@@ -323,6 +324,8 @@ class PostgresGrammarPointRepository(
         )
         if course_id is not None:
             stmt = stmt.where(GrammarPoint.course_id == course_id)
+        if lesson_id is not None:
+            stmt = stmt.where(GrammarPoint.lesson_id == lesson_id)
         if query:
             like = f"%{query}%"
             stmt = stmt.where(

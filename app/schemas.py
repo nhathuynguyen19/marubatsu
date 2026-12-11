@@ -103,6 +103,22 @@ class GrammarPointPatch(BaseModel):
     canonical_point_id: str | None = None
 
 
+class GrammarTabStateIn(BaseModel):
+    """Trạng thái tab Ngữ pháp: khóa/bài đang lọc, null = tất cả."""
+
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+
+
+class GrammarTabOut(BaseModel):
+    """Tab Ngữ pháp: trạng thái đã lưu + danh sách theo khóa/bài,
+    chưa lưu trạng thái thì mặc định tất cả."""
+
+    current_course_id: UUID | None = None
+    current_lesson_id: UUID | None = None
+    grammar_points: list[GrammarPointOut] = []
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho."""
 

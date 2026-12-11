@@ -234,6 +234,7 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         self,
         course_id: UUID | None = None,
         *,
+        lesson_id: UUID | None = None,
         query: str | None = None,
         offset: int = 0,
         limit: int = 100,

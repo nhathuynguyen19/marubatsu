@@ -641,6 +641,7 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         self,
         course_id=None,
         *,
+        lesson_id=None,
         query: str | None = None,
         offset: int = 0,
         limit: int = 100,
@@ -650,6 +651,7 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
             r
             for r in self._sorted(self._rows())
             if (course_id is None or r.course_id == course_id)
+            and (lesson_id is None or r.lesson_id == lesson_id)
             and (
                 not query
                 or query.lower() in r.title.lower()

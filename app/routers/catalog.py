@@ -18,6 +18,8 @@ from app.schemas import (
     GrammarPointIn,
     GrammarPointOut,
     GrammarPointPatch,
+    GrammarTabOut,
+    GrammarTabStateIn,
     KanjiOut,
     LessonOut,
     PublicCatalogOut,
@@ -28,8 +30,15 @@ from app.schemas import (
 )
 from app.services.catalog import CatalogService
 from app.services.errors import NotFoundError
+from app.models import User
 from app.services.auth import AccessClaims
-from .deps import get_catalog_service, require_admin
+from app.services.study_state import StudyStateService
+from .deps import (
+    get_catalog_service,
+    get_current_user,
+    get_study_state_service,
+    require_admin,
+)
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -229,14 +238,67 @@ async def list_characters_of_word(
 @router.get("/grammar", response_model=list[GrammarPointOut])
 async def list_grammar_by_course(
     course_id: UUID | None = None,
+    lesson_id: UUID | None = None,
     q: str | None = None,
     offset: int = 0,
     limit: int = 100,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    """Lọc/tìm ngữ pháp theo khóa (course_id V16) + q title/pattern."""
+    """Lọc/tìm ngữ pháp theo khóa/bài + q, mặc định tất cả."""
     return await catalog.list_grammar_by_course(
-        course_id, query=q, offset=offset, limit=limit
+        course_id,
+        lesson_id=lesson_id,
+        query=q,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get("/grammar/tab", response_model=GrammarTabOut)
+async def get_grammar_tab(
+    user: User = Depends(get_current_user),
+    states: StudyStateService = Depends(get_study_state_service),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Đọc trạng thái tab Ngữ pháp + tải ngữ pháp khóa/bài đã lưu;
+    chưa lưu trạng thái thì mặc định tất cả."""
+    state = await states.get_state(user.id, "grammar")
+    course_id = state.current_course_id if state else None
+    lesson_id = state.current_lesson_id if state else None
+    points = await catalog.list_grammar_by_course(
+        course_id, lesson_id=lesson_id, limit=1000
+    )
+    return GrammarTabOut(
+        current_course_id=course_id,
+        current_lesson_id=lesson_id,
+        grammar_points=points,
+    )
+
+
+@router.put("/grammar/tab", response_model=GrammarTabOut)
+async def save_grammar_tab(
+    body: GrammarTabStateIn,
+    user: User = Depends(get_current_user),
+    states: StudyStateService = Depends(get_study_state_service),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Ghi trạng thái tab Ngữ pháp (khóa/bài đang lọc, null = tất
+    cả) rồi trả danh sách ngữ pháp tương ứng."""
+    await states.save_state(
+        user.id,
+        "grammar",
+        current_course_id=body.current_course_id,
+        current_lesson_id=body.current_lesson_id,
+    )
+    points = await catalog.list_grammar_by_course(
+        body.current_course_id,
+        lesson_id=body.current_lesson_id,
+        limit=1000,
+    )
+    return GrammarTabOut(
+        current_course_id=body.current_course_id,
+        current_lesson_id=body.current_lesson_id,
+        grammar_points=points,
     )
 
 

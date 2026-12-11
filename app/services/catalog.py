@@ -154,11 +154,12 @@ class CatalogService(Protocol):
         self,
         course_id: UUID | None = None,
         *,
+        lesson_id: UUID | None = None,
         query: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[GrammarPoint]:
-        """Lọc/tìm ngữ pháp theo khóa (course_id V16)."""
+        """Lọc/tìm ngữ pháp theo khóa/bài, mặc định tất cả."""
         ...
 
     async def create_grammar_point(
@@ -649,12 +650,14 @@ class DefaultCatalogService(ServiceBase):
         self,
         course_id: UUID | None = None,
         *,
+        lesson_id: UUID | None = None,
         query: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[GrammarPoint]:
         return await self._grammar_points.list_by_course(
             course_id,
+            lesson_id=lesson_id,
             query=query,
             offset=offset,
             limit=limit,
