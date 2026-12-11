@@ -191,6 +191,19 @@ class KanjiOut(_Out):
     meaning: str | None = None
     han_viet: str | None = None
     stroke_data: dict | None = None
+    # Khóa/bài đầu tiên kanji xuất hiện, hiện ở tab Kanji.
+    course: str | None = None
+    course_id: UUID | None = None
+    lesson_name: str | None = None
+    lesson_id: UUID | None = None
+
+    @computed_field
+    @property
+    def strokes(self) -> list[str]:
+        """Danh sách path nét theo thứ tự vẽ."""
+        if isinstance(self.stroke_data, dict):
+            return list(self.stroke_data.get("p") or [])
+        return []
 
     @computed_field
     @property

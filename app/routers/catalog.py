@@ -343,13 +343,20 @@ async def get_grammar_point(
 
 @router.get("/kanji", response_model=list[KanjiOut])
 async def list_kanji(
+    stroke_count: int | None = None,
+    min_strokes: int | None = None,
+    max_strokes: int | None = None,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Toàn bộ chữ kanji công khai (on/kun/nghĩa/Hán-Việt) — frontend
     tải 1 lần lúc mở trang lần đầu rồi cache + lọc/tìm phía client
     (§3.4, bước 5 kế hoạch cache). Không tìm chuỗi con phía backend.
     """
-    return await catalog.list_kanji()
+    return await catalog.list_kanji(
+        stroke_count=stroke_count,
+        min_strokes=min_strokes,
+        max_strokes=max_strokes,
+    )
 
 
 @router.get("/characters", response_model=list[WrittenCharacterOut])
