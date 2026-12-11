@@ -2547,12 +2547,36 @@
       setGradeLabel(btnGood, "Đã thuộc");
     }
   }
-  /* Reset trang thai cham cua tu hien tai ve "chua cham": status xam, hang
-     nut cham hien lai (bo nut theo ever_known — LOW-2), nut "Tu tiep theo"
-     ve binh thuong. Dong cach doc an lai nho renderReadingLine
-     (meaningShown = false). */
+  /* Khoi phuc huy hieu trang thai cua tu dang hien tu gradeCache
+     (mastery_level — khach: cache local, dang nhap: cache da dong bo;
+     khong co muc cache/khong co tu = chua cham). Truoc day resetGradeUI
+     luon dat "Chua cham" nen cham xong tai lai trang (hoac quay lai tu
+     da cham) huy hieu sai nghia trang thai du tien do con nguyen va bo
+     nut Quen/Thuoc dung. Tai dung setGradeStatus bang nhan nut tuong
+     ung: known -> "Da thuoc", forgotten -> "Quen" (hien "Da quen"),
+     half -> "Thuoc 50-50", unknown -> "Chua thuoc". Hang nut cham van
+     hien de cham lai/on tap nhu cu. */
+  function restoreGradeStatus() {
+    var w = curWord();
+    var entry = null;
+    if (w) {
+      var kind = wordKind(w);
+      entry = kind && kind.id ? gradeCache[gradeCacheKey(kind)] : null;
+    }
+    var m = entry ? entry.mastery_level : null;
+    setGradeStatus(m === "known" ? "Đã thuộc"
+      : m === "forgotten" ? "Quên"
+      : m === "half" ? "Thuộc 50-50"
+      : m === "unknown" ? "Chưa thuộc"
+      : null);
+  }
+  /* Reset trang thai cham cua tu hien tai: huy hieu khoi phuc tu
+     gradeCache (tu da cham hien dung trang thai, chua cham thi "Chua
+     cham"), hang nut cham hien lai (bo nut theo ever_known — LOW-2),
+     nut "Tu tiep theo" ve binh thuong. Dong cach doc an lai nho
+     renderReadingLine (meaningShown = false). */
   function resetGradeUI() {
-    setGradeStatus(null);
+    restoreGradeStatus();
     var gr = $("gradeRow");
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
@@ -2620,7 +2644,7 @@
       }
     }
     renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
-    resetGradeUI(); // tu moi: status "Chua cham", hang nut cham hien lai (bo nut theo ever_known), nut next ve binh thuong
+    resetGradeUI(); // tu moi: huy hieu khoi phuc tu gradeCache, hang nut cham hien lai (bo nut theo ever_known), nut next ve binh thuong
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.disabled = curIdx <= 0;
     if (nx) nx.disabled = curIdx >= words.length - 1;
