@@ -160,6 +160,50 @@ def _check_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# Giới hạn bcrypt chạy song song (Giám đốc Backend chốt 11/12:
+# semaphore 2-4, giữ 1 worker): bcrypt cost 12 ăn CPU, không giới
+# hạn thì nhiều login cùng lúc tranh CPU làm mọi request chậm;
+# quá giới hạn thì xếp hàng ở event loop, không chiếm thread.
+_BCRYPT_CONCURRENCY = 3
+_bcrypt_semaphores: dict[int, asyncio.Semaphore] = {}
+
+
+def _bcrypt_semaphore() -> asyncio.Semaphore:
+    """Semaphore theo event loop đang chạy (test chạy nhiều loop
+    qua asyncio.run nên không dùng chung 1 semaphore toàn cục)."""
+    loop = asyncio.get_running_loop()
+    semaphore = _bcrypt_semaphores.get(id(loop))
+    if semaphore is None:
+        semaphore = asyncio.Semaphore(_BCRYPT_CONCURRENCY)
+        _bcrypt_semaphores[id(loop)] = semaphore
+    return semaphore
+
+
+# Hash giả cost 12 cho email không tồn tại: login vẫn chạy checkpw
+# đủ thời gian như email thật, tránh lộ email tồn tại qua timing.
+_DUMMY_PASSWORD_HASH = (
+    "$2b$12$LWHqUz6NirBfyhFBDWtErOmw1cmt5I2NvfUVMiP6ncKlTJoWKt6lS"
+)
+
+
+async def _hash_password_async(password: str) -> str:
+    """Hash mật khẩu ở threadpool — bcrypt cost 12 giữ nguyên
+    (gensalt mặc định), nhưng chạy đồng bộ trong handler async
+    sẽ khóa event loop ~0,5s/lần, chặn mọi request song song."""
+    async with _bcrypt_semaphore():
+        return await asyncio.to_thread(_hash_password, password)
+
+
+async def _check_password_async(
+    password: str, password_hash: str
+) -> bool:
+    """Kiểm mật khẩu ở threadpool, cùng lý do _hash_password_async."""
+    async with _bcrypt_semaphore():
+        return await asyncio.to_thread(
+            _check_password, password, password_hash
+        )
+
+
 def _validate_password(password: str) -> None:
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValidationError(
@@ -879,7 +923,7 @@ class DefaultAuthService(ServiceBase):
         user = User(
             email=email,
             username=username,
-            password_hash=_hash_password(password),
+            password_hash=await _hash_password_async(password),
             name=(name or "").strip() or None,
             role="user",
             # Chưa xác minh — bấm link trong email thì verify_email
@@ -996,7 +1040,10 @@ class DefaultAuthService(ServiceBase):
             email, include_inactive=True
         )
         if user is None:
-            # Không tiết lộ "email chưa tồn tại" (§7.3).
+            # Không tiết lộ "email chưa tồn tại" (§7.3) cả qua
+            # timing: vẫn checkpw với hash giả cost 12 như email
+            # thật rồi mới báo sai chung chung.
+            await _check_password_async(password, _DUMMY_PASSWORD_HASH)
             self._attempts.record_failure(email, ts)
             raise AuthenticationError(
                 "Email hoặc mật khẩu không đúng.",
@@ -1006,7 +1053,7 @@ class DefaultAuthService(ServiceBase):
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
-        if not _check_password(password, user.password_hash):
+        if not await _check_password_async(password, user.password_hash):
             self._attempts.record_failure(email, ts)
             raise AuthenticationError(
                 "Email hoặc mật khẩu không đúng.",
@@ -1227,7 +1274,7 @@ class DefaultAuthService(ServiceBase):
             user.reset_password_token_hash or "", _sha256_hex(token)
         ):
             raise AuthenticationError("Link đặt lại không hợp lệ.")
-        user.password_hash = _hash_password(new_password)
+        user.password_hash = await _hash_password_async(new_password)
         user.reset_password_token_hash = None
         user.reset_password_token_expired_at = None
         await self._users.update(user)
@@ -1246,10 +1293,12 @@ class DefaultAuthService(ServiceBase):
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("Không tìm thấy tài khoản.")
-        if not _check_password(current_password, user.password_hash):
+        if not await _check_password_async(
+            current_password, user.password_hash
+        ):
             raise AuthenticationError("Mật khẩu hiện tại không đúng.")
         _validate_password(new_password)
-        user.password_hash = _hash_password(new_password)
+        user.password_hash = await _hash_password_async(new_password)
         await self._users.update(user)
         # §7.5: đổi mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
@@ -1287,7 +1336,7 @@ class DefaultAuthService(ServiceBase):
             # kiểm tra này để service gọi trực tiếp cũng cho 401,
             # không lộ tài khoản tồn tại/bị khóa.
             raise AuthenticationError("Tài khoản không còn tồn tại.")
-        if not _check_password(password, user.password_hash):
+        if not await _check_password_async(password, user.password_hash):
             raise AuthenticationError("Mật khẩu không đúng.")
         if user.role == "admin" and not await self._other_admin_exists(
             user.id
@@ -1357,7 +1406,7 @@ class DefaultAuthService(ServiceBase):
         user = User(
             email=email,
             username=username,
-            password_hash=_hash_password(password),
+            password_hash=await _hash_password_async(password),
             name=(name or "").strip() or None,
             role=role,
             # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
