@@ -2985,8 +2985,9 @@
         return pair && pair.split("=")[0] !== "focus";
       });
       var url = (window.location.pathname || "/study") + (kept.length ? "?" + kept.join("&") : "") + (window.location.hash || "");
+      /* Chi replaceState go focus; KHONG gan location.search (tai lai
+       * trang mat cuon). Reload tay sau do khong con focus -> khong nhay. */
       if (window.history && window.history.replaceState) window.history.replaceState(null, "", url);
-      if (window.location) window.location.search = kept.length ? "?" + kept.join("&") : "";
     } catch (e) {}
     return scrollStudyCardIntoView();
   }
