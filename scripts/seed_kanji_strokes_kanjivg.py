@@ -39,9 +39,15 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
+# Ghim phiên bản nguồn để seed tái lập được: KanjiVG release
+# r20260714 (phát hành 2026-07-14), kiểm 2026-12-11. Master tại
+# thời điểm kiểm: 9b39713b8901dbd8ac7fc69d27935168e3e44553
+# (2026-11-28). Đổi phiên bản phải ghi lại vào checkpoint.
+KANJIVG_VERSION = "r20260714"
 KANJIVG_URL = (
-    "https://raw.githubusercontent.com/KanjiVG/kanjivg/master/"
-    "kanji/{codepoint:05x}.svg"
+    "https://raw.githubusercontent.com/KanjiVG/kanjivg/"
+    + KANJIVG_VERSION
+    + "/kanji/{codepoint:05x}.svg"
 )
 SAMPLES_PER_STROKE = 12
 SCALE = 1000.0 / 109.0
