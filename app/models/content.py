@@ -250,6 +250,19 @@ class GrammarPoint(Base):
     pattern: Mapped[str] = mapped_column(String(500), nullable=False)
     usage: Mapped[str] = mapped_column(Text, nullable=False)
     examples: Mapped[dict | list] = mapped_column(JSONB, nullable=False)
+    # V27 (Chủ tịch chốt 11/12 ~21:14): thẻ hiện mẫu/nghĩa/công thức,
+    # ví dụ + nhãn + thể liên quan + nguồn tách bảng riêng bên dưới.
+    meaning: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    formula: Mapped[str | None] = mapped_column(Text, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+    source_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("grammar_sources.id", name="fk_grammar_points_source_id"),
+        nullable=True,
+    )
     url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     canonical_point_id: Mapped[str | None] = mapped_column(
         String(38), ForeignKey("grammar_points.id"), nullable=True
@@ -279,6 +292,112 @@ class GrammarPoint(Base):
     canonical_point: Mapped["GrammarPoint | None"] = relationship(
         "GrammarPoint", remote_side="GrammarPoint.id"
     )
+
+
+class GrammarSource(Base):
+    """V27: nguồn dữ liệu ngữ pháp (vd Marugoto Online, Minato)."""
+
+    __tablename__ = "grammar_sources"
+    __table_args__ = (UniqueConstraint("name", name="uq_grammar_sources_name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=sa.text("gen_random_uuid()"),
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+
+
+class GrammarExample(Base):
+    """V27: ví dụ tách bảng riêng, backfill từ examples JSONB."""
+
+    __tablename__ = "grammar_examples"
+    __table_args__ = (
+        Index("ix_grammar_examples_point_sort", "grammar_point_id", "sort_order"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=sa.text("gen_random_uuid()"),
+    )
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey("grammar_points.id", name="fk_grammar_examples_point",
+                   ondelete="CASCADE"),
+        nullable=False,
+    )
+    japanese: Mapped[str] = mapped_column(Text, nullable=False)
+    reading: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meaning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class GrammarTag(Base):
+    """V27: nhãn lọc ngữ pháp, bấm được; một điểm nhiều nhãn."""
+
+    __tablename__ = "grammar_tags"
+    __table_args__ = (UniqueConstraint("name", name="uq_grammar_tags_name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=sa.text("gen_random_uuid()"),
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+
+
+class GrammarPointTag(Base):
+    __tablename__ = "grammar_point_tags"
+    __table_args__ = (Index("ix_grammar_point_tags_tag", "tag_id"),)
+
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey("grammar_points.id", name="fk_grammar_point_tags_point",
+                   ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tag_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("grammar_tags.id", name="fk_grammar_point_tags_tag",
+                   ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+
+class GrammarPointRelation(Base):
+    """V27: thể/điểm ngữ pháp liên quan."""
+
+    __tablename__ = "grammar_point_relations"
+    __table_args__ = (
+        CheckConstraint(
+            "grammar_point_id <> related_grammar_point_id",
+            name="ck_grammar_relations_not_self",
+        ),
+    )
+
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey("grammar_points.id", name="fk_grammar_relations_point",
+                   ondelete="CASCADE"),
+        primary_key=True,
+    )
+    related_grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey("grammar_points.id", name="fk_grammar_relations_related",
+                   ondelete="CASCADE"),
+        primary_key=True,
+    )
+    relation: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
 
 class WrittenCharacter(Base):
