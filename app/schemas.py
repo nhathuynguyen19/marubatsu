@@ -348,6 +348,7 @@ class UserStudyStateOut(_Out):
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
+    guide_seen: bool | None = None
     selected_lesson_ids: list[UUID] | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
@@ -363,6 +364,7 @@ class SaveStateIn(BaseModel):
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
+    guide_seen: bool | None = None
     selected_lesson_ids: list[UUID] | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
@@ -434,6 +436,7 @@ class SyncPushStateIn(BaseModel):
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
+    guide_seen: bool | None = None
     selected_lesson_ids: list[UUID] | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
@@ -546,6 +549,7 @@ class SyncPushStateIn(BaseModel):
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
+    guide_seen: bool | None = None
     selected_lesson_ids: list[UUID] | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
