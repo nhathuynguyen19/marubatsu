@@ -116,6 +116,7 @@ def test_register_limited_after_5(client):
         r = client.post(
             "/auth/register",
             json={
+                "username": f"new{i}",
                 "email": f"new{i}@example.com",
                 "password": "password123",
                 "name": "New",
@@ -128,6 +129,7 @@ def test_register_limited_after_5(client):
         client.post(
             "/auth/register",
             json={
+                "username": "new5",
                 "email": "new5@example.com",
                 "password": "password123",
                 "name": "New",
@@ -175,14 +177,40 @@ def test_other_endpoints_not_limited(client):
 
 
 def test_global_limit_50_per_minute(client):
+    """Giới hạn chung 50/phút/IP vẫn áp cho route không miễn (/docs).
+
+    Lưu ý: route API nằm trong router con (include_router) nên
+    middleware slowapi không resolve được handler và bỏ qua giới
+    hạn chung cho chúng — giới hạn riêng từng route (decorator) mới
+    là lớp chặn API. /docs là route trực tiếp nên kiểm chứng được
+    giới hạn chung còn hoạt động sau khi miễn static/health.
+    """
     for _ in range(50):
-        r = client.get("/health")
+        r = client.get("/docs")
         assert r.status_code == 200, r.text
-    r = client.get("/health")
+    r = client.get("/docs")
     assert r.status_code == 429, r.text
     assert r.json()["code"] == "rate_limited"
     assert r.headers.get("Retry-After") == "60"
     assert "1 phút" in r.json()["message"]
+
+
+def test_health_and_static_exempt_from_global_limit(client):
+    """/health + trang/tài sản tĩnh miễn giới hạn chung: gọi quá
+    50 lần/phút vẫn 200, và không ăn vào hạn mức API."""
+    for _ in range(60):
+        r = client.get("/health")
+        assert r.status_code == 200, r.text
+        assert r.json()["status"] == "ok"
+        assert r.json()["db"] in ("ok", "unavailable")
+    for _ in range(60):
+        r = client.get("/study")
+        assert r.status_code == 200, r.text
+    for _ in range(60):
+        r = client.get("/__version")
+        assert r.status_code == 200, r.text
+    # Hạn mức API còn nguyên: /auth/me vẫn qua được (401, không 429).
+    assert client.get("/auth/me").status_code == 401
 
 
 def test_catalog_full_limited_after_10(client):
