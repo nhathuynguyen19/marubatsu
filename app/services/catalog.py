@@ -252,7 +252,6 @@ class DefaultCatalogService(ServiceBase):
         foundations: GrammarFoundationRepository,
         characters: WrittenCharacterRepository,
         word_characters: WordCharacterRepository,
-        kanji: KanjiRepository,
     ) -> None:
         super().__init__(session)
         self._courses = courses
@@ -264,7 +263,6 @@ class DefaultCatalogService(ServiceBase):
         self._foundations = foundations
         self._characters = characters
         self._word_characters = word_characters
-        self._kanji = kanji
 
     async def list_courses(
         self, *, offset: int = 0, limit: int = 100
