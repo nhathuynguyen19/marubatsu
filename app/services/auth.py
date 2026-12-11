@@ -237,10 +237,12 @@ def _decode_jwt(token: str, secret_key: str) -> dict:
     try:
         return jwt.decode(token, secret_key, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
-        raise AuthenticationError("Link/token đã hết hạn.") from None
+        raise AuthenticationError(
+            "Link/token đã hết hạn.", reason="expired_token"
+        ) from None
     except jwt.InvalidTokenError:
         raise AuthenticationError(
-            "Link/token không hợp lệ."
+            "Link/token không hợp lệ.", reason="invalid_token"
         ) from None
 
 
@@ -996,14 +998,20 @@ class DefaultAuthService(ServiceBase):
         if user is None:
             # Không tiết lộ "email chưa tồn tại" (§7.3).
             self._attempts.record_failure(email, ts)
-            raise AuthenticationError("Email hoặc mật khẩu không đúng.")
+            raise AuthenticationError(
+                "Email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
         if user.is_activated is False:
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
         if not _check_password(password, user.password_hash):
             self._attempts.record_failure(email, ts)
-            raise AuthenticationError("Email hoặc mật khẩu không đúng.")
+            raise AuthenticationError(
+                "Email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
         # Cổng xác minh email (Đ6 đảo lại + anh chốt 2026-12-10 16:53):
         # xác minh CHỈ CHẶN ĐĂNG NHẬP — học/tra cứu (endpoint công
         # khai) không bị chặn. Kiểm tra SAU khi mật khẩu đúng để
@@ -1013,7 +1021,8 @@ class DefaultAuthService(ServiceBase):
             raise AuthenticationError(
                 "Email chưa xác minh — kiểm tra hộp thư để bấm link "
                 "xác minh (link có hiệu lực 24 giờ). Gửi lại link qua "
-                "chức năng gửi lại email xác minh."
+                "chức năng gửi lại email xác minh.",
+                reason="email_unverified",
             )
         self._attempts.record_success(email)
         user.last_login_at = ts
@@ -1087,14 +1096,23 @@ class DefaultAuthService(ServiceBase):
                 or row.previous_token_expires_at is None
                 or row.previous_token_expires_at <= ts
             ):
-                raise AuthenticationError("Refresh token không hợp lệ.")
+                raise AuthenticationError(
+                "Refresh token không hợp lệ.",
+                reason="refresh_token_invalid",
+            )
         if row.expires_at is not None and row.expires_at <= ts:
-            raise AuthenticationError("Refresh token đã hết hạn.")
+            raise AuthenticationError(
+                "Refresh token đã hết hạn.",
+                reason="refresh_token_expired",
+            )
         user = await self._users.get_by_id(
             row.user_id, include_inactive=True
         )
         if user is None:
-            raise AuthenticationError("Refresh token không hợp lệ.")
+            raise AuthenticationError(
+                    "Refresh token không hợp lệ.",
+                    reason="refresh_token_invalid",
+                )
         if user.is_activated is False:
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
