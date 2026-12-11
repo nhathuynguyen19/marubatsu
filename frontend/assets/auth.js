@@ -770,25 +770,6 @@
       adminLink.classList.toggle('hidden', !isAdmin);
       adminLink.classList.toggle('flex', isAdmin);
     }
-    /* Tim ham dong bo cua trang Hoc (anh dan 12:35): trang Hoc mo
-       window.MarubatsuStudySync.pushNow (POST /sync/push 1 lan).
-       Header chi GOI ham nay, khong tu viet luong dong bo. Trang Hoc
-       co the nam trong iframe cua tab-shell nen tim ca trong iframe. */
-    function findStudySync() {
-      if (window.MarubatsuStudySync && typeof window.MarubatsuStudySync.pushNow === 'function') {
-        return window.MarubatsuStudySync;
-      }
-      var frames = document.querySelectorAll('iframe');
-      for (var i = 0; i < frames.length; i++) {
-        try {
-          var w = frames[i].contentWindow;
-          if (w && w.MarubatsuStudySync && typeof w.MarubatsuStudySync.pushNow === 'function') {
-            return w.MarubatsuStudySync;
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
     function wireAvatarMenu() {
       var btn = document.getElementById('avatarBtn');
       var menu = document.getElementById('avatarMenu');
@@ -844,16 +825,9 @@
       });
       if (syncBtn) {
         syncBtn.addEventListener('click', function () {
-          var sync = (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
-            ? { pushNow: function () { return window.MarubatsuSyncModal.syncNow({ notify: true }); } }
-            : findStudySync();
-          if (!sync) {
-            if (syncStatus) {
-              syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
-              syncStatus.classList.remove('hidden');
-            }
-            return;
-          }
+          /* Chi goi module sync-modal that (check truoc khi push): module
+             chua nap xong thi CHO MarubatsuSyncModalReady, khong fallback
+             iframe Hoc pushNow skipCheck (push truoc khi nguoi dung chon). */
           syncBtn.disabled = true;
           var syncIcon = document.getElementById('syncIcon');
           if (syncIcon) {
@@ -870,7 +844,15 @@
             syncStatus.textContent = 'Đang đồng bộ…';
             syncStatus.classList.remove('hidden');
           }
-          Promise.resolve(sync.pushNow()).then(function (res) {
+          var ready = (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
+            ? Promise.resolve(window.MarubatsuSyncModal)
+            : (window.MarubatsuSyncModalReady || Promise.resolve(null));
+          Promise.resolve(ready).then(function (m) {
+            if (!m || !m.__real || typeof m.syncNow !== 'function') {
+              return { loggedIn: true, skipped: true, moduleMissing: true };
+            }
+            return m.syncNow({ notify: true });
+          }).then(function (res) {
             res = res || {};
             if (syncStatus) {
               if (res.loggedIn === false) {
@@ -878,6 +860,10 @@
               } else if (res.pushed > 0) {
                 try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
                 syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
+              } else if (res.moduleMissing) {
+                syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
+              } else if (res.fullFailed) {
+                syncStatus.textContent = 'Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.';
               } else if (res.modal) {
                 syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.' : 'Đã xử lý đồng bộ trên máy này.';
               } else if (res.skipped422) {
@@ -1093,6 +1079,7 @@
 (function () {
   if (window !== window.top) return;
   var readyResolve;
+  var authScriptSrc = (document.currentScript && document.currentScript.src) || '';
   window.MarubatsuSyncModalReady = new Promise(function (r) { readyResolve = r; });
   function runCheck() {
     readyResolve(window.MarubatsuSyncModal || null);
@@ -1103,8 +1090,9 @@
   function start() {
     if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real) { runCheck(); return; }
     var s = document.createElement('script');
-    var cur = document.currentScript && document.currentScript.src;
-    s.src = cur ? cur.replace(/auth(\.[0-9a-f]{12})?\.js(\?.*)?$/, 'sync-modal.js') : 'assets/sync-modal.js';
+    s.src = authScriptSrc
+      ? authScriptSrc.replace(/auth(\.[0-9a-f]{12})?\.js(\?.*)?$/, 'sync-modal.js')
+      : 'assets/sync-modal.js';
     s.onload = runCheck;
     s.onerror = function () { readyResolve(null); };
     document.head.appendChild(s);
