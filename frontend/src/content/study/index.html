@@ -5277,7 +5277,7 @@
       body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
-      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để bắt đầu từ đầu hàng đợi, “Bỏ chọn hết” làm hàng đợi trống." },
+      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
       body: "Mặc định: tuần tự các từ đến hạn hoặc chưa từng thuộc. Tất cả: mọi từ, ngẫu nhiên. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
@@ -5718,12 +5718,12 @@
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
     var msStart = $("multiSelectStart");
     if (msStart) msStart.addEventListener("click", function () {
-      loadUserInteracted = true;
+      /* Chu tich 12/12 06:40: nut nay CHI cuon/điều hướng mượt tới
+       * thẻ học. Hàng đợi/lọc đã áp ngay khi chọn/đổi Hàng đợi nên
+       * tuyệt đối không applyQueue/lọc/tạo hàng đợi/đổi chọn-lọc/
+       * tiến độ/từ hiện tại ở đây. */
       if (!selectedLessonIds.length) return;
-      /* Hang doi da ap ngay khi chon/doi loc; nut nay la diem bat dau
-       * ro rang: ap lai cung duong applyQueue (ve tu dau) roi cuon
-       * toi the hoc, khong tao duong xac nhan rieng. */
-      applyQueue().then(function () { scrollStudyCardIntoView(); });
+      scrollStudyCardIntoView();
     });
     var msClear = $("multiSelectClear");
     if (msClear) msClear.addEventListener("click", function (ev) { if (ev) ev.preventDefault(); loadUserInteracted = true; clearLessonSelection(); });
