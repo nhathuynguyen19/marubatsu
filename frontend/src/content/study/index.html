@@ -2221,8 +2221,9 @@
   window.addEventListener("resize", layoutGridDebounced);
 
   /* ---------- hiện 1 từ thật ---------- */
-  /* Nghĩa ẩn mặc định, hiện khi chấm rồi tự chuyển từ tiếp theo sau
-   * 900ms (Chủ tịch 11/12). Đây cũng là đáp án câu hỏi (a) từ
+  /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ chấm Thuộc mới tự chuyển từ
+   * tiếp theo sau 900ms, các mức còn lại ở lại xem đáp án (Chủ tịch
+   * 11/12). Đây cũng là đáp án câu hỏi (a) từ
    * 07/12: nghĩa ẩn mặc định là đúng ý anh. Nút "Lật lại" hiện CẢ TRƯỚC
    * khi chấm (anh đổi 19:04, đảo lại quyết định chỉ hiện nút sau khi
    * chấm): trước khi chấm bấm để xem trước cách đọc + nghĩa (bấm lần nữa
@@ -2379,17 +2380,22 @@
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
   }
-  /* Chấm xong tự chuyển từ tiếp theo (Chủ tịch 11/12, thay ý 13 không tự
-   * chuyển): hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Lưu tiến độ
-   * chạy nền (postGrade không chờ) nên chuyển thẻ không bị chặn bởi mạng.
-   * Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để không nhảy đôi;
-   * từ cuối không vòng lại, hiện thông báo hết bài rõ ràng. */
+  /* Chỉ chấm Thuộc/Đã thuộc mới tự chuyển từ tiếp theo (Chủ tịch 11/12):
+   * hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Chưa thuộc/50-50/
+   * Quên chỉ lật thẻ xem đáp án và ở lại từ hiện tại để học/chấm lại.
+   * Lưu tiến độ chạy nền (postGrade không chờ) nên chuyển thẻ không bị
+   * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
+   * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
   var gradeAdvanceTimer = null;
   function cancelGradeAdvance() {
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
   }
+  function isKnownGradeLabel(gradeLabel) {
+    return gradeLabel === "Đã thuộc" || gradeLabel === "Thuộc";
+  }
   function scheduleGradeAdvance(gradedWord, gradeLabel) {
     cancelGradeAdvance();
+    if (!isKnownGradeLabel(gradeLabel)) return; // mức còn lại ở lại xem đáp án
     if (curIdx >= words.length - 1) {
       var noteEnd = $("gradeNote");
       if (noteEnd) {
@@ -3927,9 +3933,10 @@
       if (curIdx < words.length - 1) { curIdx++; renderWord(); saveStudyState(); scrollCardToTop(); }
     });
     /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
-     * chỉ cache, Sync đẩy sau. Chấm xong hiện nghĩa rồi TỰ chuyển từ tiếp
-     * theo sau 900ms (Chủ tịch 11/12, thay ý 13 không tự chuyển); lưu nền
-     * không chặn chuyển thẻ. Từ cuối ở nguyên + thông báo hết bài. */
+     * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
+     * theo sau 900ms; Chưa thuộc/50-50/Quên lật xem đáp án, ở lại chấm
+     * lại được (Chủ tịch 11/12). Lưu nền không chặn thẻ; Thuộc ở từ
+     * cuối ở nguyên + thông báo hết bài. */
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -3943,24 +3950,29 @@
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
         btn.classList.add("grade-selected");
         var grade = btn.dataset.grade || btn.textContent.trim();
+        var knownGrade = isKnownGradeLabel(grade);
         if (note) {
-          note.textContent = 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.';
+          note.textContent = knownGrade
+            ? 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.'
+            : 'Đã chấm "' + w.written_form + '" là "' + grade + '" — xem đáp án và ở lại từ này để học lại hoặc chấm lại.';
           note.classList.remove("hidden");
         }
-        revealMeaning(); // hiện nghĩa của từ vừa chấm trước khi tự chuyển
+        revealMeaning(); // lật thẻ xem đáp án ở mọi mức chấm
         updateFlipButton(); // sau khi chấm nút "Lật lại" vẫn hiện (anh 16:07)
-        /* (anh 12:54, hinh duyet) sau khi cham: dong cach doc – romaji –
-           nghia hien ra (revealMeaning ben tren); 3 nut cham an luon,
-           status doi mau theo nut vua bam, nut "Tu tiep theo" dam len. */
+        /* Thuộc: ẩn hàng chấm trong 900ms chờ tự chuyển + đậm nút tiếp.
+         * Mức còn lại: giữ hàng chấm để chấm lại ngay, không đậm nút tiếp
+         * như thể sắp tự chuyển; status/màu vẫn đổi theo nút vừa bấm. */
         setGradeStatus(grade);
         var gr = $("gradeRow");
-        if (gr) gr.classList.add("hidden");
+        if (gr) gr.classList.toggle("hidden", knownGrade);
         var nx = $("nextWord");
-        if (nx) nx.classList.add("next-graded");
-        postGrade(w, grade); // cache trước, POST nền không chờ (không chặn tự chuyển)
-        saveStudyState(); // lưu vị trí hiện tại; tự chuyển xong lưu vị trí mới
+        if (nx) nx.classList.toggle("next-graded", knownGrade);
+        postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
+        if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
+        saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
         renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
-        scheduleGradeAdvance(w, grade); // tự sang từ sau; cuối bài báo hết bài
+        if (knownGrade) scheduleGradeAdvance(w, grade); // chỉ Thuộc tự sang từ sau
+        else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
     });
     /* Nút "Lật lại" (anh 16:07; anh đổi 19:04: hiện cả trước khi chấm
