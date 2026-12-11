@@ -341,8 +341,9 @@ class DefaultWordService(ServiceBase):
             # bất biến "cặp của dòng link khớp cặp từ Kho"; sửa nghĩa
             # cũng không có ý nghĩa vì FE hiện nghĩa Kho theo Đ17.
             raise ValidationError(
-                "từ link tới từ Kho không sửa được — xóa link rồi "
-                "thêm từ tự tạo riêng nếu muốn nghĩa khác"
+                "Từ link tới từ Kho không sửa được — xóa link rồi "
+                "thêm từ tự tạo riêng nếu muốn nghĩa khác.",
+                reason="word_linked_readonly",
             )
         return await self._save_custom_word(
             user_id=user_id,
@@ -372,10 +373,15 @@ class DefaultWordService(ServiceBase):
         written_form = written_form.strip()
         reading = reading.strip()
         if not written_form or not reading:
-            raise ValidationError("mặt chữ và cách đọc không được trống")
+            raise ValidationError(
+                "Mặt chữ và cách đọc không được trống.",
+                reason="word_empty",
+            )
         lesson = await self._lessons.get_by_id(lesson_id)
         if lesson is None:
-            raise NotFoundError(f"không có bài {lesson_id}")
+            raise NotFoundError(
+                "Không có bài học này.", reason="lesson_not_found"
+            )
         now = datetime.now(timezone.utc)
 
         # Q2 cache server (V10): kiểm tra trùng Kho chỉ khớp dòng Kho
@@ -692,14 +698,20 @@ class DefaultWordService(ServiceBase):
         written_form = written_form.strip()
         reading = reading.strip()
         if not written_form or not reading:
-            raise ValidationError("mặt chữ và cách đọc không được trống")
+            raise ValidationError(
+                "Mặt chữ và cách đọc không được trống.",
+                reason="word_empty",
+            )
         word = await self._words.get_by_id(word_id)
         if word is None:
-            raise NotFoundError(f"không có từ Kho {word_id}")
+            raise NotFoundError(
+                "Không có từ Kho này.", reason="word_not_found"
+            )
         other = await self._words.get_by_pair(written_form, reading)
         if other is not None and other.id != word.id:
             raise ValidationError(
-                "cặp (mặt chữ, cách đọc) này đã có từ Kho khác"
+                "Cặp mặt chữ và cách đọc này đã có từ Kho khác.",
+                reason="word_duplicate_kho",
             )
         word.written_form = written_form
         word.reading = reading

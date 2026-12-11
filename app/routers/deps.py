@@ -181,6 +181,9 @@ async def service_error_handler(request, exc: ServiceError):
             status,
             getattr(exc, "reason", None) or code,
         )
+    reason = getattr(exc, "reason", None)
+    if reason and reason.startswith(("word_", "lesson_")):
+        code = reason
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return JSONResponse(
         status_code=status,
