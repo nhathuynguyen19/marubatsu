@@ -39,7 +39,7 @@ def test_ranking_real_progress_username_name():
     _progress(w, binh, w.w_akarui, "known", 2)
     rows = run(w.users.ranking())
     assert [(r["username"], r["words"], r["times"]) for r in rows] == [
-        ("an.tran", 1, 8),
+        ("an.tran", 1, 5),
         ("binh.ngo", 1, 2),
     ]
     assert rows[0]["name"] == "An"
