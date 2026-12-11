@@ -440,13 +440,30 @@ class SmtpMailer:
     async def _send(
         self, *, to_email: str, subject: str, body: str
     ) -> None:
-        await asyncio.to_thread(
-            self._send_blocking,
-            to_email=to_email,
-            subject=subject,
-            body=body,
-        )
-        self._log.info("SMTP mail sent to %s: %s", to_email, subject)
+        # Email nền P1: không chặn request đăng ký/quên mật khẩu,
+        # gửi ở task nền timeout 20 giây, lỗi chỉ log.
+        async def _background() -> None:
+            try:
+                await asyncio.wait_for(
+                    asyncio.to_thread(
+                        self._send_blocking,
+                        to_email=to_email,
+                        subject=subject,
+                        body=body,
+                    ),
+                    timeout=20,
+                )
+                self._log.info(
+                    "SMTP mail sent to %s: %s", to_email, subject
+                )
+            except Exception as exc:
+                self._log.warning(
+                    "SMTP background failed to %s: %s",
+                    to_email,
+                    type(exc).__name__,
+                )
+
+        asyncio.create_task(_background())
 
     async def send_verification(self, *, email: str, token: str) -> None:
         url = f"{self.base_url}/auth/verify-email?token={token}"
