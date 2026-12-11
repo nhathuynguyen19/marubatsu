@@ -25,3 +25,6 @@
     display: none;
   }
 }
+
+/* Sang: nen xam rat nhat, the trang vien/bong ro (Chu tich 11/12). */
+html:not(.dark) body { background-color: #F3F4F6; }
