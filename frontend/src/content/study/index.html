@@ -60,12 +60,9 @@
   .dark .grade-btn.grade-half.grade-selected { background-color: #4A4023 !important; color: #F3E3B3 !important; border-color: #8A6D1F !important; }
   .dark .grade-btn.grade-known.grade-selected { background-color: #2C4A38 !important; color: #CDE8D6 !important; border-color: #2F6B4F !important; }
   .dark .grade-btn.grade-again.grade-selected { background-color: #4E2E33 !important; color: #F3CCCC !important; border-color: #A63D3D !important; }
-  /* Tu tiep theo (Chu tich chot 11/12): mac dinh AN truoc cham,
-     giu cho du tru (visibility, khong display) nen hang nut khong
-     nhay desktop/mobile. Cham Chua thuoc/50-50/Quen moi hien de
-     bam tu sang; Da thuoc tu sang, khong hien nut. */
-  #nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; visibility: hidden; }
-  #nextWord.next-visible { visibility: visible; }
+  /* Tu tiep theo (Chu tich bo hide 11/12 23:57): LUON hien, bam
+     duoc ca khi chua cham; hang nut co dinh nen khong nhay. */
+  #nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; }
   #nextWord .next-label-short { display: none; }
   @media (max-width: 639px) {
     /* Man nho (Chu tich bao tran min-width 11/12): hang nut co theo
@@ -168,7 +165,7 @@
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham xam; sau khi cham doi mau theo nut vua bam — Da thuoc xanh,
      Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
-  .grade-status { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .grade-status { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; } /* min-width = nhan dai nhat, toolbar khong no hang khi cham o man nho */
   /* Mau trang thai hoc (Chu tich 11/12): Da thuoc XANH LA, Thuoc 50-50
      vang, Chua thuoc/den han do, Da quen tim, Chua cham xam. Nguon mau
      duy nhat cho huy hieu + thanh tien do + cham chu giai ben duoi. */
@@ -2791,6 +2788,19 @@
      hien khi bam chot (meaningShown) hoac dang giu xem nhanh
      (cardPeeking, tha la an neu chua bam chot). */
   function answerShown() { return meaningShown || cardPeeking; }
+  /* Mat truoc CHI cach viet written_form (kanji day du, khong rut
+     kana): tuyet doi khong fallback sang reading — du lieu/cache
+     thieu written_form thi hien … chu khong lo cach doc kana o mat
+     truoc (loi production 11/12: mat truoc thieu kanji). Chi khi
+     giu/bam hien dap an cach doc kana moi thay the o hang chinh. */
+  function frontWrittenForm(w) {
+    var form = w && w.written_form ? String(w.written_form).trim() : "";
+    return form || "…";
+  }
+  function revealedReadingForm(w) {
+    var form = w && w.reading ? String(w.reading).trim() : "";
+    return form || frontWrittenForm(w);
+  }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
@@ -2876,7 +2886,7 @@
       face.classList.toggle("card-peeking", cardPeeking);
       face.setAttribute("aria-pressed", shown ? "true" : "false");
     }
-    var reading = w.reading || w.written_form || "—";
+    var reading = revealedReadingForm(w);
     var roma = kanaToRomaji(w.reading || "");
     var romaText = (roma && roma !== w.reading) ? roma : "…";
     var meaning = w.meaning || "—";
@@ -2911,7 +2921,7 @@
     if (!shown) {
       /* Mat truoc chi cach viet; romaji/nghia khong con trong DOM
          (visual/accessibility deu khong lo), chi … mo giu cho. */
-      if (wf) wf.textContent = w.written_form;
+      if (wf) wf.textContent = frontWrittenForm(w);
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
       var writtenH = formRow ? formRow.offsetHeight : 0;
@@ -3083,7 +3093,7 @@
     var gr = $("gradeRow");
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
-    if (nx) { nx.classList.remove("next-graded"); nx.classList.remove("next-visible"); }
+    if (nx) { nx.classList.remove("next-graded"); }
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     showCardFlipHint();
   }
@@ -3197,7 +3207,7 @@
     var counter = $("wordCounter");
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
-    if (wf) wf.textContent = w.written_form;
+    if (wf) wf.textContent = frontWrittenForm(w);
     /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
      * dong rieng o day (thong tin bai goc o #lessonLink phia tren) nen
      * an han, khong de khoang trong thua. */
@@ -4973,7 +4983,7 @@
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển từ tiếp theo; Chưa thuộc/50-50 ở lại xem đáp án, nút Từ tiếp theo sẽ hiện để bạn bấm sang khi sẵn sàng." },
+      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển từ tiếp theo; Chưa thuộc/50-50 ở lại xem đáp án, nút Từ tiếp theo luôn hiện, bấm sang bất cứ lúc nào kể cả chưa chấm." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
@@ -5358,7 +5368,7 @@
         var gr = $("gradeRow");
         if (gr) gr.classList.toggle("hidden", knownGrade);
         var nx = $("nextWord");
-        if (nx) { nx.classList.remove("next-graded"); nx.classList.toggle("next-visible", !knownGrade); }
+        if (nx) { nx.classList.remove("next-graded"); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
         if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
         saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
