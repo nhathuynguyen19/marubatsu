@@ -66,3 +66,14 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     assert "CACHE = 'marubatsu-v5'" in gen_sw  # prod khong ket shell cu
+
+
+def test_next_word_always_visible_clickable_before_grade():
+    """Chu tich bo hide 11/12 23:57: Tu tiep theo luon hien, bam
+    duoc chua cham; Da thuoc tu sang, Chua/50-50/Quen o lai."""
+    for f, s in _texts():
+        assert "next-visible" not in s, f
+        assert "#nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; }" in s, f
+        assert "nx.disabled = curIdx >= words.length - 1" in s, f
+        assert "scheduleGradeAdvance(w, grade)" in s, f
+        assert "cancelGradeAdvance()" in s, f
