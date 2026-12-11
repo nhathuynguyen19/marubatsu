@@ -49,6 +49,20 @@ class CommonRepository(Protocol[T]):
         đó; mặc định False để admin vẫn thấy dòng nháp."""
         ...
 
+    async def get_many_by_ids(
+        self,
+        entity_ids: list[EntityId],
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[T]:
+        """Lấy nhiều dòng theo danh sách khóa chính trong 1 query
+        (cùng bộ lọc hiển thị như ``get_by_id``; id không tồn tại/
+        bị lọc thì vắng mặt trong kết quả, không lỗi). Danh sách
+        rỗng trả [] không chạm DB."""
+        ...
+
     async def list(
         self,
         *,
@@ -137,4 +151,9 @@ class EntityRepository(CommonRepository[T], Protocol[T]):
 
     async def add_range(self, entities: list[T]) -> list[T]:
         """Thêm nhiều dòng một lúc (flush một lần, CHƯA commit)."""
+        ...
+
+    async def update_range(self, entities: list[T]) -> list[T]:
+        """Cập nhật nhiều dòng một lúc (merge + flush một lần,
+        CHƯA commit)."""
         ...

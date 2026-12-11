@@ -180,6 +180,17 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
         (UNIQUE(user_id, custom_word_id))."""
         ...
 
+    async def list_by_user_targets(
+        self,
+        user_id: UUID,
+        *,
+        word_ids: list[UUID],
+        custom_word_ids: list[UUID],
+    ) -> list[LearningProgress]:
+        """Tiến độ của user trên các đích cho trước trong 1 query
+        (sync push theo lô). Hai danh sách đều rỗng trả []."""
+        ...
+
     async def list_by_user(
         self,
         user_id: UUID,

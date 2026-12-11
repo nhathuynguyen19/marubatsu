@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -271,6 +271,29 @@ class PostgresLearningProgressRepository(
             .where(LearningProgress.custom_word_id == custom_word_id)
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_user_targets(
+        self,
+        user_id: UUID,
+        *,
+        word_ids: list[UUID],
+        custom_word_ids: list[UUID],
+    ) -> list[LearningProgress]:
+        conditions = []
+        if word_ids:
+            conditions.append(LearningProgress.word_id.in_(word_ids))
+        if custom_word_ids:
+            conditions.append(
+                LearningProgress.custom_word_id.in_(custom_word_ids)
+            )
+        if not conditions:
+            return []
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.user_id == user_id)
+            .where(or_(*conditions))
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_user(
         self,
