@@ -173,6 +173,25 @@
 <script>
 (function(){
   var A = null; /* Lay o init() (khi DOMContentLoaded) — auth.js nap dang defer, luc script inline chay thi window.MarubatsuAuth chua co. */
+  /* (P) Uy quyen goi API co xac thuc cho document top (11/12, loi
+   * /custom-words 401x2 — theo mau Tra cuu syncClient): iframe preload
+   * khong refresh duoc (auth.js chi cho top-level refresh de tranh race
+   * xoay refresh token) va khong co access token trong bo nho JS cua no,
+   * nen MarubatsuAuth.api('/custom-words') cua iframe luon 401 -> thu
+   * lai (refresh bi chan) cung 401 (QA do 2x401, 0x200 khi load /study).
+   * Top doc co token (da dang nhap/refresh o do) nen goi qua top — token
+   * khong roi khoi bo nho top doc, va api() cua top tu refresh + thu
+   * lai khi 401 nhu /sync/full. Mo thang /add-words (top) thi dung
+   * client local nhu cu. Goi o thoi diem goi (khong cache o init) de
+   * top kip nap auth.js truoc khi iframe goi API. */
+  function authClient() {
+    try {
+      if (window.self !== window.top && window.top && window.top.MarubatsuAuth) {
+        return window.top.MarubatsuAuth;
+      }
+    } catch (e) {}
+    return window.MarubatsuAuth;
+  }
   /* =====================================================================
    * Trang Bo sung tu vung — noi API that (anh dan 12:55, D16/D4/D17/D18).
    * Luu qua POST /custom-words, 2 buoc: lan dau chua kem lua chon ma gap
@@ -404,7 +423,7 @@
     listLoading.classList.remove('hidden');
     listError.classList.add('hidden');
     listEmpty.classList.add('hidden');
-    return A.api('/custom-words?limit=100', {}).then(function (items) {
+    return authClient().api('/custom-words?limit=100', {}).then(function (items) {
       listLoading.classList.add('hidden');
       savedList.innerHTML = '';
       customWords = Array.isArray(items) ? items : [];
@@ -666,7 +685,7 @@
     }
     /* Sua qua PATCH /custom-words/{id} — cung luat trung nhu tao moi (D16):
        trung custom khac -> hop chon; trung Kho -> link (D4/D18). */
-    A.api('/custom-words/' + customId, {
+    authClient().api('/custom-words/' + customId, {
       method: 'PATCH',
       body: { written_form: vals[0], reading: vals[1], meaning: vals[2] || null }
     }).then(function (res) {
@@ -722,7 +741,7 @@
   document.getElementById('deleteConfirm').addEventListener('click', function(){
     if (!deleteRow) { closeDeleteModal(); return; }
     var row = deleteRow;
-    A.api('/custom-words/' + row.dataset.customId, { method: 'DELETE' }).then(function () {
+    authClient().api('/custom-words/' + row.dataset.customId, { method: 'DELETE' }).then(function () {
       removeFromCache(row.dataset.customId);
       row.remove();
       updateCount();
@@ -812,7 +831,7 @@
     Object.keys(choice).forEach(function (k) { body[k] = choice[k]; });
     var url = ctx.isEdit ? '/custom-words/' + ctx.customWordId : '/custom-words';
     var method = ctx.isEdit ? 'PATCH' : 'POST';
-    A.api(url, { method: method, body: body }).then(function (res) {
+    authClient().api(url, { method: method, body: body }).then(function (res) {
       handleResult(res, ctx);
     }).catch(function (err) {
       setStatus(err && err.message ? err.message : 'Không lưu được. Thử lại sau.', true);
@@ -1002,7 +1021,7 @@
       reading: reading,
       meaning: meaning || null
     };
-    A.api('/custom-words', { method: 'POST', body: body }).then(function (res) {
+    authClient().api('/custom-words', { method: 'POST', body: body }).then(function (res) {
       handleResult(res, {
         body: body, isEdit: false,
         written: word, reading: reading, meaning: meaning,
@@ -1164,6 +1183,14 @@
     listEmpty.innerHTML = 'Cần <a href="/login?next=%2Fadd-words" class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold underline">đăng nhập</a> để xem và lưu từ của bạn.';
     updateCount();
   }
+  /* (P-b) Nghe 'marubatsu:view-shown' như /study và Tra cứu (11/12, lỗi
+   * /custom-words 401x2): nếu danh sách tải lỗi lúc preload (iframe tải
+   * song song lúc mở /study, token chưa refresh xong) thì tự tải lại khi
+   * mở tab, khỏi cần user bấm "Thử lại" hay reload trang. Chỉ tải lại
+   * khi đang hiện lỗi (danh sách đã tải đúng thì không gọi thêm). */
+  window.addEventListener('marubatsu:view-shown', function () {
+    if (A && listError && !listError.classList.contains('hidden')) loadList();
+  });
   /* auth.js nap dang defer nen chi goi init khi DOMContentLoaded (luc do
      window.MarubatsuAuth da co) — theo mau Tra cuu. */
   if (document.readyState === 'loading') {

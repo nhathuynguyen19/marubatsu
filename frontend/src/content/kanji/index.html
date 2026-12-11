@@ -1,0 +1,347 @@
+<!-- @@TITLE@@ -->Kanji · Marubatsu
+<!-- @@HEAD@@ -->
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+</style>
+<!-- @@CONTENT@@ -->
+<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Kanji | PAGE_SUBTITLE: Học chữ Hán · 14 chữ mẫu | PAGE_SUBTITLE_ID_ATTR: id="kanjiSubtitle" -->
+
+      <!-- Banner du lieu mau (chua noi API) — an di khi API tra du lieu that -->
+      <div id="kanjiSampleBanner" class="mt-5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">Dữ liệu mẫu — chưa nối API dữ liệu kanji. Đang chờ API từ phòng Backend để tải đủ dữ liệu.</div>
+
+      <!-- Search + filter -->
+      <div class="flex flex-col sm:flex-row gap-3 mt-5">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="kanjiSearch" type="text" placeholder="Tìm kanji, cách đọc hoặc nghĩa..." autocomplete="off" class="w-full h-12 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        </div>
+        <div class="flex flex-nowrap gap-2 sm:gap-3 sm:shrink-0">
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button> <button type="button" data-course="A1-1" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">A1-1</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="strokeBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="strokeLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Số nét | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="strokeMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button> -->
+        </div>
+      </div>
+
+      <!-- Kanji list -->
+      <section class="mt-4 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <ul id="kanjiList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
+        <div id="kanjiEmpty" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy chữ Kanji nào phù hợp.</div>
+      </section>
+      <p id="kanjiFootnote" class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Chạm vào 1 chữ để xem chi tiết. Dữ liệu mẫu: 14 chữ Kanji thường gặp ở A1-1.</p>
+    </main>
+<!-- @@MODALS@@ -->
+<!-- Modal xem chi tiết kanji -->
+<div id="kanjiModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
+    <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
+    <p id="kanjiModalMeaning" class="text-[15px] mt-3"></p>
+    <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
+  </div>
+</div>
+
+<!-- @@SCRIPTS@@ -->
+<script src="assets/search.js"></script>
+<script src="assets/tab-shell.js" defer></script>
+<script>
+(function(){
+  /* =====================================================================
+   * Trang Kanji — UI truoc, backend sau (anh dan 12:52).
+   * Du lieu MAU (14 chu Kanji thuong gap o A1-1) — chua noi API.
+   * - So net lay tu du lieu that: snapshot offline A1-1 (stroke_data)
+   *   + strokes.json (doi chieu khop nhau).
+   * - Bai dau tien xuat hien lay tu snapshot offline A1-1 (tu chua chu
+   *   do xuat hien o bai nao).
+   * - Cach doc (on/kun) + nghia la chu Kanji pho bien, chuan — chi de
+   *   minh hoa giao dien. KHONG bia du lieu: can API du lieu kanji day
+   *   du thi giam doc phoi hop phong Backend.
+   * Tim trong cache nhu module tra cuu (MarubatsuSearch): kanji,
+   * hiragana, katakana, romaji, nghia — khop chuoi con o bat ky vi tri
+   * nao. Nut dieu huong hoat dong that; khong co nut luu o trang nay.
+   * ===================================================================== */
+  var KANJI_SAMPLE = [
+    { kanji: '日', strokes: 4, onyomi: 'ニチ · ジツ', kunyomi: 'ひ · か', hanviet: 'Nhật', meaning: 'ngày; mặt trời', course: 'A1-1', lesson: 2, lessonName: 'L2 Katsudoo' },
+    { kanji: '月', strokes: 4, onyomi: 'ゲツ · ガツ', kunyomi: 'つき', hanviet: 'Nguyệt', meaning: 'tháng; mặt trăng', course: 'A1-1', lesson: 10, lessonName: 'L10 Rikai' },
+    { kanji: '山', strokes: 3, onyomi: 'サン', kunyomi: 'やま', hanviet: 'Sơn', meaning: 'núi', course: 'A1-1', lesson: 1, lessonName: 'L1 Rikai' },
+    { kanji: '天', strokes: 4, onyomi: 'テン', kunyomi: 'あま', hanviet: 'Thiên', meaning: 'trời', course: 'A1-1', lesson: 1, lessonName: 'L1 Rikai' },
+    { kanji: '門', strokes: 8, onyomi: 'モン', kunyomi: 'かど', hanviet: 'Môn', meaning: 'cổng; cửa', course: 'A1-1', lesson: 8, lessonName: 'L8 Katsudoo' },
+    { kanji: '先', strokes: 6, onyomi: 'セン', kunyomi: 'さき', hanviet: 'Tiên', meaning: 'trước; đầu', course: 'A1-1', lesson: 2, lessonName: 'L2 Katsudoo' },
+    { kanji: '生', strokes: 5, onyomi: 'セイ · ショウ', kunyomi: 'い · う · は', hanviet: 'Sinh', meaning: 'sinh; sống', course: 'A1-1', lesson: 2, lessonName: 'L2 Katsudoo' },
+    { kanji: '学', strokes: 8, onyomi: 'ガク', kunyomi: 'まな', hanviet: 'Học', meaning: 'học', course: 'A1-1', lesson: 10, lessonName: 'L10 Katsudoo' },
+    { kanji: '校', strokes: 10, onyomi: 'コウ', kunyomi: '', hanviet: 'Hiệu', meaning: 'trường', course: 'A1-1', lesson: 9, lessonName: 'L9 Rikai' },
+    { kanji: '電', strokes: 13, onyomi: 'デン', kunyomi: '', hanviet: 'Điện', meaning: 'điện', course: 'A1-1', lesson: 3, lessonName: 'L3 Katsudoo' },
+    { kanji: '人', strokes: 2, onyomi: 'ジン · ニン', kunyomi: 'ひと', hanviet: 'Nhân', meaning: 'người', course: 'A1-1', lesson: 8, lessonName: 'L8 Katsudoo' },
+    { kanji: '大', strokes: 3, onyomi: 'ダイ · タイ', kunyomi: 'おお', hanviet: 'Đại', meaning: 'lớn', course: 'A1-1', lesson: 7, lessonName: 'L7 Katsudoo' },
+    { kanji: '小', strokes: 3, onyomi: 'ショウ', kunyomi: 'ちい · こ', hanviet: 'Tiểu', meaning: 'nhỏ', course: 'A1-1', lesson: 7, lessonName: 'L7 Katsudoo' },
+    { kanji: '本', strokes: 5, onyomi: 'ホン', kunyomi: 'もと', hanviet: 'Bản', meaning: 'sách; gốc', course: 'A1-1', lesson: 2, lessonName: 'L2 Katsudoo' }
+  ];
+  var list = document.getElementById('kanjiList');
+  var emptyState = document.getElementById('kanjiEmpty');
+  var subtitle = document.getElementById('kanjiSubtitle');
+  var searchInput = document.getElementById('kanjiSearch');
+  var sampleBanner = document.getElementById('kanjiSampleBanner');
+  var footnote = document.getElementById('kanjiFootnote');
+  var currentCourse = 'all';
+  var currentLesson = 'all';
+  var currentStroke = 'all';
+  /* Nguon du lieu hien tai: mac dinh la mau (14 chu); khi API tra du lieu
+   * that thi doi sang du lieu API. `usingApi` de doi nhan (banner/phu de). */
+  var KANJI_DATA = KANJI_SAMPLE;
+  var usingApi = false;
+
+  /* =====================================================================
+   * Noi API GET /catalog/kanji (chuan bi theo hop dong KanjiOut, anh duyet
+   * dung kanjidic2 de seed on/kun 11/12 ~23:22 — CHI NOI KHI endpoint +
+   * seed da xong, KHONG tu seed; endpoint chua co thi giu du lieu mau).
+   * KanjiOut: character, on_reading, kun_reading, romaji, meaning,
+   * han_viet, strokes, course_id, lesson_id, lessons[].
+   * - on/kun + nghia hien DUNG du lieu seed tra ve, KHONG tu bia.
+   * - meaning la nghia tieng Anh tu kanjidic2 (seed co 837 nghia Anh);
+   *   KHONG dich sang tieng Viet, KHONG tu them nghia.
+   * - han_viet chi co 14/837 chu (con lai NULL) — hien '—' khi thieu,
+   *   KHONG tu bia Han-Viet.
+   * - romaji: dung truong romaji API tra ve khi co; khong co thi suy
+   *   ra tu kana nhu truoc (du lieu mau khong co romaji).
+   * - on/kun co the la chuoi hoac mang — chuan hoa ve chuoi 'A · B'.
+   * - lessons[]: cac bai chu do xuat hien — hien bai dau o dong danh
+   *   sach, hien tat ca o modal chi tiet.
+   * ===================================================================== */
+  function apiBase() {
+    if (window.location.port === '3000') {
+      return 'http://' + window.location.hostname + ':8000';
+    }
+    return '';
+  }
+  function normalizeReading(v) {
+    if (!v) return '';
+    if (Array.isArray(v)) return v.filter(function (s) { return s; }).join(' · ');
+    return String(v).replace(/[,;]\s*/g, ' · ').trim();
+  }
+  function lessonNameOf(item, lessons) {
+    if (lessons && lessons.length) {
+      var first = lessons[0];
+      if (first && (first.name || first.title)) return first.name || first.title;
+      if (first && first.lesson_id != null) return 'Bài ' + first.lesson_id;
+    }
+    if (item.lesson_id != null) return 'Bài ' + item.lesson_id;
+    return '';
+  }
+  function mapKanjiOut(item) {
+    var lessons = Array.isArray(item.lessons) ? item.lessons : [];
+    var lessonName = lessonNameOf(item, lessons);
+    var lessonNames = lessons.map(function (l) {
+      return (l && (l.name || l.title)) || (l && l.lesson_id != null ? 'Bài ' + l.lesson_id : '');
+    }).filter(function (s) { return s; });
+    return {
+      kanji: item.character || '',
+      strokes: item.strokes || 0,
+      onyomi: normalizeReading(item.on_reading),
+      kunyomi: normalizeReading(item.kun_reading),
+      romaji: item.romaji || '',
+      hanviet: item.han_viet || '',
+      meaning: item.meaning || '',
+      course: item.course_id != null ? String(item.course_id) : '',
+      lesson: item.lesson_id != null ? item.lesson_id : '',
+      lessonName: lessonName,
+      lessonNames: lessonNames,
+      lessons: lessons
+    };
+  }
+  function loadKanjiFromApi() {
+    fetch(apiBase() + '/catalog/kanji', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      var items = Array.isArray(data) ? data : (data && data.items) || [];
+      if (!items.length) return; /* API chua co du lieu — giu du lieu mau. */
+      KANJI_DATA = items.map(mapKanjiOut);
+      usingApi = true;
+      if (sampleBanner) sampleBanner.classList.add('hidden');
+      if (footnote) footnote.textContent = 'Chạm vào 1 chữ để xem chi tiết. Dữ liệu từ kanjidic2 — on/kun và nghĩa theo dữ liệu seed.';
+      currentCourse = 'all';
+      currentLesson = 'all';
+      currentStroke = 'all';
+      document.getElementById('courseLabel').textContent = 'Khóa';
+      document.getElementById('lessonLabel').textContent = 'Bài';
+      document.getElementById('strokeLabel').textContent = 'Số nét';
+      buildCourseMenu();
+      buildLessonMenu();
+      buildStrokeMenu();
+      render();
+    }).catch(function () {
+      /* Endpoint chua co / loi mang — giu du lieu mau + banner (khong bao loi). */
+    });
+  }
+
+  function readingOf(k) {
+    return [k.onyomi, k.kunyomi].filter(function (s) { return s; }).join(' · ');
+  }
+  function romajiOf(k) {
+    if (k.romaji) return k.romaji;
+    var S = window.MarubatsuSearch;
+    return S ? S.kanaToRomaji(readingOf(k).replace(/ · /g, ' ')) : '';
+  }
+  /* Tim dung chung (kanji + kana + romaji + nghia + Han-Viet, khop chuoi con) — module MarubatsuSearch */
+  function matchesSearch(k, q) {
+    var S = window.MarubatsuSearch;
+    if (!S) return true;
+    return S.matches({ written_form: k.kanji, reading: readingOf(k), meaning: k.meaning, hanviet: k.hanviet }, q);
+  }
+  function makeRow(k) {
+    var li = document.createElement('li');
+    li.className = 'kanji-row flex items-center gap-4 px-4 md:px-5 py-3.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5';
+    li.dataset.course = k.course;
+    li.dataset.lesson = String(k.lesson);
+    li.dataset.strokes = String(k.strokes);
+    var romaji = romajiOf(k);
+    li.innerHTML =
+      '<span class="kanji-char font-jp text-[32px] md:text-4xl leading-none font-bold w-12 shrink-0 text-center"></span>' +
+      '<span class="min-w-0 flex-1">' +
+        '<span class="kanji-reading block text-sm text-gray-500 dark:text-gray-400"></span>' +
+        '<span class="kanji-meaning block text-[15px] mt-0.5"></span>' +
+      '</span>' +
+      '<span class="kanji-meta shrink-0 text-sm text-gray-500 dark:text-gray-400"></span>';
+    li.querySelector('.kanji-char').textContent = k.kanji;
+    li.querySelector('.kanji-reading').textContent = readingOf(k) + (romaji ? ' · ' + romaji : '');
+    li.querySelector('.kanji-meaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : ' · —');
+    li.querySelector('.kanji-meta').textContent = k.strokes + ' nét · ' + k.lessonName;
+    li.addEventListener('click', function () { openModal(k); });
+    return li;
+  }
+  function filtered() {
+    var q = (searchInput.value || '').trim().toLowerCase();
+    return KANJI_DATA.filter(function (k) {
+      if (currentCourse !== 'all' && k.course !== currentCourse) return false;
+      if (currentLesson !== 'all' && String(k.lesson) !== currentLesson) return false;
+      if (currentStroke !== 'all' && String(k.strokes) !== currentStroke) return false;
+      if (!matchesSearch(k, q)) return false;
+      return true;
+    });
+  }
+  function render() {
+    var rows = filtered();
+    list.innerHTML = '';
+    rows.forEach(function (k) { list.appendChild(makeRow(k)); });
+    emptyState.classList.toggle('hidden', rows.length !== 0);
+    subtitle.textContent = 'Học chữ Hán · Hiển thị ' + rows.length + ' / ' + KANJI_DATA.length + (usingApi ? ' chữ' : ' chữ mẫu');
+  }
+  /* ---- Dropdown loc (theo mau Tra cuu) ---- */
+  function closeAllMenus(except) {
+    ['courseMenu', 'lessonMenu', 'strokeMenu'].forEach(function (id) {
+      var m = document.getElementById(id);
+      if (m && m !== except) m.classList.add('hidden');
+    });
+    [['courseBtn', 'courseMenu'], ['lessonBtn', 'lessonMenu'], ['strokeBtn', 'strokeMenu']].forEach(function (pair) {
+      var b = document.getElementById(pair[0]);
+      var m = document.getElementById(pair[1]);
+      if (b) b.setAttribute('aria-expanded', String(!!m && !m.classList.contains('hidden')));
+    });
+  }
+  function wireDropdown(btnId, menuId, onPick) {
+    var btn = document.getElementById(btnId);
+    var menu = document.getElementById(menuId);
+    if (!btn || !menu) return;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasHidden = menu.classList.contains('hidden');
+      closeAllMenus(menu);
+      menu.classList.toggle('hidden', !wasHidden);
+      btn.setAttribute('aria-expanded', String(wasHidden));
+    });
+    menu.addEventListener('click', function (e) {
+      var t = e.target.closest('button[data-course], button[data-lesson], button[data-stroke]');
+      if (!t) return;
+      onPick(t);
+      closeAllMenus();
+      render();
+    });
+  }
+  function buildCourseMenu() {
+    var menu = document.getElementById('courseMenu');
+    var courses = [];
+    KANJI_DATA.forEach(function (k) {
+      if (k.course && courses.indexOf(k.course) < 0) courses.push(k.course);
+    });
+    courses.sort();
+    var html = '<button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button>';
+    courses.forEach(function (c) {
+      html += '<button type="button" data-course="' + c + '" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">' + c + '</button>';
+    });
+    menu.innerHTML = html;
+  }
+  function buildLessonMenu() {
+    var menu = document.getElementById('lessonMenu');
+    var lessons = [];
+    KANJI_DATA.forEach(function (k) {
+      if (lessons.indexOf(k.lesson) < 0) lessons.push(k.lesson);
+    });
+    lessons.sort(function (a, b) { return a - b; });
+    var html = '<button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button>';
+    lessons.forEach(function (n) {
+      html += '<button type="button" data-lesson="' + n + '" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Bài ' + n + '</button>';
+    });
+    menu.innerHTML = html;
+  }
+  function buildStrokeMenu() {
+    var menu = document.getElementById('strokeMenu');
+    var strokes = [];
+    KANJI_DATA.forEach(function (k) {
+      if (strokes.indexOf(k.strokes) < 0) strokes.push(k.strokes);
+    });
+    strokes.sort(function (a, b) { return a - b; });
+    var html = '<button type="button" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button>';
+    strokes.forEach(function (n) {
+      html += '<button type="button" data-stroke="' + n + '" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">' + n + ' nét</button>';
+    });
+    menu.innerHTML = html;
+  }
+  wireDropdown('courseBtn', 'courseMenu', function (t) {
+    currentCourse = t.dataset.course;
+    document.getElementById('courseLabel').textContent = currentCourse === 'all' ? 'Khóa' : currentCourse;
+  });
+  wireDropdown('lessonBtn', 'lessonMenu', function (t) {
+    currentLesson = t.dataset.lesson;
+    document.getElementById('lessonLabel').textContent = currentLesson === 'all' ? 'Bài' : 'Bài ' + currentLesson;
+  });
+  wireDropdown('strokeBtn', 'strokeMenu', function (t) {
+    currentStroke = t.dataset.stroke;
+    document.getElementById('strokeLabel').textContent = currentStroke === 'all' ? 'Số nét' : currentStroke + ' nét';
+  });
+  document.addEventListener('click', function () { closeAllMenus(); });
+  searchInput.addEventListener('input', render);
+  /* ---- Modal chi tiet ---- */
+  var modal = document.getElementById('kanjiModal');
+  function openModal(k) {
+    document.getElementById('kanjiModalChar').textContent = k.kanji;
+    document.getElementById('kanjiModalReading').textContent = readingOf(k) + (romajiOf(k) ? ' · ' + romajiOf(k) : '');
+    document.getElementById('kanjiModalMeaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : ' · —');
+    var meta = k.strokes + ' nét · ' + k.course + ' · ' + k.lessonName;
+    if (k.lessonNames && k.lessonNames.length > 1) {
+      meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');
+    }
+    document.getElementById('kanjiModalMeta').textContent = meta;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+  function closeModal() {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  document.getElementById('kanjiModalClose').addEventListener('click', closeModal);
+  document.getElementById('kanjiModalBackdrop').addEventListener('click', closeModal);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  buildCourseMenu();
+  buildLessonMenu();
+  buildStrokeMenu();
+  render();
+  /* Thu noi API kanji (neu endpoint + seed da xong thi dung du lieu that;
+   * chua xong thi giu du lieu mau — khong bao loi, khong tu seed). */
+  loadKanjiFromApi();
+})();
+</script>

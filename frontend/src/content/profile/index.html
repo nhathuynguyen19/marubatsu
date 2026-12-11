@@ -3,6 +3,8 @@
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+      <button id="backBtn" type="button" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Trở về trang trước"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Trở về</button>
+
       <!-- @include:partials/page-header.html | PAGE_TITLE: Hồ sơ | PAGE_SUBTITLE: Thông tin tài khoản của bạn. -->
 
       <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
@@ -17,7 +19,16 @@
               <p id="profileEmail" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] truncate">—</p>
               <p class="mt-2 flex flex-wrap gap-2">
                 <span id="roleBadge" class="inline-flex items-center h-6 px-2.5 rounded-full bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white text-xs font-semibold">user</span>
+                <!-- Trang thai xac minh email (Đ6 ĐẢO LẠI 10/12 — đưa xác minh trở lại):
+                     chi HIEN TRANG THAI, khong chan dung app (đang chờ anh trả lời
+                     chặn hay chỉ nhắc) — khong khoa luong theo 1 huong. -->
+                <span id="verifyBadge" class="hidden inline-flex items-center h-6 px-2.5 rounded-full text-xs font-semibold">—</span>
               </p>
+              <div id="verifyBox" class="hidden mt-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-2.5">
+                <p>Email chưa xác minh — bấm link trong email để kích hoạt tài khoản (link có hiệu lực 24 giờ).</p>
+                <button id="resendVerifyBtn" type="button" class="mt-2 h-9 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-amber-800 dark:text-amber-300 font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
+                <p id="resendVerifyMsg" class="hidden text-sm mt-2"></p>
+              </div>
             </div>
           </div>
           <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-5 text-sm">
@@ -67,15 +78,66 @@
           </div>
           <p id="sessionMsg" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-3"></p>
         </section>
+        <!-- Vùng nguy hiểm (mục pháp lý 2 — anh chốt làm trước, 11/12;
+             Backend quyết Q1–Q3: xóa cứng, bắt nhập lại mật khẩu, giữ
+             feedback ẩn danh; endpoint DELETE /auth/me). -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-red-200 dark:border-red-500/30 shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold text-red-600 dark:text-red-400">Vùng nguy hiểm</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Xóa tài khoản sẽ xóa vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy chủ. Hành động này không thể hoàn tác.</p>
+          <div class="flex flex-wrap gap-2.5 mt-4">
+            <button id="deleteAccountBtn" type="button" class="h-11 px-5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700">Xóa tài khoản</button>
+          </div>
+        </section>
       </div>
     </main>
 <!-- @@MODALS@@ -->
+<!-- Modal xóa tài khoản — 2 bước (mục pháp lý 2).
+     Bước 1: hậu quả mất vĩnh viễn + "Để sau".
+     Bước 2: nhập lại mật khẩu → DELETE /auth/me. -->
+<div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+  <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] shadow-xl p-5 md:p-6" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="flex items-start justify-between gap-3">
+      <h3 id="deleteModalTitle" class="text-lg font-bold text-red-600 dark:text-red-400">Xóa tài khoản</h3>
+      <button id="deleteModalClose" type="button" class="text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white text-xl leading-none" aria-label="Đóng">×</button>
+    </div>
+    <!-- Bước 1: hậu quả -->
+    <div id="deleteStep1">
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Xóa tài khoản sẽ <strong>mất vĩnh viễn</strong> và <strong>không khôi phục được</strong>:</p>
+      <ul class="list-disc list-inside text-sm text-[#374151] dark:text-[#D1D5DB] mt-2 space-y-1">
+        <li>Tài khoản của bạn (tên, email)</li>
+        <li>Toàn bộ từ tự tạo của bạn</li>
+        <li>Toàn bộ tiến độ học của bạn</li>
+      </ul>
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Email của bạn sẽ được giải phóng, có thể đăng ký lại bằng email này sau đó.</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">Tiến độ học chỉ lưu trên máy này (chưa đồng bộ) sẽ không bị ảnh hưởng.</p>
+      <div class="flex flex-wrap gap-2.5 mt-4">
+        <button id="deleteContinueBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Tôi hiểu, tiếp tục xóa</button>
+        <button id="deleteLaterBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Để sau</button>
+      </div>
+    </div>
+    <!-- Bước 2: nhập lại mật khẩu -->
+    <div id="deleteStep2" class="hidden">
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để xác nhận, vui lòng nhập lại mật khẩu của bạn. Tài khoản sẽ bị xóa ngay sau khi bạn bấm "Xóa tài khoản của tôi".</p>
+      <label for="deletePassword" class="block text-sm font-semibold mt-3">Mật khẩu</label>
+      <input id="deletePassword" type="password" autocomplete="current-password" class="mt-1 w-full h-11 px-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#262626] text-sm" placeholder="Nhập mật khẩu của bạn" />
+      <p id="deleteError" class="hidden text-sm text-red-600 dark:text-red-400 mt-2"></p>
+      <div class="flex flex-wrap gap-2.5 mt-4">
+        <button id="deleteConfirmBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Xóa tài khoản của tôi</button>
+        <button id="deleteBackBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Quay lại</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- @@SCRIPTS@@ -->
 <script src="assets/auth.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
   var me = null;
+
+  // Nut Tro ve: ve trang truoc (history.back).
+  var backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.addEventListener('click', function () { history.back(); });
 
   function fmtDate(iso) {
     if (!iso) return '—';
@@ -100,6 +162,28 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('profileId').textContent = user.id || '—';
     document.getElementById('roleBadge').textContent =
       user.role === 'admin' ? 'Quản trị viên' : 'Người dùng';
+    /* Trang thai xac minh email: hien nhan + nut gui lai (khong chan). */
+    var vb = document.getElementById('verifyBadge');
+    if (user.email_verified_at) {
+      vb.textContent = 'Đã xác minh email';
+      vb.className = 'inline-flex items-center h-6 px-2.5 rounded-full bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 text-xs font-semibold';
+    } else {
+      vb.textContent = 'Chưa xác minh email';
+      vb.className = 'inline-flex items-center h-6 px-2.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-semibold';
+      document.getElementById('verifyBox').classList.remove('hidden');
+      document.getElementById('resendVerifyBtn').addEventListener('click', function () {
+        var msg = document.getElementById('resendVerifyMsg');
+        var btn = document.getElementById('resendVerifyBtn');
+        btn.disabled = true;
+        A.resendVerification(user.email).then(function (data) {
+          msg.textContent = (data && data.message) || 'Đã gửi lại link xác minh — kiểm tra hộp thư.';
+          msg.classList.remove('hidden');
+        }).catch(function (err) {
+          msg.textContent = (err && err.message) || 'Gửi lại thất bại — thử lại sau.';
+          msg.classList.remove('hidden');
+        }).finally(function () { btn.disabled = false; });
+      });
+    }
     if (user.role === 'admin') {
       document.getElementById('adminBox').classList.remove('hidden');
     }
@@ -139,6 +223,70 @@ document.addEventListener('DOMContentLoaded', function () {
       setTimeout(function () { window.location.href = '/login'; }, 1200);
     }).catch(function (err) {
       msgEl.textContent = (err && err.message) || 'Thu hồi thất bại.';
+    });
+  });
+
+  /* Xóa tài khoản — modal 2 bước (mục pháp lý 2, Backend quyết Q1–Q3
+   * 11/12: xóa cứng, bắt nhập lại mật khẩu, giữ feedback ẩn danh).
+   * Endpoint DELETE /auth/me, body { password }, 204 → clearTokens +
+   * về / + toast. 401 (mật khẩu sai) / 403 (admin cuối) → lỗi trong
+   * modal, không đóng. */
+  var delBtn = document.getElementById('deleteAccountBtn');
+  var delModal = document.getElementById('deleteModal');
+  var delStep1 = document.getElementById('deleteStep1');
+  var delStep2 = document.getElementById('deleteStep2');
+  var delPw = document.getElementById('deletePassword');
+  var delErr = document.getElementById('deleteError');
+  var delConfirm = document.getElementById('deleteConfirmBtn');
+  function openDeleteModal() {
+    delStep2.classList.add('hidden');
+    delStep1.classList.remove('hidden');
+    delErr.classList.add('hidden');
+    delErr.textContent = '';
+    delPw.value = '';
+    delModal.classList.remove('hidden');
+  }
+  function closeDeleteModal() { delModal.classList.add('hidden'); }
+  function showDeleteErr(msg) {
+    delErr.textContent = msg;
+    delErr.classList.remove('hidden');
+  }
+  delBtn.addEventListener('click', openDeleteModal);
+  document.getElementById('deleteModalClose').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteLaterBtn').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteContinueBtn').addEventListener('click', function () {
+    delStep1.classList.add('hidden');
+    delStep2.classList.remove('hidden');
+    delPw.focus();
+  });
+  document.getElementById('deleteBackBtn').addEventListener('click', function () {
+    delStep2.classList.add('hidden');
+    delStep1.classList.remove('hidden');
+    delErr.classList.add('hidden');
+  });
+  delModal.addEventListener('click', function (e) { if (e.target === delModal) closeDeleteModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !delModal.classList.contains('hidden')) closeDeleteModal();
+  });
+  delPw.addEventListener('input', function () { delErr.classList.add('hidden'); });
+  delPw.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); delConfirm.click(); }
+  });
+  delConfirm.addEventListener('click', function () {
+    var pw = delPw.value;
+    if (!pw) { showDeleteErr('Vui lòng nhập mật khẩu để xác nhận.'); delPw.focus(); return; }
+    delConfirm.disabled = true;
+    delConfirm.textContent = 'Đang xóa...';
+    A.deleteAccount(pw).then(function () {
+      /* 204: xóa phiên tại chỗ rồi về trang chủ + toast. */
+      if (A.clearTokens) A.clearTokens();
+      try { sessionStorage.setItem('marubatsu-toast', 'Tài khoản của bạn đã được xóa.'); } catch (e) {}
+      window.location.href = '/';
+    }).catch(function (err) {
+      /* 401 mật khẩu sai / 403 admin cuối: lỗi trong modal, không đóng. */
+      showDeleteErr((err && err.message) || 'Xóa tài khoản thất bại — thử lại sau.');
+      delConfirm.disabled = false;
+      delConfirm.textContent = 'Xóa tài khoản của tôi';
     });
   });
 });

@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Chieu rong toi thieu thong nhat cho toan bo trang (layout chung +
+     trang doc lap login/dang ky/quen/doi mat khau/admin/404): 320px la
+     muc nho nhat cua mobile. Nguoi dung thu nho cua so het co thi trang
+     cuon ngang thay vi vo giao dien. */
+  html,
+  body {
+    min-width: 320px;
+  }
+}
+
+/* Trang auth (login/dang ky/quen/dat lai MK/admin/404): tren DESKTOP
+   (md tro len, >=768px) an layout chung de mo trang rieng; tren MOBILE
+   hien lai layout chung (header + tab bar + footer).
+   Dat NGOAI @layer de thang lop utilities (.md:flex cua sidebar) —
+   neu de trong @layer base thi thua utilities du specificity cao hon. */
+@media (min-width: 768px) {
+  body.page-auth #sidebar,
+  body.page-auth header,
+  body.page-auth footer {
+    display: none;
+  }
+}
