@@ -20,6 +20,7 @@ logging.basicConfig(level=logging.INFO)
 
 from app.config import settings
 from app.db import AsyncSessionLocal
+from app.payload_guard import PayloadGuardMiddleware
 from app.rate_limit import (
     StaticExemptSlowAPIMiddleware,
     limiter,
@@ -137,6 +138,7 @@ app.add_middleware(
 # Chỉ method/path/status/duration_ms, không query/header/body/token.
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestTimingMiddleware)
+app.add_middleware(PayloadGuardMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 

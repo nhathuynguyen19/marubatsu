@@ -251,7 +251,13 @@ class PostgresRefreshTokenRepository(
     ) -> RefreshToken | None:
         stmt = (
             select(RefreshToken)
-            .where(RefreshToken.previous_token_hash == token_hash)
+            .where(
+                or_(
+                    RefreshToken.previous_token_hash == token_hash,
+                    RefreshToken.previous2_token_hash == token_hash,
+                    RefreshToken.previous3_token_hash == token_hash,
+                )
+            )
             .with_for_update()
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
@@ -283,7 +289,11 @@ class PostgresRefreshTokenRepository(
         self, token_hash: str
     ) -> tuple[RefreshToken, User | None] | None:
         return await self._get_with_user(
-            RefreshToken.previous_token_hash == token_hash
+            or_(
+                RefreshToken.previous_token_hash == token_hash,
+                RefreshToken.previous2_token_hash == token_hash,
+                RefreshToken.previous3_token_hash == token_hash,
+            )
         )
 
 

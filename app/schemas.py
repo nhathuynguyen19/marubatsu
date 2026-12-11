@@ -551,8 +551,10 @@ class SyncPushIn(BaseModel):
     dùng cho lần đồng bộ lúc đăng nhập qua modal.
     """
 
-    progress: list[SyncPushProgressIn] = []
-    states: list[SyncPushStateIn] = []
+    progress: list[SyncPushProgressIn] = Field(
+        default=[], max_length=3000
+    )
+    states: list[SyncPushStateIn] = Field(default=[], max_length=100)
     mode: Literal["newer_wins", "merge"] = "newer_wins"
 
 
