@@ -3197,6 +3197,7 @@
     var view = ev && ev.detail && ev.detail.view;
     if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
     viewShown = true;
+    try { window.__marubatsuViewShownAck = "/study"; } catch (e) {}
     startInitialLoad();
   }
   function shouldLoadImmediately() {
@@ -3719,6 +3720,26 @@
      * tai ngay (shouldLoadImmediately). */
     window.addEventListener("marubatsu:view-shown", onViewShown);
     if (shouldLoadImmediately()) startInitialLoad();
+    else {
+      /* Phong mat su kien view-shown (Kaito bao 11/12 ke sach ket "Dang
+       * tai khoa hoc"): iframe da HIEN ma su kien khong toi (shell cu/
+       * cache SW lech ban, callback bi bo qua khi bam tab nhanh) thi tu
+       * tai. Iframe an preload display:none -> rect 0 -> khong tai som,
+       * giu nguyen gate chong tai trung. */
+      var viewFallbackTimer = (typeof setInterval === "function") ? setInterval(function () {
+        if (loadStarted) { if (viewFallbackTimer) clearInterval(viewFallbackTimer); return; }
+        try {
+          var fe = window.frameElement;
+          if (!fe) return;
+          var r = fe.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 &&
+              window.getComputedStyle(fe).display !== "none") {
+            if (viewFallbackTimer) clearInterval(viewFallbackTimer);
+            onViewShown({ detail: { view: "/study" } });
+          }
+        } catch (e) {}
+      }, 500) : null;
+    }
     try {
     /* Dropdown chung (nút Lọc + nút khóa học; item khóa học gắn riêng) */
     document.querySelectorAll(".dropdown-btn").forEach(function (btn) {
