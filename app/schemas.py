@@ -542,6 +542,16 @@ class SyncPushStateIn(BaseModel):
     updated_at: datetime
 
 
+class SyncPushCustomWordIn(BaseModel):
+    """Từ bổ sung local của khách đẩy lên khi đăng nhập đồng bộ."""
+
+    client_id: UUID
+    lesson_id: UUID
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+
+
 class SyncPushIn(BaseModel):
     """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
     client đẩy lên server theo lô để gộp.
@@ -555,6 +565,9 @@ class SyncPushIn(BaseModel):
         default=[], max_length=3000
     )
     states: list[SyncPushStateIn] = Field(default=[], max_length=100)
+    custom_words: list[SyncPushCustomWordIn] = Field(
+        default=[], max_length=1000
+    )
     mode: Literal["newer_wins", "merge"] = "newer_wins"
 
 

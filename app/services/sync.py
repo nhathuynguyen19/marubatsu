@@ -158,6 +158,15 @@ class ProgressPushItem:
 
 
 @dataclass
+class CustomWordPushItem:
+    client_id: UUID
+    lesson_id: UUID
+    written_form: str = ""
+    reading: str = ""
+    meaning: str | None = None
+
+
+@dataclass
 class StatePushItem:
     """1 trạng thái học client đẩy lên — đúng trường UserStudyState."""
 
@@ -198,6 +207,7 @@ class SyncService(Protocol):
         progress: list[ProgressPushItem],
         states: list[StatePushItem],
         mode: str = "newer_wins",
+        custom_words: list[CustomWordPushItem] | None = None,
     ) -> FullCatalog:
         """Gộp tiến độ + trạng thái từ cache client lên server rồi trả
         toàn bộ FullCatalog đã gộp. `mode="newer_wins"` (mặc định):
@@ -405,6 +415,7 @@ class DefaultSyncService(ServiceBase):
         progress: list[ProgressPushItem],
         states: list[StatePushItem],
         mode: str = "newer_wins",
+        custom_words: list[CustomWordPushItem] | None = None,
     ) -> FullCatalog:
         if mode not in _PUSH_MODES:
             raise ValidationError(
@@ -421,6 +432,30 @@ class DefaultSyncService(ServiceBase):
             self._validate_progress_item(item)
         for item in states:
             self._validate_state_item(item)
+        # Từ bổ sung local của khách: tạo hoặc khớp cặp đã có,
+        # ánh xạ client_id sang id server cho tiến độ kèm theo.
+        id_map: dict[UUID, UUID] = {}
+        for item in custom_words or []:
+            written = item.written_form.strip()
+            reading = item.reading.strip()
+            if not written or not reading:
+                continue
+            existing = await self._custom_words.get_by_user_pair(
+                user_id, written, reading, include_deleted=True
+            )
+            if existing is None:
+                existing = CustomWord(
+                    user_id=user_id,
+                    lesson_id=item.lesson_id,
+                    written_form=written,
+                    reading=reading,
+                    meaning=(item.meaning or "").strip() or None,
+                )
+                await self._custom_words.add(existing)
+            id_map[item.client_id] = existing.id
+        for item in progress:
+            if item.custom_word_id in id_map:
+                item.custom_word_id = id_map[item.custom_word_id]
         await self._push_progress_batch(user_id, progress, mode)
         for item in states:
             await self._push_state(user_id, item)
