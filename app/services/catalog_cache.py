@@ -20,9 +20,20 @@ fallback, không còn 2 nguồn version lệch nhau.
 Tái kiểm tra lười (§5.3C): ``get_versions`` kiểm tra lại DB khi đã
 >60s từ lần kiểm tra gần nhất (tối đa 1 lần/60s, có lock chống chạy
 trùng); lệch nhóm nào thì reload nhóm đó từ DB + log WARNING; DB lỗi
-thì giữ snapshot RAM cũ (không 500). Background task tái kiểm tra
-định kỳ 60s + write-through + tái kiểm tra ngay sau ghi là BƯỚC 3 —
-không làm ở đây.
+thì giữ snapshot RAM cũ (không 500).
+
+Bước 3 (write-through, §5.4 + §5.5 + §5.3C): việc ghi qua app cập nhật
+RAM ngay sau khi DB commit thành công (``apply_*`` — chỉ gọi SAU commit,
+lấy dữ liệu từ response body); đánh dấu dirty khi lỗi (``mark_dirty``) —
+lần tái kiểm tra tiếp theo reload nhóm dirty từ DB trước khi trả; tái
+kiểm tra ngay sau ghi (``CatalogService.sync_cache_after_write``) để bắt
+hiệu ứng phụ response không trả về; task nền 60s (``run_revalidation_loop``)
+bắt thay đổi ngoài app (seed/SQL tay/migration). Tombstone xóa hẳn ở
+module ``hard_delete_tombstones`` (bước Q3) — delta từ RAM đã cộng id xóa
+hẳn; write-through xóa hẳn chỉ gỡ từ khỏi dict RAM (xem
+``apply_word_hard_deleted``). Giới hạn: tombstone mất sau restart —
+client lâu không mở trang vẫn cần đối chiếu count (lưới cuối, phía
+frontend).
 
 Thiết kế (kế hoạch §5.1/§5.2/§3.4):
 - ``CatalogCache`` giữ toàn bộ dữ liệu chung trong RAM: dict theo nhóm +
@@ -72,9 +83,9 @@ import asyncio
 import logging
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Iterable
 from uuid import UUID
 
 from app.models import (
@@ -96,7 +107,9 @@ from app.schemas import (
     WrittenCharacterOut,
 )
 from .catalog_versions import (
+    EPOCH,
     CatalogVersions,
+    GroupVersion,
     compute_catalog_versions,
 )
 
@@ -147,6 +160,29 @@ class PreloadResult:
     total_seconds: float
 
 
+def _word_effective(word: Word) -> datetime:
+    """Mốc thay đổi của 1 từ — nhóm words dùng
+    MAX(COALESCE(edited_at, created_at)) (xem _version_stamp)."""
+    return word.edited_at or word.created_at or EPOCH
+
+
+def _row_effective(row: WordOccurrence | GrammarFoundation) -> datetime:
+    """Mốc thay đổi của 1 dòng có edited_at (occurrences/foundations)
+    — MAX(edited_at), không COALESCE (giống _version_stamp)."""
+    return row.edited_at or EPOCH
+
+
+def _bump_versions(
+    versions: CatalogVersions, group: str, version: datetime, count: int
+) -> CatalogVersions:
+    """CatalogVersions mới với 1 nhóm đổi version/count — frozen nên
+    phải thay bằng `replace`; `catalog_version` tính lại trong
+    `__post_init__` (max 8 nhóm)."""
+    return replace(
+        versions, **{group: GroupVersion(version=version, count=count)}
+    )
+
+
 class CatalogCache:
     """Toàn bộ dữ liệu chung trong RAM (cấu trúc §5.1)."""
 
@@ -182,6 +218,14 @@ class CatalogCache:
         # tra lần nào kể từ preload (lần gọi version đầu tiên sau
         # >60s sẽ kiểm tra).
         self.last_revalidated_at: datetime | None = None
+        # -- Dirty (§5.4, bước 3): nhóm RAM có thể đã lệch DB sau khi
+        # write-through lỗi — lần tái kiểm tra tiếp theo reload nhóm
+        # đó từ DB trước khi trả, thay vì trả RAM cũ. Không bao giờ
+        # tự "sửa" DB cho khớp RAM. Ghi chú: `mark_dirty` là hàm
+        # đồng bộ (không await) nên set này an toàn trong asyncio
+        # (code đồng bộ chạy nguyên tử giữa các lần await); các hàm
+        # apply_* đổi set này khi đang giữ `self._lock`.
+        self.dirty: set[str] = set()
         # -- Trạng thái: "loading" | "ready" | "unavailable" ----------
         self.status: str = "loading"
         self._ready: asyncio.Event = asyncio.Event()
@@ -355,6 +399,9 @@ class CatalogCache:
             # Vừa tải xong từ DB nên versions đang mới — lần tái kiểm
             # tra đầu tiên là 60s sau (tránh tốn 8 aggregate ngay).
             self.last_revalidated_at = datetime.now(timezone.utc)
+            # Preload nạp lại toàn bộ từ DB nên mọi nhóm dirty đều đã
+            # sạch (bước 3).
+            self.dirty.clear()
             self.preload_durations = dict(durations)
             self.preload_total_seconds = time.monotonic() - started
             self.status = "ready"
@@ -404,28 +451,61 @@ class CatalogCache:
         word_characters: WordCharacterRepository | None = None,
         now: datetime | None = None,
     ) -> CatalogVersions | None:
-        """Version Kho từ RAM + tái kiểm tra lười (§5.3C, bước 2).
+        """Version Kho từ RAM + tái kiểm tra lười (§5.3C, bước 2) —
+        vỏ mỏng quanh `revalidate(force=False)`: <60s từ lần kiểm tra
+        gần nhất và không có nhóm dirty thì trả snapshot RAM ngay
+        (0 query DB). Cache chưa ready/unavailable → None (caller
+        đọc DB)."""
+        return await self.revalidate(
+            courses=courses,
+            lessons=lessons,
+            words=words,
+            occurrences=occurrences,
+            grammar_points=grammar_points,
+            kanji=kanji,
+            foundations=foundations,
+            written_characters=written_characters,
+            word_characters=word_characters,
+            now=now,
+            force=False,
+        )
 
-        - Cache chưa ready/unavailable → None (caller đọc DB).
-        - <60s từ lần tái kiểm tra gần nhất → trả snapshot RAM ngay
-          (0 query DB).
-        - Quá 60s → tính lại versions từ DB (8 aggregate); lệch nhóm
-          nào thì reload nhóm đó từ DB + log WARNING; DB lỗi thì giữ
-          snapshot RAM cũ (không 500).
+    async def revalidate(
+        self,
+        *,
+        courses: CourseRepository,
+        lessons: LessonRepository,
+        words: WordRepository,
+        occurrences: WordOccurrenceRepository,
+        grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
+        foundations: GrammarFoundationRepository,
+        written_characters: WrittenCharacterRepository,
+        word_characters: WordCharacterRepository | None = None,
+        now: datetime | None = None,
+        force: bool = False,
+    ) -> CatalogVersions | None:
+        """Tái kiểm tra RAM cache với DB (§5.3C, bước 3) — HÀM CHUNG
+        cho cả 3 đường: lazy (``get_versions``, force=False), task
+        nền 60s và tái kiểm tra ngay sau ghi (force=True).
+
+        - ``force=False``: chỉ chạy khi đã >60s từ lần kiểm tra gần
+          nhất HOẶC có nhóm dirty; chưa tới lúc thì trả snapshot RAM
+          ngay (0 query). ``force=True``: chạy ngay bất kể mốc.
+        - Tính lại versions từ DB (8 aggregate); lệch nhóm nào thì
+          reload nhóm đó từ DB + log WARNING; nhóm dirty luôn reload
+          dù version có lệch hay không (dữ liệu RAM có thể lệch dù
+          version trùng — vd write-through lỗi giữa chừng); reload
+          xong thì hết dirty.
+        - DB lỗi / reload lỗi thì giữ snapshot RAM cũ (không 500).
         - Lock chống 2 lần tái kiểm tra chạy trùng; caller vào sau
           kiểm tra lại mốc trong lock (có thể caller trước vừa xong).
+        - Cache chưa ready/unavailable → None.
         """
         if not self.available or self.versions is None:
             return None
         check_at = now or datetime.now(timezone.utc)
-        last = self.last_revalidated_at
-        if (
-            last is not None
-            and (check_at - last).total_seconds()
-            < REVALIDATE_INTERVAL_SECONDS
-        ):
-            return self.versions
-        async with self._revalidate_lock:
+        if not force and not self.dirty:
             last = self.last_revalidated_at
             if (
                 last is not None
@@ -433,6 +513,15 @@ class CatalogCache:
                 < REVALIDATE_INTERVAL_SECONDS
             ):
                 return self.versions
+        async with self._revalidate_lock:
+            if not force and not self.dirty:
+                last = self.last_revalidated_at
+                if (
+                    last is not None
+                    and (check_at - last).total_seconds()
+                    < REVALIDATE_INTERVAL_SECONDS
+                ):
+                    return self.versions
             try:
                 fresh = await compute_catalog_versions(
                     courses=courses,
@@ -461,6 +550,8 @@ class CatalogCache:
                 # thì tập dùng có thể đổi dù version nhóm characters
                 # không nhích, nên reload luôn characters.
                 drifted.add("written_characters")
+            # Nhóm dirty luôn reload (xem docstring trên).
+            drifted |= set(self.dirty)
             if not drifted:
                 self.last_revalidated_at = check_at
                 return self.versions
@@ -489,7 +580,208 @@ class CatalogCache:
                     exc,
                 )
                 return self.versions
+            self.dirty -= drifted
             return fresh
+
+    def mark_dirty(self, group: str) -> None:
+        """Đánh dấu 1 nhóm RAM có thể đã lệch DB (§5.4, bước 3) — lần
+        tái kiểm tra tiếp theo reload nhóm đó từ DB trước khi trả.
+        Gọi khi write-through nhóm đó lỗi (caller đã log ERROR).
+        Không làm gì khi cache chưa ready (preload sau nạp lại)."""
+        if not self.available:
+            return
+        self.dirty.add(group)
+        _log.warning(
+            "catalog cache nhom %s bi danh dirty — se reload tu DB o "
+            "lan tai kiem tra tiep theo",
+            group,
+        )
+
+    # -- Write-through (§5.4, bước 3) ---------------------------------
+    # Quy tắc chung: CHỈ gọi SAU KHI DB commit thành công (router gọi
+    # sau khi service trả về — service dùng @atomic nên lúc trả về là
+    # đã commit). Dữ liệu lấy từ response body (dòng vừa ghi), KHÔNG
+    # query lại DB. Không làm gì khi cache chưa ready (preload sau sẽ
+    # nạp từ DB). Mỗi hàm cập nhật dict + json + versions của nhóm
+    # mình (version = max(cũ, mốc dòng mới) — chỉ tiến, không lùi;
+    # count = số dòng visible trong RAM). Chỉ dòng CÔNG KHAI mới vào
+    # cache / ảnh hưởng version (Q2: only_public) — dòng nháp thì gỡ
+    # khỏi dict, không nhích version.
+    async def apply_word(self, word: Word) -> None:
+        """Write-through 1 từ Kho: sửa / khôi phục / xóa mềm (§5.4).
+        - Visible công khai → upsert vào `words` (+ json), gỡ khỏi
+          `deleted_words`.
+        - Xóa mềm công khai → chuyển sang `deleted_words` (+ id vào
+          `deleted_word_ids` để delta trả).
+        - Nháp → gỡ khỏi cả 2 dict (không vào cache).
+        - Version words = max(cũ, edited_at/created_at của từ),
+          count = số từ visible trong RAM."""
+        if not self.available or self.versions is None:
+            return
+        async with self._lock:
+            was_visible = word.id in self.words
+            was_deleted = word.id in self.deleted_words
+            self.words.pop(word.id, None)
+            self.words_json.pop(word.id, None)
+            self.deleted_words.pop(word.id, None)
+            self.deleted_word_ids.discard(word.id)
+            public_visible = (
+                word.is_public is not False and not word.is_deleted
+            )
+            public_deleted = (
+                word.is_public is not False and bool(word.is_deleted)
+            )
+            if public_visible:
+                self.words[word.id] = word
+                self.words_json[word.id] = WordOut.model_validate(
+                    word
+                ).model_dump(mode="json")
+            elif public_deleted:
+                self.deleted_words[word.id] = word
+                self.deleted_word_ids.add(word.id)
+            elif not was_visible and not was_deleted:
+                # Dòng nháp chưa từng trong cache — không ảnh hưởng
+                # gì tới RAM công khai, không nhích version.
+                return
+            self.versions = _bump_versions(
+                self.versions,
+                "words",
+                max(self.versions.words.version, _word_effective(word)),
+                len(self.words),
+            )
+
+    async def apply_word_hard_deleted(self, word_id: UUID) -> None:
+        """Write-through xóa hẳn 1 từ (§5.5): gỡ từ khỏi `words` /
+        `deleted_words` (+ json), gỡ mọi occurrence của nó khỏi dict
+        + index phụ, xóa links khỏi index ký tự (đọc từ by_word —
+        links word_characters là DB cascade, không nằm trong cache).
+        - Version words: MAX giữ nguyên (không biết MAX mới nếu
+          không query — tái kiểm tra ngay sau ghi sẽ sửa); count =
+          số từ visible còn lại.
+        - Tập ký tự "dùng ≥1 lần" có thể đổi (từ này là người dùng
+          duy nhất của 1 ký tự) → đánh dirty written_characters để
+          tái kiểm tra ngay sau ghi reload lại.
+        - Tombstone id xóa hẳn KHÔNG ghi ở đây — service đã ghi vào
+          module `hard_delete_tombstones` lúc xóa DB (bước Q3);
+          delta từ RAM cộng id đó (xem compute_catalog_delta_from_cache)."""
+        if not self.available or self.versions is None:
+            return
+        async with self._lock:
+            self.words.pop(word_id, None)
+            self.words_json.pop(word_id, None)
+            self.deleted_words.pop(word_id, None)
+            self.deleted_word_ids.discard(word_id)
+            occ_ids = self.by_word.pop(word_id, [])
+            for occ_id in occ_ids:
+                self.occurrences.pop(occ_id, None)
+                self.occurrences_json.pop(occ_id, None)
+            self.dirty.add("written_characters")
+            self.versions = _bump_versions(
+                self.versions,
+                "words",
+                self.versions.words.version,
+                len(self.words),
+            )
+            if occ_ids:
+                self.versions = _bump_versions(
+                    self.versions,
+                    "occurrences",
+                    self.versions.occurrences.version,
+                    len(self.occurrences),
+                )
+
+    async def apply_occurrence(self, occ: WordOccurrence) -> None:
+        """Write-through 1 occurrence (§5.4): nối link / chuyển
+        custom → link / Đ18 tạo occurrence. Visible công khai →
+        upsert vào `occurrences` (+ json) + index phụ `by_word`;
+        nháp → gỡ khỏi dict + index. Version occurrences =
+        max(cũ, edited_at của occurrence), count = số occurrence
+        visible trong RAM."""
+        if not self.available or self.versions is None:
+            return
+        async with self._lock:
+            was_present = occ.id in self.occurrences
+            self.occurrences.pop(occ.id, None)
+            self.occurrences_json.pop(occ.id, None)
+            ids = self.by_word.get(occ.word_id)
+            if ids is not None and occ.id in ids:
+                ids.remove(occ.id)
+                if not ids:
+                    del self.by_word[occ.word_id]
+            public_visible = occ.is_public is not False
+            # Occurrence KHÔNG có cột is_deleted (xóa vật lý, không
+            # xóa mềm) nên chỉ cần is_public.
+            if public_visible:
+                self.occurrences[occ.id] = occ
+                self.occurrences_json[occ.id] = (
+                    WordOccurrenceOut.model_validate(occ).model_dump(
+                        mode="json"
+                    )
+                )
+                self.by_word.setdefault(occ.word_id, []).append(occ.id)
+                self.by_word[occ.word_id].sort()
+            elif not was_present:
+                return
+            self.versions = _bump_versions(
+                self.versions,
+                "occurrences",
+                max(
+                    self.versions.occurrences.version,
+                    _row_effective(occ),
+                ),
+                len(self.occurrences),
+            )
+
+    async def apply_occurrence_deleted(self, occ_id: UUID) -> None:
+        """Write-through gỡ 1 occurrence (§5.4 — remove-origin):
+        xóa khỏi dict + json + index phụ. Version occurrences: MAX
+        giữ nguyên (tái kiểm tra ngay sau ghi sửa nếu cần); count =
+        số occurrence còn lại."""
+        if not self.available or self.versions is None:
+            return
+        async with self._lock:
+            occ = self.occurrences.pop(occ_id, None)
+            self.occurrences_json.pop(occ_id, None)
+            if occ is not None:
+                ids = self.by_word.get(occ.word_id)
+                if ids is not None and occ_id in ids:
+                    ids.remove(occ_id)
+                    if not ids:
+                        del self.by_word[occ.word_id]
+            self.versions = _bump_versions(
+                self.versions,
+                "occurrences",
+                self.versions.occurrences.version,
+                len(self.occurrences),
+            )
+
+    async def apply_foundation(self, row: GrammarFoundation) -> None:
+        """Write-through 1 kiến thức nền (§5.4): tạo/sửa → upsert
+        vào `foundations`; xóa mềm → gỡ khỏi dict. Version
+        foundations = max(cũ, edited_at của dòng), count = số dòng
+        trong RAM. Tiền đề: service đã đóng dấu `edited_at=now` lúc
+        tạo/sửa/xóa (bước 3) — không thì version nhóm này không nhích."""
+        if not self.available or self.versions is None:
+            return
+        async with self._lock:
+            was_present = row.id in self.foundations
+            self.foundations.pop(row.id, None)
+            public_visible = (
+                row.is_public is not False and not row.is_deleted
+            )
+            if public_visible:
+                self.foundations[row.id] = row
+            elif not was_present:
+                return
+            self.versions = _bump_versions(
+                self.versions,
+                "foundations",
+                max(
+                    self.versions.foundations.version,
+                    _row_effective(row),
+                ),
+                len(self.foundations),
+            )
 
     async def _reload_groups(
         self,
@@ -804,3 +1096,70 @@ async def run_preload_with_retries(
             if attempt < max_attempts:
                 await sleep(retry_delay)
     cache.mark_unavailable(str(last_error))
+
+
+async def revalidate_from_session(
+    cache: CatalogCache, session: AsyncSession, *, force: bool = True
+) -> CatalogVersions | None:
+    """Tái kiểm tra cache từ 1 session Postgres (§5.3C, bước 3) —
+    task nền 60s + hook sau ghi dùng qua hàm này (mở session 1 lần
+    rồi đóng); test dùng ``cache.revalidate`` với fake repo thay cho
+    hàm này. Trả versions RAM mới (sau reload nếu lệch) hoặc None
+    khi cache chưa ready. Tách ORM khỏi session như preload (mọi cột
+    đã nạp lúc query nên vẫn đọc được sau khi tách)."""
+    from app.repositories.postgres import (
+        PostgresCourseRepository,
+        PostgresGrammarFoundationRepository,
+        PostgresGrammarPointRepository,
+        PostgresKanjiRepository,
+        PostgresLessonRepository,
+        PostgresWordCharacterRepository,
+        PostgresWordOccurrenceRepository,
+        PostgresWordRepository,
+        PostgresWrittenCharacterRepository,
+    )
+
+    result = await cache.revalidate(
+        courses=PostgresCourseRepository(session),
+        lessons=PostgresLessonRepository(session),
+        words=PostgresWordRepository(session),
+        occurrences=PostgresWordOccurrenceRepository(session),
+        grammar_points=PostgresGrammarPointRepository(session),
+        kanji=PostgresKanjiRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
+        written_characters=PostgresWrittenCharacterRepository(session),
+        word_characters=PostgresWordCharacterRepository(session),
+        force=force,
+    )
+    session.expunge_all()
+    return result
+
+
+async def run_revalidation_loop(
+    cache: CatalogCache,
+    session_factory: Callable[[], AsyncIterator[AsyncSession]],
+    *,
+    interval: float = REVALIDATE_INTERVAL_SECONDS,
+    sleep: Callable[[float], Any] = asyncio.sleep,
+) -> None:
+    """Task nền tái kiểm tra 60s (§5.3C, bước 3): mỗi ``interval``
+    giây mở session, tính lại versions từ DB, reload nhóm lệch.
+
+    - Ngủ TRƯỚC lần kiểm tra đầu tiên (preload vừa xong đã đặt mốc
+      — lần kiểm tra đầu là 60s sau startup; app test sống ngắn không
+      bao giờ chạm tới lần đầu).
+    - DB lỗi thì log WARNING rồi thử lại chu kỳ sau — lỗi DB không
+      giết task nền. CancelledError không bị nuốt (là BaseException)
+      — tắt app giữa chừng thì task dừng đúng.
+    """
+    while True:
+        await sleep(interval)
+        try:
+            async with session_factory() as session:
+                await revalidate_from_session(cache, session, force=True)
+        except Exception as exc:  # noqa: BLE001 — lỗi DB không giết task
+            _log.warning(
+                "tai kiem tra dinh ky that bai (%s) — thu lai sau %ss",
+                exc,
+                interval,
+            )

@@ -4,18 +4,14 @@ Bump CACHE moi lan noi dung doi de trinh duyet cai SW moi (ghi de so version o d
 """
 import glob, os, json, re
 
-# Goc repo: mac dinh la cay VM (hanh vi cu, tuong thich nguoc). Dat
-# MARUBATSU_ROOT=<duong dan worktree> de chay build trong worktree
-# (vd merge batch A/B) thay vi ghi cung duong dan VM.
-ROOT = os.environ.get('MARUBATSU_ROOT', '/home/hatch/workspace/marubatsu')
-FE = os.path.join(ROOT, 'frontend')
+FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
 CACHE = 'marubatsu-v3'
 
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): SHELL precache
 # dung ten file co hash (assets/<ten>.<hash12>.<ext>) theo manifest do
 # tools/hash-assets.py sinh. Neu chua co manifest thi dung ten goc.
 def load_asset_hashes():
-    p = os.path.join(ROOT, 'tools', 'asset-hashes.json')
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'asset-hashes.json')
     try:
         with open(p, encoding='utf-8') as fh:
             return json.load(fh)

@@ -1,0 +1,75 @@
+--- /tmp/index-before-offline.html	2026-12-09 23:57:48.314720759 +0000
++++ /home/hatch/workspace/marubatsu/frontend/index.html	2026-12-09 23:57:52.389781979 +0000
+@@ -5,28 +5,8 @@
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Học — Từ vựng · Marubatsu</title>
+ <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
+-<link rel="preconnect" href="https://fonts.googleapis.com">
+-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@700&display=swap" rel="stylesheet">
+-<script src="https://cdn.tailwindcss.com"></script>
+-<script>
+-tailwind.config = {
+-  darkMode: 'class',
+-  theme: {
+-    extend: {
+-      colors: {
+-        brand: { DEFAULT: '#2F4B7C', dark: '#243A61', light: '#4A6FA5', bright: '#7FA3D8', soft: '#E8EDF5', softdark: '#26344D' }
+-      },
+-      fontFamily: {
+-        sans: ['"Be Vietnam Pro"', '"Noto Sans JP"', 'sans-serif'],
+-        jp: ['"Noto Sans JP"', '"Be Vietnam Pro"', 'sans-serif'],
+-        fraunces: ['Fraunces', 'serif'],
+-        mincho: ['"Shippori Mincho B1"', 'serif']
+-      }
+-    }
+-  }
+-}
+-</script>
++<link rel="stylesheet" href="assets/fonts.css">
++<link rel="stylesheet" href="assets/app.css">
+ <style>
+   /* Ô lưới viết: 1 cỡ CỐ ĐỊNH 112px mọi màn hình (anh chốt 10/12) */
+   .write-cell { position: relative; width: 112px; height: 112px; flex: none; touch-action: none; cursor: crosshair; }
+@@ -373,7 +353,9 @@
+    * nét, tiến độ phiên writeProg), chỉ đổi cách vẽ: mỗi ô 1 canvas riêng
+    * (600x600 nội bộ, hiển thị 112px) thay cho 1 canvas chung cả khung.
+    * ===================================================================== */
+-  var API_BASE = "http://localhost:8000";
++  /* API lay theo host cua trang (localhost / LAN / Tailscale) de cung 1 code chay
++     duoc tren laptop va tren dien thoai — khong hardcode localhost nua. */
++  var API_BASE = "http://" + window.location.hostname + ":8000";
+   var CELL = 112, GAP = 8, CV = 600, SCALE = CV / CELL; // ô 112px, canvas nội bộ 600px
+   var DEBOUNCE_MS = 80;
+ 
+@@ -454,6 +436,9 @@
+ 
+   /* ---------- API ---------- */
+   function apiGet(path) {
++    /* Co mang: goi API binh thuong. Mat mang: MarubatsuOffline tra du lieu da luu
++       local / file du phong (neu co); neu chua nap helper thi goi fetch nhu cu. */
++    if (window.MarubatsuOffline) return window.MarubatsuOffline.fetchJSON(path);
+     return fetch(API_BASE + path).then(function (res) {
+       if (!res.ok) throw new Error("API " + res.status + " " + path);
+       return res.json();
+@@ -462,6 +447,12 @@
+   var strokeCache = {}; // ký tự -> {p, m} | null (không có dữ liệu nét)
+   function fetchStroke(ch) {
+     if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
++    if (window.MarubatsuOffline) {
++      return window.MarubatsuOffline.fetchStroke(ch).then(function (sd) {
++        strokeCache[ch] = sd;
++        return sd;
++      });
++    }
+     return fetch(API_BASE + "/catalog/characters/" + encodeURIComponent(ch)).then(function (res) {
+       if (!res.ok) { strokeCache[ch] = null; return null; }
+       return res.json().then(function (d) {
+@@ -1459,5 +1450,7 @@
+   });
+ })();
+ </script>
++<script src="assets/offline-data.js" defer></script>
++<script src="assets/tab-shell.js" defer></script>
+ </body>
+ </html>

@@ -163,7 +163,7 @@
             <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
           </span>
         </div>
-        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
+        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe, Lật lại (nút nhỏ phía trên thẻ) -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -180,6 +180,14 @@
           <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             <span id="listenLabel">Nghe</span>
+          </button>
+          <!-- Nút lật lại nhỏ phía trên thẻ (Chủ tịch nhắc lại 11/12): hiện
+               cả trước khi chấm, lật qua lại tự do không cần chấm trước;
+               bấm thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên
+               "Lật lại" ở cả 2 trạng thái. -->
+          <button type="button" id="flipReading" class="hidden flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            Lật lại
           </button>
         </div>
 
@@ -211,29 +219,23 @@
         </div>
 
         <!-- Nút đánh giá (anh 12:54, hinh duyet: an luon sau khi cham, hien
-             lai khi sang tu moi) -->
+             lai khi sang tu moi). Tu da tung thuoc (ever_known, LOW-2 anh
+             chot 11/12): chi 2 nut "Quen" / "Thuoc", an nut 50-50 —
+             updateGradeButtons doi nhan + an/hien theo tung tu. -->
         <div id="gradeRow" class="flex flex-col sm:flex-row gap-2.5 mt-4">
           <button type="button" class="grade-btn flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Chưa thuộc">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            Chưa thuộc
+            <span class="grade-label">Chưa thuộc</span>
           </button>
           <button type="button" class="grade-btn flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Thuộc 50-50">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/><path d="m15.5 8.5-7 7"/></svg>
-            Thuộc 50-50
+            <span class="grade-label">Thuộc 50-50</span>
           </button>
           <button type="button" class="grade-btn grade-selected flex-1 sm:flex-none sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-brand dark:text-[#B9C8E2] hover:border-brand dark:hover:border-brand-bright" data-grade="Đã thuộc">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
-            Đã thuộc
+            <span class="grade-label">Đã thuộc</span>
           </button>
         </div>
-        <!-- Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ
-             nút lật; anh đổi 19:04: hiện CẢ TRƯỚC khi chấm để xem trước):
-             bấm thì ẩn/hiện dòng đọc–romaji–nghĩa; nhãn giữ nguyên
-             "Lật lại" ở cả 2 trạng thái. -->
-        <button type="button" id="flipReading" class="hidden mt-4 w-full sm:w-auto sm:min-w-[180px] flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-[15px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          Lật lại
-        </button>
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
 
@@ -413,7 +415,8 @@
   var curWord = function () { return words[curIdx] || null; };
   /* (cache-delta, mục (3) 10/12) trạng thái kho cache-first. */
   var lastFullVersions = null; // versions từ /sync/full mà restoreOnOpen đã gọi (đã đăng nhập) — cold loader dùng làm mốc, không gọi thêm /sync/version
-  var coldLoaderRan = false; // true khi MarubatsuCache.loadCatalog vừa chạy cold loader (bộ nhớ đã dựng bởi fetchCourseData — không apply lại)
+  var lastFullCatalog = null; // response full (/sync/full đã đăng nhập) mà restoreOnOpen đã tải — cold loader dùng lại để build nhóm, 0 call thêm (bỏ 66 call per-lesson 11/12); guest = null
+  var coldLoaderRan = false; // true khi MarubatsuCache.loadCatalog vừa chạy cold loader (bộ nhớ đã dựng bởi cold loader — không apply lại)
   var lessonCharsLoaded = {}; // lessonId -> true khi getLessonCharacters của bài đó đã xong (để prefetch chỉ đọc từ cache, không thêm request mạng)
 
   /* =====================================================================
@@ -441,6 +444,13 @@
   // course_id/lesson_id/word_id/word_index.
   var STATE_CACHE_KEY = "marubatsu-study-state-v1"; // vị trí học (cache client)
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1"; // tiến độ chấm (cache client, để Sync đẩy lên DB)
+  /* (modal đăng nhập bước 6, 11/12) cờ "đã hỏi đồng bộ" theo tài khoản:
+   * localStorage key = SYNC_CHOICE_KEY_PREFIX + userId, value JSON
+   * {choice: "synced"|"skipped", at: ISO}. Hỏi lại chỉ khi máy có dữ
+   * liệu khách MỚI sau lần chọn trước (Q6). */
+  var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
+  var SYNC_CHOICE_SYNCED = "synced"; // đã chọn Đồng bộ (nhánh A)
+  var SYNC_CHOICE_SKIPPED = "skipped"; // đã chọn Không đồng bộ (nhánh B)
   var studyState = null; // {course_id, lesson_id, word_id, word_index, write_mode, updated_at}
   var customWordsCache = []; // [CustomWordOut] từ /sync/full (đã đăng nhập); guest = [] (POST /custom-words cần đăng nhập)
   var gradeCache = {}; // "w:<wordId>" | "c:<customWordId>" -> {word_id?, custom_word_id?, mastery_level, last_marked_at, reps, difficulty, stability, ever_known, grade, pushed}
@@ -487,8 +497,10 @@
     if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(false);
     return window.MarubatsuAuth.currentUser().then(function (u) { return !!u; }).catch(function () { return false; });
   }
-  /* Nhãn nút chấm -> mức chấm API (grading.py: GRADES = again/hard/good). */
-  var GRADE_API = { "Chưa thuộc": "again", "Thuộc 50-50": "hard", "Đã thuộc": "good" };
+  /* Nhãn nút chấm -> mức chấm API (grading.py: GRADES = again/hard/good).
+   * Từ đã từng thuộc (LOW-2, anh chốt 11/12): nút again ghi "Quên", nút
+   * good ghi "Thuộc" — cùng mức chấm nội bộ, chỉ khác nhãn hiển thị. */
+  var GRADE_API = { "Chưa thuộc": "again", "Quên": "again", "Thuộc 50-50": "hard", "Đã thuộc": "good", "Thuộc": "good" };
   var MASTERY_BY_GRADE = { again: "unknown", hard: "half", good: "known" };
   /* Tính mastery/reps/ever_known cục bộ giống máy trạng thái server
    * (grading.py _transition) để cache khớp với những gì server sẽ lưu.
@@ -830,15 +842,34 @@
        * luu bang "…" khi catalog chua tai du. */
       updateSidebarTotal(total, g.due, true);
     } else {
-      // Catalog chưa tải đủ: chỉ cập nhật số lượng, KHÔNG ghi tổng/tỉ lệ sai.
-      setText("statTotal", "…");
-      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng … từ");
-      setWidth("totalBarDue", 0);
-      setWidth("totalBarHalf", 0);
-      setWidth("totalBarKnown", 0);
-      /* Dong sidebar hien "…" cho tong theo cung logic; due van la so that
-       * tu gradeCache. Khong luu localStorage o nhanh nay (giu so tot cu). */
-      updateSidebarTotal(null, g.due, false);
+      /* Catalog chua tai du trong bo nho (warm cache khong nap du
+       * wordsByLesson moi bai): neu da biet tong tu lan tai du truoc
+       * (localStorage marubatsu-sidebar-stats) thi hien so do thay vi
+       * "…" — tong khong doi theo duong tai. Due van la so that tu
+       * gradeCache; luu lai {total da biet, due moi} de trang khac thay
+       * due tuoi (total giu nguyen so da luu, khong hong duoc). Chua
+       * biet tong thi giu "…" nhu cu. (Viec 76 — Chu tich bao tong
+       * khong hien sau khi tai xong tren dev/live.) */
+      var knownTotal = null;
+      try {
+        var savedStats = JSON.parse(localStorage.getItem("marubatsu-sidebar-stats") || "null");
+        if (savedStats && typeof savedStats.total === "number") knownTotal = savedStats.total;
+      } catch (e) {}
+      if (knownTotal !== null) {
+        setText("statTotal", String(knownTotal));
+        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + knownTotal + " từ");
+        setWidth("totalBarDue", knownTotal ? (g.due / knownTotal * 100) : 0);
+        setWidth("totalBarHalf", knownTotal ? (g.half / knownTotal * 100) : 0);
+        setWidth("totalBarKnown", knownTotal ? (g.known / knownTotal * 100) : 0);
+        updateSidebarTotal(knownTotal, g.due, true);
+      } else {
+        setText("statTotal", "…");
+        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng … từ");
+        setWidth("totalBarDue", 0);
+        setWidth("totalBarHalf", 0);
+        setWidth("totalBarKnown", 0);
+        updateSidebarTotal(null, g.due, false);
+      }
     }
   }
   /* Cap nhat dong "Tong … tu · den han …" o sidebar + luu localStorage
@@ -871,16 +902,24 @@
     customWordsCache = [];
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn) return studyState ? normalizeStateRow(studyState) : null;
-      return authedApi("/sync/full").catch(function (err) {
+      /* (modal bước 6) dùng lại /sync/full (hoặc FullCatalog đã gộp) đã
+       * tải lúc kiểm tra modal, tránh tải lại ~1,2 MB lần nữa. */
+      var pre = prefetchedFull; prefetchedFull = null;
+      var fullP = pre ? Promise.resolve(pre) : authedApi("/sync/full").catch(function (err) {
         if (err && err.status === 401) return null;
         console.warn("[write] khôi phục từ server thất bại (dùng cache):", err);
         return null;
-      }).then(function (full) {
+      });
+      return fullP.then(function (full) {
         if (!full) return studyState ? normalizeStateRow(studyState) : null;
         /* (cache-delta, mục (3) — a) giữ versions từ /sync/full làm mốc cho
          * cold loader (kế hoạch §3.3: đã đăng nhập thì KHÔNG gọi thêm
          * /sync/version sau cold load). */
         if (full.versions) lastFullVersions = full.versions;
+        /* (bỏ 66 call per-lesson, 11/12) giữ luôn bản full để cold loader
+         * build nhóm Kho từ đó (0 call thêm) thay vì gọi per-lesson;
+         * cold loader tiêu thụ (đặt lại null) khi chạy. */
+        lastFullCatalog = full;
         mergeServerProgress(full.progress);
         /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
@@ -920,6 +959,308 @@
       customWordsCache = full.custom_words || [];
       persistLocalCaches();
       return true;
+    }).catch(function () { return false; });
+  }
+  /* =====================================================================
+   * Modal đồng bộ lúc đăng nhập (bước 6, 11/12 — hợp đồng giám đốc ~08:45,
+   * thay thế §4.2 A1–A4 cũ):
+   * - Sau login + redirect về /study, nếu máy có dữ liệu user local chưa
+   *   có trên DB thì hiện modal HỎI TRƯỚC KHI ĐẨY (1 câu hỏi + 2 lựa chọn,
+   *   đúng nguyên văn đã chốt; chặn tương tác nền tới khi user chọn).
+   * - Chọn Đồng bộ (nhánh A): 1 lần POST /sync/push {mode:"merge",
+   *   progress, states} (Q4: tiến độ gộp từng trường;
+   *   state newer-wins) -> response FullCatalog đã gộp thay cache local
+   *   1 lần.
+   * - Chọn Không đồng bộ (nhánh B): thay cache local bằng /sync/full đã
+   *   tải (không push); dữ liệu máy bị mất (modal ghi rõ).
+   * - Cờ "đã hỏi" theo tài khoản (Q6): đã chọn rồi thì không hỏi lại,
+   *   trừ khi máy có dữ liệu khách MỚI sau lần chọn trước.
+   * QUAN TRỌNG — vì sao modal phải chặn TRƯỚC pushBeforeRestore:
+   * pushBeforeRestore (auto-sync 16:08) đẩy cache chưa pushed lên DB
+   * (newer-wins) ngay khi mở trang; nếu modal kiểm tra SAU bước đó thì
+   * dữ liệu đã lên DB rồi, không còn gì để hỏi. Nên loadCourses gọi
+   * checkLoginSyncModal() TRƯỚC pushBeforeRestore().
+   * ===================================================================== */
+  var prefetchedFull = null; // /sync/full (hoặc FullCatalog đã gộp) đã tải lúc kiểm tra modal — restoreOnOpen dùng lại, tránh tải 2 lần
+  var syncModalEls = null; // {overlay, card, question, btnSync, btnSkip, descSync, descSkip, error, busy, toast} — dựng 1 lần, dùng lại
+  var pendingSyncModal = null; // {uid, full, resolve} trong lúc modal đang mở
+  function syncChoiceKey(uid) { return SYNC_CHOICE_KEY_PREFIX + uid; }
+  function getSyncChoiceFlag(uid) {
+    if (!uid) return null;
+    try { var v = JSON.parse(lsGet(syncChoiceKey(uid)) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; }
+  }
+  function setSyncChoiceFlag(uid, choice) {
+    if (!uid) return;
+    lsSet(syncChoiceKey(uid), JSON.stringify({ choice: choice, at: new Date().toISOString() }));
+  }
+  function getLoggedInUser() {
+    if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(null);
+    return window.MarubatsuAuth.currentUser().catch(function () { return null; });
+  }
+  function newestLocalMark() {
+    // mốc mới nhất trong gradeCache (ms epoch; 0 = không có dữ liệu) — Q6
+    // chỉ so last_marked_at trong gradeCache, KHÔNG tính studyState (vị trí
+    // học được restoreOnOpen gộp newer-wins an toàn, không cần hỏi).
+    var m = 0;
+    Object.keys(gradeCache).forEach(function (k) {
+      var t = Date.parse((gradeCache[k] && gradeCache[k].last_marked_at) || 0) || 0;
+      if (t > m) m = t;
+    });
+    return m;
+  }
+  function hasLocalUserData() {
+    return Object.keys(gradeCache).length > 0 || !!studyState;
+  }
+  function hasNewLocalDataSince(flag) {
+    // dữ liệu khách MỚI sau lần chọn trước (Q6): mốc mới hơn `at`, hoặc
+    // còn dòng chưa pushed (an toàn: dòng chưa đẩy thì luôn tính là chưa
+    // đồng bộ, kể cả khi mốc cũ — lần đồng bộ trước có thể đã lỗi).
+    if (!flag || !flag.at) return true;
+    var at = Date.parse(flag.at) || 0;
+    if (newestLocalMark() > at) return true;
+    return Object.keys(gradeCache).some(function (k) { return gradeCache[k] && gradeCache[k].pushed === false; });
+  }
+  function findUnsyncedVsFull(full) {
+    // true khi máy có TIẾN ĐỘ local chưa có trên DB (so với /sync/full).
+    // Chỉ xét gradeCache (progress) — KHÔNG xét studyState: vị trí học
+    // chỉ lệch nhau thì restoreOnOpen đã gộp newer-wins an toàn (không mất
+    // dữ liệu chiều nào), nên không cần hỏi; modal chỉ bảo vệ tiến độ
+    // khỏi bị pushBeforeRestore đẩy lặng lên DB (newer-wins) trước khi hỏi.
+    // - progress: dòng local chưa pushed, hoặc DB không có / cũ hơn local.
+    // - custom words: không so ở đây — customWordsCache KHÔNG lưu local
+    //   (chỉ nạp từ /sync/full lúc restoreOnOpen) nên lúc kiểm tra modal
+    //   nó luôn rỗng; từ tự tạo chỉ tạo được khi đã đăng nhập (POST
+    //   /custom-words lưu thẳng DB) nên không có từ local chưa lên DB.
+    var dbProgress = {};
+    (full.progress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (key) dbProgress[key] = row;
+    });
+    var unsynced = false;
+    Object.keys(gradeCache).forEach(function (k) {
+      var e = gradeCache[k];
+      if (!e) return;
+      if (e.pushed === false) { unsynced = true; return; }
+      var db = dbProgress[k];
+      if (!db) { unsynced = true; return; }
+      var lma = Date.parse(e.last_marked_at || 0) || 0;
+      var dma = Date.parse(db.last_marked_at || 0) || 0;
+      if (lma > dma) unsynced = true;
+    });
+    return unsynced;
+  }
+  function progressPushItem(e, nowIso) {
+    // 1 dòng gradeCache -> 1 item SyncPushProgressIn (dùng chung cho
+    // syncNow thường và merge lúc đăng nhập; logic y hệt syncNow cũ).
+    if (!e) return null;
+    var mastery = e.mastery_level;
+    if (["known", "half", "unknown", "forgotten"].indexOf(mastery) < 0) return null;
+    var lma = (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso;
+    var item = {
+      word_id: e.custom_word_id ? null : (e.word_id || null),
+      custom_word_id: e.custom_word_id || null,
+      mastery_level: mastery,
+      last_marked_at: lma,
+      reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
+      difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
+      stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
+      ever_known: !!e.ever_known
+    };
+    if (!item.word_id && !item.custom_word_id) return null;
+    return item;
+  }
+  function statesPushItems(nowIso) {
+    // state scope "study" -> [SyncPushStateIn] (dùng chung cho syncNow
+    // thường và merge lúc đăng nhập; logic y hệt syncNow cũ).
+    if (!studyState) return [];
+    return [{
+      scope_key: STUDY_SCOPE,
+      current_word_id: studyState.word_id || null,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      write_mode: studyState.write_mode || "guide",
+      sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined,
+      sound_volume: undefined,
+      updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
+    }];
+  }
+  function buildMergePushBody() {
+    // body POST /sync/push mode="merge": TOÀN BỘ gradeCache (cả again/
+    // hard/good — Q4, không lọc) + states. KHÔNG gửi custom_words:
+    // backend dev (SyncPushIn dòng 419) chỉ nhận progress + states +
+    // mode — custom words đồng bộ qua API custom-words riêng.
+    var nowIso = new Date().toISOString();
+    var progress = [];
+    Object.keys(gradeCache).forEach(function (k) {
+      var item = progressPushItem(gradeCache[k], nowIso);
+      if (item) progress.push(item);
+    });
+    return {
+      mode: "merge",
+      progress: progress,
+      states: statesPushItems(nowIso)
+    };
+  }
+  function applyFullToLocal(full, keepLocalStateIfMissing) {
+    // thay TOÀN BỘ cache local bằng FullCatalog (nhánh A: bản đã gộp;
+    // nhánh B: bản DB) — không gộp thêm, để khỏi lệch (§4.2 A4/B2).
+    gradeCache = {};
+    mergeServerProgress(full.progress); // gộp vào cache rỗng = thay hẳn; dòng nào cũng pushed=true
+    customWordsCache = full.custom_words || [];
+    var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+    if (srv) studyState = normalizeStateRow(srv);
+    else if (keepLocalStateIfMissing) { /* nhánh A: response merge không kèm state -> giữ studyState local (an toàn, không mất vị trí) */ }
+    else studyState = null; // nhánh B: DB không có state -> máy thành trống
+    persistLocalCaches();
+  }
+  function buildSyncModal() {
+    if (syncModalEls) return syncModalEls;
+    var overlay = el("div", "hidden fixed inset-0 z-[100] flex items-center justify-center p-4");
+    overlay.id = "syncModal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    var backdrop = el("div", "absolute inset-0 bg-black/50");
+    backdrop.id = "syncModalBackdrop";
+    var card = el("div", "relative w-full max-w-lg rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6");
+    card.id = "syncModalCard";
+    var q = el("p", "text-[17px] md:text-lg font-bold text-[#111827] dark:text-white");
+    q.id = "syncModalQuestion";
+    q.textContent = "Bạn có muốn đồng bộ tiến độ học trên máy này vào tài khoản không?";
+    var list = el("div", "mt-4 flex flex-col gap-3");
+    var btnSync = el("button", "w-full text-left rounded-xl border-2 border-brand dark:border-brand-bright bg-brand-soft/40 dark:bg-[#2A3448]/40 px-4 py-3 hover:brightness-105");
+    btnSync.id = "syncModalChoiceSync";
+    btnSync.setAttribute("type", "button");
+    var syncLabel = el("span", "block text-[15px] font-bold text-brand dark:text-white");
+    syncLabel.textContent = "Đồng bộ";
+    var syncDesc = el("span", "block mt-1 text-sm text-[#374151] dark:text-[#D1D5DB]");
+    syncDesc.id = "syncModalChoiceSyncDesc";
+    syncDesc.textContent = "Vị trí học của bạn trên tài khoản sẽ bị ghi đè bằng vị trí học trên máy này. Từ tự tạo trên máy sẽ được thêm vào tài khoản (trừ từ trùng chữ viết với từ đã có). Tiến độ của tất cả các từ sẽ được cập nhật sang tài khoản (kể cả từ bạn đã chấm chưa thuộc).";
+    btnSync.appendChild(syncLabel); btnSync.appendChild(syncDesc);
+    var btnSkip = el("button", "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]");
+    btnSkip.id = "syncModalChoiceSkip";
+    btnSkip.setAttribute("type", "button");
+    var skipLabel = el("span", "block text-[15px] font-bold text-[#374151] dark:text-[#D1D5DB]");
+    skipLabel.textContent = "Không đồng bộ";
+    var skipDesc = el("span", "block mt-1 text-sm text-[#6B7280] dark:text-[#9CA3AF]");
+    skipDesc.id = "syncModalChoiceSkipDesc";
+    skipDesc.textContent = "Coi như máy này chưa có gì — tiến độ học trên tài khoản sẽ được tải về và ghi đè lên trình duyệt. Tiến độ học trên máy này sẽ mất.";
+    btnSkip.appendChild(skipLabel); btnSkip.appendChild(skipDesc);
+    var busy = el("p", "hidden mt-3 text-sm text-[#6B7280] dark:text-[#9CA3AF]");
+    busy.id = "syncModalBusy";
+    busy.textContent = "Đang đồng bộ…";
+    var err = el("p", "hidden mt-3 text-sm text-red-600 dark:text-red-400");
+    err.id = "syncModalError";
+    list.appendChild(btnSync); list.appendChild(btnSkip);
+    card.appendChild(q); card.appendChild(list); card.appendChild(busy); card.appendChild(err);
+    overlay.appendChild(backdrop); overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    var toast = el("div", "hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[101] rounded-full bg-[#111827] dark:bg-white text-white dark:text-[#111827] text-sm font-semibold px-4 py-2 shadow-lg");
+    toast.id = "syncToast";
+    document.body.appendChild(toast);
+    btnSync.addEventListener("click", function () { chooseSyncMerge(); });
+    btnSkip.addEventListener("click", function () { chooseSyncSkip(); });
+    syncModalEls = { overlay: overlay, card: card, question: q, btnSync: btnSync, btnSkip: btnSkip, descSync: syncDesc, descSkip: skipDesc, busy: busy, error: err, toast: toast };
+    return syncModalEls;
+  }
+  function isSyncModalShown() {
+    if (!syncModalEls) return false; // modal chưa từng được dựng -> chưa hiện
+    return !syncModalEls.overlay.classList.contains("hidden");
+  }
+  function showSyncToast(text) {
+    var m = buildSyncModal();
+    m.toast.textContent = text;
+    m.toast.classList.remove("hidden");
+    if (typeof setTimeout === "function") {
+      setTimeout(function () { m.toast.classList.add("hidden"); }, 5000);
+    }
+  }
+  function setSyncModalBusy(busy) {
+    var m = syncModalEls; if (!m) return;
+    m.btnSync.disabled = !!busy;
+    m.btnSkip.disabled = !!busy;
+    if (busy) { m.busy.classList.remove("hidden"); m.error.classList.add("hidden"); m.error.textContent = ""; }
+    else m.busy.classList.add("hidden");
+  }
+  function closeSyncModal() {
+    var m = syncModalEls; if (!m) return;
+    m.overlay.classList.add("hidden");
+    setSyncModalBusy(false);
+  }
+  function chooseSyncMerge() {
+    // nhánh A — Đồng bộ: 1 lần POST /sync/push mode="merge" (Q4); response
+    // FullCatalog đã gộp thay cache local 1 lần; đặt cờ synced; đóng modal.
+    // Lỗi (mạng/401/422): GIỮ modal mở + hiện lỗi để user thử lại hoặc
+    // chọn nhánh B; không xóa dữ liệu máy, không chặn trang.
+    var pending = pendingSyncModal;
+    if (!pending || syncInFlight) return;
+    syncInFlight = true;
+    var m = buildSyncModal();
+    setSyncModalBusy(true);
+    var body = buildMergePushBody();
+    authedApi("/sync/push", { method: "POST", body: body }).then(function (merged) {
+      if (!merged) throw new Error("empty merge response");
+      prefetchedFull = merged; // restoreOnOpen dùng lại, khỏi tải /sync/full lần nữa
+      applyFullToLocal(merged, true);
+      setSyncChoiceFlag(pending.uid, SYNC_CHOICE_SYNCED);
+      syncInFlight = false;
+      pendingSyncModal = null;
+      closeSyncModal();
+      showSyncToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
+      renderTodayStats(); // cache đổi -> vẽ lại thẻ tiến độ (lỗi 15:20)
+      pending.resolve(true);
+    }).catch(function (err) {
+      console.warn("[write] modal đồng bộ thất bại (giữ modal để thử lại):", err);
+      syncInFlight = false;
+      setSyncModalBusy(false);
+      m.error.textContent = "Đồng bộ thất bại, vui lòng thử lại. Dữ liệu trên máy vẫn còn.";
+      m.error.classList.remove("hidden");
+    });
+  }
+  function chooseSyncSkip() {
+    // nhánh B — Không đồng bộ: thay cache local bằng /sync/full đã tải
+    // (không push); dữ liệu máy bị mất (modal đã ghi rõ). Đặt cờ skipped.
+    var pending = pendingSyncModal;
+    if (!pending) return;
+    var full = pending.full;
+    prefetchedFull = full; // restoreOnOpen dùng lại bản này
+    applyFullToLocal(full, false);
+    setSyncChoiceFlag(pending.uid, SYNC_CHOICE_SKIPPED);
+    pendingSyncModal = null;
+    closeSyncModal();
+    renderTodayStats(); // cache đổi -> vẽ lại thẻ tiến độ (lỗi 15:20)
+    pending.resolve(false);
+  }
+  function showSyncModal(uid, full) {
+    // hiện modal, trả Promise hoàn thành khi user đã chọn xong 1 nhánh.
+    var m = buildSyncModal();
+    m.error.classList.add("hidden"); m.error.textContent = "";
+    m.busy.classList.add("hidden");
+    m.btnSync.disabled = false; m.btnSkip.disabled = false;
+    m.overlay.classList.remove("hidden");
+    return new Promise(function (resolve) {
+      pendingSyncModal = { uid: uid, full: full, resolve: resolve };
+    });
+  }
+  function checkLoginSyncModal() {
+    // Cổng kiểm tra modal lúc mở trang — loadCourses gọi TRƯỚC
+    // pushBeforeRestore (xem ghi chú ở đầu khối modal). Không bao giờ
+    // reject (lỗi -> bỏ qua modal, boot tiếp bình thường).
+    prefetchedFull = null; // không dùng bản cũ từ lần mở trước
+    return getLoggedInUser().then(function (user) {
+      if (!user) return false; // guest: không modal
+      var uid = user.id || user.user_id || user.email || null;
+      if (!uid) return false; // không xác định được tài khoản -> không hỏi (không ghi được cờ theo tài khoản)
+      if (!hasLocalUserData()) return false; // máy trống: không modal
+      var flag = getSyncChoiceFlag(uid);
+      if (flag && !hasNewLocalDataSince(flag)) return false; // đã hỏi rồi, không có dữ liệu mới
+      return authedApi("/sync/full").then(function (full) {
+        if (!full) return false;
+        if (!findUnsyncedVsFull(full)) { prefetchedFull = full; return false; } // local đã có trên DB: không modal, nhưng giữ bản full cho restoreOnOpen
+        prefetchedFull = full;
+        return showSyncModal(uid, full).then(function () { return true; });
+      }).catch(function (err) {
+        console.warn("[write] kiểm tra modal đồng bộ thất bại (bỏ qua modal):", err);
+        return false;
+      });
     }).catch(function () { return false; });
   }
   /* Áp vị trí đã khôi phục lên bài đang chọn: tìm current_word_id trong
@@ -966,35 +1307,12 @@
       Object.keys(gradeCache).forEach(function (k) {
         var e = gradeCache[k];
         if (!e) return;
-        var mastery = e.mastery_level;
-        if (["known", "half", "unknown", "forgotten"].indexOf(mastery) < 0) return; // dòng lạ: bỏ qua, giữ trong cache (không 422 cả lô)
-        var lma = (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso; // thiếu/không hợp lệ thì stamp giờ hiện tại
-        var item = {
-          word_id: e.custom_word_id ? null : (e.word_id || null),
-          custom_word_id: e.custom_word_id || null,
-          mastery_level: mastery,
-          last_marked_at: lma,
-          reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
-          difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
-          stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
-          ever_known: !!e.ever_known
-        };
-        if (!item.word_id && !item.custom_word_id) return; // dòng hỏng: không id -> bỏ qua, giữ trong cache
+        var item = progressPushItem(e, nowIso); // (modal bước 6) dùng chung hàm xây item với merge — logic y hệt cũ
+        if (!item) return; // dòng lạ / dòng hỏng: bỏ qua, giữ trong cache (không 422 cả lô)
         progress.push(item);
-        sent.push({ key: k, last_marked_at: lma, wasUnpushed: e.pushed === false });
+        sent.push({ key: k, last_marked_at: item.last_marked_at, wasUnpushed: e.pushed === false });
       });
-      var states = [];
-      if (studyState) {
-        states.push({
-          scope_key: STUDY_SCOPE,
-          current_word_id: studyState.word_id || null,
-          checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
-          write_mode: studyState.write_mode || "guide",
-          sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined,
-          sound_volume: undefined,
-          updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
-        });
-      }
+      var states = statesPushItems(nowIso); // (modal bước 6) dùng chung hàm xây states với merge — logic y hệt cũ
       if (!progress.length && !states.length) return { pushed: 0, skipped422: 0, loggedIn: true };
       return authedApi("/sync/push", { method: "POST", body: { progress: progress, states: states } }).then(function (full) {
         if (full) {
@@ -2176,24 +2494,70 @@
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham (xam); sau khi cham doi chu + mau theo nut vua bam — Da thuoc
-     xanh, Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
+     xanh, Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet).
+     (LOW-2, anh chot 11/12; spec §3.7) tu da tung thuoc: bam "Quen" ->
+     trang thai "Da quen" (forgotten, do); bam "Thuoc" -> "Da thuoc". */
   function setGradeStatus(grade) {
     var st = $("gradeStatus");
     if (!st) return;
     st.classList.remove("grade-status--none", "grade-status--good", "grade-status--half", "grade-status--bad");
     if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
-    st.textContent = "● " + grade;
-    st.classList.add(grade === "Đã thuộc" ? "grade-status--good" : grade === "Thuộc 50-50" ? "grade-status--half" : "grade-status--bad");
+    var label = grade === "Quên" ? "Đã quên" : grade === "Thuộc" ? "Đã thuộc" : grade;
+    st.textContent = "● " + label;
+    st.classList.add(label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : "grade-status--bad");
   }
-  /* Reset trang thai cham cua tu hien tai ve "chua cham": status xam, 3 nut
-     cham hien lai, nut "Tu tiep theo" ve binh thuong. Dong cach doc an lai
-     nho renderReadingLine (meaningShown = false). */
+  /* Đổi nhãn nút chấm (data-grade + chữ hiện) mà không mất icon SVG. */
+  function setGradeLabel(btn, label) {
+    if (!btn) return;
+    btn.dataset.grade = label;
+    var sp = btn.querySelector ? btn.querySelector(".grade-label") : null;
+    if (sp) sp.textContent = label;
+  }
+  /* (LOW-2, anh chốt 11/12; luật L24/L26, spec §3.4) Bộ nút chấm theo
+   * ever_known của từ đang hiện (đọc gradeCache — khách: cache local,
+   * đăng nhập: cache đã đồng bộ; không có mục cache = chưa từng thuộc):
+   * - Chưa từng thuộc: đủ 3 nút Chưa thuộc / Thuộc 50-50 / Đã thuộc.
+   * - Đã từng thuộc (đã thuộc hoặc đã quên) gặp lại: chỉ 2 nút Quên /
+   *   Thuộc — ẩn nút 50-50 (50-50 chỉ dành cho từ chưa từng thuộc lúc
+   *   học lần đầu; quên là trạng thái forgotten riêng).
+   * Gọi từ resetGradeUI nên mỗi lần render từ (load đầu, đổi từ, quay
+   * lại từ trước) bộ nút đều đánh giá lại theo từ đó. */
+  function updateGradeButtons() {
+    var w = curWord();
+    var everKnown = false;
+    if (w) {
+      var kind = wordKind(w);
+      var entry = kind && kind.id ? gradeCache[gradeCacheKey(kind)] : null;
+      everKnown = !!(entry && entry.ever_known);
+    }
+    var btnAgain = null, btnHard = null, btnGood = null;
+    document.querySelectorAll(".grade-btn").forEach(function (b) {
+      var g = b.dataset.grade;
+      if (g === "Chưa thuộc" || g === "Quên") btnAgain = b;
+      else if (g === "Thuộc 50-50") btnHard = b;
+      else if (g === "Đã thuộc" || g === "Thuộc") btnGood = b;
+    });
+    if (everKnown) {
+      setGradeLabel(btnAgain, "Quên");
+      if (btnHard) btnHard.classList.add("hidden");
+      setGradeLabel(btnGood, "Thuộc");
+    } else {
+      setGradeLabel(btnAgain, "Chưa thuộc");
+      if (btnHard) btnHard.classList.remove("hidden");
+      setGradeLabel(btnGood, "Đã thuộc");
+    }
+  }
+  /* Reset trang thai cham cua tu hien tai ve "chua cham": status xam, hang
+     nut cham hien lai (bo nut theo ever_known — LOW-2), nut "Tu tiep theo"
+     ve binh thuong. Dong cach doc an lai nho renderReadingLine
+     (meaningShown = false). */
   function resetGradeUI() {
     setGradeStatus(null);
     var gr = $("gradeRow");
     if (gr) gr.classList.remove("hidden");
     var nx = $("nextWord");
     if (nx) nx.classList.remove("next-graded");
+    updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
     updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
   }
   function renderWord() {
@@ -2256,7 +2620,7 @@
       }
     }
     renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
-    resetGradeUI(); // tu moi: status "Chua cham", 3 nut cham hien lai, nut next ve binh thuong
+    resetGradeUI(); // tu moi: status "Chua cham", hang nut cham hien lai (bo nut theo ever_known), nut next ve binh thuong
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.disabled = curIdx <= 0;
     if (nx) nx.disabled = curIdx >= words.length - 1;
@@ -2414,7 +2778,7 @@
       /* (cache-delta, mục (3) — b, kế hoạch §3.5) xóa không tham số thì xóa
        * luôn cache Kho đã lưu (IndexedDB) để test mô phỏng cold load từ đầu;
        * không chặn (clear() trả promise, lỗi thì bỏ qua). */
-      lastFullVersions = null; lessonCharsLoaded = {};
+      lastFullVersions = null; lastFullCatalog = null; lessonCharsLoaded = {};
       if (window.MarubatsuCache && window.MarubatsuCache.clear) {
         try { var p = window.MarubatsuCache.clear(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
       }
@@ -2622,9 +2986,11 @@
    * render từ cache; rồi GET /sync/version 1 lần (no-store, bypass SW);
    * khớp thì xong (warm: 1 request version cho Kho); khác thì gọi delta
    * (đã đăng nhập: /sync/delta; guest: /catalog/delta) rồi merge (§3.7).
-   * Cold (chưa cache / schema đổi): đường cold A — giữ code tải hiện tại
-   * (per-course/per-lesson, 73 request) làm cold loader, KHÔNG đổi sang
-   * /catalog/full ở phase 1 (§3.4).
+   * Cold (chưa cache / schema đổi): dùng dữ liệu full đã tải (11/12 —
+   * bỏ 66 call per-lesson): đã đăng nhập thì dùng lại /sync/full mà
+   * restoreOnOpen đã tải (0 call thêm); guest thì GET /catalog/full
+   * 1 lần; full lỗi/không đủ nhóm thì fallback loader per-lesson cũ
+   * (đường cold A, §3.3/§3.4 — giữ code tải cũ làm fallback).
    * ===================================================================== */
   /* fetch no-store (version/delta): không qua SW cache (§3.9; SW đã bypass
    * /sync/* + /catalog/delta — Code UI làm xong 10/12 ~23:05). */
@@ -2651,10 +3017,11 @@
    * /words không trả occurrence id thật); delta có occurrences thật thì
    * mergeDelta thay toàn bộ bằng danh sách server. */
   function buildGroupsFromMemory() {
-    /* KHÔNG trả grammar_points: trang Học không tải nhóm này — trả [] sẽ
-     * "nhiễm" cache dùng chung (Ngữ pháp đọc cache sẽ thấy 0 điểm).
-     * Module (Code UI) bỏ qua nhóm thiếu khi merge; trang Học chỉ trả
-     * nhóm mình thực sự tải (courses/lessons/words/occurrences). */
+    /* KHÔNG trả grammar_points: loader per-lesson không tải nhóm này —
+     * trả [] sẽ "nhiễm" cache dùng chung (Ngữ pháp đọc cache sẽ thấy 0
+     * điểm). Module (Code UI) bỏ qua nhóm thiếu khi ghi cache; trang Học
+     * chỉ trả nhóm mình thực sự tải. Riêng đường full (buildGroupsFromFull)
+     * payload đã có sẵn grammar_points thật thì trả kèm (Việc 73 mục 1). */
     var groups = { courses: [], lessons: [], words: [], occurrences: [] };
     groups.courses = (courses || []).slice();
     var wordById = {};
@@ -2673,16 +3040,145 @@
     groups.words = words;
     return groups;
   }
-  /* Cold loader cho MarubatsuCache (đường cold A, §3.3/§3.4): dùng đúng
-   * code tải hiện tại — apiGet("/catalog/courses") → preloadOtherCourses
-   * (ý 18, kích sớm + thử lại 1 lần) → fetchCourseData đủ mọi khóa
-   * (dùng chung promise với preload, không fetch trùng). Khóa lỗi thì bỏ
-   * qua khóa đó, không chặn cold load. versions: đã đăng nhập thì lấy từ
-   * /sync/full (restoreOnOpen đã gọi, §3.3); guest (hoặc /sync/full lỗi)
-   * thì gọi 1 lần GET /sync/version lấy mốc. */
+  /* (bỏ 66 call per-lesson, 11/12) response full có đủ catalog thật để
+   * build nhóm không (courses/lessons/words/occurrences đều là mảng
+   * không rỗng). /sync/full sau merge (nhánh A modal) trả nhóm rỗng,
+   * /catalog/full khi server/mock chưa seed cũng rỗng — rỗng thì KHÔNG
+   * dùng, để cold loader đi đường fetch/fallback. */
+  function fullHasCatalog(full) {
+    return !!full && Array.isArray(full.courses) && full.courses.length > 0 &&
+      Array.isArray(full.lessons) && full.lessons.length > 0 &&
+      Array.isArray(full.words) && full.words.length > 0 &&
+      Array.isArray(full.occurrences) && full.occurrences.length > 0;
+  }
+  /* Gom nhóm phẳng (courses/lessons/words/occurrences) từ response full
+   * (/sync/full đã đăng nhập / /catalog/full guest). Thứ tự từ trong bài
+   * giữ đúng như endpoint per-lesson cũ (đã kiểm chứng live 11/12 trên
+   * 4 bài: khớp 4/4): từ chính của bài theo thứ tự mảng full.words
+   * (khớp list_by_lesson của backend), rồi từ liên kết theo thứ tự mảng
+   * full.occurrences, khử trùng (khớp list_words_in_lesson: từ chính
+   * trước, từ link sau) — rồi áp orderLessonWords như fetchCourseData.
+   * Nhóm trả về: 4 nhóm trang Học tải + grammar_points THẬT của payload
+   * khi payload có mảng không rỗng (Việc 73 mục 1: payload full đã tải
+   * sẵn 113 điểm, trả kèm 0 request thêm — không trả thì cache ghi
+   * versions khai 113 mà nhóm này null, warm load đối chiếu count lệch
+   * 0 ≠ 113 nên tải lại full thừa mỗi lần). Payload thiếu/rỗng
+   * grammar_points thì BỎ key hẳn, KHÔNG trả [] (invariant chống nhiễm
+   * cache: module bỏ qua nhóm thiếu, không ghi đè cache dùng chung).
+   * Occurrences dùng id tổng hợp
+   * "occ:<lesson_id>:<word_id>" như buildGroupsFromMemory (per-lesson
+   * /words không trả occurrence id thật; delta có occurrences thật thì
+   * mergeDelta thay toàn bộ bằng danh sách server). */
+  function buildGroupsFromFull(full) {
+    var wordById = {};
+    (full.words || []).forEach(function (w) { if (w && w.id != null) wordById[w.id] = w; });
+    var coursesF = (full.courses || []).slice().sort(function (a, b) {
+      return (a.code || "").localeCompare(b.code || "");
+    });
+    var lessonsByCourseF = {};
+    (full.lessons || []).forEach(function (ls) {
+      if (!ls || !ls.course_id) return;
+      if (!lessonsByCourseF[ls.course_id]) lessonsByCourseF[ls.course_id] = [];
+      lessonsByCourseF[ls.course_id].push(ls);
+    });
+    Object.keys(lessonsByCourseF).forEach(function (cid) {
+      lessonsByCourseF[cid] = sortLessons(lessonsByCourseF[cid]);
+    });
+    /* Index 1 lần để không quét toàn bộ words/occurrences cho từng bài. */
+    var wordsByHome = {};
+    (full.words || []).forEach(function (w) {
+      if (!w || !w.lesson_id) return;
+      if (!wordsByHome[w.lesson_id]) wordsByHome[w.lesson_id] = [];
+      wordsByHome[w.lesson_id].push(w);
+    });
+    var occByLesson = {};
+    (full.occurrences || []).forEach(function (occ) {
+      if (!occ || !occ.lesson_id || !occ.word_id) return;
+      if (!occByLesson[occ.lesson_id]) occByLesson[occ.lesson_id] = [];
+      occByLesson[occ.lesson_id].push(occ);
+    });
+    var wordsByLessonF = {};
+    coursesF.forEach(function (c) {
+      (lessonsByCourseF[c.id] || []).forEach(function (ls) {
+        var list = (wordsByHome[ls.id] || []).slice();
+        var seen = {};
+        list.forEach(function (w) { seen[w.id] = true; });
+        (occByLesson[ls.id] || []).forEach(function (occ) {
+          var w = wordById[occ.word_id];
+          if (w && !seen[w.id]) { seen[w.id] = true; list.push(w); }
+        });
+        /* Thứ tự file như đường per-lesson cũ (fetchCourseData dùng
+         * orderLessonWords); sai map thì về thứ tự vừa dựng. */
+        wordsByLessonF[ls.id] = orderLessonWords(list, c.code, ls.name);
+      });
+    });
+    /* Dựng nhóm phẳng theo thứ tự (bài, vị trí) như buildGroupsFromMemory
+     * để warm load qua applyGroupsToMemory tái tạo đúng thứ tự đó. */
+    var groups = { courses: coursesF, lessons: [], words: [], occurrences: [] };
+    var seenWord = {};
+    coursesF.forEach(function (c) {
+      (lessonsByCourseF[c.id] || []).forEach(function (ls) {
+        groups.lessons.push(ls);
+        (wordsByLessonF[ls.id] || []).forEach(function (w) {
+          groups.occurrences.push({ id: "occ:" + ls.id + ":" + w.id, lesson_id: ls.id, word_id: w.id });
+          if (!seenWord[w.id]) { seenWord[w.id] = true; groups.words.push(w); }
+        });
+      });
+    });
+    /* (Việc 73 mục 1) grammar_points thật đã có trong payload full thì
+     * trả kèm để cache đủ nhóm, warm load không tải lại full thừa;
+     * payload thiếu/rỗng thì bỏ key (không trả [] — chống nhiễm cache). */
+    if (Array.isArray(full.grammar_points) && full.grammar_points.length > 0) {
+      groups.grammar_points = full.grammar_points;
+    }
+    return groups;
+  }
+  /* Cold loader cho MarubatsuCache (bỏ 66 call per-lesson, 11/12): dùng
+   * dữ liệu full đã tải thay vì gọi per-lesson — đã đăng nhập thì dùng
+   * lại /sync/full mà restoreOnOpen đã tải (lastFullCatalog, 0 call
+   * thêm); guest (hoặc /sync/full không có catalog) thì GET
+   * /catalog/full 1 lần (no-store, qua mặt SW cache); full lỗi/không
+   * đủ nhóm thì fallback loader per-lesson cũ (studyColdLoaderLegacy).
+   * versions: lấy từ chính response full; không có thì dùng
+   * lastFullVersions; cuối cùng mới gọi 1 lần GET /sync/version.
+   * Trả {groups, versions} như module cần; tự dựng bộ nhớ qua
+   * applyGroupsToMemory (kể cả wordsById cho dòng link — (M)) rồi đặt
+   * coldLoaderRan để loadCourses không apply lại. */
   function studyColdLoader() {
     coldLoaderRan = false;
     showFirstLoadNote(true);
+    /* Tiêu thụ bản full đã stash (dù dùng được hay không — không giữ sang
+     * lần tải sau; lần tải sau restoreOnOpen sẽ stash bản mới). */
+    var stashed = lastFullCatalog; lastFullCatalog = null;
+    var fullP = fullHasCatalog(stashed) ? Promise.resolve(stashed) :
+      fetchNoStore("/catalog/full").catch(function () { return null; });
+    return fullP.then(function (full) {
+      if (fullHasCatalog(full)) {
+        var groups = buildGroupsFromFull(full);
+        /* (M) cold load: applyGroupsToMemory không chạy ở loadCourses —
+         * dựng bộ nhớ tại đây (kể cả wordsById cho dòng link). */
+        applyGroupsToMemory(groups);
+        coldLoaderRan = true;
+        var v = full.versions || lastFullVersions || null;
+        if (v) return { groups: groups, versions: v };
+        return fetchNoStore("/sync/version").then(function (vv) {
+          return { groups: groups, versions: vv };
+        }).catch(function () {
+          return { groups: groups, versions: null };
+        });
+      }
+      return studyColdLoaderLegacy();
+    });
+  }
+  /* Loader per-lesson cũ (đường cold A, §3.3/§3.4) — chỉ còn là fallback
+   * khi không lấy được dữ liệu full (full lỗi/không đủ nhóm). Giữ nguyên
+   * hành vi cũ: apiGet("/catalog/courses") → preloadOtherCourses (ý 18,
+   * kích sớm + thử lại 1 lần) → fetchCourseData đủ mọi khóa (dùng chung
+   * promise với preload, không fetch trùng). Khóa lỗi thì bỏ qua khóa đó,
+   * không chặn cold load. versions: đã đăng nhập thì lấy từ /sync/full
+   * (restoreOnOpen đã gọi, §3.3); guest (hoặc /sync/full lỗi) thì gọi
+   * 1 lần GET /sync/version lấy mốc. */
+  function studyColdLoaderLegacy() {
     return apiGet("/catalog/courses").then(function (cs) {
       courses = (cs || []).slice().sort(function (a, b) {
         return (a.code || "").localeCompare(b.code || "");
@@ -2750,6 +3246,22 @@
       var found = false;
       for (var i = 0; i < list.length; i++) { if (list[i].id === w.id) { found = true; break; } }
       if (!found) list.push(w);
+    });
+    /* (hồi quy tổng "…" sau Part O, 11/12) nhóm phẳng không chứa khóa/bài
+     * rỗng: khóa A1-2 thật có 0 bài, bài l3 mock có 0 từ — groups không có
+     * mục nào cho chúng nên applyGroupsToMemory cũ không tạo entry →
+     * lessonsByCourse[A1-2] / wordsByLesson[l3] undefined →
+     * catalogFullyLoaded() false mãi → tổng giữ "…" dù dữ liệu đã đủ,
+     * localStorage marubatsu-sidebar-stats không bao giờ được ghi. Khóa/
+     * bài rỗng là đã tải đủ (0 mục), không phải chưa tải — khớp bất biến
+     * đường per-lesson cũ (fetchCourseData gán [] cho khóa/bài rỗng):
+     * tạo entry [] cho mọi khóa trong groups.courses và mọi bài trong
+     * groups.lessons. */
+    (groups.courses || []).forEach(function (c) {
+      if (c && c.id && !lessonsByCourse[c.id]) lessonsByCourse[c.id] = [];
+    });
+    (groups.lessons || []).forEach(function (ls) {
+      if (ls && ls.id && !wordsByLesson[ls.id]) wordsByLesson[ls.id] = [];
     });
     courseDataPromise = {};
     shuffledWordsByLesson = {};
@@ -2845,7 +3357,11 @@
      * phục bình thường, không chặn trang (chờ tối đa 8 giây). */
     /* ý 17: khôi phục vị trí học TRƯỚC khi chọn khóa/bài mặc định (không
      * để trang nháy sang A1-1 rồi mới nhảy về bài đã lưu). */
-    return pushBeforeRestore().then(function () { return restoreOnOpen(); }).then(function (target) {
+    /* (modal bước 6) kiểm tra modal đồng bộ TRƯỚC khi đẩy/khôi phục (xem
+     * ghi chú ở đầu khối modal): modal hỏi trước khi dữ liệu máy lên DB —
+     * nếu kiểm tra sau pushBeforeRestore thì dữ liệu đã lên DB rồi, không
+     * còn gì để hỏi. checkLoginSyncModal không bao giờ reject. */
+    return checkLoginSyncModal().then(function () { return pushBeforeRestore(); }).then(function () { return restoreOnOpen(); }).then(function (target) {
       /* (cache-delta, mục (3) — a) cache-first qua MarubatsuCache. Không có
        * module (môi trường cũ) thì dùng đường tải cũ (per-lesson). */
       if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) {
@@ -2855,6 +3371,10 @@
         return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader });
       }).then(function (res) {
         showFirstLoadNote(false);
+        /* (bỏ 66 call per-lesson 11/12) bản full đã dùng xong (cold loader
+         * đã tiêu thụ, hoặc warm load không cần) — không giữ tham chiếu
+         * ~1,2 MB sang lần tải sau. */
+        lastFullCatalog = null;
         var groups = res && res.groups;
         /* Cold load: coldLoader đã dựng bộ nhớ (fetchCourseData) — không
          * apply lại. Warm/delta/migrate: dựng bộ nhớ từ nhóm đã gộp. */

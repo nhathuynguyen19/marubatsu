@@ -12,6 +12,8 @@ không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Protocol
@@ -41,7 +43,7 @@ from app.repositories.protocols import (
     WordRepository,
     WrittenCharacterRepository,
 )
-from .catalog_cache import CatalogCache
+from .catalog_cache import CatalogCache, PreloadResult
 from .catalog_versions import (
     CatalogDelta,
     CatalogVersions,
@@ -50,7 +52,14 @@ from .catalog_versions import (
     compute_catalog_versions,
 )
 from .common import ServiceBase, atomic
-from .errors import ForbiddenError, NotFoundError, ValidationError
+from .errors import (
+    ForbiddenError,
+    NotFoundError,
+    ServiceError,
+    ValidationError,
+)
+
+_log = logging.getLogger("marubatsu.catalog")
 
 _PAGE = 500
 
@@ -299,6 +308,140 @@ class DefaultCatalogService(ServiceBase):
             word_characters=self._word_characters,
         )
 
+    # -- RAM cache, bước 3 (write-through + reload) -------------------
+
+    async def revalidate_cache(
+        self, *, force: bool = True
+    ) -> CatalogVersions | None:
+        """Tái kiểm tra RAM cache với DB (§5.3C, bước 3) — dùng repos
+        của service (không cần session mới); task nền + hook sau ghi
+        gọi qua đây. None khi chưa có cache / cache chưa ready."""
+        cache = self._cache
+        if cache is None:
+            return None
+        return await cache.revalidate(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
+            word_characters=self._word_characters,
+            force=force,
+        )
+
+    async def reload_cache(self) -> PreloadResult:
+        """Tải lại toàn bộ RAM cache từ DB (§5.4, bước 3) — POST
+        /admin/cache/reload dùng sau seed/migration/sửa SQL tay; dùng
+        chung preload (hoán đổi nguyên tử, chỉ khi toàn bộ thành
+        công). ServiceError khi chưa có cache (production luôn có
+        cache — main.py khởi tạo ở lifespan)."""
+        cache = self._cache
+        if cache is None:
+            raise ServiceError("catalog cache chua khoi tao")
+        return await cache.preload(
+            courses=self._courses,
+            lessons=self._lessons,
+            words=self._words,
+            occurrences=self._occurrences,
+            word_characters=self._word_characters,
+            characters=self._characters,
+            grammar_points=self._grammar_points,
+            foundations=self._foundations,
+            kanji=self._kanji,
+        )
+
+    async def sync_cache_after_write(
+        self,
+        *,
+        words: Iterable[Word] = (),
+        hard_deleted_word_ids: Iterable[UUID] = (),
+        occurrences: Iterable[WordOccurrence] = (),
+        deleted_occurrence_ids: Iterable[UUID] = (),
+        foundations: Iterable[GrammarFoundation] = (),
+        revalidate: bool = True,
+    ) -> None:
+        """Đồng bộ RAM cache sau khi endpoint quản lý ghi thành công
+        (§5.4 + §5.3C, bước 3). CHỈ router gọi, SAU KHI service đã
+        commit (service dùng @atomic nên lúc trả về là đã commit) —
+        không gọi trong service (service không biết cache đã commit
+        chưa lúc đang chạy).
+
+        - Write-through từng dòng đã biết (lấy từ response body).
+        - Lỗi write-through từng dòng → log ERROR + mark_dirty nhóm
+          đó (không fail request — lần tái kiểm tra tiếp theo reload
+          nhóm đó từ DB).
+        - ``revalidate=True`` (mặc định): tái kiểm tra ngay từ DB
+          (force) để bắt hiệu ứng phụ response không trả về (vd Đ18
+          tạo occurrence trong update_kho_word, xóa hẳn làm MAX đổi)
+          + sửa version; DB lỗi thì giữ RAM cũ + log WARNING.
+        - Không bao giờ raise ra ngoài — cache tự lành trong 60s
+          (task nền / lazy). Không có cache → không làm gì."""
+        cache = self._cache
+        if cache is None:
+            return
+        for word in words:
+            try:
+                await cache.apply_word(word)
+            except Exception as exc:  # noqa: BLE001 — cache lỗi không fail ghi
+                _log.exception(
+                    "write-through tu Kho that bai (%s) — danh dirty "
+                    "nhom words",
+                    exc,
+                )
+                cache.mark_dirty("words")
+        for word_id in hard_deleted_word_ids:
+            try:
+                await cache.apply_word_hard_deleted(word_id)
+            except Exception as exc:  # noqa: BLE001 — xem trên
+                _log.exception(
+                    "write-through xoa han tu Kho that bai (%s) — danh "
+                    "dirty nhom words",
+                    exc,
+                )
+                cache.mark_dirty("words")
+        for occ in occurrences:
+            try:
+                await cache.apply_occurrence(occ)
+            except Exception as exc:  # noqa: BLE001 — xem trên
+                _log.exception(
+                    "write-through occurrence Kho that bai (%s) — danh "
+                    "dirty nhom occurrences",
+                    exc,
+                )
+                cache.mark_dirty("occurrences")
+        for occ_id in deleted_occurrence_ids:
+            try:
+                await cache.apply_occurrence_deleted(occ_id)
+            except Exception as exc:  # noqa: BLE001 — xem trên
+                _log.exception(
+                    "write-through go occurrence Kho that bai (%s) — "
+                    "danh dirty nhom occurrences",
+                    exc,
+                )
+                cache.mark_dirty("occurrences")
+        for row in foundations:
+            try:
+                await cache.apply_foundation(row)
+            except Exception as exc:  # noqa: BLE001 — xem trên
+                _log.exception(
+                    "write-through kien thuc nen that bai (%s) — danh "
+                    "dirty nhom foundations",
+                    exc,
+                )
+                cache.mark_dirty("foundations")
+        if revalidate:
+            try:
+                await self.revalidate_cache(force=True)
+            except Exception as exc:  # noqa: BLE001 — cache lỗi không fail ghi
+                _log.warning(
+                    "tai kiem tra ngay sau ghi that bai (%s) — cache tu "
+                    "lanh trong 60s",
+                    exc,
+                )
+
     async def list_courses(
         self, *, offset: int = 0, limit: int = 100
     ) -> list[Course]:
@@ -418,11 +561,16 @@ class DefaultCatalogService(ServiceBase):
             raise ValidationError("chủ đề và nội dung không được trống")
         if len(topic) > 100:
             raise ValidationError("chủ đề tối đa 100 ký tự")
+        # Bước 3 cache server: đóng dấu edited_at lúc tạo — version
+        # nhóm foundations = MAX(edited_at) nên không đóng dấu thì
+        # version không nhích sau khi admin ghi (lỗi cũ: service và
+        # repo đều không đóng dấu).
         row = GrammarFoundation(
             id=uuid4(),
             topic=topic,
             content=content,
             example=(example.strip() if example else None) or None,
+            edited_at=datetime.now(timezone.utc),
         )
         await self._foundations.add(row)
         return row
@@ -464,6 +612,10 @@ class DefaultCatalogService(ServiceBase):
             row.example = (example.strip() if example else None) or None
         if is_deleted is not None:
             row.is_deleted = is_deleted
+        # Bước 3 cache server: đóng dấu edited_at lúc sửa (xem ghi
+        # chú ở create_foundation) — PATCH khôi phục (is_deleted)
+        # cũng phải nhích version.
+        row.edited_at = datetime.now(timezone.utc)
         await self._foundations.update(row)
         return row
 
@@ -477,7 +629,9 @@ class DefaultCatalogService(ServiceBase):
         if row is None:
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
         # Xóa mềm: is_deleted = True, khôi phục được qua PATCH với
-        # is_deleted=False (như điểm ngữ pháp).
+        # is_deleted=False (như điểm ngữ pháp). Bước 3 cache server:
+        # đóng dấu edited_at để version nhóm foundations nhích.
+        row.edited_at = datetime.now(timezone.utc)
         await self._foundations.delete(row)
         return row
 

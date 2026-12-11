@@ -9,6 +9,18 @@
 
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
+          <!-- Chua xac minh email: dang nhap bi chan (ANH CHỐT 16:53 10/12 —
+               xác minh CHỈ CHẶN ĐĂNG NHẬP, KHÔNG CHẶN DÙNG APP). Chi hien
+               khi backend tra loi chua xac minh (ma loi chua "verif" hoac
+               thong bao co "xác minh"); backend hien CHƯA chan login (Code
+               Business se them) — hop nay cho toi khi backend tra loi do. -->
+          <div id="unverifiedBox" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-3 mt-4">
+            <p class="font-semibold">Chưa xác minh email — không đăng nhập được.</p>
+            <p class="mt-1">Bạn vẫn dùng app được (học, tra cứu) mà không cần đăng nhập. Chỉ khi đăng nhập để lưu tiến độ mới cần xác minh — kiểm tra email để bấm link xác minh tài khoản.</p>
+            <p id="unverifiedResendMsg" class="hidden text-sm text-center mt-2"></p>
+            <button id="unverifiedResendBtn" type="button" class="mt-3 h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
+          </div>
+
           <form id="loginForm" class="space-y-4 mt-5" novalidate>
             <div>
               <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
@@ -18,7 +30,15 @@
             <div>
               <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
               <p id="passwordError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <div class="relative">
+                <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu của bạn" class="w-full h-11 px-3.5 pr-11 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+                <!-- Nut an/hien mat khau (muc mail 3, anh chot 11/12): mat
+                     khau mac dinh an; bam de hien/tat. -->
+                <button id="togglePassword" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white" aria-label="Hiện mật khẩu">
+                  <svg id="eyeOpen" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg id="eyeClosed" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                </button>
+              </div>
             </div>
             <div class="flex items-center justify-between">
               <span></span>
@@ -46,6 +66,31 @@ document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('loginForm');
   var errorBox = document.getElementById('errorBox');
   var submitBtn = document.getElementById('submitBtn');
+
+  /* Dien san email + mat khau sau khi xac minh xong (muc mail 3, anh chot
+   * 11/12): trang dang ky luu vao sessionStorage roi sang /login (KHONG
+   * truyen qua URL); doc 1 lan roi xoa ngay. Mat khau mac dinh an
+   * (type=password), co nut an/hien ben duoi. */
+  try {
+    var pre = sessionStorage.getItem('marubatsu-login-prefill');
+    if (pre) {
+      sessionStorage.removeItem('marubatsu-login-prefill');
+      var d = JSON.parse(pre);
+      if (d && d.email) document.getElementById('email').value = d.email;
+      if (d && d.password) document.getElementById('password').value = d.password;
+    }
+  } catch (e) {}
+  var pwInput = document.getElementById('password');
+  var toggleBtn = document.getElementById('togglePassword');
+  if (pwInput && toggleBtn) {
+    toggleBtn.addEventListener('click', function () {
+      var show = pwInput.type === 'password';
+      pwInput.type = show ? 'text' : 'password';
+      document.getElementById('eyeOpen').classList.toggle('hidden', show);
+      document.getElementById('eyeClosed').classList.toggle('hidden', !show);
+      toggleBtn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    });
+  }
 
   /* Gan URL thu thach CAPTCHA vao widget (cung API base dong). */
   var w = document.getElementById('altchaWidget');
@@ -126,7 +171,43 @@ document.addEventListener('DOMContentLoaded', function () {
       window.location.href = nextUrl();
     }).catch(function (err) {
       var msg = (err && err.message) || 'Đăng nhập thất bại.';
-      showError(msg);
+      /* Chua xac minh email → dang nhap bi chan (ANH CHỐT 16:53 10/12).
+       * Nhan dien bang ma loi backend (chua "verif") hoac thong bao co
+       * "xác minh"/"verify" — backend hien CHƯA tra loi nay (Code Business
+       * se them chan login); khi do hien hop vang + nut gui lai link thay
+       * vi chi bao loi do. Loi khac thi bao loi do nhu cu. */
+      var code = (err && err.data && err.data.code) || '';
+      var isUnverified = /verif/i.test(code) ||
+        /xác minh|verify/i.test(msg) ||
+        (err && err.data && /xác minh|verify/i.test(err.data.detail || ''));
+      var unverifiedBox = document.getElementById('unverifiedBox');
+      if (isUnverified && unverifiedBox) {
+        errorBox.classList.add('hidden');
+        unverifiedBox.classList.remove('hidden');
+        var resendBtn = document.getElementById('unverifiedResendBtn');
+        var resendMsg = document.getElementById('unverifiedResendMsg');
+        if (resendBtn && !resendBtn.dataset.wired) {
+          resendBtn.dataset.wired = '1';
+          resendBtn.addEventListener('click', function () {
+            var em = document.getElementById('email').value.trim();
+            resendBtn.disabled = true;
+            if (resendMsg) { resendMsg.classList.add('hidden'); resendMsg.textContent = ''; }
+            window.MarubatsuAuth.resendVerification(em).then(function (data) {
+              if (resendMsg) {
+                resendMsg.textContent = (data && data.message) || 'Đã gửi lại link xác minh — kiểm tra hộp thư.';
+                resendMsg.classList.remove('hidden');
+              }
+            }).catch(function (e2) {
+              if (resendMsg) {
+                resendMsg.textContent = (e2 && e2.message) || 'Gửi lại thất bại — thử lại sau.';
+                resendMsg.classList.remove('hidden');
+              }
+            }).finally(function () { resendBtn.disabled = false; });
+          });
+        }
+      } else {
+        showError(msg);
+      }
       /* CAPTCHA chi dung 1 lan — lam moi de thu lai duoc. */
       try { if (window.MarubatsuAuth) window.MarubatsuAuth.resetCaptcha(); } catch (e) {}
     }).finally(function () {

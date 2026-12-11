@@ -25,13 +25,9 @@ import json
 import os
 import re
 
-# Goc repo: mac dinh la cay VM (hanh vi cu, tuong thich nguoc). Dat
-# MARUBATSU_ROOT=<duong dan worktree> de chay build trong worktree
-# (vd merge batch A/B) thay vi ghi cung duong dan VM.
-ROOT = os.environ.get('MARUBATSU_ROOT', '/home/hatch/workspace/marubatsu')
-FE = os.path.join(ROOT, 'frontend')
+FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
 ASSETS = os.path.join(FE, 'assets')
-MANIFEST_PATH = os.path.join(ROOT, 'tools', 'asset-hashes.json')
+MANIFEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'asset-hashes.json')
 HASH_LEN = 12
 HASHED_RE = re.compile(r'\.[0-9a-f]{%d}\.(js|css|woff2)$' % HASH_LEN)
 

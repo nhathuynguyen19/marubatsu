@@ -29,12 +29,16 @@ async def create_foundation(
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    return await catalog.create_foundation(
+    row = await catalog.create_foundation(
         topic=body.topic,
         content=body.content,
         example=body.example,
         is_admin=True,
     )
+    # Bước 3 cache server: write-through dòng vừa tạo + tái kiểm
+    # tra ngay.
+    await catalog.sync_cache_after_write(foundations=[row])
+    return row
 
 
 @router.get("", response_model=PageOut[FoundationOut])
@@ -67,11 +71,15 @@ async def update_foundation(
     """Sửa kiến thức nền — chỉ sửa trường được gửi lên
     (`exclude_unset`); `is_deleted=False` để khôi phục mục đã xóa
     mềm."""
-    return await catalog.update_foundation(
+    row = await catalog.update_foundation(
         foundation_id=foundation_id,
         is_admin=True,
         **body.model_dump(exclude_unset=True),
     )
+    # Bước 3 cache server: write-through dòng vừa sửa (kể cả khôi
+    # phục qua is_deleted=False) + tái kiểm tra ngay.
+    await catalog.sync_cache_after_write(foundations=[row])
+    return row
 
 
 @router.delete("/{foundation_id}", response_model=FoundationOut)
@@ -82,6 +90,10 @@ async def delete_foundation(
 ):
     """Xóa mềm kiến thức nền: is_deleted=True, khôi phục được qua
     PATCH với is_deleted=False (như điểm ngữ pháp)."""
-    return await catalog.delete_foundation(
+    row = await catalog.delete_foundation(
         foundation_id=foundation_id, is_admin=True
     )
+    # Bước 3 cache server: write-through gỡ dòng khỏi RAM + tái
+    # kiểm tra ngay.
+    await catalog.sync_cache_after_write(foundations=[row])
+    return row

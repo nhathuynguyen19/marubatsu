@@ -39,6 +39,9 @@ Quy tắc:
 - han_viet: chỉ từ file JSON nguồn; không có thì NULL.
 - Idempotent: chạy lại không nhân đôi — upsert theo `character`
   (đã có thì cập nhật on/kun/meaning/han_viet, chưa có thì insert).
+- edited_at: đóng dấu `datetime.now(timezone.utc)` cả khi insert lẫn
+  update — version nhóm kanji tính bằng MAX(edited_at) (V11), để NULL
+  thì version rơi về epoch, client không nhận biết được kanji đổi.
 
 Chạy:  cd ~/workspace/marubatsu-clone && .venv/bin/python scripts/seed_kanji.py [--kanjidic2 /tmp/kanjidic2.xml.gz]
 DB lấy từ settings.database_url (.env / biến môi trường DATABASE_URL).
@@ -50,6 +53,7 @@ import json
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -211,6 +215,7 @@ async def main() -> None:
                         kun_reading=kun,
                         meaning=meaning,
                         han_viet=hv,
+                        edited_at=datetime.now(timezone.utc),
                     )
                 )
                 stats["inserted"] += 1
@@ -219,6 +224,7 @@ async def main() -> None:
                 row.kun_reading = kun
                 row.meaning = meaning
                 row.han_viet = hv
+                row.edited_at = datetime.now(timezone.utc)
                 stats["updated"] += 1
         await s.commit()
 

@@ -30,8 +30,30 @@
     }
   } catch (e) {}
 
+  /* ---- 1b. Auth gate (Chủ tịch dặn 11/12 ~13:07): đợi /auth/me xong
+   * rồi mới hiện layout — tránh icon profile nháy sai trạng thái đăng
+   * nhập (mặc định #authArea là nút "Đăng nhập", user đã đăng nhập
+   * thấy nút đó rồi mới đổi thành avatar). File này chạy đồng bộ
+   * trong <head> nên thêm class TRƯỚC lần vẽ đầu tiên; auth.js gỡ
+   * class khi updateAuthArea() xong (hoặc hết timeout 3s). Lưới an
+   * toàn ở đây: trang không nạp auth.js (vd kanji/xep-hang) thì
+   * DOMContentLoaded gỡ class ngay; và sau 5s gỡ bằng mọi giá để
+   * trang không bao giờ kẹt trắng. */
+  root.classList.add('auth-gate');
+  function releaseAuthGate() { root.classList.remove('auth-gate'); }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MarubatsuAuth) releaseAuthGate();
+  });
+  setTimeout(releaseAuthGate, 5000);
+
   /* ---- 2. CSS thu gon sidebar (1 nguon duy nhat) ---- */
   var collapseCss =
+    /* Auth gate: an body khi class auth-gate con tren <html> (them o
+     * muc 1b truoc lan ve dau tien); nen html cung doi theo theme de
+     * trang trang khong chop trang khi dark mode. */
+    'html.auth-gate { background: #F8F9FA; }' +
+    'html.auth-gate.dark { background: #0F0F0F; }' +
+    'html.auth-gate body { visibility: hidden; }' +
     'body.sidebar-collapsed aside#sidebar { width: 72px !important; }' +
     'body.sidebar-collapsed .side-label,' +
     'body.sidebar-collapsed .side-sub-label,' +
@@ -40,11 +62,12 @@
     'body.sidebar-collapsed .side-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }' +
     'body.sidebar-collapsed .side-logo-text { display: none; }' +
     'body.sidebar-collapsed .side-theme-pill { justify-content: center; padding-left: 0; padding-right: 0; }' +
-    /* Nhom Hoc: an 3 muc con khi body.study-collapsed (bam tab Hoc de
+    /* Nhom Hoc: an 4 muc con khi body.study-collapsed (bam tab Hoc de
      * dong/mo). Chi an trong sidebar, khong anh huong bottom nav. */
     'body.study-collapsed #sidebar [data-nav="vocab"],' +
     'body.study-collapsed #sidebar [data-nav="grammar"],' +
-    'body.study-collapsed #sidebar [data-nav="foundations"] { display: none !important; }' +
+    'body.study-collapsed #sidebar [data-nav="foundations"],' +
+    'body.study-collapsed #sidebar [data-nav="kanji"] { display: none !important; }' +
     /* Mui ten o tab Hoc: xoay khi dong nhom; an khi sidebar thu gon. */
     '.study-chevron { transition: transform .2s; }' +
     'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
@@ -72,6 +95,84 @@
     root.classList.toggle('dark', e.newValue === 'dark');
     syncThemeUI();
   });
+
+  /* ---- 3b. Gop y / Bao loi: mo/đong modal + gui (HTML-first) ----
+   * Nut desktop (#feedbackBtn, link duoi sidebar) + nut noi mobile
+   * (#feedbackFab + nhan #feedbackFabLabel) deu mo cung modal. */
+  function wireFeedback() {
+    var btn = document.getElementById('feedbackBtn');
+    var fab = document.getElementById('feedbackFab');
+    var fabLabel = document.getElementById('feedbackFabLabel');
+    var modal = document.getElementById('feedbackModal');
+    if (!modal) return;
+    var form = document.getElementById('feedbackForm');
+    var msg = document.getElementById('feedbackMessage');
+    var err = document.getElementById('feedbackError');
+    var ok = document.getElementById('feedbackSuccess');
+    function open() {
+      modal.classList.remove('hidden');
+      if (form) form.classList.remove('hidden');
+      if (ok) ok.classList.add('hidden');
+      if (err) err.classList.add('hidden');
+      if (msg) msg.focus();
+    }
+    function close() { modal.classList.add('hidden'); }
+    if (btn) btn.addEventListener('click', open);
+    if (fab) fab.addEventListener('click', open);
+    if (fabLabel) fabLabel.addEventListener('click', open);
+    var x = document.getElementById('feedbackClose');
+    if (x) x.addEventListener('click', close);
+    var cancel = document.getElementById('feedbackCancel');
+    if (cancel) cancel.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+    });
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!msg || !msg.value.trim()) {
+        if (err) err.classList.remove('hidden');
+        if (msg) msg.focus();
+        return;
+      }
+      if (err) err.classList.add('hidden');
+      /* Khung goi API (cho phong Backend ban giao endpoint luu feedback):
+       * thay doan hien cam on ngay ben duoi bang goi API that, vi du:
+       *   sendFeedback({ type: ..., message: ... }).then(showSuccess)
+       * Hien tai chua co API nen chi hien trang thai cam on (HTML-first). */
+      form.classList.add('hidden');
+      if (ok) ok.classList.remove('hidden');
+    });
+    if (msg) msg.addEventListener('input', function () {
+      if (err) err.classList.add('hidden');
+    });
+  }
+
+  /* ---- 3c. Toast dung chung (vd xoa tai khoan xong ve /): hien thong
+   * bao ngan o duoi man hinh, tu an sau 4 giay. Trang khac muon hien
+   * toast sau khi chuyen trang thi ghi sessionStorage 'marubatsu-toast'
+   * truoc khi doi location; init() doc + xoa khoa roi hien. */
+  function showToast(msg) {
+    if (!msg) return;
+    var t = document.getElementById('marubatsuToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'marubatsuToast';
+      t.className = 'fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[70] max-w-[90vw] rounded-xl bg-[#1F2937] dark:bg-white text-white dark:text-[#1F2937] text-sm font-medium px-4 py-3 shadow-lg';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.add('hidden'); }, 4000);
+  }
+  function showPendingToast() {
+    try {
+      var msg = sessionStorage.getItem('marubatsu-toast');
+      if (msg) { sessionStorage.removeItem('marubatsu-toast'); showToast(msg); }
+    } catch (e) {}
+  }
 
   /* ---- 4. Init: gan su kien cho nut theme + thu gon (goi 1 lan, dong bo,
    * o cuoi <body> khi markup layout da co) ---- */
@@ -107,6 +208,12 @@
     if (cb) cb.addEventListener('click', function () {
       document.body.classList.toggle('sidebar-collapsed');
     });
+    /* Form Gop y (desktop, nut o sidebar): mo/đong modal; nut Gui hien
+     * trang thai cam on truoc (HTML-first, chua luu that). Khi phong Backend
+     * ban giao API luu feedback thi goi o day (xem sendFeedback) thay cho
+     * hien cam on ngay. */
+    wireFeedback();
+    showPendingToast();
     /* Phat hien chuot that — dung chung cho hover sidebar + popup bottomnav.
      * (hover: hover) dung cho desktop; them pointermove pointerType==='mouse'
      * de bat ca truong hop F12 gia lap mobile (media hover bi ghi de thanh
@@ -144,34 +251,35 @@
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
       var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations');
-      var studyCollapsed = false;
-      try { studyCollapsed = localStorage.getItem(STUDY_KEY) === '1'; } catch (e) {}
-      if (onStudyPage) studyCollapsed = false;
-      document.body.classList.toggle('study-collapsed', studyCollapsed);
-      studyParent.setAttribute('aria-expanded', studyCollapsed ? 'false' : 'true');
+      /* baseCollapsed: trang thai "co dinh" cua nhom Hoc. Luc mo trang,
+       * neu dang o trang Hoc thi bat mo de thay muc dang chon; con lai
+       * lay theo localStorage. Bam tab Hoc thi doi baseCollapsed (va
+       * luu); hover chi mo TAM THOI chu khong doi base — nen bam khong
+       * bi hover danh lac (hover mo -> bam lai dong). */
+      var baseCollapsed = false;
+      try { baseCollapsed = localStorage.getItem(STUDY_KEY) === '1'; } catch (e) {}
+      if (onStudyPage) baseCollapsed = false;
+      var applyStudyCollapsed = function () {
+        document.body.classList.toggle('study-collapsed', baseCollapsed);
+        studyParent.setAttribute('aria-expanded', baseCollapsed ? 'false' : 'true');
+      };
+      applyStudyCollapsed();
       studyParent.addEventListener('click', function (e) {
         e.preventDefault();
-        var collapsed = document.body.classList.toggle('study-collapsed');
-        try { localStorage.setItem(STUDY_KEY, collapsed ? '1' : '0'); } catch (err) {}
-        studyParent.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        baseCollapsed = !baseCollapsed;
+        try { localStorage.setItem(STUDY_KEY, baseCollapsed ? '1' : '0'); } catch (err) {}
+        applyStudyCollapsed();
       });
       /* Chuot: di chuot qua tab Hoc thi mo 3 muc con — chi ap dung khi dung
        * chuot that (ke ca F12 gia lap man nho). Roi chuot khoi nhom Hoc thi
-       * tra ve trang thai da luu (khong ghi de localStorage). */
+       * tra ve trang thai co dinh (baseCollapsed), khong ghi de localStorage. */
       onRealMouse(function () {
-        var studySubs = ['vocab', 'grammar', 'foundations'].map(function (n) {
+        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji'].map(function (n) {
           return document.querySelector('#sidebar [data-nav="' + n + '"]');
         }).filter(function (el) { return !!el; });
         var studyGroup = [studyParent].concat(studySubs);
         var inStudyGroup = function (el) {
           return !!el && studyGroup.some(function (g) { return g === el || g.contains(el); });
-        };
-        var restoreStudyGroup = function () {
-          var collapsed = false;
-          try { collapsed = localStorage.getItem(STUDY_KEY) === '1'; } catch (e) {}
-          if (onStudyPage) collapsed = false;
-          document.body.classList.toggle('study-collapsed', collapsed);
-          studyParent.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         };
         studyGroup.forEach(function (el) {
           el.addEventListener('mouseenter', function () {
@@ -180,7 +288,7 @@
           });
           el.addEventListener('mouseleave', function (e) {
             if (inStudyGroup(e.relatedTarget)) return;
-            restoreStudyGroup();
+            applyStudyCollapsed();
           });
         });
       });

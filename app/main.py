@@ -19,11 +19,21 @@ logging.basicConfig(level=logging.INFO)
 
 from app.db import AsyncSessionLocal
 from app.rate_limit import limiter, rate_limit_exceeded_handler
-from app.routers import auth, catalog, feedback, foundations, study, sync, words
+from app.routers import (
+    admin,
+    auth,
+    catalog,
+    feedback,
+    foundations,
+    study,
+    sync,
+    words,
+)
 from app.routers.deps import service_error_handler
 from app.services.catalog_cache import (
     CatalogCache,
     run_preload_with_retries,
+    run_revalidation_loop,
 )
 from app.services.errors import ServiceError
 from slowapi.errors import RateLimitExceeded
@@ -31,26 +41,37 @@ from slowapi.middleware import SlowAPIMiddleware
 
 
 def create_lifespan(session_factory):
-    """Lifespan khởi động cache server (kế hoạch §5.2, bước 1).
+    """Lifespan khởi động cache server (kế hoạch §5.2, bước 1 + §5.3C
+    bước 3).
 
     Preload chạy NỀN (background task) — bước 1 chưa có endpoint nào
-    đọc cache nên app khởi động ngay, không chặn vì preload; tắt app
-    thì hủy task. Tách thành factory để test dùng session factory
-    giả mà vẫn chạy đúng code lifespan thật.
+    đọc cache nên app khởi động ngay, không chặn vì preload; task
+    nền tái kiểm tra 60s (bước 3) chạy song song; tắt app thì hủy cả
+    2 task. Tách thành factory để test dùng session factory giả mà
+    vẫn chạy đúng code lifespan thật.
     """
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         cache = app.state.catalog_cache
-        task = asyncio.create_task(
+        preload_task = asyncio.create_task(
             run_preload_with_retries(cache, session_factory)
+        )
+        # Bước 3 (§5.3C): task nền tái kiểm tra 60s — ngủ 60s trước
+        # lần kiểm tra đầu (preload vừa xong đã đặt mốc), DB lỗi thì
+        # log rồi thử lại chu kỳ sau (không chết task).
+        revalidate_task = asyncio.create_task(
+            run_revalidation_loop(cache, session_factory)
         )
         try:
             yield
         finally:
-            task.cancel()
+            revalidate_task.cancel()
+            preload_task.cancel()
             with suppress(asyncio.CancelledError):
-                await task
+                await revalidate_task
+            with suppress(asyncio.CancelledError):
+                await preload_task
 
     return lifespan
 
@@ -94,6 +115,7 @@ app.add_middleware(
 app.add_exception_handler(ServiceError, service_error_handler)
 
 app.include_router(auth.router)
+app.include_router(admin.router)
 app.include_router(catalog.router)
 app.include_router(words.router)
 app.include_router(study.router)
