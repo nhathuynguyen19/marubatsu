@@ -18,6 +18,7 @@ from app.models import (
     Feedback,
     GrammarFoundation,
     GrammarPoint,
+    Kanji,
     LearningProgress,
     Lesson,
     RefreshToken,
@@ -737,6 +738,29 @@ class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
             )
         ]
         return _page(rows, offset=offset, limit=limit)
+
+
+class FakeKanjiRepository(FakeEntityRepository[Kanji]):
+    """Bảng kanji — bước 1 kế hoạch cache server (preload nhóm
+    kanji_table). Chỉ cần CRUD chung + tìm theo mặt chữ."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Kanji)
+
+    async def get_by_character(
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+    ) -> Kanji | None:
+        for row in self._rows():
+            if row.character == character and _visible(
+                row,
+                include_deleted=include_deleted,
+                include_inactive=True,
+            ):
+                return row
+        return None
 
 
 class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):

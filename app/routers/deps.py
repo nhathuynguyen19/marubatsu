@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
@@ -51,6 +51,7 @@ from app.services.auth import (
     SmtpMailer,
 )
 from app.services.catalog import CatalogService, DefaultCatalogService
+from app.services.catalog_cache import CatalogCache
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
@@ -199,6 +200,13 @@ def get_catalog_service(
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
     )
+
+
+def get_catalog_cache(request: Request) -> CatalogCache:
+    """RAM cache dữ liệu chung (bước 1 kế hoạch cache server) — đọc
+    từ ``app.state``, không chạm DB; bước 2 các endpoint đọc mới
+    dùng dependency này (bước 1 chưa endpoint nào dùng)."""
+    return request.app.state.catalog_cache
 
 
 def get_word_service(
