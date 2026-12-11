@@ -25,7 +25,9 @@ class _Out(BaseModel):
 class CourseOut(_Out):
     id: UUID
     code: str
-    course_id: str | None = None
+    # Slim A (giải pháp 1): bỏ `course_id` (mã Minato) — không endpoint
+    # nào và không chỗ nào ở frontend dùng trường này (chỉ dùng `code`
+    # riêng và `lesson.course_id` là FK UUID). Giữ `code`.
     name: str
 
 
@@ -44,12 +46,19 @@ class WordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
-    created_at: datetime | None = None
-    edited_at: datetime | None = None
+    # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — chỉ Lookup
+    # dùng 2 trường này (nối vào chuỗi/dấu vân ở lookup/index.html:627),
+    # không hiển thị, không ai tìm theo timestamp; bỏ khỏi payload thì
+    # chuỗi/dấu vân mất thành phần mốc thời gian nhưng vẫn bắt được mọi
+    # thay đổi có nghĩa (id/nội dung). Client so version bằng trường
+    # `versions`, không dùng `edited_at`.
 
 
 class WordOccurrenceOut(_Out):
-    id: UUID
+    # Slim A (giải pháp 1): bỏ `id` — không endpoint admin/xóa nào lấy
+    # occurrence `id` từ payload; frontend chỉ dùng `o.id` ở detector
+    # nhiễm cache (lookup/index.html:762) kiểm tra tiền tố `occ:` do
+    # client tự tạo, occurrence thật không bao giờ có tiền tố này.
     lesson_id: UUID
     word_id: UUID
 
@@ -141,8 +150,10 @@ class CustomWordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
-    created_at: datetime | None = None
-    edited_at: datetime | None = None
+    # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — theo câu trả
+    # lời (c) của Giám đốc: Slim A bỏ 2 trường ở CẢ từ Kho + từ tự tạo
+    # (cả 2). Dấu vân customFingerprint vẫn bắt được mọi thay đổi có
+    # nghĩa, chỉ mất khả năng bắt thay đổi chỉ mốc thời gian (no-op).
 
 
 class CustomWordDuplicateOut(BaseModel):
@@ -195,7 +206,10 @@ class UpdateKhoWordIn(BaseModel):
 
 class LearningProgressOut(_Out):
     id: UUID
-    user_id: UUID
+    # Slim A (giải pháp 1): bỏ `user_id` — dòng progress trong
+    # full/delta luôn là của chính user đang đăng nhập nên `user_id`
+    # thừa (frontend chỉ dùng `.user_id` ở user object từ `/auth/me`,
+    # không phải ở dòng progress).
     word_id: UUID | None = None
     custom_word_id: UUID | None = None
     mastery_level: str

@@ -71,7 +71,12 @@ async def get_version(
     )
 
 
-@router.get("/delta", response_model=DeltaOut)
+@router.get(
+    "/delta",
+    response_model=DeltaOut,
+    # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /catalog/full).
+    response_model_exclude_none=True,
+)
 async def get_delta(
     since: datetime = Query(
         ...,
@@ -83,7 +88,12 @@ async def get_delta(
     return await service.get_delta(user_id=user.id, since=since)
 
 
-@router.get("/full", response_model=FullCatalogOut)
+@router.get(
+    "/full",
+    response_model=FullCatalogOut,
+    # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /catalog/full).
+    response_model_exclude_none=True,
+)
 @limiter.limit(SYNC_FULL_LIMIT, key_func=_sync_user_key)
 async def get_full_catalog(
     request: Request,
@@ -93,7 +103,13 @@ async def get_full_catalog(
     return await service.get_full_catalog(user_id=user.id)
 
 
-@router.post("/push", response_model=FullCatalogOut)
+@router.post(
+    "/push",
+    response_model=FullCatalogOut,
+    # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /catalog/full)
+    # — push trả FullCatalogOut (cùng shape với /sync/full).
+    response_model_exclude_none=True,
+)
 async def push_progress(
     body: SyncPushIn,
     user: User = Depends(get_current_user),
