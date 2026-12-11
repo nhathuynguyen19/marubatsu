@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 # Log cua app (vd DevMailer ghi link xac minh/reset ra log de test lay)
 # mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
@@ -55,6 +56,14 @@ def create_lifespan(session_factory):
 
 
 app = FastAPI(title="Marubatsu", lifespan=create_lifespan(AsyncSessionLocal))
+
+# Nén gzip (giải pháp 1 — Slim A + nén): chỉ nén response ≥ 1 KB,
+# mức 6. Starlette có sẵn, không thêm dependency. Cloudflare đã nén
+# Brotli trên live nên nén ở app là bảo hiểm cho traffic thẳng vào
+# app (VM, localhost, Koyeb origin bypass Cloudflare); lợi ích
+# production ≈ 0 nhưng không hại. Không rút ngắn tên key (quyết định
+# của Giám đốc Backend — sau gzip chỉ thêm ~10–20 KB, breaking change).
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
 # RAM cache dữ liệu chung (bước 1 kế hoạch cache server) — tạo sẵn ở
 # đây (chưa chạm DB), lifespan chỉ chạy preload vào nó.

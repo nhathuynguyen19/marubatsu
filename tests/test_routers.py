@@ -794,7 +794,10 @@ def test_create_custom_word_links_same_lesson_kho(client):
     assert r.status_code == 200, r.text
     assert r.json()["kind"] == "linked"
     assert r.json()["word"]["id"] == str(w.w_akarui.id)
-    assert r.json()["occurrence"]["id"] == str(w.occ_origin.id)
+    # Slim A (giải pháp 1): WordOccurrenceOut đã bỏ `id` — occurrence
+    # trong bài đã có được xác nhận qua cặp (lesson_id, word_id).
+    assert r.json()["occurrence"]["lesson_id"] == str(w.lesson_a1_l1.id)
+    assert r.json()["occurrence"]["word_id"] == str(w.w_akarui.id)
 
 
 def test_admin_update_kho_word(client):

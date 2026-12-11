@@ -31,7 +31,14 @@ from .deps import get_catalog_service
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
-@router.get("/full", response_model=PublicCatalogOut)
+@router.get(
+    "/full",
+    response_model=PublicCatalogOut,
+    # Slim A (giải pháp 1): bỏ field null khỏi payload (lesson `url`
+    # null, grammar `canonical_point_id` null, ...) — chỉ bỏ khi null,
+    # giá trị khác null vẫn giữ.
+    response_model_exclude_none=True,
+)
 @limiter.limit(CATALOG_FULL_LIMIT)
 async def get_full_catalog(
     request: Request,
@@ -44,7 +51,12 @@ async def get_full_catalog(
     return await catalog.get_full_catalog()
 
 
-@router.get("/delta", response_model=CatalogDeltaOut)
+@router.get(
+    "/delta",
+    response_model=CatalogDeltaOut,
+    # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /full).
+    response_model_exclude_none=True,
+)
 async def get_catalog_delta(
     since: datetime = Query(
         ...,
