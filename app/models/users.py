@@ -387,6 +387,10 @@ class UserStudyState(Base):
         ),
         nullable=True,
     )
+    # V19: sidebar thu gọn theo tài khoản, mặc định mở.
+    sidebar_is_collapsed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
     checkpoint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     write_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     sound_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

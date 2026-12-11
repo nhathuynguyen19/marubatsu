@@ -119,6 +119,14 @@ class GrammarTabOut(BaseModel):
     grammar_points: list[GrammarPointOut] = []
 
 
+class SidebarStateIn(BaseModel):
+    sidebar_is_collapsed: bool
+
+
+class SidebarStateOut(BaseModel):
+    sidebar_is_collapsed: bool = False
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho."""
 
@@ -290,6 +298,7 @@ class UserStudyStateOut(_Out):
     current_lesson_id: UUID | None = None
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -303,6 +312,7 @@ class SaveStateIn(BaseModel):
     current_lesson_id: UUID | None = None
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -372,6 +382,7 @@ class SyncPushStateIn(BaseModel):
     current_lesson_id: UUID | None = None
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -482,6 +493,7 @@ class SyncPushStateIn(BaseModel):
     current_lesson_id: UUID | None = None
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
+    sidebar_is_collapsed: bool | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
