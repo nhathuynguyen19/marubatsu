@@ -152,6 +152,16 @@
     .course-full { display: inline; }
     .course-code { display: none; }
   }
+  /* Checklist cu (ra soat 11/12): mobile luyen viet an Reset/Am viet/
+     2 nut che do (giu Nghe), desktop giu nguyen. Tieu de ke mobile
+     chi con "Kệ sách" (dropdown ben canh da hien ma khoa gon) de
+     khong bi cat chu; toggle/dropdown thu gon cho thoang hang. */
+  @media (max-width: 767px) {
+    #modeStroke, #modeFree, #resetWrite, #soundToggle { display: none; }
+    #shelfTitle .course-prefix-sep, #shelfTitle .course-code { display: none; }
+    #multiSelectToggle { padding: 6px 8px; font-size: 12.5px; }
+    #bookshelfCard .dropdown-btn { min-width: 0; padding-left: 8px; padding-right: 8px; }
+  }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
      cham xam; sau khi cham doi mau theo nut vua bam — Da thuoc xanh,
      Thuoc 50-50 vang, Chua thuoc do (mau theo hinh duyet). */
@@ -3083,7 +3093,18 @@
   function setCourseNameSpans(container, course, prefix) {
     if (!container || !course) return;
     container.innerHTML = "";
-    if (prefix) { var pre = el("span", ""); pre.textContent = prefix; container.appendChild(pre); }
+    if (prefix) {
+      /* Tach "Kệ sách – " thanh phan chinh + dau noi de mobile an
+         phan duoi khoa (dropdown da hien ma) khong cat tieu de. */
+      var sepAt = prefix.indexOf(" – ");
+      if (sepAt >= 0) {
+        var preMain = el("span", ""); preMain.textContent = prefix.slice(0, sepAt);
+        var preSep = el("span", "course-prefix-sep"); preSep.textContent = prefix.slice(sepAt);
+        container.appendChild(preMain); container.appendChild(preSep);
+      } else {
+        var pre = el("span", ""); pre.textContent = prefix; container.appendChild(pre);
+      }
+    }
     var code = el("span", "course-code"); code.textContent = course.code;
     var full = el("span", "course-full"); full.textContent = course.name || course.code;
     container.appendChild(code);
