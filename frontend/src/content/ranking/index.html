@@ -120,17 +120,20 @@
   }
   /* getAccessToken tra Promise: cho token xong moi goi, guest token
    * null thi goi cong khai khong Bearer. */
-  var tokenPromise = Promise.resolve(null);
-  try {
-    var topAuth = window.top && window.top.MarubatsuAuth;
-    if (topAuth && topAuth.getAccessToken) tokenPromise = topAuth.getAccessToken();
-  } catch (e) {}
-  tokenPromise.catch(function () { return null; }).then(function (token) {
-    var headers = {};
-    if (token) headers.Authorization = 'Bearer ' + token;
-    return fetch('/ranking/data?limit=100', { headers: headers });
-  })
-    .then(function (r) { return r.json(); })
+  /* Dung MarubatsuAuth.api: tu gan Bearer (iframe muon token top,
+   * refresh khi can) de is_me/me dung; guest khong token van goi
+   * cong khai duoc. */
+  var readyPromise = document.readyState === 'loading'
+    ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
+    : Promise.resolve();
+  var rankingPromise = readyPromise.then(function () {
+  var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
+    || (window.MarubatsuAuth && window.MarubatsuAuth.api);
+  return authApi
+    ? authApi('/ranking/data?limit=100')
+    : fetch('/ranking/data?limit=100').then(function (r) { return r.json(); });
+  });
+  rankingPromise
     .then(function (data) {
       RANKING = data.entries || [];
       MY_RANK = data.me || { rank: '-', username: 'ban', name: 'Đăng nhập để xem hạng của bạn', words: 0, times: 0 };
