@@ -64,6 +64,7 @@ def _token_out(result: LoginResult) -> TokenOut:
         refresh_expires_at=result.refresh_expires_at,
         user_id=result.user_id,
         roles=result.roles,
+        user=UserOut.model_validate(result.user),
     )
 
 

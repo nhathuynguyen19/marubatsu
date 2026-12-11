@@ -496,16 +496,6 @@ class RefreshIn(BaseModel):
     refresh_token: str
 
 
-class TokenOut(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    access_expires_at: datetime
-    refresh_expires_at: datetime
-    user_id: UUID
-    roles: list[str]
-
-
 class ForgotPasswordIn(BaseModel):
     email: str
 
@@ -559,6 +549,21 @@ class UserOut(_Out):
     avatar_url: str | None = None
     is_activated: bool = True
     created_at: datetime | None = None
+
+
+class TokenOut(BaseModel):
+    """Cặp token + hồ sơ user (Giám đốc Backend chốt 11/12): login/
+    refresh trả luôn ``user`` như GET /auth/me để frontend khỏi
+    gọi thêm /auth/me sau đăng nhập (bớt 1 vòng DB xa)."""
+
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    access_expires_at: datetime
+    refresh_expires_at: datetime
+    user_id: UUID
+    roles: list[str]
+    user: UserOut
 
 
 class MessageOut(BaseModel):

@@ -596,6 +596,9 @@ class LoginResult:
     refresh_token: str
     access_expires_at: datetime
     refresh_expires_at: datetime
+    # Hồ sơ user kèm token (TokenOut.user) — chính dòng user vừa
+    # đọc ở login/refresh, không query thêm.
+    user: User
 
 
 @dataclass(frozen=True)
@@ -1115,6 +1118,7 @@ class DefaultAuthService(ServiceBase):
             refresh_token=raw_refresh,
             access_expires_at=access_expires_at,
             refresh_expires_at=refresh_expires_at,
+            user=user,
         )
 
     @atomic
@@ -1186,6 +1190,7 @@ class DefaultAuthService(ServiceBase):
             refresh_token=new_raw,
             access_expires_at=access_expires_at,
             refresh_expires_at=new_expires_at,
+            user=user,
         )
 
     async def _rotate_refresh(
