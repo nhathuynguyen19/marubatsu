@@ -1171,7 +1171,9 @@ class FakeUserRepository(FakeEntityRepository[User]):
             ):
                 raise ValueError("UNIQUE(username)")
 
-    async def ranking(self, limit: int = 100) -> list[dict]:
+    async def ranking(
+        self, limit: int = 100, include_user_id=None
+    ) -> list[dict]:
         from app.models import LearningProgress
 
         progress = list(
@@ -1183,9 +1185,10 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 continue
             if getattr(user, "is_activated", True) is False:
                 continue
-            if (user.username or "").startswith(("qa_", "kiemthu")):
-                continue
-            if (user.email or "").endswith("@marubatsu.local"):
+            if user.id != include_user_id and (
+                (user.username or "").startswith(("qa_", "kiemthu"))
+                or (user.email or "").endswith("@marubatsu.local")
+            ):
                 continue
             mine = [r for r in progress if r.user_id == user.id]
             rows.append(
