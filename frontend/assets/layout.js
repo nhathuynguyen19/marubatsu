@@ -81,7 +81,81 @@
     /* Mui ten o tab Hoc: xoay khi dong nhom; an khi sidebar thu gon. */
     '.study-chevron { transition: transform .2s; }' +
     'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
-    'body.sidebar-collapsed .study-chevron { display: none !important; }';
+    'body.sidebar-collapsed .study-chevron { display: none !important; }' +
+    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12): sidebar mo
+       rong desktop, vien doc manh ben trai thang hang duoi icon Hoc,
+       moi subtab gach ngang ngan noi tu vien vao chu nhu so do cay,
+       muc dang chon nen xam dam, vien giu mau nhat. Thu gon bo vien. */
+    '@media (min-width: 1024px) {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"] {' +
+    'position: relative; margin-left: 28px !important; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    'content: ""; position: absolute; left: -16px; top: -4px; bottom: -4px;' +
+    'border-left: 1px solid #E5E7EB; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'content: ""; position: absolute; left: -16px; top: 50%; width: 12px;' +
+    'border-top: 1px solid #E5E7EB; }' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'border-color: #333333; }' +
+    '}' +
+    /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
+       vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
+       chut, gach ngang ngan noi vao vien doc, du Xep hang, re chuot
+       hien ten muc (title). */
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"] {' +
+    'position: relative; margin-left: 14px !important; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before {' +
+    'content: ""; position: absolute; left: -8px; top: -4px; bottom: -4px;' +
+    'border-left: 1px solid #E5E7EB; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
+    'content: ""; position: absolute; left: -8px; top: 50%; width: 6px;' +
+    'border-top: 1px solid #E5E7EB; }' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
+    'border-color: #333333; }';
   var styleEl = document.createElement('style');
   styleEl.textContent = collapseCss;
   document.head.appendChild(styleEl);
