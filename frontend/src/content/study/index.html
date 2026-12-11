@@ -163,7 +163,7 @@
           <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
           <span class="flex min-w-0 items-center gap-1.5 text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF]">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg>
-            <span id="lessonLink" class="truncate max-w-[80px] md:max-w-[180px]">Từ bài …</span>
+            <span id="lessonLink" class="truncate" style="max-width:min(62vw,260px)">Đang học …</span>
           </span>
           <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative flex shrink-0 items-center gap-1.5 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[96px] | DROPDOWN_LABEL_CLASS: dropdown-label | DROPDOWN_LABEL: Tất cả | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS: <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Tất cả">Tất cả</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn ôn">Đến hạn ôn</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa từng thuộc">Chưa từng thuộc</button></li> <li><button type="button" class="dropdown-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa từng gặp">Chưa từng gặp</button></li> -->
           <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
@@ -205,7 +205,7 @@
         <div class="mt-5 min-w-0">
           <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold">…</p>
           <!-- (chặng gộp, mục (2) 10/12) nhãn loại từ: "✎ Từ tự tạo" cho từ tự tạo,
-               "🔗 Link từ bài X" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
+               "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
         </div>
@@ -2379,7 +2379,10 @@
     var badge = $("lessonBadge");
     if (badge && curLesson) badge.textContent = curCourse.code + " · " + curLesson.name;
     var link = $("lessonLink");
-    if (link && curLesson) link.textContent = "Từ bài " + curLesson.name + " · " + curCourse.code;
+    if (link && curLesson) {
+      link.textContent = "Đang học " + courseLessonLabel(curCourse, curLesson);
+      link.title = link.textContent;
+    }
     var counter = $("wordCounter");
     if (counter) counter.textContent = "Từ " + (curIdx + 1) + " / " + words.length;
     var wf = $("wordForm");
@@ -2394,8 +2397,8 @@
         kindTag.textContent = "✎ Từ tự tạo";
         kindTag.classList.remove("hidden");
       } else if (homeId) {
-        var homeName = linkHomeLessonName(homeId);
-        kindTag.textContent = homeName ? ("🔗 Link từ bài " + homeName) : "🔗 Link từ bài khác";
+        var homeLabel = linkHomeLessonLabel(homeId);
+        kindTag.textContent = homeLabel ? ("🔗 Từ liên kết từ " + homeLabel) : "🔗 Từ liên kết từ bài khác";
         kindTag.classList.remove("hidden");
       } else {
         kindTag.textContent = "";
@@ -2808,15 +2811,53 @@
     if (!curLesson || w.lesson_id === curLesson.id) return null;
     return w.lesson_id;
   }
-  /* Tên bài gốc của từ link (tìm trong các khóa đã tải: khóa hiện tại +
-   * các khóa preload); không tìm thấy thì trả null (hiển thị "bài khác"). */
-  function linkHomeLessonName(homeLessonId) {
+  /* Nhãn khóa + bài đầy đủ, vd "A2-3 · L6 Katsudoo". Tên bài thật từ
+   * catalog đã gồm số bài + Rikai/Katsudoo; thiếu name thì dựng từ
+   * lesson_number/book_type thật. Thiếu code khóa thì chỉ hiện bài,
+   * tuyệt đối không đoán khóa. */
+  function lessonDisplayName(lesson) {
+    if (!lesson) return "";
+    if (lesson.name) return lesson.name;
+    var parts = [];
+    if (lesson.lesson_number != null) parts.push("L" + lesson.lesson_number);
+    if (lesson.book_type) parts.push(lesson.book_type);
+    return parts.join(" ");
+  }
+  function courseLessonLabel(course, lesson) {
+    var lessonName = lessonDisplayName(lesson);
+    if (course && course.code && lessonName) return course.code + " · " + lessonName;
+    return lessonName || (course && course.code) || "";
+  }
+  /* Bài gốc của từ link kèm khóa thật của bài đó (lesson.course_id ->
+   * courses[].code, tìm trong khóa hiện tại + các khóa preload).
+   * Không tìm thấy bài/khóa thì trả nhãn bài thật nếu có, hoặc null
+   * (hiển thị "bài khác") — không suy khóa từ bài đang học. */
+  function linkHomeLessonLabel(homeLessonId) {
     var all = lessons || [];
-    for (var i = 0; i < all.length; i++) { if (all[i] && all[i].id === homeLessonId) return all[i].name; }
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] && all[i].id === homeLessonId) {
+        var cur = (curCourse && (!all[i].course_id || all[i].course_id === curCourse.id)) ? curCourse : null;
+        if (!cur && all[i].course_id) {
+          for (var c = 0; c < courses.length; c++) {
+            if (courses[c] && courses[c].id === all[i].course_id) { cur = courses[c]; break; }
+          }
+        }
+        return courseLessonLabel(cur, all[i]) || null;
+      }
+    }
     var cids = Object.keys(lessonsByCourse || {});
     for (var j = 0; j < cids.length; j++) {
       var ls = lessonsByCourse[cids[j]] || [];
-      for (var k = 0; k < ls.length; k++) { if (ls[k] && ls[k].id === homeLessonId) return ls[k].name; }
+      for (var k = 0; k < ls.length; k++) {
+        if (ls[k] && ls[k].id === homeLessonId) {
+          var course = null;
+          var courseId = ls[k].course_id || cids[j];
+          for (var m = 0; m < courses.length; m++) {
+            if (courses[m] && courses[m].id === courseId) { course = courses[m]; break; }
+          }
+          return courseLessonLabel(course, ls[k]) || null;
+        }
+      }
     }
     return null;
   }
