@@ -294,6 +294,7 @@ class FeedbackRepository(EntityRepository[Feedback]):
         status: str | None = None,
         type: str | None = None,
         user_id: UUID | None = None,
+        page: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:

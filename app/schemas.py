@@ -656,6 +656,7 @@ class MessageOut(BaseModel):
 class FeedbackCreateIn(BaseModel):
     type: str
     content: str = Field(min_length=1, max_length=5000)
+    page: str | None = Field(default=None, max_length=255)
 
 
 class FeedbackUpdateIn(BaseModel):
@@ -669,6 +670,7 @@ class FeedbackOut(_Out):
     type: str
     content: str
     status: str
+    page: str | None = None
     admin_reply: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None

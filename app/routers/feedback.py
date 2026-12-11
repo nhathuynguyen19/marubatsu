@@ -36,7 +36,7 @@ async def create_feedback(
     service: FeedbackService = Depends(get_feedback_service),
 ):
     return await service.create_feedback(
-        user.id, type=body.type, content=body.content
+        user.id, type=body.type, content=body.content, page=body.page
     )
 
 
@@ -55,6 +55,7 @@ async def list_all(
     status: str | None = None,
     type: str | None = None,
     user_id: UUID | None = None,
+    page: str | None = None,
     offset: int = 0,
     limit: int = 100,
     claims: AccessClaims = Depends(require_admin),
@@ -64,6 +65,7 @@ async def list_all(
         status=status,
         type=type,
         user_id=user_id,
+        page=page,
         offset=offset,
         limit=limit,
     )
