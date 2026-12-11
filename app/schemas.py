@@ -130,6 +130,7 @@ class SidebarStateIn(BaseModel):
 class SidebarStateOut(BaseModel):
     sidebar_is_collapsed: bool = False
     username_changed_at: datetime | None = None
+    tour_seen: bool = False
 
 
 class RankingEntryOut(BaseModel):
