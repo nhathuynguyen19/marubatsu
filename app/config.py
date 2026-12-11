@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7
     bcrypt_rounds: int = 11
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+    r2_public_base_url: str = ""
+    r2_avatar_quota_bytes: int = 9 * 1024 * 1024 * 1024
     # URL gốc để tạo link đặt lại mật khẩu trong email.
     app_base_url: str = "http://localhost:8000"
     # URL gốc của trang web (frontend) — link trong email tro ve day
