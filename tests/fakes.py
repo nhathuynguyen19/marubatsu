@@ -1186,7 +1186,7 @@ class FakeUserRepository(FakeEntityRepository[User]):
             if getattr(user, "is_activated", True) is False:
                 continue
             if user.id != include_user_id and (
-                (user.username or "").startswith(("qa_", "kiemthu"))
+                (user.username or "").startswith(("qa_", "kiemthu", "testuser", "kanji14"))
                 or (user.email or "").endswith("@marubatsu.local")
             ):
                 continue
