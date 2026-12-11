@@ -208,3 +208,36 @@ def test_api_base_same_origin_in_built_files():
         # ':8000' (co dau nhay — trong code) chi duoc xuat hien 1 lan —
         # trong nhanh port === '3000'; comment nhac :8000 khong tinh.
         assert text.count("':8000'") == 1, rel
+
+
+def test_src_templates_and_sourcemaps_not_served(client):
+    """Ra lo thong tin 11/12: template nguon frontend/src/, dotfile,
+    sourcemap .map khong phuc vu cong khai du file co tren dia."""
+    for path in [
+        "/src/layout-standalone.html",
+        "/src/content/study/index.html",
+        "/src/partials/btn-block.html",
+        "/assets/auth.js.map",
+        "/.env",
+    ]:
+        r = client.get(path)
+        assert r.status_code == 404, (path, r.status_code)
+    # Manifest cung khong liet ke src/ hay .map.
+    r = client.get("/__manifest")
+    assert r.status_code == 200
+    files = r.json()["files"]
+    assert not any(name.startswith("src/") for name in files)
+    assert not any(name.endswith(".map") for name in files)
+
+
+def test_security_headers_present(client):
+    """Moi response co header bao mat co ban (ra lo thong tin 11/12)."""
+    for path in ["/study", "/health", "/khong-ton-tai"]:
+        r = client.get(path)
+        assert r.headers.get("x-content-type-options") == "nosniff", path
+        assert r.headers.get("x-frame-options") == "SAMEORIGIN", path
+        assert "frame-ancestors 'self'" in r.headers.get(
+            "content-security-policy", ""
+        ), path
+        assert r.headers.get("referrer-policy") == "same-origin", path
+        assert "camera=()" in r.headers.get("permissions-policy", ""), path

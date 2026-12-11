@@ -108,9 +108,25 @@ def get_frontend_root() -> Path | None:
     return root if root.is_dir() else None
 
 
+# Thu muc/file khong phuc vu cong khai: src/ la template nguon (build
+# ra trang o goc frontend), dotfile, sourcemap .map. Ra lo thong tin
+# 11/12: /src/content/study/index.html tra 200 cong khai truoc khi chan.
+_BLOCKED_DIRS = {"src"}
+
+
+def _is_blocked_rel(rel: str) -> bool:
+    parts = rel.split("/")
+    if parts and parts[0] in _BLOCKED_DIRS:
+        return True
+    if any(part.startswith(".") for part in parts):
+        return True
+    return rel.endswith(".map")
+
+
 def max_mtime(root: Path) -> float:
     m = 0.0
-    for dirpath, _dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in _BLOCKED_DIRS]
         for f in filenames:
             if f in EXCLUDE:
                 continue
@@ -133,12 +149,15 @@ def build_manifest(root: Path) -> dict:
     if _manifest_cache["mtime"] == m and _manifest_cache["data"] is not None:
         return _manifest_cache["data"]
     files: dict[str, str] = {}
-    for dirpath, _dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in _BLOCKED_DIRS]
         for fn in filenames:
             if fn in EXCLUDE:
                 continue
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if _is_blocked_rel(rel):
+                continue
             h = hashlib.sha256()
             try:
                 with open(full, "rb") as fh:
@@ -211,7 +230,10 @@ def _resolve(root: Path, urlpath: str) -> Response:
         target = FILE_TO_ROUTE.get(urlpath[1:])
         if target is not None:
             return RedirectResponse(url=target, status_code=301)
-    # Tep tinh tren dia (assets, sw.js, .html le, ...).
+    # Tep tinh tren dia (assets, sw.js, .html le, ...). Chan src/,
+    # dotfile, sourcemap .map: khong phuc vu du file co tren dia.
+    if _is_blocked_rel(urlpath.lstrip("/")):
+        return _not_found_page(root)
     candidate = (root / urlpath.lstrip("/")).resolve()
     try:
         candidate.relative_to(root.resolve())
