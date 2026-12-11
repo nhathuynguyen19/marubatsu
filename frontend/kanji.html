@@ -307,30 +307,48 @@
     return String(v).replace(/[,;]\s*/g, ' · ').trim();
   }
   function lessonNameOf(item, lessons) {
+    if (item.lesson_name) return item.lesson_name;
     if (lessons && lessons.length) {
       var first = lessons[0];
       if (first && (first.name || first.title)) return first.name || first.title;
-      if (first && first.lesson_id != null) return 'Bài ' + first.lesson_id;
     }
-    if (item.lesson_id != null) return 'Bài ' + item.lesson_id;
     return '';
+  }
+  /* So net that: API production tra stroke_count (so) con truong strokes
+     la CHUOI THO chua danh sach duong net SVG "['M34.25,...']" — tuyet
+     doi khong in thang truong strokes ra giao dien (tran chu tho, ep cot
+     kana vo doc tren man hep, bao gap 11/12). Thu tu: stroke_count ->
+     strokes dang so -> dem duong net trong stroke_data.p. */
+  function strokeCountOf(item) {
+    var n = parseInt(item.stroke_count, 10);
+    if (!isNaN(n) && n > 0) return n;
+    if (typeof item.strokes === 'number' && item.strokes > 0) return item.strokes;
+    var paths = item.stroke_data && Array.isArray(item.stroke_data.p) ? item.stroke_data.p : null;
+    return paths ? paths.length : 0;
   }
   function mapKanjiOut(item) {
     var lessons = Array.isArray(item.lessons) ? item.lessons : [];
     var lessonName = lessonNameOf(item, lessons);
     var lessonNames = lessons.map(function (l) {
-      return (l && (l.name || l.title)) || (l && l.lesson_id != null ? 'Bài ' + l.lesson_id : '');
+      return (l && (l.name || l.title)) || '';
     }).filter(function (s) { return s; });
+    if (!lessonNames.length && lessonName) lessonNames = [lessonName];
+    /* So bai cho bo loc: rut tu ten bai dang "L2 Rikai" -> 2. */
+    var lessonNum = '';
+    var m = /^L(\d+)/.exec(lessonName || '');
+    if (m) lessonNum = parseInt(m[1], 10);
+    else if (typeof item.lesson_id === 'number') lessonNum = item.lesson_id;
     return {
       kanji: item.character || '',
-      strokes: item.strokes || 0,
+      strokes: strokeCountOf(item),
+      strokePaths: item.stroke_data && Array.isArray(item.stroke_data.p) ? item.stroke_data.p : null,
       onyomi: normalizeReading(item.on_reading),
       kunyomi: normalizeReading(item.kun_reading),
       romaji: item.romaji || '',
-      hanviet: item.han_viet || '',
+      hanviet: item.han_viet && item.han_viet !== 'None' ? item.han_viet : '',
       meaning: item.meaning || '',
-      course: item.course_id != null ? String(item.course_id) : '',
-      lesson: item.lesson_id != null ? item.lesson_id : '',
+      course: item.course || '',
+      lesson: lessonNum,
       lessonName: lessonName,
       lessonNames: lessonNames,
       lessons: lessons
@@ -378,22 +396,24 @@
   }
   function makeRow(k) {
     var li = document.createElement('li');
-    li.className = 'kanji-row flex items-center gap-4 px-4 md:px-5 py-3.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5';
+    li.className = 'kanji-row flex items-center gap-3 md:gap-4 px-4 md:px-5 py-3.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5';
     li.dataset.course = k.course;
     li.dataset.lesson = String(k.lesson);
     li.dataset.strokes = String(k.strokes);
     var romaji = romajiOf(k);
+    /* Cot gon man hep: chu w-10, doc/nghia cat bot bang truncate (kana
+       khong vo doc tung chu), meta "N net · L2 Rikai" mot dong nowrap. */
     li.innerHTML =
-      '<span class="kanji-char font-jp text-[32px] md:text-4xl leading-none font-bold w-12 shrink-0 text-center"></span>' +
+      '<span class="kanji-char font-jp text-[28px] md:text-4xl leading-none font-bold w-10 md:w-12 shrink-0 text-center"></span>' +
       '<span class="min-w-0 flex-1">' +
-        '<span class="kanji-reading block text-sm text-gray-500 dark:text-gray-400"></span>' +
-        '<span class="kanji-meaning block text-[15px] mt-0.5"></span>' +
+        '<span class="kanji-reading block truncate text-sm text-gray-500 dark:text-gray-400"></span>' +
+        '<span class="kanji-meaning block truncate text-[15px] mt-0.5"></span>' +
       '</span>' +
-      '<span class="kanji-meta shrink-0 text-sm text-gray-500 dark:text-gray-400"></span>';
+      '<span class="kanji-meta shrink-0 whitespace-nowrap text-right text-[13px] md:text-sm text-gray-500 dark:text-gray-400"></span>';
     li.querySelector('.kanji-char').textContent = k.kanji;
     li.querySelector('.kanji-reading').textContent = readingOf(k) + (romaji ? ' · ' + romaji : '');
-    li.querySelector('.kanji-meaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : ' · —');
-    li.querySelector('.kanji-meta').textContent = k.strokes + ' nét · ' + k.lessonName;
+    li.querySelector('.kanji-meaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : '');
+    li.querySelector('.kanji-meta').textContent = k.strokes + ' nét' + (k.lessonName ? ' · ' + k.lessonName : '');
     li.addEventListener('click', function () { openModal(k); });
     return li;
   }
@@ -503,40 +523,45 @@
   function openModal(k) {
     document.getElementById('kanjiModalChar').textContent = k.kanji;
     document.getElementById('kanjiModalReading').textContent = readingOf(k) + (romajiOf(k) ? ' · ' + romajiOf(k) : '');
-    document.getElementById('kanjiModalMeaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : ' · —');
-    var meta = k.strokes + ' nét · ' + k.course + ' · ' + k.lessonName;
+    document.getElementById('kanjiModalMeaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : '');
+    var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
     if (k.lessonNames && k.lessonNames.length > 1) {
       meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');
     }
     document.getElementById('kanjiModalMeta').textContent = meta;
-    loadStrokeOrder(k.kanji);
+    loadStrokeOrder(k);
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
   /* Noi giao dien viet kanji (Backend seed net thieu): lay stroke_data
    * dung chu qua /catalog/characters/{ch}, ve SVG tung net danh so.
    * Chua co net thi an hop, khong bao loi. */
-  function loadStrokeOrder(ch) {
+  function loadStrokeOrder(k) {
     var box = document.getElementById('kanjiStrokeBox');
     var holder = document.getElementById('kanjiStrokeSvg');
     var note = document.getElementById('kanjiStrokeNote');
     if (!box || !holder) return;
     box.classList.add('hidden');
     holder.innerHTML = '';
-    fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(ch), { cache: 'no-store' })
+    function draw(paths) {
+      if (!paths || !paths.length) return;
+      var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + k.kanji + '">';
+      paths.forEach(function (dAttr, i) {
+        svg += '<path d="' + dAttr + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="' + (0.35 + 0.65 * (i + 1) / paths.length) + '"/>';
+      });
+      svg += '</svg>';
+      holder.innerHTML = svg;
+      if (note) note.textContent = paths.length + ' nét · nét đậm dần theo thứ tự viết';
+      box.classList.remove('hidden');
+    }
+    /* API kanji da kem stroke_data.p san — ve ngay, khong can goi them;
+       du lieu mau khong co thi lay qua /catalog/characters/{ch}. */
+    if (k.strokePaths && k.strokePaths.length) { draw(k.strokePaths); return; }
+    fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(k.kanji), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
         var sd = d && d.stroke_data;
-        var paths = sd && Array.isArray(sd.p) ? sd.p : null;
-        if (!paths || !paths.length) return;
-        var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + ch + '">';
-        paths.forEach(function (dAttr, i) {
-          svg += '<path d="' + dAttr + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="' + (0.35 + 0.65 * (i + 1) / paths.length) + '"/>';
-        });
-        svg += '</svg>';
-        holder.innerHTML = svg;
-        if (note) note.textContent = paths.length + ' nét · nét đậm dần theo thứ tự viết';
-        box.classList.remove('hidden');
+        draw(sd && Array.isArray(sd.p) ? sd.p : null);
       }).catch(function () {});
   }
   function closeModal() {
