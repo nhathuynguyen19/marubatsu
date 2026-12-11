@@ -43,6 +43,11 @@
     <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
     <p id="kanjiModalMeaning" class="text-[15px] mt-3"></p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
+    <div id="kanjiStrokeBox" class="mt-4 hidden">
+      <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
+      <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
+      <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+    </div>
   </div>
 </div>
 
@@ -326,8 +331,35 @@
       meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');
     }
     document.getElementById('kanjiModalMeta').textContent = meta;
+    loadStrokeOrder(k.kanji);
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+  }
+  /* Noi giao dien viet kanji (Backend seed net thieu): lay stroke_data
+   * dung chu qua /catalog/characters/{ch}, ve SVG tung net danh so.
+   * Chua co net thi an hop, khong bao loi. */
+  function loadStrokeOrder(ch) {
+    var box = document.getElementById('kanjiStrokeBox');
+    var holder = document.getElementById('kanjiStrokeSvg');
+    var note = document.getElementById('kanjiStrokeNote');
+    if (!box || !holder) return;
+    box.classList.add('hidden');
+    holder.innerHTML = '';
+    fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(ch), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var sd = d && d.stroke_data;
+        var paths = sd && Array.isArray(sd.p) ? sd.p : null;
+        if (!paths || !paths.length) return;
+        var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + ch + '">';
+        paths.forEach(function (dAttr, i) {
+          svg += '<path d="' + dAttr + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="' + (0.35 + 0.65 * (i + 1) / paths.length) + '"/>';
+        });
+        svg += '</svg>';
+        holder.innerHTML = svg;
+        if (note) note.textContent = paths.length + ' nét · nét đậm dần theo thứ tự viết';
+        box.classList.remove('hidden');
+      }).catch(function () {});
   }
   function closeModal() {
     modal.classList.add('hidden');
