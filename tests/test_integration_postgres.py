@@ -1414,7 +1414,7 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
     downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
     theo edited_at.
 
-    Lưu ý V12 + (A): head nay là V17 grammar state (90db2c458de4), không còn V11/V12;
+    Lưu ý V12 + (A): head nay là V18 last_sync_at (a1b2c3d4e5f6), không còn V11/V12;
     written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
     "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
 
@@ -1433,7 +1433,7 @@ def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["90db2c458de4"], f"head sai: {heads}"
+        assert heads == ["a1b2c3d4e5f6"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(
@@ -1520,7 +1520,7 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
     V11), downgrade → upgrade lại được, đúng 1 head, version
     nhóm written_characters nhích theo edited_at.
 
-    Lưu ý (A): head nay là V17 grammar state (90db2c458de4), không còn V12 (V13
+    Lưu ý (A): head nay là V18 last_sync_at (a1b2c3d4e5f6), không còn V12 (V13
     thêm word_id cho custom_words, không đụng written_characters)."""
 
     async def body(session):
@@ -1538,7 +1538,7 @@ def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
         heads = ScriptDirectory.from_config(
             Config("alembic.ini")
         ).get_heads()
-        assert heads == ["90db2c458de4"], f"head sai: {heads}"
+        assert heads == ["a1b2c3d4e5f6"], f"head sai: {heads}"
         cols = (
             await session.execute(
                 text(

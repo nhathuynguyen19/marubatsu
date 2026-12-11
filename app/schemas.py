@@ -614,6 +614,7 @@ class UserOut(_Out):
     # danh sách admin không điền (null).
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
+    last_sync_at: datetime | None = None
 
 
 class TokenOut(BaseModel):

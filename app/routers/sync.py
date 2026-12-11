@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from app.models import User
 from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
@@ -37,7 +37,11 @@ from app.schemas import (
 )
 from app.services.catalog_versions import GroupVersion
 from app.services.sync import ProgressPushItem, StatePushItem, SyncService
-from .deps import get_current_user, get_sync_service
+from .deps import (
+    get_current_user,
+    get_sync_service,
+    record_last_sync_background,
+)
 
 router = APIRouter(prefix="/sync", tags=["sync"])
 
@@ -112,6 +116,7 @@ async def get_full_catalog(
 )
 async def push_progress(
     body: SyncPushIn,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
 ):
@@ -119,7 +124,7 @@ async def push_progress(
     toàn bộ FullCatalog đã gộp (client thay cache 1 lần).
     `mode="merge"` (Q4): tiến độ gộp theo từng trường — chỉ dùng cho
     lần đồng bộ lúc đăng nhập qua modal."""
-    return await service.push(
+    result = await service.push(
         user_id=user.id,
         mode=body.mode,
         progress=[
@@ -152,3 +157,5 @@ async def push_progress(
             for item in body.states
         ],
     )
+    background.add_task(record_last_sync_background, user.id)
+    return result
