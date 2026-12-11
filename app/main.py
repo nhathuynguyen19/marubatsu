@@ -177,7 +177,7 @@ _db_health_cache = {"timestamp": 0.0, "status": "unavailable"}
 _DB_HEALTH_CACHE_TTL = 15.0
 
 
-async def _check_db(session_factory, timeout=2.0) -> str:
+async def _check_db(session_factory, timeout=5.0) -> str:
     """Ping DB (SELECT 1) có timeout, cache 15s: "ok"/"unavailable"."""
     if time.monotonic() - _db_health_cache["timestamp"] < _DB_HEALTH_CACHE_TTL:
         return _db_health_cache["status"]
