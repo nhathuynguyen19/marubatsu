@@ -95,10 +95,43 @@
     return searchText(w).indexOf(q) !== -1;
   }
 
+  /* Khop query voi danh sach truong bat ky (ngu phap: title/pattern/
+     usage/examples...). Query rong khop tat ca. */
+  function matchesFields(query, fields) {
+    var q = normalize(query).trim();
+    if (!q) return true;
+    var text = normalize((fields || []).join(' '));
+    return text.indexOf(q) !== -1;
+  }
+
+  /* To sang phan trung tim kiem (Chu tich giao 11/12): tra HTML da
+   * escape, cho trung boc <mark>. normalize giu nguyen do dai chuoi
+   * (thuong/dau/katakana deu 1-1) nen chi so khop thang chuoi goc.
+   * Dung chung Ngu phap/Tra cuu/Admin/Kho. */
+  function highlight(text, query) {
+    var raw = String(text == null ? '' : text);
+    function esc(t) {
+      return t.replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    var q = normalize(query).trim();
+    if (!q) return esc(raw);
+    var hay = normalize(raw);
+    var out = '', pos = 0, idx;
+    while ((idx = hay.indexOf(q, pos)) !== -1) {
+      out += esc(raw.slice(pos, idx)) + '<mark>' + esc(raw.slice(idx, idx + q.length)) + '</mark>';
+      pos = idx + q.length;
+    }
+    return out + esc(raw.slice(pos));
+  }
+
   window.MarubatsuSearch = {
     kanaToRomaji: kanaToRomaji,
     searchText: searchText,
     matches: matches,
+    matchesFields: matchesFields,
+    highlight: highlight,
     normalize: normalize
   };
 })();
