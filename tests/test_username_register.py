@@ -13,7 +13,7 @@ from app.schemas import RegisterIn, UserOut
 from app.services.errors import UsernameTakenError, ValidationError
 from tests.world import run, seed_basic
 
-PASSWORD = "MatKhau123"
+PASSWORD = "MatKhau123!"
 
 
 def _register(w, email, username=None, name=None):

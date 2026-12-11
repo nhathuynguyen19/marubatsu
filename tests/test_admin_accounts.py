@@ -29,7 +29,7 @@ def _register(w: World, email: str) -> User:
     consent + đăng nhập chặn khi chưa xác minh)."""
     result = run(
         w.auth.register(
-            email=email, password="password123", name="Người dùng",
+            email=email, password="MatKhau123!", name="Người dùng",
             consent=True,
         )
     )
@@ -94,7 +94,7 @@ def test_create_user_by_admin_marks_verified_immediately():
     # Đăng ký thường vẫn chưa xác minh + đăng nhập bị chặn.
     result = run(
         w.auth.register(
-            email="thuong@x.co", password="password123",
+            email="thuong@x.co", password="MatKhau123!",
             name="Người thường", consent=True,
         )
     )
