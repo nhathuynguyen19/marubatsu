@@ -45,7 +45,7 @@ class FeedbackService(Protocol):
     """Gửi + xem + xử lý phản hồi (bảng feedbacks)."""
 
     async def create_feedback(
-        self, user_id: UUID, *, type: str, content: str,
+        self, user_id: UUID | None, *, type: str, content: str,
         page: str | None = None,
     ) -> Feedback:
         """User gửi phản hồi mới (mặc định status='new')."""
@@ -103,7 +103,7 @@ class DefaultFeedbackService(ServiceBase):
 
     @atomic
     async def create_feedback(
-        self, user_id: UUID, *, type: str, content: str,
+        self, user_id: UUID | None, *, type: str, content: str,
         page: str | None = None,
     ) -> Feedback:
         if type not in FEEDBACK_TYPES:
@@ -120,8 +120,12 @@ class DefaultFeedbackService(ServiceBase):
         # Chống spam: đếm phản hồi của user trong 1 giờ qua — dòng
         # chưa có created_at (chưa insert) thì tính là mới gửi.
         now = datetime.now(timezone.utc)
-        recent = await self._feedbacks.list_by_user(
-            user_id, offset=0, limit=MAX_FEEDBACK_PER_HOUR
+        recent = (
+            await self._feedbacks.list_by_user(
+                user_id, offset=0, limit=MAX_FEEDBACK_PER_HOUR
+            )
+            if user_id is not None
+            else []
         )
         sent_last_hour = sum(
             1

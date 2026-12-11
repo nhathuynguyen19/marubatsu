@@ -119,12 +119,19 @@ class GrammarTabOut(BaseModel):
     grammar_points: list[GrammarPointOut] = []
 
 
+class ChangeUsernameIn(BaseModel):
+    username: str
+
+
 class SidebarStateIn(BaseModel):
     sidebar_is_collapsed: bool
 
 
 class SidebarStateOut(BaseModel):
     sidebar_is_collapsed: bool = False
+    username_changed_at: datetime | None = None
+
+
 class RankingEntryOut(BaseModel):
     rank: int
     username: str

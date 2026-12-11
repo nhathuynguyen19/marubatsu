@@ -30,6 +30,7 @@ from app.rate_limit import (
 )
 from app.schemas import (
     ChangePasswordIn,
+    ChangeUsernameIn,
     CreateUserIn,
     DeleteAccountIn,
     ForgotPasswordIn,
@@ -251,6 +252,19 @@ async def me(
         out.current_course_id = state.current_course_id
         out.current_lesson_id = state.current_lesson_id
     return out
+
+
+@router.patch("/me/username", response_model=UserOut)
+async def change_username(
+    body: ChangeUsernameIn,
+    user: User = Depends(get_current_user),
+    auth: AuthService = Depends(get_auth_service),
+):
+    """Đổi username duy nhất, chữ thường, chặn đổi dưới 1 ngày."""
+    updated = await auth.change_username(
+        user_id=user.id, username=body.username
+    )
+    return UserOut.model_validate(updated)
 
 
 @router.delete("/me", status_code=204)
