@@ -245,6 +245,58 @@
   }
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
+  /* Bo cuc doc/viet (Giam doc 11/12): desktop the doc trai, vung viet
+     phai cung luc, hang nut cham duoi cung; mobile doc tren viet duoi.
+     Cot trai chua mat chu + dap an (doc/romaji/dich xep doc), cot phai
+     chua thanh che do viet + luoi o ly. */
+  #studyMainGrid { display: grid; grid-template-columns: minmax(0,1fr);
+    gap: 16px; margin-top: 20px; align-items: start; }
+  #studyMainGrid #wordFace { margin-top: 0; }
+  #writeCol { min-width: 0; }
+  #writeCol #studyToolbarRow2 { margin-top: 0; }
+  @media (min-width: 1024px) {
+    #studyMainGrid { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 24px; }
+    /* Dap an trong cot trai: doc/romaji tren, dich duoi (khong chen 2 cot hep). */
+    #answerPanel { grid-template-columns: minmax(0,1fr); }
+  }
+  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
+     + ke sach, chi the lon doc/romaji/dich + tien do (desktop) + cham;
+     mobile chi the + cham (an ca tien do). Tat Minimal day du nhu cu. */
+  #minimalToggle { display: inline-flex; align-items: center; gap: 7px; flex: none;
+    border-radius: 999px; border: 1px solid #D1D5DB; padding: 5px 10px 5px 12px;
+    font-size: 13px; font-weight: 700; color: #374151; background: #F9FAFB; cursor: pointer; }
+  .dark #minimalToggle { border-color: #3A3A3A; color: #D1D5DB; background: #262626; }
+  #minimalToggle .minimal-knob { width: 34px; height: 19px; border-radius: 999px;
+    background: #D1D5DB; position: relative; flex: none; transition: background .15s ease; }
+  #minimalToggle .minimal-knob::after { content: ""; position: absolute; top: 2px; left: 2px;
+    width: 15px; height: 15px; border-radius: 999px; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s ease; }
+  #minimalToggle[aria-pressed="true"] { border-color: #3F8F6B; color: #166534; background: #F0FDF4; }
+  .dark #minimalToggle[aria-pressed="true"] { color: #7DD3A7; background: #17352A; }
+  #minimalToggle[aria-pressed="true"] .minimal-knob { background: #22C55E; }
+  #minimalToggle[aria-pressed="true"] .minimal-knob::after { left: 17px; }
+  #minimalToggle:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  body.study-minimal #bookshelfCard,
+  body.study-minimal #writeCol { display: none; }
+  body.study-minimal #studyMainGrid { grid-template-columns: minmax(0,1fr); }
+  body.study-minimal #wordFace { text-align: center; padding: 28px 16px 20px; }
+  body.study-minimal .word-form-row { justify-content: center; }
+  body.study-minimal #wordForm { font-size: 64px; }
+  body.study-minimal #answerPanel { text-align: left; margin-top: 20px; }
+  body.study-minimal #answerReading { font-size: 36px; }
+  body.study-minimal #answerRomaji { font-size: 19px; }
+  body.study-minimal #answerMeaning { font-size: 32px; }
+  body.study-minimal #cardFlipHint { text-align: center; }
+  @media (min-width: 1024px) {
+    body.study-minimal #answerPanel { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); }
+  }
+  @media (max-width: 767px) {
+    body.study-minimal #todayStats { display: none; }
+    body.study-minimal #wordFace { padding: 20px 8px 14px; }
+    body.study-minimal #wordForm { font-size: 52px; }
+    body.study-minimal #answerReading { font-size: 30px; }
+    body.study-minimal #answerMeaning { font-size: 26px; }
+  }
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
      mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
@@ -455,27 +507,10 @@
             <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
             <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
           </span>
+          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
         </div>
-        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
-        <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
-          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-            Theo thứ tự nét
-          </button>
-          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-            Viết tự do
-          </button>
-          <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reset
-          </button>
-          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
-          <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span id="listenLabel">Nghe</span>
-          </button>
-        </div>
-
+        <!-- Desktop doc trai viet phai cung luc, cham duoi; mobile doc tren viet duoi (Giam doc 11/12). -->
+        <div id="studyMainGrid">
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
           <div class="word-form-row">
@@ -507,6 +542,42 @@
           </div>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
         </div>
+          <div id="writeCol">
+        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
+        <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
+          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            Theo thứ tự nét
+          </button>
+          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            Viết tự do
+          </button>
+          <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
+          <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span id="listenLabel">Nghe</span>
+          </button>
+        </div>
+
+        <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
+             760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
+        <div id="writeGrid" class="mt-5">
+          <div id="wgrid"></div>
+          <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+          <!-- (cache-delta, mục (3) — e) chỉ hiện khi tải đầy đủ lần đầu (cold
+               load); warm load (dùng cache, version khớp) và delta merge thì ẩn. -->
+          <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
+        </div>
+
+        <p id="writeHelp" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
+
+
+          </div>
+        </div>
         <div id="copyToast" role="status" aria-live="polite"></div>
 
         <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
@@ -534,19 +605,6 @@
           </div>
           <button type="button" id="nextWord" class="rounded-lg font-semibold bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-white hover:brightness-105 disabled:opacity-40"><span class="next-label">Từ tiếp theo →</span><span class="next-label-short">Tiếp ›</span></button>
         </div>
-
-        <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
-             760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
-        <div id="writeGrid" class="mt-5">
-          <div id="wgrid"></div>
-          <p id="writeStatus" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
-          <!-- (cache-delta, mục (3) — e) chỉ hiện khi tải đầy đủ lần đầu (cold
-               load); warm load (dùng cache, version khớp) và delta merge thì ẩn. -->
-          <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
-        </div>
-
-        <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
-
 
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
       </section>
@@ -755,6 +813,8 @@
   var multiSelectMode = false, mixedMode = false, selectedLessonIds = [], mixedRestored = false;
   var deckMode = "priority"; // priority | random | sequential (mac dinh Uu tien on)
   var deckFilter = "all"; // all | due | unknown | half | unlearned | known
+  var minimalMode = false; // Minimal: chi the lon + cham (+ tien do desktop), an vung viet/ke
+  var MINIMAL_KEY = "marubatsu-study-minimal-v1";
   var recentWordIds = []; // tu vua hoc trong phien: tranh lap ngay khi dung lai hang doi
   function normalizeDeckMode(v) { return (v === "random" || v === "sequential") ? v : "priority"; }
   function normalizeDeckFilter(v) {
@@ -846,10 +906,15 @@
       studyTourSeenAt = studyState.study_tour_seen_at || (studyState.checkpoint && studyState.checkpoint.study_tour_seen_at) || null;
       deckMode = normalizeDeckMode(studyState.deck_mode || studyState.mode);
       deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter);
+      minimalMode = studyState.minimal_mode === true ||
+        (studyState.checkpoint && studyState.checkpoint.minimal_mode === true) ||
+        lsGet(MINIMAL_KEY) === "1";
+    } else {
+      minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; deckMode = "priority"; deckFilter = "all";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; deckMode = "priority"; deckFilter = "all"; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -859,6 +924,29 @@
     stampGradeCacheOwner();
   }
   loadLocalCaches();
+  /* Minimal (Giam doc 11/12): gat an vung viet + ke sach, the lon
+     doc/romaji/dich hien san (giu/bam van hien/an, the khong lat),
+     cham duoi; tat thi day du nhu cu. Luu local + checkpoint
+     minimal_mode (PUT/sync, khong bia cot rieng). */
+  function applyMinimalMode() {
+    if (document.body) document.body.classList.toggle("study-minimal", minimalMode);
+    var t = $("minimalToggle");
+    if (t) t.setAttribute("aria-pressed", minimalMode ? "true" : "false");
+    if (minimalMode && curWord()) { meaningShown = true; renderReadingLine(); }
+    if (!minimalMode && typeof layoutGrid === "function") {
+      /* Vung viet hien lai: do lai be rong cot phai de o ly dung co. */
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { layoutGrid(); });
+      else layoutGrid();
+    }
+  }
+  function setMinimalMode(on) {
+    minimalMode = !!on;
+    lsSet(MINIMAL_KEY, minimalMode ? "1" : "0");
+    applyMinimalMode();
+    if (curLesson && curWord()) saveStudyState(); // checkpoint minimal_mode len tai khoan
+    else { if (studyState) studyState.minimal_mode = minimalMode; persistLocalCaches(); }
+  }
+  applyMinimalMode();
   /* Gọi API cần đăng nhập qua cơ chế auth hiện có (MarubatsuAuth.api: tự
    * gắn Bearer + refresh khi 401). Nếu auth.js chưa nạp (môi trường test)
    * thì dùng fetch trần không kèm token để mock đếm được — ở trình duyệt
@@ -1081,6 +1169,7 @@
       deck_mode: deckMode,
       deck_filter: deckFilter,
       study_tour_seen_at: studyTourSeenAt,
+      minimal_mode: minimalMode,
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
@@ -1098,7 +1187,8 @@
       deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter),
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt) },
+      minimal_mode: studyState.minimal_mode === true || minimalMode,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -1137,6 +1227,7 @@
       deck_mode: normalizeDeckMode(row.deck_mode || cp.deck_mode || cp.mode || row.mode),
       deck_filter: normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
+      minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -1484,12 +1575,18 @@
       deck_mode: normalizeDeckMode((target && (target.deck_mode || target.mode)) || deckMode),
       deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter),
       study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
+      minimal_mode: (target && typeof target.minimal_mode === "boolean") ? target.minimal_mode : minimalMode,
       write_mode: writeMode,
       updated_at: (target && target.updated_at) || null
     };
     if (studyState.selected_lesson_ids.length) selectedLessonIds = studyState.selected_lesson_ids.slice();
     deckMode = studyState.deck_mode; deckFilter = studyState.deck_filter;
     if (studyState.study_tour_seen_at) studyTourSeenAt = studyState.study_tour_seen_at;
+    if (typeof studyState.minimal_mode === "boolean" && studyState.minimal_mode !== minimalMode) {
+      minimalMode = studyState.minimal_mode;
+      lsSet(MINIMAL_KEY, minimalMode ? "1" : "0");
+      applyMinimalMode();
+    }
     persistLocalCaches();
   }
   function applyRestoredPosition(target) {
@@ -2958,8 +3055,9 @@
   }
   function renderWord() {
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
-    /* Đổi từ thì nghĩa ẩn lại; dừng tiếng đang phát của từ cũ. */
-    meaningShown = false;
+    /* Đổi từ thì nghĩa ẩn lại (Minimal: the lon hien san doc/dich,
+     * giu/bam van an/hien duoc); dừng tiếng đang phát của từ cũ. */
+    meaningShown = minimalMode;
     cardPeeking = false; // đổi từ: đáp án ẩn lại mặc định
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
@@ -4957,6 +5055,7 @@
     if (replay && !replay.dataset.bound) {
       replay.dataset.bound = "1";
       replay.addEventListener("click", function () {
+        if (minimalMode) setMinimalMode(false); // tour khoanh ke/vung viet: tat Minimal truoc
         /* Nut xem lai dat tour_seen=false (contract PR250), xem xong
            tourMarkSeen dat lai true. */
         isLoggedIn().then(function (loggedIn) {
@@ -5183,6 +5282,9 @@
         else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
     });
+    var minToggle = $("minimalToggle");
+    if (minToggle) minToggle.addEventListener("click", function () { loadUserInteracted = true; setMinimalMode(!minimalMode); });
+    applyMinimalMode();
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
     bindCopyButtons(); // nut sao chep chu/cach doc/romaji/nghia, khong lat the
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
