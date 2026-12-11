@@ -813,11 +813,51 @@ class DefaultSyncService(ServiceBase):
         )
 
     async def _all_custom_words(self, user_id: UUID) -> list[CustomWord]:
-        return await self._page(
+        rows = await self._page(
             lambda o, l: self._custom_words.list_by_user(
                 user_id, offset=o, limit=l, include_deleted=True
             )
         )
+        # Nguồn từ liên kết: khóa + bài + Rikai/Katsudoo thật từ
+        # occurrence đầu tiên của từ Kho (Giám đốc giao 11/12).
+        linked_ids = {r.word_id for r in rows if r.word_id}
+        if linked_ids:
+            occurrences = await self._all_occurrences()
+            lessons = {
+                row.id: row
+                for row in await self._page(
+                    lambda o, l: self._lessons.list(
+                        offset=o, limit=l, only_public=True
+                    )
+                )
+            }
+            courses = {
+                row.id: row
+                for row in await self._page(
+                    lambda o, l: self._courses.list(
+                        offset=o, limit=l, only_public=True
+                    )
+                )
+            }
+            word_lesson = {}
+            for occ in occurrences:
+                if occ.word_id in linked_ids:
+                    word_lesson.setdefault(occ.word_id, occ.lesson_id)
+            for row in rows:
+                lesson = lessons.get(word_lesson.get(row.word_id))
+                course = (
+                    courses.get(lesson.course_id) if lesson else None
+                )
+                row.source_course = (
+                    (course.code or course.name) if course else None
+                )
+                row.source_course_id = course.id if course else None
+                row.source_lesson_name = lesson.name if lesson else None
+                row.source_lesson_id = lesson.id if lesson else None
+                row.source_book_type = (
+                    lesson.book_type if lesson else None
+                )
+        return rows
 
     async def _all_progress(self, user_id: UUID) -> list[LearningProgress]:
         return await self._page(
