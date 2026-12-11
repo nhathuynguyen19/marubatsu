@@ -27,6 +27,9 @@ def test_empty_db_versions_are_epoch():
         versions.words,
         versions.occurrences,
         versions.grammar_points,
+        versions.kanji,
+        versions.foundations,
+        versions.written_characters,
     ):
         assert group.version == EPOCH
         assert group.count == 0
@@ -49,7 +52,111 @@ def test_seed_versions():
     assert versions.occurrences.count == 4
     assert versions.grammar_points.version == EPOCH
     assert versions.grammar_points.count == 0
+    # V11 (Q8): seed_basic chưa seed kanji/foundations → epoch/0.
+    assert versions.kanji.version == EPOCH
+    assert versions.kanji.count == 0
+    assert versions.foundations.version == EPOCH
+    assert versions.foundations.count == 0
+    # V12 (khuyến nghị (ii)): seed_basic chưa seed written_characters
+    # → epoch/0.
+    assert versions.written_characters.version == EPOCH
+    assert versions.written_characters.count == 0
     assert versions.catalog_version == utc(2026, 12, 1)
+
+
+def test_written_characters_versions_move_with_edited_at():
+    """V12 (khuyến nghị (ii)): chèn 1 ký tự viết có edited_at thì
+    version nhóm written_characters nhích đúng mốc, count = 1, và
+    catalog_version lấy max của 8 nhóm."""
+    from app.models import WrittenCharacter
+
+    w = World()
+    ts_char = utc(2026, 12, 11)
+    w.put(
+        WrittenCharacter(
+            character="水",
+            character_type="kanji",
+            stroke_data={"p": [], "m": [[]]},
+            edited_at=ts_char,
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.written_characters.version == ts_char
+    assert versions.written_characters.count == 1
+    # catalog_version = max 8 nhóm = mốc ký tự mới nhất.
+    assert versions.catalog_version == ts_char
+    # CatalogService dùng chung logic tính version.
+    assert run(w.catalog.get_versions()) == versions
+
+
+def test_written_characters_version_stays_epoch_without_edited_at():
+    """V12 (khuyến nghị (ii)): ký tự viết chưa có edited_at (NULL)
+    thì version nhóm vẫn epoch — giống quy ước nhóm rỗng hiện có
+    (None → epoch), nhưng count vẫn đếm dòng visible."""
+    from app.models import WrittenCharacter
+
+    w = World()
+    w.put(
+        WrittenCharacter(
+            character="水",
+            character_type="kanji",
+            stroke_data={"p": [], "m": [[]]},
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.written_characters.version == EPOCH
+    assert versions.written_characters.count == 1
+
+
+def test_kanji_and_foundations_versions_move_with_edited_at():
+    """V11 (Q8): chèn 1 dòng kanji/foundation có edited_at thì
+    version nhóm đó nhích đúng mốc, count = 1, và catalog_version
+    lấy max của 7 nhóm; nhóm còn lại vẫn epoch/0."""
+    from app.models import GrammarFoundation, Kanji
+
+    w = World()
+    ts_kanji = utc(2026, 12, 11)
+    ts_found = utc(2026, 12, 10)
+    w.put(
+        Kanji(
+            character="水",
+            on_reading="スイ",
+            kun_reading="みず",
+            meaning="water",
+            han_viet="Thủy",
+            edited_at=ts_kanji,
+        )
+    )
+    w.put(
+        GrammarFoundation(
+            topic="nhóm động từ",
+            content="Động từ kết thúc bằng -u.",
+            example="買う",
+            edited_at=ts_found,
+        )
+    )
+    versions = run(w.sync.get_versions())
+    assert versions.kanji.version == ts_kanji
+    assert versions.kanji.count == 1
+    assert versions.foundations.version == ts_found
+    assert versions.foundations.count == 1
+    # catalog_version = max 7 nhóm = mốc kanji mới nhất.
+    assert versions.catalog_version == ts_kanji
+    # CatalogService dùng chung logic tính version.
+    assert run(w.catalog.get_versions()) == versions
+
+
+def test_kanji_version_stays_epoch_without_edited_at():
+    """V11 (Q8): dòng kanji chưa có edited_at (NULL) thì version
+    nhóm vẫn epoch — giống quy ước nhóm rỗng hiện có (None → epoch),
+    nhưng count vẫn đếm dòng visible."""
+    from app.models import Kanji
+
+    w = World()
+    w.put(Kanji(character="水", meaning="water"))
+    versions = run(w.sync.get_versions())
+    assert versions.kanji.version == EPOCH
+    assert versions.kanji.count == 1
 
 
 def test_editing_one_word_moves_only_words_version():
@@ -216,10 +323,10 @@ def test_restore_word_moves_words_version_and_returns_word_in_delta():
     assert w.w_takai.id not in delta.deleted_word_ids
 
 
-def test_linking_custom_word_to_kho_other_lesson_moves_occurrences_version():
-    """Tạo từ tự tạo trùng Kho ở bài khác → thành link + thêm
-    occurrence mới (đóng dấu edited_at=now) → version nhóm
-    occurrences nhích, delta trả đủ occurrences."""
+def test_linking_custom_word_to_kho_other_lesson_keeps_occurrences_version():
+    """Tạo từ tự tạo trùng Kho ở bài khác → thành link (A: user
+    không chèn occurrence) → version + count nhóm occurrences
+    KHÔNG đổi, delta không trả occurrences."""
     w = seed_basic()
     before = run(w.sync.get_versions())
     result = run(
@@ -233,11 +340,11 @@ def test_linking_custom_word_to_kho_other_lesson_moves_occurrences_version():
     )
     assert result.kind == "linked"
     after = run(w.sync.get_versions())
-    assert after.occurrences.version > before.occurrences.version
-    assert after.occurrences.count == before.occurrences.count + 1
+    assert after.occurrences.version == before.occurrences.version
+    assert after.occurrences.count == before.occurrences.count
     assert after.words == before.words
     delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
-    assert len(delta.occurrences) == after.occurrences.count
+    assert delta.occurrences == []
 
 
 

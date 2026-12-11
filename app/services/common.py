@@ -48,8 +48,8 @@ FEEDBACK_STATUSES: tuple[FeedbackStatus, ...] = (
 class ServiceBase:
     """Lớp nền: giữ session để commit/rollback sau mỗi thao tác ghi.
 
-    Service chỉ đọc (Catalog, Sync) không cần session nên không kế
-    thừa lớp này.
+    Service chỉ đọc (Sync) không cần session nên không kế thừa lớp
+    này. Catalog giữ session vì admin ghi kiến thức nền (Đ15).
     """
 
     def __init__(self, session: AsyncSession) -> None:

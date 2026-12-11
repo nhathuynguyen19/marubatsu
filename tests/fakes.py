@@ -16,7 +16,9 @@ from app.models import (
     Course,
     CustomWord,
     Feedback,
+    GrammarFoundation,
     GrammarPoint,
+    Kanji,
     LearningProgress,
     Lesson,
     RefreshToken,
@@ -631,6 +633,61 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+
+class FakeKanjiRepository(FakeEntityRepository[Kanji]):
+    """Fake kanji — version_stats kế thừa từ FakeEntityRepository
+    (đọc `edited_at`, V11); tìm theo mặt chữ cho preload nhóm
+    kanji_table (bước 1 cache server)."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Kanji)
+
+    async def get_by_character(
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+    ) -> Kanji | None:
+        for row in self._rows():
+            if row.character == character and _visible(
+                row,
+                include_deleted=include_deleted,
+                include_inactive=True,
+            ):
+                return row
+        return None
+
+
+class FakeGrammarFoundationRepository(
+    FakeEntityRepository[GrammarFoundation]
+):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, GrammarFoundation)
+
+    async def add(self, entity: GrammarFoundation) -> GrammarFoundation:
+        # Áp giá trị mặc định phía server như Postgres (server_default):
+        # is_deleted=False — service không set.
+        if entity.is_deleted is None:
+            entity.is_deleted = False
+        return await super().add(entity)
+
+    async def list_by_topic(
+        self,
+        topic: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+    ) -> list[GrammarFoundation]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.topic == topic
+            and _visible(
+                r, include_deleted=include_deleted, include_inactive=True
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
 
 class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
     def __init__(self, store: FakeStore) -> None:

@@ -22,7 +22,6 @@ routers (Phần 5), tính FSRS phía server (§1.1 cấm).
 """
 
 from .auth import (
-    ACCESS_TOKEN_EXPIRE_MINUTES,
     EMAIL_VERIFY_EXPIRE_HOURS,
     LOGIN_LOCK_MINUTES,
     MAX_FAILED_LOGINS,
@@ -80,14 +79,12 @@ from .words import (
     CustomWordResult,
     DefaultWordService,
     ElectionResult,
-    KhoSameLessonAdminChoice,
     MeaningChoice,
     WordService,
     course_order_key,
 )
 
 __all__ = [
-    "ACCESS_TOKEN_EXPIRE_MINUTES",
     "AccessClaims",
     "AccountLockedError",
     "AuthenticationError",
@@ -124,7 +121,6 @@ __all__ = [
     "Grade",
     "GradingRejectedError",
     "GradingService",
-    "KhoSameLessonAdminChoice",
     "LOGIN_LOCK_MINUTES",
     "LoginAttemptTracker",
     "LoginResult",

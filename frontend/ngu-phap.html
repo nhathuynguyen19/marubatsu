@@ -41,7 +41,7 @@
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
-    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
+    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng … từ · đến hạn …</p>
   </div>
 </aside>
   <div class="flex-1 flex flex-col min-w-0">
@@ -135,6 +135,7 @@
 </nav>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.js" defer></script>
+<script src="assets/offline-data.js" defer></script>
 <script>
 (function () {
   // ---- Ngữ pháp: dữ liệu thật từ API catalog (không còn mock seed) ----
@@ -177,11 +178,13 @@
   }
   function bookOrder(t){ return t === 'Katsudoo' ? 0 : 1; }
 
-  function loadGrammar(){
-    grammarLoading.classList.remove('hidden');
-    grammarError.classList.add('hidden');
-    grid.innerHTML = '';
-    if (grammarEmpty) grammarEmpty.classList.add('hidden');
+  var dataLoaded = false; // true sau khi loadGrammar chay xong 1 lan
+  var dataLoading = false; // true khi loadGrammar dang chay (tranh goi chong)
+
+  /* Duong cu (khong co MarubatsuCache): fetch truc tiep courses ->
+   * lessons -> grammar tung bai (1 + 6 + 66 request). Chi dung khi
+   * module cache khong tai duoc (de phong). */
+  function loadGrammarDirect(){
     return api('/catalog/courses?limit=100').then(function (cs) {
       courses = cs.slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
       return Promise.all(courses.map(function (c) {
@@ -218,7 +221,103 @@
       buildLessonMenu();
       renderCards();
       updateSubtitle();
+      dataLoaded = true;
+      dataLoading = false;
     }).catch(function () {
+      dataLoading = false;
+      grammarLoading.classList.add('hidden');
+      grammarError.classList.remove('hidden');
+      if (subtitle) subtitle.textContent = 'Không tải được dữ liệu ngữ pháp.';
+    });
+  }
+
+  /* Ve the tu nhom du lieu (courses/lessons/grammar_points) cua cache. */
+  function renderFromGroups(groups){
+    courses = (groups.courses || []).slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
+    var lessonsById = {};
+    (groups.lessons || []).forEach(function (l) { lessonsById[l.id] = l; });
+    var coursesById = {};
+    courses.forEach(function (c) { coursesById[c.id] = c; });
+    lessonsByCourse = {};
+    courses.forEach(function (c) { lessonsByCourse[c.code] = []; });
+    (groups.lessons || []).forEach(function (l) {
+      var c = coursesById[l.course_id];
+      if (c) lessonsByCourse[c.code].push(l);
+    });
+    Object.keys(lessonsByCourse).forEach(function (code) {
+      lessonsByCourse[code].sort(function (a, b) {
+        return (a.lesson_number - b.lesson_number) || (bookOrder(a.book_type) - bookOrder(b.book_type));
+      });
+    });
+    points = (groups.grammar_points || []).map(function (p) {
+      var l = lessonsById[p.lesson_id] || {};
+      var c = coursesById[l.course_id] || {};
+      return { id: p.id, course: c.code || '', lessonId: p.lesson_id, lessonName: l.name || '',
+        lesson_number: l.lesson_number, book_type: l.book_type,
+        title: p.title, pattern: p.pattern, usage: p.usage,
+        examples: Array.isArray(p.examples) ? p.examples : [] };
+    });
+    points.sort(function (a, b) {
+      return a.course.localeCompare(b.course)
+        || (a.lesson_number - b.lesson_number)
+        || (bookOrder(a.book_type) - bookOrder(b.book_type));
+    });
+    grammarLoading.classList.add('hidden');
+    buildCourseMenu();
+    buildLessonMenu();
+    renderCards();
+    updateSubtitle();
+    dataLoaded = true;
+    dataLoading = false;
+  }
+
+  /* Tai qua MarubatsuCache: 1 lan loadCatalog (cold: /catalog/full;
+   * warm: /sync/version + delta neu doi) roi loc grammar_points theo
+   * bai trong bo nho — khong goi tung bai nua (66 call /grammar bien
+   * mat). */
+  function loadGrammar(){
+    if (dataLoading) return;
+    dataLoading = true;
+    grammarLoading.classList.remove('hidden');
+    grammarError.classList.add('hidden');
+    grid.innerHTML = '';
+    if (grammarEmpty) grammarEmpty.classList.add('hidden');
+    if (!window.MarubatsuCache || !window.MarubatsuCache.loadCatalog) { loadGrammarDirect(); return; }
+    var authed = !!(window.MarubatsuAuth && window.MarubatsuAuth.hasRefreshToken && window.MarubatsuAuth.hasRefreshToken());
+    window.MarubatsuCache.loadCatalog({ authed: authed }).then(function (res) {
+      var groups = res.groups || {};
+      /* Phuc hoi cache "nhiem": cold load cua trang Hoc (studyColdLoader)
+       * tra grammar_points: [] (trang Hoc khong tai ngu phap) + occurrences
+       * tu tao (id "occ:...") — module luu thang vao cache dung chung nen
+       * trang Ngu phap doc duoc nhom rong -> hien 0 diem. Khi gap truong
+       * hop nay thi lay lai nhom thieu qua /catalog/full 1 lan roi sua
+       * cache (putGroup) de lan sau khoi lay lai. */
+      var gpEmpty = (groups.grammar_points || []).length === 0
+        && ((groups.courses || []).length > 0 || (groups.words || []).length > 0);
+      if (!gpEmpty) { renderFromGroups(groups); return; }
+      return api('/catalog/full').then(function (full) {
+        var repairs = [];
+        if (full) {
+          if (Array.isArray(full.grammar_points) && full.grammar_points.length) {
+            groups.grammar_points = full.grammar_points;
+            if (window.MarubatsuCache && window.MarubatsuCache.putGroup) {
+              repairs.push(window.MarubatsuCache.putGroup('grammar_points', full.grammar_points));
+            }
+          }
+          if (Array.isArray(full.occurrences) && full.occurrences.length) {
+            groups.occurrences = full.occurrences;
+            if (window.MarubatsuCache && window.MarubatsuCache.putGroup) {
+              repairs.push(window.MarubatsuCache.putGroup('occurrences', full.occurrences));
+            }
+          }
+        }
+        /* Doi sua cache xong moi ve (putGroup bat dong bo; chuyen trang
+         * ngay co the lam mat ghi IndexedDB, lan sau lai phai phuc hoi). */
+        return Promise.all(repairs.map(function (p) { return p.catch(function () {}); }))
+          .then(function () { renderFromGroups(groups); });
+      }).catch(function () { renderFromGroups(groups); });
+    }).catch(function () {
+      dataLoading = false;
       grammarLoading.classList.add('hidden');
       grammarError.classList.remove('hidden');
       if (subtitle) subtitle.textContent = 'Không tải được dữ liệu ngữ pháp.';
@@ -343,7 +442,18 @@
   });
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
 
-  loadGrammar();
+  /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
+   * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
+   * API luc preload (ke hoach MarubatsuCache: chan iframe an tai lai
+   * du lieu). */
+  document.addEventListener('DOMContentLoaded', function(){
+    if (window.self === window.top) loadGrammar();
+  });
+  window.addEventListener('marubatsu:view-shown', function(ev){
+    var view = ev && ev.detail ? ev.detail.view : '';
+    if (view !== '/grammar') return;
+    if (!dataLoaded) loadGrammar();
+  });
 })();
 </script>
 <script src="assets/auth.js" defer></script>

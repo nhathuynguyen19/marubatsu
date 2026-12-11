@@ -118,7 +118,10 @@ def test_unknown_path_serves_designed_404(client):
 def test_api_still_works_and_unknown_api_is_json_404(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    # /health co the kem them "catalog_cache": "unavailable" khi
+    # preload cache that bai (buoc 1 ke hoach cache server) — chi
+    # khang dinh status ok, khong ep toan bo body.
+    assert r.json()["status"] == "ok"
     r = client.get("/openapi.json")
     assert r.status_code == 200
     r = client.get("/docs")

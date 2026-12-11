@@ -15,7 +15,7 @@ Version dùng timestamp-max, không dùng hash nội dung:
   có edited_at thì lấy created_at.
 - Các nhóm khác: MAX(edited_at), hoặc epoch 1970-01-01T00:00:00Z
   khi chưa có timestamp nào.
-- catalog_version = max của 5 version nhóm.
+- catalog_version = max của 8 version nhóm.
 - Tính bằng COUNT + MAX tổng hợp ở repository (version_stats),
   không fetch hết dòng cho endpoint version.
 
@@ -55,10 +55,13 @@ from uuid import UUID
 
 from app.models import (
     Course,
+    GrammarFoundation,
     GrammarPoint,
+    Kanji,
     Lesson,
     Word,
     WordOccurrence,
+    WrittenCharacter,
 )
 
 from .hard_delete_tombstones import hard_deleted_since
@@ -66,10 +69,13 @@ from .hard_delete_tombstones import hard_deleted_since
 if TYPE_CHECKING:
     from app.repositories.protocols import (
         CourseRepository,
+        GrammarFoundationRepository,
         GrammarPointRepository,
+        KanjiRepository,
         LessonRepository,
         WordOccurrenceRepository,
         WordRepository,
+        WrittenCharacterRepository,
     )
 
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -87,13 +93,16 @@ class GroupVersion:
 
 @dataclass(frozen=True)
 class CatalogVersions:
-    """Version của toàn bộ Kho: 5 nhóm + mốc chung cho client."""
+    """Version của toàn bộ Kho: 8 nhóm + mốc chung cho client."""
 
     courses: GroupVersion
     lessons: GroupVersion
     words: GroupVersion
     occurrences: GroupVersion
     grammar_points: GroupVersion
+    kanji: GroupVersion
+    foundations: GroupVersion
+    written_characters: GroupVersion
     catalog_version: datetime = field(init=False)
 
     def __post_init__(self) -> None:
@@ -108,6 +117,9 @@ class CatalogVersions:
                     self.words,
                     self.occurrences,
                     self.grammar_points,
+                    self.kanji,
+                    self.foundations,
+                    self.written_characters,
                 )
             ),
         )
@@ -154,16 +166,30 @@ async def compute_catalog_versions(
     words: "WordRepository",
     occurrences: "WordOccurrenceRepository",
     grammar_points: "GrammarPointRepository",
+    kanji: "KanjiRepository",
+    foundations: "GrammarFoundationRepository",
+    written_characters: "WrittenCharacterRepository",
     only_public: bool = False,
 ) -> CatalogVersions:
-    """Version 5 nhóm Kho bằng COUNT + MAX tổng hợp (không fetch hết
+    """Version 8 nhóm Kho bằng COUNT + MAX tổng hợp (không fetch hết
     dòng). Mỗi version_stats trả (timestamp mới nhất hoặc None,
-    số dòng visible); None → epoch.
+    số dòng visible); None → epoch. Nhóm rỗng (kể cả kanji /
+    foundations / written_characters khi chưa có dòng nào) trả (None,
+    0) → version = EPOCH (quy ước nhóm rỗng hiện có).
 
     Q2 cache server (V10): ``only_public=True`` thì MAX + COUNT chỉ
     tính trên dòng công khai — sửa dòng nháp không làm version nhích,
-    COUNT khớp số dòng trong /catalog/full."""
+    COUNT khớp số dòng trong /catalog/full.
 
+    Q8 cache server (V11): thêm 2 nhóm kanji + foundations bằng
+    timestamp-max (MAX(edited_at)) như các nhóm khác; `edited_at`
+    của 2 bảng này có từ migration V11 (backfill bằng thời điểm
+    migration cho dòng hiện có).
+
+    V12 cache server (khuyến nghị (ii), anh chọn 11/12 07:07): thêm
+    nhóm written_characters bằng timestamp-max (MAX(edited_at)) như
+    các nhóm khác; `edited_at` của bảng này có từ migration V12
+    (backfill bằng thời điểm migration cho dòng hiện có)."""
     async def _group(repo) -> GroupVersion:
         latest, count = await repo.version_stats(only_public=only_public)
         return GroupVersion(
@@ -177,6 +203,9 @@ async def compute_catalog_versions(
         words=await _group(words),
         occurrences=await _group(occurrences),
         grammar_points=await _group(grammar_points),
+        kanji=await _group(kanji),
+        foundations=await _group(foundations),
+        written_characters=await _group(written_characters),
     )
 
 
@@ -187,6 +216,9 @@ async def compute_catalog_delta(
     words: "WordRepository",
     occurrences: "WordOccurrenceRepository",
     grammar_points: "GrammarPointRepository",
+    kanji: "KanjiRepository",
+    foundations: "GrammarFoundationRepository",
+    written_characters: "WrittenCharacterRepository",
     since: datetime,
     now: datetime,
     only_public: bool = False,
@@ -194,13 +226,26 @@ async def compute_catalog_delta(
     """Phần thay đổi của Kho kể từ `since` (xem ghi chú đầu file).
 
     Q2 cache server (V10): ``only_public=True`` thì delta chỉ chứa
-    dòng công khai — dòng nháp không xuất hiện trong delta."""
+    dòng công khai — dòng nháp không xuất hiện trong delta.
+
+    V11 (Q8): version của delta đã gồm kanji + foundations (qua
+    compute_catalog_versions); hàng delta (delta rows) vẫn chỉ có
+    5 nhóm — delta rows cho kanji/foundations là follow-up (cùng
+    bước 2 RAM delta), chưa có trong batch này.
+
+    V12 (khuyến nghị (ii)): version của delta đã gồm thêm
+    written_characters (qua compute_catalog_versions); hàng delta
+    vẫn chỉ có 5 nhóm — delta rows cho written_characters là
+    follow-up (cùng bước 2 RAM delta), chưa có trong batch này."""
     versions = await compute_catalog_versions(
         courses=courses,
         lessons=lessons,
         words=words,
         occurrences=occurrences,
         grammar_points=grammar_points,
+        kanji=kanji,
+        foundations=foundations,
+        written_characters=written_characters,
         only_public=only_public,
     )
 

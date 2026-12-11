@@ -71,12 +71,15 @@ from app.models import (
 from app.repositories.protocols import (
     CourseRepository,
     CustomWordRepository,
+    GrammarFoundationRepository,
     GrammarPointRepository,
+    KanjiRepository,
     LearningProgressRepository,
     LessonRepository,
     UserStudyStateRepository,
     WordOccurrenceRepository,
     WordRepository,
+    WrittenCharacterRepository,
 )
 from .catalog_versions import (
     CatalogVersions,
@@ -116,7 +119,7 @@ class Delta:
     deleted_custom_word_ids: list[UUID] = field(default_factory=list)
     progress: list[LearningProgress] = field(default_factory=list)
     study_states: list[UserStudyState] = field(default_factory=list)
-    # Version 5 nhóm Kho (cache-delta): client lấy `catalog_version`
+    # Version 8 nhóm Kho (cache-delta): client lấy `catalog_version`
     # làm `last_sync` cho lần delta sau — KHÔNG dùng `now`.
     versions: CatalogVersions | None = None
 
@@ -133,7 +136,7 @@ class FullCatalog:
     custom_words: list[CustomWord] = field(default_factory=list)
     progress: list[LearningProgress] = field(default_factory=list)
     study_states: list[UserStudyState] = field(default_factory=list)
-    # Version 5 nhóm Kho (cache-delta) — xem ghi chú ở Delta.
+    # Version 8 nhóm Kho (cache-delta) — xem ghi chú ở Delta.
     versions: CatalogVersions | None = None
 
 
@@ -168,7 +171,7 @@ class SyncService(Protocol):
     """Đọc đồng bộ: delta theo mốc + toàn bộ lần đầu + đẩy theo lô."""
 
     async def get_versions(self) -> CatalogVersions:
-        """Version 5 nhóm Kho (COUNT + MAX tổng hợp) — GET
+        """Version 8 nhóm Kho (COUNT + MAX tổng hợp) — GET
         /sync/version dùng để kiểm tra nhẹ trước khi lấy delta."""
         ...
 
@@ -209,6 +212,9 @@ class DefaultSyncService(ServiceBase):
         words: WordRepository,
         occurrences: WordOccurrenceRepository,
         grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
+        foundations: GrammarFoundationRepository,
+        characters: WrittenCharacterRepository,
         custom_words: CustomWordRepository,
         progress: LearningProgressRepository,
         study_states: UserStudyStateRepository,
@@ -219,6 +225,9 @@ class DefaultSyncService(ServiceBase):
         self._words = words
         self._occurrences = occurrences
         self._grammar_points = grammar_points
+        self._kanji = kanji
+        self._foundations = foundations
+        self._characters = characters
         self._custom_words = custom_words
         self._progress = progress
         self._study_states = study_states
@@ -232,6 +241,9 @@ class DefaultSyncService(ServiceBase):
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
             only_public=True,
         )
 
@@ -248,6 +260,9 @@ class DefaultSyncService(ServiceBase):
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
             since=since,
             now=now,
             only_public=True,

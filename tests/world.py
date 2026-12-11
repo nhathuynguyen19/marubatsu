@@ -15,6 +15,7 @@ from app.models import (
     Course,
     CustomWord,
     Feedback,
+    GrammarFoundation,
     GrammarPoint,
     LearningProgress,
     Lesson,
@@ -39,7 +40,9 @@ from tests.fakes import (
     FakeCourseRepository,
     FakeCustomWordRepository,
     FakeFeedbackRepository,
+    FakeGrammarFoundationRepository,
     FakeGrammarPointRepository,
+    FakeKanjiRepository,
     FakeLearningProgressRepository,
     FakeLessonRepository,
     FakeRefreshTokenRepository,
@@ -81,6 +84,8 @@ class World:
         self.words = FakeWordRepository(self.store)
         self.occurrences = FakeWordOccurrenceRepository(self.store)
         self.grammar_points = FakeGrammarPointRepository(self.store)
+        self.kanji = FakeKanjiRepository(self.store)
+        self.foundations = FakeGrammarFoundationRepository(self.store)
         self.characters = FakeWrittenCharacterRepository(self.store)
         self.word_characters = FakeWordCharacterRepository(self.store)
         self.word_kanji = FakeWordKanjiRepository(self.store)
@@ -107,11 +112,14 @@ class World:
         )
 
         self.catalog = DefaultCatalogService(
+            self.session,
             courses=self.courses,
             lessons=self.lessons,
             words=self.words,
             occurrences=self.occurrences,
             grammar_points=self.grammar_points,
+            kanji=self.kanji,
+            foundations=self.foundations,
             characters=self.characters,
             word_characters=self.word_characters,
         )
@@ -146,6 +154,9 @@ class World:
             words=self.words,
             occurrences=self.occurrences,
             grammar_points=self.grammar_points,
+            kanji=self.kanji,
+            foundations=self.foundations,
+            characters=self.characters,
             custom_words=self.custom_words,
             progress=self.progress,
             study_states=self.study_states,
@@ -283,6 +294,22 @@ class World:
                 pattern="〜",
                 usage="dùng khi ...",
                 examples=[],
+            )
+        )
+
+    def foundation(
+        self,
+        topic: str = "nhóm động từ",
+        content: str = "nội dung kiến thức nền",
+        example: str | None = None,
+    ) -> GrammarFoundation:
+        return self.put(
+            GrammarFoundation(
+                id=uuid.uuid4(),
+                topic=topic,
+                content=content,
+                example=example,
+                is_deleted=False,
             )
         )
 

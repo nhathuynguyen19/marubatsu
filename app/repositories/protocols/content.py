@@ -301,6 +301,21 @@ class WrittenCharacterRepository(EntityRepository[WrittenCharacter]):
         ổn định cho cache client."""
         ...
 
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai. V12 cache server
+        (khuyến nghị (ii), anh chọn 11/12 07:07): thêm `edited_at`
+        cho written_characters để tính version timestamp-max như các
+        nhóm khác."""
+        ...
+
 
 class KanjiRepository(EntityRepository[Kanji]):
     """Bảng tương lai — chưa có dữ liệu; chỉ có is_deleted."""
@@ -312,6 +327,20 @@ class KanjiRepository(EntityRepository[Kanji]):
         include_deleted: bool = False,
     ) -> Kanji | None:
         """Tìm chữ kanji theo mặt chữ (UNIQUE)."""
+        ...
+
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai. V11 cache server
+        (Q8): thêm `edited_at` cho kanji để tính version
+        timestamp-max như các nhóm khác."""
         ...
 
 
@@ -327,6 +356,20 @@ class GrammarFoundationRepository(EntityRepository[GrammarFoundation]):
         include_deleted: bool = False,
     ) -> list[GrammarFoundation]:
         """Kiến thức nền theo chủ đề (vd 'nhóm động từ')."""
+        ...
+
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
+        MAX tổng hợp cho GET /sync/version (cache-delta, V5:
+        MAX(edited_at)); MAX tính trên mọi dòng kể cả đã xóa mềm
+        (xóa mềm đã đóng dấu `edited_at` nên phải làm version
+        nhích); COUNT chỉ đếm dòng visible. None khi chưa có
+        timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
+        MAX + COUNT chỉ tính trên dòng công khai. V11 cache server
+        (Q8): thêm `edited_at` cho grammar_foundations để tính
+        version timestamp-max như các nhóm khác."""
         ...
 
 

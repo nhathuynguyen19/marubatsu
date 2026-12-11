@@ -41,7 +41,7 @@
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
-    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng 2426 từ · đến hạn 0</p>
+    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng … từ · đến hạn …</p>
   </div>
 </aside>
   <div class="flex-1 flex flex-col min-w-0">
@@ -98,22 +98,46 @@
             <div>
               <altcha-widget id="altchaWidget" hidefooter auto="onload"></altcha-widget>
             </div>
+            <!-- Đồng ý chính sách bảo mật (mục pháp lý 2 — anh chốt làm trước, 11/12):
+                 ô KHÔNG tích sẵn; chưa tích thì không gửi được. -->
+            <div>
+              <p id="consentError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <label for="consentCheckbox" class="flex items-start gap-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] cursor-pointer">
+                <input id="consentCheckbox" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-[#2F4B7C]">
+                <span>Marubatsu thu thập tên, email, mật khẩu (lưu dạng mã băm) và tiến độ học của bạn để tạo tài khoản và lưu tiến độ. Xem chi tiết trong <a href="/privacy-policy" class="text-brand dark:text-[#8AA6D6] underline">Chính sách bảo mật</a>.</span>
+              </label>
+            </div>
             <!-- Partial nut submit form. Tham so: BTN_LABEL (chu tren nut), BTN_ID_ATTR tuy chon (vd id=submitBtn — cac trang auth can id nay vi JS tim #submitBtn de khoa khi dang gui). -->
 <button id="submitBtn" type="submit" class="w-full h-11 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50">Tạo tài khoản</button>
 
           </form>
 
-          <!-- Dang ky xong: dung duoc ngay (Đ6 da bo xac minh email) -->
+          <!-- Dang ky xong: gui email xac thuc (Đ6 ĐẢO LẠI 10/12 — đưa xác minh
+               email trở lại, SMTP thật). User bam link trong email de kich
+               hoat tai khoan (link co hieu luc 24 gio). ANH CHỐT 16:53 10/12:
+               xác minh CHỈ CHẶN ĐĂNG NHẬP, KHÔNG CHẶN DÙNG APP — user chưa
+               xác minh vẫn dùng app được (học, tra cứu); chỉ khi đăng nhập
+               để lưu tiến độ mới bắt xác minh. Nut Dang nhap van de (backend
+               sẽ chặn login khi chưa xác minh — Code Business làm); dong chu
+               duoi day noi ro app van dung duoc. -->
           <div id="doneBox" class="hidden mt-5">
             <div class="rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-3">
-              <p class="font-semibold">Đăng ký xong — đăng nhập được ngay.</p>
-              <p class="mt-1">Tài khoản của bạn đã sẵn sàng, không cần xác minh email.</p>
+              <p class="font-semibold">Đăng ký xong — kiểm tra email để xác minh.</p>
+              <p class="mt-1">Mình đã gửi link xác minh tới <span id="doneEmail" class="font-semibold">—</span>. Bấm link trong email để kích hoạt tài khoản (link có hiệu lực 24 giờ).</p>
+              <p class="mt-1">Chưa xác minh thì vẫn dùng app được (học, tra cứu) — chỉ không đăng nhập được cho tới khi xác minh xong.</p>
             </div>
-            <p class="text-sm text-center mt-4"><!-- Partial nut chinh (link, xanh dam, h-11 px-5).
+            <p id="resendMsg" class="hidden text-sm text-center mt-3"></p>
+            <!-- Cho xac minh xong thi tu sang dang nhap (muc mail 3, anh chot
+                 11/12): trang nay mo socket doi backend bao xac minh xong. -->
+            <p id="verifyWaitMsg" class="hidden text-sm text-center text-[#2F4B7C] dark:text-[#8AA6D6] mt-3">Đang chờ bạn xác minh email... Trang này sẽ tự chuyển sang đăng nhập khi bạn bấm link trong email.</p>
+            <div class="flex flex-col gap-2 mt-4">
+              <button id="resendBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
+              <p class="text-sm text-center"><!-- Partial nut chinh (link, xanh dam, h-11 px-5).
      Tham so: BTN_HREF — duong dan; BTN_LABEL — chu tren nut.
      BTN_ID_ATTR tuy chon (vd 'id="homeRegisterCta"'). -->
-<a  href="/login" class="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Đăng nhập ngay</a>
+<a  href="/login" class="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Đăng nhập</a>
 </p>
+            </div>
           </div>
 
           <p id="loginHint" class="text-sm text-center text-[#6B7280] dark:text-[#9CA3AF] mt-5">Đã có tài khoản? <a href="/login" class="font-semibold text-brand dark:text-[#8AA6D6] hover:underline">Đăng nhập</a></p>
@@ -151,6 +175,7 @@
 </nav>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.js" defer></script>
+<script src="assets/offline-data.js" defer></script>
 <script async defer src="assets/altcha.min.js" type="module"></script>
 <script src="assets/sha256.js" defer></script>
 <script src="assets/auth.js" defer></script>
@@ -197,12 +222,17 @@ document.addEventListener('DOMContentLoaded', function () {
     clearFieldErr('emailError');
     clearFieldErr('passwordError');
     clearFieldErr('password2Error');
+    clearFieldErr('consentError');
   }
   /* Sua lai o nao thi an loi cua o do. */
   ['name', 'email', 'password', 'password2'].forEach(function (f) {
     document.getElementById(f).addEventListener('input', function () {
       clearFieldErr(f + 'Error');
     });
+  });
+  /* Tich o dong y thi an loi dong y. */
+  document.getElementById('consentCheckbox').addEventListener('change', function () {
+    if (this.checked) clearFieldErr('consentError');
   });
 
   form.addEventListener('submit', function (e) {
@@ -240,18 +270,121 @@ document.addEventListener('DOMContentLoaded', function () {
       hasErr = true;
     }
     if (hasErr) return;
+    var consentBox = document.getElementById('consentCheckbox');
+    var consentErr = document.getElementById('consentError');
+    if (consentBox && !consentBox.checked) {
+      if (consentErr) {
+        consentErr.textContent = 'Bạn cần đồng ý với Chính sách bảo mật để tạo tài khoản.';
+        consentErr.classList.remove('hidden');
+      }
+      return;
+    }
+    if (consentErr) consentErr.classList.add('hidden');
     if (window.MarubatsuAuth && !window.MarubatsuAuth.captchaValue()) {
       showError('Đang xác minh bạn không phải robot — đợi một chút rồi bấm lại.');
       return;
     }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Đang tạo tài khoản...';
-    window.MarubatsuAuth.register(name, email, pw).then(function () {
+    /* Gui bang chung dong y len POST /auth/register (muc phap ly, anh chot
+     * 11/12; Backend legal-consent-delete commit 51ff6bf): consent:true +
+     * policy_version (ban chinh sach dang hien cho user tick). Thieu
+     * consent thi server tra 422. */
+    window.MarubatsuAuth.register(name, email, pw, {
+      consent: true,
+      policyVersion: window.MarubatsuAuth.POLICY_VERSION
+    }).then(function () {
       form.style.display = 'none';
       document.getElementById('loginHint').style.display = 'none';
+      document.getElementById('doneEmail').textContent = email;
       doneBox.classList.remove('hidden');
+      /* Cho xac minh xong thi tu sang trang dang nhap (muc mail 3, anh
+       * chot 11/12): hien trang thai dang cho + mo socket doi backend bao
+       * xac minh xong; khi do luu email + mat khau vao sessionStorage
+       * (KHONG truyen qua URL) roi sang /login (trang dang nhap dien
+       * san). Socket chua co o Backend — neu khong noi duoc thi user van
+       * xac minh bang link roi bam "Dang nhap" thu cong duoc. */
+      var waitMsg = document.getElementById('verifyWaitMsg');
+      if (waitMsg) waitMsg.classList.remove('hidden');
+      if (window.MarubatsuAuth && window.MarubatsuAuth.waitForVerification) {
+        window.MarubatsuAuth.waitForVerification(email, function () {
+          try { sessionStorage.setItem('marubatsu-login-prefill', JSON.stringify({ email: email, password: pw })); } catch (e) {}
+          window.location.href = '/login';
+        });
+      }
+      /* Gui lai email xac thuc (neu user khong thay mail). */
+      document.getElementById('resendBtn').addEventListener('click', function () {
+        var msg = document.getElementById('resendMsg');
+        var btn = document.getElementById('resendBtn');
+        btn.disabled = true;
+        window.MarubatsuAuth.resendVerification(email).then(function (data) {
+          msg.textContent = (data && data.message) || 'Đã gửi lại link xác minh — kiểm tra hộp thư.';
+          msg.classList.remove('hidden');
+        }).catch(function (err) {
+          msg.textContent = (err && err.message) || 'Gửi lại thất bại — thử lại sau.';
+          msg.classList.remove('hidden');
+        }).finally(function () { btn.disabled = false; });
+      });
     }).catch(function (err) {
-      showError((err && err.message) || 'Đăng ký thất bại.');
+      /* Loi trung (Backend kiem tra DB, anh chot 11/12): o lai trang dang
+       * ky, GIU NGUYEN du lieu da dien (form khong bi an/xoa — chi an
+       * khi dang ky thanh cong), hien loi ngay tai o tuong ung.
+       * - email trung: 422, code "email_taken" -> o email
+       *   ("Email đã được sử dụng."; ca user da xoa mem / chua kich hoat).
+       * - username trung: 422, code "username_taken" -> o ten hien thi
+       *   (phuong an (a): username = name hien co; neu anh chon (b) them
+       *   truong username rieng thi doi sang o do).
+       * Dinh dang loi Backend: {"code": ..., "message": ...} hoac
+       * {"detail": {"code": ..., "message": ...}} — doc ca 2 dang.
+       * Cac loi khac: hien o errorBox chung nhu truoc. */
+      var d = (err && err.data) || {};
+      var inner = (d.detail && typeof d.detail === 'object') ? d.detail : d;
+      var code = inner.code || '';
+      var msg = inner.message || (typeof d.detail === 'string' ? d.detail : '') || (err && err.message) || '';
+      var low = msg.toLowerCase();
+      /* Loi validate Pydantic 422 (detail la MANG, vd thieu consent khi
+       * frontend cu chua gui field — loi live 11/12: backend yeu cau
+       * consent, frontend cu khong co checkbox nen gui thieu, tra 422
+       * [{"loc":["body","consent"],"msg":"Field required","type":
+       * "missing"}]). Map tung loc sang loi tieng Viet o o tuong ung —
+       * KHONG hien message tieng Anh tho ("Field required") nua. */
+      if (err && err.status === 422 && Array.isArray(d.detail) && d.detail.length) {
+        var handled = false;
+        d.detail.forEach(function (item) {
+          var loc = (item && item.loc) || [];
+          var field = loc.length ? loc[loc.length - 1] : '';
+          var type = (item && item.type) || '';
+          if (field === 'consent') {
+            setFieldErr('consentError', 'Bạn cần đồng ý với Chính sách bảo mật để tạo tài khoản.');
+            handled = true;
+          } else if (field === 'name') {
+            setFieldErr('nameError', 'Vui lòng nhập tên hiển thị.');
+            handled = true;
+          } else if (field === 'email') {
+            setFieldErr('emailError', type === 'missing' ? 'Vui lòng nhập email.' : 'Email chưa đúng định dạng.');
+            handled = true;
+          } else if (field === 'password') {
+            setFieldErr('passwordError', type === 'missing' ? 'Vui lòng nhập mật khẩu.' : 'Mật khẩu ít nhất 8 ký tự.');
+            handled = true;
+          } else if (field === 'captcha') {
+            showError('Đang xác minh bạn không phải robot — đợi một chút rồi bấm lại.');
+            handled = true;
+          }
+        });
+        if (!handled) {
+          showError('Thông tin đăng ký chưa hợp lệ — kiểm tra lại các ô rồi thử lại.');
+        }
+      } else if (err && err.status === 422 && code === 'email_taken') {
+        setFieldErr('emailError', msg || 'Email đã được sử dụng.');
+      } else if (err && err.status === 422 && code === 'username_taken') {
+        setFieldErr('nameError', msg || 'Tên này đã được sử dụng.');
+      } else if (err && err.status === 422 && low.indexOf('email') !== -1 && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
+        setFieldErr('emailError', msg);
+      } else if (err && err.status === 422 && (low.indexOf('username') !== -1 || low.indexOf('tên') !== -1) && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
+        setFieldErr('nameError', msg);
+      } else {
+        showError(msg || 'Đăng ký thất bại.');
+      }
       /* CAPTCHA chi dung 1 lan — lam moi de thu lai duoc. */
       try { if (window.MarubatsuAuth) window.MarubatsuAuth.resetCaptcha(); } catch (e) {}
     }).finally(function () {

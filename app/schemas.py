@@ -9,7 +9,7 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -25,7 +25,9 @@ class _Out(BaseModel):
 class CourseOut(_Out):
     id: UUID
     code: str
-    course_id: str | None = None
+    # Slim A (giải pháp 1): bỏ `course_id` (mã Minato) — không endpoint
+    # nào và không chỗ nào ở frontend dùng trường này (chỉ dùng `code`
+    # riêng và `lesson.course_id` là FK UUID). Giữ `code`.
     name: str
 
 
@@ -44,12 +46,19 @@ class WordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
-    created_at: datetime | None = None
-    edited_at: datetime | None = None
+    # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — chỉ Lookup
+    # dùng 2 trường này (nối vào chuỗi/dấu vân ở lookup/index.html:627),
+    # không hiển thị, không ai tìm theo timestamp; bỏ khỏi payload thì
+    # chuỗi/dấu vân mất thành phần mốc thời gian nhưng vẫn bắt được mọi
+    # thay đổi có nghĩa (id/nội dung). Client so version bằng trường
+    # `versions`, không dùng `edited_at`.
 
 
 class WordOccurrenceOut(_Out):
-    id: UUID
+    # Slim A (giải pháp 1): bỏ `id` — không endpoint admin/xóa nào lấy
+    # occurrence `id` từ payload; frontend chỉ dùng `o.id` ở detector
+    # nhiễm cache (lookup/index.html:762) kiểm tra tiền tố `occ:` do
+    # client tự tạo, occurrence thật không bao giờ có tiền tố này.
     lesson_id: UUID
     word_id: UUID
 
@@ -65,6 +74,33 @@ class GrammarPointOut(_Out):
     canonical_point_id: str | None = None
 
 
+class FoundationIn(BaseModel):
+    """Admin tạo kiến thức nền mới trong Kho."""
+
+    topic: str
+    content: str
+    example: str | None = None
+
+
+class FoundationUpdateIn(BaseModel):
+    """Admin sửa kiến thức nền trong Kho (chỉ sửa trường được gửi
+    lên — trường nào không gửi thì giữ nguyên). `is_deleted=False`
+    để khôi phục mục đã xóa mềm; `example` rỗng thì xóa ví dụ."""
+
+    topic: str | None = None
+    content: str | None = None
+    example: str | None = None
+    is_deleted: bool | None = None
+
+
+class FoundationOut(_Out):
+    id: UUID
+    topic: str
+    content: str
+    example: str | None = None
+    is_deleted: bool = False
+
+
 class WrittenCharacterOut(_Out):
     id: UUID
     character: str
@@ -72,10 +108,36 @@ class WrittenCharacterOut(_Out):
     stroke_data: dict
 
 
+class KanjiOut(_Out):
+    """Một chữ kanji trong bảng `kanji` — GET /catalog/kanji trả danh
+    sách đầy đủ để frontend cache + lọc/tìm phía client."""
+
+    id: UUID
+    character: str
+    on_reading: str | None = None
+    kun_reading: str | None = None
+    meaning: str | None = None
+    han_viet: str | None = None
+
+
 class WordCharacterOut(_Out):
     word_id: UUID
     character_id: UUID
     position_in_word: int
+
+
+T = TypeVar("T")
+
+
+class PageOut(BaseModel, Generic[T]):
+    """Envelope phân trang cho danh sách Admin (đã chốt với Giám đốc):
+    `{items, total, limit, offset}`. Không truyền limit thì trả tất
+    cả — khi đó `limit` là null."""
+
+    items: list[T]
+    total: int
+    limit: int | None = None
+    offset: int = 0
 
 
 # -- Words --------------------------------------------------------------
@@ -85,11 +147,16 @@ class CustomWordOut(_Out):
     id: UUID
     user_id: UUID
     lesson_id: UUID
+    # (A) Đ16 điểm 5: id từ Kho khi dòng custom là link riêng của user.
+    # None = từ tự tạo thuần (không link). FE hiện link từ trường này.
+    word_id: UUID | None = None
     written_form: str
     reading: str
     meaning: str | None = None
-    created_at: datetime | None = None
-    edited_at: datetime | None = None
+    # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — theo câu trả
+    # lời (c) của Giám đốc: Slim A bỏ 2 trường ở CẢ từ Kho + từ tự tạo
+    # (cả 2). Dấu vân customFingerprint vẫn bắt được mọi thay đổi có
+    # nghĩa, chỉ mất khả năng bắt thay đổi chỉ mốc thời gian (no-op).
 
 
 class CustomWordDuplicateOut(BaseModel):
@@ -121,7 +188,6 @@ class CustomWordIn(BaseModel):
     meaning: str | None = None
     custom_duplicate_choice: str | None = None
     meaning_choice: str = "new"
-    kho_same_lesson_admin_choice: str | None = None
 
 
 class CustomWordUpdateIn(BaseModel):
@@ -130,7 +196,6 @@ class CustomWordUpdateIn(BaseModel):
     meaning: str | None = None
     custom_duplicate_choice: str | None = None
     meaning_choice: str = "new"
-    kho_same_lesson_admin_choice: str | None = None
 
 
 class UpdateKhoWordIn(BaseModel):
@@ -144,7 +209,10 @@ class UpdateKhoWordIn(BaseModel):
 
 class LearningProgressOut(_Out):
     id: UUID
-    user_id: UUID
+    # Slim A (giải pháp 1): bỏ `user_id` — dòng progress trong
+    # full/delta luôn là của chính user đang đăng nhập nên `user_id`
+    # thừa (frontend chỉ dùng `.user_id` ở user object từ `/auth/me`,
+    # không phải ở dòng progress).
     word_id: UUID | None = None
     custom_word_id: UUID | None = None
     mastery_level: str
@@ -254,14 +322,6 @@ class SyncPushStateIn(BaseModel):
     updated_at: datetime
 
 
-class SyncPushIn(BaseModel):
-    """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
-    client đẩy lên server theo lô để gộp."""
-
-    progress: list[SyncPushProgressIn] = []
-    states: list[SyncPushStateIn] = []
-
-
 class GroupVersionOut(BaseModel):
     """Version + số lượng của một nhóm Kho (cache-delta, V5)."""
 
@@ -270,8 +330,14 @@ class GroupVersionOut(BaseModel):
 
 
 class CatalogVersionsOut(BaseModel):
-    """Version 5 nhóm Kho + mốc chung `catalog_version` — client lấy
-    mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`."""
+    """Version 8 nhóm Kho + mốc chung `catalog_version` — client lấy
+    mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`.
+
+    V11 (Q8): thêm 2 nhóm kanji + foundations (timestamp-max,
+    `edited_at` từ migration V11).
+
+    V12 (khuyến nghị (ii)): thêm nhóm written_characters
+    (timestamp-max, `edited_at` từ migration V12)."""
 
     catalog_version: datetime
     courses: GroupVersionOut
@@ -279,6 +345,9 @@ class CatalogVersionsOut(BaseModel):
     words: GroupVersionOut
     occurrences: GroupVersionOut
     grammar_points: GroupVersionOut
+    kanji: GroupVersionOut
+    foundations: GroupVersionOut
+    written_characters: GroupVersionOut
 
 
 class SyncVersionOut(BaseModel):
@@ -292,6 +361,9 @@ class SyncVersionOut(BaseModel):
     words: GroupVersionOut
     occurrences: GroupVersionOut
     grammar_points: GroupVersionOut
+    kanji: GroupVersionOut
+    foundations: GroupVersionOut
+    written_characters: GroupVersionOut
 
 
 class CatalogDeltaOut(BaseModel):
@@ -454,6 +526,15 @@ class DeleteAccountIn(BaseModel):
     để xác nhận (audit pháp lý, mục 2)."""
 
     password: str
+
+
+class CreateUserIn(BaseModel):
+    """Admin tạo tài khoản (Đ15). Không cần CAPTCHA (chỉ admin gọi)."""
+
+    email: str
+    password: str = Field(min_length=8)
+    name: str
+    role: str = "user"
 
 
 class SetRoleIn(BaseModel):

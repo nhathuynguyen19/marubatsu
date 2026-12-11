@@ -43,7 +43,9 @@ def _services(session):
     from app.repositories.postgres import (
         PostgresCourseRepository,
         PostgresCustomWordRepository,
+        PostgresGrammarFoundationRepository,
         PostgresGrammarPointRepository,
+        PostgresKanjiRepository,
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
         PostgresRefreshTokenRepository,
@@ -70,6 +72,8 @@ def _services(session):
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        kanji=PostgresKanjiRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
         word_kanji=PostgresWordKanjiRepository(session),
@@ -106,6 +110,9 @@ def _services(session):
             words=repos["words"],
             occurrences=repos["occurrences"],
             grammar_points=repos["grammar_points"],
+            kanji=repos["kanji"],
+            foundations=repos["foundations"],
+            characters=repos["characters"],
             custom_words=repos["custom_words"],
             progress=repos["progress"],
             study_states=repos["study_states"],
@@ -114,11 +121,14 @@ def _services(session):
             session, study_states=repos["study_states"]
         ),
         "catalog": DefaultCatalogService(
+            session,
             courses=repos["courses"],
             lessons=repos["lessons"],
             words=repos["words"],
             occurrences=repos["occurrences"],
             grammar_points=repos["grammar_points"],
+            kanji=repos["kanji"],
+            foundations=repos["foundations"],
             characters=repos["characters"],
             word_characters=repos["word_characters"],
         ),
@@ -285,12 +295,18 @@ def test_custom_word_link_flow_real_db(pg_uri):
             meaning="đắt",
         )
         assert linked.kind == "linked"
+        assert linked.occurrence is None  # (A): user không chèn occurrence
         occ = await repos["occurrences"].get_by_lesson_and_word(
             seed["l2"].id, takai.id
         )
-        assert occ is not None
+        assert occ is None
         customs = await repos["custom_words"].list_by_user(USER1)
-        assert [c.written_form for c in customs] == ["ともだち"]
+        # (A): link giữ lại custom row nên còn cả 2 dòng; so sánh
+        # theo tập vì list_by_user xếp theo PK (UUID), không theo
+        # thứ tự tạo.
+        assert {c.written_form for c in customs} == {"ともだち", "高い"}
+        assert linked.custom_word is not None
+        assert linked.custom_word.word_id == takai.id
 
     asyncio.run(_run_test(pg_uri, body))
 
@@ -422,8 +438,10 @@ def test_sync_delta_real_db(pg_uri):
 
 def test_bosung_duplicate_real_db(pg_uri):
     """Kiểm tra trùng khi thêm từ ở Bổ sung, trên Postgres thật:
-    trùng Kho cùng bài → chặn (không tạo occurrence thứ 2); trùng từ
-    tự tạo khác → hộp chọn + thay nghĩa mới; từ Kho đã xóa mềm thì
+    trùng Kho cùng bài → thành link (dùng occurrence đã có, không
+    tạo occurrence thứ 2) — (a1); trùng từ tự tạo ở bài KHÁC → hộp
+    chọn + thay nghĩa mới; trùng từ tự tạo cùng bài → chặn phẳng
+    (Đ16 điểm 1, kiểm ở tests/test_words.py); từ Kho đã xóa mềm thì
     không tính là trùng (Đ18 d1); trùng Kho bài khác → thành link,
     gộp tiến độ theo Đ4-a, nghĩa tự tạo bỏ (Đ17)."""
 
@@ -434,23 +452,27 @@ def test_bosung_duplicate_real_db(pg_uri):
         seed = await _seed(session, repos)
         words = svc["words"]
 
-        # 1. Trùng Kho cùng bài (あかるい đã có ở L1) → chặn.
-        blocked = await words.create_custom_word(
+        # 1. Trùng Kho cùng bài (あかるい đã có ở L1) → thành link
+        # (a1 luật làm lại); dùng occurrence đã có, không tạo thêm.
+        linked = await words.create_custom_word(
             user_id=USER1,
             lesson_id=seed["l1"].id,
             written_form="あかるい",
             reading="あかるい",
             meaning="sáng",
         )
-        assert blocked.kind == "blocked"
-        assert blocked.word.id == seed["word"].id
+        assert linked.kind == "linked"
+        assert linked.word.id == seed["word"].id
+        assert linked.occurrence is not None
         occs_l1 = await repos["occurrences"].list_by_lesson(seed["l1"].id)
         assert len(
             [o for o in occs_l1 if o.word_id == seed["word"].id]
         ) == 1  # không tạo occurrence thứ 2
         assert await repos["custom_words"].list_by_user(USER1) == []
 
-        # 2. Trùng từ tự tạo khác → hộp chọn, rồi chọn thay nghĩa mới.
+        # 2. Trùng từ tự tạo ở bài KHÁC → hộp chọn, rồi chọn thay nghĩa mới.
+        # (Đ16 điểm 1: trùng cùng bài chặn phẳng, nên ca hộp chọn phải
+        # khác bài — từ gốc ở l2, lần trùng ở l1.)
         first = await words.create_custom_word(
             user_id=USER1,
             lesson_id=seed["l2"].id,
@@ -461,7 +483,7 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert first.kind == "created"
         dup = await words.create_custom_word(
             user_id=USER1,
-            lesson_id=seed["l2"].id,
+            lesson_id=seed["l1"].id,
             written_form="ともだち",
             reading="ともだち",
             meaning="bạn thân",
@@ -471,7 +493,7 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert dup.duplicate.new_meaning == "bạn thân"
         replaced = await words.create_custom_word(
             user_id=USER1,
-            lesson_id=seed["l2"].id,
+            lesson_id=seed["l1"].id,
             written_form="ともだち",
             reading="ともだち",
             meaning="bạn thân",
@@ -541,10 +563,11 @@ def test_bosung_duplicate_real_db(pg_uri):
         )
         assert linked.kind == "linked"
         assert linked.word.id == kho_sakura.id
+        assert linked.occurrence is None  # (A): user không chèn occurrence
         occ = await repos["occurrences"].get_by_lesson_and_word(
             seed["l2"].id, kho_sakura.id
         )
-        assert occ is not None  # occurrence link ở bài của từ tự tạo
+        assert occ is None
         progress = await repos["progress"].get_by_user_word(
             USER1, kho_sakura.id
         )
@@ -552,10 +575,12 @@ def test_bosung_duplicate_real_db(pg_uri):
         assert progress.custom_word_id is None
         assert float(progress.stability) == 3.17
         assert progress.mastery_level == "known"
-        gone = await repos["custom_words"].get_by_user_pair(
+        kept = await repos["custom_words"].get_by_user_pair(
             USER1, "さくら", "さくら"
         )
-        assert gone is None  # dòng custom đã xóa, nghĩa tự tạo bỏ (Đ17)
+        assert kept is not None  # (A): dòng custom giữ lại làm link riêng
+        assert kept.word_id == kho_sakura.id
+        assert kept.meaning == "hoa anh đào"  # nghĩa riêng giữ nguyên (FE hiện nghĩa Kho theo Đ17)
 
         # 5. Từ tự tạo ở bài khác + trùng Kho bài khác nữa: thêm vào
         # bài đang tạo thì link ở cả 2 bài, tiến độ gộp 1 mối.
@@ -605,26 +630,28 @@ def test_bosung_duplicate_real_db(pg_uri):
         )
         assert linked2.kind == "linked"
         assert linked2.word.id == kho_hon.id
+        assert linked2.occurrence is None  # (A): user không chèn occurrence
         assert (
             await repos["occurrences"].get_by_lesson_and_word(
                 seed["l2"].id, kho_hon.id
             )
-            is not None
-        )  # link ở bài đang tạo
+            is None
+        )  # không chèn occurrence ở bài đang tạo
         assert (
             await repos["occurrences"].get_by_lesson_and_word(
                 l3.id, kho_hon.id
             )
-            is not None
-        )  # link ở bài của từ tự tạo cũ
+            is None
+        )  # không chèn occurrence ở bài của từ tự tạo cũ
         progress2 = await repos["progress"].get_by_user_word(
             USER1, kho_hon.id
         )
         assert progress2 is not None and progress2.custom_word_id is None
-        assert (
-            await repos["custom_words"].get_by_user_pair(USER1, "ほん", "ほん")
-            is None
-        )  # không còn vừa custom vừa link
+        kept_hon = await repos["custom_words"].get_by_user_pair(
+            USER1, "ほん", "ほん"
+        )
+        assert kept_hon is not None  # (A): dòng custom giữ lại làm link riêng
+        assert kept_hon.word_id == kho_hon.id
 
         # 6. Xóa mềm từ tự tạo rồi thêm lại cùng cặp → khôi phục dòng
         # cũ (giữ tiến độ), không chèn dòng mới (UNIQUE cấm).
@@ -1374,5 +1401,201 @@ def test_q2_v10_creator_is_public_migration_real_db(pg_uri):
         full2 = await svc["catalog"].get_full_catalog()
         assert seed["word"].id in {row.id for row in full2.words}
         assert full2.versions.words.count == 2
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_v11_edited_at_kanji_foundations_migration_real_db(pg_uri):
+    """Q8 cache server (V11) trên Postgres thật: migration thêm
+    edited_at cho kanji + grammar_foundations, backfill bằng một
+    thời điểm migration duy nhất cho cả 2 bảng (như V5),
+    downgrade → upgrade lại được, đúng 1 head, version 2 nhóm nhích
+    theo edited_at.
+
+    Lưu ý V12 + (A): head nay là V13 (50f7655b0956), không còn V11/V12;
+    written_characters ĐÃ có cột edited_at từ V12 nên kiểm tra
+    "không có cột" cũ ở đây đã bỏ (xem test V12 bên dưới)."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+        from datetime import timedelta
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+
+        # 1. Ở head: đúng 1 head = V13; 2 bảng có cột edited_at.
+        heads = ScriptDirectory.from_config(
+            Config("alembic.ini")
+        ).get_heads()
+        assert heads == ["50f7655b0956"], f"head sai: {heads}"
+        cols = (
+            await session.execute(
+                text(
+                    "SELECT table_name FROM information_schema.columns "
+                    "WHERE column_name = 'edited_at' AND table_name IN "
+                    "('kanji', 'grammar_foundations')"
+                )
+            )
+        ).scalars().all()
+        assert sorted(cols) == ["grammar_foundations", "kanji"]
+
+        # 2. Hạ về V10, chèn dòng thô (chưa có edited_at), nâng lại
+        # head — backfill phải đặt edited_at cho cả 2 dòng, và 2
+        # dòng cùng một thời điểm migration (như V5).
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "ce0658122233"
+        )
+        raw_kanji = uuid.uuid4()
+        raw_foundation = uuid.uuid4()
+        await session.execute(
+            text("INSERT INTO kanji (id, character) VALUES (:id, '水')"),
+            {"id": raw_kanji},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_foundations (id, topic, content) "
+                "VALUES (:id, 'raw', 'nội dung raw')"
+            ),
+            {"id": raw_foundation},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        ts_kanji = (
+            await session.execute(
+                text("SELECT edited_at FROM kanji WHERE id = :id"),
+                {"id": raw_kanji},
+            )
+        ).scalar_one()
+        ts_found = (
+            await session.execute(
+                text(
+                    "SELECT edited_at FROM grammar_foundations "
+                    "WHERE id = :id"
+                ),
+                {"id": raw_foundation},
+            )
+        ).scalar_one()
+        assert ts_kanji is not None, "backfill kanji không đặt edited_at"
+        assert ts_found is not None, "backfill foundations không đặt edited_at"
+        assert ts_kanji == ts_found, (
+            "backfill 2 bảng phải cùng một thời điểm migration"
+        )
+
+        # 3. Mức service trên Postgres thật: version 2 nhóm = mốc
+        # backfill, count = 1; sửa edited_at của 1 dòng thì chỉ
+        # version nhóm đó nhích (nhóm kia đứng yên).
+        repos, svc = _services(session)
+        versions = await svc["sync"].get_versions()
+        assert versions.kanji.version == ts_kanji
+        assert versions.kanji.count == 1
+        assert versions.foundations.version == ts_found
+        assert versions.foundations.count == 1
+        assert versions.catalog_version == ts_kanji
+        newer = ts_kanji + timedelta(days=1)
+        await session.execute(
+            text("UPDATE kanji SET edited_at = :ts WHERE id = :id"),
+            {"ts": newer, "id": raw_kanji},
+        )
+        await session.commit()
+        versions2 = await svc["sync"].get_versions()
+        assert versions2.kanji.version == newer
+        assert versions2.foundations.version == ts_found
+        assert versions2.catalog_version == newer
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_v12_edited_at_written_characters_migration_real_db(pg_uri):
+    """V12 cache server (khuyến nghị (ii)) trên Postgres thật:
+    migration thêm edited_at cho written_characters, backfill bằng
+    một thời điểm migration duy nhất cho mọi dòng hiện có (như V5,
+    V11), downgrade → upgrade lại được, đúng 1 head, version
+    nhóm written_characters nhích theo edited_at.
+
+    Lưu ý (A): head nay là V13 (50f7655b0956), không còn V12 (V13
+    thêm word_id cho custom_words, không đụng written_characters)."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+        from datetime import timedelta
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+
+        # 1. Ở head: đúng 1 head = V13; bảng có cột edited_at.
+        heads = ScriptDirectory.from_config(
+            Config("alembic.ini")
+        ).get_heads()
+        assert heads == ["50f7655b0956"], f"head sai: {heads}"
+        cols = (
+            await session.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'written_characters' AND "
+                    "column_name = 'edited_at'"
+                )
+            )
+        ).scalars().all()
+        assert cols == ["edited_at"]
+
+        # 2. Hạ về V11, chèn dòng thô (chưa có edited_at), nâng lại
+        # head — backfill phải đặt edited_at cho dòng đó.
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "52ff3abba15b"
+        )
+        raw_char = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO written_characters "
+                "(id, character, character_type, stroke_data) "
+                "VALUES (:id, '水', 'kanji', '{}'::jsonb)"
+            ),
+            {"id": raw_char},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        ts_char = (
+            await session.execute(
+                text(
+                    "SELECT edited_at FROM written_characters "
+                    "WHERE id = :id"
+                ),
+                {"id": raw_char},
+            )
+        ).scalar_one()
+        assert ts_char is not None, "backfill không đặt edited_at"
+
+        # 3. Mức service trên Postgres thật: version nhóm = mốc
+        # backfill, count = 1; sửa edited_at của dòng thì chỉ version
+        # nhóm đó nhích (các nhóm khác vẫn epoch/0).
+        repos, svc = _services(session)
+        versions = await svc["sync"].get_versions()
+        assert versions.written_characters.version == ts_char
+        assert versions.written_characters.count == 1
+        assert versions.catalog_version == ts_char
+        newer = ts_char + timedelta(days=1)
+        await session.execute(
+            text(
+                "UPDATE written_characters SET edited_at = :ts "
+                "WHERE id = :id"
+            ),
+            {"ts": newer, "id": raw_char},
+        )
+        await session.commit()
+        versions2 = await svc["sync"].get_versions()
+        assert versions2.written_characters.version == newer
+        assert versions2.catalog_version == newer
 
     asyncio.run(_run_test(pg_uri, body))

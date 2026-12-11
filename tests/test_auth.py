@@ -1046,7 +1046,7 @@ def test_decode_access_token_claims():
     assert claims.roles == ["user"]
     assert (
         claims.expires_at - claims.issued_at
-    ) == timedelta(minutes=15)  # Đ7
+    ) == timedelta(minutes=60)  # Đ7 đổi 11/12: 60 phút
     # Token bị sửa thì từ chối.
     with pytest.raises(AuthenticationError):
         w.auth.decode_access_token(token=login.access_token + "x")
@@ -1061,3 +1061,53 @@ def test_decode_access_token_claims():
     )
     with pytest.raises(AuthenticationError):
         w.auth.decode_access_token(token=expired)
+
+
+def test_access_token_expiry_follows_settings():
+    """Đ7 đổi 11/12: hạn access token đọc từ settings — service dựng
+    với access_token_expire_minutes khác mặc định thì JWT exp theo
+    đúng giá trị đó (chứng minh env ACCESS_TOKEN_EXPIRE_MINUTES
+    có tác dụng thật, không phải hằng cứng)."""
+    from app.services.auth import DefaultAuthService
+
+    w = World()
+    user = register_user(w, "han120@x.co")
+    auth120 = DefaultAuthService(
+        w.session,
+        users=w.users,
+        custom_words=w.custom_words,
+        progress=w.progress,
+        study_states=w.study_states,
+        refresh_tokens=w.refresh_tokens,
+        consents=w.consents,
+        mailer=w.mailer,
+        secret_key=TEST_SECRET_KEY,
+        access_token_expire_minutes=120,
+    )
+    login = run(auth120.login(email="han120@x.co", password=PASSWORD))
+    claims = auth120.decode_access_token(token=login.access_token)
+    assert claims.user_id == user.id
+    assert (
+        claims.expires_at - claims.issued_at
+    ) == timedelta(minutes=120)
+
+
+def test_access_token_expiry_must_be_positive():
+    """access_token_expire_minutes <= 0 thì từ chối ngay lúc dựng
+    service (tránh cấp token hết hạn ngay lập tức)."""
+    from app.services.auth import DefaultAuthService
+
+    w = World()
+    with pytest.raises(ValueError):
+        DefaultAuthService(
+            w.session,
+            users=w.users,
+            custom_words=w.custom_words,
+            progress=w.progress,
+            study_states=w.study_states,
+            refresh_tokens=w.refresh_tokens,
+            consents=w.consents,
+            mailer=w.mailer,
+            secret_key=TEST_SECRET_KEY,
+            access_token_expire_minutes=0,
+        )

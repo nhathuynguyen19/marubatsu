@@ -5,23 +5,69 @@ Tầng Router (Phần 5): HTTP API trên nền Service (Phần 3 Business)
 luật nghiệp vụ; lỗi business trả về {"code", "message" tiếng Việt}.
 """
 
+import asyncio
 import logging
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 # Log cua app (vd DevMailer ghi link xac minh/reset ra log de test lay)
 # mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
 logging.basicConfig(level=logging.INFO)
 
+from app.db import AsyncSessionLocal
 from app.rate_limit import limiter, rate_limit_exceeded_handler
-from app.routers import auth, catalog, feedback, study, sync, words
+from app.routers import auth, catalog, feedback, foundations, study, sync, words
 from app.routers.deps import service_error_handler
+from app.services.catalog_cache import (
+    CatalogCache,
+    run_preload_with_retries,
+)
 from app.services.errors import ServiceError
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-app = FastAPI(title="Marubatsu")
+
+def create_lifespan(session_factory):
+    """Lifespan khởi động cache server (kế hoạch §5.2, bước 1).
+
+    Preload chạy NỀN (background task) — bước 1 chưa có endpoint nào
+    đọc cache nên app khởi động ngay, không chặn vì preload; tắt app
+    thì hủy task. Tách thành factory để test dùng session factory
+    giả mà vẫn chạy đúng code lifespan thật.
+    """
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        cache = app.state.catalog_cache
+        task = asyncio.create_task(
+            run_preload_with_retries(cache, session_factory)
+        )
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    return lifespan
+
+
+app = FastAPI(title="Marubatsu", lifespan=create_lifespan(AsyncSessionLocal))
+
+# Nén gzip (giải pháp 1 — Slim A + nén): chỉ nén response ≥ 1 KB,
+# mức 6. Starlette có sẵn, không thêm dependency. Cloudflare đã nén
+# Brotli trên live nên nén ở app là bảo hiểm cho traffic thẳng vào
+# app (VM, localhost, Koyeb origin bypass Cloudflare); lợi ích
+# production ≈ 0 nhưng không hại. Không rút ngắn tên key (quyết định
+# của Giám đốc Backend — sau gzip chỉ thêm ~10–20 KB, breaking change).
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
+
+# RAM cache dữ liệu chung (bước 1 kế hoạch cache server) — tạo sẵn ở
+# đây (chưa chạm DB), lifespan chỉ chạy preload vào nó.
+app.state.catalog_cache = CatalogCache()
 
 # Chống spam request (slowapi): giới hạn theo IP cho mọi endpoint
 # (middleware — không có nó thì default_limits 50/phút không chạy,
@@ -53,10 +99,16 @@ app.include_router(words.router)
 app.include_router(study.router)
 app.include_router(sync.router)
 app.include_router(feedback.router)
+app.include_router(foundations.router)
 
 
 @app.get("/health")
 async def health():
+    # /health KHÔNG chờ preload (§5.2 — Koyeb health check phải trả
+    # ngay). Chỉ báo thêm khi preload thất bại hẳn để Deploy biết.
+    cache = app.state.catalog_cache
+    if cache.status == "unavailable":
+        return {"status": "ok", "catalog_cache": "unavailable"}
     return {"status": "ok"}
 
 

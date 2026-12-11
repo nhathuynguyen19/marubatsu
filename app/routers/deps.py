@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
@@ -27,7 +27,9 @@ from app.repositories.postgres import (
     PostgresCourseRepository,
     PostgresCustomWordRepository,
     PostgresFeedbackRepository,
+    PostgresGrammarFoundationRepository,
     PostgresGrammarPointRepository,
+    PostgresKanjiRepository,
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
     PostgresRefreshTokenRepository,
@@ -50,6 +52,7 @@ from app.services.auth import (
     SmtpMailer,
 )
 from app.services.catalog import CatalogService, DefaultCatalogService
+from app.services.catalog_cache import CatalogCache
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
@@ -179,6 +182,7 @@ def get_auth_service(
         consents=PostgresUserConsentRepository(session),
         mailer=_mailer,
         secret_key=settings.secret_key,
+        access_token_expire_minutes=settings.access_token_expire_minutes,
         attempts=_attempts,
         reset_cooldown=_reset_cooldown,
     )
@@ -188,14 +192,24 @@ def get_catalog_service(
     session: AsyncSession = Depends(get_session),
 ) -> CatalogService:
     return DefaultCatalogService(
+        session,
         courses=PostgresCourseRepository(session),
         lessons=PostgresLessonRepository(session),
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        kanji=PostgresKanjiRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
     )
+
+
+def get_catalog_cache(request: Request) -> CatalogCache:
+    """RAM cache dữ liệu chung (bước 1 kế hoạch cache server) — đọc
+    từ ``app.state``, không chạm DB; bước 2 các endpoint đọc mới
+    dùng dependency này (bước 1 chưa endpoint nào dùng)."""
+    return request.app.state.catalog_cache
 
 
 def get_word_service(
@@ -244,6 +258,9 @@ def get_sync_service(
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        kanji=PostgresKanjiRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
+        characters=PostgresWrittenCharacterRepository(session),
         custom_words=PostgresCustomWordRepository(session),
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),

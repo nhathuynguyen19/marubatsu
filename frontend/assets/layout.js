@@ -76,9 +76,29 @@
   /* ---- 4. Init: gan su kien cho nut theme + thu gon (goi 1 lan, dong bo,
    * o cuoi <body> khi markup layout da co) ---- */
   var inited = false;
+  /* Dong sidebar (viec 17): doc {total, due} trang Hoc da luu vao
+   * localStorage roi cap nhat .side-total tren moi trang. Chi cap nhat
+   * khi du lieu hop le (total la so, due la so); khong co hoac hong thi
+   * giu nguyen fallback trong partial. */
+  function restoreSidebarTotal() {
+    var el = document.querySelector('.side-total');
+    if (!el) return;
+    var raw = null;
+    try { raw = localStorage.getItem('marubatsu-sidebar-stats'); } catch (e) { return; }
+    if (!raw) return;
+    var d = null;
+    try { d = JSON.parse(raw); } catch (e) { return; }
+    if (!d || typeof d.total !== 'number' || typeof d.due !== 'number') return;
+    el.textContent = 'Tổng ' + d.total + ' từ · đến hạn ' + d.due;
+  }
+
   function init() {
     if (inited) return;
     inited = true;
+    /* Dong sidebar (viec 17): doc so total/due trang Hoc da luu vao
+     * localStorage (khoa 'marubatsu-sidebar-stats') roi cap nhat
+     * .side-total; chua co thi giu fallback "Tổng … từ · đến hạn …". */
+    restoreSidebarTotal();
     var b = document.getElementById('themeToggle');
     if (b) b.addEventListener('click', toggleTheme);
     var bm = document.getElementById('themeToggleMobile');

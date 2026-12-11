@@ -90,7 +90,7 @@ EXCLUDE = {"serve.py", "serve.log", "serve.pid"}
 # INJECT — copy tu serve.py (Code Controller giu serve.py; test doi
 # chieu 2 ban moi lan chay). 1 lan luc mo trang: lay /__version, luu
 # vao window.__marubatsuVersion lam baseline cho ensureFresh().
-INJECT = b'<script>(function(){fetch("/__version").then(function(r){return r.text();}).then(function(t){window.__marubatsuVersion=t;}).catch(function(){});})();</script>'
+INJECT = b'<script>(function(){if(window!==window.top)return;fetch("/__version").then(function(r){return r.text();}).then(function(t){window.__marubatsuVersion=t;}).catch(function(){});})();</script>'
 
 
 def get_frontend_root() -> Path | None:

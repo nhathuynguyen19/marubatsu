@@ -1,7 +1,9 @@
-"""CatalogService — đọc nội dung Kho (chỉ đọc) — Marubatsu.
+"""CatalogService — đọc nội dung Kho — Marubatsu.
 
 Nội dung Kho chỉ đọc với user, chỉ pipeline import/build mới ghi
-(§1, §7.9). Service này KHÔNG có thao tác ghi nào, KHÔNG cần session.
+(§1, §7.9). Ngoại lệ duy nhất: admin ghi kiến thức nền qua service
+này (Đ15, router /kho/foundations) — các thao tác ghi dùng `@atomic`
+nên service giữ session (ServiceBase).
 
 Thứ tự liệt kê: sau khi bỏ cột `position` (08/12 ~13:53), thứ tự
 gốc trong bài không còn trong DB — Tra cứu liệt kê theo thứ tự
@@ -13,11 +15,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     Course,
+    GrammarFoundation,
     GrammarPoint,
+    Kanji,
     Lesson,
     Word,
     WordCharacter,
@@ -26,7 +32,9 @@ from app.models import (
 )
 from app.repositories.protocols import (
     CourseRepository,
+    GrammarFoundationRepository,
     GrammarPointRepository,
+    KanjiRepository,
     LessonRepository,
     WordCharacterRepository,
     WordOccurrenceRepository,
@@ -39,7 +47,8 @@ from .catalog_versions import (
     compute_catalog_delta,
     compute_catalog_versions,
 )
-from .errors import ValidationError
+from .common import ServiceBase, atomic
+from .errors import ForbiddenError, NotFoundError, ValidationError
 
 _PAGE = 500
 
@@ -55,7 +64,7 @@ class PublicCatalog:
     words: list[Word] = field(default_factory=list)
     occurrences: list[WordOccurrence] = field(default_factory=list)
     grammar_points: list[GrammarPoint] = field(default_factory=list)
-    # Version 5 nhóm Kho (cache-delta): client lấy `catalog_version`
+    # Version 8 nhóm Kho (cache-delta): client lấy `catalog_version`
     # làm `last_sync` cho lần delta sau — KHÔNG dùng `now`.
     versions: CatalogVersions | None = None
 
@@ -123,10 +132,68 @@ class CatalogService(Protocol):
         """Một điểm ngữ pháp theo id dạng g-uuid."""
         ...
 
+    async def create_foundation(
+        self,
+        *,
+        topic: str,
+        content: str,
+        example: str | None = None,
+        is_admin: bool = False,
+    ) -> GrammarFoundation:
+        """Admin tạo kiến thức nền mới trong Kho (Đ15)."""
+        ...
+
+    async def update_foundation(
+        self,
+        *,
+        foundation_id: UUID,
+        topic: str | None = None,
+        content: str | None = None,
+        example: str | None = None,
+        is_deleted: bool | None = None,
+        is_admin: bool = False,
+    ) -> GrammarFoundation:
+        """Admin sửa kiến thức nền trong Kho (Đ15) — chỉ sửa trường
+        được truyền lên. `is_deleted` đặt False để khôi phục mục đã
+        xóa mềm. `example=None` (không truyền) thì giữ nguyên."""
+        ...
+
+    async def delete_foundation(
+        self, *, foundation_id: UUID, is_admin: bool = False
+    ) -> GrammarFoundation:
+        """Admin xóa mềm kiến thức nền trong Kho (Đ15): is_deleted =
+        True, khôi phục được qua PATCH với is_deleted=False."""
+        ...
+
+    async def list_foundations(
+        self,
+        *,
+        is_deleted: bool | None = None,
+        offset: int = 0,
+        limit: int | None = None,
+    ) -> tuple[list[GrammarFoundation], int]:
+        """Danh sách admin của kiến thức nền (lọc trạng thái xóa mềm,
+        phân trang; không limit thì trả tất cả). Trả (items, total)."""
+        ...
+
     async def list_characters(
-        self, character_type: str, *, offset: int = 0, limit: int = 100
+        self,
+        character_type: str | None,
+        *,
+        offset: int = 0,
+        limit: int = 100,
     ) -> list[WrittenCharacter]:
-        """Ký tự viết theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        """Ký tự viết theo loại ('kanji' | 'hiragana' | 'katakana').
+
+        `character_type=None` thì trả tất cả các loại — client tải
+        hết 1 lần lúc mở trang lần đầu (bước 5 kế hoạch cache, §3.4),
+        truyền `limit` lớn để lấy hết trong 1 lần gọi.
+        """
+        ...
+
+    async def list_kanji(self) -> list[Kanji]:
+        """Toàn bộ chữ kanji công khai — GET /catalog/kanji để
+        frontend tải 1 lần rồi cache + lọc/tìm phía client (§3.4)."""
         ...
 
     async def get_character(
@@ -156,7 +223,7 @@ class CatalogService(Protocol):
         ...
 
     async def get_versions(self) -> CatalogVersions:
-        """Version 5 nhóm Kho (COUNT + MAX tổng hợp) — GET
+        """Version 8 nhóm Kho (COUNT + MAX tổng hợp) — GET
         /sync/version dùng để kiểm tra nhẹ trước khi lấy delta."""
         ...
 
@@ -168,25 +235,32 @@ class CatalogService(Protocol):
         logic tính với GET /sync/delta (xem catalog_versions)."""
         ...
 
-class DefaultCatalogService:
-    """Bản cài đặt duy nhất — chỉ đọc qua repository protocols."""
+class DefaultCatalogService(ServiceBase):
+    """Bản cài đặt duy nhất — đọc qua repository protocols + ghi kiến
+    thức nền cho admin (Đ15)."""
 
     def __init__(
         self,
+        session: AsyncSession,
         *,
         courses: CourseRepository,
         lessons: LessonRepository,
         words: WordRepository,
         occurrences: WordOccurrenceRepository,
         grammar_points: GrammarPointRepository,
+        kanji: KanjiRepository,
+        foundations: GrammarFoundationRepository,
         characters: WrittenCharacterRepository,
         word_characters: WordCharacterRepository,
     ) -> None:
+        super().__init__(session)
         self._courses = courses
         self._lessons = lessons
         self._words = words
         self._occurrences = occurrences
         self._grammar_points = grammar_points
+        self._kanji = kanji
+        self._foundations = foundations
         self._characters = characters
         self._word_characters = word_characters
 
@@ -290,11 +364,148 @@ class DefaultCatalogService:
             grammar_point_id, only_public=True
         )
 
+    # -- Admin quản trị kiến thức nền (Đ15) ------------------------------
+
+    @atomic
+    async def create_foundation(
+        self,
+        *,
+        topic: str,
+        content: str,
+        example: str | None = None,
+        is_admin: bool = False,
+    ) -> GrammarFoundation:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới thêm được kiến thức nền")
+        topic = topic.strip()
+        content = content.strip()
+        if not topic or not content:
+            raise ValidationError("chủ đề và nội dung không được trống")
+        if len(topic) > 100:
+            raise ValidationError("chủ đề tối đa 100 ký tự")
+        row = GrammarFoundation(
+            id=uuid4(),
+            topic=topic,
+            content=content,
+            example=(example.strip() if example else None) or None,
+        )
+        await self._foundations.add(row)
+        return row
+
+    @atomic
+    async def update_foundation(
+        self,
+        *,
+        foundation_id: UUID,
+        topic: str | None = None,
+        content: str | None = None,
+        example: str | None = None,
+        is_deleted: bool | None = None,
+        is_admin: bool = False,
+    ) -> GrammarFoundation:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới sửa được kiến thức nền")
+        # include_deleted=True để PATCH khôi phục được mục đã xóa mềm.
+        row = await self._foundations.get_by_id(
+            foundation_id, include_deleted=True
+        )
+        if row is None:
+            raise NotFoundError(f"không có kiến thức nền {foundation_id}")
+        # Chỉ sửa trường được truyền lên (None = giữ nguyên); ví dụ
+        # rỗng (sau strip) thì lưu None (xóa ví dụ).
+        if topic is not None:
+            topic = topic.strip()
+            if not topic:
+                raise ValidationError("chủ đề không được trống")
+            if len(topic) > 100:
+                raise ValidationError("chủ đề tối đa 100 ký tự")
+            row.topic = topic
+        if content is not None:
+            content = content.strip()
+            if not content:
+                raise ValidationError("nội dung không được trống")
+            row.content = content
+        if example is not None:
+            row.example = (example.strip() if example else None) or None
+        if is_deleted is not None:
+            row.is_deleted = is_deleted
+        await self._foundations.update(row)
+        return row
+
+    @atomic
+    async def delete_foundation(
+        self, *, foundation_id: UUID, is_admin: bool = False
+    ) -> GrammarFoundation:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới xóa được kiến thức nền")
+        row = await self._foundations.get_by_id(foundation_id)
+        if row is None:
+            raise NotFoundError(f"không có kiến thức nền {foundation_id}")
+        # Xóa mềm: is_deleted = True, khôi phục được qua PATCH với
+        # is_deleted=False (như điểm ngữ pháp).
+        await self._foundations.delete(row)
+        return row
+
+    async def list_foundations(
+        self,
+        *,
+        is_deleted: bool | None = None,
+        offset: int = 0,
+        limit: int | None = None,
+    ) -> tuple[list[GrammarFoundation], int]:
+        """Như `list_grammar_points` nhưng không lọc khóa/bài — kiến
+        thức nền không gắn với bài nào."""
+        if offset < 0:
+            raise ValidationError("offset không được âm")
+        if limit is not None and limit < 0:
+            raise ValidationError("limit không được âm")
+        matches: list[GrammarFoundation] = []
+        page = 0
+        while True:
+            rows = await self._foundations.list(
+                offset=page * _PAGE,
+                limit=_PAGE,
+                include_deleted=True,
+            )
+            if not rows:
+                break
+            for row in rows:
+                if is_deleted is None:
+                    if row.is_deleted:
+                        continue
+                elif bool(row.is_deleted) != is_deleted:
+                    continue
+                matches.append(row)
+            if len(rows) < _PAGE:
+                break
+            page += 1
+        total = len(matches)
+        if limit is None:
+            return matches[offset:], total
+        return matches[offset : offset + limit], total
+
     async def list_characters(
-        self, character_type: str, *, offset: int = 0, limit: int = 100
+        self,
+        character_type: str | None,
+        *,
+        offset: int = 0,
+        limit: int = 100,
     ) -> list[WrittenCharacter]:
+        if character_type is None:
+            return await self._characters.list(
+                offset=offset, limit=limit, only_public=True
+            )
         return await self._characters.list_by_type(
             character_type, offset=offset, limit=limit, only_public=True
+        )
+
+    async def list_kanji(self) -> list[Kanji]:
+        # Danh sách đầy đủ, không phân trang — frontend tải 1 lần
+        # để cache (§3.4); chỉ lấy dòng công khai (Q2, V10).
+        return await self._page(
+            lambda o, l: self._kanji.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def get_character(
@@ -355,6 +566,9 @@ class DefaultCatalogService:
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
             only_public=True,
         )
 
@@ -373,6 +587,9 @@ class DefaultCatalogService:
             only_public=True,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            kanji=self._kanji,
+            foundations=self._foundations,
+            written_characters=self._characters,
             since=since,
             now=now,
         )
