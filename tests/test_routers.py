@@ -709,8 +709,9 @@ def test_public_full_catalog_no_auth():
                 "grammar_points",
                 "versions",
             }
-            # Cache-delta: versions có đủ 7 nhóm + catalog_version
-            # (V11/Q8: them kanji + foundations).
+            # Cache-delta: versions có đủ 8 nhóm + catalog_version
+            # (V11 thêm kanji + foundations, V12 thêm
+            # written_characters).
             versions = body["versions"]
             assert set(versions) == {
                 "catalog_version",
@@ -721,6 +722,7 @@ def test_public_full_catalog_no_auth():
                 "grammar_points",
                 "kanji",
                 "foundations",
+                "written_characters",
             }
             assert versions["words"]["count"] == 2
             assert versions["courses"]["count"] == 3
@@ -1069,6 +1071,7 @@ def test_sync_version_no_auth():
                 "grammar_points",
                 "kanji",
                 "foundations",
+                "written_characters",
             }
             assert body["catalog_version"] == "2026-12-01T00:00:00Z"
             assert body["words"] == {
@@ -1078,6 +1081,7 @@ def test_sync_version_no_auth():
             assert body["courses"]["count"] == 3
             assert body["occurrences"]["count"] == 4
             assert body["grammar_points"]["count"] == 0
+            assert body["written_characters"]["count"] == 0
     finally:
         _app().dependency_overrides.clear()
 

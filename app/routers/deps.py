@@ -260,6 +260,7 @@ def get_sync_service(
         grammar_points=PostgresGrammarPointRepository(session),
         kanji=PostgresKanjiRepository(session),
         foundations=PostgresGrammarFoundationRepository(session),
+        characters=PostgresWrittenCharacterRepository(session),
         custom_words=PostgresCustomWordRepository(session),
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),

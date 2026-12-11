@@ -293,6 +293,12 @@ class WrittenCharacter(Base):
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
     )
+    # V12 cache server (khuyến nghị (ii), anh chọn 11/12 07:07): mốc
+    # thay đổi của ký tự viết — tính version bằng timestamp-max như
+    # các nhóm khác.
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Q2 cache server (V10): xem Course.
     creator_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True

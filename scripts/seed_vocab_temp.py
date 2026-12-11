@@ -209,9 +209,14 @@ async def main() -> None:
                 stats["characters_skipped"] += 1
                 continue
             cid = uuid.uuid5(NS, f"char:{ch}")
+            # V12 cache server (khuyến nghị (ii)): đóng dấu edited_at
+            # = now() khi insert ký tự mới để version nhóm
+            # written_characters có ý nghĩa sau khi seed (dùng chung
+            # mốc duy nhất của lần seed, như V5 đã làm cho các nhóm
+            # kia). Ký tự đã có thì giữ nguyên (không cập nhật lại).
             s.add(WrittenCharacter(id=cid, character=ch,
                                    character_type=char_type(ch),
-                                   stroke_data=data))
+                                   stroke_data=data, edited_at=now))
             char_ids[ch] = cid
             stats["characters_inserted"] += 1
 
