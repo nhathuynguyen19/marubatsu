@@ -1,0 +1,22 @@
+# Build context Koyeb: chi giu phan can chay runtime
+# (app/, frontend/, alembic/, alembic.ini, requirements.txt,
+# docker-entrypoint.sh, scripts/ cho thao tac seed khi can).
+# Loai phan con lai de image nhe va khong lo tep khong can thiet.
+.git
+.github
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+tests
+tools
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.env
+serve.log
+serve.pid
+README.md
+FRONTEND-MANIFEST-*.md
+.env.example
