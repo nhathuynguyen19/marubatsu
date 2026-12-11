@@ -1,5 +1,6 @@
 <!-- @@TITLE@@ -->Bảng chữ cái · Marubatsu
 <!-- @@HEAD@@ -->
+<meta name="referrer" content="no-referrer">
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
@@ -249,6 +250,7 @@
   </div>
 </div>
 <!-- @@SCRIPTS@@ -->
+<script src="assets/speak.js"></script>
 <script>
 (function(){
   // ---- Top search: Enter thì sang trang Tra cứu ----
@@ -264,35 +266,12 @@
   // ---- Kana: chọn chữ -> highlight + mở modal chi tiết ----
   var currentKana = null, currentRomaji = null;
 
-  // ---- Đọc tiếng Nhật (speechSynthesis) ----
-  // Trên iPhone, getVoices() lúc đầu thường trả về rỗng và chỉ có giọng sau
-  // khi voiceschanged bắn; nếu không chọn giọng ja thì máy không có giọng
-  // Nhật đã tải sẽ im lặng. Ngoài ra iOS có lỗi quen thuộc: cancel() rồi
-  // speak() ngay trong cùng nhịp sẽ hủy luôn câu vừa nói.
-  var jaVoice = null;
-  function pickJaVoice(){
-    try {
-      var vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-      jaVoice = null;
-      for (var i = 0; i < vs.length; i++) {
-        if (vs[i].lang && vs[i].lang.toLowerCase().indexOf('ja') === 0) { jaVoice = vs[i]; break; }
-      }
-    } catch(e){}
-  }
-  if ('speechSynthesis' in window) {
-    pickJaVoice();
-    window.speechSynthesis.addEventListener('voiceschanged', pickJaVoice);
-    window.speechSynthesis.getVoices();
-  }
+  // ---- Đọc tiếng Nhật: module dùng chung MarubatsuSpeak (assets/speak.js) ----
+  // Google TTS trực tiếp + fallback giọng ja trình duyệt (như trang Học).
+  // Trước đây chỉ speechSynthesis nên máy không có giọng Nhật là im lặng
+  // (Chủ tịch báo lỗi nghe 11/12).
   function speak(text){
-    try {
-      if (!('speechSynthesis' in window)) return;
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ja-JP';
-      if (jaVoice) u.voice = jaVoice;
-      window.speechSynthesis.cancel();
-      setTimeout(function(){ window.speechSynthesis.speak(u); }, 80);
-    } catch(e){}
+    if (window.MarubatsuSpeak) window.MarubatsuSpeak.speak(text);
   }
 
   function selectKana(cell){

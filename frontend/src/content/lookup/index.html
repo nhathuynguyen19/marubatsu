@@ -1,5 +1,6 @@
 <!-- @@TITLE@@ -->Tra cứu · Marubatsu
 <!-- @@HEAD@@ -->
+<meta name="referrer" content="no-referrer">
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
@@ -18,6 +19,9 @@
   .dark .page-btn:hover { border-color: #5B7DB8; color: #8AA6D6; }
   .dark .page-btn.active { background: #2F4B7C; border-color: #2F4B7C; color: #fff; }
   .page-ellipsis { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; }
+  /* Tô sáng phần trùng khi tìm kiếm (module search dùng chung bọc <mark>) */
+  mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .dark mark { background: rgba(245, 197, 66, 0.45); }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -89,6 +93,7 @@
 
 <!-- @@SCRIPTS@@ -->
 <script src="assets/search.js"></script>
+<script src="assets/speak.js"></script>
 <script>
 (function(){
   // ---- Top search filters this page too ----
@@ -170,6 +175,8 @@
     li.dataset.custom = w.custom ? '1' : '';
     var romaji = kanaToRomaji(w.kana);
     li.dataset.romaji = romaji;
+    // Giu cac truong goc de to sang phan trung khi tim kiem (Chu tich giao 11/12)
+    li._fields = { word: w.word || '', kana: w.kana || '', romaji: romaji, meaning: w.meaning || '' };
     // Chuoi tim kiem dung chung (kanji + kana + romaji + nghia, khop chuoi con)
     li.dataset.search = window.MarubatsuSearch.searchText(w);
     li.innerHTML =
@@ -188,16 +195,20 @@
     return li;
   }
 
-  function filteredRows(){
+  function currentQueryText(){
     /* Query phai chuan hoa giong chuoi tim kiem da chi muc (dataset.search
      * do MarubatsuSearch.searchText tao, da normalize): viet thuong, bo
      * dau tieng Viet, katakana -> hiragana. Truoc day chi toLowerCase()
      * nen go katakana (vd テストワード) khong khop voi ban ghi da
      * normalize thanh hiragana (てすとわーど) — tu co trong danh sach
      * nhung tim khong ra. */
-    var q = window.MarubatsuSearch && window.MarubatsuSearch.normalize
+    return window.MarubatsuSearch && window.MarubatsuSearch.normalize
       ? window.MarubatsuSearch.normalize(pageSearch.value || '').trim()
       : (pageSearch.value || '').trim().toLowerCase();
+  }
+
+  function filteredRows(){
+    var q = currentQueryText();
     var rows = [];
     list.querySelectorAll('.word-row').forEach(function(row){
       var okQ = !q || (row.dataset.search || '').indexOf(q) !== -1;
@@ -209,6 +220,28 @@
     return rows;
   }
 
+  /* To sang phan trung tren dong dang hien (Chu tich giao 11/12): module
+   * search dung chung boc <mark> quanh doan trung trong tung truong
+   * (tu / kana / romaji / nghia). Query rong -> text thuong nhu cu. */
+  function highlightRow(row, q){
+    var f = row._fields;
+    if (!f) return;
+    var ps = row.querySelectorAll('p');
+    if (ps.length < 2) return;
+    if (!window.MarubatsuSearch || !window.MarubatsuSearch.highlight) {
+      ps[0].textContent = f.word;
+      ps[1].textContent = f.kana + (f.romaji ? ' · ' + f.romaji : '') + (f.meaning ? ' · ' + f.meaning : '');
+      return;
+    }
+    var hl = function (t) { return window.MarubatsuSearch.highlight(t, q); };
+    ps[0].innerHTML = hl(f.word);
+    ps[1].innerHTML = hl(f.kana)
+      + (f.romaji ? ' · ' + hl(f.romaji) : '')
+      + (f.meaning ? ' · ' + hl(f.meaning) : '');
+  }
+
+  var highlightedRows = []; // cac dong dang co <mark> (de xoa sach khi doi tu khoa/trang)
+
   // Lọc trước rồi mới phân trang: chỉ hiện lát cắt của trang hiện tại
   function applyFilter(){
     var rows = filteredRows();
@@ -217,7 +250,16 @@
     if (currentPage < 1) currentPage = 1;
     list.querySelectorAll('.word-row').forEach(function(row){ row.classList.add('hidden'); });
     var start = (currentPage - 1) * perPage;
-    rows.slice(start, start + perPage).forEach(function(row){ row.classList.remove('hidden'); });
+    var q = currentQueryText();
+    /* Xoa to sang cu o cac dong da to truoc do (ke ca dong dang an) roi
+     * moi to lat cat hien tai — khong de <mark> sot trong DOM. */
+    highlightedRows.forEach(function(row){ highlightRow(row, ''); });
+    var slice = rows.slice(start, start + perPage);
+    slice.forEach(function(row){
+      row.classList.remove('hidden');
+      highlightRow(row, q);
+    });
+    highlightedRows = q ? slice : [];
     emptyState.classList.toggle('hidden', rows.length !== 0);
     renderPagination(totalPages);
   }
@@ -418,31 +460,12 @@
     paginationNav.appendChild(pageButton('>>', totalPages, { disabled: currentPage === totalPages, aria: 'Trang cuối' }));
   }
 
-  // ---- Đọc tiếng Nhật (chọn giọng ja khi có; chờ 1 nhịp sau cancel để iOS không hủy câu nói) ----
-  var jaVoice = null;
-  function pickJaVoice(){
-    try {
-      var vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-      jaVoice = null;
-      for (var i = 0; i < vs.length; i++) {
-        if (vs[i].lang && vs[i].lang.toLowerCase().indexOf('ja') === 0) { jaVoice = vs[i]; break; }
-      }
-    } catch(e){}
-  }
-  if ('speechSynthesis' in window) {
-    pickJaVoice();
-    window.speechSynthesis.addEventListener('voiceschanged', pickJaVoice);
-    window.speechSynthesis.getVoices();
-  }
+  // ---- Đọc tiếng Nhật: module dùng chung MarubatsuSpeak (assets/speak.js) ----
+  // Google TTS trực tiếp + fallback giọng ja trình duyệt (như trang Học).
+  // Trước đây chỉ speechSynthesis nên máy không có giọng Nhật là im lặng
+  // (Chủ tịch báo lỗi nghe 11/12, cả danh sách lẫn xem chi tiết).
   function speak(text){
-    try {
-      if (!('speechSynthesis' in window)) return;
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ja-JP';
-      if (jaVoice) u.voice = jaVoice;
-      window.speechSynthesis.cancel();
-      setTimeout(function(){ window.speechSynthesis.speak(u); }, 80);
-    } catch(e){}
+    if (window.MarubatsuSpeak) window.MarubatsuSpeak.speak(text);
   }
 
   // ---- 3 nút mỗi dòng: nghe / xem chi tiết / học ----
@@ -470,7 +493,10 @@
     var q = 'word=' + encodeURIComponent(d.wordId) +
             '&lesson=' + encodeURIComponent(d.lessonId) +
             '&course=' + encodeURIComponent(d.courseId) +
-            '&type=' + (d.custom ? 'custom' : 'word');
+            '&type=' + (d.custom ? 'custom' : 'word') +
+            // focus=studyCard: trang Học cuộn tới đầu đề #studyCard sau khi
+            // render đúng từ (Chủ tịch báo 11/12 chưa kéo xuống #studyCard)
+            '&focus=studyCard';
     var url = '/study?' + q;
     /* Trong iframe cua tab-shell: dieu huong TAI LIEU GOC. location.href
        o day chi doi iframe: URL top van /lookup, shell ket shownView =
@@ -488,7 +514,8 @@
     var row = btn.closest('.word-row');
     if (!row) return;
     var act = btn.dataset.act;
-    if (act === 'speak') speak(rowParts(row).word);
+    // Đọc cách đọc kana (không đưa mặt chữ kanji cho máy tự đoán, như trang Học)
+    if (act === 'speak') { var d = rowParts(row); speak(d.kana || d.word); }
     else if (act === 'detail') openWordModal(row);
     else if (act === 'study') studyWord(row);
   });
@@ -536,7 +563,7 @@
   document.getElementById('wordModalClose').addEventListener('click', closeWordModal);
   document.getElementById('wordModalBackdrop').addEventListener('click', closeWordModal);
   document.getElementById('wordModalSpeak').addEventListener('click', function(){
-    if (wordModalRow) speak(rowParts(wordModalRow).word);
+    if (wordModalRow) { var d = rowParts(wordModalRow); speak(d.kana || d.word); }
   });
   document.getElementById('wordModalStudy').addEventListener('click', function(){
     if (wordModalRow) studyWord(wordModalRow);
