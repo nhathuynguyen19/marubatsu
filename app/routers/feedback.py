@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.models import User
+from app.rate_limit import limiter
 from app.schemas import (
     FeedbackCreateIn,
     FeedbackOut,
@@ -35,7 +36,9 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 
 
 @router.post("", response_model=FeedbackOut, status_code=201)
+@limiter.limit("5/hour")
 async def create_feedback(
+    request: Request,
     body: FeedbackCreateIn,
     user_id: UUID | None = Depends(get_optional_user_id),
     service: FeedbackService = Depends(get_feedback_service),
