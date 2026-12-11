@@ -100,6 +100,42 @@ class PostgresUserRepository(
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def ranking(self, limit: int = 100) -> list[dict]:
+        words = func.count(LearningProgress.id).filter(
+            LearningProgress.mastery_level == "known"
+        )
+        times = func.coalesce(func.sum(LearningProgress.reps), 0)
+        stmt = (
+            select(
+                User.id,
+                User.username,
+                User.name,
+                words.label("words"),
+                times.label("times"),
+            )
+            .outerjoin(
+                LearningProgress, LearningProgress.user_id == User.id
+            )
+            .where(
+                User.is_deleted.is_(False),
+                User.is_activated.is_not(False),
+            )
+            .group_by(User.id, User.username, User.name)
+            .order_by(words.desc(), times.desc(), User.username.asc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [
+            {
+                "user_id": row.id,
+                "username": row.username,
+                "name": row.name,
+                "words": int(row.words or 0),
+                "times": int(row.times or 0),
+            }
+            for row in rows
+        ]
+
     async def get_by_reset_token_hash(
         self, token_hash: str
     ) -> User | None:

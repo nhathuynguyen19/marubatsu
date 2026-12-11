@@ -26,6 +26,7 @@ from app.routers import (
     catalog,
     feedback,
     foundations,
+    ranking,
     study,
     sync,
     words,
@@ -128,6 +129,7 @@ app.include_router(words.router)
 app.include_router(study.router)
 app.include_router(sync.router)
 app.include_router(feedback.router)
+app.include_router(ranking.router)
 app.include_router(foundations.router)
 
 

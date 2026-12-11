@@ -190,6 +190,12 @@ def get_captcha_verifier() -> AltchaCaptcha:
     return _captcha
 
 
+def get_user_repository(
+    session: AsyncSession = Depends(get_session),
+) -> PostgresUserRepository:
+    return PostgresUserRepository(session)
+
+
 def get_auth_service(
     session: AsyncSession = Depends(get_session),
 ) -> AuthService:

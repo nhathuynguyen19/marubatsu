@@ -110,12 +110,8 @@
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
   <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Xếp hạng</h1>
-  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bảng xếp hạng mức độ thuộc bài · dữ liệu mẫu</p>
+  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bảng xếp hạng mức độ thuộc bài</p>
 </div>
-
-
-      <!-- Banner du lieu mau (chua noi API, chua co cong thuc tinh hang) -->
-      <div class="mt-5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">Dữ liệu mẫu — chưa nối API, chưa có công thức tính hạng thật. Anh sẽ bàn tiếp logic tính hạng sau.</div>
 
       <!-- Top 3 noi bat -->
       <section class="mt-5">
@@ -129,14 +125,14 @@
         <div class="mt-2 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
           <ul id="rankList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
         </div>
-        <p class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Xếp theo số từ thuộc và số lần thuộc (dữ liệu mẫu). Công thức tính hạng thật sẽ bàn sau.</p>
+        <p class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Xếp theo số từ thuộc, rồi số lần thuộc.</p>
       </section>
 
-      <!-- Hang cua chinh minh (du lieu mau) -->
+      <!-- Hang cua chinh minh -->
       <section class="mt-6">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Hạng của bạn</h2>
         <div id="myRank" class="mt-2 rounded-2xl bg-[#2F4B7C]/5 dark:bg-[#5B7DB8]/10 border-2 border-[#2F4B7C]/40 dark:border-[#5B7DB8]/40 px-4 py-3.5 flex items-center gap-3"></div>
-        <p class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Dữ liệu mẫu — hạng của bạn sẽ hiện ở đây khi có logic tính hạng thật.</p>
+        
       </section>
     </main>
 <footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
@@ -186,30 +182,9 @@
 <script src="assets/tab-shell.e81a6fa9910e.js" defer></script>
 <script>
 (function(){
-  /* =====================================================================
-   * Trang Xep hang — UI truoc, backend sau (anh giao 10/12 ~17:08).
-   * Du lieu MAU (10 user) — chua noi API, KHONG co cong thuc tinh hang.
-   * - Thu tu trong mang mau chi de minh hoa giao dien, KHONG phai cong
-   *   thuc (anh chua tim ra cong thuc dung, se ban tiep sau).
-   * - Moi hang: hang, avatar (chu cai dau) + ten, so tu thuoc, so lan thuoc.
-   * - Top 3 noi bat (podium) + dong hang cua chinh minh (ten "Bạn").
-   * - Khong goi API nao o trang nay.
-   * ===================================================================== */
-  var RANKING_SAMPLE = [
-    { username: 'minh.nguyen', name: 'Minh', words: 850, times: 3420 },
-    { username: 'an.tran', name: 'An', words: 720, times: 2980 },
-    { username: 'chi.le', name: 'Chi', words: 680, times: 2750 },
-    { username: 'dung.pham', name: 'Dũng', words: 640, times: 2410 },
-    { username: 'ha.vu', name: 'Hà', words: 590, times: 2180 },
-    { username: 'khoa.do', name: 'Khoa', words: 540, times: 1960 },
-    { username: 'lan.bui', name: 'Lan', words: 510, times: 1870 },
-    { username: 'ngoc.ho', name: 'Ngọc', words: 470, times: 1720 },
-    { username: 'phuc.dang', name: 'Phúc', words: 430, times: 1580 },
-    { username: 'binh.ngo', name: 'Bình', words: 390, times: 1420 }
-  ];
-  /* Hang cua chinh minh (mau) — nhat quan voi bang: 520 tu < 540 (hang 6)
-   * va > 510 (hang 7) nen la hang 6. */
-  var MY_RANK_SAMPLE = { rank: 6, username: 'ban', name: 'Bạn', words: 520, times: 1900 };
+  /* Xep hang so lieu that tu GET /ranking (Chu tich giao 11/12, bo mau): words = so tu known, times = tong reps. */
+  var RANKING = [];
+  var MY_RANK = null;
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -245,11 +220,12 @@
       '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
   }
 
+  function render() {
   /* --- Top 3: podium (mobile xep 1-2-3, desktop xep 2-1-3, hang 1 cao hon) --- */
   var podium = document.getElementById('podium');
   var order = [1, 0, 2]; /* DOM: hang 2, hang 1, hang 3 */
   order.forEach(function (idx) {
-    var u = RANKING_SAMPLE[idx];
+    var u = RANKING[idx]; if (!u) return;
     var rank = idx + 1;
     var card = document.createElement('div');
     var raised = rank === 1 ? ' sm:-mt-3 border-amber-300 dark:border-amber-500/50' : '';
@@ -266,7 +242,7 @@
 
   /* --- Bang xep hang day du (hang 1-10) --- */
   var list = document.getElementById('rankList');
-  RANKING_SAMPLE.forEach(function (u, idx) {
+  RANKING.forEach(function (u, idx) {
     var rank = idx + 1;
     var li = document.createElement('li');
     var highlight = rank <= 3 ? ' bg-amber-50/60 dark:bg-amber-500/5' : '';
@@ -283,10 +259,28 @@
   /* --- Hang cua chinh minh --- */
   var my = document.getElementById('myRank');
   my.innerHTML =
-    '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK_SAMPLE.rank + '</span>' +
-    avatarHtml(MY_RANK_SAMPLE.name || MY_RANK_SAMPLE.username, 1, 'w-10 h-10 text-base') +
-    userHtml(MY_RANK_SAMPLE, 'font-semibold min-w-0 flex-1 truncate') +
-    '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK_SAMPLE) + '</span>';
+    '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
+    avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base') +
+    userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
+    '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>';
+  }
+  var headers = {};
+  try {
+    var topAuth = window.top && window.top.MarubatsuAuth;
+    var token = topAuth && topAuth.getAccessToken && topAuth.getAccessToken();
+    if (token) headers.Authorization = 'Bearer ' + token;
+  } catch (e) {}
+  fetch('/ranking?limit=100', { headers: headers })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      RANKING = data.entries || [];
+      MY_RANK = data.me || { rank: '-', username: 'ban', name: 'Đăng nhập để xem hạng của bạn', words: 0, times: 0 };
+      render();
+    })
+    .catch(function () {
+      MY_RANK = { rank: '-', username: 'ban', name: 'Không tải được xếp hạng', words: 0, times: 0 };
+      render();
+    });
 })();
 </script>
 </body>
