@@ -844,10 +844,12 @@
       });
       if (syncBtn) {
         syncBtn.addEventListener('click', function () {
-          var sync = findStudySync();
+          var sync = (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real)
+            ? { pushNow: function () { return window.MarubatsuSyncModal.syncNow({ notify: true }); } }
+            : findStudySync();
           if (!sync) {
             if (syncStatus) {
-              syncStatus.textContent = 'Chưa sẵn sàng — mở trang Học rồi bấm Đồng bộ lại.';
+              syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
               syncStatus.classList.remove('hidden');
             }
             return;
@@ -876,6 +878,8 @@
               } else if (res.pushed > 0) {
                 try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
                 syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
+              } else if (res.modal) {
+                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.' : 'Đã xử lý đồng bộ trên máy này.';
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
@@ -914,9 +918,7 @@
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
-        '</div>' +
-        '<button type="button" id="homeSyncLogout" class="w-full h-10 mt-2 rounded-xl text-red-600 font-semibold text-sm">Đăng xuất</button>' +
-        '</div>';
+        '</div></div>';
       wireAvatarMenu();
       return user;
     });
@@ -1082,44 +1084,32 @@
   } else { attach(); }
 })();
 
-/* Modal dong bo dung chung toan trang (Chu tich): tab nao cung hien
- * khi dang nhap + co tien do tren may + chua chon dong bo, khong chi
- * trang chu / tab Hoc tu vung. Chong mo trung bang id + co window. */
+/* Modal dong bo dung chung toan trang (Chu tich): logic buoc 6 nam o
+ * assets/sync-modal.js, auth.js (nap moi trang) chi nap module do va
+ * phoi MOT API window.MarubatsuSyncModal {check, syncNow, isOpen}.
+ * Chi document top mo modal (module tu chan iframe), chua chon thi
+ * chuyen tab/tai lai check() hien lai. Trang Hoc nap san sync-modal.js
+ * (defer) nen loader thay module that thi chi goi check. */
 (function () {
-  function check() {
-    try {
-      if (window.__marubatsuSyncModalShown) return;
-      if (window !== window.top) return; /* chi top, iframe khong mo trung */
-      var grade = JSON.parse(localStorage.getItem('marubatsu-grade-cache-v1') || '{}');
-      if (!Object.keys(grade).length) return;
-      if (!localStorage.getItem('marubatsu-refresh-token')) return;
-      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
-      var uid = me && (me.id || me.user_id);
-      if (uid && localStorage.getItem('marubatsu-sync-choice-v1:' + uid)) return;
-      if (document.getElementById('homeSyncModal')) return;
-      window.__marubatsuSyncModalShown = true;
-      var box = document.createElement('div');
-      box.id = 'homeSyncModal';
-      box.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4';
-      box.innerHTML = '<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 max-w-sm w-full shadow-xl">' +
-        '<h2 class="font-bold text-lg">Đồng bộ tiến độ trên máy này?</h2>' +
-        '<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Máy này có tiến độ học chưa đồng bộ với tài khoản của bạn.</p>' +
-        '<p class="text-sm mt-2"><strong>Đồng bộ</strong> sẽ gộp dữ liệu trên máy và trong tài khoản lại với nhau: từ tự tạo trên máy vẫn được giữ nguyên, tiến độ từng từ lấy theo lần chấm mới nhất, dấu đã từng thuộc vẫn được giữ, vị trí học lấy bản mới nhất. Nếu một từ được chấm mới hơn ở một bên, lần chấm mới đó sẽ quyết định trạng thái của từ.</p>' +
-        '<div class="flex gap-2 mt-4">' +
-        '<a href="/study-vocabulary" class="flex-1 text-center h-10 leading-10 rounded-xl bg-[#2F4B7C] text-white font-semibold text-sm">Đồng bộ</a>' +
-        '<a href="/study-vocabulary" class="flex-1 text-center h-10 leading-10 rounded-xl border font-semibold text-sm">Không đồng bộ</a>' +
-        '</div></div>';
-      document.body.appendChild(box);
-      document.getElementById('homeSyncLogout').addEventListener('click', function () {
-        if (window.MarubatsuAuth && window.MarubatsuAuth.logout) window.MarubatsuAuth.logout();
-      });
-      /* Khong co nut De sau: modal hien moi tab/tai lai cho den khi
-       * nguoi dung chon mot trong hai lua chon o trang Hoc tu vung
-       * (co sync-choice duoc ghi o do). */
-    } catch (e) {}
+  if (window !== window.top) return;
+  var readyResolve;
+  window.MarubatsuSyncModalReady = new Promise(function (r) { readyResolve = r; });
+  function runCheck() {
+    readyResolve(window.MarubatsuSyncModal || null);
+    if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.check) {
+      window.MarubatsuSyncModal.check();
+    }
   }
-  window.MarubatsuSyncModal = { check: check };
+  function start() {
+    if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real) { runCheck(); return; }
+    var s = document.createElement('script');
+    var cur = document.currentScript && document.currentScript.src;
+    s.src = cur ? cur.replace(/auth(\.[0-9a-f]{12})?\.js(\?.*)?$/, 'sync-modal.js') : 'assets/sync-modal.js';
+    s.onload = runCheck;
+    s.onerror = function () { readyResolve(null); };
+    document.head.appendChild(s);
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', check);
-  } else { check(); }
+    document.addEventListener('DOMContentLoaded', start);
+  } else { start(); }
 })();

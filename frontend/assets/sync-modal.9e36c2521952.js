@@ -1,0 +1,437 @@
+/* Modal dong bo dung chung toan trang (buoc 6, Chu tich 11/12):
+ * - auth.js nap file nay tren moi trang, phoi window.MarubatsuSyncModal
+ *   {check, syncNow, isOpen, isSyncing}; chi document TOP mo modal
+ *   (iframe tab-shell khong mo trung), chong mo trung bang pending.
+ * - check(): dang nhap + may co tien do chua co tren DB + chua chon
+ *   (hoac co du lieu khach moi sau lan chon truoc) -> hien modal o bat
+ *   ky tab nao; chua chon thi chuyen tab/tai lai check() hien lai,
+ *   KHONG ghi flag khi chua chon. Chon xong moi ghi flag
+ *   marubatsu-sync-choice-v1:<uid>; hoi lai chi khi du lieu khach moi.
+ * - 3 lua chon: Dong bo (1 POST /sync/push mode=merge progress+states,
+ *   KHONG custom_words), Khong dong bo (thay cache local bang /sync/full
+ *   da tai, khong push), Dang xuat (auth logout hien co, khong push,
+ *   khong ghi flag, giu du lieu local khach).
+ * - Loi merge: giu modal + du lieu, thu lai duoc.
+ * - syncNow() (profile dropdown): can chon thi mo modal; khong can thi
+ *   day tien do ro rang kem toast. Trang Hoc goi syncNow({skipCheck:true})
+ *   sau check() de khong fetch full lai; chan cham/sync khi modal mo qua
+ *   isOpen() + su kien marubatsu:sync-modal-resolved.
+ * Du lieu doc/ghi thang localStorage dung chung (grade/state cache) nen
+ * moi tab cung mot nguon; trang Hoc lang nghe su kien de nap lai cache. */
+(function () {
+  "use strict";
+  if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real) return;
+
+  var STATE_CACHE_KEY = "marubatsu-study-state-v1";
+  var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1";
+  var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
+  var STUDY_SCOPE = "study";
+
+  var els = null;          // {overlay, btnSync, btnSkip, btnLogout, busy, error, toast}
+  var pending = null;      // {uid, full, resolve} khi modal dang mo
+  var checkPromise = null; // check() dang chay (chong mo trung)
+  var syncInFlight = false;
+
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function readJson(k, fallback) {
+    try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : fallback; }
+    catch (e) { return fallback; }
+  }
+  function readGradeCache() { return readJson(GRADE_CACHE_KEY, {}); }
+  function readStudyState() { return readJson(STATE_CACHE_KEY, null); }
+  function writeCaches(gradeCache, studyState) {
+    lsSet(GRADE_CACHE_KEY, JSON.stringify(gradeCache || {}));
+    lsSet(STATE_CACHE_KEY, JSON.stringify(studyState || null));
+  }
+  function emit(name, detail) {
+    try {
+      var ev;
+      if (typeof window.CustomEvent === "function") ev = new window.CustomEvent(name, { detail: detail || {} });
+      else { ev = document.createEvent("Event"); ev.initEvent(name, false, false); ev.detail = detail || {}; }
+      window.dispatchEvent(ev);
+    } catch (e) {}
+  }
+  function apiBase() {
+    return window.location && window.location.port === "3000"
+      ? window.location.protocol + "//" + window.location.hostname + ":8000" : "";
+  }
+  function authedApi(path, opts) {
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) return window.MarubatsuAuth.api(path, opts || {});
+    var method = (opts && opts.method) || "GET";
+    return fetch(apiBase() + path, {
+      method: method, headers: { "Content-Type": "application/json" },
+      body: (opts && opts.body) ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      if (res.status === 204) return null;
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) { var err = new Error("API " + res.status); err.status = res.status; err.data = data; throw err; }
+        return data;
+      });
+    });
+  }
+  function currentUser() {
+    if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(null);
+    return window.MarubatsuAuth.currentUser().catch(function () { return null; });
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("timeout " + ms + "ms")); }, ms);
+    })]);
+  }
+  function normalizeStateRow(row) {
+    if (!row) return null;
+    var cp = row.checkpoint || {};
+    return {
+      course_id: row.current_course_id || cp.course_id || row.course_id || null,
+      lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
+      word_id: row.current_word_id || cp.word_id || row.word_id || null,
+      word_index: (typeof cp.word_index === "number") ? cp.word_index
+        : (typeof row.word_index === "number" ? row.word_index : 0),
+      write_mode: row.write_mode || "guide",
+      updated_at: row.updated_at || null
+    };
+  }
+  function mergeServerProgress(gradeCache, serverProgress) {
+    (serverProgress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (!key) return;
+      var local = gradeCache[key];
+      if (!local || (row.last_marked_at && (!local.last_marked_at || row.last_marked_at > local.last_marked_at))) {
+        gradeCache[key] = {
+          word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
+          mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
+          reps: row.reps, difficulty: row.difficulty, stability: row.stability,
+          ever_known: row.ever_known, grade: undefined, pushed: true
+        };
+      }
+    });
+    return gradeCache;
+  }
+  function applyFullToLocal(full, keepLocalStateIfMissing) {
+    var gradeCache = mergeServerProgress({}, full.progress);
+    var studyState = readStudyState();
+    var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+    if (srv) studyState = normalizeStateRow(srv);
+    else if (!keepLocalStateIfMissing) studyState = null;
+    writeCaches(gradeCache, studyState);
+  }
+  function getFlag(uid) {
+    if (!uid) return null;
+    var v = readJson(SYNC_CHOICE_KEY_PREFIX + uid, null);
+    return (v && typeof v === "object") ? v : null;
+  }
+  function setFlag(uid, choice) {
+    if (!uid) return;
+    lsSet(SYNC_CHOICE_KEY_PREFIX + uid, JSON.stringify({ choice: choice, at: new Date().toISOString() }));
+  }
+  function hasLocalUserData(gradeCache, studyState) {
+    return Object.keys(gradeCache).length > 0 || !!studyState;
+  }
+  function hasNewLocalDataSince(flag, gradeCache) {
+    if (!flag || !flag.at) return true;
+    var at = Date.parse(flag.at) || 0, newest = 0;
+    Object.keys(gradeCache).forEach(function (k) {
+      var t = Date.parse((gradeCache[k] && gradeCache[k].last_marked_at) || 0) || 0;
+      if (t > newest) newest = t;
+    });
+    if (newest > at) return true;
+    return Object.keys(gradeCache).some(function (k) { return gradeCache[k] && gradeCache[k].pushed === false; });
+  }
+  function findUnsyncedVsFull(full, gradeCache) {
+    var dbProgress = {};
+    (full.progress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (key) dbProgress[key] = row;
+    });
+    return Object.keys(gradeCache).some(function (k) {
+      var e = gradeCache[k];
+      if (!e) return false;
+      if (e.pushed === false) return true;
+      var db = dbProgress[k];
+      if (!db) return true;
+      return (Date.parse(e.last_marked_at || 0) || 0) > (Date.parse(db.last_marked_at || 0) || 0);
+    });
+  }
+  function progressPushItem(e, nowIso) {
+    if (!e) return null;
+    if (["known", "half", "unknown", "forgotten"].indexOf(e.mastery_level) < 0) return null;
+    var item = {
+      word_id: e.custom_word_id ? null : (e.word_id || null),
+      custom_word_id: e.custom_word_id || null,
+      mastery_level: e.mastery_level,
+      last_marked_at: (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso,
+      reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
+      difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
+      stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
+      ever_known: !!e.ever_known
+    };
+    if (!item.word_id && !item.custom_word_id) return null;
+    return item;
+  }
+  function statesPushItems(studyState, nowIso) {
+    if (!studyState) return [];
+    return [{
+      scope_key: STUDY_SCOPE,
+      current_word_id: studyState.word_id || null,
+      current_course_id: studyState.course_id || null,
+      current_lesson_id: studyState.lesson_id || null,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index },
+      write_mode: studyState.write_mode || "guide",
+      sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
+      sound_volume: undefined,
+      updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
+    }];
+  }
+  function buildPushBody(mode, gradeCache, studyState) {
+    var nowIso = new Date().toISOString(), progress = [], sent = [];
+    Object.keys(gradeCache).forEach(function (k) {
+      var item = progressPushItem(gradeCache[k], nowIso);
+      if (!item) return;
+      progress.push(item);
+      sent.push({ key: k, last_marked_at: item.last_marked_at, wasUnpushed: gradeCache[k].pushed === false });
+    });
+    var body = { progress: progress, states: statesPushItems(studyState, nowIso) };
+    if (mode) body.mode = mode;
+    return { body: body, sent: sent };
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function buildModal() {
+    if (els) return els;
+    var overlay = el("div", "hidden fixed inset-0 z-[100] flex items-center justify-center p-4");
+    overlay.id = "syncModal";
+    overlay.style.position = "fixed"; overlay.style.top = "0"; overlay.style.left = "0";
+    overlay.style.right = "0"; overlay.style.bottom = "0"; overlay.style.zIndex = "100";
+    overlay.style.alignItems = "center"; overlay.style.justifyContent = "center";
+    overlay.style.padding = "16px"; overlay.style.boxSizing = "border-box";
+    overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+    var backdrop = el("div", "absolute inset-0 bg-black/50");
+    backdrop.id = "syncModalBackdrop";
+    var card = el("div", "relative w-full max-w-lg rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6");
+    card.id = "syncModalCard";
+    card.style.position = "relative"; card.style.width = "100%"; card.style.maxWidth = "512px";
+    card.style.margin = "auto"; card.style.maxHeight = "calc(100vh - 32px)";
+    card.style.overflowY = "auto"; card.style.boxSizing = "border-box";
+    var q = el("p", "text-[17px] md:text-lg font-bold text-[#111827] dark:text-white",
+      "Bạn có muốn đồng bộ tiến độ học trên máy này vào tài khoản không?");
+    q.id = "syncModalQuestion";
+    var list = el("div", "mt-4 flex flex-col gap-3");
+    function choiceBtn(id, cls, label, descId, desc) {
+      var b = el("button", cls); b.id = id; b.setAttribute("type", "button");
+      var l = el("span", "block text-[15px] font-bold text-[#111827] dark:text-white", label);
+      var d = el("span", "block mt-1 text-sm text-[#374151] dark:text-[#D1D5DB]", desc);
+      d.id = descId;
+      b.appendChild(l); b.appendChild(d);
+      return b;
+    }
+    var btnSync = choiceBtn("syncModalChoiceSync",
+      "w-full text-left rounded-xl border-2 border-brand dark:border-brand-bright bg-brand-soft/40 dark:bg-[#2A3448]/40 px-4 py-3 hover:brightness-105",
+      "Đồng bộ", "syncModalChoiceSyncDesc",
+      "Dữ liệu trên máy và trên tài khoản sẽ được gộp lại với nhau. Với mỗi từ, lần chấm mới nhất sẽ quyết định trạng thái thuộc hay chưa thuộc, và dấu đã từng thuộc luôn được giữ. Vị trí học mới nhất được giữ lại, từ tự tạo đã có trên tài khoản vẫn còn nguyên.");
+    var btnSkip = choiceBtn("syncModalChoiceSkip",
+      "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]",
+      "Không đồng bộ", "syncModalChoiceSkipDesc",
+      "Coi như máy này chưa có gì — tiến độ học trên tài khoản sẽ được tải về và ghi đè lên trình duyệt. Tiến độ học trên máy này sẽ mất.");
+    var btnLogout = choiceBtn("syncModalChoiceLogout",
+      "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]",
+      "Đăng xuất", "syncModalChoiceLogoutDesc",
+      "Đăng xuất khỏi tài khoản trên máy này. Tiến độ học trên máy vẫn được giữ nguyên như lúc chưa đăng nhập.");
+    var busy = el("p", "hidden mt-3 text-sm text-[#6B7280] dark:text-[#9CA3AF]", "Đang đồng bộ…");
+    busy.id = "syncModalBusy";
+    var err = el("p", "hidden mt-3 text-sm text-red-600 dark:text-red-400");
+    err.id = "syncModalError";
+    list.appendChild(btnSync); list.appendChild(btnSkip); list.appendChild(btnLogout);
+    card.appendChild(q); card.appendChild(list); card.appendChild(busy); card.appendChild(err);
+    overlay.appendChild(backdrop); overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    var toast = el("div", "hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[101] rounded-full bg-[#111827] dark:bg-white text-white dark:text-[#111827] text-sm font-semibold px-4 py-2 shadow-lg");
+    toast.id = "syncToast";
+    toast.style.position = "fixed"; toast.style.zIndex = "101";
+    document.body.appendChild(toast);
+    btnSync.addEventListener("click", function () { chooseMerge(); });
+    btnSkip.addEventListener("click", function () { chooseSkip(); });
+    btnLogout.addEventListener("click", function () { chooseLogout(); });
+    els = { overlay: overlay, card: card, question: q, btnSync: btnSync, btnSkip: btnSkip,
+      btnLogout: btnLogout, busy: busy, error: err, toast: toast };
+    return els;
+  }
+  function isOpen() {
+    return !!pending && !!els && !els.overlay.classList.contains("hidden");
+  }
+  function showToast(text) {
+    var m = buildModal();
+    m.toast.textContent = text;
+    m.toast.classList.remove("hidden");
+    setTimeout(function () { m.toast.classList.add("hidden"); }, 5000);
+  }
+  function setBusy(busy, text) {
+    var m = els; if (!m) return;
+    m.btnSync.disabled = !!busy; m.btnSkip.disabled = !!busy; m.btnLogout.disabled = !!busy;
+    if (busy) {
+      if (text) m.busy.textContent = text;
+      m.busy.classList.remove("hidden");
+      m.error.classList.add("hidden"); m.error.textContent = "";
+    } else m.busy.classList.add("hidden");
+  }
+  function closeModal() {
+    if (!els) return;
+    els.overlay.classList.add("hidden");
+    els.overlay.style.display = "none";
+    setBusy(false);
+  }
+  function resolvePending(choice, full) {
+    var p = pending; pending = null;
+    closeModal();
+    emit("marubatsu:sync-modal-resolved", { choice: choice, full: full || null });
+    if (p) p.resolve({ shown: true, choice: choice, full: full || null });
+  }
+  function chooseMerge() {
+    var p = pending; if (!p) return;
+    if (syncInFlight) {
+      var m = buildModal();
+      m.error.textContent = "Đang đồng bộ nền, vui lòng đợi rồi thử lại.";
+      m.error.classList.remove("hidden");
+      return;
+    }
+    syncInFlight = true;
+    setBusy(true, "Đang đồng bộ…");
+    var built = buildPushBody("merge", readGradeCache(), readStudyState());
+    authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
+      if (!merged) throw new Error("empty merge response");
+      applyFullToLocal(merged, true);
+      setFlag(p.uid, "synced");
+      syncInFlight = false;
+      showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
+      resolvePending("synced", merged);
+    }).catch(function (err) {
+      console.warn("[sync-modal] modal dong bo that bai (giu modal de thu lai):", err);
+      syncInFlight = false;
+      setBusy(false);
+      els.error.textContent = "Đồng bộ thất bại, vui lòng thử lại. Dữ liệu trên máy vẫn còn.";
+      els.error.classList.remove("hidden");
+    });
+  }
+  function chooseSkip() {
+    var p = pending; if (!p) return;
+    applyFullToLocal(p.full, false);
+    setFlag(p.uid, "skipped");
+    resolvePending("skipped", p.full);
+  }
+  function chooseLogout() {
+    var p = pending; if (!p) return;
+    setBusy(true, "Đang đăng xuất…");
+    var done = function () { resolvePending("logout", null); };
+    if (window.MarubatsuAuth && window.MarubatsuAuth.logout) {
+      window.MarubatsuAuth.logout().then(done).catch(done);
+    } else done();
+  }
+  function showModal(uid, full) {
+    var m = buildModal();
+    m.error.classList.add("hidden"); m.error.textContent = "";
+    m.busy.classList.add("hidden");
+    m.btnSync.disabled = false; m.btnSkip.disabled = false; m.btnLogout.disabled = false;
+    m.overlay.classList.remove("hidden");
+    m.overlay.style.display = "flex";
+    return new Promise(function (resolve) { pending = { uid: uid, full: full, resolve: resolve }; });
+  }
+
+  function check() {
+    if (window !== window.top) return Promise.resolve({ shown: false, reason: "iframe" });
+    if (pending) return new Promise(function (resolve) {
+      var prev = pending.resolve;
+      pending.resolve = function (r) { prev(r); resolve(r); };
+    });
+    if (checkPromise) return checkPromise;
+    checkPromise = currentUser().then(function (user) {
+      if (!user) return { shown: false, reason: "guest" };
+      var uid = user.id || user.user_id || user.email || null;
+      if (!uid) return { shown: false, reason: "no-uid" };
+      var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (!hasLocalUserData(gradeCache, studyState)) return { shown: false, reason: "empty" };
+      var flag = getFlag(uid);
+      if (flag && !hasNewLocalDataSince(flag, gradeCache)) return { shown: false, reason: "already-chosen" };
+      return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
+        if (!full) return { shown: false, reason: "no-full" };
+        if (!findUnsyncedVsFull(full, readGradeCache())) return { shown: false, reason: "already-synced", full: full };
+        return showModal(uid, full);
+      }).catch(function (err) {
+        console.warn("[sync-modal] kiem tra modal that bai (bo qua modal):", err);
+        return { shown: false, reason: "error", fullFailed: true };
+      });
+    }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; })
+      .then(function (r) { checkPromise = null; return r; });
+    return checkPromise;
+  }
+
+  function pushNow(opts) {
+    if (isOpen()) {
+      showToast("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.");
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true });
+    }
+    if (syncInFlight) {
+      if (opts.notify !== false) showToast("Đang đồng bộ nền…");
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    }
+    syncInFlight = true;
+    return currentUser().then(function (user) {
+      if (!user) return { pushed: 0, skipped422: 0, loggedIn: false };
+      var gradeCache = readGradeCache(), studyState = readStudyState();
+      var built = buildPushBody(null, gradeCache, studyState);
+      if (!built.body.progress.length && !built.body.states.length) {
+        if (opts.notify) showToast("Đã đồng bộ");
+        return { pushed: 0, skipped422: 0, loggedIn: true };
+      }
+      return authedApi("/sync/push", { method: "POST", body: built.body }).then(function (full) {
+        if (full) {
+          mergeServerProgress(gradeCache, full.progress);
+          var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+          if (srv) {
+            var t = normalizeStateRow(srv);
+            var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
+            var sTs = Date.parse(t.updated_at || 0) || 0;
+            if (sTs >= lTs) studyState = t;
+          }
+          built.sent.forEach(function (s) {
+            var cur = gradeCache[s.key];
+            if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
+          });
+          writeCaches(gradeCache, studyState);
+        }
+        var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
+        if (opts.notify) showToast("Đã đồng bộ");
+        emit("marubatsu:sync-now-done", { pushed: pushedN });
+        return { pushed: pushedN, skipped422: 0, loggedIn: true };
+      }).catch(function (err) {
+        console.warn("[sync-modal] Sync /sync/push that bai (giu cache):", err);
+        showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.");
+        emit("marubatsu:sync-now-done", { pushed: 0, error: true });
+        return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
+      });
+    }).then(function (res) { syncInFlight = false; return res; })
+      .catch(function () { syncInFlight = false; return { pushed: 0, skipped422: 0, loggedIn: false }; });
+  }
+  function syncNow(opts) {
+    opts = opts || {};
+    if (opts.skipCheck) return pushNow(opts);
+    return check().then(function (r) {
+      if (r && r.shown) {
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, choice: r.choice };
+      }
+      return pushNow(opts);
+    });
+  }
+
+  window.MarubatsuSyncModal = {
+    __real: true,
+    check: check,
+    syncNow: syncNow,
+    isOpen: isOpen,
+    isSyncing: function () { return syncInFlight; }
+  };
+})();
