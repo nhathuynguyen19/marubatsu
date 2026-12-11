@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
 from app.captcha import AltchaCaptcha
 from app.models import User
@@ -50,6 +50,7 @@ from .deps import (
     get_auth_service,
     get_captcha_verifier,
     get_current_user,
+    record_last_login_background,
     require_admin,
 )
 
@@ -145,6 +146,7 @@ async def resend_verification(
 async def login(
     request: Request,
     body: LoginIn,
+    background_tasks: BackgroundTasks,
     auth: AuthService = Depends(get_auth_service),
     verifier: AltchaCaptcha = Depends(get_captcha_verifier),
 ):
@@ -157,6 +159,12 @@ async def login(
         password=body.password,
         device_label=body.device_label,
     )
+    if result.login_at is not None:
+        background_tasks.add_task(
+            record_last_login_background,
+            result.user_id,
+            result.login_at,
+        )
     return _token_out(result)
 
 

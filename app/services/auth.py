@@ -600,6 +600,9 @@ class LoginResult:
     # Hồ sơ user kèm token (TokenOut.user) — chính dòng user vừa
     # đọc ở login/refresh, không query thêm.
     user: User
+    # Thời điểm đăng nhập để router ghi last_login_at ở nền sau
+    # phản hồi (Chủ tịch quyết 11/12: giữ ghi, không chặn login).
+    login_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -664,6 +667,12 @@ class AuthService(Protocol):
         """Đăng nhập — CHẶN khi chưa xác minh email (Đ6 đảo lại +
         anh chốt 2026-12-10 16:53: xác minh CHỈ CHẶN ĐĂNG NHẬP);
         Đ14 khóa 15 phút sau 5 lần sai liên tiếp."""
+        ...
+
+    async def record_last_login(
+        self, *, user_id: UUID, at: datetime
+    ) -> None:
+        """Ghi last_login_at ở nền sau khi login đã phản hồi."""
         ...
 
     async def refresh(
@@ -1076,8 +1085,8 @@ class DefaultAuthService(ServiceBase):
                 reason="email_unverified",
             )
         self._attempts.record_success(email)
-        user.last_login_at = ts
-        await self._users.update(user)
+        # last_login_at ghi ở nền sau phản hồi (router BackgroundTasks
+        # gọi record_last_login) — bớt 1 UPDATE + vòng DB khỏi login.
         return await self._issue_tokens(
             user, device_label=device_label, now=ts
         )
@@ -1120,7 +1129,21 @@ class DefaultAuthService(ServiceBase):
             access_expires_at=access_expires_at,
             refresh_expires_at=refresh_expires_at,
             user=user,
+            login_at=now,
         )
+
+    @atomic
+    async def record_last_login(
+        self, *, user_id: UUID, at: datetime
+    ) -> None:
+        user = await self._users.get_by_id(
+            user_id, include_inactive=True
+        )
+        if user is None:
+            return
+        if user.last_login_at is None or user.last_login_at < at:
+            user.last_login_at = at
+            await self._users.update(user)
 
     @atomic
     async def refresh(
