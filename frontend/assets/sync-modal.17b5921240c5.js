@@ -105,6 +105,8 @@
         : (Array.isArray(row.deck_order) ? row.deck_order : null),
       selected_lesson_ids: Array.isArray(row.selected_lesson_ids) ? row.selected_lesson_ids.filter(function (id) { return !!id; })
         : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : []),
+      deck_mode: ["random", "sequential"].indexOf(row.deck_mode || cp.deck_mode || cp.mode || row.mode) >= 0 ? (row.deck_mode || cp.deck_mode || cp.mode || row.mode) : "priority",
+      deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(row.deck_filter || cp.deck_filter || cp.filter || row.filter) >= 0 ? (row.deck_filter || cp.deck_filter || cp.filter || row.filter) : "all",
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -202,7 +204,9 @@
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
       selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [] },
+      deck_mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority",
+      deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all",
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority", mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority", deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all", filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all" },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
       sound_volume: undefined,
