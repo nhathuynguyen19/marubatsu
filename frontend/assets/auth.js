@@ -672,12 +672,12 @@
         });
       }
     }
-    currentUser().then(function (user) {
+    return currentUser().then(function (user) {
       toggleAdminLink(user);
-      if (!area) return;
+      if (!area) return user;
       if (!user) {
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
-        return;
+        return user;
       }
       /* Dropdown avatar (anh dan 12:35): bam avatar mo menu co muc
          Profile + nut Sync. Bam Profile vao /profile (khong bam anh
@@ -694,6 +694,7 @@
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-white/5"></p>' +
         '</div></div>';
       wireAvatarMenu();
+      return user;
     });
   }
 
@@ -718,13 +719,40 @@
     });
   }
 
-  /* Tu cap nhat vung auth khi trang tai xong (khong chan hien thi trang). */
+  /* Auth gate (Chủ tịch dặn 11/12 ~13:07): đợi /auth/me xong rồi mới
+   * hiện layout — layout.js đã ẩn body từ <head> (class auth-gate);
+   * ở đây gỡ class khi vùng auth đã cập nhật xong (icon profile đúng
+   * trạng thái ngay từ đầu, không nháy sai). Timeout 3s: nếu /auth/me
+   * chậm/kẹt thì vẫn hiện trang (vùng auth mặc định có thể nháy sửa
+   * sau — chấp nhận được cho trường hợp chậm; trang không bao giờ
+   * kẹt trắng). */
+  var GATE_TIMEOUT_MS = 3000;
+  var authReadyPromise = null;
+  function releaseAuthGate() {
+    try { document.documentElement.classList.remove('auth-gate'); } catch (e) {}
+  }
   function autoInit() {
+    var run = function () {
+      authReadyPromise = updateAuthArea();
+      if (authReadyPromise && authReadyPromise.then) {
+        authReadyPromise.then(releaseAuthGate, releaseAuthGate);
+      } else {
+        releaseAuthGate();
+      }
+      setTimeout(releaseAuthGate, GATE_TIMEOUT_MS);
+    };
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', updateAuthArea);
+      document.addEventListener('DOMContentLoaded', run);
     } else {
-      updateAuthArea();
+      run();
     }
+  }
+  /* Promise chờ /auth/me lần đầu xong (user hoặc null) — trang Học
+   * (Trưởng phòng Sửa UI - Minh) chờ promise này trước khi gọi
+   * /sync/full (Việc 71). */
+  function ready() {
+    if (authReadyPromise) return authReadyPromise;
+    return currentUser().then(function (u) { return u; });
   }
 
   window.MarubatsuAuth = {
@@ -769,6 +797,7 @@
     adminUpdateFoundation: adminUpdateFoundation,
     adminDeleteFoundation: adminDeleteFoundation,
     currentUser: currentUser,
+    ready: ready,
     invalidateMe: invalidateMe,
     requireAuth: requireAuth,
     requireAdmin: requireAdmin,
