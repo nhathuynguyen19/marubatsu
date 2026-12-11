@@ -1,7 +1,7 @@
-"""v20: them stroke_data cho kanji, backfill 837 tu written_characters
+"""v21: them stroke_data cho kanji, backfill 837 tu written_characters
 
 Revision ID: b6332c59e8d0
-Revises: 1c44ec028130
+Revises: 4d0fbf4f97bd
 Create Date: 2026-12-11
 
 - Chu tich bao 11/12 ~16:00 kanji thieu net: bang kanji chi co
@@ -27,7 +27,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = 'b6332c59e8d0'
-down_revision: Union[str, None] = '1c44ec028130'
+down_revision: Union[str, None] = '4d0fbf4f97bd'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
