@@ -237,10 +237,20 @@
     return refreshPromise;
   }
 
-  function getAccessToken() {
-    if (accessToken && Date.now() < accessExpiresAt - 30000) {
+  /* Lay access token moi neu het han. CHI top-level refresh (refresh
+   * token xoay vong); iframe muon token cua top qua getAccessToken
+   * (top tu refresh khi can) — truoc day iframe api() khong co token
+   * nao (accessToken rieng = null, refresh bi chan vi khong phai top)
+   * nen moi call can dang nhap trong iframe deu 401 x2 (QA log delta/
+   * full 401 lap xen full 200, 11/12). force=true: bo token cu, refresh
+   * lai (dung khi API tra 401 du token chua het han theo dong ho). */
+  function getAccessToken(force) {
+    var top = topAuth();
+    if (top && top.getAccessToken) return top.getAccessToken(force);
+    if (!force && accessToken && Date.now() < accessExpiresAt - 30000) {
       return Promise.resolve(accessToken);
     }
+    if (force) { accessToken = null; accessExpiresAt = 0; }
     return refresh().then(function () { return accessToken; });
   }
 
@@ -298,9 +308,15 @@
     return ensureFresh().then(function () {
       return getAccessToken().then(function (token) {
         return doFetch(token).catch(function (err) {
-          if (err && err.status === 401) {
-            accessToken = null;
-            return refresh().then(function () { return doFetch(accessToken); });
+          if (err && err.status === 401 && storedRefresh()) {
+            /* Token bi tu choi: ep refresh 1 lan (iframe thi top refresh
+             * ho qua getAccessToken) roi thu lai dung 1 lan — khong lap
+             * vo han. Khong co refresh token (guest) thi khong thu lai
+             * cung 1 call khong token nhu cu (401 x2 vo ich). */
+            return getAccessToken(true).then(function (fresh) {
+              if (!fresh || fresh === token) throw err;
+              return doFetch(fresh);
+            });
           }
           throw err;
         });
@@ -797,6 +813,7 @@
     adminUpdateFoundation: adminUpdateFoundation,
     adminDeleteFoundation: adminDeleteFoundation,
     currentUser: currentUser,
+    getAccessToken: getAccessToken,
     ready: ready,
     invalidateMe: invalidateMe,
     requireAuth: requireAuth,
