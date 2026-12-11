@@ -781,6 +781,11 @@ class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):
         return _page(rows, offset=offset, limit=limit)
 
 
+class FakeKanjiRepository(FakeEntityRepository[Kanji]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, Kanji)
+
+
 class FakeWordKanjiRepository(FakeEntityRepository[WordKanji]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, WordKanji)

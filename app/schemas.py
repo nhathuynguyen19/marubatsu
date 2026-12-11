@@ -99,6 +99,18 @@ class WrittenCharacterOut(_Out):
     stroke_data: dict
 
 
+class KanjiOut(_Out):
+    """Một chữ kanji trong bảng `kanji` — GET /catalog/kanji trả danh
+    sách đầy đủ để frontend cache + lọc/tìm phía client."""
+
+    id: UUID
+    character: str
+    on_reading: str | None = None
+    kun_reading: str | None = None
+    meaning: str | None = None
+    han_viet: str | None = None
+
+
 class WordCharacterOut(_Out):
     word_id: UUID
     character_id: UUID

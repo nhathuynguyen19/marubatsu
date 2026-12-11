@@ -23,6 +23,7 @@ from app.models import (
     Course,
     GrammarFoundation,
     GrammarPoint,
+    Kanji,
     Lesson,
     Word,
     WordCharacter,
@@ -176,9 +177,23 @@ class CatalogService(Protocol):
         ...
 
     async def list_characters(
-        self, character_type: str, *, offset: int = 0, limit: int = 100
+        self,
+        character_type: str | None,
+        *,
+        offset: int = 0,
+        limit: int = 100,
     ) -> list[WrittenCharacter]:
-        """Ký tự viết theo loại ('kanji' | 'hiragana' | 'katakana')."""
+        """Ký tự viết theo loại ('kanji' | 'hiragana' | 'katakana').
+
+        `character_type=None` thì trả tất cả các loại — client tải
+        hết 1 lần lúc mở trang lần đầu (bước 5 kế hoạch cache, §3.4),
+        truyền `limit` lớn để lấy hết trong 1 lần gọi.
+        """
+        ...
+
+    async def list_kanji(self) -> list[Kanji]:
+        """Toàn bộ chữ kanji công khai — GET /catalog/kanji để
+        frontend tải 1 lần rồi cache + lọc/tìm phía client (§3.4)."""
         ...
 
     async def get_character(
@@ -237,6 +252,7 @@ class DefaultCatalogService(ServiceBase):
         foundations: GrammarFoundationRepository,
         characters: WrittenCharacterRepository,
         word_characters: WordCharacterRepository,
+        kanji: KanjiRepository,
     ) -> None:
         super().__init__(session)
         self._courses = courses
@@ -248,6 +264,7 @@ class DefaultCatalogService(ServiceBase):
         self._foundations = foundations
         self._characters = characters
         self._word_characters = word_characters
+        self._kanji = kanji
 
     async def list_courses(
         self, *, offset: int = 0, limit: int = 100
@@ -470,10 +487,27 @@ class DefaultCatalogService(ServiceBase):
         return matches[offset : offset + limit], total
 
     async def list_characters(
-        self, character_type: str, *, offset: int = 0, limit: int = 100
+        self,
+        character_type: str | None,
+        *,
+        offset: int = 0,
+        limit: int = 100,
     ) -> list[WrittenCharacter]:
+        if character_type is None:
+            return await self._characters.list(
+                offset=offset, limit=limit, only_public=True
+            )
         return await self._characters.list_by_type(
             character_type, offset=offset, limit=limit, only_public=True
+        )
+
+    async def list_kanji(self) -> list[Kanji]:
+        # Danh sách đầy đủ, không phân trang — frontend tải 1 lần
+        # để cache (§3.4); chỉ lấy dòng công khai (Q2, V10).
+        return await self._page(
+            lambda o, l: self._kanji.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def get_character(

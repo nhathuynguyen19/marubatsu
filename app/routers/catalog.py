@@ -16,6 +16,7 @@ from app.schemas import (
     CatalogDeltaOut,
     CourseOut,
     GrammarPointOut,
+    KanjiOut,
     LessonOut,
     PublicCatalogOut,
     WordCharacterOut,
@@ -209,13 +210,30 @@ async def get_grammar_point(
     return point
 
 
+@router.get("/kanji", response_model=list[KanjiOut])
+async def list_kanji(
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Toàn bộ chữ kanji công khai (on/kun/nghĩa/Hán-Việt) — frontend
+    tải 1 lần lúc mở trang lần đầu rồi cache + lọc/tìm phía client
+    (§3.4, bước 5 kế hoạch cache). Không tìm chuỗi con phía backend.
+    """
+    return await catalog.list_kanji()
+
+
 @router.get("/characters", response_model=list[WrittenCharacterOut])
 async def list_characters(
-    type: str = Query(..., pattern="^(kanji|hiragana|katakana)$"),
+    type: str | None = Query(
+        None, pattern="^(kanji|hiragana|katakana)$"
+    ),
     offset: int = 0,
     limit: int = 100,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
+    """Ký tự viết theo loại; không truyền `type` thì trả tất cả các
+    loại. `limit` mặc định 100 như trước — muốn tải hết 1 lần thì
+    truyền `limit` lớn (vd 2000, không có trần chặn).
+    """
     return await catalog.list_characters(
         type, offset=offset, limit=limit
     )
