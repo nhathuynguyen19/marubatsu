@@ -402,7 +402,7 @@
 <span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.9f02d8a9e64c.js" defer></script>
-<script src="assets/offline-data.71115e0d763b.js" defer></script>
+<script src="assets/offline-data.6e593b2476c0.js" defer></script>
 <script>
 (function () {
   "use strict";
@@ -1534,7 +1534,7 @@
    *   /sync/full (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
    *   phục bình thường, không chặn trang (chờ push tối đa 8 giây). */
   var AUTO_SYNC_MS = 300000; // 5 phút
-  var AUTO_SYNC_OPEN_TIMEOUT_MS = 8000; // chờ push lúc mở trang tối đa 8 giây rồi khôi phục tiếp
+  var AUTO_SYNC_OPEN_TIMEOUT_MS = 2000; // cho push luc mo trang toi da 2 giay (giam doc duyet 11/12: push production cham ~122s/lo 100, Backend dang gop bulk — khong de push chan nap hoc; push van chay nen, luat push-truoc-restore du lieu giu nguyen)
   var autoSyncTimer = null; // id setInterval, chỉ đặt 1 lần
   function startAutoSync() {
     if (autoSyncTimer) return;
@@ -3553,6 +3553,17 @@
   function loadCourses() {
     loadStarted = true; // đã bắt đầu (dù gọi trực tiếp hay qua view-shown) — chống tải lại 2 lần
     setStatus("Đang tải khóa học…");
+    /* Watchdog chong ket im lang (Chu tich bao 15:26: ket tai khong
+     * thong bao loi gi): qua 15 giay chua co khoa hoc va modal dong bo
+     * khong hien thi bao ro timeout + cach xu ly, thay vi de trang
+     * "Dang tai" mai. Tai xong truoc han thi khong hien gi. */
+    setTimeout(function () {
+      if (courses && courses.length) return;
+      if (typeof isSyncModalShown === "function" && isSyncModalShown()) return;
+      setStatus("Tải dữ liệu chậm hơn bình thường (quá 15 giây). Kiểm tra mạng rồi tải lại trang — tiến độ đã lưu trên máy vẫn còn.");
+      var label = $("courseLabel");
+      if (label && /Đang tải/.test(label.textContent)) label.textContent = "Tải chậm — tải lại trang";
+    }, 15000);
     startAutoSync(); // (auto-sync 16:08) đặt timer 5 phút 1 lần duy nhất
     /* (auto-sync 16:08) mở trang: đẩy cache chưa pushed lên DB TRƯỚC rồi
      * mới khôi phục (luật anh dặn 12:35) — push lỗi thì giữ cache và khôi
@@ -3570,7 +3581,7 @@
         return loadCoursesLegacy(target);
       }
       return isLoggedIn().then(function (loggedIn) {
-        return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader });
+        return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader, renderFirst: true });
       }).then(function (res) {
         showFirstLoadNote(false);
         /* (bỏ 66 call per-lesson 11/12) bản full đã dùng xong (cold loader
@@ -3723,6 +3734,10 @@
      * marubatsu:total-known) thi ve lai khi version tra ve. */
     renderTodayStats();
     window.addEventListener("marubatsu:total-known", function () { renderTodayStats(); });
+    /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
+     * KHONG dung lai deck/the dang hoc (chot voi Truong phong Sua UI -
+     * Minh); catalog moi ap tu lan chon bai/tai trang tiep theo. */
+    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); });
     /* Nap du lieu NGAY dau handler (Chu tich bao 11/12 ~15:26: dang nhap
      * xong /study ket "Dang tai khoa hoc", Network khong co request du
      * lieu nao): truoc day startInitialLoad nam CUOI handler, sau ~130

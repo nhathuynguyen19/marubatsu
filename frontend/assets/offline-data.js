@@ -636,7 +636,34 @@
               return loader.then(function (g) { return { groups: g, fromCache: false, changed: true }; });
             });
           }
-          return checkVersion().then(function (chk) {
+          if (opts.renderFirst) {
+            /* Render-first (giam doc duyet 11/12, push/full cham khong
+             * chan nap hoc): tra cache NGAY de trang render the, version/
+             * delta merge o nen. Delta ve chi merge cache + phat su kien
+             * marubatsu:catalog-updated — trang KHONG dung lai deck/the
+             * dang hoc (chot voi Truong phong Sua UI - Minh), catalog moi
+             * ap tu lan chon bai/tai trang sau; tong doi thi cap nhat so
+             * tong qua seedTotalFromVersion trong checkVersion. */
+            warmSyncCatalog(authed, stored, groups).then(function (res) {
+              if (res && res.changed) {
+                try {
+                  window.dispatchEvent(new CustomEvent('marubatsu:catalog-updated',
+                    { detail: { changed: true } }));
+                } catch (e) {}
+              }
+            }).catch(function () {});
+            return { groups: groups, fromCache: true, changed: false, renderFirst: true };
+          }
+          return warmSyncCatalog(authed, stored, groups);
+        });
+      });
+    });
+  }
+
+  /* Dong bo warm: checkVersion -> khong doi dung cache; count lech tai
+   * full; doi thi delta merge. Loi giu cache cu. */
+  function warmSyncCatalog(authed, stored, groups) {
+    return checkVersion().then(function (chk) {
             /* Q3 (a) bo sung — doi chieu count remote voi do dai thuc te
              * cua cache (bat ca truong hop cache bi thieu/nhiem: vd
              * grammar_points null sau cold load cua trang Hoc nhung count
@@ -681,9 +708,6 @@
                 return { groups: groups, fromCache: true, changed: false };
               });
             });
-          });
-        });
-      });
     });
   }
 
@@ -746,17 +770,32 @@
   }
   /* Lấy written character của 1 bài qua endpoint gom, cache theo ký tự.
    * Trả mảng ký tự (mỗi phần tử giữ nguyên dạng endpoint trả về). */
-  function getLessonCharacters(lessonId) {
+  /* Ky tu net cua 1 bai: cache-first (render-first 11/12) — co danh
+   * sach da luu thi tra ngay, fetch lam moi o nen; chua co moi cho
+   * mang. Truoc day moi lan chon bai deu fetch vo dieu kien. */
+  function lessonCharsKey(lessonId) { return 'catalog:lesson-chars:' + lessonId; }
+  function fetchLessonCharacters(lessonId) {
     return fetchNoStore('/catalog/lessons/' + encodeURIComponent(lessonId) + '/characters').then(function (d) {
       var list = Array.isArray(d) ? d : (d && Array.isArray(d.characters) ? d.characters : (d && Array.isArray(d.items) ? d.items : []));
-      /* Ghi cache cac ky tu song song (Viec 73). */
-      var writes = [];
+      /* Ghi cache cac ky tu + danh sach bai song song (Viec 73). */
+      var writes = [cachePut(lessonCharsKey(lessonId), list)];
       list.forEach(function (item) {
         var ch = item && (item.character || item.ch || item.written_form);
         if (ch) writes.push(putCharacter(ch, item));
       });
       return Promise.all(writes).then(function () { return list; });
-    }).catch(function () { return []; });
+    });
+  }
+  function getLessonCharacters(lessonId) {
+    return cacheGet(lessonCharsKey(lessonId)).then(function (cached) {
+      if (Array.isArray(cached) && cached.length) {
+        fetchLessonCharacters(lessonId).catch(function () {});
+        return cached;
+      }
+      return fetchLessonCharacters(lessonId);
+    }).catch(function () {
+      return fetchLessonCharacters(lessonId).catch(function () { return []; });
+    });
   }
 
   function clear() {
