@@ -128,9 +128,9 @@
 
           <form id="loginForm" class="space-y-4 mt-5" novalidate>
             <div>
-              <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
+              <label for="email" class="block text-sm font-medium mb-1.5">Email hoặc tên đăng nhập</label>
               <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="email" name="email" type="text" autocomplete="username" required placeholder="ban@example.com hoặc tên đăng nhập" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
@@ -299,9 +299,9 @@ document.addEventListener('DOMContentLoaded', function () {
     var password = document.getElementById('password').value;
     var hasErr = false;
     if (!email) {
-      setFieldErr('emailError', 'Vui lòng nhập email.');
+      setFieldErr('emailError', 'Vui lòng nhập email hoặc tên đăng nhập.');
       hasErr = true;
-    } else if (!EMAIL_RE.test(email)) {
+    } else if (email.indexOf('@') !== -1 && !EMAIL_RE.test(email)) {
       setFieldErr('emailError', 'Email chưa đúng định dạng.');
       hasErr = true;
     }
