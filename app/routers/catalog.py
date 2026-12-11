@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from app.heavy_queue import heavy_api_slot
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
@@ -55,6 +56,7 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 async def get_full_catalog(
     request: Request,
     catalog: CatalogService = Depends(get_catalog_service),
+    _slot: None = Depends(heavy_api_slot),
 ):
     # Tải trước đầy đủ 1 lần (§1.1): tra cứu/lọc/ngữ pháp chạy trong
     # cache, không gọi DB mỗi lần; không cần đăng nhập, không có dữ
