@@ -1318,7 +1318,11 @@ class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):
         self, token_hash: str
     ) -> RefreshToken | None:
         for row in self._rows():
-            if row.previous_token_hash == token_hash:
+            if token_hash in (
+                row.previous_token_hash,
+                getattr(row, "previous2_token_hash", None),
+                getattr(row, "previous3_token_hash", None),
+            ):
                 return row
         return None
 

@@ -264,6 +264,19 @@ class RefreshToken(Base):
     previous_token_expires_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # V23: thế hệ 2 và 3 trong ân hạn 5 phút.
+    previous2_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    previous2_token_expires_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    previous3_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    previous3_token_expires_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     user: Mapped["User"] = relationship("User", back_populates="refresh_tokens")
 

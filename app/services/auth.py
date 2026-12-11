@@ -112,8 +112,9 @@ CONSENT_PURPOSE_REGISTER = (
     "Chính sách bảo mật"
 )
 # Grace period cho refresh token vừa xoay (anh chốt 10/12 16:49):
-# mã cũ còn xoay tiếp được trong 10 phút thay vì 401 ngay.
-REFRESH_TOKEN_GRACE_SECONDS = 600
+# mã cũ còn xoay tiếp được trong 5 phút thay vì 401 ngay.
+REFRESH_TOKEN_GRACE_SECONDS = 300
+logger = logging.getLogger("app.auth")
 PASSWORD_RESET_EXPIRE_HOURS = 1
 # Đ6 (đảo lại 2026-12-10): link xác minh email có hạn 24 giờ.
 EMAIL_VERIFY_EXPIRE_HOURS = 24
@@ -702,7 +703,7 @@ class AuthService(Protocol):
         now: datetime | None = None,
     ) -> LoginResult:
         """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
-        tiếp được trong 10 phút grace period (anh chốt 10/12 16:49);
+        tiếp được trong 5 phút grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ...
 
@@ -1188,7 +1189,7 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> LoginResult:
         """Xoay refresh token — cấp cặp token mới; mã cũ còn xoay
-        tiếp được trong 10 phút grace period (anh chốt 10/12 16:49);
+        tiếp được trong 5 phút grace period (anh chốt 10/12 16:49);
         hạn mới = lúc refresh + 7 ngày (trượt, Đ7)."""
         ts = _now(now)
         # JOIN refresh + user 1 query (Giám đốc Backend duyệt 11/12:
@@ -1200,9 +1201,11 @@ class DefaultAuthService(ServiceBase):
         )
         row, user = found if found is not None else (None, None)
         used_previous = False
+        if row is not None:
+            logger.info("refresh_ok generation=current")
         if row is None:
             # Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ
-            # vừa bị thay thế vẫn xoay tiếp được trong 10 phút — 2
+            # vừa bị thay thế vẫn xoay tiếp được trong 5 phút — 2
             # tab refresh cùng lúc không đá nhau ra ngoài.
             found = await (
                 self._refresh_tokens.get_by_previous_token_hash_with_user(
@@ -1210,16 +1213,36 @@ class DefaultAuthService(ServiceBase):
                 )
             )
             row, user = found if found is not None else (None, None)
+            generation = 0
+            grace_expires_at = None
+            if row is not None:
+                token_hash = _sha256_hex(refresh_token)
+                for gen, hash_attr, exp_attr in (
+                    (1, "previous_token_hash", "previous_token_expires_at"),
+                    (2, "previous2_token_hash", "previous2_token_expires_at"),
+                    (3, "previous3_token_hash", "previous3_token_expires_at"),
+                ):
+                    if getattr(row, hash_attr, None) == token_hash:
+                        generation = gen
+                        grace_expires_at = getattr(row, exp_attr, None)
+                        break
             if (
                 row is None
-                or row.previous_token_expires_at is None
-                or row.previous_token_expires_at <= ts
+                or generation == 0
+                or grace_expires_at is None
+                or grace_expires_at <= ts
             ):
+                logger.info(
+                    "refresh_failed reason=invalid_or_grace_expired "
+                    "generation=%s",
+                    generation or "unknown",
+                )
                 raise AuthenticationError(
                 "Refresh token không hợp lệ.",
                 reason="refresh_token_invalid",
             )
             used_previous = True
+            logger.info("refresh_ok generation=%s", generation)
         if row.expires_at is not None and row.expires_at <= ts:
             raise AuthenticationError(
                 "Refresh token đã hết hạn.",
@@ -1235,7 +1258,7 @@ class DefaultAuthService(ServiceBase):
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
         # Xoay: ghi đè hash + hạn của dòng máy đó (mã cũ giữ lại
-        # 10 phút grace period, xem _rotate_refresh); đọc role mới
+        # 5 phút grace period, xem _rotate_refresh); đọc role mới
         # từ DB để đổi role có hiệu lực chậm nhất ở lần refresh
         # sau (Đ15).
         new_raw, new_expires_at = await self._rotate_refresh(
@@ -1281,17 +1304,17 @@ class DefaultAuthService(ServiceBase):
         hạn mới)."""
         raw = secrets.token_hex(TOKEN_BYTES)
         # Grace period (anh chốt 10/12 16:49, 60 giây): giữ hash cũ
-        # thêm 10 phút để request mang mã cũ trong khoảng đó vẫn
+        # thêm 5 phút để request mang mã cũ trong khoảng đó vẫn
         # xoay tiếp được thay vì 401.
-        if not used_previous:
-            row.previous_token_hash = row.token_hash
-            row.previous_token_expires_at = now + timedelta(
-                seconds=REFRESH_TOKEN_GRACE_SECONDS
-            )
-        # Dùng mã grace thì giữ nguyên mã grace + hạn gốc: nhiều
-        # tab/context cùng mang mã cũ đều xoay được trong cửa sổ
-        # grace, không ghi đè làm mã cũ thành 401 (Chủ tịch báo
-        # refresh401 11/12 16:18).
+        # Giữ 3 thế hệ cũ trong ân hạn 5 phút: dịch thế hệ.
+        row.previous3_token_hash = getattr(row, "previous2_token_hash", None)
+        row.previous3_token_expires_at = getattr(row, "previous2_token_expires_at", None)
+        row.previous2_token_hash = row.previous_token_hash
+        row.previous2_token_expires_at = row.previous_token_expires_at
+        row.previous_token_hash = row.token_hash
+        row.previous_token_expires_at = now + timedelta(
+            seconds=REFRESH_TOKEN_GRACE_SECONDS
+        )
         row.token_hash = _sha256_hex(raw)
         row.expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
         row.last_used_at = now
