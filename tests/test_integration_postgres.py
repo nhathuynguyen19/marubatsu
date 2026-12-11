@@ -43,6 +43,7 @@ def _services(session):
     from app.repositories.postgres import (
         PostgresCourseRepository,
         PostgresCustomWordRepository,
+        PostgresGrammarFoundationRepository,
         PostgresGrammarPointRepository,
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
@@ -70,6 +71,7 @@ def _services(session):
         words=PostgresWordRepository(session),
         occurrences=PostgresWordOccurrenceRepository(session),
         grammar_points=PostgresGrammarPointRepository(session),
+        foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
         word_kanji=PostgresWordKanjiRepository(session),
@@ -114,11 +116,13 @@ def _services(session):
             session, study_states=repos["study_states"]
         ),
         "catalog": DefaultCatalogService(
+            session,
             courses=repos["courses"],
             lessons=repos["lessons"],
             words=repos["words"],
             occurrences=repos["occurrences"],
             grammar_points=repos["grammar_points"],
+            foundations=repos["foundations"],
             characters=repos["characters"],
             word_characters=repos["word_characters"],
         ),

@@ -1307,3 +1307,106 @@ def test_patch_feedback_admin_then_get(feedback_client):
     assert r.json()["admin_reply"] == "đang xem"
     r = client.patch(f"/feedback/{fid}", json={"status": "khong-co"})
     assert r.status_code == 422, r.text
+
+
+# -- Kiến thức nền (Kho, admin) ------------------------------------------
+# Router dùng require_admin THẬT (không ghi đè như fixture client
+# chung): quyền admin lấy từ claims JWT — user thường gọi
+# /kho/foundations thì 403, admin thì 200/201. get_auth_service ghi
+# đè bằng w.auth (TEST_SECRET_KEY) để get_current_claims giải mã
+# được token test; as_user(None) = chưa đăng nhập (401).
+#
+# Khác cây VM: trên dev require_admin đi qua get_current_claims
+# (role trong JWT), KHÔNG qua get_current_user (role trong DB) nên
+# holder get_current_user không kiểm được 403 ở đây.
+
+
+@pytest.fixture
+def admin_client():
+    w = seed_basic()
+    user = _make_user(w, "user@example.com")
+    admin = _make_user(w, "admin@example.com", role="admin")
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    _app().dependency_overrides[_deps().get_catalog_service] = (
+        lambda: w.catalog
+    )
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.world = w
+        c.user = user
+        c.admin = admin
+
+        def as_user(u):
+            if u is None:
+                c.headers.pop("Authorization", None)
+            else:
+                c.headers.update({"Authorization": f"Bearer {_token(u)}"})
+
+        c.as_user = as_user
+        yield c
+    _app().dependency_overrides.clear()
+
+
+def test_foundations_router_admin_and_forbidden(admin_client):
+    c = admin_client
+    # Chưa đăng nhập -> 401.
+    c.as_user(None)
+    r = c.get("/kho/foundations")
+    assert r.status_code == 401, r.text
+    # User thường -> 403 (require_admin thật, role trong holder).
+    c.as_user(c.user)
+    r = c.get("/kho/foundations")
+    assert r.status_code == 403, r.text
+    r = c.post(
+        "/kho/foundations",
+        json={"topic": "nhóm động từ", "content": "nội dung"},
+    )
+    assert r.status_code == 403, r.text
+    # Admin -> 200/201.
+    c.as_user(c.admin)
+    r = c.post(
+        "/kho/foundations",
+        json={
+            "topic": "nhóm động từ",
+            "content": "động từ nhóm 1, 2, 3",
+            "example": "食べる",
+        },
+    )
+    assert r.status_code == 201, r.text
+    fid = r.json()["id"]
+    assert r.json()["topic"] == "nhóm động từ"
+    r = c.get("/kho/foundations")
+    assert r.status_code == 200, r.text
+    assert r.json()["total"] == 1
+    assert r.json()["items"][0]["id"] == fid
+
+
+def test_foundations_router_update_delete_restore(admin_client):
+    c = admin_client
+    c.as_user(c.admin)
+    r = c.post(
+        "/kho/foundations",
+        json={"topic": "thể từ điển", "content": "nội dung gốc"},
+    )
+    assert r.status_code == 201, r.text
+    fid = r.json()["id"]
+    # PATCH chỉ sửa topic — content giữ nguyên.
+    r = c.patch(f"/kho/foundations/{fid}", json={"topic": "nhóm động từ"})
+    assert r.status_code == 200, r.text
+    assert r.json()["topic"] == "nhóm động từ"
+    assert r.json()["content"] == "nội dung gốc"
+    # PATCH không có thật -> 404.
+    r = c.patch(f"/kho/foundations/{uuid4()}", json={"topic": "x"})
+    assert r.status_code == 404, r.text
+    # Xóa mềm rồi khôi phục.
+    r = c.delete(f"/kho/foundations/{fid}")
+    assert r.status_code == 200, r.text
+    assert r.json()["is_deleted"] is True
+    r = c.get("/kho/foundations")
+    assert r.json()["total"] == 0, r.text
+    r = c.get("/kho/foundations", params={"is_deleted": True})
+    assert r.json()["total"] == 1, r.text
+    r = c.patch(f"/kho/foundations/{fid}", json={"is_deleted": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["is_deleted"] is False
+    r = c.get("/kho/foundations")
+    assert r.json()["total"] == 1, r.text

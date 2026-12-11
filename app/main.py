@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 logging.basicConfig(level=logging.INFO)
 
 from app.rate_limit import limiter, rate_limit_exceeded_handler
-from app.routers import auth, catalog, feedback, study, sync, words
+from app.routers import auth, catalog, feedback, foundations, study, sync, words
 from app.routers.deps import service_error_handler
 from app.services.errors import ServiceError
 from slowapi.errors import RateLimitExceeded
@@ -53,6 +53,7 @@ app.include_router(words.router)
 app.include_router(study.router)
 app.include_router(sync.router)
 app.include_router(feedback.router)
+app.include_router(foundations.router)
 
 
 @app.get("/health")
