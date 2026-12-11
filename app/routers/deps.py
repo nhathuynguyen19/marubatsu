@@ -180,6 +180,7 @@ def get_auth_service(
         consents=PostgresUserConsentRepository(session),
         mailer=_mailer,
         secret_key=settings.secret_key,
+        access_token_expire_minutes=settings.access_token_expire_minutes,
         attempts=_attempts,
         reset_cooldown=_reset_cooldown,
     )
