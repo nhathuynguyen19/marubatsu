@@ -9,7 +9,7 @@ Hai lớp chặn, bổ sung cho nhau:
   sẽ miễn mọi GET kể cả API). Giới hạn riêng chặt hơn cho 4 endpoint
   auth nhạy cảm (đăng nhập, đăng ký, quên mật khẩu, gửi lại xác minh)
   — N lần / 15 phút, cửa sổ trượt (moving window, không bị dồn ở biên
-  cửa sổ). Quá giới hạn thì 429 {"code": "rate_limited"} + header
+  cửa sổ). Quá giới hạn thì 429 {"code": ErrorCode.RATE_LIMITED} + header
   Retry-After.
 - Giới hạn riêng cho 2 endpoint nặng — 10 lần / phút: `/catalog/full`
   theo IP (`CATALOG_FULL_LIMIT`), `/sync/full` theo user
@@ -39,6 +39,8 @@ IP thật từ X-Forwarded-For (xem Dockerfile).
 """
 
 from __future__ import annotations
+
+from app.constants import ErrorCode
 
 import base64
 import json
@@ -161,7 +163,7 @@ def rate_limit_exceeded_handler(
     return JSONResponse(
         status_code=429,
         content={
-            "code": "rate_limited",
+            "code": ErrorCode.RATE_LIMITED,
             "message": f"Bạn gửi quá nhiều yêu cầu — thử lại sau {wait_text}.",
         },
         headers={"Retry-After": str(retry_after)},

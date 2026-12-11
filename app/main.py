@@ -42,6 +42,7 @@ from app.routers import (
 )
 from app.routers.deps import (
     service_error_handler,
+    http_error_handler,
     unhandled_error_handler,
     validation_error_handler,
 )
@@ -146,6 +147,9 @@ app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(PayloadGuardMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
+from fastapi import HTTPException as _HTTPException
+
+app.add_exception_handler(_HTTPException, http_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
 app.add_exception_handler(
     RequestValidationError, validation_error_handler
