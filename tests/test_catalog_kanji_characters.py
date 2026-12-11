@@ -80,14 +80,14 @@ def test_list_kanji_returns_all_public():
     w = seed_basic()
     _seed_kanji(w)
     rows = run(w.catalog.list_kanji())
-    assert {r.character for r in rows} == {"水", "語"}
-    by_ch = {r.character: r for r in rows}
-    assert by_ch["水"].on_reading == "スイ"
-    assert by_ch["水"].kun_reading == "みず"
-    assert by_ch["水"].meaning == "nước"
-    assert by_ch["水"].han_viet == "Thủy"
+    assert {r["character"] for r in rows} == {"水", "語"}
+    by_ch = {r["character"]: r for r in rows}
+    assert by_ch["水"]["on_reading"] == "スイ"
+    assert by_ch["水"]["kun_reading"] == "みず"
+    assert by_ch["水"]["meaning"] == "nước"
+    assert by_ch["水"]["han_viet"] == "Thủy"
     # han_viet NULL thì trả null, không bịa.
-    assert by_ch["語"].han_viet is None
+    assert by_ch["語"]["han_viet"] is None
 
 
 def test_list_kanji_empty():
@@ -102,14 +102,14 @@ def test_list_characters_no_type_returns_all_types():
     w = seed_basic()
     _seed_chars(w)
     rows = run(w.catalog.list_characters(None))
-    assert {r.character for r in rows} == {"日", "あ", "ア"}
+    assert {r["character"] for r in rows} == {"日", "あ", "ア"}
 
 
 def test_list_characters_with_type_still_filters():
     w = seed_basic()
     _seed_chars(w)
     rows = run(w.catalog.list_characters("hiragana"))
-    assert {r.character for r in rows} == {"あ"}
+    assert {r["character"] for r in rows} == {"あ"}
 
 
 def test_list_characters_no_type_pagination():
