@@ -119,6 +119,8 @@
           <li><strong>Địa chỉ email</strong> mà bạn nhập khi đăng ký — dùng để xác minh tài khoản và khôi phục mật khẩu.</li>
           <li><strong>Mật khẩu</strong> — chúng tôi chỉ lưu mật khẩu dưới dạng <strong>mã băm (hash)</strong>, không lưu mật khẩu gốc của bạn và không thể đọc được mật khẩu gốc từ mã băm.</li>
           <li><strong>Tiến độ học</strong> của bạn: từ đã học, kết quả chấm (chưa thuộc / thuộc 50-50 / đã thuộc), từ tự tạo, vị trí học trong bài — để lưu lại quá trình học của bạn trên tài khoản.</li>
+          <li><strong>Dữ liệu phản hồi</strong> bạn gửi qua biểu mẫu góp ý: loại góp ý, nội dung, trang bạn đang xem khi gửi, và tài khoản của bạn nếu bạn đang đăng nhập.</li>
+          <li><strong>Phiên đăng nhập và địa chỉ IP</strong>: mã phiên đăng nhập (token) lưu trên trình duyệt của bạn và bản băm của mã làm mới phiên trên máy chủ; địa chỉ IP được xử lý tạm thời để giới hạn tần suất yêu cầu và chống lạm dụng.</li>
         </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Chúng tôi không thu thập địa chỉ, số điện thoại, thông tin thanh toán hay vị trí của bạn. Bạn có thể dùng Marubatsu mà không cần đăng nhập — khi đó tiến độ học chỉ lưu trên máy của bạn, không gửi lên máy chủ.</p>
       </section>
@@ -140,6 +142,11 @@
           <li><strong>Supabase</strong> (máy chủ đặt tại <strong>Singapore</strong>) — lưu cơ sở dữ liệu tài khoản và tiến độ học.</li>
           <li><strong>Koyeb</strong> (máy chủ đặt tại <strong>Frankfurt, Đức</strong>) — chạy máy chủ ứng dụng Marubatsu.</li>
         </ul>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để vận hành các tính năng cụ thể, chúng tôi dùng thêm:</p>
+        <ul class="list-disc pl-5 mt-2 space-y-1.5 text-sm text-[#374151] dark:text-[#D1D5DB]">
+          <li><strong>Gmail SMTP (Google)</strong> — gửi email xác minh tài khoản và khôi phục mật khẩu tới địa chỉ email của bạn.</li>
+          <li><strong>Google Translate TTS</strong> — khi bạn bấm nghe phát âm, đoạn chữ tiếng Nhật cần đọc được gửi tới dịch vụ đọc của Google để tạo âm thanh; không kèm thông tin tài khoản của bạn.</li>
+        </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Ngoài ra, một phần dữ liệu học (từ vựng, bài học, tiến độ trên máy) được lưu ngay trên trình duyệt của bạn (localStorage / IndexedDB) để bạn học được cả khi mất mạng.</p>
       </section>
 
@@ -151,17 +158,32 @@
           <li><strong>Sửa</strong> dữ liệu của bạn — đổi tên hiển thị và mật khẩu trong trang Hồ sơ.</li>
           <li><strong>Xóa</strong> dữ liệu của bạn — xóa tài khoản trong trang Hồ sơ (mục "Xóa tài khoản"). Khi bạn xóa tài khoản, dữ liệu tài khoản và tiến độ học của bạn trên máy chủ sẽ bị xóa.</li>
         </ul>
-        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để thực hiện các quyền trên (bao gồm yêu cầu xem, sửa hoặc xóa dữ liệu), bạn có thể liên hệ với chúng tôi qua email: <a href="mailto:privacy@marubatsu.vn" class="text-brand dark:text-[#8AA6D6] underline">privacy@marubatsu.vn</a>. Chúng tôi sẽ trả lời yêu cầu của bạn trong thời gian hợp lý.</p>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để thực hiện các quyền trên (bao gồm yêu cầu xem, sửa hoặc xóa dữ liệu), bạn có thể liên hệ với chúng tôi qua email: <a href="mailto:huythcsthuyphuong73@gmail.com" class="text-brand dark:text-[#8AA6D6] underline">huythcsthuyphuong73@gmail.com</a>. Chúng tôi sẽ trả lời yêu cầu của bạn trong thời gian hợp lý.</p>
       </section>
 
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-        <h2 class="text-lg font-bold">5. Bảo mật</h2>
+        <h2 class="text-lg font-bold">5. Thời gian lưu trữ</h2>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Dữ liệu tài khoản và tiến độ học được lưu trong suốt thời gian bạn còn sử dụng tài khoản. Khi bạn xóa tài khoản, dữ liệu tài khoản và tiến độ học trên máy chủ sẽ bị xóa. Mã làm mới phiên đăng nhập hết hạn sau 7 ngày và bị thu hồi khi bạn đăng xuất. Dữ liệu phản hồi được lưu tới khi xử lý xong góp ý của bạn.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <h2 class="text-lg font-bold">6. Rút lại đồng ý và khiếu nại</h2>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Bạn có thể rút lại sự đồng ý xử lý dữ liệu bất cứ lúc nào bằng cách xóa tài khoản trong trang Hồ sơ, hoặc liên hệ với chúng tôi qua email ở mục Liên hệ. Việc rút lại đồng ý không ảnh hưởng tới tính hợp pháp của việc xử lý dữ liệu trước thời điểm rút lại. Nếu bạn cho rằng dữ liệu của mình bị xử lý không đúng, bạn có thể khiếu nại tới chúng tôi qua email ở mục Liên hệ, hoặc tới cơ quan nhà nước có thẩm quyền về bảo vệ dữ liệu cá nhân theo quy định của pháp luật Việt Nam.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <h2 class="text-lg font-bold">7. Bảo mật</h2>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Mật khẩu của bạn được lưu dưới dạng mã băm, không lưu dạng gốc. Chúng tôi dùng kết nối mã hóa (HTTPS) giữa trình duyệt của bạn và máy chủ. Dù vậy, không có phương thức lưu trữ hay truyền tải nào an toàn tuyệt đối — bạn nên dùng mật khẩu mạnh và không chia sẻ mật khẩu với người khác.</p>
       </section>
 
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-        <h2 class="text-lg font-bold">6. Liên hệ</h2>
-        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Nếu bạn có câu hỏi về chính sách này hoặc về dữ liệu của mình, hãy liên hệ với chúng tôi qua email: <a href="mailto:privacy@marubatsu.vn" class="text-brand dark:text-[#8AA6D6] underline">privacy@marubatsu.vn</a>.</p>
+        <h2 class="text-lg font-bold">8. Người dùng dưới 16 tuổi</h2>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Nếu bạn dưới 16 tuổi, bạn chỉ được tạo tài khoản và sử dụng Marubatsu khi có sự đồng ý của cha mẹ hoặc người giám hộ hợp pháp. Cha mẹ hoặc người giám hộ có thể liên hệ với chúng tôi qua email ở mục Liên hệ để xem, sửa hoặc yêu cầu xóa dữ liệu của người dùng dưới 16 tuổi.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+        <h2 class="text-lg font-bold">9. Liên hệ</h2>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Nếu bạn có câu hỏi về chính sách này hoặc về dữ liệu của mình, hãy liên hệ với chúng tôi qua email: <a href="mailto:huythcsthuyphuong73@gmail.com" class="text-brand dark:text-[#8AA6D6] underline">huythcsthuyphuong73@gmail.com</a>.</p>
       </section>
     </main>
 <footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
