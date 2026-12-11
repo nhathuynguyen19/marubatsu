@@ -92,9 +92,18 @@
       setTimeout(function () { reject(new Error("timeout " + ms + "ms")); }, ms);
     })]);
   }
+  function normalizeDeckFilter(value, legacyMode) {
+    if (["default", "due", "unknown", "unlearned"].indexOf(value) >= 0) return value;
+    if (value === "all") return legacyMode === "random" ? "all" : "default";
+    return "default";
+  }
+  function deckModeForFilter(filter) { return filter === "all" ? "random" : "sequential"; }
   function normalizeStateRow(row) {
     if (!row) return null;
     var cp = row.checkpoint || {};
+    var queueEmpty = row.queue_empty === true || cp.queue_empty === true;
+    var deckFilter = normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter,
+      row.deck_mode || cp.deck_mode || cp.mode || row.mode);
     return {
       course_id: row.current_course_id || cp.course_id || row.course_id || null,
       lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
@@ -103,10 +112,12 @@
         : (typeof row.word_index === "number" ? row.word_index : 0),
       deck_order: Array.isArray(cp.deck_order) ? cp.deck_order
         : (Array.isArray(row.deck_order) ? row.deck_order : null),
-      selected_lesson_ids: Array.isArray(row.selected_lesson_ids) ? row.selected_lesson_ids.filter(function (id) { return !!id; })
-        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : []),
-      deck_mode: ["random", "sequential"].indexOf(row.deck_mode || cp.deck_mode || cp.mode || row.mode) >= 0 ? (row.deck_mode || cp.deck_mode || cp.mode || row.mode) : "priority",
-      deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(row.deck_filter || cp.deck_filter || cp.filter || row.filter) >= 0 ? (row.deck_filter || cp.deck_filter || cp.filter || row.filter) : "all",
+      selected_lesson_ids: queueEmpty ? [] : ((Array.isArray(row.selected_lesson_ids) && row.selected_lesson_ids.length)
+        ? row.selected_lesson_ids.filter(function (id) { return !!id; })
+        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : [])),
+      deck_mode: deckModeForFilter(deckFilter),
+      deck_filter: deckFilter,
+      queue_empty: queueEmpty,
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || null,
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
@@ -200,16 +211,18 @@
   }
   function statesPushItems(studyState, nowIso) {
     if (!studyState) return [];
+    var deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode);
+    var deckMode = deckModeForFilter(deckFilter);
     return [{
       scope_key: STUDY_SCOPE,
       current_word_id: studyState.word_id || null,
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
       selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
-      deck_mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority",
-      deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all",
+      deck_mode: deckMode,
+      deck_filter: deckFilter,
       minimal_mode: studyState.minimal_mode === true,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority", mode: ["random", "sequential"].indexOf(studyState.deck_mode || studyState.mode) >= 0 ? (studyState.deck_mode || studyState.mode) : "priority", deck_filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all", filter: ["due", "unknown", "half", "unlearned", "known"].indexOf(studyState.deck_filter || studyState.filter) >= 0 ? (studyState.deck_filter || studyState.filter) : "all", study_tour_seen_at: studyState.study_tour_seen_at || null, guide_seen: !!studyState.study_tour_seen_at, minimal_mode: studyState.minimal_mode === true },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckMode, mode: deckMode, deck_filter: deckFilter, filter: deckFilter, study_tour_seen_at: studyState.study_tour_seen_at || null, guide_seen: !!studyState.study_tour_seen_at, minimal_mode: studyState.minimal_mode === true, queue_empty: studyState.queue_empty === true },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
       sound_volume: undefined,

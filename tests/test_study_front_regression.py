@@ -65,7 +65,14 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v5'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v6'" in gen_sw  # prod khong ket shell cu
+
+
+def test_front_word_centered_horizontally():
+    """Mat truoc can giua ngang moi che do; tu dai xuong hang van giua."""
+    for f, s in _texts():
+        assert ".word-form-row { display: flex; align-items: center; justify-content: center;" in s, f
+        assert "text-align: center; }" in s, f
 
 
 def test_next_word_always_visible_clickable_before_grade():
@@ -77,3 +84,29 @@ def test_next_word_always_visible_clickable_before_grade():
         assert "nx.disabled = curIdx >= words.length - 1" in s, f
         assert "scheduleGradeAdvance(w, grade)" in s, f
         assert "cancelGradeAdvance()" in s, f
+
+
+def test_one_queue_path_for_one_or_many_lessons():
+    """Chon/doi Hang doi ap ngay cho 1/nhieu bai; khong nut xac nhan,
+    khong Thu tu hoc, khong loc Da thuoc/50-50."""
+    for f, s in _texts():
+        assert "Học các bài đã chọn" not in s, f
+        assert "Thứ tự học" not in s, f
+        assert 'id="multiSelectStart"' not in s, f
+        assert 'id="deckModeGroup"' not in s, f
+        assert 'data-deck-filter="half"' not in s, f
+        assert 'data-deck-filter="known"' not in s, f
+        for value in ("default", "all", "unlearned", "unknown", "due"):
+            assert f'data-deck-filter="{value}"' in s, (f, value)
+        assert "Hàng đợi: Mặc định" in s, f
+        assert "function applyQueue(opts)" in s, f
+        assert "return applyQueue();" in s, f  # toggle/range/clear
+        assert 'deckFilter = ["default", "all", "unlearned", "unknown", "due"]' in s, f
+        assert "selected_lesson_ids: selectedLessonIds.slice()" in s, f
+        assert "queue_empty: selectedLessonIds.length === 0" in s, f
+        assert 'if (f === "default") return !e || !entryEverKnown(e) || statsEntryDue(e);' in s, f
+        assert 'if (f === "unknown") return e.mastery_level === "unknown";' in s, f
+        assert "words = shuffledWordsForLesson(ls.id)" not in s, f
+    sync = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
+    assert "function normalizeDeckFilter(value, legacyMode)" in sync
+    assert "queue_empty" in sync

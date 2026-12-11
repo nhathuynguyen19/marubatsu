@@ -1,43 +1,55 @@
-from app.deck_queue import order_deck
+from app.deck_queue import normalize_deck_filter, order_deck
 
 
 def _items():
     return [
-        {"id": "known", "mastery_level": "known", "lesson_id": "l1"},
-        {"id": "unlearned", "mastery_level": None, "lesson_id": "l2"},
-        {"id": "unknown", "mastery_level": "unknown", "due": True, "lesson_id": "l1"},
-        {"id": "half", "mastery_level": "half", "lesson_id": "l2"},
-        {"id": "forgotten", "mastery_level": "forgotten", "due": True, "lesson_id": "l1"},
-        {"id": "due", "mastery_level": "known", "due": True, "lesson_id": "l2"},
+        {"id": "known", "mastery_level": "known", "ever_known": True, "due": False, "lesson_id": "l1"},
+        {"id": "unlearned", "mastery_level": None, "ever_known": False, "due": False, "lesson_id": "l2"},
+        {"id": "unknown", "mastery_level": "unknown", "ever_known": False, "due": False, "lesson_id": "l1"},
+        {"id": "half", "mastery_level": "half", "ever_known": False, "due": False, "lesson_id": "l2"},
+        {"id": "forgotten", "mastery_level": "forgotten", "ever_known": True, "due": False, "lesson_id": "l1"},
+        {"id": "due-known", "mastery_level": "known", "ever_known": True, "due": True, "lesson_id": "l2"},
+        {"id": "due-forgotten", "mastery_level": "forgotten", "ever_known": True, "due": True, "lesson_id": "l1"},
+        {"id": "due-unknown", "mastery_level": "unknown", "ever_known": False, "due": True, "lesson_id": "l2"},
     ]
 
 
-def test_deck_priority_exact_levels():
+def test_default_queue_is_sequential_due_or_never_known():
     assert [x["id"] for x in order_deck(_items())] == [
-        "due",
-        "forgotten",
-        "half",
-        "unknown",
         "unlearned",
-        "known",
-    ]
-
-
-def test_deck_modes_filter_and_recent():
-    items = _items() + [
-        {"id": "due2", "mastery_level": "half", "due": True, "lesson_id": "l1"}
-    ]
-    assert [x["id"] for x in order_deck(items, mode="sequential")] == [
-        x["id"] for x in items
-    ]
-    assert {x["id"] for x in order_deck(items, deck_filter="unknown")} == {
         "unknown",
-        "forgotten",
-    }
-    assert [x["id"] for x in order_deck(items, deck_filter="unlearned")] == [
-        "unlearned"
+        "half",
+        "due-known",
+        "due-forgotten",
+        "due-unknown",
     ]
-    deck = order_deck(items, seed=7, recent_ids=["due", "due2"])
-    assert deck[0]["id"] in {"due", "due2"}  # priority level wins over recent
-    random_deck = order_deck(items, seed=7, mode="random", recent_ids=[items[0]["id"]])
-    assert {x["id"] for x in random_deck} == {x["id"] for x in items}
+
+
+def test_named_filters_are_sequential_and_unknown_excludes_forgotten():
+    items = _items()
+    assert [x["id"] for x in order_deck(items, deck_filter="unlearned")] == ["unlearned"]
+    assert [x["id"] for x in order_deck(items, deck_filter="unknown")] == [
+        "unknown",
+        "due-unknown",
+    ]
+    assert [x["id"] for x in order_deck(items, deck_filter="due")] == [
+        "due-known",
+        "due-forgotten",
+        "due-unknown",
+    ]
+
+
+def test_all_queue_is_random_all_words_and_avoids_recent_first():
+    items = _items()
+    deck = order_deck(items, seed=7, mode="random", deck_filter="all", recent_ids=[items[0]["id"]])
+    assert {x["id"] for x in deck} == {x["id"] for x in items}
+    assert deck[0]["id"] != items[0]["id"]
+
+
+def test_legacy_state_mapping():
+    assert normalize_deck_filter("all", "random") == "all"
+    assert normalize_deck_filter("all", "priority") == "default"
+    assert normalize_deck_filter("all", "sequential") == "default"
+    assert normalize_deck_filter("half", "priority") == "default"
+    assert normalize_deck_filter("known", "priority") == "default"
+    assert normalize_deck_filter("due", "priority") == "due"

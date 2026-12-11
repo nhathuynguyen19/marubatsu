@@ -112,10 +112,8 @@
      #273449 vien #3F8F6B chu #E5E7EB; ca sang/toi. */
   #multiSelectBar { background-color: #17352A; border-color: #3F8F6B; }
   #multiSelectSummary { color: #7DD3A7; }
-  #multiSelectStart { background-color: #9FE3BD !important; color: #17352A; }
   #multiSelectClear { background-color: #273449; border-color: #3F8F6B; color: #E5E7EB; }
   #multiSelectClear:hover { background-color: #374151; }
-  #multiSelectBar .deck-mode-btn { border-color: #3F8F6B; color: #B6C0CF; background-color: transparent; }
   .dark .book.selected { box-shadow: 0 0 0 3px #7DD3A7, 0 0 0 5px rgba(63,143,107,.4), 0 0 10px 2px rgba(63,143,107,.4); filter: brightness(1.05); }
   .multi-guide-mobile { display: none; }
   @media (max-width: 767px) {
@@ -281,7 +279,8 @@
   #writeCol { min-width: 0; margin-top: 16px; }
   #writeCol #studyToolbarRow2 { margin-top: 0; }
   #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
-    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto; }
+    overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
+    text-align: center; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; }
   #answerMeaning { overflow-wrap: anywhere; }
   /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
@@ -342,7 +341,8 @@
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
      mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
-  .word-form-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .word-form-row { display: flex; align-items: center; justify-content: center;
+    gap: 8px; min-width: 0; }
   .copy-btn { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex;
     align-items: center; justify-content: center; border-radius: 6px;
     border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
@@ -457,21 +457,14 @@
              lan dau noi bat (is-first), dong/chon lan dau thi chu thuong,
              cung chieu cao nen khong nhay layout. -->
         <p id="multiSelectGuide">
-          <span class="multi-guide-desktop">Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
-          <span class="multi-guide-mobile">Bấm Chọn nhiều rồi chạm các bài</span>
+          <span class="multi-guide-desktop">Bấm một bài học ngay · Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
+          <span class="multi-guide-mobile">Bấm một bài học ngay · Chọn nhiều rồi chạm các bài</span>
           <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
         </p>
         <div id="multiSelectBarSlot">
           <div id="multiSelectBar" class="hidden flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
-            <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ</span>
-            <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A">Học các bài đã chọn</button>
+            <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ · còn 0 từ</span>
             <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
-            <span class="text-sm font-semibold" style="color:#B6C0CF">Thứ tự học</span>
-            <span id="deckModeGroup" class="inline-flex flex-wrap gap-1" role="group" aria-label="Thứ tự học">
-              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="priority" aria-pressed="true">Ưu tiên ôn</button>
-              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="random" aria-pressed="false">Ngẫu nhiên</button>
-              <button type="button" class="deck-mode-btn rounded-lg border border-[#16A34A] px-2.5 py-1.5 text-sm font-semibold" data-deck-mode="sequential" aria-pressed="false">Theo thứ tự</button>
-            </span>
           </div>
         </div>
         <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-2">Bấm vào một quyển sách để mở ra học.</p>
@@ -542,7 +535,7 @@
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg>
             <span id="lessonLink" class="truncate" style="max-width:min(62vw,260px)">Đang học …</span>
           </span>
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative flex shrink-0 items-center gap-1.5 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[96px] | DROPDOWN_LABEL_ID_ATTR: id="deckFilterLabel" | DROPDOWN_LABEL_CLASS: dropdown-label | DROPDOWN_LABEL: Tất cả | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="deckFilterMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS: <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Tất cả" data-deck-filter="all">Tất cả</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Thuộc 50-50" data-deck-filter="half">Thuộc 50-50</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đã thuộc" data-deck-filter="known">Đã thuộc</button></li> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative flex shrink-0 items-center gap-1.5 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[132px] | DROPDOWN_LABEL_ID_ATTR: id="deckFilterLabel" | DROPDOWN_LABEL_CLASS: dropdown-label | DROPDOWN_LABEL: Hàng đợi: Mặc định | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="deckFilterMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS: <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Mặc định" data-deck-filter="default">Mặc định</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tất cả" data-deck-filter="all">Tất cả</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li> -->
           <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
                goc phai tren cua the hoc. -->
           <span class="ml-auto flex items-center gap-1.5">
@@ -851,14 +844,28 @@
    * selected_lesson_ids top-level PUT/sync (contract Code Business).
    * mixedMode = deck hien tai la deck tron nhieu bai. */
   var multiSelectMode = false, mixedMode = false, selectedLessonIds = [], mixedRestored = false;
-  var deckMode = "priority"; // priority | random | sequential (mac dinh Uu tien on)
-  var deckFilter = "all"; // all | due | unknown | half | unlearned | known
+  /* Mot duong hang doi cho 1/nhieu bai: selectedLessonIds la cac bai cua
+   * hang doi (1, nhieu, hoac [] sau Bo chon het). deckFilter la gia tri
+   * duy nhat cua dropdown Hang doi; deckMode chi la truong tuong thich
+   * suy ra de luu state cu (all -> random, con lai -> sequential). */
+  var deckMode = "sequential";
+  var deckFilter = "default"; // default | all | unlearned | unknown | due
+  var queueEmpty = false; // true chi khi nguoi hoc Bo chon het (phan biet state cu selected=[])
+  var queuePartial = false; // lesson-first moi co 1 bai trong lua chon nhieu bai
+  var queueApplySeq = 0; // chong race khi chon/doi loc lien tiep
   var minimalMode = false; // Minimal: chi the lon + cham (+ tien do desktop), an vung viet/ke
   var MINIMAL_KEY = "marubatsu-study-minimal-v1";
   var recentWordIds = []; // tu vua hoc trong phien: tranh lap ngay khi dung lai hang doi
-  function normalizeDeckMode(v) { return (v === "random" || v === "sequential") ? v : "priority"; }
-  function normalizeDeckFilter(v) {
-    return ["due", "unknown", "half", "unlearned", "known"].indexOf(v) >= 0 ? v : "all";
+  function deckModeForFilter(filter) { return filter === "all" ? "random" : "sequential"; }
+  function normalizeDeckFilter(v, legacyMode) {
+    if (["default", "due", "unknown", "unlearned"].indexOf(v) >= 0) return v;
+    /* State cu: all+random = Tat ca ngau nhien; all+priority/sequential,
+     * half/known va gia tri la -> Mac dinh tuan tu FSRS. */
+    if (v === "all") return legacyMode === "random" ? "all" : "default";
+    return "default";
+  }
+  function normalizeDeckMode(v, filter) {
+    return deckModeForFilter(normalizeDeckFilter(filter, v));
   }
   var multiAnchorLessonId = null; // moc Shift chon day lien tiep tren ke hien tai
   var MULTI_HINT_KEY = "marubatsu-multi-hint-seen-v1";
@@ -939,13 +946,16 @@
   function loadLocalCaches() {
     try { var s = JSON.parse(lsGet(STATE_CACHE_KEY) || "null"); if (s && typeof s === "object") studyState = s; } catch (e) {}
     try { var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null"); if (g && typeof g === "object") gradeCache = g; } catch (e) {}
-    if (studyState && Array.isArray(studyState.selected_lesson_ids)) {
-      selectedLessonIds = studyState.selected_lesson_ids.filter(function (id) { return !!id; });
-    }
     if (studyState) {
-      studyTourSeenAt = studyState.study_tour_seen_at || (studyState.checkpoint && studyState.checkpoint.study_tour_seen_at) || null;
-      deckMode = normalizeDeckMode(studyState.deck_mode || studyState.mode);
-      deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter);
+      var localCp = studyState.checkpoint || {};
+      queueEmpty = studyState.queue_empty === true || localCp.queue_empty === true;
+      var localSelected = Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids
+        : (Array.isArray(localCp.selected_lesson_ids) ? localCp.selected_lesson_ids : []);
+      selectedLessonIds = queueEmpty ? [] : localSelected.filter(function (id) { return !!id; });
+      studyTourSeenAt = studyState.study_tour_seen_at || localCp.study_tour_seen_at || null;
+      deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter || localCp.deck_filter || localCp.filter,
+        studyState.deck_mode || studyState.mode || localCp.deck_mode || localCp.mode);
+      deckMode = deckModeForFilter(deckFilter);
       minimalMode = studyState.minimal_mode === true ||
         (studyState.checkpoint && studyState.checkpoint.minimal_mode === true) ||
         lsGet(MINIMAL_KEY) === "1";
@@ -954,7 +964,7 @@
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; deckMode = "priority"; deckFilter = "all"; minimalMode = lsGet(MINIMAL_KEY) === "1";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "sequential"; deckFilter = "default"; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -1201,7 +1211,7 @@
     if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     if (suppressStateSave) return; // đang khôi phục vị trí: không ghi đè
     if (!curLesson || !curWord()) return;
-    var srcLessonId = (mixedMode && curWord()._srcLessonId) || curLesson.id;
+    var srcLessonId = curWord()._srcLessonId || curLesson.id;
     var srcCourse = courseOfLesson(srcLessonId) || curCourse;
     studyState = {
       course_id: srcCourse ? srcCourse.id : null,
@@ -1209,14 +1219,41 @@
       word_id: curWord().id,
       word_index: curIdx,
       deck_order: words.map(function (w) { return w.id; }),
-      selected_lesson_ids: mixedMode ? selectedLessonIds.slice() : [],
-      deck_mode: deckMode,
+      selected_lesson_ids: selectedLessonIds.slice(),
+      deck_mode: deckModeForFilter(deckFilter),
       deck_filter: deckFilter,
+      queue_empty: false,
       study_tour_seen_at: studyTourSeenAt,
       minimal_mode: minimalMode,
       write_mode: writeMode,
       updated_at: new Date().toISOString()
     };
+    persistLocalCaches();
+    putStudyState();
+  }
+  /* Luu hang doi trong (Bo chon het hoac loc khong con tu): saveStudyState
+   * can tu hien tai nen duong nay ghi selected/filter/deck_order=[] de
+   * reload khong hoi deck cu. queue_empty chi true khi khong chon bai. */
+  function saveQueueState() {
+    if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
+    if (suppressStateSave) return;
+    deckMode = deckModeForFilter(deckFilter);
+    studyState = {
+      course_id: curCourse ? curCourse.id : null,
+      lesson_id: selectedLessonIds.length ? (curLesson ? curLesson.id : selectedLessonIds[0]) : null,
+      word_id: null,
+      word_index: 0,
+      deck_order: [],
+      selected_lesson_ids: selectedLessonIds.slice(),
+      deck_mode: deckMode,
+      deck_filter: deckFilter,
+      queue_empty: selectedLessonIds.length === 0,
+      study_tour_seen_at: studyTourSeenAt,
+      minimal_mode: minimalMode,
+      write_mode: writeMode,
+      updated_at: new Date().toISOString()
+    };
+    queueEmpty = studyState.queue_empty;
     persistLocalCaches();
     putStudyState();
   }
@@ -1227,12 +1264,12 @@
       current_course_id: studyState.course_id || null,
       current_lesson_id: studyState.lesson_id || null,
       selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
-      deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode),
-      deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter),
+      deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)),
+      deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode),
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
       minimal_mode: studyState.minimal_mode === true || minimalMode,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), mode: normalizeDeckMode(studyState.deck_mode || studyState.mode), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter), study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -1260,16 +1297,22 @@
   function normalizeStateRow(row) {
     if (!row) return null;
     var cp = row.checkpoint || {};
+    var queueEmptyRow = row.queue_empty === true || cp.queue_empty === true;
+    var rawFilter = row.deck_filter || cp.deck_filter || cp.filter || row.filter;
+    var rawMode = row.deck_mode || cp.deck_mode || cp.mode || row.mode;
+    var normalizedFilter = normalizeDeckFilter(rawFilter, rawMode);
     return {
       course_id: row.current_course_id || cp.course_id || row.course_id || null,
       lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
       word_id: row.current_word_id || cp.word_id || row.word_id || null,
       word_index: (typeof cp.word_index === "number") ? cp.word_index : (typeof row.word_index === "number" ? row.word_index : 0),
       deck_order: Array.isArray(cp.deck_order) ? cp.deck_order : (Array.isArray(row.deck_order) ? row.deck_order : null),
-      selected_lesson_ids: Array.isArray(row.selected_lesson_ids) ? row.selected_lesson_ids.filter(function (id) { return !!id; })
-        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : []),
-      deck_mode: normalizeDeckMode(row.deck_mode || cp.deck_mode || cp.mode || row.mode),
-      deck_filter: normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter),
+      selected_lesson_ids: queueEmptyRow ? [] : ((Array.isArray(row.selected_lesson_ids) && row.selected_lesson_ids.length)
+        ? row.selected_lesson_ids.filter(function (id) { return !!id; })
+        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : [])),
+      deck_mode: deckModeForFilter(normalizedFilter),
+      deck_filter: normalizedFilter,
+      queue_empty: queueEmptyRow,
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
@@ -1386,7 +1429,8 @@
     var sec = $("todayStats");
     if (!sec) return;
     var g = statsGlobalCounts();
-    var lessonList = mixedMode ? words : ((curLesson && wordsByLesson[curLesson.id]) ? wordsByLesson[curLesson.id] : []);
+    var lessonList = selectedLessonIds.length ? collectSelectedWords()
+      : ((curLesson && wordsByLesson[curLesson.id]) ? wordsByLesson[curLesson.id] : []);
     var l = statsCountsForWords(lessonList);
     var lessonTotal = lessonList.length;
     var setText = function (id, txt) { var el = $(id); if (el) el.textContent = txt; };
@@ -1596,7 +1640,7 @@
     if (!out.length) return false;
     words.forEach(function (w) { if (!seen[w.id]) out.push(w); });
     words = out;
-    if (curLesson && !mixedMode) shuffledWordsByLesson[curLesson.id] = words;
+    if (curLesson && selectedLessonIds.length === 1 && deckFilter === "all") shuffledWordsByLesson[curLesson.id] = words;
     return true;
   }
   /* Ghi vi tri thuc te dang hien vao cache local (khong PUT, giu
@@ -1605,8 +1649,8 @@
    * updated_at null khi chua tung luu -> state server moi hon van thang. */
   function persistRestoredPositionLocal(target) {
     if (!curLesson || !curWord()) return;
-    if (!mixedMode && target && target.lesson_id && String(target.lesson_id) !== String(curLesson.id)) return;
-    var srcLessonId2 = (mixedMode && curWord()._srcLessonId) || curLesson.id;
+    if (selectedLessonIds.length <= 1 && target && target.lesson_id && String(target.lesson_id) !== String(curLesson.id)) return;
+    var srcLessonId2 = curWord()._srcLessonId || curLesson.id;
     var srcCourse2 = courseOfLesson(srcLessonId2) || curCourse;
     studyState = {
       course_id: srcCourse2 ? srcCourse2.id : (target && target.course_id) || null,
@@ -1616,14 +1660,16 @@
       deck_order: words.map(function (w) { return w.id; }),
       selected_lesson_ids: (target && Array.isArray(target.selected_lesson_ids) && target.selected_lesson_ids.length)
         ? target.selected_lesson_ids.slice() : selectedLessonIds.slice(),
-      deck_mode: normalizeDeckMode((target && (target.deck_mode || target.mode)) || deckMode),
-      deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter),
+      deck_mode: deckModeForFilter(normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter, (target && (target.deck_mode || target.mode)) || deckMode)),
+      deck_filter: normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter, (target && (target.deck_mode || target.mode)) || deckMode),
+      queue_empty: false,
       study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
       minimal_mode: (target && typeof target.minimal_mode === "boolean") ? target.minimal_mode : minimalMode,
       write_mode: writeMode,
       updated_at: (target && target.updated_at) || null
     };
     if (studyState.selected_lesson_ids.length) selectedLessonIds = studyState.selected_lesson_ids.slice();
+    queueEmpty = false; mixedMode = selectedLessonIds.length > 1;
     deckMode = studyState.deck_mode; deckFilter = studyState.deck_filter;
     if (studyState.study_tour_seen_at) studyTourSeenAt = studyState.study_tour_seen_at;
     if (typeof studyState.minimal_mode === "boolean" && studyState.minimal_mode !== minimalMode) {
@@ -1634,7 +1680,8 @@
     persistLocalCaches();
   }
   function applyRestoredPosition(target) {
-    if (!target || !curLesson || String(target.lesson_id) !== String(curLesson.id) || !words.length) return false;
+    if (!target || !curLesson || !words.length) return false;
+    if (selectedLessonIds.length <= 1 && String(target.lesson_id) !== String(curLesson.id)) return false;
     reorderDeckByIds(target.deck_order);
     var idx = 0, found = false;
     if (target.word_id) {
@@ -3153,14 +3200,16 @@
     if (!w) {
       /* Phân biệt bài trống thật với bài tải lỗi (L5). Dọn sạch giao diện
        * như khi đổi từ — không để nguyên từ cũ hiển thị. */
-      if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
-      else setStatus("Bài này chưa có từ.");
+      if (!selectedLessonIds.length && queueEmpty) setStatus("Chưa chọn bài nào. Bấm một bài trên kệ để học.");
+      else if (selectedLessonIds.length && collectSelectedWords().length) setStatus("Không còn từ nào trong Hàng đợi “" + deckFilterLabel(deckFilter) + "”. Đổi Hàng đợi để học tiếp.");
+      else if (curLesson && loadErrors[curLesson.id]) setStatus("Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.");
+      else setStatus(selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.");
       var wf0 = $("wordForm"); if (wf0) wf0.textContent = "…";
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "…";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "…";
       var cb0 = $("copyWordBtn"); if (cb0) { cb0.classList.add("hidden"); cb0.disabled = true; cb0.tabIndex = -1; }
-      var ct0 = $("wordCounter"); if (ct0) ct0.textContent = "Từ – / –";
+      var ct0 = $("wordCounter"); if (ct0) ct0.textContent = selectedLessonIds.length || queueEmpty ? "Từ 0 / 0" : "Từ – / –";
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
       if (nx0) nx0.disabled = true;
@@ -3171,9 +3220,20 @@
        * đã dọn ở selectCourse): badge/link cũng về "…" để không hiện bài
        * của khóa cũ. Bài trống thật thì curLesson vẫn có nên badge/link
        * giữ nguyên (bài vẫn đang được chọn, chỉ là bài trống). */
-      if (!curLesson) {
+      if (!curLesson || !selectedLessonIds.length) {
         var bg0 = $("lessonBadge"); if (bg0) bg0.textContent = "…";
-        var lk0 = $("lessonLink"); if (lk0) lk0.textContent = "…";
+        var lk0 = $("lessonLink"); if (lk0) lk0.textContent = queueEmpty ? "Chưa chọn bài" : "…";
+      } else {
+        var bg1 = $("lessonBadge"), srcLesson0 = lessonById(selectedLessonIds[0]) || curLesson;
+        var srcCourse0 = srcLesson0 ? (courseOfLesson(srcLesson0.id) || curCourse) : curCourse;
+        if (bg1 && srcLesson0) bg1.textContent = (srcCourse0 ? srcCourse0.code + " · " : "") + lessonDisplayName(srcLesson0);
+        var lk1 = $("lessonLink");
+        if (lk1 && srcLesson0) {
+          lk1.textContent = selectedLessonIds.length > 1
+            ? ("Học trộn " + selectedLessonIds.length + " bài · Hàng đợi " + deckFilterLabel(deckFilter))
+            : ("Đang học " + courseLessonLabel(srcCourse0, srcLesson0));
+          lk1.title = lk1.textContent;
+        }
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
@@ -3182,19 +3242,19 @@
       return;
     }
     var badge = $("lessonBadge");
-    var srcLesson = (mixedMode && w._srcLessonId) ? lessonById(w._srcLessonId) : curLesson;
+    var srcLesson = w._srcLessonId ? (lessonById(w._srcLessonId) || curLesson) : curLesson;
     var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     var link = $("lessonLink");
     if (link && srcLesson) {
-      link.textContent = mixedMode
+      link.textContent = selectedLessonIds.length > 1
         ? ("Học trộn " + selectedLessonIds.length + " bài · từ thuộc " + courseLessonLabel(srcCourse, srcLesson))
-        : ("Đang học " + courseLessonLabel(curCourse, curLesson));
+        : ("Đang học " + courseLessonLabel(srcCourse, srcLesson));
       /* Tu lien ket: thong tin bai goc giu o dong phia tren nay, khong
        * con dong rieng duoi mat chu (Giam doc 11/12). Hoc tron da co
        * "tu thuoc <bai nguon>" o tren nen khong lap lai. */
-      if (!mixedMode) {
-        var homeIdTop = linkHomeLessonId(w);
+      if (selectedLessonIds.length <= 1) {
+        var homeIdTop = linkHomeLessonId(w, srcLesson);
         if (homeIdTop) {
           var homeLabelTop = linkHomeLessonLabel(homeIdTop);
           /* Badge ben trai da hien bai dang hoc; dong nay rut gon de
@@ -3318,7 +3378,7 @@
       var b = el("button", "book rounded-lg px-1.5 py-6 md:px-2 md:py-0 md:w-20 md:h-28 md:mx-auto md:flex md:flex-col md:items-center md:justify-center text-white hover:brightness-110 transition " + (ls.book_type === "Katsudoo" ? "bg-[#22355C]" : "bg-[#3E5F8F]"));
       b.type = "button";
       b.dataset.lessonId = ls.id;
-      if (curLesson && ls.id === curLesson.id && !mixedMode) b.classList.add("active");
+      if (curLesson && ls.id === curLesson.id && selectedLessonIds.length <= 1) b.classList.add("active");
       if (selectedLessonIds.indexOf(ls.id) >= 0) {
         b.classList.add("selected");
         b.appendChild(el("span", "book-check", "✓"));
@@ -3374,16 +3434,18 @@
     return null;
   }
   function selectedWordCount() {
-    var seen = {}, n = 0, allLoaded = selectedLessonIds.length > 0;
+    var missing = selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; });
+    if (!missing) return collectSelectedWords().length;
+    var seen = {}, n = 0;
     selectedLessonIds.forEach(function (lid) {
       var list = wordsByLesson[lid];
-      if (!list) { allLoaded = false; var ls = lessonById(lid); n += (ls && ls.word_count) || 0; return; }
+      if (!list) { var ls = lessonById(lid); n += (ls && ls.word_count) || 0; return; }
       list.forEach(function (w) { if (w && w.id && !seen[w.id]) { seen[w.id] = true; n++; } });
     });
     return n;
   }
   function renderMultiSelectBar() {
-    var bar = $("multiSelectBar"), sum = $("multiSelectSummary"), start = $("multiSelectStart");
+    var bar = $("multiSelectBar"), sum = $("multiSelectSummary");
     var toggle = $("multiSelectToggle"), hint = $("shelfHint");
     if (toggle) {
       toggle.textContent = multiSelectMode ? "Đang chọn nhiều bài ✓" : "Chọn nhiều bài";
@@ -3394,8 +3456,8 @@
       toggle.style.borderColor = multiSelectMode ? "#16A34A" : "";
     }
     if (hint) hint.textContent = multiSelectMode
-      ? "Chạm sách để chọn/bỏ chọn — đổi khóa vẫn giữ các bài đã chọn."
-      : "Bấm vào một quyển sách để mở ra học.";
+      ? "Chạm sách để chọn/bỏ chọn — hàng đợi cập nhật ngay, đổi khóa vẫn giữ các bài đã chọn."
+      : "Bấm vào một quyển sách để học ngay.";
     renderMultiHint();
     if (!bar) return;
     var show = multiSelectMode || selectedLessonIds.length > 0;
@@ -3405,15 +3467,8 @@
       var remain = selectedLessonIds.length ? filteredSelectedWordCount() : 0;
       sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ · còn " + remain + " từ";
     }
-    if (start) start.disabled = selectedLessonIds.length < 2;
-    document.querySelectorAll(".deck-mode-btn").forEach(function (b) {
-      var active = b.dataset.deckMode === deckMode;
-      b.setAttribute("aria-pressed", active ? "true" : "false");
-      b.style.backgroundColor = active ? "#9FE3BD" : "transparent";
-      b.style.color = active ? "#17352A" : "";
-    });
     var fl = $("deckFilterLabel");
-    if (fl) fl.textContent = deckFilterLabel(deckFilter);
+    if (fl) fl.textContent = "Hàng đợi: " + deckFilterLabel(deckFilter);
     document.querySelectorAll(".deck-filter-item").forEach(function (b) {
       b.classList.toggle("font-semibold", b.dataset.deckFilter === deckFilter);
     });
@@ -3423,8 +3478,11 @@
       word_id: curWord() ? curWord().id : null, word_index: curIdx, deck_order: words.map(function (w) { return w.id; }),
       write_mode: writeMode, updated_at: null };
     studyState.selected_lesson_ids = selectedLessonIds.slice();
+    deckMode = deckModeForFilter(deckFilter);
     studyState.deck_mode = deckMode;
     studyState.deck_filter = deckFilter;
+    studyState.queue_empty = selectedLessonIds.length === 0;
+    queueEmpty = studyState.queue_empty;
     persistLocalCaches();
   }
   function toggleLessonSelection(ls) {
@@ -3432,8 +3490,7 @@
     if (i >= 0) selectedLessonIds.splice(i, 1);
     else selectedLessonIds.push(ls.id);
     markMultiHintSeen();
-    persistSelectionLocal();
-    renderBookshelf();
+    return applyQueue();
   }
   function markMultiHintSeen() {
     lsSet(MULTI_HINT_KEY, "1");
@@ -3449,9 +3506,8 @@
     var close = $("multiSelectHintClose");
     if (close) close.classList.toggle("hidden", seen);
   }
-  /* Shift: chon day lien tiep tu moc (bai bam truoc) toi bai nay tren ke
-   * hien tai, cong vao lua chon (giu bai khoa khac). Chua co moc thi
-   * coi nhu chon bai nay lam moc. */
+  /* Shift: chon day lien tiep tu moc toi bai nay tren ke hien tai, cong
+   * vao lua chon (giu bai khoa khac), roi ap hang doi ngay. */
   function selectLessonRange(toIdx) {
     var fromIdx = -1;
     for (var i = 0; i < lessons.length; i++) if (lessons[i].id === multiAnchorLessonId) { fromIdx = i; break; }
@@ -3461,23 +3517,14 @@
       if (selectedLessonIds.indexOf(lessons[j].id) < 0) selectedLessonIds.push(lessons[j].id);
     }
     markMultiHintSeen();
-    persistSelectionLocal();
-    renderBookshelf();
+    return applyQueue();
   }
-  /* Bo chon het: CHI xoa trang thai chon tai cho. Khong selectLesson/
-   * dung lai deck (truoc day dang hoc tron thi deck bi dung lai ve tu
-   * dau, nhin nhu trang tai lai + mat cuon/vi tri). Giu nguyen deck,
-   * tu hien tai, cuon trang va tien do; chon lai roi Hoc tron thi
-   * startMixedStudy dung deck moi. */
+  /* Bo chon het: hang doi trong ngay tai cho, khong tai lai trang va
+   * khong giu deck cu. Chon lai 1/nhieu bai se dung hang doi moi. */
   function clearLessonSelection() {
     selectedLessonIds = [];
     multiSelectMode = false;
-    mixedMode = false;
-    persistSelectionLocal();
-    renderBookshelf(); // bo khung/tich + an thanh tom tat tai cho
-    var link = $("lessonLink");
-    if (link && curLesson) { link.textContent = "Đang học " + courseLessonLabel(curCourse, curLesson); link.title = link.textContent; }
-    saveStudyState();
+    return applyQueue();
   }
   function setMultiSelectMode(on) {
     multiSelectMode = !!on;
@@ -3485,8 +3532,8 @@
     persistSelectionLocal();
     renderBookshelf();
   }
-  /* Doi khoa trong luc chon nhieu bai: chi doi ke sach, giu deck dang hoc
-   * + cac bai da chon o khoa khac. */
+  /* Doi khoa trong luc chon nhieu bai: chi doi ke sach, giu hang doi +
+   * cac bai da chon o khoa khac. */
   function selectCourseShelfOnly(c) {
     curCourse = c;
     renderCourseMenu();
@@ -3496,37 +3543,37 @@
     }).catch(function () { lessons = []; renderBookshelf(); });
   }
   function deckFilterLabel(v) {
-    return { all: "Tất cả", due: "Đến hạn", unknown: "Chưa thuộc", half: "Thuộc 50-50", unlearned: "Chưa học", known: "Đã thuộc" }[normalizeDeckFilter(v)];
+    var f = ["default", "all", "unlearned", "unknown", "due"].indexOf(v) >= 0 ? v : normalizeDeckFilter(v);
+    return { default: "Mặc định", all: "Tất cả", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }[f];
   }
   function gradeEntryFor(w) {
     var kind = wordKind(w);
     return kind ? (gradeCache[gradeCacheKey(kind)] || null) : null;
   }
-  /* Muc uu tien dung thu tu Hana/Chu tich: den han, quen, 50-50,
-   * chua thuoc, chua hoc, da thuoc. Den han = known/half da toi ngay
-   * on; forgotten/unknown co muc rieng ke ca khi da qua han. */
-  function mixedPriority(w) {
-    var e = gradeEntryFor(w);
-    if (!e) return 4; // chua hoc
-    if (e.mastery_level === "forgotten") return 1;
-    if (e.mastery_level === "unknown") return 3;
-    if (e.mastery_level === "half") return statsEntryDue(e) ? 0 : 2;
-    if (e.mastery_level === "known") return statsEntryDue(e) ? 0 : 5;
-    return 4;
+  function entryEverKnown(e) {
+    if (!e) return false;
+    if (typeof e.ever_known === "boolean") return e.ever_known;
+    return e.mastery_level === "known" || e.mastery_level === "forgotten";
   }
+  /* Hang doi duy nhat:
+   * - default: tuan tu, FSRS den han OR chua tung thuoc (chua hoc,
+   *   Chua thuoc, 50-50, Da thuoc/Da quen da den han).
+   * - all: moi tu, ngau nhien.
+   * - unlearned/unknown/due: tuan tu; unknown chi mastery unknown,
+   *   due la co tien do va da toi ngay on. */
   function wordMatchesDeckFilter(w, filter) {
-    var f = normalizeDeckFilter(filter || deckFilter);
+    var f = filter || deckFilter;
+    if (["default", "all", "unlearned", "unknown", "due"].indexOf(f) < 0) f = normalizeDeckFilter(f, deckMode);
     if (f === "all") return true;
     var e = gradeEntryFor(w);
     if (f === "unlearned") return !e;
+    if (f === "default") return !e || !entryEverKnown(e) || statsEntryDue(e);
     if (!e) return false;
-    if (f === "due") return statsBucket(e) === "due" || (e.mastery_level === "half" && statsEntryDue(e));
-    if (f === "unknown") return e.mastery_level === "unknown" || e.mastery_level === "forgotten";
-    if (f === "half") return e.mastery_level === "half";
-    if (f === "known") return e.mastery_level === "known" && !statsEntryDue(e);
+    if (f === "due") return statsEntryDue(e);
+    if (f === "unknown") return e.mastery_level === "unknown";
     return true;
   }
-  function collectMixedWords() {
+  function collectSelectedWords() {
     var seen = {}, out = [];
     selectedLessonIds.forEach(function (lid) {
       (wordsByLesson[lid] || []).forEach(function (w) {
@@ -3548,11 +3595,12 @@
     });
     return out;
   }
+  function collectMixedWords() { return collectSelectedWords(); }
   function filteredSelectedWordCount() {
-    return collectMixedWords().filter(function (w) { return wordMatchesDeckFilter(w); }).length;
+    return collectSelectedWords().filter(function (w) { return wordMatchesDeckFilter(w); }).length;
   }
-  /* Xao roi tron bai: tham lam chon bai khac bai truoc khi con lua chon,
-   * uu tien bai con nhieu tu nhat (hoa thi thu tu da xao quyet dinh). */
+  /* Xao roi tron bai cho Tat ca: tranh 2 tu cung bai lien nhau khi con
+   * lua chon khac, uu tien bai con nhieu tu nhat. */
   function interleaveLessons(list) {
     var pool = shuffleArray(list), out = [], prevLesson = null;
     while (pool.length) {
@@ -3570,56 +3618,24 @@
     }
     return out;
   }
-  function avoidRecentFirst(deck, mode) {
+  function avoidRecentFirst(deck) {
     if (!deck.length || deck.length < 2 || !recentWordIds.length) return deck;
     var recent = {};
     recentWordIds.forEach(function (id) { recent[String(id)] = true; });
     if (!recent[String(deck[0].id)]) return deck;
     for (var i = 1; i < deck.length; i++) {
       if (recent[String(deck[i].id)]) continue;
-      if (mode === "priority" && mixedPriority(deck[i]) !== mixedPriority(deck[0])) break;
       var t = deck[0]; deck[0] = deck[i]; deck[i] = t;
       break;
     }
     return deck;
   }
-  function buildMixedDeck(modeOverride, filterOverride) {
-    var mode = normalizeDeckMode(modeOverride || deckMode);
-    var list = collectMixedWords().filter(function (w) { return wordMatchesDeckFilter(w, filterOverride); });
-    if (mode === "sequential") return list;
-    if (mode === "random") return avoidRecentFirst(interleaveLessons(list), mode);
-    var buckets = [[], [], [], [], [], []];
-    list.forEach(function (w) { buckets[mixedPriority(w)].push(w); });
-    var deck = [];
-    buckets.forEach(function (b) { deck = deck.concat(interleaveLessons(b)); });
-    return avoidRecentFirst(deck, mode);
+  function buildQueueDeck(filterOverride) {
+    var f = filterOverride || deckFilter;
+    var list = collectSelectedWords().filter(function (w) { return wordMatchesDeckFilter(w, f); });
+    return f === "all" ? avoidRecentFirst(interleaveLessons(list)) : list;
   }
-  function rebuildMixedQueue() {
-    if (!mixedMode) { renderMultiSelectBar(); return false; }
-    words = buildMixedDeck();
-    curIdx = 0;
-    renderBookshelf();
-    renderWord();
-    if (!words.length) {
-      setStatus("Không còn từ nào trong bộ lọc “" + deckFilterLabel(deckFilter) + "”. Đổi bộ lọc để học tiếp.");
-      var ct = $("wordCounter"); if (ct) ct.textContent = "Từ 0 / 0";
-    }
-    saveStudyState();
-    renderTodayStats();
-    return true;
-  }
-  function setDeckMode(mode) {
-    deckMode = normalizeDeckMode(mode);
-    persistSelectionLocal();
-    if (mixedMode) rebuildMixedQueue(); else renderMultiSelectBar();
-    return deckMode;
-  }
-  function setDeckFilter(filter) {
-    deckFilter = normalizeDeckFilter(filter);
-    persistSelectionLocal();
-    if (mixedMode) rebuildMixedQueue(); else renderMultiSelectBar();
-    return deckFilter;
-  }
+  function buildMixedDeck(filterOverride) { return buildQueueDeck(filterOverride); }
   function ensureSelectedLessonsLoaded() {
     var need = {};
     selectedLessonIds.forEach(function (lid) {
@@ -3628,54 +3644,115 @@
     var ps = Object.keys(need).map(function (cid) { return fetchCourseData(need[cid]).catch(function () { return null; }); });
     return Promise.all(ps);
   }
-  function startMixedStudy(opts) {
+  /* Duong duy nhat dung hang doi cho chon 1 bai, chon nhieu bai, doi
+   * Hang doi, bo het va restore. Khong nut xac nhan, khong che do rieng. */
+  function applyQueue(opts) {
     opts = opts || {};
-    if (selectedLessonIds.length < 2) return Promise.resolve(false);
-    return ensureSelectedLessonsLoaded().then(function () {
-      if (opts.restoreTarget) {
-        deckMode = normalizeDeckMode(opts.restoreTarget.deck_mode || opts.restoreTarget.mode || deckMode);
-        deckFilter = normalizeDeckFilter(opts.restoreTarget.deck_filter || opts.restoreTarget.filter || deckFilter);
+    var seq = ++queueApplySeq;
+    if (opts.restoreTarget && (opts.restoreTarget.deck_filter || opts.restoreTarget.filter)) {
+      deckFilter = normalizeDeckFilter(opts.restoreTarget.deck_filter || opts.restoreTarget.filter,
+        opts.restoreTarget.deck_mode || opts.restoreTarget.mode);
+    }
+    deckMode = deckModeForFilter(deckFilter);
+    mixedMode = selectedLessonIds.length > 1;
+    queueEmpty = selectedLessonIds.length === 0;
+    var missing = selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; });
+    function finish() {
+      if (seq !== queueApplySeq) return false;
+      queuePartial = !!(opts.allowPartial && selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; }));
+      var deck = buildQueueDeck();
+      if (opts.extraWord && opts.extraWord.id) {
+        var hasExtra = deck.some(function (w) { return String(w.id) === String(opts.extraWord.id); });
+        if (!hasExtra) {
+          var extra = {};
+          Object.keys(opts.extraWord).forEach(function (k) { extra[k] = opts.extraWord[k]; });
+          extra._srcLessonId = extra._srcLessonId || selectedLessonIds[0] || null;
+          deck.unshift(extra);
+        }
       }
-      var deck = buildMixedDeck();
-      if (!deck.length && !collectMixedWords().length) { setStatus("Các bài đã chọn chưa có từ."); return false; }
-      mixedMode = true;
-      multiSelectMode = false;
       words = deck;
       curIdx = 0;
-      var firstLesson = lessonById(selectedLessonIds[0]);
-      if (firstLesson) { curLesson = firstLesson; var fc = courseOfLesson(firstLesson.id); if (fc) curCourse = fc; }
+      mixedMode = selectedLessonIds.length > 1;
+      queueEmpty = selectedLessonIds.length === 0;
+      if (selectedLessonIds.length) {
+        var firstLesson = lessonById(selectedLessonIds[0]);
+        if (firstLesson) curLesson = firstLesson;
+        if (opts.setCourse && curLesson) {
+          var firstCourse = courseOfLesson(curLesson.id);
+          if (firstCourse) curCourse = firstCourse;
+        }
+      } else {
+        curLesson = null;
+      }
       selectedLessonIds.forEach(function (lid) { loadLessonCharacters(lid); });
       renderCourseMenu();
       renderBookshelf();
       var target = opts.restoreTarget;
+      var targetFound = false;
       if (target && (target.deck_order || target.word_id)) {
         reorderDeckByIds(target.deck_order);
         if (target.word_id) {
-          for (var i = 0; i < words.length; i++) if (String(words[i].id) === String(target.word_id)) { curIdx = i; break; }
+          for (var i = 0; i < words.length; i++) {
+            if (String(words[i].id) === String(target.word_id)) { curIdx = i; targetFound = true; break; }
+          }
         }
       }
       renderWord();
-      if (!words.length) {
-        setStatus("Không còn từ nào trong bộ lọc “" + deckFilterLabel(deckFilter) + "”. Đổi bộ lọc để học tiếp.");
-        var ctEmpty = $("wordCounter"); if (ctEmpty) ctEmpty.textContent = "Từ 0 / 0";
+      if (opts.restore) {
+        if (!queuePartial) mixedRestored = true;
+        if (!selectedLessonIds.length) {
+          studyState = target ? normalizeStateRow(target) : studyState;
+          if (studyState) { studyState.queue_empty = true; studyState.selected_lesson_ids = []; }
+          persistLocalCaches();
+        } else if (curWord() && (!target || !target.word_id || targetFound)) {
+          persistRestoredPositionLocal(target || studyState);
+        } else if (!words.length && target) {
+          studyState = normalizeStateRow(target);
+          persistLocalCaches();
+        }
+      } else if (words.length) {
+        saveStudyState();
+      } else {
+        saveQueueState();
       }
-      if (opts.restore) persistRestoredPositionLocal(target || studyState);
-      else saveStudyState();
       renderTodayStats();
+      renderMultiSelectBar();
+      if (typeof markFirstRenderDone === "function") markFirstRenderDone();
       return true;
-    });
+    }
+    if (missing && !opts.allowPartial) return ensureSelectedLessonsLoaded().then(finish);
+    return Promise.resolve(finish());
   }
-  /* Khoi phuc deck tron sau khi catalog nen xong: bai dau da render nhanh
-   * bang lesson-first, deck tron ap khi du du lieu + chua tuong tac. */
-  function maybeRestoreMixedDeck() {
-    if (mixedRestored || mixedMode || loadUserInteracted || parseStudyDeepLink()) return Promise.resolve(false);
-    var ids = (studyState && Array.isArray(studyState.selected_lesson_ids) && studyState.selected_lesson_ids.length)
-      ? studyState.selected_lesson_ids : selectedLessonIds;
-    if (!ids || ids.length < 2) return Promise.resolve(false);
-    mixedRestored = true;
+  function rebuildMixedQueue() { return applyQueue(); }
+  function setDeckFilter(filter) {
+    deckFilter = ["default", "all", "unlearned", "unknown", "due"].indexOf(filter) >= 0 ? filter : "default";
+    deckMode = deckModeForFilter(deckFilter);
+    return applyQueue().then(function () { return deckFilter; });
+  }
+  /* Tuong thich harness/state cu, khong con UI Thu tu hoc. */
+  function setDeckMode(mode) {
+    return setDeckFilter(mode === "random" ? "all" : "default").then(function () { return deckMode; });
+  }
+  function startMixedStudy(opts) { return applyQueue(opts || {}); }
+  /* Sau catalog nen: neu lesson-first moi co 1 bai cua lua chon nhieu
+   * bai, hoac custom/link moi ve, ap lai cung duong restore khi chua
+   * tuong tac. Bo het thi giu hang doi trong, khong hoi bai cu. */
+  function maybeRestoreQueue() {
+    if (mixedRestored || loadUserInteracted || parseStudyDeepLink()) return Promise.resolve(false);
+    var target = studyState ? normalizeStateRow(studyState) : null;
+    if (!target) return Promise.resolve(false);
+    if (target.queue_empty) {
+      selectedLessonIds = [];
+      deckFilter = target.deck_filter;
+      return applyQueue({ restore: true, restoreTarget: target });
+    }
+    var ids = target.selected_lesson_ids.length ? target.selected_lesson_ids : selectedLessonIds;
+    if (!ids.length) return Promise.resolve(false);
     selectedLessonIds = ids.slice();
-    return startMixedStudy({ restore: true, restoreTarget: studyState ? normalizeStateRow(studyState) : null });
+    deckFilter = target.deck_filter;
+    return applyQueue({ restore: true, restoreTarget: target });
   }
+  function maybeRestoreMixedDeck() { return maybeRestoreQueue(); }
   /* (anh 12:47) tai du lieu 1 khoa: bai + tu cua tung bai. UI-free: tra ve
      promise resolve [lesson] da sap; loi tai bai thi reject (de selectCourse
      xu ly nhu cu); loi tai tu 1 bai thi ghi loadErrors + tu = [] nhu cu.
@@ -3795,44 +3872,34 @@
   }
   function selectLesson(ls, opts) {
     opts = opts || {};
-    if (!opts.keepSelection) { mixedMode = false; if (!opts.restoreTarget) selectedLessonIds = []; }
+    var target = opts.restoreTarget ? normalizeStateRow(opts.restoreTarget) : null;
+    if (target && target.queue_empty && !opts.deepLinkWord) {
+      selectedLessonIds = [];
+      deckFilter = target.deck_filter;
+      curLesson = null;
+      return applyQueue({ restore: true, restoreTarget: target, setCourse: true });
+    }
+    if (target && target.selected_lesson_ids.length && !opts.deepLinkWord) {
+      selectedLessonIds = target.selected_lesson_ids.slice();
+    } else if (!opts.keepSelection) {
+      selectedLessonIds = [ls.id];
+      multiSelectMode = false;
+    }
+    if (target && (target.deck_filter || target.filter)) deckFilter = target.deck_filter;
+    deckMode = deckModeForFilter(deckFilter);
     curLesson = ls;
-    /* (cache-delta, mục (3) — c) tải HẾT written character của bài ngay từ
-     * đầu qua endpoint gom (1 request/bài, qua MarubatsuCache); không chặn
-     * render — ký tự thiếu thì fetchStroke tải lẻ khi cần. */
+    var lessonCourse = courseOfLesson(ls.id);
+    if (lessonCourse) curCourse = lessonCourse;
     loadLessonCharacters(ls.id);
-    words = shuffledWordsForLesson(ls.id); // ý 16: thứ tự đã xáo, ổn định trong phiên
-    /* (học từ này, anh báo 15:29) deep link tới từ tự tạo: từ chưa có trong
-       deck Kho nên chèn 1 từ đó vào cuối deck ĐÃ XÁO (chỉ từ được link tới;
-       nạp toàn bộ custom_words vào deck là chặng gộp sau). Chèn vào bản sao
-       đã xáo — không động wordsByLesson nên không lệch số đếm kệ sách /
-       mẫu số thẻ tiến độ (quyết LOW-3: từ tự tạo không tính vào thẻ); từ ở
-       lại trong deck đã xáo của phiên (quay lại bài vẫn thấy). */
-    if (opts.deepLinkWord && opts.deepLinkWord.lesson_id === ls.id) {
-      var already = false;
-      for (var i = 0; i < words.length; i++) { if (words[i].id === opts.deepLinkWord.id) { already = true; break; } }
-      if (!already) words.push(opts.deepLinkWord);
-    }
-    /* (chặng gộp, mục (2) 10/12) nạp toàn bộ từ tự tạo của bài này vào deck:
-     * customWordsCache lấy từ custom_words trong /sync/full mà restoreOnOpen
-     * đã gọi (mở trang đã có trước lần selectLesson đầu tiên). Gộp vào bản
-     * sao deck ĐÃ XÁO, theo id — từ nào đã có (vd qua deep link) thì không
-     * thêm trùng; không động wordsByLesson nên không lệch số đếm kệ sách /
-     * mẫu số thẻ tiến độ (quyết LOW-3). Từ tự tạo thêm trong phiên chỉ hiện
-     * sau reload (customWordsCache nạp 1 lần lúc mở trang). */
-    mergeCustomWordsIntoDeck(ls.id);
-    curIdx = 0;
-    renderBookshelf();
-    if (opts.restoreTarget) {
-      if (!applyRestoredPosition(opts.restoreTarget)) renderWord();
-    } else {
-      renderWord();
-    }
-    if (opts.restoreTarget && (!opts.restoreTarget.word_id || (curWord() && String(curWord().id) === String(opts.restoreTarget.word_id)))) persistRestoredPositionLocal(opts.restoreTarget);
-    else if (suppressStateSave) persistRestoredPositionLocal(null);
-    else saveStudyState();
-    renderTodayStats(); // đổi bài/khóa (kể cả lúc load) -> vẽ lại thẻ bài + tổng (lỗi 15:20)
-    if (typeof markFirstRenderDone === "function") markFirstRenderDone();
+    var allowPartial = !!target && !loadCatalogBackgroundDone &&
+      selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; });
+    return applyQueue({
+      restore: !!target,
+      restoreTarget: target,
+      allowPartial: allowPartial,
+      extraWord: (opts.deepLinkWord && opts.deepLinkWord.lesson_id === ls.id) ? opts.deepLinkWord : null,
+      setCourse: true
+    });
   }
   /* (học từ này, anh báo 15:29) deep link từ Tra cứu:
    * /study?word=<id>&lesson=<lesson_id>&course=<course_id>&type=word|custom.
@@ -3989,10 +4056,11 @@
    * Chấm link KHÔNG cần code riêng: wordKind trả kind "kho" nên postGrade
    * đã đi /study/grade-word với key w:<id> của từ Kho đích — tiến độ
    * chung là tự động; chỉ cần hiển thị rõ. */
-  function linkHomeLessonId(w) {
+  function linkHomeLessonId(w, currentLesson) {
     if (!w || w.custom_word_id) return null;
     if (!w.lesson_id) return null;
-    if (!curLesson || w.lesson_id === curLesson.id) return null;
+    var lesson = currentLesson || curLesson;
+    if (!lesson || w.lesson_id === lesson.id) return null;
     return w.lesson_id;
   }
   /* Nhãn khóa + bài đầy đủ, vd "A2-3 · L6 Katsudoo". Tên bài thật từ
@@ -4567,7 +4635,7 @@
   function lessonFirstTarget() {
     var dl = parseStudyDeepLink();
     if (dl) return { course_id: dl.course_id, lesson_id: dl.lesson_id, word_id: dl.word_id, word_index: 0, write_mode: (studyState && studyState.write_mode) || "guide", updated_at: null };
-    if (studyState && studyState.lesson_id) return normalizeStateRow(studyState);
+    if (studyState && (studyState.lesson_id || studyState.queue_empty || (studyState.checkpoint && studyState.checkpoint.queue_empty))) return normalizeStateRow(studyState);
     try {
       var me = JSON.parse(lsGet("marubatsu-me") || "null");
       var ss = me && (me.study_state || me.studyState || me.current_study_state);
@@ -4655,14 +4723,26 @@
     if (!(window.MarubatsuAuth && window.MarubatsuAuth.hasRefreshToken && window.MarubatsuAuth.hasRefreshToken())) return Promise.resolve(false);
     return withTimeout(authedApi("/study/states/" + STUDY_SCOPE), 10000).then(function (row) {
       var target = row ? normalizeStateRow(row) : null;
-      if (!target || !target.lesson_id) return false;
+      if (!target || (!target.lesson_id && !target.queue_empty)) return false;
       var sTs = Date.parse(target.updated_at || 0) || 0;
       var lTs = studyState ? (Date.parse(studyState.updated_at || 0) || 0) : 0;
       if (lTs > sTs) return false; // local moi hon giu local
       return Promise.resolve(warmP).then(function () {
         if (serverStateApplied || loadUserInteracted) return false;
+        if (target.queue_empty) {
+          serverStateApplied = true; studyState = target; persistLocalCaches();
+          selectedLessonIds = []; deckFilter = target.deck_filter;
+          return applyQueue({ restore: true, restoreTarget: target }).then(function () { return true; });
+        }
         if (curLesson && String(curLesson.id) === String(target.lesson_id)) {
           serverStateApplied = true;
+          var sameSelection = JSON.stringify(selectedLessonIds) === JSON.stringify(target.selected_lesson_ids.length ? target.selected_lesson_ids : [target.lesson_id]);
+          if (!sameSelection || deckFilter !== target.deck_filter || queuePartial) {
+            studyState = target; persistLocalCaches();
+            selectedLessonIds = target.selected_lesson_ids.length ? target.selected_lesson_ids.slice() : [target.lesson_id];
+            deckFilter = target.deck_filter;
+            return applyQueue({ restore: true, restoreTarget: target, allowPartial: !loadCatalogBackgroundDone }).then(function () { return true; });
+          }
           if (!curWord() || String(curWord().id) !== String(target.word_id || "")) {
             applyRestoredPosition(target);
           } else {
@@ -4854,6 +4934,8 @@
          * không đặt — dùng word_id trên URL như cũ. */
         var useTarget = { course_id: deepLink.course_id, lesson_id: deepLink.lesson_id,
           word_id: (deepLinkWord && deepLinkWord.id) || deepLink.word_id, word_index: 0,
+          selected_lesson_ids: [deepLink.lesson_id], deck_filter: deckFilter,
+          deck_mode: deckModeForFilter(deckFilter), queue_empty: false,
           write_mode: (target && target.write_mode) || "guide", updated_at: null };
         studyState = useTarget; // vị trí deep link thành vị trí đã lưu (như restoreOnOpen)
         persistLocalCaches();
@@ -4965,14 +5047,14 @@
       title: "Chọn một hoặc nhiều bài",
       body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
-      title: "Học các bài đã chọn",
-      body: "Thanh này cho biết đã chọn bao nhiêu bài, bao nhiêu từ. Bấm “Học các bài đã chọn” để học trộn, hoặc “Bỏ chọn hết” để chọn lại từ đầu." },
-    { sel: "#deckModeGroup", previewBar: true,
-      title: "Thứ tự học",
-      body: "Ưu tiên ôn: từ đến hạn, quên, 50-50, chưa thuộc và chưa học lên trước. Ngẫu nhiên: xáo trộn hẳn. Theo thứ tự: đi lần lượt như trong bài." },
+      title: "Bài đã chọn",
+      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay, không cần bấm xác nhận. Thanh này cho biết số bài, tổng số từ và số từ còn trong hàng đợi; “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
-      title: "Lọc từ đang học",
-      body: "Lọc hàng đợi theo trạng thái: Tất cả, Đến hạn, Chưa thuộc, Thuộc 50-50, Chưa học hoặc Đã thuộc. Đổi lọc không mất tiến độ." },
+      title: "Hàng đợi",
+      body: "Mặc định: tuần tự các từ đến hạn hoặc chưa từng thuộc. Tất cả: mọi từ, ngẫu nhiên. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
+    { sel: "#minimalToggle",
+      title: "Minimal",
+      body: "Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
     { sel: "#todayStats",
       title: "Tiến độ của bạn",
       body: "Đã thuộc (xanh), Thuộc 50-50 (vàng), Đến hạn ôn (đỏ) và tổng số từ — cập nhật ngay mỗi lần bạn chấm." },
@@ -5373,6 +5455,7 @@
         if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
         saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
         renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
+        renderMultiSelectBar(); // so tu con trong Hang doi doi theo tien do moi
         if (knownGrade) scheduleGradeAdvance(w, grade); // chỉ Thuộc tự sang từ sau
         else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
@@ -5385,16 +5468,8 @@
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
     var msToggle = $("multiSelectToggle");
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
-    var msStart = $("multiSelectStart");
-    if (msStart) msStart.addEventListener("click", function () {
-      loadUserInteracted = true;
-      startMixedStudy().then(function (ok) { if (ok) scrollStudyCardIntoView(); });
-    });
     var msClear = $("multiSelectClear");
     if (msClear) msClear.addEventListener("click", function (ev) { if (ev) ev.preventDefault(); loadUserInteracted = true; clearLessonSelection(); });
-    document.querySelectorAll(".deck-mode-btn").forEach(function (b) {
-      b.addEventListener("click", function () { loadUserInteracted = true; setDeckMode(b.dataset.deckMode); });
-    });
     document.querySelectorAll(".deck-filter-item").forEach(function (b) {
       b.addEventListener("click", function () { loadUserInteracted = true; setDeckFilter(b.dataset.deckFilter); });
     });
