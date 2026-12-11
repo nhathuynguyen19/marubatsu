@@ -119,18 +119,7 @@
    * hàng cuối đều căn giữa trong thẻ, màn hẹp lẫn rộng (grid chỉ căn
    * được khối, hàng cuối vẫn dồn trái trong khối). */
   #wgrid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  /* Nut Lat lai (Chu tich 11/12): noi bat phia DUOI the/o ly, hang rieng
-     can giua, de thay de bam ca may tinh + dien thoai, khong che nut cham. */
-  #flipRow { display: flex; justify-content: center; margin-top: 16px; }
-  #flipReading { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; max-width: 340px; min-height: 52px; padding: 12px 24px;
-    border-radius: 14px; border: 2px solid #2F4B7C; background-color: #2F4B7C;
-    color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 2px 8px rgba(47,75,124,.35);
-    cursor: pointer; }
-  #flipReading:hover { filter: brightness(1.12); }
-  #flipReading:active { transform: translateY(1px); }
-  #flipReading.hidden { display: none; }
-  .dark #flipReading { background-color: #7FA6D9; border-color: #7FA6D9; color: #14213D; }
+  /* Nut Lat lai phia duoi da xoa (Chu tich 11/12): chi con cu chi giu/bam tren the + hint thuong truc. */
   /* UX lat the (Chu tich chot 11/12): mat dau chi cach viet; giu chuot/ngon
      tren khoi tu -> cach doc (romaji nho + ban dich duoi), tha -> cach viet;
      bam nhanh -> lat han giu mat sau, bam lai -> mat truoc. Chi khoi tu
@@ -142,8 +131,8 @@
   #wordFace.card-peeking { background-color: #EFF6FF; }
   .dark #wordFace.card-peeking { background-color: #172554; }
   #wordFace:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
-  #cardFlipHint { font-size: 13px; color: #9CA3AF; margin-top: 6px; }
-  .dark #cardFlipHint { color: #6B7280; }
+  #cardFlipHint { font-size: 13px; color: #6B7280; margin-top: 6px; }
+  .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Màn hẹp: lưới tràn nhẹ vào padding của thẻ để 2 ô lớn vừa 390px. */
@@ -176,7 +165,7 @@
     <a href="/kanji" data-nav="kanji" title="Kanji" aria-label="Kanji" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg><span class="side-label">Kanji</span></a>
     <a href="/ranking" data-nav="ranking" title="Xếp hạng" aria-label="Xếp hạng" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="side-label">Xếp hạng</span></a>
     <a href="/lookup" data-nav="lookup" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="side-label">Tra cứu</span></a>
-    <a href="/add-words" data-nav="add-words" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="side-label">Bổ sung từ vựng</span></a>
+    <a href="/add-words" data-nav="add-words" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="side-label">Ghi chép từ vựng</span></a>
     <a href="/kana" data-nav="kana" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg><span class="side-label">Bảng chữ cái</span></a>
     <!-- Tab Quan tri: chi hien khi role admin (an mac dinh; auth.js
          updateAuthArea() bo class 'hidden' + them 'flex' khi user la admin). -->
@@ -402,7 +391,7 @@
                "🔗 Từ liên kết từ A2-2 · L4 Rikai" cho từ link; từ Kho đúng bài gốc thì ẩn. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <p id="readingLine" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 rounded-md px-1 -mx-1 py-0.5 transition-colors">…</p>
-          <p id="cardFlipHint" class="hidden">Giữ trên thẻ để xem cách đọc · Bấm nhanh để lật thẻ</p>
+          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để lật hẳn</p>
         </div>
 
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
@@ -417,17 +406,6 @@
 
         <p class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
 
-        <!-- Nút Lật lại nổi bật phía dưới thẻ/ô ly (Chủ tịch 11/12, thay vị
-             trí nhỏ phía trên thẻ): hiện cả trước khi chấm, lật qua lại tự
-             do không cần chấm trước; bấm ẩn/hiện dòng đọc–romaji–nghĩa;
-             nhãn giữ nguyên "Lật lại" cả 2 trạng thái; hàng riêng căn giữa
-             trên hàng điều hướng/chấm nên không che nút chấm điểm. -->
-        <div id="flipRow">
-          <button type="button" id="flipReading" class="hidden" aria-label="Lật lại xem cách đọc và nghĩa">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            Lật lại
-          </button>
-        </div>
 
         <!-- Điều hướng từ -->
         <div class="flex gap-2.5 mt-4">
@@ -476,7 +454,7 @@
   <div class="grid grid-cols-4 gap-1">
     <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></button>
     <a href="/lookup" data-nav="lookup" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
-    <a href="/add-words" data-nav="add-words" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bổ sung</span></a>
+    <a href="/add-words" data-nav="add-words" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
     <a href="/kana" data-nav="kana" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bảng chữ cái</span></a>
   </div>
   <!-- Popup 3 lua chon cua tab Hoc (mobile): bam tab Hoc thi hien ben tren
@@ -2539,48 +2517,33 @@
   window.addEventListener("resize", layoutGridDebounced);
 
   /* ---------- hiện 1 từ thật ---------- */
-  /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ chấm Thuộc mới tự chuyển từ
-   * tiếp theo sau 900ms, các mức còn lại ở lại xem đáp án (Chủ tịch
-   * 11/12). Đây cũng là đáp án câu hỏi (a) từ
-   * 07/12: nghĩa ẩn mặc định là đúng ý anh. Nút "Lật lại" hiện CẢ TRƯỚC
-   * khi chấm (anh đổi 19:04, đảo lại quyết định chỉ hiện nút sau khi
-   * chấm): trước khi chấm bấm để xem trước cách đọc + nghĩa (bấm lần nữa
-   * thì ẩn lại); SAU khi chấm nút vẫn hiện như cũ (anh 16:07): bấm thì
-   * ẩn/hiện lại dòng đọc–romaji–nghĩa, không đổi điểm. (Đính chính
-   * 12:54, hinh duyet) TRƯỚC khi chấm thì CẢ dòng cách đọc – romaji –
-   * nghĩa đều ẩn mặc định, chỉ còn gạch chấm; bấm chấm xong mới hiện cả
-   * dòng — tức quyết định (b) "ẩn luôn cả cách đọc" (trước đây xếp hàng
-   * ở ý (e)) nay làm luôn theo hình duyệt. */
+  /* Nghĩa ẩn mặc định, hiện khi chấm; chỉ Thuộc tự chuyển sau 900ms.
+   * Lật thẻ chỉ bằng giữ/bấm trên khối từ + hint thường trực, không
+   * còn nút phía dưới (Chủ tịch 11/12). */
   var meaningShown = false;
   /* UX lat the (Chu tich 11/12): cardPeeking = dang giu chuot/ngon tren
      khoi tu, hien mat doi dien tam thoi; tha sau giu lau (>=300ms) ve
      mat nen, bam nhanh (<300ms) lat han (toggle readingFlipped). Mat sau
      nen = meaningShown XOR readingFlipped (cham xong mac dinh mat sau,
-     nut Lat lai/bam nhanh dao mat). */
+     bam nhanh dao mat). */
   var cardPeeking = false;
   function cardBackShown() {
     var base = meaningShown !== readingFlipped;
     return cardPeeking ? !base : base;
   }
-  var CARD_FLIP_HINT_KEY = "marubatsu-card-flip-hint-v1";
+  /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
+     huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
+     luon hien khi co tu, khong an sau cu chi. */
   function showCardFlipHint() {
     var h = $("cardFlipHint"); if (!h) return;
-    var seen = false;
-    try { seen = !!localStorage.getItem(CARD_FLIP_HINT_KEY); } catch (e) {}
-    h.classList.toggle("hidden", seen || !curWord());
+    h.classList.toggle("hidden", !curWord());
   }
-  function markCardFlipHintSeen() {
-    try { localStorage.setItem(CARD_FLIP_HINT_KEY, "1"); } catch (e) {}
-    var h = $("cardFlipHint"); if (h) h.classList.add("hidden");
-  }
+  function markCardFlipHintSeen() { showCardFlipHint(); }
   function revealMeaning() {
     if (!curWord()) return;
     cardPeeking = false;
     meaningShown = true;
-    /* (anh 19:04, truong hop bien B7) cham thi ve mac dinh sau khi cham
-     * (cach doc hien): reset trang thai lat de viec xem truoc bang nut
-     * "Lat lai" truoc khi cham khong mang sang lam an cach doc sau khi
-     * cham. */
+    /* Cham thi ve mac dinh sau khi cham (cach doc hien). */
     readingFlipped = false;
     renderReadingLine();
   }
@@ -2619,23 +2582,8 @@
     rl.classList.remove("reading-hidden");
     showCardFlipHint();
   }
-  /* Nút lật xem cách đọc + nghĩa (anh 16:07, đảo quyết định cũ bỏ nút
-   * "Lật lại"; anh đổi 19:04: nút hiện CẢ TRƯỚC khi chấm để xem trước):
-   * hiện whenever có từ đang học (chưa chấm và đã chấm đều hiện, chỉ ẩn
-   * khi không có từ); bấm thì đảo trạng thái hiện/ẩn của dòng
-   * đọc–romaji–nghĩa so với mặc định (trước khi chấm: mặc định ẩn, bấm
-   * thì hiện; sau khi chấm: mặc định hiện, bấm thì ẩn); nhãn nút giữ
-   * nguyên "Lật lại"; không đổi điểm, không tự chuyển từ, không gọi
-   * mạng. */
+  /* Bam nhanh/ban phim dao mat the; khong doi diem/mang. */
   var readingFlipped = false;
-  function updateFlipButton() {
-    var fb = $("flipReading");
-    if (!fb) return;
-    /* (anh 19:04) nut "Lat lai" hien whenever co tu dang hoc — ca truoc
-     * khi cham (de xem truoc) va sau khi cham; chi an khi khong co tu. */
-    if (curWord()) fb.classList.remove("hidden");
-    else fb.classList.add("hidden");
-  }
   function toggleFlipReading() {
     if (!curWord()) return;
     cardPeeking = false;
@@ -2661,7 +2609,7 @@
       if (!curWord()) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target && (/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "") ||
-          (e.target.closest && e.target.closest("#writeGrid, #gradeRow, #flipRow")))) return;
+          (e.target.closest && e.target.closest("#writeGrid, #gradeRow")))) return;
       press = { id: e.pointerId, x: e.clientX || 0, y: e.clientY || 0,
                 t: Date.now(), word: curWord(), cancelled: false };
       cardPeeking = true;
@@ -2790,7 +2738,7 @@
     var nx = $("nextWord");
     if (nx) nx.classList.remove("next-graded");
     updateGradeButtons(); // bộ nút Quên/Thuộc hay 3 nút theo ever_known (LOW-2)
-    updateFlipButton(); // nút "Lật lại" hiện whenever có từ (kể cả chưa chấm, anh 19:04)
+    showCardFlipHint();
   }
   /* Chỉ chấm Thuộc/Đã thuộc mới tự chuyển từ tiếp theo (Chủ tịch 11/12):
    * hiện nghĩa 900ms để kịp nhìn, rồi tự sang từ sau. Chưa thuộc/50-50/
@@ -4613,7 +4561,7 @@
           note.classList.remove("hidden");
         }
         revealMeaning(); // lật thẻ xem đáp án ở mọi mức chấm
-        updateFlipButton(); // sau khi chấm nút "Lật lại" vẫn hiện (anh 16:07)
+        showCardFlipHint();
         /* Thuộc: ẩn hàng chấm trong 900ms chờ tự chuyển + đậm nút tiếp.
          * Mức còn lại: giữ hàng chấm để chấm lại ngay, không đậm nút tiếp
          * như thể sắp tự chuyển; status/màu vẫn đổi theo nút vừa bấm. */
@@ -4630,11 +4578,6 @@
         else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
       });
     });
-    /* Nút "Lật lại" (anh 16:07; anh đổi 19:04: hiện cả trước khi chấm
-       để xem trước): bấm thì ẩn/hiện dòng đọc–romaji–nghĩa, không đổi
-       điểm, không tự chuyển từ. */
-    var flipBtn = $("flipReading");
-    if (flipBtn) flipBtn.addEventListener("click", function () { loadUserInteracted = true; toggleFlipReading(); });
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
     var msToggle = $("multiSelectToggle");
@@ -4658,6 +4601,6 @@
 </script>
 <script src="assets/sync-modal.8fae2ed9dab1.js" defer></script>
 <script src="assets/auth.b226ca8a218d.js" defer></script>
-<script src="assets/tab-shell.a02ca846eef8.js" defer></script>
+<script src="assets/tab-shell.3146354a6d7b.js" defer></script>
 </body>
 </html>
