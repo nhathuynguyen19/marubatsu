@@ -118,7 +118,7 @@
               <label for="username" class="block text-sm font-medium mb-1.5">Tên đăng nhập</label>
               <p id="usernameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
               <input id="username" name="username" type="text" autocomplete="username" required placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
+              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ cái, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Phân biệt hoa thường. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
             </div>
             <div>
               <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị <span class="font-normal text-[#6B7280] dark:text-[#9CA3AF]">(không bắt buộc)</span></label>
@@ -308,8 +308,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!username) {
       setFieldErr('usernameError', 'Vui lòng nhập tên đăng nhập.');
       hasErr = true;
-    } else if (!/^[a-z0-9][a-z0-9_.]{2,29}$/.test(username)) {
-      setFieldErr('usernameError', 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.');
+    } else if (!/^[A-Za-z0-9][A-Za-z0-9_.]{2,29}$/.test(username)) {
+      setFieldErr('usernameError', 'Tên đăng nhập gồm 3–30 ký tự: chữ cái, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Phân biệt hoa thường.');
       hasErr = true;
     }
     /* Ten hien thi khong bat buoc (Chu tich giao 11/12): cho phep trong,
@@ -425,7 +425,7 @@ document.addEventListener('DOMContentLoaded', function () {
             setFieldErr('consentError', 'Bạn cần đồng ý với Chính sách bảo mật để tạo tài khoản.');
             handled = true;
           } else if (field === 'username') {
-            setFieldErr('usernameError', type === 'missing' ? 'Vui lòng nhập tên đăng nhập.' : 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.');
+            setFieldErr('usernameError', type === 'missing' ? 'Vui lòng nhập tên đăng nhập.' : 'Tên đăng nhập gồm 3–30 ký tự: chữ cái, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Phân biệt hoa thường.');
             handled = true;
           } else if (field === 'name') {
             setFieldErr('nameError', 'Tên hiển thị chưa hợp lệ.');
