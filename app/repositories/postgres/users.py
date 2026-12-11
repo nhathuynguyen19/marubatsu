@@ -105,6 +105,7 @@ class PostgresUserRepository(
             LearningProgress.mastery_level == "known"
         )
         times = func.coalesce(func.sum(LearningProgress.reps), 0)
+        updated_at = func.max(LearningProgress.last_marked_at)
         stmt = (
             select(
                 User.id,
@@ -112,6 +113,7 @@ class PostgresUserRepository(
                 User.name,
                 words.label("words"),
                 times.label("times"),
+                updated_at.label("updated_at"),
             )
             .outerjoin(
                 LearningProgress, LearningProgress.user_id == User.id
@@ -125,7 +127,12 @@ class PostgresUserRepository(
                 ~User.email.like("%@marubatsu.local"),
             )
             .group_by(User.id, User.username, User.name)
-            .order_by(words.desc(), times.desc(), User.username.asc())
+            .order_by(
+                words.desc(),
+                times.desc(),
+                updated_at.asc().nulls_last(),
+                User.username.asc(),
+            )
             .limit(limit)
         )
         rows = (await self._session.execute(stmt)).all()
@@ -136,6 +143,7 @@ class PostgresUserRepository(
                 "name": row.name,
                 "words": int(row.words or 0),
                 "times": int(row.times or 0),
+                "updated_at": row.updated_at,
             }
             for row in rows
         ]

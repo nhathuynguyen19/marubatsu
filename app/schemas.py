@@ -138,6 +138,7 @@ class RankingEntryOut(BaseModel):
     name: str | None = None
     words: int
     times: int
+    updated_at: datetime | None = None
     is_me: bool = False
 
 
