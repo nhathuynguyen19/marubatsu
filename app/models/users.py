@@ -44,12 +44,22 @@ class User(Base):
             "role IN ('user', 'admin')",
             name="ck_users_role",
         ),
+        # V14: username duy nhất không phân biệt hoa thường (Chủ tịch
+        # giao 11/12 ~15:37; regex chi tiết kiểm ở API/FE).
+        Index(
+            "uq_users_username_lower",
+            sa.text("lower(username)"),
+            unique=True,
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    # V14: bắt buộc, hiện @<username> ở bảng xếp hạng; tài khoản cũ
+    # được backfill từ email trong migration.
+    username: Mapped[str] = mapped_column(String(30), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(60), nullable=False)
     role: Mapped[str] = mapped_column(
         String(10),
@@ -60,7 +70,8 @@ class User(Base):
     email_verified_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # V14: tên hiển thị không bắt buộc, cho phép NULL, đổi sau.
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
