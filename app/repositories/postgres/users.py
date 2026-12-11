@@ -11,6 +11,7 @@ from app.models import (
     LearningProgress,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
 )
 from app.repositories.protocols.users import (
@@ -18,10 +19,43 @@ from app.repositories.protocols.users import (
     FeedbackRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
+    UserConsentRepository,
     UserRepository,
     UserStudyStateRepository,
 )
 from .common import PostgresEntityRepository
+
+
+class PostgresUserConsentRepository(
+    PostgresEntityRepository[UserConsent], UserConsentRepository
+):
+    """Bằng chứng đồng ý khi đăng ký — không có cột cờ."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, UserConsent)
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        stmt = (
+            select(UserConsent)
+            .where(UserConsent.user_id == user_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết bằng chứng đồng ý của user (tự xóa tài khoản)."""
+        result = await self._session.execute(
+            delete(UserConsent).where(UserConsent.user_id == user_id)
+        )
+        return result.rowcount
 
 
 class PostgresUserRepository(
@@ -237,6 +271,15 @@ class PostgresLearningProgressRepository(
         stmt = stmt.order_by(*self._pk_order()).offset(offset).limit(limit)
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết tiến độ của user (tự xóa tài khoản)."""
+        result = await self._session.execute(
+            delete(LearningProgress).where(
+                LearningProgress.user_id == user_id
+            )
+        )
+        return result.rowcount
+
 
 class PostgresUserStudyStateRepository(
     PostgresEntityRepository[UserStudyState], UserStudyStateRepository
@@ -292,6 +335,13 @@ class PostgresUserStudyStateRepository(
         existing.sound_volume = state.sound_volume
         await self._session.flush()
         return existing
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết trạng thái học của user (tự xóa tài khoản)."""
+        result = await self._session.execute(
+            delete(UserStudyState).where(UserStudyState.user_id == user_id)
+        )
+        return result.rowcount
 
 
 
@@ -364,6 +414,7 @@ __all__ = [
     "PostgresFeedbackRepository",
     "PostgresLearningProgressRepository",
     "PostgresRefreshTokenRepository",
+    "PostgresUserConsentRepository",
     "PostgresUserRepository",
     "PostgresUserStudyStateRepository",
 ]

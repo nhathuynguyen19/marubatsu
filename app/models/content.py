@@ -52,6 +52,15 @@ class Course(Base):
     edited_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Q2 cache server (V10): ai tạo dòng Kho + dòng có công khai không.
+    # Chỉ dòng admin tạo + công khai mới là dữ liệu chung; dòng nháp /
+    # riêng (is_public=false) không vào catalog công khai.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
 
     lessons: Mapped[list["Lesson"]] = relationship(
         "Lesson", back_populates="course"
@@ -90,6 +99,13 @@ class Lesson(Base):
     # migration, vì lessons không có API sửa (xem catalog_versions).
     edited_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
     )
 
     course: Mapped["Course"] = relationship("Course", back_populates="lessons")
@@ -136,6 +152,13 @@ class Word(Base):
         Boolean, nullable=False, server_default=sa.false(), default=False
     )
     is_activated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.true(), default=True
     )
 
@@ -189,6 +212,14 @@ class WordOccurrence(Base):
     edited_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Q2 cache server (V10): xem Course. Occurrence của từ nháp cũng
+    # là nháp — catalog công khai lọc theo cột này.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
 
     lesson: Mapped["Lesson"] = relationship(
         "Lesson", back_populates="occurrences"
@@ -223,6 +254,13 @@ class GrammarPoint(Base):
     edited_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
 
     lesson: Mapped["Lesson"] = relationship(
         "Lesson", back_populates="grammar_points"
@@ -255,6 +293,13 @@ class WrittenCharacter(Base):
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
     )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
+    )
 
     word_links: Mapped[list["WordCharacter"]] = relationship(
         "WordCharacter", back_populates="character"
@@ -277,9 +322,20 @@ class Kanji(Base):
         String(100), nullable=True
     )
     meaning: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Hán-Việt — seed kanji (anh duyệt 10/12 23:22). NULL vì nguồn
+    # Hán-Việt hiện chỉ có 14 chữ mẫu (KANJI_SAMPLE ở tab Kanji);
+    # 823 chữ còn lại để NULL, không bịa (xem scripts/seed_kanji.py).
+    han_viet: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
     )
 
 
@@ -297,4 +353,11 @@ class GrammarFoundation(Base):
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    # Q2 cache server (V10): xem Course.
+    creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.true(), default=True
     )

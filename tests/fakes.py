@@ -21,6 +21,7 @@ from app.models import (
     Lesson,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
     Word,
     WordCharacter,
@@ -69,15 +70,27 @@ class FakeStore:
         return values[0] if len(values) == 1 else values
 
 
-def _visible(entity: Any, *, include_deleted: bool, include_inactive: bool) -> bool:
+def _visible(
+    entity: Any,
+    *,
+    include_deleted: bool,
+    include_inactive: bool,
+    only_public: bool = False,
+) -> bool:
     # None = chưa set (default chỉ chạy lúc INSERT) → coi như giá trị
-    # mặc định của DB: is_deleted=False, is_activated=True.
+    # mặc định của DB: is_deleted=False, is_activated=True,
+    # is_public=True (dòng Kho mặc định công khai).
     if getattr(entity, "is_deleted", False) is True and not include_deleted:
         return False
     if (
         getattr(entity, "is_activated", True) is False
         and not include_inactive
     ):
+        return False
+    # Q2 cache server (V10): only_public=True thì loại dòng nháp
+    # (is_public=false). Dòng chưa set is_public (None) coi như
+    # công khai — giống default TRUE của DB.
+    if only_public and getattr(entity, "is_public", True) is False:
         return False
     return True
 
@@ -107,6 +120,7 @@ class FakeEntityRepository(Generic[T]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> T | None:
         key = entity_id if isinstance(entity_id, tuple) else (entity_id,)
         row = self._store.table(self._model).get(
@@ -118,6 +132,7 @@ class FakeEntityRepository(Generic[T]):
             row,
             include_deleted=include_deleted,
             include_inactive=include_inactive,
+            only_public=only_public,
         ):
             return None
         return row
@@ -129,6 +144,7 @@ class FakeEntityRepository(Generic[T]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[T]:
         rows = [
             r
@@ -137,6 +153,7 @@ class FakeEntityRepository(Generic[T]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         ]
         return _page(rows, offset=offset, limit=limit)
@@ -206,7 +223,9 @@ class FakeEntityRepository(Generic[T]):
         """Mốc thay đổi của một dòng — mặc định edited_at (V5)."""
         return getattr(row, "edited_at", None)
 
-    async def version_stats(self) -> tuple[datetime | None, int]:
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng visible) — COUNT +
         MAX tổng hợp cho GET /sync/version; None khi chưa có
         timestamp nào (service đổi thành epoch 1970).
@@ -214,13 +233,31 @@ class FakeEntityRepository(Generic[T]):
         MAX tính trên MỌI dòng (kể cả đã xóa mềm): xóa mềm đã đóng
         dấu `edited_at` nên phải làm version nhích — giống Postgres
         (xem `PostgresEntityRepository._version_stats`). COUNT chỉ
-        đếm dòng visible."""
+        đếm dòng visible.
+
+        Q2 cache server (V10): ``only_public=True`` thì MAX + COUNT
+        chỉ tính trên dòng công khai (MAX vẫn tính cả dòng công khai
+        đã xóa mềm)."""
         all_rows = list(self._rows())
+        if only_public:
+            all_rows = [
+                r
+                for r in all_rows
+                if _visible(
+                    r,
+                    include_deleted=True,
+                    include_inactive=True,
+                    only_public=True,
+                )
+            ]
         visible = [
             r
             for r in all_rows
             if _visible(
-                r, include_deleted=False, include_inactive=False
+                r,
+                include_deleted=False,
+                include_inactive=False,
+                only_public=only_public,
             )
         ]
         stamps = [
@@ -301,12 +338,14 @@ class FakeCourseRepository(FakeEntityRepository[Course]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Course | None:
         for row in self._rows():
             if row.code == code and _visible(
                 row,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             ):
                 return row
         return None
@@ -324,6 +363,7 @@ class FakeLessonRepository(FakeEntityRepository[Lesson]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Lesson]:
         rows = [
             r
@@ -333,6 +373,7 @@ class FakeLessonRepository(FakeEntityRepository[Lesson]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         ]
         return _page(rows, offset=offset, limit=limit)
@@ -380,6 +421,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> Word | None:
         for row in self._rows():
             if (
@@ -389,6 +431,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
                     row,
                     include_deleted=include_deleted,
                     include_inactive=include_inactive,
+                    only_public=only_public,
                 )
             ):
                 return row
@@ -432,6 +475,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
         rows = [
             r
@@ -441,6 +485,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         ]
         return _page(rows, offset=offset, limit=limit)
@@ -451,6 +496,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         *,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[Word]:
         wanted = set(ids)
         return [
@@ -461,6 +507,7 @@ class FakeWordRepository(FakeEntityRepository[Word]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         ]
 
@@ -504,17 +551,35 @@ class FakeWordOccurrenceRepository(FakeEntityRepository[WordOccurrence]):
         return None
 
     async def list_by_lesson(
-        self, lesson_id, *, offset: int = 0, limit: int = 100
+        self,
+        lesson_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
         rows = [
-            r for r in self._sorted(self._rows()) if r.lesson_id == lesson_id
+            r
+            for r in self._sorted(self._rows())
+            if r.lesson_id == lesson_id
+            and _visible(r, include_deleted=True, include_inactive=True, only_public=only_public)
         ]
         return _page(rows, offset=offset, limit=limit)
 
     async def list_by_word(
-        self, word_id, *, offset: int = 0, limit: int = 100
+        self,
+        word_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        only_public: bool = False,
     ) -> list[WordOccurrence]:
-        rows = [r for r in self._sorted(self._rows()) if r.word_id == word_id]
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.word_id == word_id
+            and _visible(r, include_deleted=True, include_inactive=True, only_public=only_public)
+        ]
         return _page(rows, offset=offset, limit=limit)
 
 
@@ -530,6 +595,7 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         limit: int = 100,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        only_public: bool = False,
     ) -> list[GrammarPoint]:
         rows = [
             r
@@ -539,6 +605,7 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
                 r,
                 include_deleted=include_deleted,
                 include_inactive=include_inactive,
+                only_public=only_public,
             )
         ]
         return _page(rows, offset=offset, limit=limit)
@@ -570,7 +637,11 @@ class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
         super().__init__(store, WrittenCharacter)
 
     async def list_by_lesson(
-        self, lesson_id, *, include_deleted: bool = False
+        self,
+        lesson_id,
+        *,
+        include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
         word_ids = {
             occ.word_id
@@ -587,17 +658,27 @@ class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
             for r in self._rows()
             if r.id in char_ids
             and _visible(
-                r, include_deleted=include_deleted, include_inactive=True
+                r,
+                include_deleted=include_deleted,
+                include_inactive=True,
+                only_public=only_public,
             )
         ]
         return sorted(rows, key=lambda r: r.character)
 
     async def get_by_character(
-        self, character: str, *, include_deleted: bool = False
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+        only_public: bool = False,
     ) -> WrittenCharacter | None:
         for row in self._rows():
             if row.character == character and _visible(
-                row, include_deleted=include_deleted, include_inactive=True
+                row,
+                include_deleted=include_deleted,
+                include_inactive=True,
+                only_public=only_public,
             ):
                 return row
         return None
@@ -609,13 +690,17 @@ class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
         offset: int = 0,
         limit: int = 100,
         include_deleted: bool = False,
+        only_public: bool = False,
     ) -> list[WrittenCharacter]:
         rows = [
             r
             for r in self._sorted(self._rows())
             if r.character_type == character_type
             and _visible(
-                r, include_deleted=include_deleted, include_inactive=True
+                r,
+                include_deleted=include_deleted,
+                include_inactive=True,
+                only_public=only_public,
             )
         ]
         return _page(rows, offset=offset, limit=limit)
@@ -830,6 +915,15 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(LearningProgress)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
+
 
 class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
     def __init__(self, store: FakeStore) -> None:
@@ -863,6 +957,15 @@ class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
             state
         )
         return state
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(UserStudyState)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
 
 
 
@@ -959,6 +1062,54 @@ class FakeUserRepository(FakeEntityRepository[User]):
             if row.reset_password_token_hash == token_hash:
                 return row
         return None
+
+    async def hard_delete(self, entity: User) -> None:
+        """Xóa hẳn user + các dòng FK đi theo — giống FK của Postgres:
+        ``user_consents`` + ``refresh_tokens`` ON DELETE CASCADE,
+        ``feedbacks.user_id`` ON DELETE SET NULL (nội dung còn lại,
+        ẩn danh). Service không xóa tay 2 nhóm này nữa nên fake phải
+        làm cascade này, không thì test fake lệch với Postgres thật
+        (xóa user xong bằng chứng đồng ý / feedback vẫn còn trỏ tới
+        user đã mất)."""
+        user_id = entity.id
+        await super().hard_delete(entity)
+        for model in (UserConsent, RefreshToken):
+            table = self._store.table(model)
+            for key in [
+                k for k, row in table.items() if row.user_id == user_id
+            ]:
+                del table[key]
+        for row in self._store.table(Feedback).values():
+            if row.user_id == user_id:
+                row.user_id = None
+
+
+class FakeUserConsentRepository(FakeEntityRepository[UserConsent]):
+    """Bằng chứng đồng ý khi đăng ký — không có cột cờ."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, UserConsent)
+
+    async def list_by_user(
+        self,
+        user_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        rows = [
+            r for r in self._sorted(self._rows()) if r.user_id == user_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(UserConsent)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
 
 
 class FakeRefreshTokenRepository(FakeEntityRepository[RefreshToken]):

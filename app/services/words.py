@@ -68,6 +68,7 @@ from .errors import (
     NotFoundError,
     ValidationError,
 )
+from .hard_delete_tombstones import record_hard_deleted
 
 CustomDuplicateChoice = Literal["keep", "replace"]
 KhoSameLessonAdminChoice = Literal["link", "edit_kho"]
@@ -358,7 +359,13 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(f"không có bài {lesson_id}")
         now = datetime.now(timezone.utc)
 
-        kho = await self._words.get_by_pair(written_form, reading)
+        # Q2 cache server (V10): kiểm tra trùng Kho chỉ khớp dòng Kho
+        # CÔNG KHAI (is_public=true). Dòng Kho nháp/riêng
+        # (is_public=false) KHÔNG tính là trùng Kho — code rơi xuống
+        # nhánh trùng custom (a2) / tạo mới như thường.
+        kho = await self._words.get_by_pair(
+            written_form, reading, only_public=True
+        )
         if kho is not None:
             if kho.lesson_id == lesson_id:
                 # (a1) Trùng Kho cùng bài.
@@ -549,7 +556,11 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
         if not row.is_deleted:
             return CustomWordResult(kind="updated", custom_word=row)
-        kho = await self._words.get_by_pair(row.written_form, row.reading)
+        # Q2 cache server (V10): Đ18 chỉ áp khi cặp đã trùng từ Kho
+        # CÔNG KHAI — từ Kho nháp không ép thành link.
+        kho = await self._words.get_by_pair(
+            row.written_form, row.reading, only_public=True
+        )
         if kho is not None:
             # Đ18: lúc này cặp đã trùng từ Kho → thành link ngay.
             occ = await self._convert_custom_to_link(user_id, row, kho)
@@ -874,3 +885,13 @@ class DefaultWordService(ServiceBase):
         # xóa trong collection làm SQLAlchemy thử blank FK `word_id`
         # (là PK của word_characters) → AssertionError 500.
         await self._words.hard_delete(word)
+        # Q3 (anh duyệt 11/12): xóa hẳn không để lại dòng trong DB nên
+        # delta không thấy — ghi id + thời điểm xóa vào tombstone RAM
+        # để delta trả id trong `deleted_word_ids` như xóa mềm (xem
+        # `hard_delete_tombstones`). Chỉ ghi SAU KHI DB xóa thành
+        # công. Hàm này chạy trong method `@atomic` của 2 đường gọi
+        # (`delete_word_from_kho`, `remove_origin_occurrence`) và cả 2
+        # đều không làm gì có thể lỗi sau bước này, nên commit sau đó
+        # gần như chắc chắn thành công; nếu commit lỗi (hiếm) thì
+        # tombstone thừa sẽ tự lành nhờ hướng (a) đối chiếu `count`.
+        record_hard_deleted(word.id)

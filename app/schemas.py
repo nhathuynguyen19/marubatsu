@@ -9,9 +9,10 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class _Out(BaseModel):
@@ -357,10 +358,16 @@ class SyncPushStateIn(BaseModel):
 
 class SyncPushIn(BaseModel):
     """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
-    client đẩy lên server theo lô để gộp."""
+    client đẩy lên server theo lô để gộp.
+
+    `mode="newer_wins"` (mặc định): luật mới-hơn-thắng toàn dòng.
+    `mode="merge"` (Q4, §6.4.1): tiến độ gộp theo từng trường, chỉ
+    dùng cho lần đồng bộ lúc đăng nhập qua modal.
+    """
 
     progress: list[SyncPushProgressIn] = []
     states: list[SyncPushStateIn] = []
+    mode: Literal["newer_wins", "merge"] = "newer_wins"
 
 
 class PublicCatalogOut(BaseModel):
@@ -385,6 +392,22 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=8)
     name: str
     captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
+    # hoặc False thì 422. policy_version là phiên bản chính sách mà
+    # form đã hiển thị cho user; không gửi thì server dùng bản hiện
+    # tại (CURRENT_POLICY_VERSION trong app/services/auth.py).
+    consent: bool
+    policy_version: str | None = Field(default=None, max_length=50)
+
+    @field_validator("consent")
+    @classmethod
+    def _consent_must_be_true(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError(
+                "Bạn phải đồng ý Điều khoản sử dụng và Chính sách "
+                "bảo mật để đăng ký."
+            )
+        return v
 
 
 class LoginIn(BaseModel):
@@ -424,6 +447,13 @@ class ResetPasswordIn(BaseModel):
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8)
+
+
+class DeleteAccountIn(BaseModel):
+    """Body cho DELETE /auth/me — bắt buộc nhập mật khẩu hiện tại
+    để xác nhận (audit pháp lý, mục 2)."""
+
+    password: str
 
 
 class SetRoleIn(BaseModel):

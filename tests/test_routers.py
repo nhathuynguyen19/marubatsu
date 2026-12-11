@@ -34,7 +34,7 @@ def _deps():
 
 def _make_user(w, email, role="user"):
     res = run(
-        w.auth.register(email=email, password="password123", name="Test")
+        w.auth.register(email=email, password="password123", name="Test", consent=True)
     )
     assert res.user_id is not None
     user = run(w.users.get_by_email(email))
@@ -118,6 +118,8 @@ def test_register_sends_verification_mail():
                     "password": "password123",
                     "name": "New",
                     "captcha": solve_captcha(c),
+                    "consent": True,
+                    "policy_version": "1.0",
                 },
             )
             assert r.status_code == 201, r.text
@@ -125,6 +127,53 @@ def test_register_sends_verification_mail():
             assert len(w.mailer.sent) == 1
             assert w.mailer.sent[0].kind == "verification"
             assert w.mailer.sent[0].email == "new@example.com"
+            # Bằng chứng đồng ý được lưu đủ 4 yếu tố (audit pháp lý).
+            user = run(w.users.get_by_email("new@example.com"))
+            assert user is not None
+            rows = run(w.consents.list_by_user(user.id))
+            assert len(rows) == 1
+            assert rows[0].purpose
+            assert rows[0].policy_version == "1.0"
+            assert rows[0].consented_at is not None
+    finally:
+        _app().dependency_overrides.clear()
+
+
+def test_register_existing_email_422():
+    """Email đã tồn tại → 422 với message "Email đã được sử dụng."
+    (mã email_taken; anh chốt 2026-12-10) — frontend hiện lỗi rõ,
+    giữ dữ liệu form; vẫn gửi email nhắc cho chủ email."""
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_auth_service] = lambda: w.auth
+    try:
+        run(
+            w.auth.register(
+                email="trung@example.com", password="password123", name="T",
+                consent=True,
+            )
+        )
+        assert run(w.users.count()) == 1
+        with TestClient(
+            _app(), raise_server_exceptions=False
+        ) as c:
+            r = c.post(
+                "/auth/register",
+                json={
+                    "email": "trung@example.com",
+                    "password": "password123",
+                    "name": "Khác",
+                    "captcha": solve_captcha(c),
+                    "consent": True,
+                },
+            )
+            assert r.status_code == 422, r.text
+            assert r.json()["code"] == "email_taken"
+            assert r.json()["message"] == "Email đã được sử dụng."
+            assert run(w.users.count()) == 1
+            # Vừa gửi email nhắc cho chủ email VỪA trả 422.
+            assert len(w.mailer.sent) == 2
+            assert w.mailer.sent[-1].kind == "account_exists"
+            assert w.mailer.sent[-1].email == "trung@example.com"
     finally:
         _app().dependency_overrides.clear()
 
@@ -135,7 +184,8 @@ def test_verify_email_via_router():
     try:
         run(
             w.auth.register(
-                email="verify@example.com", password="password123", name="V"
+                email="verify@example.com", password="password123", name="V",
+                consent=True,
             )
         )
         token = w.mailer.sent[0].token
@@ -162,7 +212,8 @@ def test_resend_verification_via_router():
     try:
         run(
             w.auth.register(
-                email="resend@example.com", password="password123", name="R"
+                email="resend@example.com", password="password123", name="R",
+                consent=True,
             )
         )
         assert len(w.mailer.sent) == 1
@@ -192,7 +243,8 @@ def test_register_then_login_via_router():
     try:
         run(
             w.auth.register(
-                email="nv@example.com", password="password123", name="NV"
+                email="nv@example.com", password="password123", name="NV",
+                consent=True,
             )
         )
         with TestClient(
@@ -251,6 +303,66 @@ def test_me_requires_auth():
     with TestClient(_app(), raise_server_exceptions=False) as c:
         r = c.get("/auth/me")
         assert r.status_code == 401, r.text
+
+
+# -- Tự xóa tài khoản (audit pháp lý, mục 2) ---------------------------------------
+
+
+def test_delete_own_account_requires_auth():
+    """DELETE /auth/me không token → 401."""
+    with TestClient(_app(), raise_server_exceptions=False) as c:
+        r = c.request("DELETE", "/auth/me", json={"password": "password123"})
+        assert r.status_code == 401, r.text
+
+
+def test_delete_own_account_success_204(client):
+    """Có token + mật khẩu đúng → 204, không body; user mất hẳn."""
+    w = client.world
+    user = client.user
+    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    assert r.status_code == 204, r.text
+    assert r.content == b""
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+
+
+def test_delete_own_account_wrong_password_401(client):
+    """Có token + mật khẩu sai → 401; tài khoản còn nguyên."""
+    r = client.request("DELETE", "/auth/me", json={"password": "sai-mat-khau"})
+    assert r.status_code == 401, r.text
+    assert run(client.world.users.get_by_id(client.user.id)) is not None
+
+
+def test_delete_own_account_only_self(client):
+    """Token của user B gọi DELETE /auth/me → chỉ B bị xóa, user A
+    còn nguyên (chứng minh 'chỉ xóa được chính mình' là tính chất
+    cấu trúc, không phải chỉ kiểm tra trong code)."""
+    w = client.world
+    a = client.user
+    b = _make_user(w, "b@example.com")
+
+    async def _current_b():
+        return b
+
+    _app().dependency_overrides[_deps().get_current_user] = _current_b
+    client.headers.update({"Authorization": f"Bearer {_token(b)}"})
+    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    assert r.status_code == 204, r.text
+    assert (
+        run(
+            w.users.get_by_id(
+                b.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+    assert run(w.users.get_by_id(a.id)) is not None
 
 
 def test_refresh_and_logout(client):
@@ -318,6 +430,35 @@ def test_register_missing_captcha_422(client):
     assert r.status_code == 422, r.text
 
 
+def test_register_missing_consent_422(client):
+    """Thiếu cờ đồng ý thì 422 (audit pháp lý) — kể cả khi captcha đúng."""
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": solve_captcha(client),
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_register_consent_false_422(client):
+    """Cờ đồng ý False thì 422 — phải tick đồng ý mới đăng ký được."""
+    r = client.post(
+        "/auth/register",
+        json={
+            "email": "a@example.com",
+            "password": "password123",
+            "name": "A",
+            "captcha": solve_captcha(client),
+            "consent": False,
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
 def test_register_bad_captcha_422(client):
     r = client.post(
         "/auth/register",
@@ -326,6 +467,7 @@ def test_register_bad_captcha_422(client):
             "password": "password123",
             "name": "A",
             "captcha": "khong-phai-base64-hop-le",
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -353,6 +495,7 @@ def test_captcha_replay_rejected(client):
             "password": "password123",
             "name": "A",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -364,6 +507,7 @@ def test_captcha_replay_rejected(client):
             "password": "password123",
             "name": "B",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -398,6 +542,7 @@ def test_captcha_expired_rejected(client):
             "password": "password123",
             "name": "A",
             "captcha": payload,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -423,6 +568,7 @@ def test_register_v1_captcha_201(client):
             "password": "password123",
             "name": "V1",
             "captcha": solve_captcha_v1(client),
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -437,6 +583,7 @@ def test_captcha_v1_replay_rejected(client):
             "password": "password123",
             "name": "V1A",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 201, r.text
@@ -448,6 +595,7 @@ def test_captcha_v1_replay_rejected(client):
             "password": "password123",
             "name": "V1B",
             "captcha": captcha,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -488,6 +636,7 @@ def test_captcha_v1_expired_rejected(client):
             "password": "password123",
             "name": "V1C",
             "captcha": payload,
+            "consent": True,
         },
     )
     assert r.status_code == 422, r.text
@@ -849,6 +998,48 @@ def test_sync_push_invalid_422(client):
             ],
             "states": [],
         },
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_sync_push_merge_mode_200(client):
+    # Q4 (§6.4.1): mode="merge" gop theo tung truong — chi dung cho
+    # lan dong bo luc dang nhap qua modal.
+    w = client.world
+    w.progress_row(
+        USER1,
+        word=w.w_akarui,
+        mastery_level="known",
+        last_marked_at=utc(2026, 12, 1),
+        reps=7,
+        ever_known=True,
+    )
+    r = client.post(
+        "/sync/push",
+        json={
+            "progress": [
+                {
+                    "word_id": str(w.w_akarui.id),
+                    "mastery_level": "forgotten",
+                    "last_marked_at": "2026-12-06T00:00:00Z",
+                    "reps": 0,
+                    "ever_known": True,
+                }
+            ],
+            "states": [],
+            "mode": "merge",
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["progress"]) == 1
+    # Ngoai le forgotten: reps ve 0 theo ben moi nhat, khong lay MAX 7.
+    assert body["progress"][0]["mastery_level"] == "forgotten"
+    assert body["progress"][0]["reps"] == 0
+    # Mode sai -> 422 (Literal o SyncPushIn).
+    r = client.post(
+        "/sync/push",
+        json={"progress": [], "states": [], "mode": "sai"},
     )
     assert r.status_code == 422, r.text
 

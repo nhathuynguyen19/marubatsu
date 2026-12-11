@@ -2,10 +2,16 @@
 
 Hai lớp chặn, bổ sung cho nhau:
 - slowapi (lớp này): giới hạn chung 50 request/phút/IP cho MỌI
-  endpoint (default_limits) + giới hạn riêng chặt hơn cho 3 endpoint
-  auth nhạy cảm (đăng nhập, đăng ký, quên mật khẩu) — N lần / 15
-  phút, cửa sổ trượt (moving window, không bị dồn ở biên cửa sổ).
-  Quá giới hạn thì 429 {"code": "rate_limited"} + header Retry-After.
+  endpoint (default_limits) + giới hạn riêng chặt hơn cho 4 endpoint
+  auth nhạy cảm (đăng nhập, đăng ký, quên mật khẩu, gửi lại xác minh)
+  — N lần / 15 phút, cửa sổ trượt (moving window, không bị dồn ở biên
+  cửa sổ). Quá giới hạn thì 429 {"code": "rate_limited"} + header
+  Retry-After.
+- Giới hạn riêng cho 2 endpoint nặng — 10 lần / phút: `/catalog/full`
+  theo IP (`CATALOG_FULL_LIMIT`), `/sync/full` theo user
+  (`SYNC_FULL_LIMIT`, key là user ID từ JWT — xem `_sync_user_key`).
+  Mỗi lần tải ~1,2MB + nhiều query DB, dội vào sẽ cạn pool (tối đa
+  10 kết nối); dùng thường chỉ ~1 lần mỗi lần cold load, vài lần/giờ.
 - LoginAttemptTracker trong AuthService (Đ14): khóa theo EMAIL sau 5 lần
   đăng nhập sai liên tiếp trong 15 phút (423 account_locked). Lớp này
   chặn theo email kể cả khi kẻ tấn công đổi IP.
@@ -23,11 +29,15 @@ tại (mỗi worker giữ bộ nhớ riêng). Deploy nhiều worker thì đổi
 storage_uri sang redis://... và thêm Redis vào docker-compose, vì bộ
 nhớ của từng worker không chia sẻ cho nhau.
 
-Key là IP thật của client (request.client.host) — KHÔNG tin header
-X-Forwarded-For vì app đang chạy trực tiếp, không qua proxy tin cậy.
+Key là IP thật của client (request.client.host) — uvicorn --proxy-headers
++ --forwarded-allow-ips tin cậy proxy Koyeb, đặt request.client.host =
+IP thật từ X-Forwarded-For (xem Dockerfile).
 """
 
 from __future__ import annotations
+
+import base64
+import json
 
 from fastapi import Request
 from slowapi import Limiter
@@ -48,11 +58,59 @@ LOGIN_LIMIT = "5/15minutes"
 REGISTER_LIMIT = "5/15minutes"
 FORGOT_PASSWORD_LIMIT = "3/15minutes"
 RESEND_VERIFICATION_LIMIT = "3/15minutes"
+# Tự xóa tài khoản: 3 lần / 15 phút (audit pháp lý, mục 2) — thao
+# tác phá hủy, không cho thử mật khẩu dồn dập.
+DELETE_ACCOUNT_LIMIT = "3/15minutes"
+
+# Giới hạn riêng cho endpoint nặng — 10 lần / phút (Giám đốc Backend
+# duyệt 11/12, việc (3) chống phá trang). Mỗi lần tải full ~1,2MB +
+# nhiều query DB nên dội vào sẽ cạn pool (tối đa 10 kết nối); dùng
+# thường chỉ ~1 lần mỗi lần cold load, vài lần/giờ.
+# - /catalog/full (public, guest): theo IP.
+# - /sync/full (cần đăng nhập): theo user ID từ JWT (xem
+#   _sync_user_key) — 1 user spam không khóa user khác chung IP/NAT.
+CATALOG_FULL_LIMIT = "10/minute"
+SYNC_FULL_LIMIT = "10/minute"
 
 
 def _client_ip(request: Request) -> str:
-    """IP client — bỏ qua X-Forwarded-For (xem ghi chú ở đầu file)."""
+    """IP client — request.client.host đã là IP thật nhờ uvicorn proxy headers."""
     return request.client.host if request.client else "unknown"
+
+
+def _sync_user_key(request: Request) -> str:
+    """Key giới hạn cho /sync/full: theo user ID từ JWT, fallback về IP.
+
+    Đọc `sub` từ payload JWT (base64-decode, KHÔNG xác minh chữ ký) —
+    an toàn vì `get_current_user` (dependency của route /sync/full) đã
+    xác minh JWT trước khi slowapi kiểm tra giới hạn: FastAPI resolve
+    dependency trước khi gọi hàm endpoint đã wrap bởi slowapi, nên nếu
+    JWT không hợp lệ thì route đã trả 401 và hàm này không bao giờ
+    chạy. Khi hàm này chạy thì JWT đã được xác minh rồi — đọc `sub`
+    không cần xác minh lại.
+
+    `sub` là user ID dạng UUID (xem `create_access_token` trong
+    app/services/auth.py: `"sub": str(user_id)`). Trả `user:<id>` để
+    key phân biệt rõ với key IP. Không lấy được user ID (không có
+    header, token sai dạng, payload không decode được, không có `sub`)
+    thì fallback về IP qua `_client_ip`. Hàm luôn trả 1 chuỗi hợp lệ,
+    không raise.
+    """
+    auth = request.headers.get("authorization", "")
+    if auth.startswith("Bearer "):
+        token = auth[7:].strip()
+        parts = token.split(".")
+        if len(parts) == 3:
+            try:
+                payload_b64 = parts[1]
+                payload_b64 += "=" * (-len(payload_b64) % 4)
+                payload = json.loads(base64.urlsafe_b64decode(payload_b64))
+                sub = payload.get("sub")
+                if sub:
+                    return f"user:{sub}"
+            except Exception:
+                pass
+    return _client_ip(request)
 
 
 limiter = Limiter(

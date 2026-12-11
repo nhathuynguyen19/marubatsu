@@ -19,23 +19,24 @@ from app.models import User
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     NotFoundError,
     ValidationError,
 )
-from tests.world import TEST_SECRET_KEY, World, run, utc
+from tests.world import TEST_SECRET_KEY, World, run, seed_basic, utc
 
 PASSWORD = "matkhau123"
 
 
-def register_user(w: World, email: str, *, name: str = "Người dùng", verify: bool = True) -> User:
+def register_user(w: World, email: str, *, name: str = "Người dùng", verify: bool = True, consent: bool = True) -> User:
     """Đăng ký xong — trả về user. Mặc định xác minh luôn qua link
     trong mail (cổng đăng nhập chặn user chưa xác minh) để test khác
     dùng được ngay; test cổng xác minh thì truyền verify=False."""
     result = run(
-        w.auth.register(email=email, password=PASSWORD, name=name)
+        w.auth.register(email=email, password=PASSWORD, name=name, consent=consent)
     )
-    assert result.user_id is not None and not result.already_exists
+    assert result.user_id is not None
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
     if verify:
@@ -70,12 +71,12 @@ def test_register_sends_verification_and_login_blocked_until_verified():
     w = World()
     result = run(
         w.auth.register(
-            email="  Huy@Example.com ", password=PASSWORD, name="Huy"
+            email="  Huy@Example.com ", password=PASSWORD, name="Huy",
+            consent=True,
         )
     )
     assert result.user_id is not None
     assert result.email == "huy@example.com"  # chuẩn hóa lowercase
-    assert not result.already_exists
     user = run(w.users.get_by_id(result.user_id))
     assert user is not None
     assert user.role == "user"
@@ -107,7 +108,7 @@ def test_register_verification_token_is_jwt():
 
     w = World()
     result = run(
-        w.auth.register(email="jwt@x.co", password=PASSWORD, name="J")
+        w.auth.register(email="jwt@x.co", password=PASSWORD, name="J", consent=True)
     )
     token = w.mailer.sent[0].token
     assert token is not None
@@ -278,7 +279,7 @@ def test_smtp_mailer_failure_raises_service_error():
 def test_register_short_password_rejected():
     w = World()
     with pytest.raises(ValidationError):
-        run(w.auth.register(email="a@b.co", password="ngan", name="A"))
+        run(w.auth.register(email="a@b.co", password="ngan", name="A", consent=True))
 
 
 def test_register_bad_email_rejected():
@@ -286,7 +287,8 @@ def test_register_bad_email_rejected():
     with pytest.raises(ValidationError):
         run(
             w.auth.register(
-                email="khong-co-a-cong", password=PASSWORD, name="A"
+                email="khong-co-a-cong", password=PASSWORD, name="A",
+                consent=True,
             )
         )
 
@@ -295,24 +297,144 @@ def test_register_empty_name_rejected():
     w = World()
     with pytest.raises(ValidationError):
         run(
-            w.auth.register(email="a@b.co", password=PASSWORD, name="   ")
+            w.auth.register(email="a@b.co", password=PASSWORD, name="   ", consent=True)
         )
 
 
-def test_register_existing_email_sends_notice_only():
+def test_register_existing_email_rejected():
+    """Anh chốt 2026-12-10: email đã tồn tại thì trả lỗi rõ 422
+    "Email đã được sử dụng." (mã email_taken) để frontend hiện —
+    đổi so với §7.2 cũ (giấu bằng email nhắc + 201 giả thành
+    công). Email nhắc vẫn gửi cho chủ email (review Bảo mật)."""
     w = World()
     first = register_user(w, "trung@x.co")
-    second = run(
-        w.auth.register(
-            email="trung@x.co", password="matkhau-khac", name="Khác"
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="trung@x.co", password="matkhau-khac", name="Khác",
+                consent=True,
+            )
         )
-    )
-    assert second.already_exists and second.user_id is None
     assert run(w.users.count()) == 1
-    # Chỉ gửi email nhắc "đã tồn tại", không gửi mail nào khác.
+    # Vừa gửi email nhắc cho chủ email VỪA trả 422 (quyết của anh
+    # 2026-12-10 + review Bảo mật) — không còn 201 giả nữa.
+    assert len(w.mailer.sent) == 2
+    assert w.mailer.sent[0].kind == "verification"
     assert w.mailer.sent[-1].kind == "account_exists"
     assert w.mailer.sent[-1].email == "trung@x.co"
     assert first.id is not None
+    # Email đã tồn tại thì không tạo thêm bằng chứng đồng ý — chỉ
+    # lần đăng ký thật đầu tiên mới có 1 dòng.
+    assert len(run(w.consents.list_by_user(first.id))) == 1
+
+
+# -- Bằng chứng đồng ý khi đăng ký (audit pháp lý — lỗi đỏ) ------------
+
+
+def test_register_without_consent_rejected():
+    """Thiếu/không đồng ý thì từ chối — không tạo user, không tạo
+    bằng chứng, không gửi mail xác minh."""
+    w = World()
+    with pytest.raises(ValidationError, match="đồng ý"):
+        run(
+            w.auth.register(
+                email="khong@x.co", password=PASSWORD, name="Không",
+                consent=False,
+            )
+        )
+    assert run(w.users.count()) == 0
+    assert run(w.consents.count()) == 0
+    assert len(w.mailer.sent) == 0
+
+
+def test_register_with_consent_stores_evidence():
+    """Đồng ý thì lưu đủ 4 yếu tố: ai (user_id), thời điểm
+    (consented_at), mục đích (purpose), phiên bản chính sách."""
+    from app.services.auth import (
+        CONSENT_PURPOSE_REGISTER,
+        CURRENT_POLICY_VERSION,
+    )
+
+    w = World()
+    result = run(
+        w.auth.register(
+            email="dong-y@x.co", password=PASSWORD, name="Đồng Ý",
+            consent=True, policy_version="2.0",
+            now=utc(2026, 12, 10),
+        )
+    )
+    assert result.user_id is not None
+    rows = run(w.consents.list_by_user(result.user_id))
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.user_id == result.user_id
+    assert row.purpose == CONSENT_PURPOSE_REGISTER
+    assert row.policy_version == "2.0"
+    assert row.consented_at == utc(2026, 12, 10)
+
+
+def test_register_consent_defaults_policy_version():
+    """Không gửi policy_version thì lưu bản hiện tại của server."""
+    from app.services.auth import CURRENT_POLICY_VERSION
+
+    w = World()
+    result = run(
+        w.auth.register(
+            email="mac-dinh@x.co", password=PASSWORD, name="Mặc Định",
+            consent=True,
+        )
+    )
+    rows = run(w.consents.list_by_user(result.user_id))
+    assert len(rows) == 1
+    assert rows[0].policy_version == CURRENT_POLICY_VERSION
+
+
+def test_register_consent_checked_before_existing_email():
+    """Thiếu đồng ý thì từ chối NGAY CẢ KHI email đã tồn tại — kiểm
+    tra cờ trước khi tra email để không tiết lộ email nào đã có tài
+    khoản qua mã lỗi (§7.2)."""
+    w = World()
+    register_user(w, "co-san@x.co")
+    assert len(w.mailer.sent) == 1
+    with pytest.raises(ValidationError, match="đồng ý"):
+        run(
+            w.auth.register(
+                email="co-san@x.co", password=PASSWORD, name="Khác",
+                consent=False,
+            )
+        )
+    # Không gửi thêm mail nào (không lộ email đã tồn tại).
+    assert len(w.mailer.sent) == 1
+
+
+def test_register_existing_email_rejected_even_if_soft_deleted_or_inactive():
+    """Email của user đã xóa mềm / chưa kích hoạt vẫn bị chặn —
+    get_by_email dùng include_deleted=True, include_inactive=True."""
+    w = World()
+    user = register_user(w, "cu@x.co", verify=False)
+    user.is_deleted = True
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="cu@x.co", password=PASSWORD, name="Mới", consent=True
+            )
+        )
+    user.is_deleted = False
+    user.is_activated = False
+    with pytest.raises(EmailTakenError, match="Email đã được sử dụng."):
+        run(
+            w.auth.register(
+                email="cu@x.co", password=PASSWORD, name="Mới", consent=True
+            )
+        )
+    # count() mặc định không đếm user đã xóa/không kích hoạt nên
+    # phải đếm kèm cả 2 cờ mới thấy đủ 1 user (không tạo thêm user).
+    assert (
+        run(
+            w.users.count(include_deleted=True, include_inactive=True)
+        )
+        == 1
+    )
 
 
 def test_short_secret_key_rejected():
@@ -323,7 +445,11 @@ def test_short_secret_key_rejected():
         DefaultAuthService(
             w.session,
             users=w.users,
+            custom_words=w.custom_words,
+            progress=w.progress,
+            study_states=w.study_states,
             refresh_tokens=w.refresh_tokens,
+            consents=w.consents,
             mailer=w.mailer,
             secret_key="ngan-qua",
         )
@@ -337,7 +463,7 @@ def test_login_blocked_until_verified_then_works():
     đăng nhập bị chặn (401, không cấp token); xác minh xong thì đăng
     nhập được ngay."""
     w = World()
-    run(w.auth.register(email="chua@x.co", password=PASSWORD, name="Chưa"))
+    run(w.auth.register(email="chua@x.co", password=PASSWORD, name="Chưa", consent=True))
     with pytest.raises(AuthenticationError, match="chưa xác minh"):
         run(w.auth.login(email="chua@x.co", password=PASSWORD))
     assert run(w.refresh_tokens.count()) == 0  # chưa cấp token nào
@@ -670,6 +796,135 @@ def test_change_password():
         w.auth.login(email="doi@x.co", password="matkhau-moi-1")
     )
     assert new_login.access_token
+
+
+# -- Tự xóa tài khoản (audit pháp lý, mục 2) ---------------------------------------
+
+
+def test_delete_own_account_success():
+    """Xóa thành công: user có custom words (1 đang dùng + 1 đã xóa
+    mềm) + tiến độ (trỏ từ Kho lẫn từ tự tạo) + study states +
+    refresh tokens (2 phiên) + bằng chứng consent + feedback → sau
+    khi xóa: mọi dòng riêng của user mất, feedback còn nhưng
+    user_id NULL (ẩn danh)."""
+    w = seed_basic()
+    user = register_user(w, "xoa@x.co")
+    cw1 = w.custom_word(user.id, w.lesson_a1_l1, "てすと", "てすと", "test")
+    cw2 = w.custom_word(user.id, w.lesson_a1_l1, "けす", "けす", "xóa")
+    cw2.is_deleted = True
+    run(w.custom_words.update(cw2))
+    w.progress_row(user.id, word=w.w_akarui)
+    w.progress_row(user.id, custom_word=cw1)
+    w.put_study_state(
+        user.id,
+        f"lesson:{w.lesson_a1_l1.id}",
+        current_word_id=w.w_akarui.id,
+    )
+    login_ok(w, "xoa@x.co", device="Laptop")
+    login_ok(w, "xoa@x.co", device="Điện thoại")
+    w.feedback(user.id, type="bug", content="lỗi")
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+    assert len(run(w.refresh_tokens.list_by_user(user.id))) == 2
+
+    run(w.auth.delete_own_account(user_id=user.id, password=PASSWORD))
+
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is None
+    )
+    assert run(w.custom_words.list_by_user(user.id, include_deleted=True)) == []
+    assert run(w.progress.list_by_user(user.id)) == []
+    assert run(w.study_states.list_by_user(user.id)) == []
+    assert run(w.refresh_tokens.list_by_user(user.id)) == []
+    assert run(w.consents.list_by_user(user.id)) == []
+    feedbacks = run(w.feedbacks.list())
+    assert len(feedbacks) == 1
+    assert feedbacks[0].user_id is None
+
+
+def test_delete_own_account_wrong_password():
+    """Mật khẩu sai → AuthenticationError + không dòng nào bị xóa."""
+    w = seed_basic()
+    user = register_user(w, "sai@x.co")
+    w.custom_word(user.id, w.lesson_a1_l1, "てすと", "てすと", "test")
+    w.progress_row(user.id, word=w.w_akarui)
+    w.put_study_state(user.id, f"lesson:{w.lesson_a1_l1.id}")
+    login_ok(w, "sai@x.co", device="Laptop")
+
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.delete_own_account(
+                user_id=user.id, password="sai-mat-khau"
+            )
+        )
+
+    assert run(w.users.get_by_id(user.id)) is not None
+    assert len(run(w.custom_words.list_by_user(user.id))) == 1
+    assert len(run(w.progress.list_by_user(user.id))) == 1
+    assert len(run(w.study_states.list_by_user(user.id))) == 1
+    assert len(run(w.refresh_tokens.list_by_user(user.id))) == 1
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+
+
+def test_delete_own_account_last_admin_forbidden():
+    """User là admin cuối cùng → ForbiddenError + không dòng nào
+    bị xóa (mật khẩu đúng vẫn bị chặn — kiểm tra mật khẩu trước
+    kiểm tra admin cuối)."""
+    w = World()
+    admin = seed_admin(w, "admin@x.co")
+
+    with pytest.raises(ForbiddenError):
+        run(
+            w.auth.delete_own_account(
+                user_id=admin.id, password=PASSWORD
+            )
+        )
+
+    assert run(w.users.get_by_id(admin.id)) is not None
+    assert len(run(w.consents.list_by_user(admin.id))) == 1
+
+
+def test_delete_own_account_locked_account_401():
+    """Tài khoản bị khóa (is_activated=false) → AuthenticationError
+    (401, không phải 423 — quyết (b) 11/12 ~01:52) + không dòng nào
+    bị xóa."""
+    w = World()
+    user = register_user(w, "khoa@x.co")
+    user.is_activated = False
+    run(w.users.update(user))
+
+    with pytest.raises(AuthenticationError):
+        run(
+            w.auth.delete_own_account(user_id=user.id, password=PASSWORD)
+        )
+
+    assert (
+        run(
+            w.users.get_by_id(
+                user.id, include_deleted=True, include_inactive=True
+            )
+        )
+        is not None
+    )
+    assert len(run(w.consents.list_by_user(user.id))) == 1
+
+
+def test_delete_own_account_already_deleted_422():
+    """User đã bị xóa mềm rồi gọi lại → ValidationError (422,
+    'Tài khoản này đã bị xóa.')."""
+    w = World()
+    user = register_user(w, "xoa-roi@x.co")
+    user.is_deleted = True
+    run(w.users.update(user))
+
+    with pytest.raises(ValidationError):
+        run(
+            w.auth.delete_own_account(user_id=user.id, password=PASSWORD)
+        )
 
 
 # -- Quản trị user (Đ15) ------------------------------------------------------------

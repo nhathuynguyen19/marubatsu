@@ -47,6 +47,7 @@ def _services(session):
         PostgresLearningProgressRepository,
         PostgresLessonRepository,
         PostgresRefreshTokenRepository,
+        PostgresUserConsentRepository,
         PostgresUserRepository,
         PostgresUserStudyStateRepository,
         PostgresWordCharacterRepository,
@@ -76,6 +77,7 @@ def _services(session):
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),
         refresh_tokens=PostgresRefreshTokenRepository(session),
+        consents=PostgresUserConsentRepository(session),
     )
     mailer = DevMailer()
     return repos, {
@@ -123,7 +125,11 @@ def _services(session):
         "auth": DefaultAuthService(
             session,
             users=repos["users"],
+            custom_words=repos["custom_words"],
+            progress=repos["progress"],
+            study_states=repos["study_states"],
             refresh_tokens=repos["refresh_tokens"],
+            consents=repos["consents"],
             mailer=mailer,
             secret_key="integration-test-secret-key-1234",
         ),
@@ -673,11 +679,19 @@ def test_auth_register_login_refresh_real_db(pg_uri):
             email="tich-hop@marubatsu.local",
             password="matkhau123",
             name="Tích hợp",
+            consent=True,
+            policy_version="2.0",
         )
-        assert result.user_id is not None and not result.already_exists
+        assert result.user_id is not None
         # Đăng ký gửi mail xác minh (Đ6 đảo lại).
         assert len(svc["mailer"].sent) == 1
         assert svc["mailer"].sent[0].kind == "verification"
+        # Bằng chứng đồng ý lưu đủ 4 yếu tố trên Postgres thật.
+        rows = await repos["consents"].list_by_user(result.user_id)
+        assert len(rows) == 1
+        assert rows[0].purpose
+        assert rows[0].policy_version == "2.0"
+        assert rows[0].consented_at is not None
         token = svc["mailer"].sent[0].token
         assert token is not None
         # Chưa xác minh thì đăng nhập bị chặn.
@@ -714,6 +728,64 @@ def test_auth_register_login_refresh_real_db(pg_uri):
     asyncio.run(_run_test(pg_uri, body))
 
 
+def test_auth_register_race_same_email_real_db(pg_uri):
+    """2 lần đăng ký cùng email gần như đồng thời (2 session riêng)
+    → 1 lần thành công, 1 lần 422 EmailTakenError — không có 500
+    nào. Chốt chặn thật là unique ở DB + bắt IntegrityError trong
+    register (review Bảo mật): kiểm tra trước rồi insert thì 2 lần
+    đăng ký cùng lúc vẫn lọt cả hai."""
+
+    async def body(session):
+        from app.services.errors import EmailTakenError
+
+        repos, svc = _services(session)
+        auth = svc["auth"]
+        # Phiên thứ 2 (session riêng) trên cùng DB.
+        from sqlalchemy.ext.asyncio import (
+            AsyncSession,
+            async_sessionmaker,
+            create_async_engine,
+        )
+
+        engine2 = create_async_engine(pg_uri)
+        maker2 = async_sessionmaker(
+            engine2, class_=AsyncSession, expire_on_commit=False
+        )
+        session2 = maker2()
+        try:
+            _, svc2 = _services(session2)
+            auth2 = svc2["auth"]
+            results = await asyncio.gather(
+                auth.register(
+                    email="dua@marubatsu.local",
+                    password="Matkhau123",
+                    name="Một",
+                    consent=True,
+                ),
+                auth2.register(
+                    email="dua@marubatsu.local",
+                    password="Matkhau123",
+                    name="Hai",
+                    consent=True,
+                ),
+                return_exceptions=True,
+            )
+            ok = [r for r in results if not isinstance(r, Exception)]
+            err = [r for r in results if isinstance(r, Exception)]
+            assert len(ok) == 1
+            assert ok[0].user_id is not None
+            assert len(err) == 1
+            assert isinstance(err[0], EmailTakenError)
+            assert str(err[0]) == "Email đã được sử dụng."
+            # Chỉ 1 user được tạo (không có user trùng nào lọt).
+            assert (await repos["users"].count()) == 1
+        finally:
+            await session2.close()
+            await engine2.dispose()
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
 def test_auth_refresh_grace_concurrent_real_db(pg_uri):
     """Grace period trên Postgres thật: 2 refresh cùng lúc bằng 1
     token cũ đều 200 (khóa dòng + grace, anh chốt 10/12 16:49)."""
@@ -727,6 +799,7 @@ def test_auth_refresh_grace_concurrent_real_db(pg_uri):
             email="grace-dong-thoi@marubatsu.local",
             password="Matkhau123",
             name="Grace",
+            consent=True,
         )
         token = svc["mailer"].sent[-1].token
         assert token is not None
@@ -784,6 +857,7 @@ def test_auth_password_reset_real_db(pg_uri):
             email="quen@marubatsu.local",
             password="matkhau123",
             name="Quên",
+            consent=True,
         )
         token = svc["mailer"].sent[-1].token
         assert token is not None
@@ -1101,5 +1175,204 @@ def test_email_verify_backfill_v7_real_db(pg_uri):
         assert filled is not None, "backfill V7 không đặt mốc xác minh"
         # Mốc lấy theo created_at của user (không phải now()).
         assert filled.strftime("%Y-%m-%d") == "2026-11-01"
+
+    asyncio.run(_run_test(pg_uri, body))
+
+
+def test_q2_v10_creator_is_public_migration_real_db(pg_uri):
+    """Q2 cache server (V10) trên Postgres thật: migration thêm
+    creator_id + is_public cho 8 bảng Kho, backfill đúng (admin đầu
+    tiên + is_public=true), custom_words KHÔNG có 2 cột, downgrade →
+    upgrade lại được."""
+
+    async def body(session):
+        import asyncio
+        import uuid
+
+        from sqlalchemy import text
+
+        from alembic import command
+        from alembic.config import Config
+
+        kho_tables = (
+            "courses",
+            "lessons",
+            "words",
+            "word_occurrences",
+            "grammar_points",
+            "written_characters",
+            "kanji",
+            "grammar_foundations",
+        )
+
+        # 1. Ở head: 8 bảng Kho có đủ 2 cột; custom_words KHÔNG có.
+        for col in ("creator_id", "is_public"):
+            cols = (
+                await session.execute(
+                    text(
+                        "SELECT table_name FROM information_schema.columns "
+                        "WHERE column_name = :col AND table_name IN "
+                        "('courses', 'lessons', 'words', "
+                        "'word_occurrences', 'grammar_points', "
+                        "'written_characters', 'kanji', "
+                        "'grammar_foundations')"
+                    ),
+                    {"col": col},
+                )
+            ).scalars().all()
+            assert sorted(cols) == sorted(kho_tables), f"thiếu cột {col}"
+        no_cols = (
+            await session.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'custom_words' AND column_name "
+                    "IN ('creator_id', 'is_public')"
+                )
+            )
+        ).scalars().all()
+        assert no_cols == [], "custom_words không được có 2 cột"
+
+        # 2. Tạo admin + seed dữ liệu mẫu ở head, rồi hạ về V9, chèn
+        # dòng Kho thô bằng SQL (chưa có 2 cột), nâng lại head —
+        # backfill phải đặt creator_id = admin + is_public = true.
+        from app.models import User
+
+        repos, svc = _services(session)
+        admin = User(
+            id=uuid.uuid4(),
+            email="admin@marubatsu.local",
+            password_hash="x" * 60,
+            name="Admin",
+            role="admin",
+        )
+        await repos["users"].add(admin)
+        seed = await _seed(session, repos)
+        await session.commit()
+        await asyncio.to_thread(
+            command.downgrade, Config("alembic.ini"), "d149cdb57a1c"
+        )
+        raw_course = uuid.uuid4()
+        raw_lesson = uuid.uuid4()
+        raw_word = uuid.uuid4()
+        raw_occ = uuid.uuid4()
+        raw_grammar = f"g-{uuid.uuid4()}"
+        raw_char = uuid.uuid4()
+        raw_kanji = uuid.uuid4()
+        raw_foundation = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO courses (id, code, name) "
+                "VALUES (:id, 'A9-9', 'Khóa raw')"
+            ),
+            {"id": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO lessons (id, course_id, name, "
+                "lesson_number, book_type) VALUES (:id, :cid, "
+                "'L9 Katsudoo', 9, 'Katsudoo')"
+            ),
+            {"id": raw_lesson, "cid": raw_course},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO words (id, lesson_id, written_form, "
+                "reading, meaning) VALUES (:id, :lid, 'あたらしい', "
+                "'あたらしい', 'mới')"
+            ),
+            {"id": raw_word, "lid": raw_lesson},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO word_occurrences (id, lesson_id, word_id) "
+                "VALUES (:id, :lid, :wid)"
+            ),
+            {"id": raw_occ, "lid": raw_lesson, "wid": raw_word},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_points (id, lesson_id, title, "
+                "pattern, usage, examples) VALUES (:id, :lid, 'raw', "
+                "'〜', 'dùng', CAST('[]' AS jsonb))"
+            ),
+            {"id": raw_grammar, "lid": raw_lesson},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO written_characters (id, character, "
+                "character_type, stroke_data) VALUES (:id, '新', "
+                "'kanji', CAST('{}' AS jsonb))"
+            ),
+            {"id": raw_char},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO kanji (id, character) VALUES (:id, '新')"
+            ),
+            {"id": raw_kanji},
+        )
+        await session.execute(
+            text(
+                "INSERT INTO grammar_foundations (id, topic, content) "
+                "VALUES (:id, 'raw', 'nội dung raw')"
+            ),
+            {"id": raw_foundation},
+        )
+        await session.commit()
+        await asyncio.to_thread(
+            command.upgrade, Config("alembic.ini"), "head"
+        )
+        for table, pk in (
+            ("courses", raw_course),
+            ("lessons", raw_lesson),
+            ("words", raw_word),
+            ("word_occurrences", raw_occ),
+            ("grammar_points", raw_grammar),
+            ("written_characters", raw_char),
+            ("kanji", raw_kanji),
+            ("grammar_foundations", raw_foundation),
+        ):
+            creator, public = (
+                await session.execute(
+                    text(
+                        f"SELECT creator_id, is_public FROM {table} "
+                        "WHERE id = :id"
+                    ),
+                    {"id": pk},
+                )
+            ).one()
+            assert creator == admin.id, f"backfill {table} sai creator"
+            assert public is True, f"backfill {table} sai is_public"
+        # Dòng seed ở head cũng được backfill (cột bị hạ rồi nâng lại).
+        creator, public = (
+            await session.execute(
+                text(
+                    "SELECT creator_id, is_public FROM words "
+                    "WHERE id = :id"
+                ),
+                {"id": seed["word"].id},
+            )
+        ).one()
+        assert creator == admin.id
+        assert public is True
+
+        # 3. Mức service trên Postgres thật: từ nháp không vào
+        # catalog công khai; bật lại công khai thì vào.
+        await session.execute(
+            text("UPDATE words SET is_public = false WHERE id = :id"),
+            {"id": seed["word"].id},
+        )
+        await session.commit()
+        full = await svc["catalog"].get_full_catalog()
+        assert seed["word"].id not in {row.id for row in full.words}
+        assert full.versions.words.count == 1  # chỉ còn từ raw
+        await session.execute(
+            text("UPDATE words SET is_public = true WHERE id = :id"),
+            {"id": seed["word"].id},
+        )
+        await session.commit()
+        full2 = await svc["catalog"].get_full_catalog()
+        assert seed["word"].id in {row.id for row in full2.words}
+        assert full2.versions.words.count == 2
 
     asyncio.run(_run_test(pg_uri, body))

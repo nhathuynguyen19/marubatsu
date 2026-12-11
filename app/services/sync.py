@@ -14,6 +14,17 @@ theo lô để gộp. Luật gộp: upsert từng mục, giữ bản mới hơn 
 dữ liệu 2 lần không nhân đôi dòng; reset (xóa) không nằm ở đây.
 Trả lại toàn bộ FullCatalog đã gộp để client thay cache 1 lần.
 
+Chế độ gộp lúc đăng nhập (`mode="merge"`, Q4 — anh duyệt đủ 3/3,
+11/12 06:11, bản luật §6.4.1 trong ke-hoach-cache-server.md): chỉ
+dùng cho lần đồng bộ lúc đăng nhập qua modal (khi user chọn đồng bộ
+máy → DB). Tiến độ gộp THEO TỪNG TRƯỜNG thay vì newer-wins toàn
+dòng: `mastery_level`/`difficulty`/`stability` lấy bản mới nhất,
+`last_marked_at` lấy MAX, `reps` lấy MAX (ngoại lệ: `mastery_level`
+mới nhất là `forgotten` thì `reps` lấy theo bên mới nhất = 0),
+`ever_known` OR, đồng bộ TẤT CẢ các dòng progress (không lọc).
+Trạng thái vẫn newer-wins như cũ ở cả 2 mode. Mặc định
+`mode="newer_wins"` giữ nguyên hành vi /sync/push hiện tại.
+
 Ghi chú về mốc thời gian:
 - `courses` / `lessons` / `grammar_points` / `word_occurrences` có
   `edited_at` từ V5 (cache-delta, anh duyệt 10/12 15:48) nên delta
@@ -82,6 +93,10 @@ _PAGE = 500
 MAX_PUSH_ITEMS = 10000
 _MASTERY_LEVELS = ("known", "half", "unknown", "forgotten")
 _WRITE_MODES = (None, "guide", "free")
+# Chế độ gộp tiến độ của POST /sync/push (Q4, §6.4.1): "newer_wins"
+# là luật cũ (mặc định, giữ nguyên hành vi); "merge" là luật gộp
+# theo từng trường, chỉ dùng cho lần đồng bộ lúc đăng nhập qua modal.
+_PUSH_MODES = ("newer_wins", "merge")
 
 
 @dataclass
@@ -171,9 +186,13 @@ class SyncService(Protocol):
         user_id: UUID,
         progress: list[ProgressPushItem],
         states: list[StatePushItem],
+        mode: str = "newer_wins",
     ) -> FullCatalog:
-        """Gộp tiến độ + trạng thái từ cache client lên server theo
-        luật mới-hơn-thắng, rồi trả toàn bộ FullCatalog đã gộp."""
+        """Gộp tiến độ + trạng thái từ cache client lên server rồi trả
+        toàn bộ FullCatalog đã gộp. `mode="newer_wins"` (mặc định):
+        luật mới-hơn-thắng toàn dòng; `mode="merge"` (Q4, §6.4.1):
+        tiến độ gộp theo từng trường, chỉ dùng cho lần đồng bộ lúc
+        đăng nhập qua modal — trạng thái vẫn newer-wins ở cả 2 mode."""
         ...
 
 
@@ -205,12 +224,15 @@ class DefaultSyncService(ServiceBase):
         self._study_states = study_states
 
     async def get_versions(self) -> CatalogVersions:
+        # Q2 cache server (V10): version/count phần Kho chỉ tính trên
+        # dòng công khai — sửa dòng nháp không làm version nhích.
         return await compute_catalog_versions(
             courses=self._courses,
             lessons=self._lessons,
             words=self._words,
             occurrences=self._occurrences,
             grammar_points=self._grammar_points,
+            only_public=True,
         )
 
     async def get_delta(self, *, user_id: UUID, since: datetime) -> Delta:
@@ -228,6 +250,7 @@ class DefaultSyncService(ServiceBase):
             grammar_points=self._grammar_points,
             since=since,
             now=now,
+            only_public=True,
         )
 
         custom_words: list[CustomWord] = []
@@ -288,7 +311,13 @@ class DefaultSyncService(ServiceBase):
         user_id: UUID,
         progress: list[ProgressPushItem],
         states: list[StatePushItem],
+        mode: str = "newer_wins",
     ) -> FullCatalog:
+        if mode not in _PUSH_MODES:
+            raise ValidationError(
+                "mode phải là newer_wins hoặc merge, "
+                f"nhận {mode!r}"
+            )
         if len(progress) + len(states) > MAX_PUSH_ITEMS:
             raise ValidationError(
                 "một lần đẩy tối đa "
@@ -300,7 +329,10 @@ class DefaultSyncService(ServiceBase):
         for item in states:
             self._validate_state_item(item)
         for item in progress:
-            await self._push_progress(user_id, item)
+            if mode == "merge":
+                await self._merge_progress(user_id, item)
+            else:
+                await self._push_progress(user_id, item)
         for item in states:
             await self._push_state(user_id, item)
         # Trả toàn bộ đã gộp để client thay cache 1 lần (đọc trong
@@ -425,6 +457,79 @@ class DefaultSyncService(ServiceBase):
             existing.ever_known = item.ever_known
             await self._progress.update(existing)
 
+    async def _merge_progress(
+        self, user_id: UUID, item: ProgressPushItem
+    ) -> None:
+        # Q4 (§6.4.1) — gộp theo từng trường, chỉ dùng cho lần đồng bộ
+        # lúc đăng nhập qua modal (mode="merge"). Khác newer-wins:
+        # không ghi đè toàn dòng, mà giữ phần đúng nhất của mỗi bên.
+        # Cùng skip như _push_progress: từ không tồn tại / custom word
+        # lạ thì bỏ qua, không tạo dòng mồ côi. Không lọc theo
+        # mastery_level — đồng bộ TẤT CẢ các dòng progress.
+        if item.word_id is not None:
+            if await self._words.get_by_id(item.word_id) is None:
+                return
+            existing = await self._progress.get_by_user_word(
+                user_id, item.word_id
+            )
+        else:
+            custom = await self._custom_words.get_by_id(
+                item.custom_word_id  # type: ignore[arg-type]
+            )
+            if custom is None or custom.user_id != user_id:
+                return
+            existing = await self._progress.get_by_user_custom_word(
+                user_id,
+                item.custom_word_id,  # type: ignore[arg-type]
+            )
+        if existing is None:
+            await self._progress.add(
+                LearningProgress(
+                    user_id=user_id,
+                    word_id=item.word_id,
+                    custom_word_id=item.custom_word_id,
+                    mastery_level=item.mastery_level,
+                    last_marked_at=item.last_marked_at,
+                    reps=item.reps,
+                    difficulty=item.difficulty,
+                    stability=item.stability,
+                    ever_known=item.ever_known,
+                )
+            )
+            return
+        assert item.last_marked_at is not None
+        # Bên mới nhất theo last_marked_at — bằng mốc thì DB thắng
+        # (đúng quy ước /sync/push: đẩy lại cùng dữ liệu không đổi gì).
+        client_newer = item.last_marked_at > existing.last_marked_at
+        if client_newer:
+            newest_mastery = item.mastery_level
+            newest_reps = item.reps
+            newest_difficulty = item.difficulty
+            newest_stability = item.stability
+        else:
+            newest_mastery = existing.mastery_level
+            newest_reps = existing.reps
+            newest_difficulty = existing.difficulty
+            newest_stability = existing.stability
+        existing.mastery_level = newest_mastery
+        existing.last_marked_at = max(
+            item.last_marked_at, existing.last_marked_at
+        )
+        # Ngoại lệ (anh dặn 06:11): từ vừa chấm `again` thì mastery
+        # mới nhất là `forgotten` và reps bên mới nhất là 0 — lấy MAX
+        # (chuỗi dài cũ) sẽ lệch với mastery (từ đã quên mà reps vẫn
+        # cao), nên lấy reps theo bên mới nhất (= 0).
+        if newest_mastery == "forgotten":
+            existing.reps = newest_reps
+        else:
+            existing.reps = max(item.reps, existing.reps)
+        # difficulty/stability KHÔNG tính lại — lấy đúng giá trị bên
+        # mới nhất, kể cả khi là None (giống newer-wins hiện tại).
+        existing.difficulty = newest_difficulty
+        existing.stability = newest_stability
+        existing.ever_known = item.ever_known or existing.ever_known
+        await self._progress.update(existing)
+
     async def _push_state(
         self, user_id: UUID, item: StatePushItem
     ) -> None:
@@ -471,28 +576,43 @@ class DefaultSyncService(ServiceBase):
         return edited_at is not None and edited_at >= since
 
     async def _all_courses(self) -> list[Course]:
-        return await self._page(lambda o, l: self._courses.list(offset=o, limit=l))
+        return await self._page(
+            lambda o, l: self._courses.list(
+                offset=o, limit=l, only_public=True
+            )
+        )
 
     async def _all_lessons(self) -> list[Lesson]:
-        return await self._page(lambda o, l: self._lessons.list(offset=o, limit=l))
+        return await self._page(
+            lambda o, l: self._lessons.list(
+                offset=o, limit=l, only_public=True
+            )
+        )
 
     async def _all_words(
         self, *, include_deleted: bool = False
     ) -> list[Word]:
         return await self._page(
             lambda o, l: self._words.list(
-                offset=o, limit=l, include_deleted=include_deleted
+                offset=o,
+                limit=l,
+                include_deleted=include_deleted,
+                only_public=True,
             )
         )
 
     async def _all_occurrences(self) -> list[WordOccurrence]:
         return await self._page(
-            lambda o, l: self._occurrences.list(offset=o, limit=l)
+            lambda o, l: self._occurrences.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def _all_grammar_points(self) -> list[GrammarPoint]:
         return await self._page(
-            lambda o, l: self._grammar_points.list(offset=o, limit=l)
+            lambda o, l: self._grammar_points.list(
+                offset=o, limit=l, only_public=True
+            )
         )
 
     async def _all_custom_words(self, user_id: UUID) -> list[CustomWord]:

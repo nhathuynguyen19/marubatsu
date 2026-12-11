@@ -18,8 +18,13 @@ Chỉ làm theo quyết định đã duyệt, không bịa luật mới:
   role có hiệu lực chậm nhất ở lần refresh sau; admin khóa/mở tài
   khoản qua is_activated; admin không tự khóa/tự hạ cấp mình; luôn
   còn ít nhất 1 admin.
-- §7.2: email đã tồn tại vẫn báo đăng ký xong như thường (không tiết
-  lộ qua giao diện), đồng thời gửi email nhắc tài khoản đã tồn tại.
+- §7.2 ĐÃ ĐỔI (anh quyết 2026-12-10): email đã tồn tại thì vẫn
+  gửi email nhắc cho chủ email, đồng thời trả lỗi rõ "Email đã
+  được sử dụng." (422, mã `email_taken`) để frontend hiện — thay
+  cho cách cũ là giấu bằng 201 giả thành công. Chỉ đổi riêng
+  POST /auth/register; quên mật khẩu + gửi lại link xác minh vẫn
+  giữ thông báo chung (không tiết lộ) — đăng ký là endpoint duy
+  nhất tiết lộ, đúng ý anh, đừng "sửa lại" cho đồng bộ.
 - §7.7: token reset lưu SHA-256 hash + hạn trên users, dùng 1 lần;
   đặt lại xong thu hồi toàn bộ refresh token.
 
@@ -58,17 +63,23 @@ from uuid import UUID, uuid4
 
 import bcrypt
 import jwt
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RefreshToken, User
+from app.models import RefreshToken, User, UserConsent
 from app.repositories.protocols import (
+    CustomWordRepository,
+    LearningProgressRepository,
     RefreshTokenRepository,
+    UserConsentRepository,
     UserRepository,
+    UserStudyStateRepository,
 )
 from .common import ServiceBase, atomic
 from .errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     NotFoundError,
     ServiceError,
@@ -82,6 +93,19 @@ MAX_PASSWORD_BYTES = 72
 # Đ7: hạn token.
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
+# Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ, 10/12):
+# phiên bản chính sách hiện tại mà form đăng ký hiển thị cho user.
+# Client gửi kèm policy_version nó đã hiển thị; không gửi thì server
+# dùng bản này. Đổi số này mỗi khi chính sách đổi phiên bản — user
+# đồng ý lại thì thêm dòng mới vào bảng user_consents (giữ lịch sử).
+CURRENT_POLICY_VERSION = "1.0"
+# Mục đích thu thập/sử dụng dữ liệu khi đăng ký — ghi vào bằng chứng
+# đồng ý cùng policy_version (không lấy từ client: mục đích là luật
+# của server, client chỉ gửi cờ đã đọc + phiên bản đã hiển thị).
+CONSENT_PURPOSE_REGISTER = (
+    "Đăng ký tài khoản — đồng ý Điều khoản sử dụng và "
+    "Chính sách bảo mật"
+)
 # Grace period cho refresh token vừa xoay (anh chốt 10/12 16:49):
 # mã cũ còn xoay tiếp được trong 60 giây thay vì 401 ngay.
 REFRESH_TOKEN_GRACE_SECONDS = 60
@@ -227,8 +251,10 @@ class Mailer(Protocol):
         ...
 
     async def send_account_exists_notice(self, *, email: str) -> None:
-        """Nhắc email này đã có tài khoản (§7.2 — không tiết lộ qua
-        giao diện, chỉ gửi email)."""
+        """Nhắc email này đã có tài khoản — cảnh báo chủ email có
+        người đang thử đăng ký bằng email của họ. Vẫn gửi trên
+        đường trùng (quyết của anh 2026-12-10: vừa gửi email nhắc
+        vừa trả lỗi 422 rõ), không chứa link/token gì."""
         ...
 
 
@@ -473,13 +499,13 @@ class PasswordResetCooldown:
 
 @dataclass(frozen=True)
 class RegisterResult:
-    """Kết quả đăng ký — router luôn báo đăng ký xong như nhau dù email
-    đã tồn tại (§7.2); ``already_exists`` chỉ để service/test biết,
-    không hiện ra giao diện."""
+    """Kết quả đăng ký thành công — email đã tồn tại thì service
+    raise EmailTakenError "Email đã được sử dụng." (422, mã
+    email_taken) thay vì giấu (quyết của anh 2026-12-10, đổi so
+    với §7.2 cũ)."""
 
-    user_id: UUID | None
+    user_id: UUID
     email: str
-    already_exists: bool
 
 
 @dataclass(frozen=True)
@@ -517,10 +543,18 @@ class AuthService(Protocol):
         email: str,
         password: str,
         name: str,
+        consent: bool,
+        policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
         """Đăng ký tài khoản mới (role 'user', chưa xác minh) — gửi
-        email xác minh (Đ6 đảo lại 2026-12-10)."""
+        email xác minh (Đ6 đảo lại 2026-12-10). Bắt buộc có cờ đồng
+        ý (audit pháp lý): thiếu hoặc False thì từ chối; đồng ý thì
+        lưu bằng chứng (ai, thời điểm, mục đích, phiên bản chính
+        sách) vào bảng user_consents cùng transaction với tạo user.
+        Email đã tồn tại → EmailTakenError "Email đã được sử dụng."
+        (422, mã email_taken) — vừa gửi email nhắc cho chủ email vừa
+        trả lỗi rõ."""
         ...
 
     async def verify_email(
@@ -598,6 +632,20 @@ class AuthService(Protocol):
         token."""
         ...
 
+    async def delete_own_account(
+        self, *, user_id: UUID, password: str
+    ) -> None:
+        """User tự xóa cứng tài khoản của chính mình (audit pháp lý,
+        mục 2): kiểm tra mật khẩu hiện tại, chặn admin cuối cùng,
+        xóa hết dữ liệu riêng (tiến độ, trạng thái học, từ tự tạo,
+        refresh token, bằng chứng đồng ý) rồi xóa cứng dòng user
+        trong 1 transaction. Tài khoản bị khóa → 401 như chưa đăng
+        nhập (quyết (b) 11/12: ``get_current_user`` không trả về user
+        bị khóa nên router không bao giờ đưa user bị khóa tới đây;
+        service kiểm tra ``is_activated`` để cùng hành vi khi gọi
+        trực tiếp)."""
+        ...
+
     async def list_users(
         self,
         *,
@@ -643,7 +691,11 @@ class DefaultAuthService(ServiceBase):
         session: AsyncSession,
         *,
         users: UserRepository,
+        custom_words: CustomWordRepository,
+        progress: LearningProgressRepository,
+        study_states: UserStudyStateRepository,
         refresh_tokens: RefreshTokenRepository,
+        consents: UserConsentRepository,
         mailer: Mailer,
         secret_key: str,
         attempts: LoginAttemptTracker | None = None,
@@ -656,7 +708,11 @@ class DefaultAuthService(ServiceBase):
             )
         super().__init__(session)
         self._users = users
+        self._custom_words = custom_words
+        self._progress = progress
+        self._study_states = study_states
         self._refresh_tokens = refresh_tokens
+        self._consents = consents
         self._mailer = mailer
         self._secret_key = secret_key
         self._attempts = attempts or LoginAttemptTracker()
@@ -671,6 +727,8 @@ class DefaultAuthService(ServiceBase):
         email: str,
         password: str,
         name: str,
+        consent: bool,
+        policy_version: str | None = None,
         now: datetime | None = None,
     ) -> RegisterResult:
         ts = _now(now)
@@ -679,16 +737,37 @@ class DefaultAuthService(ServiceBase):
         _validate_password(password)
         if not name.strip():
             raise ValidationError("Tên không được để trống.")
+        # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
+        # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
+        # email nào đã có tài khoản qua mã lỗi (§7.2).
+        if consent is not True:
+            raise ValidationError(
+                "Bạn phải đồng ý Điều khoản sử dụng và Chính sách "
+                "bảo mật để đăng ký."
+            )
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
         if existing is not None:
-            # §7.2: không tiết lộ email đã có tài khoản — chỉ gửi
-            # email nhắc, router vẫn báo đăng ký xong như thường.
+            # Anh chốt 2026-12-10: hiện rõ lỗi trùng email để
+            # frontend hiện "Email đã được sử dụng." — đổi so với
+            # §7.2 cũ (giấu bằng 201 giả thành công). Email nhắc
+            # vẫn gửi cho chủ email (cảnh báo có người đang thử
+            # đăng ký bằng email của họ — theo review Bảo mật),
+            # rồi mới raise lỗi 422 (mã email_taken).
+            # Chỉ đổi riêng POST /auth/register; login,
+            # resend-verification và forgot-password vẫn giấu
+            # email như cũ (đăng ký là endpoint duy nhất tiết lộ).
+            # Thứ tự kiểm tra (cố định — review Bảo mật): validate
+            # định dạng / mật khẩu / tên → cờ đồng ý (nhánh
+            # legal-consent-delete, phải đứng TRƯỚC bước này sau
+            # khi merge) → kiểm tra email trùng → kiểm tra username
+            # trùng (khi làm phần username) → tạo user. Nhánh này
+            # KHÔNG merge vào dev trước nhánh legal-consent-delete
+            # — sau khi nhánh đó merge thì rebase và kiểm tra lại
+            # thứ tự trong code thật.
             await self._mailer.send_account_exists_notice(email=email)
-            return RegisterResult(
-                user_id=None, email=email, already_exists=True
-            )
+            raise EmailTakenError("Email đã được sử dụng.")
         user = User(
             email=email,
             password_hash=_hash_password(password),
@@ -700,7 +779,32 @@ class DefaultAuthService(ServiceBase):
             is_deleted=False,
             is_activated=True,
         )
-        await self._users.add(user)
+        try:
+            await self._users.add(user)
+        except IntegrityError:
+            # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
+            # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
+            # — email đã có unique=True nên lần insert thứ 2 ném
+            # IntegrityError ở flush trong add(); đổi thành lỗi
+            # trùng rõ thay vì để thành 500 (@atomic rollback rồi
+            # ném lại lỗi gốc). Trên 1 User mới thì unique duy
+            # nhất là email nên đổi thẳng, không cần soi tên
+            # constraint. Rollback vẫn xảy ra đúng (decorator
+            # @atomic rollback khi EmailTakenError này ném ra).
+            raise EmailTakenError("Email đã được sử dụng.") from None
+        # Bằng chứng đồng ý — cùng transaction với tạo user (@atomic:
+        # tạo user thất bại thì rollback luôn dòng này, không để lại
+        # bằng chứng mồ côi). Phiên bản: client gửi kèm bản nó đã
+        # hiển thị; không gửi (hoặc rỗng) thì dùng bản hiện tại.
+        version = (policy_version or "").strip() or CURRENT_POLICY_VERSION
+        await self._consents.add(
+            UserConsent(
+                user_id=user.id,
+                purpose=CONSENT_PURPOSE_REGISTER,
+                policy_version=version,
+                consented_at=ts,
+            )
+        )
         token = create_email_verification_token(
             user_id=user.id,
             secret_key=self._secret_key,
@@ -708,9 +812,7 @@ class DefaultAuthService(ServiceBase):
             issued_at=ts,
         )
         await self._mailer.send_verification(email=email, token=token)
-        return RegisterResult(
-            user_id=user.id, email=email, already_exists=False
-        )
+        return RegisterResult(user_id=user.id, email=email)
 
     @atomic
     async def verify_email(
@@ -1022,6 +1124,77 @@ class DefaultAuthService(ServiceBase):
         await self._users.update(user)
         # §7.5: đổi mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
+        return None
+
+    # -- Tự xóa tài khoản (audit pháp lý, mục 2) --------------------------
+
+    @atomic
+    async def delete_own_account(
+        self, *, user_id: UUID, password: str
+    ) -> None:
+        """Xóa cứng tài khoản của chính user — thứ tự bắt buộc do FK
+        trơn (xem thiết kế §4): đọc lại user → kiểm tra mật khẩu
+        (trước cả kiểm tra admin cuối để không lộ user có phải admin
+        cuối không qua mã lỗi) → chặn admin cuối → xóa tiến độ →
+        xóa trạng thái học → xóa từ tự tạo theo trang 500 → thu hồi
+        refresh token → xóa bằng chứng đồng ý → xóa cứng dòng user.
+        Bằng chứng đồng ý phải xóa tường minh (dù DB có ON DELETE
+        CASCADE): khi user bị xóa, ORM đặt ``user_id`` của dòng
+        consent đã nạp thành NULL mà cột này NOT NULL nên lỗi FK
+        trước khi CASCADE của DB kịp chạy. DB tự xử lý phần còn lại
+        theo FK: ``feedbacks.user_id`` SET NULL (nội dung còn lại,
+        ẩn danh). Không đụng bảng Kho, không gửi email."""
+        user = await self._users.get_by_id(
+            user_id, include_deleted=True, include_inactive=True
+        )
+        if user is None:
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if user.is_deleted:
+            raise ValidationError("Tài khoản này đã bị xóa.")
+        if user.is_activated is False:
+            # Tài khoản bị khóa → 401 như chưa đăng nhập (quyết (b)
+            # 11/12 ~01:52). Router không bao giờ đưa user bị khóa tới
+            # đây vì get_current_user đã loại họ (user is None → 401);
+            # kiểm tra này để service gọi trực tiếp cũng cho 401,
+            # không lộ tài khoản tồn tại/bị khóa.
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if not _check_password(password, user.password_hash):
+            raise AuthenticationError("Mật khẩu không đúng.")
+        if user.role == "admin" and not await self._other_admin_exists(
+            user.id
+        ):
+            raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
+        # Tiến độ trước từ tự tạo: learning_progress.custom_word_id
+        # FK trơn tới custom_words.
+        await self._progress.delete_by_user(user.id)
+        await self._study_states.delete_by_user(user.id)
+        # Từ tự tạo: liệt kê hết theo trang 500 rồi hard_delete từng
+        # dòng — include_deleted=True để cả từ đã xóa mềm cũng đi
+        # (custom_words.user_id FK trơn: còn 1 dòng là xóa user lỗi
+        # FK, kể cả dòng đã xóa mềm).
+        page = 0
+        customs: list = []
+        while True:
+            rows = await self._custom_words.list_by_user(
+                user.id,
+                offset=page * 500,
+                limit=500,
+                include_deleted=True,
+            )
+            if not rows:
+                break
+            customs.extend(rows)
+            if len(rows) < 500:
+                break
+            page += 1
+        for cw in customs:
+            await self._custom_words.hard_delete(cw)
+        await self._refresh_tokens.delete_by_user(user.id)
+        # Bằng chứng đồng ý: xóa tường minh TRƯỚC khi xóa user (dù
+        # DB có ON DELETE CASCADE) — ORM đặt user_id của dòng consent
+        # đã nạp thành NULL khi user bị xóa, cột NOT NULL nên lỗi FK.
+        await self._consents.delete_by_user(user.id)
+        await self._users.hard_delete(user)
         return None
 
     # -- Quản trị user (Đ15) --------------------------------------------------

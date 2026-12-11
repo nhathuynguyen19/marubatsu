@@ -13,9 +13,39 @@ from app.models import (
     LearningProgress,
     RefreshToken,
     User,
+    UserConsent,
     UserStudyState,
 )
 from .common import EntityRepository
+
+
+class UserConsentRepository(EntityRepository[UserConsent]):
+    """Bằng chứng đồng ý khi đăng ký — audit pháp lý (lỗi đỏ).
+
+    Một dòng / một lần đồng ý: ai (user_id), thời điểm (consented_at),
+    mục đích (purpose), phiên bản chính sách (policy_version). Không
+    có cột cờ nên ``delete`` ở đây xóa vật lý dòng (như progress).
+    """
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[UserConsent]:
+        """Mọi lần đồng ý của một user (mới nhất xếp sau — theo thứ
+        tự khóa chính; gọi nhiều lần khi chính sách đổi phiên bản)."""
+        ...
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết bằng chứng đồng ý của một user (tự xóa tài khoản)
+        — trả về số dòng đã xóa. DB cũng có ON DELETE CASCADE nhưng
+        service xóa tường minh trước khi xóa user: ORM sẽ đặt
+        ``user_id`` của dòng consent đã nạp thành NULL khi user bị
+        xóa, mà cột này NOT NULL nên lỗi FK (xem
+        ``delete_own_account``)."""
+        ...
 
 
 class UserRepository(EntityRepository[User]):
@@ -151,6 +181,11 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
         ('known' | 'half' | 'unknown' | 'forgotten') nếu truyền."""
         ...
 
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết tiến độ của một user (tự xóa tài khoản) — trả về
+        số dòng đã xóa."""
+        ...
+
 
 class UserStudyStateRepository(EntityRepository[UserStudyState]):
     """Vị trí đang học + tùy chọn, đồng bộ theo tài khoản.
@@ -183,6 +218,11 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         """Ghi trạng thái học: có rồi thì cập nhật, chưa có thì thêm.
         Dùng cho checkpoint/vị trí đang học (ghi đè toàn bộ dòng)."""
+        ...
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết trạng thái học của một user (tự xóa tài khoản) —
+        trả về số dòng đã xóa."""
         ...
 
 
@@ -230,6 +270,7 @@ __all__ = [
     "FeedbackRepository",
     "LearningProgressRepository",
     "RefreshTokenRepository",
+    "UserConsentRepository",
     "UserRepository",
     "UserStudyStateRepository",
 ]

@@ -23,6 +23,14 @@ class ValidationError(ServiceError):
     """Dữ liệu đầu vào sai (mức chấm, khoảng giá trị, định dạng...)."""
 
 
+class EmailTakenError(ValidationError):
+    """Email đã đăng ký — đăng ký trùng email (quyết của anh
+    2026-12-10: hiện rõ lỗi để frontend hiện). Là con của
+    ValidationError nên test/service cũ bắt ValidationError vẫn
+    đúng; router map riêng sang code "email_taken" (422) để
+    frontend phân biệt bằng code, không so chuỗi message."""
+
+
 class GradingRejectedError(ServiceError):
     """Chấm bị từ chối theo luật — vd chấm 50-50 cho từ đã từng thuộc (§3.4)."""
 

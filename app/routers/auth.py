@@ -1,8 +1,10 @@
 """Router Auth — đăng ký / đăng nhập / JWT / quên mật khẩu /
 quản trị user — Marubatsu (Phần 3 §7).
 
-- Đăng ký: luôn báo đăng ký xong như nhau dù email đã tồn tại
-  (§7.2 — không tiết lộ qua giao diện). Xác minh email trở lại
+- Đăng ký: email đã tồn tại → 422 "Email đã được sử dụng."
+  (mã email_taken; anh chốt 2026-12-10 — đổi so với §7.2 cũ là
+  giấu). Vẫn gửi email nhắc cho chủ email trước khi trả lỗi.
+  Xác minh email trở lại
   (Đ6 đảo lại 2026-12-10): đăng ký xong gửi email xác minh, bấm
   link GET /auth/verify-email thì kích hoạt; đăng nhập CHẶN khi
   chưa xác minh (anh chốt 2026-12-10 16:53: xác minh CHỈ CHẶN
@@ -19,6 +21,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from app.captcha import AltchaCaptcha
 from app.models import User
 from app.rate_limit import (
+    DELETE_ACCOUNT_LIMIT,
     FORGOT_PASSWORD_LIMIT,
     LOGIN_LIMIT,
     REGISTER_LIMIT,
@@ -27,6 +30,7 @@ from app.rate_limit import (
 )
 from app.schemas import (
     ChangePasswordIn,
+    DeleteAccountIn,
     ForgotPasswordIn,
     LoginIn,
     MessageOut,
@@ -93,7 +97,11 @@ async def register(
             "Xác minh CAPTCHA không thành công — tải lại trang và thử lại."
         )
     result = await auth.register(
-        email=body.email, password=body.password, name=body.name
+        email=body.email,
+        password=body.password,
+        name=body.name,
+        consent=body.consent,
+        policy_version=body.policy_version,
     )
     return MessageOut(
         message=(
@@ -218,6 +226,21 @@ async def change_password(
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.delete("/me", status_code=204)
+@limiter.limit(DELETE_ACCOUNT_LIMIT)
+async def delete_own_account(
+    request: Request,
+    body: DeleteAccountIn,
+    user: User = Depends(get_current_user),
+    auth: AuthService = Depends(get_auth_service),
+):
+    """User tự xóa cứng tài khoản của chính mình (audit pháp lý, mục
+    2): bắt buộc nhập mật khẩu hiện tại; thành công → 204, không
+    body. Chỉ xóa được chính mình (không có user_id trên path)."""
+    await auth.delete_own_account(user_id=user.id, password=body.password)
+    return Response(status_code=204)
 
 
 # -- Quản trị user (Đ15) ---------------------------------------------------

@@ -1,18 +1,26 @@
-"""Test chặn spam request (slowapi) cho 3 endpoint auth.
+"""Test chặn spam request (slowapi) cho 4 endpoint auth + 2 endpoint nặng.
 
 Mỗi test bắt đầu với bộ đếm sạch (conftest reset trước mỗi test).
 Dùng email khác nhau cho mỗi lần gọi để không dính khóa theo email
 của Đ14 (5 lần sai liên tiếp khóa 15 phút) — test này chỉ kiểm tra
 lớp chặn theo IP của slowapi.
+
+Test endpoint nặng dùng service giả từ World (fakes) qua override —
+không cần Postgres thật, giống test_routers.py.
 """
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
+from app.rate_limit import _sync_user_key
+from app.services.auth import create_access_token
 from tests.conftest import solve_captcha
-from tests.world import seed_basic
+from tests.world import TEST_SECRET_KEY, run, seed_basic, utc
 
 
 def _app():
@@ -49,6 +57,37 @@ def _assert_blocked(response) -> None:
     assert response.headers.get("Retry-After") == "900"
 
 
+def _assert_heavy_blocked(response) -> None:
+    """Lần gọi quá giới hạn nặng (10/phút): 429 + Retry-After 60 giây."""
+    assert response.status_code == 429, response.text
+    body = response.json()
+    assert body["code"] == "rate_limited"
+    assert "1 phút" in body["message"]
+    assert response.headers.get("Retry-After") == "60"
+
+
+def _make_user(w, email):
+    """Tạo user đã xác minh trong World giả (mẫu test_routers.py)."""
+    res = run(w.auth.register(email=email, password="password123", name="Test", consent=True))
+    assert res.user_id is not None
+    user = run(w.users.get_by_email(email))
+    assert user is not None
+    token = w.mailer.sent[-1].token
+    assert token is not None
+    run(w.auth.verify_email(token=token))
+    return user
+
+
+def _token(user, role=None):
+    """JWT thật cho user (mẫu test_routers.py) — key_func đọc sub từ token này."""
+    return create_access_token(
+        user_id=user.id,
+        role=role or user.role,
+        secret_key=TEST_SECRET_KEY,
+        expires_at=utc(2027, 1, 1),
+    )
+
+
 def test_login_limited_after_5(client):
     for i in range(5):
         r = client.post(
@@ -81,6 +120,7 @@ def test_register_limited_after_5(client):
                 "password": "password123",
                 "name": "New",
                 "captcha": solve_captcha(client),
+                "consent": True,
             },
         )
         assert r.status_code == 201, r.text
@@ -92,6 +132,7 @@ def test_register_limited_after_5(client):
                 "password": "password123",
                 "name": "New",
                 "captcha": solve_captcha(client),
+                "consent": True,
             },
         )
     )
@@ -142,3 +183,84 @@ def test_global_limit_50_per_minute(client):
     assert r.json()["code"] == "rate_limited"
     assert r.headers.get("Retry-After") == "60"
     assert "1 phút" in r.json()["message"]
+
+
+def test_catalog_full_limited_after_10(client):
+    """GET /catalog/full: 10 lần đầu 200, lần 11 bị chặn 429 (10/phút)."""
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_catalog_service] = lambda: w.catalog
+    for _ in range(10):
+        r = client.get("/catalog/full")
+        assert r.status_code == 200, r.text
+    _assert_heavy_blocked(client.get("/catalog/full"))
+
+
+def test_sync_full_limited_per_user_after_10(client):
+    """GET /sync/full THEO USER: user A 10 lần 200, lần 11 bị chặn 429;
+    user B (khác user, CHUNG IP TestClient "testclient") vẫn 200 — chứng
+    minh tách bạch theo user, không phải theo IP."""
+    w = seed_basic()
+    user_a = _make_user(w, "syncuser-a@example.com")
+    user_b = _make_user(w, "syncuser-b@example.com")
+    _app().dependency_overrides[_deps().get_sync_service] = lambda: w.sync
+
+    async def _current_user_a():
+        return user_a
+
+    async def _current_user_b():
+        return user_b
+
+    _app().dependency_overrides[_deps().get_current_user] = _current_user_a
+    headers_a = {"Authorization": f"Bearer {_token(user_a)}"}
+    for _ in range(10):
+        r = client.get("/sync/full", headers=headers_a)
+        assert r.status_code == 200, r.text
+    _assert_heavy_blocked(client.get("/sync/full", headers=headers_a))
+    # User B khác, chung IP "testclient" — vẫn dùng được.
+    _app().dependency_overrides[_deps().get_current_user] = _current_user_b
+    r = client.get(
+        "/sync/full", headers={"Authorization": f"Bearer {_token(user_b)}"}
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_catalog_full_limit_does_not_block_other_endpoints(client):
+    """Chạm giới hạn /catalog/full rồi — endpoint khác vẫn chạy bình thường."""
+    w = seed_basic()
+    _app().dependency_overrides[_deps().get_catalog_service] = lambda: w.catalog
+    for _ in range(10):
+        assert client.get("/catalog/full").status_code == 200
+    assert client.get("/catalog/full").status_code == 429
+    r = client.get("/health")
+    assert r.status_code == 200, r.text
+
+
+def _request(headers=None):
+    """Request giả cho unit test _sync_user_key."""
+    scope = {"type": "http", "headers": headers or [], "client": ("127.0.0.1", 1234)}
+    return Request(scope)
+
+
+def test_sync_user_key_from_jwt():
+    """JWT hợp lệ có sub → key là user:<id>."""
+    user_id = uuid4()
+    token = create_access_token(
+        user_id=user_id,
+        role="user",
+        secret_key=TEST_SECRET_KEY,
+        expires_at=utc(2027, 1, 1),
+    )
+    req = _request(headers=[(b"authorization", f"Bearer {token}".encode())])
+    assert _sync_user_key(req) == f"user:{user_id}"
+
+
+def test_sync_user_key_fallback_to_ip():
+    """Không lấy được user ID → fallback về IP."""
+    # Không có header Authorization.
+    assert _sync_user_key(_request()) == "127.0.0.1"
+    # Token sai dạng (không đủ 3 phần).
+    req = _request(headers=[(b"authorization", b"Bearer notajwt")])
+    assert _sync_user_key(req) == "127.0.0.1"
+    # Payload không có sub ({} — "e30" là base64url của "{}").
+    req = _request(headers=[(b"authorization", b"Bearer x.e30.y")])
+    assert _sync_user_key(req) == "127.0.0.1"

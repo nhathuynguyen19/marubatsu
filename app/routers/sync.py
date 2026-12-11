@@ -15,15 +15,19 @@
   để client thay cache 1 lần (anh dặn 12:35, 10/12 — chấm thì lưu
   cache, bấm Sync / reload khi đã đăng nhập thì đẩy rồi sync về).
   Cần đăng nhập (guest chỉ lưu cache, không đồng bộ được).
+  `mode="merge"` (Q4, §6.4.1): tiến độ gộp theo từng trường, chỉ
+  dùng cho lần đồng bộ lúc đăng nhập qua modal; trạng thái vẫn
+  newer-wins ở cả 2 mode.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.models import User
+from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
 from app.schemas import (
     DeltaOut,
     FullCatalogOut,
@@ -77,7 +81,9 @@ async def get_delta(
 
 
 @router.get("/full", response_model=FullCatalogOut)
+@limiter.limit(SYNC_FULL_LIMIT, key_func=_sync_user_key)
 async def get_full_catalog(
+    request: Request,
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
 ):
@@ -91,9 +97,12 @@ async def push_progress(
     service: SyncService = Depends(get_sync_service),
 ):
     """Đẩy tiến độ + trạng thái từ cache client lên để gộp, rồi trả
-    toàn bộ FullCatalog đã gộp (client thay cache 1 lần)."""
+    toàn bộ FullCatalog đã gộp (client thay cache 1 lần).
+    `mode="merge"` (Q4): tiến độ gộp theo từng trường — chỉ dùng cho
+    lần đồng bộ lúc đăng nhập qua modal."""
     return await service.push(
         user_id=user.id,
+        mode=body.mode,
         progress=[
             ProgressPushItem(
                 word_id=item.word_id,

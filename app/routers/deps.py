@@ -12,6 +12,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +31,7 @@ from app.repositories.postgres import (
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
     PostgresRefreshTokenRepository,
+    PostgresUserConsentRepository,
     PostgresUserRepository,
     PostgresUserStudyStateRepository,
     PostgresWordCharacterRepository,
@@ -50,6 +53,7 @@ from app.services.catalog import CatalogService, DefaultCatalogService
 from app.services.errors import (
     AccountLockedError,
     AuthenticationError,
+    EmailTakenError,
     ForbiddenError,
     GradingRejectedError,
     NotFoundError,
@@ -73,8 +77,34 @@ from app.services.words import DefaultWordService, WordService
 # trong .env; không thì DevMailer (ghi log) — xem app.services.auth.
 # Link xác minh tro về API (app_base_url, GET /auth/verify-email),
 # link reset tro về trang web (frontend_base_url, /reset-password).
+_log = logging.getLogger("marubatsu.mailer")
+
+
 def _build_mailer():
     if settings.smtp_user and settings.smtp_password:
+        # Canh bao khoi dong (chi log, khong doi hanh vi): mail that se
+        # gui link xac minh/reset dung base URL dang cau hinh. Neu van
+        # la localhost mac dinh thi link trong mail gui cho user se loi
+        # (localhost khong mo duoc tu may user) — phai dat APP_BASE_URL /
+        # FRONTEND_BASE_URL dung domain deploy (Koyeb) trong bien moi
+        # truong. Vu 11/12: link reset gui di la marubatsu.koyeb.app
+        # (domain cu da chet) vi bien moi truong tren Koyeb dat sai —
+        # code khong the biet domain nao la dung, nen chi canh bao duoc
+        # truong hop quen dat (con localhost); dat sai domain thi phai
+        # sua bien moi truong tren Koyeb.
+        for _name, _url in (
+            ("APP_BASE_URL", settings.app_base_url),
+            ("FRONTEND_BASE_URL", settings.frontend_base_url),
+        ):
+            if "localhost" in _url or "127.0.0.1" in _url:
+                _log.warning(
+                    "SmtpMailer se gui mail that nhung %s van la %s — "
+                    "link xac minh/dat lai mat khau trong mail se loi; "
+                    "dat %s dung domain deploy (Koyeb) trong bien moi truong.",
+                    _name,
+                    _url,
+                    _name,
+                )
         return SmtpMailer(
             host=settings.smtp_host,
             port=settings.smtp_port,
@@ -105,6 +135,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     NotFoundError: (404, "not_found"),
     ForbiddenError: (403, "forbidden"),
     ValidationError: (422, "validation_error"),
+    EmailTakenError: (422, "email_taken"),
     GradingRejectedError: (422, "grading_rejected"),
     AuthenticationError: (401, "authentication_error"),
     AccountLockedError: (423, "account_locked"),
@@ -141,7 +172,11 @@ def get_auth_service(
     return DefaultAuthService(
         session,
         users=PostgresUserRepository(session),
+        custom_words=PostgresCustomWordRepository(session),
+        progress=PostgresLearningProgressRepository(session),
+        study_states=PostgresUserStudyStateRepository(session),
         refresh_tokens=PostgresRefreshTokenRepository(session),
+        consents=PostgresUserConsentRepository(session),
         mailer=_mailer,
         secret_key=settings.secret_key,
         attempts=_attempts,
