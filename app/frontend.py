@@ -1,8 +1,10 @@
 """Phuc vu frontend tinh tu FastAPI — gop chung service API (Koyeb 1 service).
 
-Hanh vi route giong het serve.py (Code Controller giu serve.py — file
-nay copy ROUTES/OLD_ROUTES tu do; test `tests/test_static_frontend.py`
-doi chieu 2 ban moi lan chay de khong lech):
+Hanh vi route giong het serve.py. File nay la NGUON SU THAT DUY NHAT
+cho INJECT/ROUTES/OLD_ROUTES: sua o day truoc, chay
+`python tools/gen-serve-constants.py` de sinh block GENERATED sang
+serve.py local, roi chay 2 test doi chieu trong
+`tests/test_static_frontend.py`:
 - ROUTES: duong dan sach -> file .html.
 - OLD_ROUTES + /index + /home: 301 ve route tieng Anh moi.
 - URL .html cu: 301 ve route sach (FILE_TO_ROUTE); .html khong co trong
@@ -39,7 +41,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-# Route sach cho cac view (khong duoi .html) — copy tu serve.py ROUTES.
+# Route sach cho cac view (khong duoi .html). Nguon su that duy nhat:
+# sua o day, chay tools/gen-serve-constants.py de sinh sang serve.py.
 ROUTES = {
     "/": "home.html",  # Home (trang mac dinh)
     "/study": "index.html",  # Hoc — Tu vung
@@ -87,8 +90,8 @@ API_PREFIXES = (
 
 EXCLUDE = {"serve.py", "serve.log", "serve.pid"}
 
-# INJECT — copy tu serve.py (Code Controller giu serve.py; test doi
-# chieu 2 ban moi lan chay). 1 lan luc mo trang: lay /__version, luu
+# INJECT — nguon su that duy nhat o day, sinh sang serve.py bang
+# tools/gen-serve-constants.py. 1 lan luc mo trang: lay /__version, luu
 # vao window.__marubatsuVersion lam baseline cho ensureFresh().
 INJECT = b'<script>(function(){if(window!==window.top)return;fetch("/__version").then(function(r){return r.text();}).then(function(t){window.__marubatsuVersion=t;}).catch(function(){});})();</script>'
 
