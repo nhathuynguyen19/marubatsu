@@ -787,6 +787,13 @@ class DefaultCatalogService(ServiceBase):
     async def list_characters_of_lesson(
         self, lesson_id: UUID
     ) -> list[WrittenCharacter]:
+        # RAM nét bài (Giám đốc duyệt 11/12): cache sẵn thì trả
+        # ngay không query DB xa, chưa sẵn thì fallback DB.
+        cache = self._cache
+        if cache is not None and cache.available:
+            rows = cache.lesson_characters(lesson_id)
+            if rows is not None:
+                return rows
         return await self._characters.list_by_lesson(
             lesson_id, only_public=True
         )

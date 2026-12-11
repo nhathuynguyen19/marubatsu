@@ -199,6 +199,9 @@ class CatalogCache:
         self.deleted_grammar_points: dict[str, GrammarPoint] = {}
         self.deleted_grammar_ids: set[str] = set()
         self.written_characters: dict[UUID, WrittenCharacter] = {}
+        # RAM nét bài: word_id -> [(vị trí, character_id)] để trả
+        # nét bài hiện tại không query DB (Giám đốc duyệt 11/12).
+        self.characters_by_word: dict[UUID, list[tuple[int, UUID]]] = {}
         self.foundations: dict[UUID, GrammarFoundation] = {}
         self.kanji_table: dict[UUID, Kanji] = {}
         # -- Bản *Out serialize sẵn (bước 2 trả response nhanh) ------
@@ -280,6 +283,32 @@ class CatalogCache:
             if ch.character_type == character_type
         ]
 
+    def lesson_characters(
+        self, lesson_id: UUID
+    ) -> list[WrittenCharacter] | None:
+        """Nét của một bài từ RAM, None khi bài không trong cache.
+
+        Từ của bài lấy qua occurrences, ký tự qua characters_by_word,
+        khử trùng giữ thứ tự xuất hiện đầu tiên.
+        """
+        if lesson_id not in self.lessons:
+            return None
+        seen: set[UUID] = set()
+        result: list[WrittenCharacter] = []
+        for occ in self.occurrences.values():
+            if occ.lesson_id != lesson_id:
+                continue
+            for _pos, char_id in sorted(
+                self.characters_by_word.get(occ.word_id, [])
+            ):
+                if char_id in seen:
+                    continue
+                seen.add(char_id)
+                char = self.written_characters.get(char_id)
+                if char is not None:
+                    result.append(char)
+        return result
+
     async def preload(
         self,
         *,
@@ -328,7 +357,7 @@ class CatalogCache:
         # word_characters tới ≥1 từ công khai visible đã tải ở bước 3.
         # (Link tới từ đã xóa mềm / từ nháp không tính — cache chỉ
         # chứa dữ liệu chung công khai.)
-        new_characters = await _timed(
+        new_characters, new_characters_by_word = await _timed(
             "written_characters",
             _load_characters(word_characters, characters, visible_words),
         )
@@ -387,6 +416,7 @@ class CatalogCache:
             self.deleted_grammar_points = deleted_grammar
             self.deleted_grammar_ids = set(deleted_grammar)
             self.written_characters = new_characters
+            self.characters_by_word = new_characters_by_word
             self.foundations = new_foundations
             self.kanji_table = new_kanji
             self.courses_json = new_courses_json
@@ -813,6 +843,7 @@ class CatalogCache:
         new_words = new_deleted_words = None
         new_occurrences = new_by_word = None
         new_characters = None
+        new_characters_by_word: dict = {}
         new_grammar = new_deleted_grammar = None
         new_foundations = None
         new_kanji = None
@@ -837,7 +868,10 @@ class CatalogCache:
                 words_for_used = (
                     new_words if new_words is not None else self.words
                 )
-                new_characters = await _load_characters(
+                (
+                    new_characters,
+                    new_characters_by_word,
+                ) = await _load_characters(
                     word_characters, characters, words_for_used
                 )
         if "grammar_points" in drifted:
@@ -871,6 +905,7 @@ class CatalogCache:
                 )
             if new_characters is not None:
                 self.written_characters = new_characters
+                self.characters_by_word = new_characters_by_word
                 self.written_characters_json = _to_json(
                     new_characters, WrittenCharacterOut
                 )
@@ -948,19 +983,24 @@ async def _load_characters(
     word_characters: WordCharacterRepository,
     characters: WrittenCharacterRepository,
     visible_words: dict[UUID, Word],
-) -> dict[UUID, WrittenCharacter]:
+) -> tuple[dict[UUID, WrittenCharacter], dict[UUID, list]]:
     """5. Ký tự viết — chỉ ký tự dùng ≥1 lần: có link
     word_characters tới ≥1 từ công khai visible. (Link tới từ đã xóa
-    mềm / từ nháp không tính.)"""
+    mềm / từ nháp không tính.) Kèm index nét theo từ cho RAM bài."""
     used_character_ids: set[UUID] = set()
+    by_word: dict[UUID, list[tuple[int, UUID]]] = {}
     for link in await _page_all(word_characters.list):
         if link.word_id in visible_words:
             used_character_ids.add(link.character_id)
-    return {
+            by_word.setdefault(link.word_id, []).append(
+                (link.position_in_word, link.character_id)
+            )
+    chars = {
         row.id: row
         for row in await _page_all(characters.list, only_public=True)
         if row.id in used_character_ids
     }
+    return chars, by_word
 
 
 async def _load_grammar(
