@@ -77,6 +77,7 @@ from app.repositories.protocols import (
     UserRepository,
     UserStudyStateRepository,
 )
+from . import user_cache
 from .common import ServiceBase, atomic
 from .errors import (
     AccountLockedError,
@@ -1378,6 +1379,7 @@ class DefaultAuthService(ServiceBase):
         # đã nạp thành NULL khi user bị xóa, cột NOT NULL nên lỗi FK.
         await self._consents.delete_by_user(user.id)
         await self._users.hard_delete(user)
+        user_cache.invalidate(user.id)
         return None
 
     # -- Quản trị user (Đ15) --------------------------------------------------
@@ -1466,6 +1468,7 @@ class DefaultAuthService(ServiceBase):
             cw.is_deleted = True
             await self._custom_words.update(cw)
         await self._refresh_tokens.delete_by_user(target.id)
+        user_cache.invalidate(target.id)
         return target
 
     async def _require_admin(self, admin_id: UUID) -> User:
@@ -1528,6 +1531,7 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.role = role
         await self._users.update(target)
+        user_cache.invalidate(target.id)
         return target
 
     @atomic
@@ -1556,6 +1560,7 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.is_activated = is_activated
         await self._users.update(target)
+        user_cache.invalidate(target.id)
         if not is_activated:
             # Đ15: tài khoản bị khóa thì refresh token bị thu hồi.
             await self._refresh_tokens.delete_by_user(target.id)

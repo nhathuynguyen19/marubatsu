@@ -64,6 +64,7 @@ from app.services.errors import (
     ServiceError,
     ValidationError,
 )
+from app.services import user_cache
 from app.services.feedback import (
     DefaultFeedbackService,
     FeedbackService,
@@ -337,8 +338,13 @@ async def get_current_user(
     claims: AccessClaims = Depends(get_current_claims),
     session: AsyncSession = Depends(get_session),
 ) -> User:
-    """User đang đăng nhập — đọc lại từ DB để bắt tài khoản bị xóa/khóa
-    sau khi token đã cấp."""
+    """User đang đăng nhập — cache snapshot TTL 30 giây (Giám đốc
+    Backend duyệt 11/12), khóa/xóa/đổi role invalidate ngay ở
+    service; hết TTL đọc lại DB để bắt tài khoản bị xóa/khóa sau
+    khi token đã cấp. Không cache âm."""
+    cached = user_cache.get(claims.user_id)
+    if cached is not None:
+        return cached
     user = await PostgresUserRepository(session).get_by_id(claims.user_id)
     if user is None:
         raise AuthenticationError(
@@ -349,14 +355,17 @@ async def get_current_user(
             "Tài khoản đã bị khóa — liên hệ quản trị viên.",
             reason="account_locked",
         )
-    return user
+    return user_cache.put(user)
 
 
 async def require_admin(
     claims: AccessClaims = Depends(get_current_claims),
+    user: User = Depends(get_current_user),
 ) -> AccessClaims:
-    """Chặn non-admin — role lấy từ claims JWT (đổi role có hiệu lực
-    chậm nhất ở lần refresh sau, Đ15)."""
+    """Chặn non-admin — kiểm tồn tại/khóa qua get_current_user
+    (cache TTL 30 giây, invalidate khi khóa/xóa) rồi role từ
+    claims JWT (đổi role có hiệu lực chậm nhất ở lần refresh sau,
+    Đ15). Admin bị khóa/xóa sau khi token cấp không qua được."""
     if "admin" not in claims.roles:
         raise ForbiddenError("Chỉ admin mới được làm việc này.")
     return claims
