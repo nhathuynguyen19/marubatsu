@@ -14,7 +14,25 @@ hanh vi hien tai:
 - Cross-Origin-Opener-Policy: same-origin.
 Khong dat HSTS o app: TLS do Cloudflare/Koyeb xu ly, tranh khoa cung
 khi chay local HTTP.
+Cache-Control asset tinh (Giam doc giao 11/12): asset co hash
+immutable 1 nam, js/css/anh/font 1 ngay, html no-cache de deploy
+moi thay ngay, API khong dat de tranh cache du lieu ca nhan.
 """
+
+import re
+
+_HASHED_ASSET = re.compile(r"[-.][0-9a-f]{8,}\.(js|css|png|jpg|jpeg|svg|webp|woff2?)$")
+_STATIC_EXT = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".ico", ".woff", ".woff2")
+
+
+def cache_control_for(path: str) -> str | None:
+    if _HASHED_ASSET.search(path):
+        return "public, max-age=31536000, immutable"
+    if path.endswith(_STATIC_EXT):
+        return "public, max-age=86400"
+    if path.endswith(".html") or path == "/":
+        return "no-cache"
+    return None
 
 
 class SecurityHeadersMiddleware:
@@ -42,6 +60,11 @@ class SecurityHeadersMiddleware:
                 for name, value in self.SECURITY_HEADERS:
                     if name not in existing:
                         headers.append((name, value))
+                cache_control = cache_control_for(scope.get("path", ""))
+                if cache_control and b"cache-control" not in existing:
+                    headers.append(
+                        (b"cache-control", cache_control.encode())
+                    )
             await send(message)
 
         await self.app(scope, receive, send_with_security_headers)
