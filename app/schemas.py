@@ -699,6 +699,7 @@ class UserOut(_Out):
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
     last_sync_at: datetime | None = None
+    tour_seen: bool = False
 
     @computed_field
     @property
