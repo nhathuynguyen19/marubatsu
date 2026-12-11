@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -365,10 +365,18 @@ class PostgresLearningProgressRepository(
             )
         if not conditions:
             return []
+        # Push song song cùng từ: khóa giao dịch theo user rồi khóa
+        # dòng hiện có, tránh hai giao dịch cùng chèn gây lỗi duy
+        # nhất 500 (Giám đốc báo 11/12).
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"sync-progress:{user_id}"},
+        )
         stmt = (
             select(LearningProgress)
             .where(LearningProgress.user_id == user_id)
             .where(or_(*conditions))
+            .with_for_update()
         )
         return list((await self._session.execute(stmt)).scalars().all())
 

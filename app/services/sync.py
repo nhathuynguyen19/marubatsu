@@ -52,7 +52,7 @@ Ghi chú về mốc thời gian:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Protocol
 from uuid import UUID
 
@@ -451,6 +451,11 @@ class DefaultSyncService(ServiceBase):
             raise ValidationError(
                 "last_marked_at phải có múi giờ (vd ...Z)"
             )
+        # Kẹp giờ client lệch tương lai tối đa server + 5 phút,
+        # tránh mốc tương lai xa thắng mọi đồng bộ sau đó.
+        max_marked = datetime.now(timezone.utc) + timedelta(minutes=5)
+        if item.last_marked_at > max_marked:
+            item.last_marked_at = max_marked
         if item.reps < 0:
             raise ValidationError(
                 f"reps không được âm, nhận {item.reps}"
@@ -656,7 +661,9 @@ class DefaultSyncService(ServiceBase):
                 existing.reps = item.reps
                 existing.difficulty = item.difficulty
                 existing.stability = item.stability
-                existing.ever_known = item.ever_known
+                existing.ever_known = (
+                    item.ever_known or existing.ever_known
+                )
                 mark_changed(key, existing)
 
         if new_rows:

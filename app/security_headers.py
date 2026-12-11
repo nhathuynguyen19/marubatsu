@@ -35,6 +35,14 @@ def cache_control_for(path: str) -> str | None:
     return None
 
 
+def cache_control_for(path: str) -> str | None:
+    if path.startswith(
+        ("/auth", "/sync", "/catalog", "/feedback", "/ranking", "/admin", "/study", "/kho")
+    ):
+        return "no-store"
+    return None
+
+
 class SecurityHeadersMiddleware:
     SECURITY_HEADERS = [
         (b"x-content-type-options", b"nosniff"),

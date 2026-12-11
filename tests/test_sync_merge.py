@@ -422,3 +422,101 @@ def test_merge_state_still_newer_wins():
     )
     assert out.study_states[0].current_word_id == w.w_akarui.id
     assert out.study_states[0].write_mode == "guide"
+
+
+def test_merge_timezone_offset_same_instant_server_wins():
+    """Mốc lệch giờ cùng thời điểm tuyệt đối: DB thắng, FSRS giữ."""
+    from datetime import datetime, timedelta, timezone
+
+    w = seed_basic()
+    server_time = utc(2026, 12, 5)
+    w.progress_row(
+        USER1,
+        word=w.w_akarui,
+        mastery_level="known",
+        last_marked_at=server_time,
+        reps=5,
+        difficulty=4.0,
+        stability=10.0,
+        ever_known=True,
+    )
+    client_time = server_time.astimezone(
+        timezone(timedelta(hours=7))
+    )
+    out = _merge(
+        w,
+        USER1,
+        [
+            _prog(
+                word=w.w_akarui,
+                mastery="forgotten",
+                marked=client_time,
+                reps=0,
+                difficulty=9.0,
+                stability=1.0,
+            )
+        ],
+    )
+    row = out.progress[0]
+    assert row.mastery_level == "known"
+    assert row.reps == 5
+    assert row.difficulty == 4.0
+    assert row.stability == 10.0
+
+
+def test_merge_all_levels_timezone_newer_client():
+    """known/unknown/half/forgotten client mới hơn đều thắng."""
+    from datetime import timedelta, timezone
+
+    for mastery in ("known", "unknown", "half", "forgotten"):
+        w = seed_basic()
+        w.progress_row(
+            USER1,
+            word=w.w_akarui,
+            mastery_level="known",
+            last_marked_at=utc(2026, 12, 5),
+            reps=5,
+            difficulty=4.0,
+            stability=10.0,
+            ever_known=True,
+        )
+        client_time = utc(2026, 12, 6).astimezone(
+            timezone(timedelta(hours=7))
+        )
+        out = _merge(
+            w,
+            USER1,
+            [
+                _prog(
+                    word=w.w_akarui,
+                    mastery=mastery,
+                    marked=client_time,
+                    reps=1,
+                    difficulty=6.0,
+                    stability=3.0,
+                )
+            ],
+        )
+        row = out.progress[0]
+        assert row.mastery_level == mastery
+        assert row.difficulty == 6.0
+        assert row.stability == 3.0
+        assert row.reps == (1 if mastery == "forgotten" else 5)
+
+
+def test_sync_clamp_future_and_ever_known_or():
+    """Mốc tương lai xa kẹp server+5p, ever_known OR giữ true."""
+    from datetime import datetime, timedelta, timezone
+
+    w = seed_basic()
+    future = datetime.now(timezone.utc) + timedelta(days=365)
+    out = _merge(
+        w,
+        USER1,
+        [_prog(word=w.w_akarui, marked=future, ever_known=True)],
+    )
+    row = out.progress[0]
+    assert row.last_marked_at <= datetime.now(timezone.utc) + timedelta(
+        minutes=6
+    )
+    assert row.ever_known is True

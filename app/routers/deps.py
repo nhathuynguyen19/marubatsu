@@ -211,6 +211,22 @@ async def unhandled_error_handler(request, exc: Exception):
     )
 
 
+async def validation_error_handler(request, exc):
+    """422 bỏ input: không trả lại mật khẩu/token user đã nhập."""
+    errors = [
+        {
+            "type": error.get("type"),
+            "loc": error.get("loc"),
+            "msg": error.get("msg"),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"code": "validation_error", "errors": errors},
+    )
+
+
 # -- Service factories ----------------------------------------------------
 
 

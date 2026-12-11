@@ -11,6 +11,7 @@ import time
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -42,6 +43,7 @@ from app.routers import (
 from app.routers.deps import (
     service_error_handler,
     unhandled_error_handler,
+    validation_error_handler,
 )
 from app.services.catalog_cache import (
     CatalogCache,
@@ -145,6 +147,9 @@ app.add_middleware(PayloadGuardMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
+app.add_exception_handler(
+    RequestValidationError, validation_error_handler
+)
 
 app.include_router(auth.router)
 app.include_router(admin.router)
