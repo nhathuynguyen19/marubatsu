@@ -86,6 +86,7 @@ from .errors import (
     ForbiddenError,
     NotFoundError,
     ServiceError,
+    UsernameCooldownError,
     UsernameTakenError,
     ValidationError,
 )
@@ -1385,7 +1386,7 @@ class DefaultAuthService(ServiceBase):
                 changed_at = changed_at.replace(tzinfo=timezone.utc)
             next_at = changed_at + timedelta(days=1)
             if now < next_at:
-                raise ValidationError(
+                raise UsernameCooldownError(
                     "Bạn chỉ đổi tên đăng nhập 1 lần mỗi ngày, "
                     f"đổi lại được từ {next_at:%d/%m/%Y %H:%M} UTC."
                 )

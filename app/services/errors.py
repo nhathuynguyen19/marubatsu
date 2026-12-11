@@ -46,6 +46,10 @@ class UsernameTakenError(ValidationError):
     để frontend hiện lỗi ở ô tên đăng nhập."""
 
 
+class UsernameCooldownError(ValidationError):
+    """Đổi username chưa đủ 1 ngày — code username_change_cooldown."""
+
+
 class GradingRejectedError(ServiceError):
     """Chấm bị từ chối theo luật — vd chấm 50-50 cho từ đã từng thuộc (§3.4)."""
 
