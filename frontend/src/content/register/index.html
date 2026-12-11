@@ -297,6 +297,8 @@ document.addEventListener('DOMContentLoaded', function () {
         setFieldErr('emailError', msg || 'Email đã được sử dụng.');
       } else if (err && err.status === 422 && code === 'username_taken') {
         setFieldErr('usernameError', msg || 'Tên đăng nhập này đã được sử dụng.');
+      } else if (err && err.status === 422 && code === 'validation_error') {
+        setFieldErr('usernameError', msg || 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.');
       } else if (err && err.status === 422 && low.indexOf('email') !== -1 && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
         setFieldErr('emailError', msg);
       } else if (err && err.status === 422 && low.indexOf('username') !== -1 && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
