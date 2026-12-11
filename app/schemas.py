@@ -190,6 +190,7 @@ class KanjiOut(_Out):
     kun_reading: str | None = None
     meaning: str | None = None
     han_viet: str | None = None
+    stroke_data: dict | None = None
 
 
 class WordCharacterOut(_Out):

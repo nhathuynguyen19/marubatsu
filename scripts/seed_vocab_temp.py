@@ -1,8 +1,21 @@
 """Seed TẠM dữ liệu từ vựng Kho vào DB — chỉ để thử tính năng viết.
 
 Ngày: 2026-12-10. Nguồn: ~/workspace/marugoto-pages-deploy/data/vocab.json
-(Kho từ vựng Marugoto, 3.473 lần xuất hiện) + data/strokes.json (982 ký tự,
-dữ liệu nét KanjiVG).
+(Kho từ vựng Marugoto, 3.473 lần xuất hiện) + data/strokes.json (985 ký tự,
+định dạng marugoto-strokes v1).
+
+Nguồn dữ liệu nét + giấy phép (Chủ tịch quyết 11/12/2026, ghi tách):
+- Nét KANJI (837 chữ): KanjiVG, giấy phép CC BY-SA 3.0
+  (© Ulrich Apel và cộng tác viên, https://github.com/KanjiVG/kanjivg,
+  giấy phép https://creativecommons.org/licenses/by-sa/3.0/).
+  Lấy các file SVG riêng từng chữ ngày 2026-12-04, chuyển thể thành
+  stroke_data {p: path SVG theo thứ tự nét, m: median} trong
+  strokes.json. Phần dữ liệu nét kanji đã chuyển thể chịu điều kiện
+  ghi công + chia sẻ tương tự CC BY-SA 3.0; ghi công ở footer/README
+  do Thiết kế/Code UI phụ trách.
+- Nét KANA (hiragana/katakana): đội tự dựng từ template dữ liệu
+  nhúng + vẽ tay (spec-stroke-data.md §3.1) — quyền riêng của dự án,
+  KHÔNG theo CC BY-SA, ghi tách khỏi phần kanji ở trên.
 
 Bảng nạp: courses, lessons, words, word_occurrences, written_characters,
 word_characters (bảng nối cần cho chế độ viết — links.py §3.4).
