@@ -211,17 +211,23 @@ def test_api_base_same_origin_in_built_files():
 
 
 def test_src_templates_and_sourcemaps_not_served(client):
-    """Ra lo thong tin 11/12: template nguon frontend/src/, dotfile,
-    sourcemap .map khong phuc vu cong khai du file co tren dia."""
+    """Whitelist static (11/12): chi trang ROUTES + sw.js + assets/
+    duoi tai san duoc phuc vu; src/, dotfile, .map, file la tra 404
+    du file co tren dia."""
     for path in [
         "/src/layout-standalone.html",
         "/src/content/study/index.html",
         "/src/partials/btn-block.html",
         "/assets/auth.js.map",
+        "/assets/auth.py",
         "/.env",
+        "/Dockerfile",
     ]:
         r = client.get(path)
         assert r.status_code == 404, (path, r.status_code)
+    for path in ["/sw.js", "/assets/auth.js", "/assets/app.css"]:
+        r = client.get(path)
+        assert r.status_code == 200, (path, r.status_code)
     # Manifest cung khong liet ke src/ hay .map.
     r = client.get("/__manifest")
     assert r.status_code == 200
