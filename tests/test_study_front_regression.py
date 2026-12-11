@@ -134,3 +134,17 @@ def test_grade_next_counter_denominator_and_empty_queue():
         assert "if (reconcileQueueAfterCatalog()) return Promise.resolve(true);" in s, f
         assert "placeDeckFilterDropdown(true)" in s, f
         assert 'wf0.textContent = "…"' not in s, f
+
+
+def test_selected_lessons_button_only_scrolls_to_study_card():
+    """Chu tich 12/12 06:40: Hoc cac bai da chon chi cuon muot toi
+    the hoc; khong loc/tao hang doi/doi chon-loc/tien do/tu hien tai."""
+    for f, s in _texts():
+        i = s.index('var msStart = $("multiSelectStart");')
+        handler = s[i:s.index("});", i)]
+        assert "scrollStudyCardIntoView();" in handler, f
+        for forbidden in ("applyQueue(", "setDeckFilter(", "clearLessonSelection(",
+                          "renderWord(", "saveStudyState(", "loadUserInteracted ="):
+            assert forbidden not in handler, (f, forbidden)
+        assert "cuộn nhanh tới thẻ học" in s, f
+        assert "bắt đầu từ đầu hàng đợi" not in s, f
