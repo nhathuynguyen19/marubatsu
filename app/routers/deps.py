@@ -383,7 +383,7 @@ async def get_optional_user_id(
     """Guest không token trả None, có token sai thì 401 như thường."""
     if token is None:
         return None
-    return auth.decode_access_token(token=<redacted>).user_id
+    return auth.decode_access_token(token=token).user_id
 
 
 async def get_current_user(
