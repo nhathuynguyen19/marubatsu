@@ -189,6 +189,7 @@ def get_auth_service(
 
 
 def get_catalog_service(
+    request: Request,
     session: AsyncSession = Depends(get_session),
 ) -> CatalogService:
     return DefaultCatalogService(
@@ -202,13 +203,17 @@ def get_catalog_service(
         foundations=PostgresGrammarFoundationRepository(session),
         characters=PostgresWrittenCharacterRepository(session),
         word_characters=PostgresWordCharacterRepository(session),
+        # Bước 2: RAM cache dữ liệu chung — service tự fallback về
+        # DB khi cache chưa sẵn/lỗi (xem DefaultCatalogService).
+        cache=request.app.state.catalog_cache,
     )
 
 
 def get_catalog_cache(request: Request) -> CatalogCache:
     """RAM cache dữ liệu chung (bước 1 kế hoạch cache server) — đọc
-    từ ``app.state``, không chạm DB; bước 2 các endpoint đọc mới
-    dùng dependency này (bước 1 chưa endpoint nào dùng)."""
+    từ ``app.state``, không chạm DB; bước 2 các service đọc qua
+    `get_catalog_service`/`get_sync_service` (dependency này giữ cho
+    endpoint nào cần đọc cache trực tiếp)."""
     return request.app.state.catalog_cache
 
 
@@ -249,6 +254,7 @@ def get_study_state_service(
 
 
 def get_sync_service(
+    request: Request,
     session: AsyncSession = Depends(get_session),
 ) -> SyncService:
     return DefaultSyncService(
@@ -264,6 +270,10 @@ def get_sync_service(
         custom_words=PostgresCustomWordRepository(session),
         progress=PostgresLearningProgressRepository(session),
         study_states=PostgresUserStudyStateRepository(session),
+        word_characters=PostgresWordCharacterRepository(session),
+        # Bước 2: RAM cache dữ liệu chung — service tự fallback về
+        # DB khi cache chưa sẵn/lỗi (xem DefaultSyncService).
+        cache=request.app.state.catalog_cache,
     )
 
 

@@ -2,7 +2,12 @@
 
 CHỈ CÓ MỘT CHỖ tính version / delta Kho — cả SyncService (đã đăng
 nhập) và CatalogService (công khai) đều gọi vào đây, không nhân đôi
-logic, để 2 đường không lệch nhau.
+logic, để 2 đường không lệch nhau. Bước 2 thêm bản RAM
+(`compute_catalog_delta_from_cache`) bên cạnh bản DB
+(`compute_catalog_delta`) — 2 bản DÙNG CHUNG luật lọc (hàm
+`_changed_by_edited_at` / `_word_changed` / tombstone) nên trả giống
+hệt nhau trên cùng dữ liệu; test RAM-vs-DB bắt buộc phải khớp (trừ
+`now`). Khi đổi luật lọc thì sửa cả 2 bản + chạy test so sánh.
 
 Version dùng timestamp-max, không dùng hash nội dung:
 - Mỗi nhóm Kho trả {version, count}: version = timestamp thay đổi
@@ -231,12 +236,23 @@ async def compute_catalog_delta(
     V11 (Q8): version của delta đã gồm kanji + foundations (qua
     compute_catalog_versions); hàng delta (delta rows) vẫn chỉ có
     5 nhóm — delta rows cho kanji/foundations là follow-up (cùng
-    bước 2 RAM delta), chưa có trong batch này.
+    bước 2 RAM delta), chưa có trong batch này. **Bước 2 quyết:
+    GIỮ 5 nhóm, không thêm delta rows cho 3 nhóm mới** (xem
+    `compute_catalog_delta_from_cache`): 3 nhóm này chỉ có version,
+    client thấy version nhóm đó khác thì tải lại toàn bộ nhóm từ
+    endpoint chuyên biệt (`/catalog/kanji`, `/catalog/characters`,
+    `/kho/foundations` admin) thay vì merge delta — đúng mẫu client
+    đã dùng cho 3 nhóm này từ trước (chúng chưa bao giờ có delta
+    rows; thêm field mới vào DeltaOut/CatalogDeltaOut sẽ đổi hợp
+    đồng response trong khi chưa có client nào tiêu thụ).
 
     V12 (khuyến nghị (ii)): version của delta đã gồm thêm
     written_characters (qua compute_catalog_versions); hàng delta
     vẫn chỉ có 5 nhóm — delta rows cho written_characters là
-    follow-up (cùng bước 2 RAM delta), chưa có trong batch này."""
+    follow-up (cùng bước 2 RAM delta), chưa có trong batch này —
+    **bước 2 quyết như trên: giữ 5 nhóm** (ký tự viết client đã lưu
+    theo ký tự `catalog:characters:<ch>` kèm version, version khác
+    thì tải lại ký tự đó — xem kế hoạch module-cache)."""
     versions = await compute_catalog_versions(
         courses=courses,
         lessons=lessons,
@@ -324,6 +340,96 @@ async def compute_catalog_delta(
         )
         if include_occurrences
         else []
+    )
+
+    return CatalogDelta(
+        since=since,
+        now=now,
+        courses=delta_courses,
+        lessons=delta_lessons,
+        words=delta_words,
+        deleted_word_ids=deleted_word_ids,
+        grammar_points=delta_grammar,
+        deleted_grammar_point_ids=deleted_grammar_ids,
+        occurrences=delta_occurrences,
+        versions=versions,
+    )
+
+
+def compute_catalog_delta_from_cache(
+    cache,
+    *,
+    since: datetime,
+    now: datetime,
+) -> CatalogDelta:
+    """Phần thay đổi của Kho kể từ `since` — tính TRONG RAM (bước 2),
+    không quét DB.
+
+    CÙNG LUẬT LỌC với `compute_catalog_delta` (DB) nên 2 đường trả
+    giống hệt nhau trên cùng dữ liệu (test RAM-vs-DB bắt buộc phải
+    khớp, trừ `now`): courses/lessons lọc `edited_at >= since`
+    (NULL thì tính là đổi); words lọc `created_at`/`edited_at`
+    (xóa mềm đổi từ mốc thì vào `deleted_word_ids`); grammar tương
+    tự; occurrences trả đủ khi nhóm occurrences đổi từ mốc HOẶC có
+    từ trong delta; từ xóa hẳn lấy từ tombstone RAM
+    (`hard_deleted_since`, cùng hàm như đường DB).
+
+    Delta rows CHỈ CÓ 5 nhóm cũ — kanji/foundations/written_characters
+    chỉ có version trong `versions` (quyết bước 2, xem ghi chú V11/V12
+    ở `compute_catalog_delta`): client thấy version nhóm đó khác thì
+    tải lại toàn bộ nhóm từ endpoint chuyên biệt (`/catalog/kanji`,
+    `/catalog/characters`, `/kho/foundations` admin). `cache` phải
+    ready (`versions` không None) — caller (service) đảm bảo trước
+    khi gọi (chờ `wait_ready` + tái kiểm tra lười qua `get_versions`).
+
+    Lưu ý tập ký tự dùng: cache chỉ giữ ký tự dùng ≥1 lần bởi từ công
+    khai visible — ký tự chưa từng dùng (vd ぬ/ヌ/ヲ) không nằm trong
+    cache và cũng không có delta rows (nhóm này vốn không có delta
+    rows); chúng gần như bất biến (chỉ đổi khi seed lại).
+    """
+    versions = cache.versions
+    assert versions is not None, "cache chua ready — goi sau wait_ready"
+
+    delta_courses = [
+        row
+        for row in cache.courses.values()
+        if _changed_by_edited_at(row.edited_at, since)
+    ]
+    delta_lessons = [
+        row
+        for row in cache.lessons.values()
+        if _changed_by_edited_at(row.edited_at, since)
+    ]
+
+    delta_words: list[Word] = []
+    deleted_word_ids: list[UUID] = []
+    for word in cache.words.values():
+        if _word_changed(word, since):
+            delta_words.append(word)
+    for word in cache.deleted_words.values():
+        if _word_changed(word, since):
+            deleted_word_ids.append(word.id)
+
+    delta_grammar: list[GrammarPoint] = []
+    deleted_grammar_ids: list[str] = []
+    for row in cache.grammar_points.values():
+        if _changed_by_edited_at(row.edited_at, since):
+            delta_grammar.append(row)
+    for row in cache.deleted_grammar_points.values():
+        if _changed_by_edited_at(row.edited_at, since):
+            deleted_grammar_ids.append(row.id)
+
+    # Từ xóa hẳn: như đường DB — lấy thêm từ tombstone RAM, đặt
+    # TRƯỚC khi tính `include_occurrences` (như compute_catalog_delta).
+    deleted_word_ids.extend(hard_deleted_since(since))
+
+    include_occurrences = (
+        versions.occurrences.version >= since
+        or bool(delta_words)
+        or bool(deleted_word_ids)
+    )
+    delta_occurrences = (
+        list(cache.occurrences.values()) if include_occurrences else []
     )
 
     return CatalogDelta(
