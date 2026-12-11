@@ -73,7 +73,11 @@
     'body.study-collapsed #sidebar [data-nav="vocab"],' +
     'body.study-collapsed #sidebar [data-nav="grammar"],' +
     'body.study-collapsed #sidebar [data-nav="foundations"],' +
-    'body.study-collapsed #sidebar [data-nav="kanji"] { display: none !important; }' +
+    'body.study-collapsed #sidebar [data-nav="kanji"],' +
+    'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
+    /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
+       ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
+    'body.sidebar-collapsed #sidebar .side-nav-item { margin-left: 0 !important; }' +
     /* Mui ten o tab Hoc: xoay khi dong nhom; an khi sidebar thu gon. */
     '.study-chevron { transition: transform .2s; }' +
     'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
@@ -260,7 +264,7 @@
     if (studyParent) {
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
-      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations');
+      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/ranking');
       /* baseCollapsed: trang thai "co dinh" cua nhom Hoc. Luc mo trang,
        * neu dang o trang Hoc thi bat mo de thay muc dang chon; con lai
        * lay theo localStorage. Bam tab Hoc thi doi baseCollapsed (va
@@ -284,7 +288,7 @@
        * chuot that (ke ca F12 gia lap man nho). Roi chuot khoi nhom Hoc thi
        * tra ve trang thai co dinh (baseCollapsed), khong ghi de localStorage. */
       onRealMouse(function () {
-        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji'].map(function (n) {
+        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
           return document.querySelector('#sidebar [data-nav="' + n + '"]');
         }).filter(function (el) { return !!el; });
         var studyGroup = [studyParent].concat(studySubs);
