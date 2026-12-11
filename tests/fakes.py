@@ -636,10 +636,26 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
 
 class FakeKanjiRepository(FakeEntityRepository[Kanji]):
     """Fake kanji — version_stats kế thừa từ FakeEntityRepository
-    (đọc `edited_at`, V11)."""
+    (đọc `edited_at`, V11); tìm theo mặt chữ cho preload nhóm
+    kanji_table (bước 1 cache server)."""
 
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, Kanji)
+
+    async def get_by_character(
+        self,
+        character: str,
+        *,
+        include_deleted: bool = False,
+    ) -> Kanji | None:
+        for row in self._rows():
+            if row.character == character and _visible(
+                row,
+                include_deleted=include_deleted,
+                include_inactive=True,
+            ):
+                return row
+        return None
 
 
 class FakeGrammarFoundationRepository(
@@ -747,29 +763,6 @@ class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
         return _page(rows, offset=offset, limit=limit)
 
 
-class FakeKanjiRepository(FakeEntityRepository[Kanji]):
-    """Bảng kanji — bước 1 kế hoạch cache server (preload nhóm
-    kanji_table). Chỉ cần CRUD chung + tìm theo mặt chữ."""
-
-    def __init__(self, store: FakeStore) -> None:
-        super().__init__(store, Kanji)
-
-    async def get_by_character(
-        self,
-        character: str,
-        *,
-        include_deleted: bool = False,
-    ) -> Kanji | None:
-        for row in self._rows():
-            if row.character == character and _visible(
-                row,
-                include_deleted=include_deleted,
-                include_inactive=True,
-            ):
-                return row
-        return None
-
-
 class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, WordCharacter)
@@ -802,11 +795,6 @@ class FakeWordCharacterRepository(FakeEntityRepository[WordCharacter]):
             r for r in self._sorted(self._rows()) if r.character_id == character_id
         ]
         return _page(rows, offset=offset, limit=limit)
-
-
-class FakeKanjiRepository(FakeEntityRepository[Kanji]):
-    def __init__(self, store: FakeStore) -> None:
-        super().__init__(store, Kanji)
 
 
 class FakeWordKanjiRepository(FakeEntityRepository[WordKanji]):

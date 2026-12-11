@@ -333,9 +333,12 @@ class CatalogCache:
             )
         }
 
-        # Version 5 nhóm cũ: COUNT + MAX tổng hợp từ DB (logic
+        # Version 7 nhóm: COUNT + MAX tổng hợp từ DB (logic
         # cache-delta đã có — MAX tính cả dòng đã xóa mềm nên phải
-        # query lại, không tính từ dict đã lọc).
+        # query lại, không tính từ dict đã lọc). V11 đã merge nên
+        # kanji + foundations có version thật (timestamp-max);
+        # extra_versions bên dưới vẫn giữ EPOCH cho 2 nhóm này
+        # (bước 1) — bước 2 sẽ đối chiếu lại khi chuyển đọc sang RAM.
         versions = await _timed(
             "versions",
             compute_catalog_versions(
@@ -344,6 +347,8 @@ class CatalogCache:
                 words=words,
                 occurrences=occurrences,
                 grammar_points=grammar_points,
+                kanji=kanji,
+                foundations=foundations,
                 only_public=True,
             ),
         )

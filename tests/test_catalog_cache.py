@@ -162,6 +162,8 @@ def test_preload_loads_all_groups_and_versions():
             words=w.words,
             occurrences=w.occurrences,
             grammar_points=w.grammar_points,
+            kanji=w.kanji,
+            foundations=w.foundations,
             only_public=True,
         )
     )
