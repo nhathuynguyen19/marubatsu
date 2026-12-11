@@ -341,8 +341,9 @@ class DefaultWordService(ServiceBase):
             # bất biến "cặp của dòng link khớp cặp từ Kho"; sửa nghĩa
             # cũng không có ý nghĩa vì FE hiện nghĩa Kho theo Đ17.
             raise ValidationError(
-                "từ link tới từ Kho không sửa được — xóa link rồi "
-                "thêm từ tự tạo riêng nếu muốn nghĩa khác"
+                "Từ link tới từ Kho không sửa được — xóa link rồi "
+                "thêm từ tự tạo riêng nếu muốn nghĩa khác.",
+                reason="word_linked_readonly",
             )
         return await self._save_custom_word(
             user_id=user_id,
@@ -372,10 +373,15 @@ class DefaultWordService(ServiceBase):
         written_form = written_form.strip()
         reading = reading.strip()
         if not written_form or not reading:
-            raise ValidationError("mặt chữ và cách đọc không được trống")
+            raise ValidationError(
+                "Mặt chữ và cách đọc không được trống.",
+                reason="word_empty",
+            )
         lesson = await self._lessons.get_by_id(lesson_id)
         if lesson is None:
-            raise NotFoundError(f"không có bài {lesson_id}")
+            raise NotFoundError(
+                "Không có bài học này.", reason="lesson_not_found"
+            )
         now = datetime.now(timezone.utc)
 
         # Q2 cache server (V10): kiểm tra trùng Kho chỉ khớp dòng Kho
@@ -625,6 +631,11 @@ class DefaultWordService(ServiceBase):
         self, *, user_id: UUID, custom_word_id: UUID
     ) -> CustomWord:
         row = await self._load_own_custom_word(user_id, custom_word_id)
+        if getattr(row, "is_deleted", False):
+            raise ValidationError(
+                "Từ bổ sung này đã bị xóa trước đó.",
+                reason="word_already_deleted",
+            )
         # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
         row.edited_at = datetime.now(timezone.utc)
         await self._custom_words.delete(row)  # Đ23: xóa mềm, giữ tiến độ.
@@ -638,7 +649,10 @@ class DefaultWordService(ServiceBase):
             custom_word_id, include_deleted=True
         )
         if row is None or row.user_id != user_id:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         if not row.is_deleted:
             return CustomWordResult(kind="updated", custom_word=row)
         # Q2 cache server (V10): Đ18 chỉ áp khi cặp đã trùng từ Kho
@@ -670,7 +684,10 @@ class DefaultWordService(ServiceBase):
             custom_word_id, "progress_rows", include_deleted=True
         )
         if row is None or row.user_id != user_id:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         for progress_row in list(row.progress_rows or []):
             await self._progress.hard_delete(progress_row)
         await self._custom_words.hard_delete(row)
@@ -692,14 +709,20 @@ class DefaultWordService(ServiceBase):
         written_form = written_form.strip()
         reading = reading.strip()
         if not written_form or not reading:
-            raise ValidationError("mặt chữ và cách đọc không được trống")
+            raise ValidationError(
+                "Mặt chữ và cách đọc không được trống.",
+                reason="word_empty",
+            )
         word = await self._words.get_by_id(word_id)
         if word is None:
-            raise NotFoundError(f"không có từ Kho {word_id}")
+            raise NotFoundError(
+                "Không có từ Kho này.", reason="word_not_found"
+            )
         other = await self._words.get_by_pair(written_form, reading)
         if other is not None and other.id != word.id:
             raise ValidationError(
-                "cặp (mặt chữ, cách đọc) này đã có từ Kho khác"
+                "Cặp mặt chữ và cách đọc này đã có từ Kho khác.",
+                reason="word_duplicate_kho",
             )
         word.written_form = written_form
         word.reading = reading
@@ -818,9 +841,15 @@ class DefaultWordService(ServiceBase):
     ) -> CustomWord:
         row = await self._custom_words.get_by_id(custom_word_id)
         if row is None:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
+            raise NotFoundError(
+                "Không có từ bổ sung này hoặc từ đã bị xóa.",
+                reason="word_not_found",
+            )
         if row.user_id != user_id:
-            raise ForbiddenError("từ tự tạo này không phải của user")
+            raise ForbiddenError(
+                "Từ bổ sung này không phải của bạn.",
+                reason="word_not_owner",
+            )
         return row
 
     async def _merge_progress_on_link(
