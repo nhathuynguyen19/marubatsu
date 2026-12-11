@@ -48,20 +48,20 @@
    * - Khong goi API nao o trang nay.
    * ===================================================================== */
   var RANKING_SAMPLE = [
-    { name: 'Minh', words: 850, times: 3420 },
-    { name: 'An', words: 720, times: 2980 },
-    { name: 'Chi', words: 680, times: 2750 },
-    { name: 'Dũng', words: 640, times: 2410 },
-    { name: 'Hà', words: 590, times: 2180 },
-    { name: 'Khoa', words: 540, times: 1960 },
-    { name: 'Lan', words: 510, times: 1870 },
-    { name: 'Ngọc', words: 470, times: 1720 },
-    { name: 'Phúc', words: 430, times: 1580 },
-    { name: 'Bình', words: 390, times: 1420 }
+    { username: 'minh.nguyen', name: 'Minh', words: 850, times: 3420 },
+    { username: 'an.tran', name: 'An', words: 720, times: 2980 },
+    { username: 'chi.le', name: 'Chi', words: 680, times: 2750 },
+    { username: 'dung.pham', name: 'Dũng', words: 640, times: 2410 },
+    { username: 'ha.vu', name: 'Hà', words: 590, times: 2180 },
+    { username: 'khoa.do', name: 'Khoa', words: 540, times: 1960 },
+    { username: 'lan.bui', name: 'Lan', words: 510, times: 1870 },
+    { username: 'ngoc.ho', name: 'Ngọc', words: 470, times: 1720 },
+    { username: 'phuc.dang', name: 'Phúc', words: 430, times: 1580 },
+    { username: 'binh.ngo', name: 'Bình', words: 390, times: 1420 }
   ];
   /* Hang cua chinh minh (mau) — nhat quan voi bang: 520 tu < 540 (hang 6)
    * va > 510 (hang 7) nen la hang 6. */
-  var MY_RANK_SAMPLE = { rank: 6, name: 'Bạn', words: 520, times: 1900 };
+  var MY_RANK_SAMPLE = { rank: 6, username: 'ban', name: 'Bạn', words: 520, times: 1900 };
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -83,6 +83,15 @@
     var color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
     return '<span class="inline-flex items-center justify-center rounded-full font-bold shrink-0 ' + color + ' ' + size + '">' + initial(name) + '</span>';
   }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* @username dong chinh, ben duoi chu mo nho la ten hien thi neu co. */
+  function userHtml(u, cls) {
+    var main = u.username ? '@' + esc(u.username) : esc(u.name || '');
+    var sub = (u.username && u.name)
+      ? '<span class="block text-xs font-normal text-gray-400 dark:text-gray-500 truncate">' + esc(u.name) + '</span>' : '';
+    return '<span class="' + cls + '">' + main + sub + '</span>';
+  }
   function statsHtml(u) {
     return '<span class="text-sm"><span class="font-semibold">' + fmt(u.words) + '</span> từ thuộc</span>' +
       '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
@@ -100,8 +109,8 @@
     card.className = 'rounded-2xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 px-4 py-4 flex flex-col items-center text-center gap-1.5' + raised + orderCls;
     card.innerHTML =
       '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full text-base font-bold ' + MEDAL[rank] + '">' + rank + '</span>' +
-      avatarHtml(u.name, idx, 'w-12 h-12 text-xl') +
-      '<span class="font-semibold">' + u.name + '</span>' +
+      avatarHtml(u.name || u.username, idx, 'w-12 h-12 text-xl') +
+      userHtml(u, 'font-semibold') +
       '<span class="text-[13px] text-gray-500 dark:text-gray-400">' + MEDAL_LABEL[rank] + '</span>' +
       '<span class="flex flex-col items-center gap-0.5 mt-1">' + statsHtml(u) + '</span>';
     podium.appendChild(card);
@@ -117,8 +126,8 @@
     var badge = MEDAL[rank]
       ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
       : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
-    li.innerHTML = badge + avatarHtml(u.name, idx, 'w-10 h-10 text-base') +
-      '<span class="font-medium min-w-0 flex-1 truncate">' + u.name + '</span>' +
+    li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base') +
+      userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
       '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
     list.appendChild(li);
   });
@@ -127,8 +136,8 @@
   var my = document.getElementById('myRank');
   my.innerHTML =
     '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK_SAMPLE.rank + '</span>' +
-    avatarHtml(MY_RANK_SAMPLE.name, 1, 'w-10 h-10 text-base') +
-    '<span class="font-semibold min-w-0 flex-1 truncate">' + MY_RANK_SAMPLE.name + '</span>' +
+    avatarHtml(MY_RANK_SAMPLE.name || MY_RANK_SAMPLE.username, 1, 'w-10 h-10 text-base') +
+    userHtml(MY_RANK_SAMPLE, 'font-semibold min-w-0 flex-1 truncate') +
     '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK_SAMPLE) + '</span>';
 })();
 </script>

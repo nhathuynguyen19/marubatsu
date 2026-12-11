@@ -115,9 +115,15 @@
 
           <form id="registerForm" class="space-y-4 mt-5" novalidate>
             <div>
-              <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị</label>
+              <label for="username" class="block text-sm font-medium mb-1.5">Tên đăng nhập</label>
+              <p id="usernameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="username" name="username" type="text" autocomplete="username" required placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
+            </div>
+            <div>
+              <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị <span class="font-normal text-[#6B7280] dark:text-[#9CA3AF]">(không bắt buộc)</span></label>
               <p id="nameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="name" name="name" type="text" autocomplete="name" required placeholder="Tên của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="name" name="name" type="text" autocomplete="name" placeholder="Tên của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
@@ -231,7 +237,7 @@
 <script src="assets/offline-data.700ec92c7668.js" defer></script>
 <script async defer src="assets/altcha.min.292546cf3685.js" type="module"></script>
 <script src="assets/sha256.3135bfe27309.js" defer></script>
-<script src="assets/auth.e8e2f7e824fa.js" defer></script>
+<script src="assets/auth.ee5c88bb754a.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('registerForm');
@@ -271,6 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
     el.classList.add('hidden');
   }
   function clearAllFieldErrs() {
+    clearFieldErr('usernameError');
     clearFieldErr('nameError');
     clearFieldErr('emailError');
     clearFieldErr('passwordError');
@@ -278,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearFieldErr('consentError');
   }
   /* Sua lai o nao thi an loi cua o do. */
-  ['name', 'email', 'password', 'password2'].forEach(function (f) {
+  ['username', 'name', 'email', 'password', 'password2'].forEach(function (f) {
     document.getElementById(f).addEventListener('input', function () {
       clearFieldErr(f + 'Error');
     });
@@ -292,15 +299,21 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault();
     errorBox.classList.add('hidden');
     clearAllFieldErrs();
+    var username = document.getElementById('username').value.trim();
     var name = document.getElementById('name').value.trim();
     var email = document.getElementById('email').value.trim();
     var pw = document.getElementById('password').value;
     var pw2 = document.getElementById('password2').value;
     var hasErr = false;
-    if (!name) {
-      setFieldErr('nameError', 'Vui lòng nhập tên hiển thị.');
+    if (!username) {
+      setFieldErr('usernameError', 'Vui lòng nhập tên đăng nhập.');
+      hasErr = true;
+    } else if (!/^[a-z0-9][a-z0-9_.]{2,29}$/.test(username)) {
+      setFieldErr('usernameError', 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.');
       hasErr = true;
     }
+    /* Ten hien thi khong bat buoc (Chu tich giao 11/12): cho phep trong,
+     * doi sau duoc. */
     if (!email) {
       setFieldErr('emailError', 'Vui lòng nhập email.');
       hasErr = true;
@@ -344,6 +357,7 @@ document.addEventListener('DOMContentLoaded', function () {
      * policy_version (ban chinh sach dang hien cho user tick). Thieu
      * consent thi server tra 422. */
     window.MarubatsuAuth.register(name, email, pw, {
+      username: username,
       consent: true,
       policyVersion: window.MarubatsuAuth.POLICY_VERSION
     }).then(function () {
@@ -410,8 +424,11 @@ document.addEventListener('DOMContentLoaded', function () {
           if (field === 'consent') {
             setFieldErr('consentError', 'Bạn cần đồng ý với Chính sách bảo mật để tạo tài khoản.');
             handled = true;
+          } else if (field === 'username') {
+            setFieldErr('usernameError', type === 'missing' ? 'Vui lòng nhập tên đăng nhập.' : 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.');
+            handled = true;
           } else if (field === 'name') {
-            setFieldErr('nameError', 'Vui lòng nhập tên hiển thị.');
+            setFieldErr('nameError', 'Tên hiển thị chưa hợp lệ.');
             handled = true;
           } else if (field === 'email') {
             setFieldErr('emailError', type === 'missing' ? 'Vui lòng nhập email.' : 'Email chưa đúng định dạng.');
@@ -430,11 +447,11 @@ document.addEventListener('DOMContentLoaded', function () {
       } else if (err && err.status === 422 && code === 'email_taken') {
         setFieldErr('emailError', msg || 'Email đã được sử dụng.');
       } else if (err && err.status === 422 && code === 'username_taken') {
-        setFieldErr('nameError', msg || 'Tên này đã được sử dụng.');
+        setFieldErr('usernameError', msg || 'Tên đăng nhập này đã được sử dụng.');
       } else if (err && err.status === 422 && low.indexOf('email') !== -1 && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
         setFieldErr('emailError', msg);
-      } else if (err && err.status === 422 && (low.indexOf('username') !== -1 || low.indexOf('tên') !== -1) && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
-        setFieldErr('nameError', msg);
+      } else if (err && err.status === 422 && low.indexOf('username') !== -1 && (low.indexOf('sử dụng') !== -1 || low.indexOf('tồn tại') !== -1 || low.indexOf('taken') !== -1)) {
+        setFieldErr('usernameError', msg);
       } else {
         showError(msg || 'Đăng ký thất bại.');
       }
