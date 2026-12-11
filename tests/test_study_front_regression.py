@@ -43,3 +43,26 @@ def test_grade_row_between_reading_card_and_writing():
         write = s.index('id="writeCol"')
         assert face < grade < write, f
         assert "body.study-minimal #studyButtonRow { display: none" not in s, f
+
+
+def test_front_written_form_keeps_kanji_never_reading_fallback():
+    """Production 11/12: mat truoc thieu kanji (hien kana cach doc).
+
+    Mat truoc phai la written_form day du; thieu written_form thi …
+    chu tuyet doi khong fallback reading. Chi khi hien dap an cach
+    doc kana moi thay the o hang chinh.
+    """
+    for f, s in _texts():
+        assert "function frontWrittenForm(w)" in s, f
+        assert "function revealedReadingForm(w)" in s, f
+        assert "wf.textContent = frontWrittenForm(w)" in s, f
+        assert "wf.textContent = w.written_form" not in s, f
+        assert "var reading = w.reading" not in s, f
+
+
+def test_cache_delta_preserves_written_form_and_sw_bumped():
+    offline = (ROOT / "frontend/assets/offline-data.js").read_text(encoding="utf-8")
+    assert "written_form" in offline and "merged[f] = it[f]" in offline
+    assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
+    gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
+    assert "CACHE = 'marubatsu-v5'" in gen_sw  # prod khong ket shell cu
