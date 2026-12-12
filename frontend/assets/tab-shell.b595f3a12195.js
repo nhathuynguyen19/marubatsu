@@ -1,0 +1,309 @@
+/* Marubatsu — Shell dùng chung, chuyển tab thay #content (12/12).
+ *
+ * Kiến trúc (Chủ tịch chốt 12/12): một layout dùng chung nạp 1 lần,
+ * mỗi view một file content-only (frontend/content-only/<slug>.html,
+ * sinh bởi tools/build-pages.py), chuyển tab chỉ thay dữ liệu trong
+ * section #content — bỏ iframe + layout lặp từng tab.
+ *
+ * Cách hoạt động:
+ * 1. View đầu tiên là tài liệu đang mở (HTML đầy đủ, SEO/truy cập
+ *    trực tiếp giữ nguyên); node #content của nó được cache.
+ * 2. Bấm tab khác lần đầu: fetch content-only, gắn vào #content,
+ *    chạy script của trang (script ngoài đã nạp thì bỏ qua, script
+ *    inline chạy tại chỗ), phát DOMContentLoaded tổng hợp để script
+ *    trang khởi tạo như lúc tải trang, rồi marubatsu:view-shown.
+ * 3. Quay lại tab đã mở: gắn lại node đã cache (giữ trạng thái,
+ *    không chạy lại script), chỉ phát marubatsu:view-shown.
+ * 4. URL/title đổi bằng pushState ngay khi bấm; Back/Forward chuyển
+ *    tab theo URL. Fetch lỗi/quá 5s: điều hướng thường, không kẹt.
+ * Cache: content-only HTML no-cache + SW precache/manifest như trang
+ * thường, asset hash immutable giữ nguyên.
+ */
+(function () {
+  'use strict';
+
+  var VIEWS = [
+    '/', '/study', '/grammar', '/foundations', '/kanji', '/ranking',
+    '/lookup', '/add-words', '/kana', '/admin'
+  ];
+  var SLUGS = {
+    '/': 'home', '/study': 'study', '/grammar': 'grammar',
+    '/foundations': 'foundations', '/kanji': 'kanji',
+    '/ranking': 'ranking', '/lookup': 'lookup',
+    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+  };
+  var LEGACY = {
+    '/home': '/', '/home.html': '/',
+    '/ngu-phap': '/grammar', '/ngu-phap.html': '/grammar',
+    '/kien-thuc-nen': '/foundations', '/kien-thuc-nen.html': '/foundations',
+    '/tra-cuu': '/lookup', '/tra-cuu.html': '/lookup',
+    '/bo-sung-tu-vung': '/add-words', '/bo-sung-tu-vung.html': '/add-words',
+    '/bang-chu-cai': '/kana', '/bang-chu-cai.html': '/kana',
+    '/index.html': '/study', '/index': '/study'
+  };
+  var TITLES = {
+    '/': 'Marubatsu — Học tiếng Nhật mỗi ngày',
+    '/study': 'Học — Từ vựng · Marubatsu',
+    '/grammar': 'Học — Ngữ pháp · Marubatsu',
+    '/foundations': 'Học — Kiến thức nền · Marubatsu',
+    '/kanji': 'Kanji · Marubatsu',
+    '/ranking': 'Xếp hạng · Marubatsu',
+    '/lookup': 'Tra cứu · Marubatsu',
+    '/add-words': 'Ghi chép từ vựng · Marubatsu',
+    '/kana': 'Bảng chữ cái · Marubatsu',
+    '/admin': 'Quản trị · Marubatsu'
+  };
+  /* page_id theo data-nav trong sidebar/bottomnav (khop build-pages). */
+  var PAGE_IDS = {
+    '/': 'home', '/study': 'vocab', '/grammar': 'grammar',
+    '/foundations': 'foundations', '/kanji': 'kanji',
+    '/ranking': 'ranking', '/lookup': 'lookup',
+    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+  };
+  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'];
+
+  function normalize(path) {
+    var p = (path || '').split('?')[0].split('#')[0];
+    if (p.length > 1) p = p.replace(/\/+$/, '');
+    if (p === '') return '/';
+    if (Object.prototype.hasOwnProperty.call(LEGACY, p)) return LEGACY[p];
+    return p;
+  }
+
+  function isTabLink(a) {
+    if (!a) return null;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#') return null;
+    var url;
+    try { url = new URL(href, window.location.href); } catch (e) { return null; }
+    if (url.origin !== window.location.origin) return null;
+    var path = normalize(url.pathname);
+    return VIEWS.indexOf(path) !== -1 ? path : null;
+  }
+
+  function plainClick(e) {
+    return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  }
+
+  var current = normalize(window.location.pathname);
+  if (VIEWS.indexOf(current) === -1) return;
+  var contentEl = document.getElementById('content');
+  if (!contentEl) return; /* layout cu chua co #content: dieu huong thuong */
+
+  if (window.location.pathname !== current) {
+    try {
+      history.replaceState({ view: current }, '',
+        current + window.location.search + window.location.hash);
+    } catch (e) {}
+  }
+
+  var shownView = current;
+  var goSeq = 0;
+  var scrollY = {};
+  var cache = {};        /* path -> DocumentFragment node da tach */
+  var loadedSrcs = {};   /* src script ngoai da nap */
+  Array.prototype.forEach.call(
+    document.querySelectorAll('script[src]'),
+    function (s) { loadedSrcs[s.src] = true; });
+
+  var loadingEl = null;
+  (function injectStyle() {
+    var st = document.createElement('style');
+    st.textContent = '@keyframes tab-spin{to{transform:rotate(360deg);}}';
+    document.head.appendChild(st);
+  })();
+
+  function showLoading() {
+    if (loadingEl) return;
+    loadingEl = document.createElement('div');
+    loadingEl.id = 'tab-loading';
+    loadingEl.setAttribute('role', 'status');
+    loadingEl.setAttribute('aria-live', 'polite');
+    var dark = document.documentElement.classList.contains('dark');
+    loadingEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);' +
+      'z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;' +
+      'border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,0.18);' +
+      'background:' + (dark ? '#1F2937' : '#FFFFFF') + ';' +
+      'color:' + (dark ? '#F9FAFB' : '#1F2937') + ';';
+    var spin = document.createElement('span');
+    spin.setAttribute('aria-hidden', 'true');
+    spin.style.cssText = 'width:18px;height:18px;border:2px solid #2F4B7C;' +
+      'border-top-color:transparent;border-radius:50%;display:inline-block;' +
+      'animation:tab-spin 0.8s linear infinite;';
+    loadingEl.appendChild(spin);
+    loadingEl.appendChild(document.createTextNode('Đang tải…'));
+    document.body.appendChild(loadingEl);
+  }
+
+  function hideLoading() {
+    if (!loadingEl) return;
+    try { loadingEl.remove(); } catch (e) {}
+    loadingEl = null;
+  }
+
+  function setTitle(path) {
+    if (TITLES[path]) document.title = TITLES[path];
+  }
+
+  function syncUrlTitle(path, push) {
+    setTitle(path);
+    if (push && normalize(window.location.pathname) !== path) {
+      try { history.pushState({ view: path }, '', path); } catch (e) {}
+    }
+  }
+
+  /* Cap nhat muc active sidebar/bottomnav theo view (class giong
+     mark_nav luc build; chi doi lop idle/active da biet). */
+  var NAV_IDLE = ['text-[#374151]', 'dark:text-[#D1D5DB]', 'hover:bg-[#F1F3F5]',
+    'dark:hover:bg-[#1F1F1F]', 'text-sm'];
+  var NAV_ACTIVE = ['bg-[#DCE4F0]', 'dark:bg-[#33415E]', 'text-brand',
+    'dark:text-white', 'font-semibold', 'text-sm'];
+  var NAV_PARENT = ['bg-brand-soft', 'dark:bg-[#2A3448]', 'text-brand',
+    'dark:text-[#B9C8E2]', 'font-semibold', 'text-sm'];
+  function swapClasses(el, remove, add) {
+    remove.forEach(function (c) { el.classList.remove(c); });
+    add.forEach(function (c) { el.classList.add(c); });
+  }
+  function syncNav(path) {
+    var pageId = PAGE_IDS[path];
+    document.querySelectorAll('[data-nav]').forEach(function (el) {
+      var nav = el.getAttribute('data-nav');
+      var active = nav === pageId ||
+        (nav === 'study-parent' && STUDY_GROUP.indexOf(pageId) !== -1);
+      if (el.classList.contains('side-nav-item') ||
+          nav === 'study-parent') {
+        swapClasses(el, NAV_IDLE.concat(NAV_ACTIVE, NAV_PARENT),
+          active ? (nav === 'study-parent' ? NAV_PARENT : NAV_ACTIVE)
+                 : NAV_IDLE);
+      }
+      if (active) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
+  }
+
+  function notifyShown(path) {
+    try {
+      window.dispatchEvent(new CustomEvent('marubatsu:view-shown',
+        { detail: { view: path } }));
+    } catch (e) {}
+  }
+
+  /* Chay script trong fragment: script ngoai chua nap thi nap tuan tu,
+     script inline thay bang the moi de trinh duyet thuc thi. */
+  function executeScripts(container) {
+    var scripts = Array.prototype.slice.call(
+      container.querySelectorAll('script'));
+    var chain = Promise.resolve();
+    scripts.forEach(function (old) {
+      chain = chain.then(function () {
+        if (old.src) {
+          if (loadedSrcs[old.src]) { old.remove(); return null; }
+          loadedSrcs[old.src] = true;
+          return new Promise(function (resolve) {
+            var s = document.createElement('script');
+            s.src = old.src;
+            s.async = false;
+            s.onload = resolve;
+            s.onerror = resolve;
+            old.parentNode.replaceChild(s, old);
+          });
+        }
+        var s = document.createElement('script');
+        s.textContent = old.textContent;
+        old.parentNode.replaceChild(s, old);
+        return null;
+      });
+    });
+    return chain;
+  }
+
+  function detachCurrent() {
+    var frag = document.createDocumentFragment();
+    while (contentEl.firstChild) frag.appendChild(contentEl.firstChild);
+    cache[shownView] = frag;
+  }
+
+  function attach(path, frag) {
+    contentEl.appendChild(frag);
+    shownView = path;
+    syncNav(path);
+    setTitle(path);
+    window.scrollTo(0, scrollY[path] || 0);
+    notifyShown(path);
+  }
+
+  function go(path, push) {
+    if (VIEWS.indexOf(path) === -1 || path === shownView) return;
+    var seq = ++goSeq;
+    syncUrlTitle(path, push);
+    scrollY[shownView] = window.scrollY || 0;
+
+    if (cache[path]) {
+      hideLoading();
+      detachCurrent();
+      attach(path, cache[path]);
+      delete cache[path];
+      return;
+    }
+
+    showLoading();
+    var url = '/content-only/' + SLUGS[path] + '.html';
+    var timeout = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error('timeout')); }, 5000);
+    });
+    Promise.race([
+      fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      }),
+      timeout
+    ]).then(function (html) {
+      if (seq !== goSeq) return;
+      var tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      var frag = tpl.content;
+      detachCurrent();
+      contentEl.appendChild(frag);
+      return executeScripts(contentEl).then(function () {
+        if (seq !== goSeq) return;
+        /* Script trang nghe DOMContentLoaded de khoi tao: phat tong
+           hop 1 lan sau khi script cua view moi da chay. */
+        try {
+          document.dispatchEvent(new Event('DOMContentLoaded',
+            { bubbles: true }));
+        } catch (e) {}
+        hideLoading();
+        shownView = path;
+        syncNav(path);
+        setTitle(path);
+        window.scrollTo(0, scrollY[path] || 0);
+        notifyShown(path);
+      });
+    }).catch(function () {
+      if (seq !== goSeq) return;
+      hideLoading();
+      window.location.assign(path);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || !plainClick(e)) return;
+    var target = e.target && e.target.closest
+      ? e.target.closest('a[href]') : null;
+    var path = isTabLink(target);
+    if (!path) return;
+    e.preventDefault();
+    go(path, true);
+  });
+
+  window.addEventListener('popstate', function () {
+    var path = normalize(window.location.pathname);
+    if (VIEWS.indexOf(path) !== -1 && path !== shownView) go(path, false);
+  });
+
+  setTitle(current);
+  window.__marubatsuShell = {
+    go: go,
+    currentView: function () { return shownView; }
+  };
+})();
