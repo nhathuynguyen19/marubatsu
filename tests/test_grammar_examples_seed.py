@@ -34,10 +34,34 @@ def test_examples_match_pattern_keywords():
     assert "くない" in by_prefix["312-1"][1]["sentence_jp"]
 
 
+def test_production_patterns_with_space_match():
+    """Regression 12/12: production ``すんで います`` có dấu cách.
+
+    Seed cũ khóa ``すんでいます`` không dấu cách nên 267-1/334-1
+    rỗng ví dụ sau seed Gói D. Cả hai dạng phải khớp.
+    """
+    p267 = examples_for(
+        "267-1 — N1 (Person) は N2 (Place) に すんで います。",
+        "N1 (Person) は N2 (Place) に すんで います。",
+    )
+    assert len(p267) == 2
+    assert "住んでいます" in p267[0]["sentence_jp"]
+    p334 = examples_for(
+        "334-1 — N1 (People) は N2 (People) と すんで います。",
+        "N1 (People) は N2 (People) と すんで います。",
+    )
+    assert len(p334) == 2
+    assert "と住んでいます" in p334[0]["sentence_jp"]
+    # Dạng cũ không dấu cách vẫn khớp (chuẩn hoá khoảng trắng).
+    assert examples_for(
+        "267-1 — x", "N1 は N2 に すんでいます。"
+    ) == p267
+
+
 def test_two_334_points_disambiguated():
     live = examples_for(
-        "334-1 — N1 (People) は N2 (People) と すんでいます。",
-        "N1 (People) は N2 (People) と すんでいます。",
+        "334-1 — N1 (People) は N2 (People) と すんで います。",
+        "N1 (People) は N2 (People) と すんで います。",
     )
     adj = examples_for("334-1 — N は イA－い です。", "N は イA－い です。")
     assert "と住んでいます" in live[0]["sentence_jp"]

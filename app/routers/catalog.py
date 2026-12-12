@@ -329,7 +329,7 @@ async def list_characters_of_word(
     )
 
 
-@router.get("/grammar", response_model=list[GrammarPointOut])
+@router.get("/grammar")
 async def list_grammar_by_course(
     course_id: UUID | None = None,
     lesson_id: UUID | None = None,
@@ -340,7 +340,13 @@ async def list_grammar_by_course(
     limit: int = 100,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    """Lọc/tìm ngữ pháp khóa/bài/nhãn + q; light=true thẻ nhẹ V28."""
+    """Lọc/tìm ngữ pháp khóa/bài/nhãn + q; light=true thẻ nhẹ V28.
+
+    Không khai ``response_model`` một schema cho cả hai nhánh:
+    thẻ nhẹ thiếu ``usage``/``examples`` nên validate theo
+    ``GrammarPointOut`` gây 500 (lỗi live 12/12). Mỗi nhánh tự
+    validate + dump như ``/foundations``.
+    """
     points = await catalog.list_grammar_by_course(
         course_id,
         lesson_id=lesson_id,
@@ -350,8 +356,14 @@ async def list_grammar_by_course(
         limit=limit,
     )
     if light:
-        return [GrammarPointListOut.model_validate(p) for p in points]
-    return points
+        return [
+            GrammarPointListOut.model_validate(p).model_dump(mode="json")
+            for p in points
+        ]
+    return [
+        GrammarPointOut.model_validate(p).model_dump(mode="json")
+        for p in points
+    ]
 
 
 @router.get("/grammar/tab", response_model=GrammarTabOut)

@@ -92,6 +92,35 @@ def test_create_update_grammar_v28_extras_and_search():
     found = run(w.catalog.list_grammar_by_course(tag="yêu cầu"))
     assert [p.id for p in found] == [point.id]
 
+    # Regression route light 12/12: GET ?light=true từng 500 vì
+    # response_model GrammarPointOut validate thẻ nhẹ thiếu
+    # usage/examples. Route phải trả 200 thẻ nhẹ + 200 bản đầy đủ.
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.routers import deps as deps_mod
+
+    app.dependency_overrides[deps_mod.get_catalog_service] = (
+        lambda: w.catalog
+    )
+    try:
+        with TestClient(app, raise_server_exceptions=False) as c:
+            r = c.get("/catalog/grammar", params={"light": "true"})
+            assert r.status_code == 200, r.text
+            light_rows = [x for x in r.json() if x["id"] == point.id]
+            assert len(light_rows) == 1
+            assert light_rows[0]["meaning_vi"] == "hãy làm ơn"
+            assert "usage" not in light_rows[0]
+            assert "examples" not in light_rows[0]
+            r_full = c.get("/catalog/grammar")
+            assert r_full.status_code == 200, r_full.text
+            full_rows = [
+                x for x in r_full.json() if x["id"] == point.id
+            ]
+            assert full_rows[0]["usage"] == "yêu cầu lịch sự"
+    finally:
+        app.dependency_overrides.clear()
+
     # Sửa đủ trường + liên quan/Kiến thức nền.
     other = run(
         w.catalog.create_grammar_point(
