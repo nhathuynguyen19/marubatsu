@@ -301,3 +301,16 @@ def test_script_defer_bootstrap_head(client):
         assert "auth-gate" in r.text, route
         for tag in re.findall(r'<script[^>]*src="[^"]*"[^>]*>', r.text):
             assert "defer" in tag, (route, tag)
+
+
+def test_shell_content_swap(client):
+    """Shell dung chung: trang co section #content, tab-shell thay
+    content-only thay vi iframe (12/12)."""
+    for route in ("/", "/study", "/admin"):
+        r = client.get(route)
+        assert r.status_code == 200, route
+        assert 'id="content"' in r.text, route
+    shell = (FRONTEND / "assets" / "tab-shell.js").read_text(encoding="utf-8")
+    assert "/content-only/" in shell
+    assert "createElement('iframe')" not in shell
+    assert "marubatsu:view-shown" in shell
