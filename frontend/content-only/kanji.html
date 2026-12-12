@@ -200,11 +200,14 @@
     if (dataLoading) return;
     dataLoading = true;
     setLoadingState();
-    /* Tai theo trang API limit/offset + tong X-Total-Count (891 chu),
-       thu lai mot lan tung trang; gom du de tim/loc phia client. */
+    /* Tai theo trang API limit/offset + tong X-Total-Count, thu lai
+       mot lan tung trang; gom du de tim/loc phia client. Co trang
+       1000: server tinh lai toan tap moi request (~2-5 giay tren
+       Koyeb), 5 luot 200 tuan tu vuot 12 giay QA live 12/12/2026
+       nen 891 chu phai xong trong 1 request. */
     var collected = [];
     function fetchPage(offset, attempt) {
-      return fetch(apiBase() + '/catalog/kanji?limit=200&offset=' + offset, { cache: 'no-store' })
+      return fetch(apiBase() + '/catalog/kanji?limit=1000&offset=' + offset, { cache: 'no-store' })
         .then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           var total = parseInt(r.headers.get('X-Total-Count'), 10);
