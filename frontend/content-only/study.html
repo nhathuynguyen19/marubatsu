@@ -5185,6 +5185,19 @@
   var loadNoticePriority = 0; // 1 thong bao nen, 2 loi/Thu lai: nen khong ghi de loi
   var loadNoticeKind = ""; // slow | retry | background
   var loadNoticeTimer = null;
+  /* Render that da len the/panel rong xac dinh. Fetch 200 nhung chain
+   * con cho modal dong bo/push/catalog nen thi the van la bang chung
+   * tai thanh cong: watchdog/notice retry khong duoc bao sai. */
+  function studyRenderVisible() {
+    try {
+      if (curWord()) {
+        var card = $("studyCard");
+        return !card || !card.classList.contains("hidden");
+      }
+      var empty = $("studyEmpty");
+      return !!(empty && !empty.classList.contains("hidden") && queueDetermined && !queuePartial);
+    } catch (e) { return firstRenderDone; }
+  }
   function buildLoadNotice() {
     if (loadNoticeEls) return loadNoticeEls;
     var box = el("div", "hidden");
@@ -5206,6 +5219,7 @@
     btn.style.border = "0"; btn.style.borderRadius = "999px";
     btn.style.padding = "4px 12px"; btn.style.fontWeight = "700"; btn.style.cursor = "pointer";
     btn.addEventListener("click", function () {
+      if (studyRenderVisible()) { markFirstRenderDone(); hideLoadNotice(); return; }
       hideLoadNotice();
       if (loadChainInFlight) { showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false); return; }
       loadCourses();
@@ -5219,9 +5233,19 @@
     try {
       var n = buildLoadNotice();
       var prio = retry ? 2 : 1;
-      if (n.box.style.display === "flex" && loadNoticePriority > prio) return;
+      var kind = retry ? "retry" : (text.indexOf("Tải dữ liệu lâu") === 0 ? "slow" : "background");
+      if ((kind === "retry" || kind === "slow") && studyRenderVisible()) {
+        markFirstRenderDone();
+        if (loadNoticeKind === "retry" || loadNoticeKind === "slow") hideLoadNotice();
+        return;
+      }
+      /* Loi nen sau khi the da render thay notice retry/slow cu (fetch
+       * 200, exception o buoc nen), khong de priority 2 khoa notice sai. */
+      var replaceStaleLoadNotice = kind === "background" &&
+        (loadNoticeKind === "retry" || loadNoticeKind === "slow") && studyRenderVisible();
+      if (n.box.style.display === "flex" && loadNoticePriority > prio && !replaceStaleLoadNotice) return;
       loadNoticePriority = prio;
-      loadNoticeKind = retry ? "retry" : (text.indexOf("Tải dữ liệu lâu") === 0 ? "slow" : "background");
+      loadNoticeKind = kind;
       if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
       if (loadNoticeKind === "background") {
         loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
@@ -5240,23 +5264,28 @@
     loadNoticeEls.box.style.display = "none";
   }
   function markFirstRenderDone(forceHideNotice) {
+    if (!studyRenderVisible()) return false;
     var wasDone = firstRenderDone;
     firstRenderDone = true;
     if (loadSlowTimer) { clearTimeout(loadSlowTimer); loadSlowTimer = null; }
     if (loadWatchdogTimer) { clearTimeout(loadWatchdogTimer); loadWatchdogTimer = null; }
-    /* selectLesson goi ham nay moi lan doi bai: chi an thong bao tai
-     * cham o lan render dau; thong bao nen/loi dang hien thi giu lai,
-     * tru khi chuoi tai xong thanh cong ep an (forceHideNotice). */
-    if ((forceHideNotice && (loadNoticeKind === "retry" || loadNoticeKind === "slow")) ||
+    /* Render that thanh cong thi slow/retry cua watchdog het dung ke
+     * ca chain con cho modal/push/catalog nen. Background notice giu
+     * lai de tu an; forceHideNotice chi ep them truong hop cu. */
+    if (loadNoticeKind === "retry" || loadNoticeKind === "slow" ||
+        (forceHideNotice && loadNoticeKind !== "background") ||
         (!wasDone && loadNoticePriority < 2 && loadNoticeKind !== "background")) hideLoadNotice();
+    return true;
   }
   function startLoadWatchdog() {
     if (loadSlowTimer) clearTimeout(loadSlowTimer);
     if (loadWatchdogTimer) clearTimeout(loadWatchdogTimer);
     loadSlowTimer = setTimeout(function () {
+      if (studyRenderVisible()) { markFirstRenderDone(); return; }
       if (!firstRenderDone) showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false);
     }, 5000);
     loadWatchdogTimer = setTimeout(function () {
+      if (studyRenderVisible()) { markFirstRenderDone(); return; }
       if (!firstRenderDone) {
         console.error("[write] load watchdog timeout: chua render the sau 10s");
         showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
@@ -5465,7 +5494,10 @@
     if (loadChainInFlight) return Promise.resolve(false);
     loadChainInFlight = true;
     loadUserInteracted = false;
-    firstRenderDone = false;
+    /* Retry/reload chain khi the da hien: khong reset firstRenderDone
+     * roi de watchdog bao sai trong luc cho modal/catalog nen. */
+    firstRenderDone = studyRenderVisible();
+    if (firstRenderDone && (loadNoticeKind === "retry" || loadNoticeKind === "slow")) hideLoadNotice();
     loadCatalogBackgroundDone = false;
     setStatus("Đang tải khóa học…");
     renderTodayStats();
@@ -5527,18 +5559,25 @@
       })
       .then(function (res) { loadCatalogBackgroundDone = true; return maybeRestoreMixedDeck().then(function () { return res; }); })
       .then(function () {
-        if (!firstRenderDone) setStatus("");
-        markFirstRenderDone(true);
+        if (!markFirstRenderDone(true)) {
+          setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
+          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+          renderTodayStats();
+          return false;
+        }
+        setStatus("");
         renderTodayStats();
         return true;
       })
       .catch(function (err) {
         suppressStateSave = false;
         console.error("[write] lỗi tải khóa học", err);
-        if (!firstRenderDone) {
+        if (!studyRenderVisible()) {
+          firstRenderDone = false;
           setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
           showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
         } else {
+          markFirstRenderDone();
           showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
         }
         return false;
@@ -6234,7 +6273,8 @@
       /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);
       setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì bấm Thử lại nhé.");
-      showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+      if (studyRenderVisible()) showLoadNotice("Một phần giao diện gặp lỗi khi khởi tạo, dữ liệu học vẫn dùng được.", false);
+      else showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
     }
   });
 })();
