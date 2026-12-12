@@ -91,11 +91,14 @@ def test_generated_pages_carry_ranking_in_submenu():
 def test_hover_focus_touch_paths_present():
     # Hover chuot that: mo tam thoi nhom Hoc, roi chuot tra ve co dinh,
     # khong dong khi focus ban phim dang trong nhom.
-    assert "el.addEventListener('mouseenter'" in LAYOUT_JS
-    assert "inStudyGroup(document.activeElement)" in LAYOUT_JS
+    # Cau truc div (1)/div (2) 12/12: hover/focus gan thang vao div (1)
+    # #studyNavGroup, expanded cua div (1) dieu khien div (2).
+    assert "studyGroupEl.addEventListener('mouseenter'" in LAYOUT_JS
+    assert "studyGroupEl.addEventListener('mouseleave'" in LAYOUT_JS
+    assert "studyGroupEl.contains(document.activeElement)" in LAYOUT_JS
     # Focus ban phim: focusin mo nhom, focusout ra ngoai thi dong lai.
-    assert "el.addEventListener('focusin'" in LAYOUT_JS
-    assert "el.addEventListener('focusout'" in LAYOUT_JS
+    assert "studyGroupEl.addEventListener('focusin'" in LAYOUT_JS
+    assert "studyGroupEl.addEventListener('focusout'" in LAYOUT_JS
     # Cham mobile: tap tab Hoc bat/tat popup (chuot that thi hover mo).
     assert "studyTabBtn.addEventListener('click'" in LAYOUT_JS
     assert "studySubMenu.classList.toggle('hidden')" in LAYOUT_JS
