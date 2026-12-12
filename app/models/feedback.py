@@ -80,6 +80,8 @@ class Feedback(Base):
     # Chủ tịch giao làm thật tính năng góp ý 11/12 ~16:10; NULL =
     # góp ý cũ/không rõ trang.
     page: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    context_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    context_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
