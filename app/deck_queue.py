@@ -3,8 +3,10 @@
 ``deck_filter`` là giá trị duy nhất của dropdown Hàng đợi:
 ``default`` tuần tự theo FSRS (đến hạn hoặc chưa từng thuộc), ``all``
 mọi từ ngẫu nhiên, ``unlearned``/``unknown``/``due`` tuần tự.
-``mode`` chỉ còn để đọc state cũ: ``all`` + ``random`` là Tất cả;
-``all`` với mode khác và filter cũ ``half``/``known`` về Mặc định.
+``mode`` chỉ còn để đọc state cũ: ``all`` + ``random`` là Ngẫu nhiên;
+``all`` với mode khác và filter cũ ``half``/``known`` về Tuần tự.
+Mặc định ban đầu phía client (chưa có state) là Ngẫu nhiên; fallback
+normalize cho state cũ không đổi.
 """
 
 from __future__ import annotations

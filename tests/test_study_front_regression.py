@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v19'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v20'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -106,7 +106,29 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert 'data-deck-filter="known"' not in s, f
         for value in ("default", "all", "unlearned", "unknown", "due"):
             assert f'data-deck-filter="{value}"' in s, (f, value)
-        assert "Hàng đợi: Mặc định" in s, f
+        # Nhan Hang doi: Tuan tu/Ngau nhien/Chua hoc/Chua thuoc/Den han,
+        # filter value giu nguyen; mac dinh ban dau (chua state) Ngau nhien.
+        assert "Hàng đợi: Ngẫu nhiên" in s, f
+        assert 'data-value="Tuần tự" data-deck-filter="default">Tuần tự</button>' in s, f
+        assert 'data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button>' in s, f
+        assert 'data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button>' in s, f
+        assert 'data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button>' in s, f
+        assert 'data-value="Đến hạn" data-deck-filter="due">Đến hạn</button>' in s, f
+        assert "Hàng đợi: Mặc định" not in s, f
+        assert 'data-value="Tất cả" data-deck-filter="all"' not in s, f
+        assert 'var deckMode = "random";' in s, f
+        assert 'var deckFilter = "all";' in s, f
+        assert '{ default: "Tuần tự", all: "Ngẫu nhiên", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }' in s, f
+        assert "Ngẫu nhiên (mặc định ban đầu): mọi từ, xáo trộn. Tuần tự:" in s, f
+        # State cu: normalize fallback khong doi (all+sequential -> Tuan tu),
+        # reload giu deck_order/vi tri qua reorderDeckByIds.
+        assert 'if (v === "all") return legacyMode === "random" ? "all" : "default";' in s, f
+        assert "reorderDeckByIds(target.deck_order);" in s, f
+        # Fresh Ngau nhien: ghi deck_order local ngay lan dau (updated_at
+        # null) + reconcile catalog xep lai theo deck_order da luu.
+        assert "if (!target && curWord()) persistRestoredPositionLocal(null);" in s, f
+        assert "var savedOrder = studyState && Array.isArray(studyState.deck_order)" in s, f
+        assert "queuePartial && target && Array.isArray(target.deck_order)" in s, f
         assert "function applyQueue(opts)" in s, f
         assert "return applyQueue();" in s, f  # toggle/range/clear
         assert 'deckFilter = ["default", "all", "unlearned", "unknown", "due"]' in s, f
