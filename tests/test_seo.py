@@ -82,3 +82,16 @@ def test_gioi_thieu_route_seo():
     assert 'rel="canonical"' in tags
     assert "application/ld+json" in tags
     assert "og:title" in tags
+
+
+def test_gioi_thieu_no_placeholder_real_counts():
+    from pathlib import Path
+
+    src = Path(
+        "frontend/src/content/gioi-thieu/index.html"
+    ).read_text(encoding="utf-8")
+    assert "sẽ được cập nhật" not in src
+    for value in ("2.368", "891", "1.039", "113"):
+        assert value in src
+    assert "Câu hỏi thường gặp" in src
+    assert 'href="/study"' in src
