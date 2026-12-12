@@ -736,18 +736,18 @@
     return api('/kho/words', { method: 'POST', body: data });
   }
   function adminCreateGrammar(data) {
-    /* POST /kho/grammar (201) — admin them diem ngu phap (nhom 2). */
-    return api('/kho/grammar', { method: 'POST', body: data });
+    /* POST /catalog/kho/grammar (201) — admin them diem ngu phap (nhom 2). */
+    return api('/catalog/kho/grammar', { method: 'POST', body: data });
   }
   function adminUpdateGrammar(grammarId, data) {
-    /* PATCH /kho/grammar/{id} — sua diem ngu phap (ghi de toan bo
+    /* PATCH /catalog/kho/grammar/{id} — sua diem ngu phap (ghi de toan bo
        truong); gui is_deleted=false de khoi phuc diem da xoa mem. */
-    return api('/kho/grammar/' + grammarId, { method: 'PATCH', body: data });
+    return api('/catalog/kho/grammar/' + grammarId, { method: 'PATCH', body: data });
   }
   function adminDeleteGrammar(grammarId) {
-    /* DELETE /kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
+    /* DELETE /catalog/kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
        is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
-    return api('/kho/grammar/' + grammarId, { method: 'DELETE' });
+    return api('/catalog/kho/grammar/' + grammarId, { method: 'DELETE' });
   }
   function adminListFoundations() {
     /* GET /kho/foundations — danh sach admin (PageOut {items, total});
