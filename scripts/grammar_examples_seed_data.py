@@ -18,7 +18,7 @@ GRAMMAR_EXAMPLES_SEED = [
          "reading": "つくえのうえにほんとノートがあります",
          "meaning_vi": "Trên bàn có sách và vở."},
     ]),
-    ("267-1", "すんでいます", [
+    ("267-1", "すんで います", [
         {"sentence_jp": "私はフエに住んでいます。",
          "reading": "わたしはフエにすんでいます",
          "meaning_vi": "Tôi sống ở Huế."},
@@ -106,7 +106,7 @@ GRAMMAR_EXAMPLES_SEED = [
          "reading": "このみせはあたらしいです",
          "meaning_vi": "Cửa hàng này mới."},
     ]),
-    ("334-1", "と すんでいます", [
+    ("334-1", "と すんで います", [
         {"sentence_jp": "私は家族と住んでいます。",
          "reading": "わたしはかぞくとすんでいます",
          "meaning_vi": "Tôi sống cùng gia đình."},
@@ -117,9 +117,24 @@ GRAMMAR_EXAMPLES_SEED = [
 ]
 
 
+def _squeeze(text: str) -> str:
+    """Bỏ mọi khoảng trắng (kể cả toàn góc) để khớp pattern.
+
+    Production viết ``すんで います`` có dấu cách, dữ liệu cũ có
+    thể ``すんでいます`` không dấu cách — hai dạng phải khớp nhau.
+    """
+    return "".join(text.split())
+
+
 def examples_for(title: str, pattern: str) -> list[dict]:
-    """Ví dụ seed khớp tiền tố title + mảnh pattern, rỗng nếu không."""
+    """Ví dụ seed khớp tiền tố title + mảnh pattern, rỗng nếu không.
+
+    Khớp mảnh sau khi bỏ khoảng trắng cả hai phía, tránh lệch
+    ``すんで います`` (production) với ``すんでいます`` (seed cũ)
+    làm 267-1/334-1 rỗng ví dụ.
+    """
+    squeezed = _squeeze(pattern)
     for prefix, fragment, examples in GRAMMAR_EXAMPLES_SEED:
-        if title.startswith(prefix) and fragment in pattern:
+        if title.startswith(prefix) and _squeeze(fragment) in squeezed:
             return [dict(ex) for ex in examples]
     return []
