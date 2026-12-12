@@ -9,7 +9,7 @@
  * - Khong co SW (vd dien thoai qua LAN IP, origin http khong secure):
  *   moi lan tai trang lay /__manifest, file nao doi hash thi tai lai
  *   bang cache:'reload' roi tai lai trang 1 lan.
- * File nay KHONG nam trong precache cua SW (dang ky SW xong moi co SW).
+ * File nay nam trong SHELL_CRITICAL cua SW (vo offline can no de dang ky lai).
  */
 /* Đăng ký Service Worker cho chế độ offline (chỉ chạy trên secure context:
  * localhost / HTTPS). Trên điện thoại qua LAN IP trình duyệt không cho đăng ký
@@ -17,9 +17,100 @@
  * (assets/offline-data.js). Đăng ký sau khi trang tải xong để không chặn hiển thị. */
 (function () {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  var reloaded = false;
+  var hadController = false;
+  try { hadController = !!navigator.serviceWorker.controller; } catch (e) {}
+
+  /* Thong bao chuan bi offline (12/12): lan dau chua co controller ma SW
+   * con installing/waiting qua 800ms thi hien pill khong chan thao tac;
+   * co controller thi doi "Da san sang" roi tu an ~3s; loi/timeout thi
+   * bao chua xong, khong hua offline. Ban update (da co controller)
+   * khong hien pill. Chi o tai lieu chinh, tranh bottom-nav/feedback. */
+  var pill = null, pillTimer = null, pillHideTimer = null, pillDone = false;
+  function showPill(text, autoHideMs) {
+    if (window !== window.top || !document.body) return;
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'offlineReadyPill';
+      pill.setAttribute('role', 'status');
+      pill.setAttribute('aria-live', 'polite');
+      var dark = document.documentElement.classList.contains('dark');
+      var reduced = false;
+      try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+      pill.style.cssText =
+        'position:fixed;left:16px;z-index:90;pointer-events:none;' +
+        'bottom:calc(84px + env(safe-area-inset-bottom, 0px));' +
+        'max-width:min(320px, calc(100vw - 96px));padding:8px 14px;' +
+        'border-radius:999px;font-size:13px;line-height:1.4;' +
+        'box-shadow:0 4px 16px rgba(0,0,0,.18);' +
+        (dark ? 'background:#1F2937;color:#E5E7EB;border:1px solid #374151;'
+              : 'background:#111827;color:#F9FAFB;border:1px solid #111827;') +
+        (reduced ? '' : 'transition:opacity .25s ease;');
+      document.body.appendChild(pill);
+    }
+    pill.textContent = text;
+    pill.style.opacity = '1';
+    if (pillHideTimer) { clearTimeout(pillHideTimer); pillHideTimer = null; }
+    if (autoHideMs) {
+      pillHideTimer = setTimeout(function () {
+        if (pill) pill.style.opacity = '0';
+        setTimeout(function () {
+          if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+          pill = null;
+        }, 300);
+      }, autoHideMs);
+    }
+  }
+  function pillPreparing() {
+    if (hadController || pillDone || pillTimer) return;
+    pillTimer = setTimeout(function () {
+      pillTimer = null;
+      if (!pillDone && !navigator.serviceWorker.controller) {
+        showPill('Đang chuẩn bị dùng offline…');
+      }
+    }, 800);
+    /* Qua 30s van chua co controller: coi nhu chua chuan bi xong. */
+    setTimeout(function () {
+      if (!pillDone && !navigator.serviceWorker.controller) {
+        pillDone = true;
+        showPill('Chưa chuẩn bị xong offline — giữ kết nối rồi mở lại trang', 6000);
+      }
+    }, 30000);
+  }
+  function pillReady() {
+    if (hadController || pillDone) return;
+    pillDone = true;
+    if (pillTimer) { clearTimeout(pillTimer); pillTimer = null; }
+    if (pill) showPill('Đã sẵn sàng dùng offline', 3000);
+  }
+  function pillFailed() {
+    if (hadController || pillDone) return;
+    pillDone = true;
+    if (pillTimer) { clearTimeout(pillTimer); pillTimer = null; }
+    if (pill) showPill('Chưa chuẩn bị xong offline — giữ kết nối rồi mở lại trang', 6000);
+  }
+
   window.addEventListener('load', function () {
     /* updateViaCache:'none' de trinh duyet luon kiem tra sw.js moi khi mo trang. */
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(function (reg) {
+        if (hadController) return;
+        if (navigator.serviceWorker.controller) { pillReady(); return; }
+        var worker = reg.installing || reg.waiting;
+        if (worker) {
+          pillPreparing();
+          worker.addEventListener('statechange', function () {
+            if (worker.state === 'redundant') pillFailed();
+            if (worker.state === 'activated') pillReady();
+          });
+        } else if (reg.active) {
+          pillReady();
+        }
+        reg.addEventListener('updatefound', function () {
+          if (!hadController && reg.installing) pillPreparing();
+        });
+      })
+      .catch(function () { pillFailed(); });
   });
   /* SW mới kích hoạt (skipWaiting) thì tải lại 1 lần để dùng bản mới.
    * CHI tai lai khi trang DA CO SW cu dieu khien (cap nhat ban moi).
@@ -28,10 +119,16 @@
    * tu mang, khong co ban cu nao can thay, tai lai chi xoa sach o nhap
    * user vua dien (vd form Dang nhap) ma khong duoc gi. Nen chi tai
    * lai khi luc nap script da co controller (tuc la dang cap nhat). */
-  var reloaded = false;
-  var hadController = false;
-  try { hadController = !!navigator.serviceWorker.controller; } catch (e) {}
+  function askWarm() {
+    try {
+      var c = navigator.serviceWorker.controller;
+      if (c) c.postMessage({ type: 'marubatsu-warm-offline' });
+    } catch (e) {}
+  }
+  window.addEventListener('load', askWarm);
+  window.addEventListener('online', askWarm);
   navigator.serviceWorker.addEventListener('controllerchange', function () {
+    pillReady();
     if (!reloaded && hadController) { reloaded = true; window.location.reload(); }
   });
 })();
