@@ -220,9 +220,20 @@
     try {
       var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
       if (owner && owner.indexOf('user:') === 0) {
-        localStorage.removeItem('marubatsu-grade-cache-v1');
-        localStorage.removeItem('marubatsu-study-state-v1');
-        localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+        /* May tin cay cua dung tai khoan (Chu tich 12/12 18:03): giu
+         * cache gan account id de lan sau tu dong bo, tai khoan khac
+         * dang nhap se bi owner-mismatch thay bang du lieu cua ho.
+         * May chung/chua tin cay: dang xuat xoa sach cache tai khoan. */
+        var uid = owner.slice(5), trusted = false;
+        try {
+          var tv = JSON.parse(localStorage.getItem('marubatsu-trusted-device-v1:' + uid) || 'null');
+          trusted = !!(tv && tv.trusted === true);
+        } catch (e2) {}
+        if (!trusted) {
+          localStorage.removeItem('marubatsu-grade-cache-v1');
+          localStorage.removeItem('marubatsu-study-state-v1');
+          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+        }
       }
     } catch (e) {}
   }
