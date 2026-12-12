@@ -3,13 +3,20 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     Course,
+    FoundationGrammarPoint,
+    GrammarExample,
     GrammarFoundation,
     GrammarPoint,
+    GrammarPointRelation,
+    GrammarPointTag,
+    GrammarSource,
+    GrammarTag,
     Kanji,
     Lesson,
     Word,
@@ -282,6 +289,40 @@ class PostgresGrammarPointRepository(
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, GrammarPoint)
 
+    @staticmethod
+    def _eager(stmt):
+        return stmt.options(
+            selectinload(GrammarPoint.example_rows),
+            selectinload(GrammarPoint.tag_links).selectinload(
+                GrammarPointTag.tag
+            ),
+            selectinload(GrammarPoint.relation_rows),
+            selectinload(GrammarPoint.source),
+        )
+
+    async def get_by_id(self, entity_id, **kwargs):
+        point = await super().get_by_id(entity_id, **kwargs)
+        if point is not None:
+            await self._attach_foundations([point])
+        return point
+
+    async def _attach_foundations(self, points) -> None:
+        if not points:
+            return
+        ids = [p.id for p in points]
+        rows = (await self._session.execute(
+            select(FoundationGrammarPoint).where(
+                FoundationGrammarPoint.grammar_point_id.in_(ids)
+            )
+        )).scalars().all()
+        by_point: dict[str, list] = {}
+        for r in rows:
+            by_point.setdefault(r.grammar_point_id, []).append(
+                r.foundation_id
+            )
+        for p in points:
+            p._foundation_ids = by_point.get(p.id, [])
+
     async def list_by_lesson(
         self,
         lesson_id: UUID,
@@ -292,7 +333,7 @@ class PostgresGrammarPointRepository(
         include_inactive: bool = False,
         only_public: bool = False,
     ) -> list[GrammarPoint]:
-        stmt = (
+        stmt = self._eager(
             select(GrammarPoint)
             .where(GrammarPoint.lesson_id == lesson_id)
             .where(
@@ -302,11 +343,13 @@ class PostgresGrammarPointRepository(
                     only_public=only_public,
                 )
             )
-            .order_by(*self._pk_order())
+            .order_by(GrammarPoint.sort_order, *self._pk_order())
             .offset(offset)
             .limit(limit)
         )
-        return list((await self._session.execute(stmt)).scalars().all())
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        await self._attach_foundations(rows)
+        return rows
 
     async def list_by_course(
         self,
@@ -314,11 +357,12 @@ class PostgresGrammarPointRepository(
         *,
         lesson_id: UUID | None = None,
         query: str | None = None,
+        tag: str | None = None,
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
     ) -> list[GrammarPoint]:
-        stmt = select(GrammarPoint).where(
+        stmt = self._eager(select(GrammarPoint)).where(
             *self._visibility_filters(only_public=only_public)
         )
         if course_id is not None:
@@ -331,14 +375,154 @@ class PostgresGrammarPointRepository(
                 or_(
                     GrammarPoint.title.ilike(like),
                     GrammarPoint.pattern.ilike(like),
+                    GrammarPoint.meaning_vi.ilike(like),
+                    GrammarPoint.formula.ilike(like),
+                    GrammarPoint.search_keywords.ilike(like),
+                    GrammarPoint.id.in_(
+                        select(GrammarExample.grammar_point_id).where(
+                            or_(
+                                GrammarExample.sentence_jp.ilike(like),
+                                GrammarExample.meaning_vi.ilike(like),
+                            )
+                        )
+                    ),
+                )
+            )
+        if tag:
+            stmt = stmt.where(
+                GrammarPoint.id.in_(
+                    select(GrammarPointTag.grammar_point_id)
+                    .join(
+                        GrammarTag,
+                        GrammarTag.id
+                        == GrammarPointTag.grammar_tag_id,
+                    )
+                    .where(
+                        or_(
+                            GrammarTag.name.ilike(tag),
+                            GrammarTag.slug.ilike(tag),
+                        )
+                    )
                 )
             )
         stmt = (
-            stmt.order_by(*self._pk_order())
+            stmt.order_by(GrammarPoint.sort_order, *self._pk_order())
             .offset(offset)
             .limit(limit)
         )
-        return list((await self._session.execute(stmt)).scalars().all())
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        await self._attach_foundations(rows)
+        return rows
+
+    async def replace_grammar_extras(self, point, **extras) -> None:
+        import re as _re
+        from datetime import datetime as _dt, timezone as _tz
+        from uuid import uuid4 as _uuid4
+
+        now = _dt.now(_tz.utc)
+        if extras.get("source_title"):
+            title = extras["source_title"].strip()
+            source = (await self._session.execute(
+                select(GrammarSource).where(
+                    GrammarSource.title == title
+                )
+            )).scalar_one_or_none()
+            if source is None:
+                source = GrammarSource(
+                    id=_uuid4(), title=title,
+                    url=extras.get("source_url"), accessed_at=now,
+                )
+                self._session.add(source)
+                await self._session.flush()
+            point.source_id = source.id
+            point._source_title = title
+        if extras.get("tags") is not None:
+            await self._session.execute(
+                delete(GrammarPointTag).where(
+                    GrammarPointTag.grammar_point_id == point.id
+                )
+            )
+            names = []
+            for raw in extras["tags"]:
+                name = str(raw).strip()
+                if name and name.lower() not in [
+                    n.lower() for n in names
+                ]:
+                    names.append(name)
+            for name in names:
+                slug = _re.sub(
+                    r"[^a-z0-9]+", "-", name.lower()
+                ).strip("-") or name.lower()
+                tag = (await self._session.execute(
+                    select(GrammarTag).where(
+                        or_(
+                            GrammarTag.name == name,
+                            GrammarTag.slug == slug,
+                        )
+                    )
+                )).scalars().first()
+                if tag is None:
+                    tag = GrammarTag(
+                        id=_uuid4(), name=name, slug=slug
+                    )
+                    self._session.add(tag)
+                    await self._session.flush()
+                self._session.add(GrammarPointTag(
+                    grammar_point_id=point.id, grammar_tag_id=tag.id
+                ))
+            point._tags = sorted(names)
+        if extras.get("examples_list") is not None:
+            await self._session.execute(
+                delete(GrammarExample).where(
+                    GrammarExample.grammar_point_id == point.id
+                )
+            )
+            rows = []
+            for i, ex in enumerate(extras["examples_list"]):
+                data = ex if isinstance(ex, dict) else {
+                    "sentence_jp": str(ex)
+                }
+                if not str(data.get("sentence_jp", "")).strip():
+                    continue
+                row = {
+                    "sentence_jp": str(data["sentence_jp"]).strip(),
+                    "reading": data.get("reading"),
+                    "meaning_vi": data.get("meaning_vi"),
+                    "sort_order": int(data.get("sort_order", i)),
+                }
+                rows.append(row)
+                self._session.add(GrammarExample(
+                    id=_uuid4(), grammar_point_id=point.id,
+                    edited_at=now, **row,
+                ))
+            point._examples_list = rows
+            point.examples = [r["sentence_jp"] for r in rows]
+        if extras.get("relation_ids") is not None:
+            await self._session.execute(
+                delete(GrammarPointRelation).where(
+                    GrammarPointRelation.grammar_point_id == point.id
+                )
+            )
+            ids = [i for i in dict.fromkeys(extras["relation_ids"])
+                   if i != point.id]
+            for rid in ids:
+                self._session.add(GrammarPointRelation(
+                    grammar_point_id=point.id, related_point_id=rid
+                ))
+            point._relation_ids = ids
+        if extras.get("foundation_ids") is not None:
+            await self._session.execute(
+                delete(FoundationGrammarPoint).where(
+                    FoundationGrammarPoint.grammar_point_id == point.id
+                )
+            )
+            ids = list(dict.fromkeys(extras["foundation_ids"]))
+            for fid in ids:
+                self._session.add(FoundationGrammarPoint(
+                    foundation_id=fid, grammar_point_id=point.id
+                ))
+            point._foundation_ids = ids
+        await self._session.flush()
 
     async def list_by_canonical(
         self,

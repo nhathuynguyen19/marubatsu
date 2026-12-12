@@ -156,10 +156,11 @@ class CatalogService(Protocol):
         *,
         lesson_id: UUID | None = None,
         query: str | None = None,
+        tag: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[GrammarPoint]:
-        """Lọc/tìm ngữ pháp theo khóa/bài, mặc định tất cả."""
+        """Lọc/tìm ngữ pháp khóa/bài/nhãn, mặc định tất cả."""
         ...
 
     async def create_grammar_point(
@@ -648,6 +649,7 @@ class DefaultCatalogService(ServiceBase):
         *,
         lesson_id: UUID | None = None,
         query: str | None = None,
+        tag: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[GrammarPoint]:
@@ -655,6 +657,7 @@ class DefaultCatalogService(ServiceBase):
             course_id,
             lesson_id=lesson_id,
             query=query,
+            tag=tag,
             offset=offset,
             limit=limit,
             only_public=True,
@@ -673,8 +676,34 @@ class DefaultCatalogService(ServiceBase):
             )
         return lesson.course_id
 
+    _GRAMMAR_EXTRAS = {
+        "tags", "examples_list", "relation_ids", "foundation_ids",
+        "source_title", "source_url",
+    }
+
+    @classmethod
+    def _pop_grammar_extras(cls, fields: dict) -> dict:
+        extras = {}
+        for key in cls._GRAMMAR_EXTRAS:
+            if key in fields:
+                value = fields.pop(key)
+                if value is not None:
+                    extras[key] = (
+                        [e.model_dump() if hasattr(e, "model_dump")
+                         else e for e in value]
+                        if key == "examples_list" else value
+                    )
+        for key in ("meaning_vi", "formula", "notes",
+                    "search_keywords"):
+            if fields.get(key) is not None:
+                fields[key] = str(fields[key]).strip() or None
+        if fields.get("sort_order") is not None:
+            fields["sort_order"] = int(fields["sort_order"])
+        return extras
+
     @atomic
     async def create_grammar_point(self, **fields) -> GrammarPoint:
+        extras = self._pop_grammar_extras(fields)
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
         )
@@ -685,6 +714,10 @@ class DefaultCatalogService(ServiceBase):
             **fields,
         )
         await self._grammar_points.add(point)
+        if extras:
+            await self._grammar_points.replace_grammar_extras(
+                point, **extras
+            )
         return point
 
     @atomic
@@ -698,6 +731,7 @@ class DefaultCatalogService(ServiceBase):
             raise NotFoundError(
                 f"không có điểm ngữ pháp {grammar_point_id}"
             )
+        extras = self._pop_grammar_extras(fields)
         course_id = fields.pop("course_id", None)
         lesson_id = fields.get("lesson_id") or point.lesson_id
         point.course_id = await self._grammar_course_id(
@@ -708,6 +742,10 @@ class DefaultCatalogService(ServiceBase):
                 setattr(point, key, value)
         point.edited_at = datetime.now(timezone.utc)
         await self._grammar_points.update(point)
+        if extras:
+            await self._grammar_points.replace_grammar_extras(
+                point, **extras
+            )
         return point
 
     # -- Admin quản trị kiến thức nền (Đ15) ------------------------------
