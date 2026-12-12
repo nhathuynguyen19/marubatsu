@@ -133,8 +133,8 @@
     </div>
   </div>
 </div>
-<script src="assets/search.3a690858a5c7.js"></script>
-<script src="assets/speak.e8d84129ee9a.js"></script>
+<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/speak.e8d84129ee9a.js" defer></script>
 <script>
 (function(){
   // ---- Top search filters this page too ----
@@ -150,7 +150,9 @@
   // Romaji: API khong co truong romaji — chuyen kana sang romaji o frontend
   // bang MarubatsuSearch.kanaToRomaji (module dung chung Tra cuu + Admin)
   // de hien thi + tim.
-  var kanaToRomaji = window.MarubatsuSearch.kanaToRomaji;
+  var kanaToRomaji = function (s) {
+    return window.MarubatsuSearch ? window.MarubatsuSearch.kanaToRomaji(s) : s;
+  };
   // API_BASE: same-origin khi frontend + API chung origin (Koyeb);
   // riêng cổng 8000 chỉ khi frontend chạy riêng ở :3000 (serve.py, dev).
   var API_BASE = window.location.port === '3000'

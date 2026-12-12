@@ -290,3 +290,14 @@ def test_content_only_10_views(client):
     # Duong dan la trong content-only van 404.
     r = client.get("/content-only/khong-co.html")
     assert r.status_code == 404
+def test_script_defer_bootstrap_head(client):
+    """Bootstrap head inline (theme + auth-gate), moi script ngoai defer."""
+    import re
+
+    for route in ("/", "/study", "/lookup", "/admin", "/login"):
+        r = client.get(route)
+        assert r.status_code == 200, route
+        assert "marubatsu-theme" in r.text, route
+        assert "auth-gate" in r.text, route
+        for tag in re.findall(r'<script[^>]*src="[^"]*"[^>]*>', r.text):
+            assert "defer" in tag, (route, tag)

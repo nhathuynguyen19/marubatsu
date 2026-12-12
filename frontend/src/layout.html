@@ -3,7 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.js"></script>
+<script>
+/* Bootstrap head (12/12): theme + auth-gate truoc lan ve dau tien,
+   thay cho layout.js dong bo 28KB chan parse. layout.js nap defer,
+   tu init o DOMContentLoaded. Giu dung ngu nghia cu trong layout.js. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = localStorage.getItem('marubatsu-theme');
+    if (saved === 'dark' ||
+        (!saved && window.matchMedia &&
+         window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      root.classList.add('dark');
+    }
+  } catch (e) {}
+  root.classList.add('auth-gate');
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
+  });
+  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+})();
+</script>
+<style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
+<script src="assets/layout.js" defer></script>
 <title>@@TITLE@@</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -20,7 +42,6 @@
   </div>
 </div>
 @@BOTTOMNAV@@
-<script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.js" defer></script>
 <script src="assets/offline-data.js" defer></script>
 @@SCRIPTS@@
