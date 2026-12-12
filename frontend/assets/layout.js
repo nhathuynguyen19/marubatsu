@@ -233,6 +233,14 @@
         type: typeEl ? typeEl.value : 'other',
         content: msg.value.trim() + '\n\n[Trang: ' + window.location.pathname + ']'
       };
+      var ctxBanner = document.getElementById('feedbackContextBanner');
+      if (ctxBanner && ctxBanner.dataset.contextType) {
+        payload.context_type = ctxBanner.dataset.contextType;
+        if (ctxBanner.dataset.contextId) payload.context_id = ctxBanner.dataset.contextId;
+        if (ctxBanner.dataset.contextLabel) {
+          payload.content += '\n[Ngữ cảnh: ' + ctxBanner.dataset.contextLabel + ']';
+        }
+      }
       var submitBtn = document.getElementById('feedbackSubmit');
       if (submitBtn) submitBtn.disabled = true;
       var send = (window.MarubatsuAuth && window.MarubatsuAuth.api)
