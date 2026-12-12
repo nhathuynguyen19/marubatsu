@@ -18,7 +18,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
-from app.avatar_r2 import avatar_key, r2_put, validate_webp
+from app.avatar_r2 import avatar_key, detect_avatar, r2_put
 from app.captcha import AltchaCaptcha
 from app.config import settings
 from app.models import User
@@ -276,9 +276,16 @@ async def upload_avatar(
     user: User = Depends(get_current_user),
 ):
     """Avatar WebP lên R2, xóa cũ, quota 9GB qua env."""
-    data = await request.body()
+    if "multipart/form-data" in request.headers.get(
+        "content-type", ""
+    ):
+        form = await request.form()
+        upload = form.get("file")
+        data = await upload.read() if upload is not None else b""
+    else:
+        data = await request.body()
     try:
-        validate_webp(data)
+        ext, content_type = detect_avatar(data)
     except ValueError as exc:
         from app.services.errors import ValidationError
 
@@ -296,13 +303,13 @@ async def upload_avatar(
     try:
         import re
 
-        match = re.search(r"/(\d+)\.webp$", user.avatar_url or "")
+        match = re.search(r"/(\d+)\.(?:webp|png|jpg)$", user.avatar_url or "")
         version = int(match.group(1)) + 1 if match else 1
-        key = avatar_key(user.id, version)
+        key = avatar_key(user.id, version).rsplit(".", 1)[0] + f".{ext}"
         base = settings.r2_public_url or settings.r2_public_base_url
         if not base:
             raise RuntimeError("missing public url")
-        await r2_put(settings, key, data)
+        await r2_put(settings, key, data, content_type)
         url = f"{base.rstrip('/')}/{key}"
         from sqlalchemy import update
 
