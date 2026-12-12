@@ -30,8 +30,11 @@ def test_front_scrubs_romaji_meaning_and_single_reading_copy():
         assert 'romaEl.textContent = "…";' in s, f
         assert 'meanEl.textContent = "…";' in s, f
         assert s.count('class="copy-btn') == 1, f
-        assert 'data-copy-field="reading"' in s, f
-        for field in ("written", "romaji", "meaning"):
+        # Copy luon hien: mat truoc copy cach viet (khong lo dap an),
+        # hien dap an moi copy cach doc; khong copy romaji/nghia.
+        assert 'data-copy-field="written"' in s, f
+        assert 'copyBtn.dataset.copyField = shown ? "reading" : "written";' in s, f
+        for field in ("romaji", "meaning"):
             assert f'data-copy-field="{field}"' not in s, (f, field)
         assert "answerReading" not in s, f  # cach doc thay the, khong ca hai
 
@@ -65,13 +68,13 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v11'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v12'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
     """Mat truoc can giua ngang moi che do; tu dai xuong hang van giua."""
     for f, s in _texts():
-        assert "grid-template-columns: minmax(30px,1fr) minmax(0,auto) minmax(30px,1fr);" in s, f
+        assert "grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);" in s, f
         assert ".word-form-row #wordForm { grid-column: 2; justify-self: center; }" in s, f
         assert "text-align: center; }" in s, f
 
@@ -210,7 +213,11 @@ def test_answer_panel_centered_and_copy_does_not_push_reading():
         assert "align-items: center;\n    min-width: 0; width: 100%; text-align: center; }" in s, f
         assert "#answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }" in s, f
         assert "#answerMeaning { overflow-wrap: anywhere; text-align: center; }" in s, f
-        assert ".word-form-row .copy-btn { grid-column: 3; justify-self: start;" in s, f
+        # Copy/Nghe bong bong tuyet doi goc the, khong nam trong hang
+        # chu nen khong day cach doc lech tam; du phong doi xung.
+        assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
+        assert ".word-form-row { padding-left: 96px; padding-right: 96px; }" in s, f
+        assert "#cardCornerActions { flex-direction: column; }" in s, f
         assert "display: flex; align-items: center; justify-content: center;\n    gap: 8px; min-width: 0; }" not in s, f
 
 
@@ -240,3 +247,39 @@ def test_tablet_768_no_horizontal_overflow():
         # FAB gop y nho gon van chi o dien thoai <=639, khong lan tablet
         j = s.index("#feedbackFabLabel { display: none !important; }")
         assert "@media (max-width: 639px) {" in s[j - 200:j], f
+
+
+def test_listen_bubble_beside_always_visible_copy():
+    """Nghe bong bong canh Copy goc the (12/12). Trinh tu: mat truoc
+    Copy/Nghe hien, Copy lay cach viet khong lo dap an -> bam Nghe
+    trang thai dang phat ro, mat truoc nguyen -> hien dap an Copy lay
+    cach doc -> an lai Copy ve cach viet; Minimal van hien vi cum
+    trong #wordFace, hang viet khong con nut Nghe rieng."""
+    for f, s in _texts():
+        face = s.index('id="wordFace"')
+        cluster = s.index('id="cardCornerActions"')
+        listen = s.index('id="listenBtn"')
+        copy_btn = s.index('id="copyWordBtn"')
+        panel = s.index('id="answerPanel"')
+        assert face < cluster < listen < copy_btn < panel, f
+        row2 = s[s.index('id="studyToolbarRow2"'):s.index('id="writeGrid"')]
+        assert 'id="listenBtn"' not in row2, f
+        assert s.count('id="listenBtn"') == 1, f
+        # vung bam 44px, bong hien thi nho 36px
+        assert ".card-bubble-btn { width: 44px; height: 44px;" in s, f
+        assert ".card-bubble-btn .bubble-face { width: 36px; height: 36px;" in s, f
+        # Copy luon hien o ca hai trang thai, khong an theo shown nua
+        assert 'copyBtn.classList.toggle("hidden", !shown)' not in s, f
+        assert 'copyBtn.disabled = !shown' not in s, f
+        assert 'copyBtn.dataset.copyField = shown ? "reading" : "written";' in s, f
+        # trang thai dang phat ro + reset khi dung/xong/loi
+        assert 'id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false"' in s, f
+        assert "function setListenPlaying(playing)" in s, f
+        assert 'lb.classList.toggle("is-playing", !!playing);' in s, f
+        assert "#listenBtn.is-playing .bubble-face" in s, f
+        assert "setListenPlaying(true);" in s, f
+        assert s.count("setListenPlaying(false);") >= 2, f
+        # bam Copy/Nghe khong kich cu chi hien/an dap an cua the
+        assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
+        # Minimal an vung viet nhung khong an cum bong bong trong the
+        assert "body.study-minimal #cardCornerActions" not in s, f
