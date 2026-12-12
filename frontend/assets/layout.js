@@ -185,13 +185,12 @@
     syncThemeUI();
   });
 
-  /* ---- 3b. Gop y / Bao loi: mo/đong modal + gui (HTML-first) ----
-   * Nut desktop (#feedbackBtn, link duoi sidebar) + nut noi mobile
-   * (#feedbackFab + nhan #feedbackFabLabel) deu mo cung modal. */
+  /* ---- 3b. Gop y / Bao loi: mo/dong modal + gui ----
+   * Da dang nhap: muc Gop y trong dropdown profile (auth.js goi
+   * MarubatsuOpenFeedback). Khach: nut #feedbackFooterBtn o footer.
+   * Khong con nut noi/sidebar, khong icon theo ngu canh. */
   function wireFeedback() {
-    var btn = document.getElementById('feedbackBtn');
-    var fab = document.getElementById('feedbackFab');
-    var fabLabel = document.getElementById('feedbackFabLabel');
+    var footerBtn = document.getElementById('feedbackFooterBtn');
     var modal = document.getElementById('feedbackModal');
     if (!modal) return;
     var form = document.getElementById('feedbackForm');
@@ -259,9 +258,7 @@
       renderChip();
     });
     function close() { modal.classList.add('hidden'); }
-    if (btn) btn.addEventListener('click', open);
-    if (fab) fab.addEventListener('click', open);
-    if (fabLabel) fabLabel.addEventListener('click', open);
+    if (footerBtn) footerBtn.addEventListener('click', open);
     var x = document.getElementById('feedbackClose');
     if (x) x.addEventListener('click', close);
     var cancel = document.getElementById('feedbackCancel');

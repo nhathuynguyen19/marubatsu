@@ -941,12 +941,14 @@
     }
     return currentUser().then(function (user) {
       toggleAdminLink(user);
-      /* Gop y phuong an A: da dang nhap thi mo tu dropdown profile,
-         an nut noi/sidebar; khach chua co dropdown nen giu nut cu. */
-      ['feedbackBtn', 'feedbackFab'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', !!user);
-      });
+      /* Gop y: da dang nhap dung muc trong dropdown profile; khach
+         dung nut o footer (Chu tich chot 12/12). Chi mot loi vao
+         theo trang thai dang nhap, khong trung. */
+      var footerFeedback = document.getElementById('feedbackFooterBtn');
+      if (footerFeedback) {
+        footerFeedback.classList.toggle('hidden', !!user);
+        footerFeedback.classList.toggle('inline-flex', !user);
+      }
       if (!area) return user;
       if (!user) {
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
