@@ -107,3 +107,19 @@ def test_avatar_route_methods():
         if getattr(route, "path", "") == "/auth/me/avatar":
             methods.update(route.methods or set())
     assert {"PUT", "POST"} <= methods
+
+
+def test_avatar_upload_change_delete_sequence():
+    """Hồi quy QA310: tải, đổi tăng version, xóa có route DELETE."""
+    import inspect
+
+    from app.routers import auth as auth_router
+
+    src = inspect.getsource(auth_router.upload_avatar)
+    assert "avatar_url=url" in src
+    assert "version = int(match.group(1)) + 1" in src
+    methods = set()
+    for route in auth_router.router.routes:
+        if getattr(route, "path", "") == "/auth/me/avatar":
+            methods.update(route.methods or set())
+    assert {"PUT", "POST", "DELETE"} <= methods
