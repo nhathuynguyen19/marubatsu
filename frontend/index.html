@@ -362,8 +362,30 @@
      gian theo be rong the (clamp vw), khong cot hep ep xuong hang. */
   #studyMainGrid { display: block; margin-top: 20px; }
   #studyMainGrid #wordFace { margin-top: 0; }
-  #writeCol { min-width: 0; margin-top: 16px; }
-  #writeCol #studyToolbarRow2 { margin-top: 0; }
+  /* The viet rieng ben duoi the hoc (Chu tich chon mock 12/12):
+     giu id #writeCol + moi id con de JS viet/tour/Minimal khong doi
+     selector; vien trai cham manh + dong noi dut de nhan ra cung
+     mot tu voi the hoc o tren. */
+  #writeLinkNote { display: flex; align-items: center; gap: 10px;
+    margin: 12px 4px 0; color: #9CA3AF; font-size: 12px; font-weight: 600; }
+  #writeLinkNote::before, #writeLinkNote::after { content: ""; flex: 1;
+    border-top: 1px dashed #D8D5CE; }
+  .dark #writeLinkNote { color: #6B7280; }
+  .dark #writeLinkNote::before, .dark #writeLinkNote::after { border-top-color: #333333; }
+  #writeLinkNote.hidden { display: none; }
+  #writeCol { min-width: 0; margin-top: 14px; background: #FCFCFC;
+    border-color: #E5E7EB; border-left: 3px solid #2F4B7C; box-shadow: none; }
+  .dark #writeCol { background: #1A1A1A; border-color: #2A2A2A;
+    border-left-color: #9DB8E8; }
+  #writeCol.hidden { display: none; }
+  #writeCardTitle { font-size: 17px; line-height: 1.3; font-weight: 800;
+    color: #111827; }
+  .dark #writeCardTitle { color: #F9FAFB; }
+  #writeWordChip { border-radius: 999px; border: 1px solid #D8DEE9;
+    background: #EEF2F8; color: #2F4B7C; font-size: 12.5px; font-weight: 700;
+    padding: 3px 10px; white-space: nowrap; }
+  .dark #writeWordChip { border-color: #33415C; background: #223252; color: #9DB8E8; }
+  #writeCol #studyToolbarRow2 { margin-top: 10px; }
   #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
     overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
     text-align: center; }
@@ -387,6 +409,7 @@
   #minimalToggle[aria-pressed="true"] .minimal-knob::after { left: 17px; }
   #minimalToggle:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   body.study-minimal #bookshelfCard,
+  body.study-minimal #writeLinkNote,
   body.study-minimal #writeCol { display: none; }
   /* Minimal nho, khong khung ngoai (dinh chinh 11/12): the hoc mat
      nen/vien/bong, chi chu + dap an + cham; nghia khong khung (tren),
@@ -842,8 +865,20 @@
         </div>
 
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
+        </div>
+        <div id="copyToast" role="status" aria-live="polite"></div>
+      </section>
 
-          <div id="writeCol">
+      <!-- The Luyen viet rieng ben duoi the hoc (Chu tich chon mock
+           12/12): the hoc ket thuc sau hang cham cho gon; van lien ket
+           cung mot tu qua dong noi + chip tu/bai/so dem cap nhat trong
+           cung renderWord(). Giu id #writeCol + moi id con. -->
+      <p id="writeLinkNote" class="hidden" aria-hidden="true">Cùng một từ với thẻ học ở trên</p>
+      <section id="writeCol" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5" aria-labelledby="writeCardTitle">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="writeCardTitle">Luyện viết</h2>
+          <span id="writeWordChip"></span>
+        </div>
         <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
@@ -871,12 +906,6 @@
         </div>
 
         <p id="writeHelp" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
-
-
-          </div>
-        </div>
-        <div id="copyToast" role="status" aria-live="polite"></div>
-
       </section>
 
       <!-- Hang doi rong: khong hien the tu "…" — chi thong bao + duong
@@ -1565,6 +1594,27 @@
     if (!counter) return;
     if (!curWord()) { counter.textContent = queueDetermined ? "Từ 0 / 0" : "Từ – / –"; return; }
     counter.textContent = "Từ " + (curIdx + 1) + " / " + queueDenominator();
+  }
+  /* Chip lien ket the Luyen viet: cung nguon w/bai/khoa/bo dem voi
+   * #lessonBadge + #wordCounter, cap nhat trong cung renderWord();
+   * luon cach viet (khong doi theo lat/nghe, khong lo dap an). */
+  function updateWriteWordChip() {
+    var chip = $("writeWordChip");
+    if (!chip) return;
+    var w = curWord();
+    if (!w) { chip.textContent = ""; return; }
+    var srcLesson = w._srcLessonId ? (lessonById(w._srcLessonId) || curLesson) : curLesson;
+    var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
+    var counter = $("wordCounter");
+    var parts = [frontWrittenForm(w)];
+    if (srcLesson) parts.push((srcCourse && srcCourse.code ? srcCourse.code + " " : "") + lessonDisplayName(srcLesson));
+    if (counter && counter.textContent) parts.push(counter.textContent.replace(" / ", "/"));
+    chip.textContent = parts.join(" · ");
+  }
+  function setWriteCardVisible(visible) {
+    var wc = $("writeCol"), ln = $("writeLinkNote");
+    if (wc) wc.classList.toggle("hidden", !visible);
+    if (ln) ln.classList.toggle("hidden", !visible);
   }
   function updateNavButtons() {
     var pv = $("prevWord"), nx = $("nextWord");
@@ -3928,6 +3978,7 @@
   function renderStudyEmptyPanel(message) {
     var card = $("studyCard"), empty = $("studyEmpty");
     if (card) card.classList.add("hidden");
+    setWriteCardVisible(false);
     if (!empty) return;
     if (!queueDetermined || queuePartial) { empty.classList.add("hidden"); return; }
     var txt = $("studyEmptyText");
@@ -3991,6 +4042,7 @@
         if (bg1 && srcLesson0) bg1.textContent = (srcCourse0 ? srcCourse0.code + " · " : "") + lessonDisplayName(srcLesson0);
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
+      var chip0 = $("writeWordChip"); if (chip0) chip0.textContent = "";
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
       var ch0 = $("cardFlipHint"); if (ch0) ch0.classList.add("hidden");
       var rt0 = $("sessionReviewTag"); if (rt0) { rt0.textContent = ""; rt0.classList.add("hidden"); }
@@ -4000,6 +4052,7 @@
     }
     var studyCardEl = $("studyCard"), studyEmptyEl = $("studyEmpty");
     if (studyCardEl) studyCardEl.classList.remove("hidden");
+    setWriteCardVisible(true);
     if (studyEmptyEl) studyEmptyEl.classList.add("hidden");
     placeDeckFilterDropdown(false);
     var badge = $("lessonBadge");
@@ -4007,6 +4060,7 @@
     var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     updateWordCounter();
+    updateWriteWordChip();
     var wf = $("wordForm");
     if (wf) wf.textContent = frontWrittenForm(w);
     /* Nhan loai tu duoi mat chu: chi tu tu tao; tu lien ket an han,
@@ -4612,9 +4666,11 @@
     if (curWord()) {
       var card = $("studyCard"), empty = $("studyEmpty");
       if (card) card.classList.remove("hidden");
+      setWriteCardVisible(true);
       if (empty) empty.classList.add("hidden");
       placeDeckFilterDropdown(false);
       updateWordCounter();
+      updateWriteWordChip();
       updateNavButtons();
       saveStudyState();
     } else {
