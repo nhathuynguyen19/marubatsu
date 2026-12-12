@@ -294,12 +294,30 @@ async def upload_avatar(
             },
         )
     try:
-        key = avatar_key(user.id, 1)
+        import re
+
+        match = re.search(r"/(\d+)\.webp$", user.avatar_url or "")
+        version = int(match.group(1)) + 1 if match else 1
+        key = avatar_key(user.id, version)
         base = settings.r2_public_url or settings.r2_public_base_url
         if not base:
             raise RuntimeError("missing public url")
         await r2_put(settings, key, data)
-        return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
+        url = f"{base.rstrip('/')}/{key}"
+        from sqlalchemy import update
+
+        from app.db import AsyncSessionLocal
+        from app.services.auth import user_cache
+
+        async with AsyncSessionLocal() as session:
+            await session.execute(
+                update(User)
+                .where(User.id == user.id)
+                .values(avatar_url=url)
+            )
+            await session.commit()
+        user_cache.invalidate(user.id)
+        return {"avatar_url": url, "key": key}
     except Exception as exc:
         import logging
 
@@ -317,6 +335,25 @@ async def upload_avatar(
                 "message": "Kho avatar đang bận, thử lại sau.",
             },
         )
+
+
+@router.delete("/me/avatar")
+async def delete_avatar(user: User = Depends(get_current_user)):
+    """Xóa avatar: gỡ avatar_url khỏi hồ sơ."""
+    from sqlalchemy import update
+
+    from app.db import AsyncSessionLocal
+    from app.services.auth import user_cache
+
+    async with AsyncSessionLocal() as session:
+        await session.execute(
+            update(User)
+            .where(User.id == user.id)
+            .values(avatar_url=None)
+        )
+        await session.commit()
+    user_cache.invalidate(user.id)
+    return {"avatar_url": None}
 
 
 @router.patch("/me/tour-seen", response_model=UserOut)
