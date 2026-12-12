@@ -12,3 +12,4 @@ PyJWT==2.15.1
 httpx==0.29.0
 slowapi==0.1.10
 altcha==2.5.0
+python-multipart==0.0.20
