@@ -148,3 +148,25 @@ def test_selected_lessons_button_only_scrolls_to_study_card():
             assert forbidden not in handler, (f, forbidden)
         assert "cuộn nhanh tới thẻ học" in s, f
         assert "bắt đầu từ đầu hàng đợi" not in s, f
+
+
+def test_grade_next_click_crossing_auto_advance_does_not_skip_word():
+    """QA live 12/12 sau #299 van nhay bo tu ke tiep 2/2 lan: click Tu
+    tiep theo khoi phat trong 900ms cho tu chuyen nhung dang ky sau khi
+    timer da sang tu moi thi handler cu ap len tu moi, nhay them 1 tu.
+    Chong lap: pointerdown/keydown dung timer giu pending cho click tieu
+    thu dung 1 luot; click dang ky muon trong 700ms sau tu chuyen bi bo
+    qua; bam lai sau cua so van sang tu binh thuong."""
+    for f, s in _texts():
+        assert "function holdGradeAdvanceForNextPress()" in s, f
+        assert "function releaseGradeAdvanceHold()" in s, f
+        assert "function armGradeAdvanceTimer()" in s, f
+        assert 'nx.addEventListener("pointerdown", holdGradeAdvanceForNextPress)' in s, f
+        assert 'nx.addEventListener("pointercancel", releaseGradeAdvanceHold)' in s, f
+        assert 'nx.addEventListener("pointerleave", releaseGradeAdvanceHold)' in s, f
+        assert "lastKnownAdvanceAt = Date.now();" in s, f
+        assert "if (Date.now() - lastKnownAdvanceAt < 700) return;" in s, f
+        # thu tu handler: tieu thu pending truoc, cua so chong nhay sau
+        i = s.index('nx.addEventListener("click"')
+        handler = s[i:i + 1600]
+        assert handler.index("pendingGradeAdvance") < handler.index("lastKnownAdvanceAt"), f
