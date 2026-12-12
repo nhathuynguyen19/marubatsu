@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v18'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v20'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -106,7 +106,29 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert 'data-deck-filter="known"' not in s, f
         for value in ("default", "all", "unlearned", "unknown", "due"):
             assert f'data-deck-filter="{value}"' in s, (f, value)
-        assert "Hàng đợi: Mặc định" in s, f
+        # Nhan Hang doi: Tuan tu/Ngau nhien/Chua hoc/Chua thuoc/Den han,
+        # filter value giu nguyen; mac dinh ban dau (chua state) Ngau nhien.
+        assert "Hàng đợi: Ngẫu nhiên" in s, f
+        assert 'data-value="Tuần tự" data-deck-filter="default">Tuần tự</button>' in s, f
+        assert 'data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button>' in s, f
+        assert 'data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button>' in s, f
+        assert 'data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button>' in s, f
+        assert 'data-value="Đến hạn" data-deck-filter="due">Đến hạn</button>' in s, f
+        assert "Hàng đợi: Mặc định" not in s, f
+        assert 'data-value="Tất cả" data-deck-filter="all"' not in s, f
+        assert 'var deckMode = "random";' in s, f
+        assert 'var deckFilter = "all";' in s, f
+        assert '{ default: "Tuần tự", all: "Ngẫu nhiên", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }' in s, f
+        assert "Ngẫu nhiên (mặc định ban đầu): mọi từ, xáo trộn. Tuần tự:" in s, f
+        # State cu: normalize fallback khong doi (all+sequential -> Tuan tu),
+        # reload giu deck_order/vi tri qua reorderDeckByIds.
+        assert 'if (v === "all") return legacyMode === "random" ? "all" : "default";' in s, f
+        assert "reorderDeckByIds(target.deck_order);" in s, f
+        # Fresh Ngau nhien: ghi deck_order local ngay lan dau (updated_at
+        # null) + reconcile catalog xep lai theo deck_order da luu.
+        assert "if (!target && curWord()) persistRestoredPositionLocal(null);" in s, f
+        assert "var savedOrder = studyState && Array.isArray(studyState.deck_order)" in s, f
+        assert "queuePartial && target && Array.isArray(target.deck_order)" in s, f
         assert "function applyQueue(opts)" in s, f
         assert "return applyQueue();" in s, f  # toggle/range/clear
         assert 'deckFilter = ["default", "all", "unlearned", "unknown", "due"]' in s, f
@@ -409,3 +431,46 @@ def test_known_grade_900ms_countdown_bar():
         arm = arm[:arm.index("function pauseRequeueCountdown()")]
         assert "var wait = Math.max(0, pending.remainingMs);" in arm, f
         assert 'pending.kind !== "known"' not in arm, f
+
+
+def test_listen_reveals_answer_then_returns_to_manual():
+    """Nghe tu hien dap an trong luc phat (listenReveal tach khoi
+    meaningShown manual); phat het/loi/dung/doi tu tat listenReveal
+    tra ve manual truoc do (da hien san giu hien, dang an an lai).
+    Click/hold the giua luc nghe la manual tiep quan theo mat dang
+    thay; Copy/Nghe khong kich hoat cu chi lat ngoai luong Nghe;
+    Escape an ve manual an, het am khong hien lai."""
+    for f, s in _texts():
+        assert "var listenReveal = false;" in s, f
+        assert "return meaningShown || cardPeeking || listenReveal;" in s, f
+        # bat dau phat moi hien; het/loi/dung deu tat qua endListenReveal
+        speak = s[s.index("function speakWord()"):]
+        speak = speak[:speak.index("/* ---------- pointer")]
+        assert "listenReveal = true;" in speak, f
+        assert speak.index("stopSpeaking();") < speak.index("listenReveal = true;"), f
+        assert "endListenReveal(); // phat het/loi: tra ve manual truoc do" in speak, f
+        stop = s[s.index("function stopSpeaking()"):]
+        stop = stop[:stop.index("function speakWord()")]
+        assert "endListenReveal(); // dung am: tra ve manual" in stop, f
+        # loi truoc khi phat (khong tu/khong doc/offline) khong hien dap an
+        assert speak.index('done("Không có mạng")') < speak.index("listenReveal = true;"), f
+        # manual tiep quan: lat theo mat dang thay gom listenReveal
+        assert s.count("meaningShown = !(meaningShown || listenReveal);") == 2, f
+        # cham chot hien + doi tu tat listenReveal, het am khong an lai
+        reveal = s[s.index("function revealMeaning()"):]
+        reveal = reveal[:reveal.index("var COPY_SVG")]
+        assert "listenReveal = false;" in reveal and "meaningShown = true;" in reveal, f
+        render = s[s.index("function renderWord()"):]
+        render = render[:render.index("var w = curWord();", render.index("stopSpeaking();"))]
+        assert "listenReveal = false;" in render, f
+        # Escape an ve manual an
+        assert 'if (e.key === "Escape")' in s, f
+        assert "meaningShown = false; cardPeeking = false; listenReveal = false;" in s, f
+        # Copy/Nghe chan cu chi lat ngay pointerdown (capture)
+        assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
+
+    # pointerleave/cancel con tro khac khong tat peek dang giu (pen/touch)
+    for f, s in _texts():
+        cancel = s[s.index("function cancelPress(e)"):]
+        cancel = cancel[:cancel.index('face.addEventListener("pointercancel"')]
+        assert "if (!press || e.pointerId !== press.id) return;" in cancel, f
