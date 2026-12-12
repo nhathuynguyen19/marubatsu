@@ -35,7 +35,7 @@ def is_own_avatar_key(user_id, key: str) -> bool:
     )
 
 
-async def r2_put(settings, key: str, data: bytes) -> None:
+async def r2_put(settings, key: str, data: bytes, content_type: str = "image/webp") -> None:
     """PUT object lên R2 bằng SigV4, không log khóa bí mật."""
     import hashlib
     import hmac
@@ -55,7 +55,7 @@ async def r2_put(settings, key: str, data: bytes) -> None:
         "host": parsed.netloc,
         "x-amz-content-sha256": payload_hash,
         "x-amz-date": amz_date,
-        "content-type": "image/webp",
+        "content-type": content_type,
     }
     signed = ";".join(sorted(headers))
     canonical_headers = "".join(
@@ -102,3 +102,16 @@ async def r2_put(settings, key: str, data: bytes) -> None:
         response = await client.put(url, content=data, headers=headers)
     if response.status_code >= 300:
         raise RuntimeError(f"r2_status_{response.status_code}")
+
+
+def detect_avatar(data: bytes) -> tuple[str, str]:
+    """Nhận WebP/PNG/JPEG theo magic bytes, trả (đuôi, content-type)."""
+    if len(data) > MAX_AVATAR_BYTES:
+        raise ValueError("Ảnh avatar quá lớn.")
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png", "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg", "image/jpeg"
+    raise ValueError("Ảnh avatar phải là PNG, JPG hoặc WebP.")

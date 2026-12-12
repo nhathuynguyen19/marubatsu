@@ -123,3 +123,18 @@ def test_avatar_upload_change_delete_sequence():
         if getattr(route, "path", "") == "/auth/me/avatar":
             methods.update(route.methods or set())
     assert {"PUT", "POST", "DELETE"} <= methods
+
+
+def test_avatar_multipart_png_jpeg_webp_qa314():
+    """Hồi quy QA314: frontend gửi FormData file PNG/JPG/WebP."""
+    import inspect
+
+    from app.avatar_r2 import detect_avatar
+    from app.routers import auth as auth_router
+
+    assert detect_avatar(b"RIFFxxxxWEBP") == ("webp", "image/webp")
+    assert detect_avatar(b"\x89PNG\r\n\x1a\n") == ("png", "image/png")
+    assert detect_avatar(b"\xff\xd8\xff") == ("jpg", "image/jpeg")
+    src = inspect.getsource(auth_router.upload_avatar)
+    assert "multipart/form-data" in src
+    assert 'form.get("file")' in src
