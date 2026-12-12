@@ -3411,7 +3411,16 @@
    * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
    * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
   var gradeAdvanceTimer = null;
-  var lastKnownAdvanceAt = 0; // moc tu chuyen gan nhat: chong click Tiep dang ky muon nhay bo tu moi
+  /* Moc tu chuyen gan nhat (performance.now, cung dong ho voi
+   * event.timeStamp): chong click Tiep dang ky muon nhay bo tu moi.
+   * QA310: cua so 700ms cua #307 qua ngan so voi do tre live/cuon
+   * muot (click that dang ky >700ms sau tu chuyen van nhay bo
+   * 毎日) -> 1500ms, va xet theo moc BAT DAU bam (pointerdown/
+   * keydown timeStamp) chu khong theo luc handler chay, de may
+   * cham/main-thread ban khong lam mat y dinh bam tu truoc. */
+  var lastKnownAdvanceAt = -100000;
+  var nextPressStartedAt = 0;
+  var NEXT_AFTER_KNOWN_GRACE_MS = 1500;
   function cancelGradeAdvance() {
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
     pendingGradeAdvance = null;
@@ -3426,13 +3435,15 @@
   /* Nguoi hoc da cham tay len nut Tu tiep theo trong luc cho tu chuyen:
    * dung timer, giu pending de click sap toi tieu thu dung 1 luot, ke ca
    * khi giu lau hon 900ms. Tha ra ngoai nut (khong click) thi hen lai. */
-  function holdGradeAdvanceForNextPress() {
+  function holdGradeAdvanceForNextPress(e) {
+    nextPressStartedAt = (e && e.timeStamp) || performance.now();
     if (pendingGradeAdvance && gradeAdvanceTimer) {
       clearTimeout(gradeAdvanceTimer);
       gradeAdvanceTimer = null;
     }
   }
   function releaseGradeAdvanceHold() {
+    nextPressStartedAt = 0;
     if (pendingGradeAdvance && !gradeAdvanceTimer) armGradeAdvanceTimer();
   }
   function isKnownGradeLabel(gradeLabel) {
@@ -3473,10 +3484,14 @@
       curIdx++;
     }
     if (curIdx >= words.length) curIdx = words.length; // het hang doi: renderWord an the
-    lastKnownAdvanceAt = Date.now();
+    lastKnownAdvanceAt = performance.now();
     renderWord();
     if (curWord()) saveStudyState(); else saveQueueState();
-    scrollStudyCardIntoView();
+    /* Tu chuyen khong cuon muot: the dang xem thi dung yen (nut Tiep
+     * khong di chuyen duoi con tro/ngon tay, click dang ky muon
+     * khong bi cho on dinh day qua cua so chong nhay); the ngoai
+     * khung nhin moi cuon thang (auto) toi the. */
+    scrollStudyCardIntoView(true);
     var noteNext = $("gradeNote");
     if (noteNext && curWord()) {
       noteNext.textContent = 'Đã chấm "' + pending.word.written_form + '" là "' + pending.gradeLabel + '" — đã chuyển sang từ tiếp theo.';
@@ -4359,9 +4374,15 @@
   var studyCardFocusDone = false;
   var studyCardFocusUserScrolled = false;
   var studyCardFocusRetryTimer = null;
-  function scrollStudyCardIntoView() {
+  function scrollStudyCardIntoView(onlyIfOffscreen) {
     var card = $("studyCard");
     if (!card || !card.scrollIntoView) return false;
+    if (onlyIfOffscreen && card.getBoundingClientRect) {
+      var r = card.getBoundingClientRect();
+      if (r.top >= 0 && r.top < window.innerHeight * 0.6) return true; // the dang trong khung nhin: dung yen
+      card.scrollIntoView({ behavior: "auto", block: "start" });
+      return true;
+    }
     var reduced = false;
     try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
     card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
@@ -5850,21 +5871,26 @@
        * dang ky muon ap len tu moi (nhay bo tu ke tiep, QA 12/12). */
       nx.addEventListener("pointerdown", holdGradeAdvanceForNextPress);
       nx.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") holdGradeAdvanceForNextPress();
+        if (e.key === "Enter" || e.key === " ") holdGradeAdvanceForNextPress(e);
       });
       nx.addEventListener("pointercancel", releaseGradeAdvanceHold);
       nx.addEventListener("pointerleave", releaseGradeAdvanceHold);
     }
-    if (nx) nx.addEventListener("click", function () {
+    if (nx) nx.addEventListener("click", function (e) {
       loadUserInteracted = true;
+      var pressStartedAt = nextPressStartedAt;
+      nextPressStartedAt = 0;
       /* Cham Thuoc roi bam Tu tiep theo = tieu thu dung luot tu chuyen
        * dang cho, chi sang 1 tu (khong cong them curIdx++). */
       if (pendingGradeAdvance) { advanceFromKnownGrade(); return; }
       /* Click khoi phat trong luc cho nhung dang ky sau khi tu chuyen da
-       * sang tu moi (may cham/Playwright actionability): bo qua trong
-       * 700ms dau sau tu chuyen de khong nhay bo tu vua toi. Bam lai
-       * sau cua so nay van sang tu binh thuong. */
-      if (Date.now() - lastKnownAdvanceAt < 700) return;
+       * sang tu moi (may cham/live tre/cuon trang): bo qua neu lan bam
+       * BAT DAU truoc/trong cua so chong nhay sau tu chuyen (QA310
+       * nhay bo 毎日 vi cua so 700ms + tinh theo luc handler chay).
+       * Bam co y sau cua so van sang tu binh thuong. */
+      var clickAt = (e && e.timeStamp) || performance.now();
+      var intentAt = pressStartedAt && clickAt - pressStartedAt < 3000 ? pressStartedAt : clickAt;
+      if (intentAt - lastKnownAdvanceAt < NEXT_AFTER_KNOWN_GRACE_MS) return;
       if (curIdx >= words.length - 1) return;
       var removedExcluded = removePendingExcludedCurrent();
       if (!removedExcluded) curIdx++; // da loai tu hien tai: tu ke tiep o dung curIdx
