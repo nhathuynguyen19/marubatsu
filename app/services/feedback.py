@@ -47,6 +47,8 @@ class FeedbackService(Protocol):
     async def create_feedback(
         self, user_id: UUID | None, *, type: str, content: str,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
     ) -> Feedback:
         """User gửi phản hồi mới (mặc định status='new')."""
         ...
@@ -64,6 +66,8 @@ class FeedbackService(Protocol):
         type: str | None = None,
         user_id: UUID | None = None,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -105,6 +109,8 @@ class DefaultFeedbackService(ServiceBase):
     async def create_feedback(
         self, user_id: UUID | None, *, type: str, content: str,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
     ) -> Feedback:
         if type not in FEEDBACK_TYPES:
             raise ValidationError(
@@ -141,6 +147,8 @@ class DefaultFeedbackService(ServiceBase):
             Feedback(
                 user_id=user_id, type=type, content=text,
                 page=(page or "").strip()[:255] or None,
+                context_type=(context_type or "").strip()[:50] or None,
+                context_id=(context_id or "").strip()[:255] or None,
             )
         )
 
@@ -158,6 +166,8 @@ class DefaultFeedbackService(ServiceBase):
         type: str | None = None,
         user_id: UUID | None = None,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -176,6 +186,8 @@ class DefaultFeedbackService(ServiceBase):
             type=type,
             user_id=user_id,
             page=page,
+            context_type=context_type,
+            context_id=context_id,
             offset=offset,
             limit=limit,
         )
