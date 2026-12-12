@@ -9,6 +9,10 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.services.audit import record_audit
 
 from app.schemas import (
     FoundationIn,
@@ -28,6 +32,7 @@ async def create_foundation(
     body: FoundationIn,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
 ):
     row = await catalog.create_foundation(
         is_admin=True, **body.model_dump()
@@ -35,6 +40,7 @@ async def create_foundation(
     # Bước 3 cache server: write-through dòng vừa tạo + tái kiểm
     # tra ngay.
     await catalog.sync_cache_after_write(foundations=[row])
+    await record_audit(session, actor_id=claims.user_id, action='foundation.create', target_type='foundation', target_id=row.id, summary={'topic': getattr(row,'topic',None), 'slug': getattr(row,'slug',None)})
     return row
 
 
@@ -76,6 +82,7 @@ async def update_foundation(
     body: FoundationUpdateIn,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
 ):
     """Sửa kiến thức nền — chỉ sửa trường được gửi lên
     (`exclude_unset`); `is_deleted=False` để khôi phục mục đã xóa
@@ -88,6 +95,7 @@ async def update_foundation(
     # Bước 3 cache server: write-through dòng vừa sửa (kể cả khôi
     # phục qua is_deleted=False) + tái kiểm tra ngay.
     await catalog.sync_cache_after_write(foundations=[row])
+    await record_audit(session, actor_id=claims.user_id, action='foundation.update', target_type='foundation', target_id=row.id, summary={'topic': getattr(row,'topic',None), 'slug': getattr(row,'slug',None)})
     return row
 
 
@@ -96,6 +104,7 @@ async def delete_foundation(
     foundation_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
 ):
     """Xóa mềm kiến thức nền: is_deleted=True, khôi phục được qua
     PATCH với is_deleted=False (như điểm ngữ pháp)."""
@@ -105,4 +114,5 @@ async def delete_foundation(
     # Bước 3 cache server: write-through gỡ dòng khỏi RAM + tái
     # kiểm tra ngay.
     await catalog.sync_cache_after_write(foundations=[row])
+    await record_audit(session, actor_id=claims.user_id, action='foundation.delete', target_type='foundation', target_id=row.id, summary={'topic': getattr(row,'topic',None), 'slug': getattr(row,'slug',None)})
     return row
