@@ -72,7 +72,11 @@ def test_kanji_api_pagination_and_sidebar_clean():
     """API limit/offset + tong X-Total-Count; sidebar khong chu noi bo."""
     for path in KANJI_FILES:
         text = path.read_text(encoding="utf-8")
-        assert "/catalog/kanji?limit=200&offset=" in text, path
+        # 1000/luot: 891 chu xong 1 request; 200/luot tuan tu 5
+        # request, moi request server tinh lai toan tap 2-5 giay,
+        # QA live 12/12/2026 cho 12 giay van dang tai.
+        assert "/catalog/kanji?limit=1000&offset=" in text, path
+        assert "/catalog/kanji?limit=200&offset=" not in text, path
         assert "X-Total-Count" in text, path
     for path in [
         ROOT / "frontend/src/partials/sidebar.html",
