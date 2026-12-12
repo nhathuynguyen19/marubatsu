@@ -18,7 +18,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
-from app.avatar_r2 import avatar_key, validate_webp
+from app.avatar_r2 import avatar_key, r2_put, validate_webp
 from app.captcha import AltchaCaptcha
 from app.config import settings
 from app.models import User
@@ -297,6 +297,7 @@ async def upload_avatar(
         base = settings.r2_public_url or settings.r2_public_base_url
         if not base:
             raise RuntimeError("missing public url")
+        await r2_put(settings, key, data)
         return {"avatar_url": f"{base.rstrip('/')}/{key}", "key": key}
     except Exception as exc:
         import logging
