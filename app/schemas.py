@@ -205,7 +205,8 @@ class FoundationOut(_Out):
 
 
 class FoundationListOut(_Out):
-    """Thẻ list nhẹ V27 — không content/example."""
+    """Thẻ list nhẹ V27 — không content/example, có search_keywords
+    để UI tìm/lọc phía client trên thẻ nhẹ (PR262)."""
 
     id: UUID
     topic: str
@@ -215,6 +216,7 @@ class FoundationListOut(_Out):
     tags: list[str] = []
     level: str | None = None
     sort_order: int = 0
+    search_keywords: str | None = None
     edited_at: datetime | None = None
 
     @field_validator("tags", "sort_order", mode="before")
