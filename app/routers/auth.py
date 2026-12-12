@@ -20,7 +20,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
 from app.avatar_r2 import avatar_key, detect_avatar, r2_put
 from app.captcha import AltchaCaptcha
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.config import settings
+from app.db import get_session
+from app.services.audit import record_audit
 from app.models import User
 from app.rate_limit import (
     DELETE_ACCOUNT_LIMIT,
@@ -413,8 +417,9 @@ async def create_user(
     body: CreateUserIn,
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),
+    session: AsyncSession = Depends(get_session),
 ):
-    return await auth.create_user_by_admin(
+    row = await auth.create_user_by_admin(
         admin_id=claims.user_id,
         email=body.email,
         password=body.password,
@@ -422,6 +427,8 @@ async def create_user(
         username=body.username,
         role=body.role,
     )
+    await record_audit(session, actor_id=claims.user_id, action='user.create', target_type='user', target_id=row.id, summary={'role': body.role})
+    return row
 
 
 @router.patch("/admin/users/{user_id}/role", response_model=UserOut)
@@ -430,10 +437,13 @@ async def set_user_role(
     body: SetRoleIn,
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),
+    session: AsyncSession = Depends(get_session),
 ):
-    return await auth.set_user_role(
+    row = await auth.set_user_role(
         admin_id=claims.user_id, user_id=user_id, role=body.role
     )
+    await record_audit(session, actor_id=claims.user_id, action='user.role', target_type='user', target_id=user_id, summary={'role': body.role})
+    return row
 
 
 @router.delete("/admin/users/{user_id}", response_model=UserOut)
@@ -441,14 +451,17 @@ async def delete_user(
     user_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),
+    session: AsyncSession = Depends(get_session),
 ):
     """Xóa mềm tài khoản (Giám đốc chốt 13:26, Phần 2 §3.7):
     is_deleted=True + is_activated=False, từ tự tạo của user đó
     cũng xóa mềm, thu hồi hết refresh token. Không tự xóa mình,
     không xóa admin cuối. Không có xóa vật lý ở đây."""
-    return await auth.delete_user_by_admin(
+    row = await auth.delete_user_by_admin(
         admin_id=claims.user_id, user_id=user_id
     )
+    await record_audit(session, actor_id=claims.user_id, action='user.delete', target_type='user', target_id=user_id)
+    return row
 
 
 @router.patch("/admin/users/{user_id}/activated", response_model=UserOut)
@@ -457,9 +470,12 @@ async def set_user_activated(
     body: SetActivatedIn,
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),
+    session: AsyncSession = Depends(get_session),
 ):
-    return await auth.set_user_activated(
+    row = await auth.set_user_activated(
         admin_id=claims.user_id,
         user_id=user_id,
         is_activated=body.is_activated,
     )
+    await record_audit(session, actor_id=claims.user_id, action='user.activated', target_type='user', target_id=user_id, summary={'is_activated': body.is_activated})
+    return row

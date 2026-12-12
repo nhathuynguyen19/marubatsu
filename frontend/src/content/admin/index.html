@@ -244,6 +244,14 @@
                 <label for="gUrl" class="block text-sm font-medium mb-1.5">Link tham khảo (tùy chọn)</label>
                 <input id="gUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               </div>
+              <div><label for="gMeaningVi" class="block text-sm font-medium mb-1.5">Nghĩa tiếng Việt (tùy chọn)</label><input id="gMeaningVi" type="text" placeholder="vd Hãy làm…" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gFormula" class="block text-sm font-medium mb-1.5">Công thức (tùy chọn)</label><input id="gFormula" type="text" placeholder="vd Vて + ください" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gNotes" class="block text-sm font-medium mb-1.5">Ghi chú (tùy chọn)</label><textarea id="gNotes" rows="2" placeholder="" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea></div>
+              <div><label for="gTags" class="block text-sm font-medium mb-1.5">Nhãn, cách nhau dấu phẩy (tùy chọn)</label><input id="gTags" type="text" placeholder="vd yêu cầu, thể て" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="gSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="gSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gSourceTitle" class="block text-sm font-medium mb-1.5">Tên nguồn (tùy chọn)</label><input id="gSourceTitle" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="gSourceUrl" class="block text-sm font-medium mb-1.5">Link nguồn (tùy chọn)</label><input id="gSourceUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div id="grammarAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
               <div id="grammarAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2.5"></div>
               <!-- @include:partials/btn-submit.html | BTN_LABEL: Thêm ngữ pháp | BTN_ID_ATTR: id="grammarSubmitBtn" -->
@@ -252,15 +260,15 @@
           </section>
         </section>
 
-        <!-- Tab: Kien thuc nen (chua co API backend) -->
+        <!-- Tab: Kien thuc nen (API /kho/foundations) -->
         <section id="tab-foundations" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
             <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
             <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
-            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Tạm thời nội dung kiến thức nền đang nằm cố định ở trang Kiến thức nền (/foundations).</p>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Nội dung sửa ở đây hiển thị tại trang Kiến thức nền (/foundations) qua API.</p>
           </section>
 
-          <!-- Danh sach kien thuc nen (HTML-first; hien chua co du lieu vi backend chua co API) -->
+          <!-- Danh sach kien thuc nen tu API -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
             <div id="foundationsList" class="divide-y divide-[#EDEDED] dark:divide-[#262626]"></div>
             <p id="foundationsEmptyText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có mục kiến thức nền nào.</p>
@@ -283,6 +291,13 @@
                 <label for="fExample" class="block text-sm font-medium mb-1.5">Ví dụ (tùy chọn)</label>
                 <input id="fExample" type="text" placeholder="vd 食べる → 食べます" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               </div>
+              <div><label for="fGroupName" class="block text-sm font-medium mb-1.5">Nhóm (tùy chọn)</label><input id="fGroupName" type="text" placeholder="vd Động từ" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="fSlug" class="block text-sm font-medium mb-1.5">Slug duy nhất (tùy chọn)</label><input id="fSlug" type="text" placeholder="vd dong-tu-3-nhom" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="fSummary" class="block text-sm font-medium mb-1.5">Tóm tắt (tùy chọn)</label><textarea id="fSummary" rows="2" placeholder="" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea></div>
+              <div><label for="fTags" class="block text-sm font-medium mb-1.5">Nhãn, cách nhau dấu phẩy (tùy chọn)</label><input id="fTags" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="fLevel" class="block text-sm font-medium mb-1.5">Cấp độ (tùy chọn)</label><select id="fLevel" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"><option value="">—</option><option value="A1">A1</option><option value="A2">A2</option></select></div>
+              <div><label for="fSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="fSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="fSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="fSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div id="foundationAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2.5">Đã thêm kiến thức nền.</div>
               <div id="foundationAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
               <!-- @include:partials/btn-submit.html | BTN_LABEL: Thêm kiến thức nền | BTN_ID_ATTR: id="foundationSubmitBtn" -->
@@ -316,7 +331,7 @@
 <!-- Modal sua tu vung (Kho) -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
     <h2 class="font-bold text-lg">Sửa từ vựng</h2>
     <form id="wordEditForm" class="space-y-4">
       <div>
@@ -344,7 +359,7 @@
      nhom 1, giam doc giao 10/12 ~22:06) -->
 <div id="wordAddModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-add-modal></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
     <h2 class="font-bold text-lg">Thêm từ vựng vào Kho</h2>
     <form id="wordAddForm" class="space-y-4">
       <div>
@@ -372,7 +387,7 @@
      tren VM, nhom 2, giam doc giao 10/12 ~22:06; DELETE la xoa mem) -->
 <div id="grammarEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-grammar-modal></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
     <h2 class="font-bold text-lg">Sửa điểm ngữ pháp</h2>
     <form id="grammarEditForm" class="space-y-4">
       <div>
@@ -395,7 +410,15 @@
         <label for="editGUrl" class="block text-sm font-medium mb-1.5">Link tham khảo (tùy chọn)</label>
         <input id="editGUrl" type="url" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
       </div>
-      <div id="grammarEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+      <div><label for="editGMeaningVi" class="block text-sm font-medium mb-1.5">Nghĩa tiếng Việt (tùy chọn)</label><input id="editGMeaningVi" type="text" placeholder="vd Hãy làm…" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGFormula" class="block text-sm font-medium mb-1.5">Công thức (tùy chọn)</label><input id="editGFormula" type="text" placeholder="vd Vて + ください" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGNotes" class="block text-sm font-medium mb-1.5">Ghi chú (tùy chọn)</label><textarea id="editGNotes" rows="2" placeholder="" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea></div>
+              <div><label for="editGTags" class="block text-sm font-medium mb-1.5">Nhãn, cách nhau dấu phẩy (tùy chọn)</label><input id="editGTags" type="text" placeholder="vd yêu cầu, thể て" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="editGSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="editGSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGSourceTitle" class="block text-sm font-medium mb-1.5">Tên nguồn (tùy chọn)</label><input id="editGSourceTitle" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editGSourceUrl" class="block text-sm font-medium mb-1.5">Link nguồn (tùy chọn)</label><input id="editGSourceUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div id="grammarEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
       <div class="flex gap-2.5">
         <!-- @include:partials/btn-submit.html | BTN_LABEL: Lưu thay đổi | BTN_ID_ATTR: id="grammarEditSaveBtn" -->
         <button type="button" data-close-grammar-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
@@ -407,7 +430,7 @@
 <!-- Modal sua kien thuc nen -->
 <div id="foundationEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-foundation-modal></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
     <h2 class="font-bold text-lg">Sửa kiến thức nền</h2>
     <form id="foundationEditForm" class="space-y-4">
       <div>
@@ -422,7 +445,14 @@
         <label for="editFExample" class="block text-sm font-medium mb-1.5">Ví dụ (tùy chọn — để trống để xóa ví dụ)</label>
         <input id="editFExample" type="text" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
       </div>
-      <div id="foundationEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+      <div><label for="editFGroupName" class="block text-sm font-medium mb-1.5">Nhóm (tùy chọn)</label><input id="editFGroupName" type="text" placeholder="vd Động từ" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editFSlug" class="block text-sm font-medium mb-1.5">Slug duy nhất (tùy chọn)</label><input id="editFSlug" type="text" placeholder="vd dong-tu-3-nhom" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editFSummary" class="block text-sm font-medium mb-1.5">Tóm tắt (tùy chọn)</label><textarea id="editFSummary" rows="2" placeholder="" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea></div>
+              <div><label for="editFTags" class="block text-sm font-medium mb-1.5">Nhãn, cách nhau dấu phẩy (tùy chọn)</label><input id="editFTags" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editFLevel" class="block text-sm font-medium mb-1.5">Cấp độ (tùy chọn)</label><select id="editFLevel" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"><option value="">—</option><option value="A1">A1</option><option value="A2">A2</option></select></div>
+              <div><label for="editFSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="editFSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div><label for="editFSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="editFSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
+              <div id="foundationEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
       <div class="flex gap-2.5">
         <!-- @include:partials/btn-submit.html | BTN_LABEL: Lưu thay đổi | BTN_ID_ATTR: id="foundationEditSaveBtn" -->
         <button type="button" data-close-foundation-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
@@ -1134,6 +1164,38 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* ================= Tab: Ngu phap ================= */
+  function splitTags(v) { return (v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function grammarExtra(pre) { return {
+    meaning_vi: $(pre + 'MeaningVi').value.trim() || null,
+    formula: $(pre + 'Formula').value.trim() || null,
+    notes: $(pre + 'Notes').value.trim() || null,
+    tags: splitTags($(pre + 'Tags').value),
+    sort_order: parseInt($(pre + 'SortOrder').value, 10) || 0,
+    search_keywords: $(pre + 'SearchKeywords').value.trim() || null,
+    source_title: $(pre + 'SourceTitle').value.trim() || null,
+    source_url: $(pre + 'SourceUrl').value.trim() || null
+  }; }
+  function fillGrammarExtra(pre, g) {
+    $(pre + 'MeaningVi').value = g.meaning_vi || ''; $(pre + 'Formula').value = g.formula || '';
+    $(pre + 'Notes').value = g.notes || ''; $(pre + 'Tags').value = (g.tags || []).join(', ');
+    $(pre + 'SortOrder').value = g.sort_order || 0; $(pre + 'SearchKeywords').value = g.search_keywords || '';
+    $(pre + 'SourceTitle').value = g.source_title || ''; $(pre + 'SourceUrl').value = g.source_url || g.url || '';
+  }
+  function foundationExtra(pre) { return {
+    group_name: $(pre + 'GroupName').value.trim() || null,
+    slug: $(pre + 'Slug').value.trim() || null,
+    summary: $(pre + 'Summary').value.trim() || null,
+    tags: splitTags($(pre + 'Tags').value),
+    level: $(pre + 'Level').value || null,
+    sort_order: parseInt($(pre + 'SortOrder').value, 10) || 0,
+    search_keywords: $(pre + 'SearchKeywords').value.trim() || null
+  }; }
+  function fillFoundationExtra(pre, f) {
+    $(pre + 'GroupName').value = f.group_name || ''; $(pre + 'Slug').value = f.slug || '';
+    $(pre + 'Summary').value = f.summary || ''; $(pre + 'Tags').value = (f.tags || []).join(', ');
+    $(pre + 'Level').value = f.level || ''; $(pre + 'SortOrder').value = f.sort_order || 0;
+    $(pre + 'SearchKeywords').value = f.search_keywords || '';
+  }
   var grammarCourses = [], grammarLessons = [], grammarPoints = [];
   var selCourseG = null, selLessonG = null;
   var grammarPage = 1, grammarPerPage = 10;
@@ -1280,6 +1342,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editGUsage').value = g.usage || '';
       $('editGExamples').value = grammarExamplesText(g);
       $('editGUrl').value = g.url || '';
+      fillGrammarExtra('editG', g);
       hideBox('grammarEditErrorBox');
       $('grammarEditModal').classList.remove('hidden');
     } else if (el.dataset.action === 'delete-grammar') {
@@ -1308,7 +1371,8 @@ document.addEventListener('DOMContentLoaded', function () {
       pattern: $('editGPattern').value.trim(),
       usage: $('editGUsage').value.trim(),
       examples: examples,
-      url: $('editGUrl').value.trim() || null
+      url: $('editGUrl').value.trim() || null,
+      ...grammarExtra('editG')
     }).then(function (u) {
       var i = grammarPoints.findIndex(function (x) { return String(x.id) === String(editingGrammarId); });
       if (i >= 0) grammarPoints[i] = u;
@@ -1353,7 +1417,8 @@ document.addEventListener('DOMContentLoaded', function () {
       pattern: $('gPattern').value.trim(),
       usage: $('gUsage').value.trim(),
       examples: examples,
-      url: $('gUrl').value.trim() || null
+      url: $('gUrl').value.trim() || null,
+      ...grammarExtra('g')
     }).then(function (g) {
       $('grammarAddForm').reset();
       var okBox = $('grammarAddOkBox');
@@ -1419,6 +1484,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editFTopic').value = f.topic || '';
       $('editFContent').value = f.content || '';
       $('editFExample').value = f.example || '';
+      fillFoundationExtra('editF', f);
       hideBox('foundationEditErrorBox');
       $('foundationEditModal').classList.remove('hidden');
     } else if (el.dataset.action === 'delete-foundation') {
@@ -1445,7 +1511,8 @@ document.addEventListener('DOMContentLoaded', function () {
     A.adminUpdateFoundation(editingFoundationId, {
       topic: $('editFTopic').value.trim(),
       content: $('editFContent').value.trim(),
-      example: $('editFExample').value.trim()
+      example: $('editFExample').value.trim(),
+      ...foundationExtra('editF')
     }).then(function (u) {
       var i = foundations.findIndex(function (x) { return String(x.id) === String(editingFoundationId); });
       if (i >= 0) foundations[i] = u;
@@ -1480,7 +1547,8 @@ document.addEventListener('DOMContentLoaded', function () {
        khong gui (backend mac dinh None). */
     var body = {
       topic: $('fTitle').value.trim(),
-      content: $('fContent').value.trim()
+      content: $('fContent').value.trim(),
+      ...foundationExtra('f')
     };
     var ex = $('fExample').value.trim();
     if (ex) body.example = ex;
