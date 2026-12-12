@@ -2,11 +2,14 @@
  * - auth.js nap file nay tren moi trang, phoi window.MarubatsuSyncModal
  *   {check, syncNow, isOpen, isSyncing}; chi document TOP mo modal
  *   (iframe tab-shell khong mo trung), chong mo trung bang pending.
- * - check(): dang nhap + may co tien do chua co tren DB + chua chon
- *   (hoac co du lieu khach moi sau lan chon truoc) -> hien modal o bat
- *   ky tab nao; chua chon thi chuyen tab/tai lai check() hien lai,
- *   KHONG ghi flag khi chua chon. Chon xong moi ghi flag
- *   marubatsu-sync-choice-v1:<uid>; hoi lai chi khi du lieu khach moi.
+ * - Chinh sach may tin cay (Chu tich 12/12 18:03): may chua tin cay
+ *   LUON hien modal khi tien do local chua gan tai khoan; chi tu dong
+ *   bo (khong modal) khi nguoi dung da chon "Day la may cua toi" cho
+ *   DUNG tai khoan do (marubatsu-trusted-device-v1:<uid>). Local state
+ *   gan account id (owner user:<uid>) sau lan chon dau; tai khoan khac
+ *   khong tu gop. Sua database/catalog (catalog-updated) KHONG kich
+ *   hoat modal. Dang xuat may chung (chua tin cay) xoa cache tai khoan
+ *   (auth.js); may tin cay giu cache gan dung tai khoan.
  * - 3 lua chon: Dong bo (1 POST /sync/push mode=merge progress+states,
  *   KHONG custom_words), Khong dong bo (thay cache local bang /sync/full
  *   da tai, khong push), Dang xuat (auth logout hien co, khong push,
@@ -26,6 +29,7 @@
   var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1";
   var GRADE_CACHE_OWNER_KEY = "marubatsu-grade-cache-owner-v1"; // "guest" | "user:<id>"; vang = cache cu nhu guest
   var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
+  var TRUSTED_DEVICE_KEY_PREFIX = "marubatsu-trusted-device-v1:";
   /* Dau "da xac dinh can chon, chua chon": check() sau (chuyen tab/tai
    * lai) hien modal ngay khong fetch /sync/full lai — endpoint nay bi
    * gioi han 10 lan/phut/user, fetch moi tab de cham 429 roi modal
@@ -153,6 +157,18 @@
     var v = readJson(SYNC_CHOICE_KEY_PREFIX + uid, null);
     return (v && typeof v === "object") ? v : null;
   }
+  function isTrustedDevice(uid) {
+    if (!uid) return false;
+    var v = readJson(TRUSTED_DEVICE_KEY_PREFIX + uid, null);
+    return !!(v && v.trusted === true);
+  }
+  function setTrustedDevice(uid, trusted) {
+    if (!uid) return;
+    if (trusted) lsSet(TRUSTED_DEVICE_KEY_PREFIX + uid,
+      JSON.stringify({ trusted: true, at: new Date().toISOString() }));
+    else { try { window.localStorage.removeItem(TRUSTED_DEVICE_KEY_PREFIX + uid); } catch (e) {} }
+  }
+  function localAttachedTo(uid) { return cacheOwner() === "user:" + uid; }
   function setFlag(uid, choice) {
     if (!uid) return;
     lsSet(SYNC_CHOICE_KEY_PREFIX + uid, JSON.stringify({ choice: choice, at: new Date().toISOString() }));
@@ -288,12 +304,19 @@
       "w-full text-left rounded-xl border border-[#D1D5DB] dark:border-[#3A3A3A] px-4 py-3 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]",
       "Đăng xuất", "syncModalChoiceLogoutDesc",
       "Đăng xuất khỏi tài khoản trên máy này. Tiến độ học trên máy vẫn được giữ nguyên như lúc chưa đăng nhập.");
+    var trustLabel = el("label", "mt-4 flex items-start gap-2 text-sm text-[#374151] dark:text-[#D1D5DB]");
+    var trustBox = document.createElement("input");
+    trustBox.id = "syncModalTrustDevice"; trustBox.setAttribute("type", "checkbox");
+    trustBox.className = "mt-0.5";
+    var trustText = el("span", null,
+      "Đây là máy của tôi — lần sau tự đồng bộ cho tài khoản này, không hỏi lại. Không chọn nếu là máy chung.");
+    trustLabel.appendChild(trustBox); trustLabel.appendChild(trustText);
     var busy = el("p", "hidden mt-3 text-sm text-[#6B7280] dark:text-[#9CA3AF]", "Đang đồng bộ…");
     busy.id = "syncModalBusy";
     var err = el("p", "hidden mt-3 text-sm text-red-600 dark:text-red-400");
     err.id = "syncModalError";
     list.appendChild(btnSync); list.appendChild(btnSkip); list.appendChild(btnLogout);
-    card.appendChild(q); card.appendChild(list); card.appendChild(busy); card.appendChild(err);
+    card.appendChild(q); card.appendChild(list); card.appendChild(trustLabel); card.appendChild(busy); card.appendChild(err);
     overlay.appendChild(backdrop); overlay.appendChild(card);
     document.body.appendChild(overlay);
     var toast = el("div", "hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[101] rounded-full bg-[#111827] dark:bg-white text-white dark:text-[#111827] text-sm font-semibold px-4 py-2 shadow-lg");
@@ -304,7 +327,7 @@
     btnSkip.addEventListener("click", function () { chooseSkip(); });
     btnLogout.addEventListener("click", function () { chooseLogout(); });
     els = { overlay: overlay, card: card, question: q, btnSync: btnSync, btnSkip: btnSkip,
-      btnLogout: btnLogout, busy: busy, error: err, toast: toast };
+      btnLogout: btnLogout, trustBox: trustBox, busy: busy, error: err, toast: toast };
     return els;
   }
   function isOpen() {
@@ -351,6 +374,7 @@
     authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
       applyFullToLocal(merged, true, p.uid);
+      if (els && els.trustBox) setTrustedDevice(p.uid, !!els.trustBox.checked);
       setFlag(p.uid, "synced");
       clearPendingMark(p.uid);
       syncInFlight = false;
@@ -368,6 +392,7 @@
     var p = pending; if (!p) return;
     if (p.full) {
       applyFullToLocal(p.full, false, p.uid);
+      if (els && els.trustBox) setTrustedDevice(p.uid, !!els.trustBox.checked);
       setFlag(p.uid, "skipped");
       clearPendingMark(p.uid);
       resolvePending("skipped", p.full);
@@ -383,6 +408,7 @@
       if (!full) throw new Error("empty full response");
       syncInFlight = false;
       applyFullToLocal(full, false, p.uid);
+      if (els && els.trustBox) setTrustedDevice(p.uid, !!els.trustBox.checked);
       setFlag(p.uid, "skipped");
       clearPendingMark(p.uid);
       resolvePending("skipped", full);
@@ -415,6 +441,7 @@
     m.error.classList.add("hidden"); m.error.textContent = "";
     m.busy.classList.add("hidden");
     m.btnSync.disabled = false; m.btnSkip.disabled = false; m.btnLogout.disabled = false;
+    if (m.trustBox) m.trustBox.checked = isTrustedDevice(uid);
     m.overlay.classList.remove("hidden");
     m.overlay.style.display = "flex";
     return new Promise(function (resolve) { pending = { uid: uid, full: full, resolve: resolve }; });
@@ -441,15 +468,35 @@
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
       if (!hasLocalUserData(gradeCache, studyState)) { clearPendingMark(uid); lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid); return { shown: false, reason: "empty" }; }
+      if (!localAttachedTo(uid) && isTrustedDevice(uid)) {
+        /* May cua toi + dung tai khoan: tu gop tien do local chua gan,
+         * khong modal. Loi thi giu du lieu, lan check sau thu lai. */
+        if (syncInFlight) return { shown: false, reason: "syncing" };
+        syncInFlight = true;
+        var builtTrusted = buildPushBody("merge", gradeCache, studyState);
+        return authedApi("/sync/push", { method: "POST", body: builtTrusted.body }).then(function (merged) {
+          syncInFlight = false;
+          if (merged) applyFullToLocal(merged, true, uid);
+          setFlag(uid, "synced"); clearPendingMark(uid);
+          return { shown: false, reason: "trusted-auto-sync", full: merged || null };
+        }).catch(function (err) {
+          syncInFlight = false;
+          console.warn("[sync-modal] tu dong bo may tin cay that bai:", err);
+          return { shown: false, reason: "error", fullFailed: true };
+        });
+      }
       var flag = getFlag(uid);
-      if (flag && !hasNewLocalDataSince(flag, gradeCache)) { clearPendingMark(uid); return { shown: false, reason: "already-chosen" }; }
+      if (localAttachedTo(uid) && flag && !hasNewLocalDataSince(flag, gradeCache)) { clearPendingMark(uid); return { shown: false, reason: "already-chosen" }; }
+      /* May chua tin cay + local chua gan tai khoan: LUON modal, ke ca
+       * da chon lan truoc/da trung DB — chi chon trong modal (gan owner)
+       * hoac danh dau may tin cay moi het hoi. */
       /* Da xac dinh can chon o lan check truoc va chua chon: hien modal
        * ngay, KHONG fetch /sync/full lai (rate-limit 10/phut). Khong
        * dong bo se tu tai full luc chon; Dong bo khong can full. */
       if (hasPendingMark(uid)) return showModal(uid, null);
       return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
         if (!full) return { shown: false, reason: "no-full" };
-        if (!findUnsyncedVsFull(full, readGradeCache())) { clearPendingMark(uid); return { shown: false, reason: "already-synced", full: full }; }
+        if (localAttachedTo(uid) && !findUnsyncedVsFull(full, readGradeCache())) { clearPendingMark(uid); return { shown: false, reason: "already-synced", full: full }; }
         setPendingMark(uid);
         return showModal(uid, full);
       }).catch(function (err) {
@@ -481,6 +528,12 @@
         });
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (uid && !localAttachedTo(uid) && hasLocalUserData(gradeCache, studyState)
+          && !isTrustedDevice(uid)) {
+        /* Chua gan tai khoan + may chua tin cay: khong tu day (ke ca
+         * syncNow skipCheck sau cham); phai qua modal chon truoc. */
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
+      }
       var built = buildPushBody(null, gradeCache, studyState);
       if (!built.body.progress.length && !built.body.states.length) {
         if (opts.notify) showToast("Đã đồng bộ");
@@ -537,6 +590,8 @@
     check: check,
     syncNow: syncNow,
     isOpen: isOpen,
-    isSyncing: function () { return syncInFlight; }
+    isSyncing: function () { return syncInFlight; },
+    isTrustedDevice: isTrustedDevice,
+    setTrustedDevice: setTrustedDevice
   };
 })();

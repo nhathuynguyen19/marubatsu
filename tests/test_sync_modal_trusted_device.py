@@ -1,0 +1,209 @@
+"""Regression modal dong bo may tin cay (Chu tich 12/12 18:03).
+
+Chay sync-modal.js that trong node voi DOM/localStorage/API mock:
+- may ca nhan tin cay (dung tai khoan): tu gop, khong modal, gan owner.
+- may chung chua tin cay: local chua gan tai khoan LUON modal, ke ca da
+  chon lan truoc + da trung DB; syncNow skipCheck khong tu day.
+- tai khoan khac: khong tu gop cache nguoi truoc, thay bang /sync/full.
+- catalog-updated (sua database/catalog): khong kich hoat modal/fetch.
+- chon "Day la may cua toi" trong modal: ghi trusted theo dung uid.
+- dang xuat may chung xoa cache tai khoan, may tin cay giu (auth.js).
+"""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+HARNESS = r"""
+const fs = require("fs");
+const scenario = process.argv[2];
+class El {
+  constructor(tag) {
+    this.tagName = tag; this.children = []; this.style = {}; this.id = "";
+    this.textContent = ""; this.disabled = false; this.checked = false;
+    this._cls = new Set(); this._handlers = {};
+    const self = this;
+    this.classList = {
+      add: (...c) => c.forEach(x => self._cls.add(x)),
+      remove: (...c) => c.forEach(x => self._cls.delete(x)),
+      contains: c => self._cls.has(c),
+    };
+  }
+  set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  get className() { return [...this._cls].join(" "); }
+  setAttribute(k, v) { this[k] = v; }
+  appendChild(c) { this.children.push(c); return c; }
+  addEventListener(n, f) { (this._handlers[n] = this._handlers[n] || []).push(f); }
+  click() { (this._handlers.click || []).forEach(f => f()); }
+  find(id) {
+    if (this.id === id) return this;
+    for (const c of this.children) { const r = c.find && c.find(id); if (r) return r; }
+    return null;
+  }
+}
+const store = new Map();
+const localStorage = {
+  getItem: k => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: k => store.delete(k),
+};
+const calls = [];
+const listeners = {};
+const grade = { "w:1": { word_id: "1", mastery_level: "known",
+  last_marked_at: "2026-12-12T10:00:00Z", reps: 1, pushed: false } };
+const full = { progress: [{ word_id: "1", mastery_level: "known",
+  last_marked_at: "2026-12-12T10:00:00Z", reps: 1, pushed: true }],
+  study_states: [] };
+let uid = "uid1";
+global.window = global;
+window.top = window;
+window.localStorage = localStorage;
+window.location = { port: "", protocol: "http:", hostname: "localhost" };
+window.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
+window.addEventListener = (n, f) => { (listeners[n] = listeners[n] || []).push(f); };
+window.dispatchEvent = ev => { (listeners[ev.type] || []).forEach(f => f(ev)); return true; };
+global.document = {
+  createElement: t => new El(t),
+  body: new El("body"),
+  createEvent: () => ({ initEvent() {} }),
+};
+window.MarubatsuAuth = {
+  currentUser: () => Promise.resolve({ id: uid }),
+  logout: () => Promise.resolve(),
+  api: (path, opts) => {
+    calls.push({ path, method: (opts && opts.method) || "GET",
+                 mode: opts && opts.body && opts.body.mode });
+    if (path === "/sync/full") return Promise.resolve(JSON.parse(JSON.stringify(full)));
+    if (path === "/sync/push") return Promise.resolve(JSON.parse(JSON.stringify(full)));
+    return Promise.resolve({});
+  },
+};
+function seed(owner, extra) {
+  store.set("marubatsu-grade-cache-v1", JSON.stringify(grade));
+  store.set("marubatsu-study-state-v1", JSON.stringify({ word_id: "1" }));
+  if (owner) store.set("marubatsu-grade-cache-owner-v1", owner);
+  Object.entries(extra || {}).forEach(([k, v]) => store.set(k, v));
+}
+if (scenario === "trusted") {
+  seed("guest", { "marubatsu-trusted-device-v1:uid1": JSON.stringify({ trusted: true }) });
+} else if (scenario === "shared") {
+  seed("guest", { "marubatsu-sync-choice-v1:uid1":
+    JSON.stringify({ choice: "synced", at: "2026-12-12T11:00:00Z" }) });
+} else if (scenario === "other-account") {
+  uid = "uid2";
+  seed("user:uid1", { "marubatsu-trusted-device-v1:uid1": JSON.stringify({ trusted: true }) });
+} else if (scenario === "catalog" || scenario === "skipcheck" || scenario === "trust-choice") {
+  seed("guest", {});
+}
+eval(fs.readFileSync(process.argv[3], "utf8"));
+const M = window.MarubatsuSyncModal;
+(async () => {
+  let result = {};
+  if (scenario === "catalog") {
+    window.dispatchEvent(new window.CustomEvent("marubatsu:catalog-updated", { detail: {} }));
+    await new Promise(r => setTimeout(r, 20));
+    result = { shown: M.isOpen(), calls };
+  } else if (scenario === "skipcheck") {
+    result = { res: await M.syncNow({ skipCheck: true, notify: false }), calls };
+  } else if (scenario === "trust-choice") {
+    const p = M.check();
+    await new Promise(r => setTimeout(r, 20));
+    const box = document.body.find("syncModalTrustDevice");
+    const btn = document.body.find("syncModalChoiceSync");
+    result.modalBefore = M.isOpen(); result.hasBox = !!box;
+    if (box) box.checked = true;
+    if (btn) btn.click();
+    result.res = await p;
+    result.trusted = store.get("marubatsu-trusted-device-v1:uid1") || null;
+    result.owner = store.get("marubatsu-grade-cache-owner-v1") || null;
+    result.calls = calls;
+  } else {
+    const p = M.check();
+    await new Promise(r => setTimeout(r, 20));
+    result.modalOpen = M.isOpen();
+    if (result.modalOpen) {
+      result.res = { shown: true, pending: true };
+    } else {
+      result.res = await p;
+    }
+    result.owner = store.get("marubatsu-grade-cache-owner-v1") || null;
+    result.calls = calls;
+  }
+  console.log(JSON.stringify(result));
+})();
+"""
+
+
+def _run(scenario):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node khong co")
+    harness = ROOT / "tests" / "_sync_trusted_harness.js"
+    harness.write_text(HARNESS, encoding="utf-8")
+    try:
+        out = subprocess.run(
+            [node, str(harness), scenario,
+             str(ROOT / "frontend/assets/sync-modal.js")],
+            capture_output=True, text=True, timeout=30)
+    finally:
+        harness.unlink(missing_ok=True)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_trusted_personal_device_auto_syncs_without_modal():
+    r = _run("trusted")
+    assert r["modalOpen"] is False
+    assert r["res"]["reason"] == "trusted-auto-sync"
+    assert r["owner"] == "user:uid1"
+    assert any(c["path"] == "/sync/push" and c["mode"] == "merge" for c in r["calls"])
+
+
+def test_shared_untrusted_always_modal_even_if_chosen_before_and_in_db():
+    r = _run("shared")
+    assert r["modalOpen"] is True
+    assert not any(c["path"] == "/sync/push" for c in r["calls"])
+
+
+def test_other_account_never_auto_merges_previous_cache():
+    r = _run("other-account")
+    assert r["modalOpen"] is False
+    assert r["res"]["reason"] == "owner-mismatch"
+    assert r["owner"] == "user:uid2"
+    assert not any(c["path"] == "/sync/push" for c in r["calls"])
+
+
+def test_catalog_update_does_not_trigger_modal():
+    r = _run("catalog")
+    assert r["shown"] is False
+    assert r["calls"] == []
+
+
+def test_skipcheck_push_blocked_on_untrusted_unattached():
+    r = _run("skipcheck")
+    assert r["res"]["skipped"] is True
+    assert r["res"]["reason"] == "untrusted-unattached"
+    assert r["calls"] == []
+
+
+def test_choosing_my_device_in_modal_records_trust_for_account():
+    r = _run("trust-choice")
+    assert r["modalBefore"] is True and r["hasBox"] is True
+    assert r["res"]["choice"] == "synced"
+    assert json.loads(r["trusted"])["trusted"] is True
+    assert r["owner"] == "user:uid1"
+
+
+def test_logout_shared_clears_account_cache_trusted_keeps():
+    auth = (ROOT / "frontend/assets/auth.js").read_text(encoding="utf-8")
+    assert "marubatsu-trusted-device-v1:" in auth
+    i = auth.index("function clearAccountOwnedCaches()")
+    body = auth[i:auth.index("function clearTokens()", i)]
+    assert "if (!trusted)" in body
+    assert "localStorage.removeItem('marubatsu-grade-cache-v1')" in body
+    assert "localStorage.removeItem('marubatsu-study-state-v1')" in body
+    assert "localStorage.removeItem('marubatsu-grade-cache-owner-v1')" in body
