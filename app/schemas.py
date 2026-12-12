@@ -152,6 +152,7 @@ class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho."""
 
     topic: str
+    group_name: str | None = None
     content: str
     example: str | None = None
 
@@ -162,6 +163,7 @@ class FoundationUpdateIn(BaseModel):
     để khôi phục mục đã xóa mềm; `example` rỗng thì xóa ví dụ."""
 
     topic: str | None = None
+    group_name: str | None = None
     content: str | None = None
     example: str | None = None
     is_deleted: bool | None = None

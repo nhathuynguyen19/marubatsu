@@ -159,3 +159,19 @@ def test_delete_foundation_guards():
                 foundation_id=f.id, is_admin=True
             )
         )
+
+
+def test_foundation_group_name_schema_parallel_grammar():
+    from app.schemas import (
+        FoundationIn,
+        FoundationOut,
+        FoundationUpdateIn,
+        GrammarPointIn,
+        GrammarPointOut,
+    )
+
+    assert "group_name" in FoundationIn.model_fields
+    assert "group_name" in FoundationUpdateIn.model_fields
+    assert "group_name" in FoundationOut.model_fields
+    assert "course_id" in GrammarPointIn.model_fields
+    assert "course_id" in GrammarPointOut.model_fields
