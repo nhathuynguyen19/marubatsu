@@ -17,10 +17,10 @@ jobs:
         run: pip install -r requirements.txt
       - name: Compile check
         run: python -m compileall app alembic
-      - name: Import models (19 tables)
+      - name: Import models (24 tables)
         run: >-
           python -c "from app.models import Base;
-          assert len(Base.metadata.tables) == 19, len(Base.metadata.tables)"
+          assert len(Base.metadata.tables) == 24, len(Base.metadata.tables)"
       - name: Import app
         run: >-
           python -c "from app.main import app;
