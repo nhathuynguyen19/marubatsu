@@ -181,7 +181,7 @@
           var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
           if (url2) big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + url2 + '">';
         })
-        .catch(function () { showError('Chưa tải được ảnh lên, thử lại nhé.'); });
+        .catch(function (err) { showError((err && err.message) || 'Chưa tải được ảnh lên, thử lại nhé.'); });
     }
   }
   try {

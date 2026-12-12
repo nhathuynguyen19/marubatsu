@@ -331,7 +331,8 @@ async def upload_avatar(
         logging.getLogger("app.avatar").warning(
             "avatar_r2_failed type=%s code=%s",
             type(exc).__name__,
-            getattr(exc, "code", "unknown"),
+            getattr(exc, "code", None)
+            or (str(exc) if str(exc).startswith("r2_status_") else "unknown"),
         )
         from fastapi.responses import JSONResponse
 
