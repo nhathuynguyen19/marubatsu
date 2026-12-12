@@ -73,25 +73,25 @@
     'body.sidebar-collapsed .side-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }' +
     'body.sidebar-collapsed .side-logo-text { display: none; }' +
     'body.sidebar-collapsed .side-theme-pill { justify-content: center; padding-left: 0; padding-right: 0; }' +
-    /* Nhom Hoc: an 4 muc con khi body.study-collapsed (bam tab Hoc de
-     * dong/mo). Chi an trong sidebar, khong anh huong bottom nav. */
-    'body.study-collapsed #sidebar [data-nav="vocab"],' +
-    'body.study-collapsed #sidebar [data-nav="grammar"],' +
-    'body.study-collapsed #sidebar [data-nav="foundations"],' +
-    'body.study-collapsed #sidebar [data-nav="kanji"],' +
-    'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
+    /* Nhom Hoc: div (1) #studyNavGroup chua button Hoc + div (2)
+     * #studyNavSub chua 5 sub-tab. Div (2) an/hien theo
+     * data-expanded cua div (1) (Chu tich chot cau truc 12/12);
+     * hover/focus div (1) khi dang dong thi expanded=true tam thoi,
+     * bam button thi doi trang thai co dinh (layout.js muc 4). */
+    '#sidebar #studyNavGroup[data-expanded="false"] #studyNavSub { display: none !important; }' +
     /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
        ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
     'body.sidebar-collapsed #sidebar .side-nav-item { margin-left: 0 !important; }' +
     /* Mui ten o tab Hoc: xoay khi dong nhom; an khi sidebar thu gon. */
     '.study-chevron { transition: transform .2s; }' +
-    'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
+    '#sidebar #studyNavGroup[data-expanded="false"] .study-chevron { transform: rotate(-90deg); }' +
     'body.sidebar-collapsed .study-chevron { display: none !important; }' +
-    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12): sidebar mo
-       rong desktop, vien doc manh ben trai thang hang duoi icon Hoc,
-       moi subtab gach ngang ngan noi tu vien vao chu nhu so do cay,
-       muc dang chon nen xam dam, vien giu mau nhat. Thu gon bo vien. */
-    '@media (min-width: 1024px) {' +
+    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12, bo sung
+       tablet 12/12): sidebar mo rong tu tablet 768px, vien doc manh
+       ben trai thang hang duoi icon Hoc, moi subtab gach ngang ngan
+       noi tu vien vao chu nhu so do cay, muc dang chon nen xam dam,
+       vien giu mau nhat. Thu gon dung vien rieng o duoi. */
+    '@media (min-width: 768px) {' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
@@ -124,6 +124,23 @@
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
     'border-color: #333333; }' +
+    '}' +
+    /* Tablet 768-1023: nav padding nho hon desktop 4px va muc con
+       padding nho hon 2px, nen keo vien/gach ngang them 2px de duong
+       doc thang mep trai icon Hoc va gach ngang van noi gan muc con. */
+    '@media (min-width: 768px) and (max-width: 1023px) {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    'left: -18px; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'left: -18px; width: 14px; }' +
     '}' +
     /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
        vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
@@ -403,26 +420,34 @@
         }
       }, { passive: true });
     }
-    /* Nhom Hoc: bam tab Hoc de dong/mo 3 muc con (Tu vung, Ngu phap,
-     * Kien thuc nen). Luu trang thai vao localStorage; khi dang o 1 trang
-     * trong nhom Hoc thi luon mo de thay muc dang chon. */
+    /* Nhom Hoc sidebar (Chu tich chot cau truc 12/12): div (1)
+     * #studyNavGroup chua button Hoc + div (2) #studyNavSub chua 5
+     * sub-tab (/study, /grammar, /foundations, /kanji, /ranking).
+     * Div (2) an/hien theo data-expanded cua div (1): expanded=false
+     * thi an, true thi hien (CSS muc 2). Bam button doi trang thai
+     * co dinh + luu localStorage; dang o trang trong nhom Hoc thi
+     * bat mo de thay muc dang chon. Hover/focus div (1) khi dang
+     * dong thi expanded=true TAM THOI (khong ghi de trang thai co
+     * dinh), roi chuot/focus ra ngoai div (1) thi tra ve co dinh —
+     * nen hover mo roi bam button van dong duoc, khong bi danh lac. */
+    var studyGroupEl = document.getElementById('studyNavGroup');
     var studyParent = document.querySelector('#sidebar [data-nav="study-parent"]');
-    if (studyParent) {
+    if (studyGroupEl && studyParent) {
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
       var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/ranking');
-      /* baseCollapsed: trang thai "co dinh" cua nhom Hoc. Luc mo trang,
-       * neu dang o trang Hoc thi bat mo de thay muc dang chon; con lai
-       * lay theo localStorage. Bam tab Hoc thi doi baseCollapsed (va
-       * luu); hover chi mo TAM THOI chu khong doi base — nen bam khong
-       * bi hover danh lac (hover mo -> bam lai dong). */
       var baseCollapsed = false;
       try { baseCollapsed = localStorage.getItem(STUDY_KEY) === '1'; } catch (e) {}
       if (onStudyPage) baseCollapsed = false;
-      var applyStudyCollapsed = function () {
-        document.body.classList.toggle('study-collapsed', baseCollapsed);
-        studyParent.setAttribute('aria-expanded', baseCollapsed ? 'false' : 'true');
+      /* Mot nguon trang thai duy nhat: data-expanded cua div (1);
+       * aria-expanded cua button + class body.study-collapsed (tuong
+       * thich nguoc) dong bo theo cung gia tri. */
+      var setStudyExpanded = function (expanded) {
+        studyGroupEl.setAttribute('data-expanded', expanded ? 'true' : 'false');
+        studyParent.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        document.body.classList.toggle('study-collapsed', !expanded);
       };
+      var applyStudyCollapsed = function () { setStudyExpanded(!baseCollapsed); };
       applyStudyCollapsed();
       studyParent.addEventListener('click', function (e) {
         e.preventDefault();
@@ -430,50 +455,30 @@
         try { localStorage.setItem(STUDY_KEY, baseCollapsed ? '1' : '0'); } catch (err) {}
         applyStudyCollapsed();
       });
-      /* Chuot: di chuot qua tab Hoc thi mo 3 muc con — chi ap dung khi dung
-       * chuot that (ke ca F12 gia lap man nho). Roi chuot khoi nhom Hoc thi
-       * tra ve trang thai co dinh (baseCollapsed), khong ghi de localStorage. */
+      /* Chuot that (ke ca F12 gia lap man nho): hover div (1) khi
+       * expanded=false thi expanded=true; roi chuot khoi div (1) thi
+       * tra ve trang thai co dinh, tru khi focus ban phim dang o
+       * trong div (1) (tranh an link dang focus, mat vi tri Tab). */
       onRealMouse(function () {
-        var studySubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
-          return document.querySelector('#sidebar [data-nav="' + n + '"]');
-        }).filter(function (el) { return !!el; });
-        var studyGroup = [studyParent].concat(studySubs);
-        var inStudyGroup = function (el) {
-          return !!el && studyGroup.some(function (g) { return g === el || g.contains(el); });
-        };
-        studyGroup.forEach(function (el) {
-          el.addEventListener('mouseenter', function () {
-            document.body.classList.remove('study-collapsed');
-            studyParent.setAttribute('aria-expanded', 'true');
-          });
-          el.addEventListener('mouseleave', function (e) {
-            if (inStudyGroup(e.relatedTarget)) return;
-            /* Focus ban phim dang trong nhom thi khong dong (tranh an
-             * link dang focus, mat vi tri Tab). */
-            if (inStudyGroup(document.activeElement)) return;
-            applyStudyCollapsed();
-          });
+        studyGroupEl.addEventListener('mouseenter', function () {
+          setStudyExpanded(true);
         });
-      });
-      /* Ban phim: focus vao tab Hoc/subtab thi mo tam thoi nhu hover de
-       * Tab toi duoc ca 5 muc ke ca khi baseCollapsed; focus ra ngoai
-       * nhom thi tra ve trang thai co dinh. */
-      var focusSubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
-        return document.querySelector('#sidebar [data-nav="' + n + '"]');
-      }).filter(function (el) { return !!el; });
-      var focusGroup = [studyParent].concat(focusSubs);
-      var inFocusGroup = function (el) {
-        return !!el && focusGroup.some(function (g) { return g === el || g.contains(el); });
-      };
-      focusGroup.forEach(function (el) {
-        el.addEventListener('focusin', function () {
-          document.body.classList.remove('study-collapsed');
-          studyParent.setAttribute('aria-expanded', 'true');
-        });
-        el.addEventListener('focusout', function (e) {
-          if (inFocusGroup(e.relatedTarget)) return;
+        studyGroupEl.addEventListener('mouseleave', function () {
+          if (studyGroupEl.contains(document.activeElement)) return;
           applyStudyCollapsed();
         });
+      });
+      /* Ban phim: focus vao button/sub-tab trong div (1) thi mo tam
+       * thoi nhu hover de Tab toi duoc ca 5 muc ke ca khi dong co
+       * dinh; focus ra ngoai div (1) thi tra ve co dinh, tru khi
+       * chuot van dang hover div (1). */
+      studyGroupEl.addEventListener('focusin', function () {
+        setStudyExpanded(true);
+      });
+      studyGroupEl.addEventListener('focusout', function (e) {
+        if (e.relatedTarget && studyGroupEl.contains(e.relatedTarget)) return;
+        if (studyGroupEl.matches(':hover')) return;
+        applyStudyCollapsed();
       });
     }
     /* Tab Hoc o thanh tab bar mobile: bam thi mo popup 3 lua chon
