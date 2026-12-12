@@ -98,6 +98,12 @@
   }
 
   var shownView = current;
+  /* View co node dang nam trong #content. Khac shownView trong luc
+     fetch/executeScripts chua xong: detach phai cache theo attachedView,
+     khong theo shownView cu (chuyen tab nhanh ghi de cache view khac ->
+     Tra cuu/Xep hang thieu noi dung, QA331). */
+  var attachedView = current;
+  var pendingView = null; /* view dang fetch, chua gan vao #content */
   var goSeq = 0;
   var scrollY = {};
   var cache = {};        /* path -> DocumentFragment node da tach */
@@ -190,12 +196,16 @@
 
   /* Chay script trong fragment: script ngoai chua nap thi nap tuan tu,
      script inline thay bang the moi de trinh duyet thuc thi. */
-  function executeScripts(container) {
+  function executeScripts(container, seq) {
     var scripts = Array.prototype.slice.call(
       container.querySelectorAll('script'));
     var chain = Promise.resolve();
     scripts.forEach(function (old) {
       chain = chain.then(function () {
+        /* Da roi view nay (seq cu) hoac node da tach: bo qua script con
+           lai cua view cu, khong replaceChild tren parent null. Day la
+           dieu huong cu, khong phai loi that cua view dang hien. */
+        if (seq !== goSeq || !old.parentNode) return null;
         if (old.src) {
           if (loadedSrcs[old.src]) { old.remove(); return null; }
           loadedSrcs[old.src] = true;
@@ -220,11 +230,12 @@
   function detachCurrent() {
     var frag = document.createDocumentFragment();
     while (contentEl.firstChild) frag.appendChild(contentEl.firstChild);
-    cache[shownView] = frag;
+    cache[attachedView] = frag;
   }
 
   function attach(path, frag) {
     contentEl.appendChild(frag);
+    attachedView = path;
     shownView = path;
     syncNav(path);
     setTitle(path);
@@ -233,8 +244,20 @@
   }
 
   function go(path, push) {
-    if (VIEWS.indexOf(path) === -1 || path === shownView) return;
+    if (VIEWS.indexOf(path) === -1) return;
+    if (path === shownView) {
+      /* Dang fetch view khac ma bam lai view hien tai: huy dieu huong
+         dang cho, khong de fetch cu gan de len sau do (ket tab cu). */
+      if (pendingView && pendingView !== path) {
+        goSeq++;
+        pendingView = null;
+        hideLoading();
+        syncUrlTitle(path, push);
+      }
+      return;
+    }
     var seq = ++goSeq;
+    pendingView = null;
     syncUrlTitle(path, push);
     scrollY[shownView] = window.scrollY || 0;
 
@@ -246,6 +269,7 @@
       return;
     }
 
+    pendingView = path;
     showLoading();
     var url = '/content-only/' + SLUGS[path] + '.html';
     var timeout = new Promise(function (_, reject) {
@@ -264,8 +288,14 @@
       var frag = tpl.content;
       detachCurrent();
       contentEl.appendChild(frag);
-      return executeScripts(contentEl).then(function () {
-        if (seq !== goSeq) return;
+      /* Cap nhat view dang gan NGAY, truoc executeScripts async: nguoi
+         dung roi tab trong luc script ngoai dang nap thi detach cache
+         dung view nay, khong ghi de cache view truoc. */
+      attachedView = path;
+      shownView = path;
+      if (pendingView === path) pendingView = null;
+      return executeScripts(contentEl, seq).then(function () {
+        if (seq !== goSeq || attachedView !== path) return;
         /* Script trang nghe DOMContentLoaded de khoi tao: phat tong
            hop 1 lan sau khi script cua view moi da chay. */
         try {
@@ -281,6 +311,7 @@
       });
     }).catch(function () {
       if (seq !== goSeq) return;
+      pendingView = null;
       hideLoading();
       window.location.assign(path);
     });

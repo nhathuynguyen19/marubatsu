@@ -316,6 +316,27 @@ def test_shell_content_swap(client):
     assert "marubatsu:view-shown" in shell
 
 
+def test_tab_switch_fast_no_cache_poison_appendchild_null():
+    """QA331: roi Study nhanh sang Tra cuu/Xep hang khi fetch/script chua
+    xong -> cache fragment ghi de view khac (Xep hang thieu, ket Tra cuu)
+    + render async appendChild null. Guard goc: detach cache theo
+    attachedView, shownView cap nhat ngay khi gan, executeScripts bo qua
+    seq cu/parent null, bam lai view hien tai huy fetch dang cho, Ranking
+    giu ref node luc init (thieu markup that thi throw, khong nuot)."""
+    shell = (FRONTEND / "assets" / "tab-shell.js").read_text(encoding="utf-8")
+    assert "cache[attachedView] = frag" in shell
+    assert "cache[shownView]" not in shell
+    assert "executeScripts(contentEl, seq)" in shell
+    assert "seq !== goSeq || !old.parentNode" in shell
+    assert "pendingView" in shell
+    ranking = (FRONTEND / "src/content/ranking/index.html").read_text(
+        encoding="utf-8")
+    assert "var podiumEl = document.getElementById('podium')" in ranking
+    assert "throw new Error('ranking: thieu" in ranking
+    assert "document.getElementById('podium')" in ranking.split(
+        "function render()")[0]
+
+
 def test_study_null_guard_async_shell():
     from pathlib import Path
 
