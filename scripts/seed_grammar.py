@@ -29,6 +29,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import select  # noqa: E402
 
 from app.db import AsyncSessionLocal  # noqa: E402
+from scripts.grammar_examples_seed_data import (  # noqa: E402
+    examples_for,
+)
 from app.models import (  # noqa: E402
     GrammarExample,
     GrammarPoint,
@@ -91,7 +94,13 @@ async def seed(session, *, force: bool = False) -> dict:
                 point.sort_order = idx
                 sort_filled += 1
         if point.id not in existing_examples:
-            for row in _example_rows(point):
+            rows = _example_rows(point)
+            if not rows:
+                seed_examples = examples_for(point.title, point.pattern)
+                if seed_examples:
+                    point.examples = seed_examples
+                    rows = _example_rows(point)
+            for row in rows:
                 session.add(GrammarExample(
                     id=uuid4(), grammar_point_id=point.id,
                     edited_at=now, **row,
