@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.28e88e9dce37.js"></script>
+<script src="assets/layout.fd60dca71751.js"></script>
 <title>Xếp hạng · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -170,12 +170,28 @@
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 
-<!-- Nut Feedback noi (FAB, mobile — mau da duyet 12:22): tron 56px, mau cham
-     #2F4B7C, goc phai phia tren tab bar (cach day 78px, tab bar cao 66px),
-     icon bong bong chat trang + nhan "Gop y / Bao loi". Bam mo form. Chi
-     mobile (md:hidden); desktop dung link o sidebar. -->
-<button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] w-11 h-11 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" style="z-index:80" aria-label="Góp ý / Báo lỗi">
-  <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+<!-- Tab Gop y sat duoi phai tren thanh tab duoi (mobile): icon mui ten
+     that, khong chu, hep 20px flush mep phai, chi bo goc trai, cung hang
+     bong bong tron — khong bao gio che nut "Tu tiep
+     theo" (nut cach mep phai ~29px) o bat ky vi tri cuon nao, thay FAB tron
+     48px goc duoi phai tung de len hang cham. Cham tab mo bong bong neo vao
+     tab (#feedbackBubble, co duoi chi vao tab), cham ngoai dong thu gon
+     (layout.js wireFeedback). Chi mobile (md:hidden); desktop dung link o
+     sidebar. Style inline de khong phu thuoc class Tailwind chua build. -->
+<button id="feedbackFab" type="button" class="md:hidden flex" aria-label="Góp ý / Báo lỗi"
+  aria-expanded="false" aria-controls="feedbackBubble"
+  style="position:fixed;right:0;bottom:72px;z-index:80;width:20px;height:48px;padding:0;border:0;border-radius:12px 0 0 12px;background:#2F4B7C;color:#fff;box-shadow:-2px 4px 14px rgba(47,75,124,.4);align-items:center;justify-content:center;cursor:pointer">
+  <!-- icon mui ten that (arrow-left), net mem 2.2 round, padding can giua -->
+  <svg id="feedbackFabChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+</button>
+<!-- Bong bong gop y: chi icon chat tron 40px (vung cham 52px) ngang hang tab; mo bong bong thi
+     an tab, bam icon tron mo form #feedbackModal, cham ngoai thu ve tab.
+     layout.js dat icon canh tab + ne nut "Tu tiep theo" o moi vi tri cuon. -->
+<button id="feedbackBubble" type="button" class="hidden md:hidden" aria-label="Viết góp ý / Báo lỗi"
+  style="position:fixed;right:4px;bottom:70px;z-index:81;width:52px;height:52px;padding:0;border:0;background:transparent;align-items:center;justify-content:center;cursor:pointer">
+  <span id="feedbackBubbleCircle" aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#2F4B7C;box-shadow:0 8px 22px rgba(47,75,124,.45);display:flex;align-items:center;justify-content:center">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </span>
 </button>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>

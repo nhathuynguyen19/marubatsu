@@ -87,12 +87,8 @@
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
   }
-  @media (max-width: 639px) {
-    /* Gop y khong che o viet/tab duoi: an nhan pill, FAB nho gon tren tab bar. */
-    #feedbackFabLabel { display: none !important; }
-    #feedbackFab { width: 48px !important; height: 48px !important;
-      right: 10px !important; bottom: 84px !important; }
-  }
+  /* Tab gop y doc sat mep phai (bottomnav) hep 26px, khong che nut
+   * "Tu tiep theo" o moi vi tri cuon — khong can override rieng o day. */
   @media (max-width: 380px) {
     #studyButtonRow { gap: 2px; }
     #prevWord { flex-basis: 24px; width: 24px; }
@@ -489,7 +485,7 @@
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
   }
-  body.study-tour-open #feedbackFab, body.study-tour-open #feedbackFabLabel { z-index: 95; }
+  body.study-tour-open #feedbackFab, body.study-tour-open #feedbackBubble { z-index: 95; }
 </style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
