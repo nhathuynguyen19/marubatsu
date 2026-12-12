@@ -75,6 +75,20 @@ Thiết kế (kế hoạch §5.1/§5.2/§3.4):
   version nhóm đó khác thì tải lại toàn bộ nhóm từ endpoint chuyên
   biệt (`/catalog/kanji`, `/catalog/characters`, `/kho/foundations`
   admin) thay vì merge delta.
+
+Cache kết quả dựng Kanji (Chủ tịch duyệt 12/12): danh sách dict trả
+cho ``GET /catalog/kanji`` (kanji + course/lesson suy ra từ
+words/occurrences) được dựng 1 lần rồi giữ trong RAM, khóa theo
+version (timestamp-max + count) của 5 nhóm liên quan
+(kanji/words/occurrences/lessons/courses) cộng một "thế hệ" tăng
+mỗi khi dữ liệu liên quan trong RAM bị thay (preload/reload nhóm
+lệch/write-through từ + occurrence/mark_dirty nhóm liên quan) — thế
+hệ bắt cả thay đổi trong app mà version không nhích (vd sửa
+``written_form`` khi ``edited_at`` chưa vượt mốc MAX hiện tại).
+Thay đổi ngoài app (seed/SQL tay) được bắt bởi tái kiểm tra lười
+§5.3C: service gọi ``get_versions`` trước khi đọc cache kết quả,
+nhóm lệch bị reload + thế hệ tăng nên kết quả cũ tự hết hiệu lực,
+không trả dữ liệu cũ quá chu kỳ tái kiểm tra của RAM cache.
 """
 
 from __future__ import annotations
@@ -148,6 +162,18 @@ _GROUP_NAMES = (
     "kanji",
     "foundations",
     "written_characters",
+)
+# Nhóm quyết định kết quả dựng Kanji: dòng kanji + course/lesson suy
+# ra từ words (written_form) / occurrences (word -> lesson) /
+# lessons (tên bài, course_id) / courses (mã/tên khóa). Nhóm khác
+# (grammar/foundations/written_characters) đổi không làm kết quả
+# Kanji cũ đi nên không nằm trong khóa.
+_KANJI_ROW_GROUPS = (
+    "kanji",
+    "words",
+    "occurrences",
+    "lessons",
+    "courses",
 )
 
 
@@ -229,6 +255,14 @@ class CatalogCache:
         # (code đồng bộ chạy nguyên tử giữa các lần await); các hàm
         # apply_* đổi set này khi đang giữ `self._lock`.
         self.dirty: set[str] = set()
+        # -- Cache kết quả dựng Kanji (xem docstring module) ----------
+        # `_kanji_rows` là danh sách dict đã dựng (chưa lọc số nét,
+        # kèm stroke_data) ứng với `_kanji_rows_key`; `_kanji_generation`
+        # tăng mỗi khi dữ liệu liên quan trong RAM thay đổi để khóa cũ
+        # không bao giờ khớp lại, kể cả khi version không nhích.
+        self._kanji_rows: list[dict] | None = None
+        self._kanji_rows_key: tuple | None = None
+        self._kanji_generation: int = 0
         # -- Trạng thái: "loading" | "ready" | "unavailable" ----------
         self.status: str = "loading"
         self._ready: asyncio.Event = asyncio.Event()
@@ -308,6 +342,50 @@ class CatalogCache:
                 if char is not None:
                     result.append(char)
         return result
+
+    # -- Cache kết quả dựng Kanji -------------------------------------
+    # Service dựng danh sách dict 1 lần từ RAM rồi lưu ở đây; các
+    # request sau dùng lại nguyên kết quả (chỉ lọc/cắt trang trên bản
+    # sao) thay vì quét kanji + words/occurrences mỗi lần. Khóa gồm
+    # thế hệ dữ liệu + version/count 5 nhóm liên quan: bất kỳ thay
+    # đổi nào ở dữ liệu liên quan (trong app qua write-through, ngoài
+    # app qua reload nhóm lệch lúc tái kiểm tra) đều làm khóa cũ
+    # không khớp nữa nên kết quả cũ tự hết hiệu lực.
+
+    def kanji_rows_key(self) -> tuple | None:
+        """Khóa cache kết quả Kanji hiện tại — None khi cache chưa
+        ready (caller đọc DB như cũ)."""
+        if not self.available or self.versions is None:
+            return None
+        return (
+            self._kanji_generation,
+            *(getattr(self.versions, name) for name in _KANJI_ROW_GROUPS),
+        )
+
+    def get_kanji_rows(self, key: tuple) -> list[dict] | None:
+        """Kết quả Kanji đã dựng cho đúng `key`, None khi chưa có /
+        khóa đã cũ. Caller KHÔNG sửa list/dict trả về (copy khi lọc
+        + cắt trang) để không làm bẩn bản cache."""
+        if key is not None and key == self._kanji_rows_key:
+            return self._kanji_rows
+        return None
+
+    def store_kanji_rows(self, key: tuple, rows: list[dict]) -> None:
+        """Lưu kết quả vừa dựng — chỉ khi `key` vẫn là khóa hiện tại
+        (dữ liệu không đổi trong lúc dựng); khóa đã cũ thì bỏ, lần
+        đọc sau dựng lại từ dữ liệu mới."""
+        if key == self.kanji_rows_key():
+            self._kanji_rows = rows
+            self._kanji_rows_key = key
+
+    def _invalidate_kanji_rows(self) -> None:
+        """Dữ liệu liên quan vừa thay trong RAM: tăng thế hệ + bỏ kết
+        quả đã dựng. Gọi trong mọi đường thay dict liên quan
+        (preload/reload/write-through/mark_dirty) — kể cả khi version
+        nhóm không nhích."""
+        self._kanji_generation += 1
+        self._kanji_rows = None
+        self._kanji_rows_key = None
 
     async def preload(
         self,
@@ -432,6 +510,9 @@ class CatalogCache:
             # Preload nạp lại toàn bộ từ DB nên mọi nhóm dirty đều đã
             # sạch (bước 3).
             self.dirty.clear()
+            # Dữ liệu vừa hoán đổi toàn bộ — kết quả Kanji đã dựng
+            # từ snapshot cũ hết hiệu lực.
+            self._invalidate_kanji_rows()
             self.preload_durations = dict(durations)
             self.preload_total_seconds = time.monotonic() - started
             self.status = "ready"
@@ -621,6 +702,10 @@ class CatalogCache:
         if not self.available:
             return
         self.dirty.add(group)
+        if group in _KANJI_ROW_GROUPS:
+            # RAM nhóm liên quan có thể đã lệch DB — không phục vụ
+            # kết quả Kanji dựng từ snapshot cũ nữa.
+            self._invalidate_kanji_rows()
         _log.warning(
             "catalog cache nhom %s bi danh dirty — se reload tu DB o "
             "lan tai kiem tra tiep theo",
@@ -649,6 +734,10 @@ class CatalogCache:
         if not self.available or self.versions is None:
             return
         async with self._lock:
+            # written_form đổi có thể đổi course/lesson của kanji —
+            # kết quả Kanji đã dựng hết hiệu lực kể cả khi version
+            # words không nhích.
+            self._invalidate_kanji_rows()
             was_visible = word.id in self.words
             was_deleted = word.id in self.deleted_words
             self.words.pop(word.id, None)
@@ -697,6 +786,7 @@ class CatalogCache:
         if not self.available or self.versions is None:
             return
         async with self._lock:
+            self._invalidate_kanji_rows()
             self.words.pop(word_id, None)
             self.words_json.pop(word_id, None)
             self.deleted_words.pop(word_id, None)
@@ -730,6 +820,9 @@ class CatalogCache:
         if not self.available or self.versions is None:
             return
         async with self._lock:
+            # Link word -> lesson đổi có thể đổi course/lesson của
+            # kanji trong từ đó.
+            self._invalidate_kanji_rows()
             was_present = occ.id in self.occurrences
             self.occurrences.pop(occ.id, None)
             self.occurrences_json.pop(occ.id, None)
@@ -770,6 +863,7 @@ class CatalogCache:
         if not self.available or self.versions is None:
             return
         async with self._lock:
+            self._invalidate_kanji_rows()
             occ = self.occurrences.pop(occ_id, None)
             self.occurrences_json.pop(occ_id, None)
             if occ is not None:
@@ -921,6 +1015,10 @@ class CatalogCache:
                 self.foundations = new_foundations
             if new_kanji is not None:
                 self.kanji_table = new_kanji
+            if drifted.intersection(_KANJI_ROW_GROUPS):
+                # Nhóm liên quan vừa reload từ DB (thay đổi ngoài
+                # app) — kết quả Kanji cũ hết hiệu lực.
+                self._invalidate_kanji_rows()
             self.versions = fresh_versions
             self.last_revalidated_at = now
 
