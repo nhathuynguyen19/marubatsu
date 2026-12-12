@@ -66,3 +66,18 @@ def test_kanji_search_filter_and_page_size_reset_to_first_page():
     # Lọc toàn bộ tập trước, phân trang sau.
     assert "var rows = dataLoaded ? filtered() : [];" in src
     assert "Math.ceil(rows.length / perPage)" in src
+
+
+def test_kanji_api_pagination_and_sidebar_clean():
+    """API limit/offset + tong X-Total-Count; sidebar khong chu noi bo."""
+    for path in KANJI_FILES:
+        text = path.read_text(encoding="utf-8")
+        assert "/catalog/kanji?limit=200&offset=" in text, path
+        assert "X-Total-Count" in text, path
+    for path in [
+        ROOT / "frontend/src/partials/sidebar.html",
+        ROOT / "frontend/kanji.html",
+    ]:
+        text = path.read_text(encoding="utf-8")
+        assert "phòng Backend" not in text, path
+        assert "bàn giao API" not in text, path
