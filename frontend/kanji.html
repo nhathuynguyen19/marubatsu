@@ -114,7 +114,7 @@
     </form>
     <div id="feedbackSuccess" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
-      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét. (Tính năng lưu góp ý sẽ được bật sau khi phòng Backend bàn giao API.)</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
     </div>
   </div>
 </div>
@@ -372,11 +372,29 @@
     if (dataLoading) return;
     dataLoading = true;
     setLoadingState();
-    fetch(apiBase() + '/catalog/kanji', { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(function (data) {
-      var items = Array.isArray(data) ? data : (data && data.items) || [];
+    /* Tai theo trang API limit/offset + tong X-Total-Count (891 chu),
+       thu lai mot lan tung trang; gom du de tim/loc phia client. */
+    var collected = [];
+    function fetchPage(offset, attempt) {
+      return fetch(apiBase() + '/catalog/kanji?limit=200&offset=' + offset, { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          var total = parseInt(r.headers.get('X-Total-Count'), 10);
+          return r.json().then(function (data) {
+            var items = Array.isArray(data) ? data : (data && data.items) || [];
+            collected = collected.concat(items);
+            if (items.length && !isNaN(total) && collected.length < total) {
+              return fetchPage(collected.length, 0);
+            }
+            return collected;
+          });
+        })
+        .catch(function (err) {
+          if (!attempt) return fetchPage(offset, 1);
+          throw err;
+        });
+    }
+    fetchPage(0, 0).then(function (items) {
       KANJI_DATA = items.map(mapKanjiOut).filter(function (k) { return k.kanji; });
       dataLoaded = true;
       currentCourse = 'all';

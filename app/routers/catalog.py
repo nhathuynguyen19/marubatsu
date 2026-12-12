@@ -481,22 +481,34 @@ async def get_grammar_point(
 
 @router.get("/kanji", response_model=list[KanjiOut])
 async def list_kanji(
+    response: Response,
     stroke_count: int | None = None,
     min_strokes: int | None = None,
     max_strokes: int | None = None,
     include_stroke_data: bool = False,
+    limit: int | None = Query(None, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    """Toàn bộ chữ kanji công khai (on/kun/nghĩa/Hán-Việt) — frontend
-    tải 1 lần lúc mở trang lần đầu rồi cache + lọc/tìm phía client
-    (§3.4, bước 5 kế hoạch cache). Không tìm chuỗi con phía backend.
+    """Chữ kanji công khai (on/kun/nghĩa/Hán-Việt), có phân trang.
+
+    `limit`/`offset` cắt trang sau khi lọc số nét; tổng số chữ khớp
+    lọc trả ở header `X-Total-Count` (kèm `X-Limit`/`X-Offset`).
+    Không truyền `limit` thì trả toàn bộ như trước (tương thích
+    client cũ cache + lọc/tìm phía client, §3.4).
     """
-    return await catalog.list_kanji(
+    rows, total = await catalog.list_kanji_page(
         stroke_count=stroke_count,
         min_strokes=min_strokes,
         max_strokes=max_strokes,
         include_stroke_data=include_stroke_data,
+        limit=limit,
+        offset=offset,
     )
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Offset"] = str(offset)
+    response.headers["X-Limit"] = str(limit if limit is not None else total)
+    return rows
 
 
 @router.get("/characters", response_model=list[WrittenCharacterOut])
