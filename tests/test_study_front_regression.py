@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v12'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v16'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -283,3 +283,61 @@ def test_listen_bubble_beside_always_visible_copy():
         assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
         # Minimal an vung viet nhung khong an cum bong bong trong the
         assert "body.study-minimal #cardCornerActions" not in s, f
+
+
+def test_requeue_countdown_again_half_session_flow():
+    """UX 12/12 10:49/10:51/10:56, dung trinh tu: cham Chua/Quen ->
+    dap an + thanh 4s -> xep cuoi buoi (tran 3); cham 50-50 -> 3s ->
+    chen truoc nhom Chua/Quen/Den han, chong lap sau 1 tu, FIFO;
+    counter mau so khong doi; Tiep qua ngay khong nhay/cham dup;
+    doi bai/filter huy hen; thanh 5px mot mau HSL khong gradient,
+    giu cho 0px, reduced-motion steps."""
+    for f, s in _texts():
+        # thanh + chu bao nam duoi nghia, tren hint, trong the
+        panel = s.index('id="answerPanel"')
+        bar = s.index('id="requeueBarWrap"')
+        note = s.index('id="requeueNote"')
+        hint = s.index('id="cardFlipHint"')
+        assert panel < bar < note < hint, f
+        assert "#requeueBarWrap { height: 5px;" in s, f
+        assert "border-radius: 999px" in s[s.index("#requeueBarWrap"):s.index("#requeueBarWrap") + 300], f
+        assert "#requeueNote { min-height: 20px;" in s, f  # giu cho 0px
+        assert 'aria-hidden="true"><div id="requeueBar">' in s, f
+        # mot mau HSL noi suy, khong gradient tren thanh
+        assert "function requeueBarColor(ratio)" in s, f
+        assert "[142, 71, 40]" in s and "[45, 93, 47]" in s and "[0, 72, 51]" in s, f
+        bar_css = s[s.index("#requeueBar {"):s.index("#requeueBar {") + 200]
+        assert "linear-gradient" not in bar_css, f
+        assert "prefers-reduced-motion: reduce" in s, f
+        assert "Math.ceil(remaining / 1000)" in s, f  # steps theo giay
+        # thoi luong + tran + nhan on lai
+        assert 'var durationMs = kind === "half" ? 3000 : 4000;' in s, f
+        assert "var SESSION_REQUEUE_MAX = 3;" in s, f
+        assert "Đã xếp cuối hàng đợi · tự chuyển sau 4 giây" in s, f
+        assert "Sẽ gặp lại sớm trong buổi này · tự chuyển sau 3 giây" in s, f
+        assert "Ôn lại trong buổi này · lần " in s, f
+        assert "Hết hàng đợi buổi này — còn 1 từ chưa thuộc." in s, f
+        assert 'id="studyEmptyReview"' in s and "Ôn lại từ này" in s, f
+        # xep cuoi / chen truoc nhom / chong lap sau 1 tu / mot ban duy nhat
+        assert "function advanceFromRequeue(pending)" in s, f
+        assert "words.splice(curIdx, 1);" in s, f
+        assert "insertAt = words.length; // xep cuoi hang doi buoi" in s, f
+        assert "if (isPriorityQueueWord(words[i]))" in s, f
+        assert "if (insertAt < curIdx + 1) insertAt = curIdx + 1;" in s, f
+        assert "function isPriorityQueueWord(w)" in s, f
+        # mau so buoi khong doi: Chua/50-50 khong tru membership
+        grade = s[s.index('document.querySelectorAll(".grade-btn")'):]
+        assert "scheduleRequeueAdvance(w, grade);" in grade, f
+        assert grade.index("noteGradedQueueMembership(w);") < grade.index("scheduleRequeueAdvance(w, grade);"), f
+        # khoa hang cham + chong cham dup + Tiep tieu thu dung 1 luot
+        assert "if (pendingGradeAdvance) return; // dang cho tu chuyen: chong cham dup" in s, f
+        assert 'if (pendingGradeAdvance) { advanceFromKnownGrade(); return; }' in s, f
+        # doi bai/filter huy hen ngay trong applyQueue
+        aq = s[s.index("function applyQueue(opts)"):]
+        assert aq.index("cancelGradeAdvance();") < aq.index("var seq = ++queueApplySeq;"), f
+        # giu the tam dung, tha chay tiep
+        assert "pauseRequeueCountdown();" in s and "resumeRequeueCountdown();" in s, f
+        # reload giu dem/nhan/y dinh qua checkpoint JSON, khong schema moi
+        assert "session_requeue_counts" in s and "session_review_rounds" in s, f
+        assert "session_pending_requeue" in s, f
+        assert "scheduleRequeueAdvance(curWord(), opts.restoreTarget.session_pending_requeue.gradeLabel, true);" in s, f

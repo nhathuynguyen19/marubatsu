@@ -330,6 +330,32 @@
   }
   .dark #cardFlipHint { color: #9CA3AF; }
   #cardFlipHint.hidden { display: none; }
+  /* Thanh dem nguoc Chua/Quen 4s + 50-50 3s (UX 12/12 10:56):
+     cao 5px, bo tron, duoi nghia tren dong chu bao; cho thanh + chu
+     bao LUON giu co dinh ke ca truoc khi cham -> hien/an khong nhay
+     chieu cao, hang cham lech 0px. Toan thanh MOT mau dong nhat tai
+     moi thoi diem, JS noi suy HSL xanh->vang->do theo ti le con lai,
+     tuyet doi khong gradient doc thanh. Track mo sang/toi. */
+  #requeueBarWrap { height: 5px; border-radius: 999px; margin-top: 10px;
+    background: rgba(17,24,39,.08); overflow: hidden; }
+  .dark #requeueBarWrap { background: rgba(255,255,255,.14); }
+  #requeueBar { height: 100%; width: 0%; border-radius: 999px;
+    background: hsl(142,71%,40%); }
+  #requeueNote { min-height: 20px; margin-top: 6px; font-size: 13px;
+    line-height: 20px; text-align: center; color: #4B5563; }
+  .dark #requeueNote { color: #D1D5DB; }
+  /* Man hep chu bao xuong 2 dong: du tru san 2 dong de hang cham
+     khong dich 20px khi note hien (tablet/mobile/Minimal). */
+  @media (max-width: 1023px) { #requeueNote { min-height: 40px; } }
+  /* Nhan on lai trong buoi: badge tuyet doi goc trai the, khong day
+     noi dung (0px dich) o moi co/theme/Minimal. */
+  #sessionReviewTag { position: absolute; top: 2px; left: 2px; z-index: 2;
+    font-size: 11.5px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; background: #FEF3C7; color: #92400E;
+    border: 1px solid #FCD34D; }
+  .dark #sessionReviewTag { background: #3A3320; color: #F3D98B;
+    border-color: #A98A3D; }
+  #sessionReviewTag.hidden { display: none; }
   /* Dinh chinh (Giam doc 11/12): desktop KHONG luoi hai cot — giu doc
      hien tai doc tren viet duoi toan chieu rong the, hang cham duoi
      cung. Chu dai xuong hang, chu ngan (narau) mot hang; co chu co
@@ -767,6 +793,7 @@
             <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false" title="Nghe" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe</span></button>
             <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
           </div>
+          <span id="sessionReviewTag" class="hidden"></span>
           <div class="word-form-row">
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
           </div>
@@ -790,6 +817,8 @@
               </div>
             </div>
           </div>
+          <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
+          <p id="requeueNote" role="status" aria-live="polite"></p>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
         </div>
         <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
@@ -862,6 +891,7 @@
         <p id="studyEmptyText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
           <span id="studyEmptyFilterSlot" class="inline-flex"></span>
+          <button type="button" id="studyEmptyReview" class="hidden rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Ôn lại từ này</button>
           <button type="button" id="studyEmptyAction" class="hidden rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Chọn bài trên kệ</button>
         </div>
       </section>
@@ -1130,7 +1160,16 @@
   var queueCountSnapshot = null; // so tu con trong hang doi da luu: hien dung ngay luc tai dau/partial
   var selectedCountSnapshot = null; // tong tu cac bai da chon da luu
   var pendingExcludedWordId = null; // tu vua cham da ra khoi loc: tru mau so ngay, bo khoi deck khi roi tu
-  var pendingGradeAdvance = null; // {word, gradeLabel}: nut Tu tiep theo tieu thu dung luot tu chuyen nay
+  var pendingGradeAdvance = null; // {word, gradeLabel, kind}: nut Tu tiep theo tieu thu dung luot tu chuyen nay
+  /* On lai trong buoi (UX 12/12 10:49/10:51): Chua/Quen xep cuoi,
+     50-50 chen truoc nhom Chua/Quen/Den han chong lap sau 1 tu FIFO,
+     tran chung 3 lan xep/chen lai/tu/buoi. Dem + nhan on + y dinh
+     dang cho luu checkpoint JSON de reload giu vi tri/nhan/tran. */
+  var sessionRequeueCounts = {}; // wordId -> so lan da xep/chen lai trong buoi
+  var sessionReviewRounds = {}; // wordId -> lan gap lai (2,3,4) de hien nhan
+  var sessionPendingRequeue = null; // {word_id, kind, gradeLabel} dang dem nguoc (reload khoi phuc)
+  var sessionEndWord = null; // tu cuoi buoi dang o panel het hang doi
+  var SESSION_REQUEUE_MAX = 3;
   var minimalMode = false; // Minimal: chi the lon + cham (+ tien do desktop), an vung viet/ke
   var MINIMAL_KEY = "marubatsu-study-minimal-v1";
   var recentWordIds = []; // tu vua hoc trong phien: tranh lap ngay khi dung lai hang doi
@@ -1509,7 +1548,12 @@
     if (!selectedLessonIds.length) { queueCountSnapshot = 0; selectedCountSnapshot = 0; return; }
     if (selectedLessonsLoaded()) {
       selectedCountSnapshot = collectSelectedWords().length;
-      if (!queuePartial) queueCountSnapshot = filteredSelectedWordCount();
+      /* Mau so buoi = deck hien tai (snapshot): tu xep lai cuoi/chen
+         lai van trong deck nen mau so khong doi du trang thai FSRS
+         da doi khoi filter; chi Thuoc roi hang doi moi tru. */
+      if (!queuePartial) queueCountSnapshot = (queueDetermined && words.length)
+        ? Math.max(0, words.length - (pendingExcludedWordId ? 1 : 0))
+        : filteredSelectedWordCount();
     }
   }
   function queueDenominator() {
@@ -1549,6 +1593,9 @@
       queue_empty: false,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
+      session_requeue_counts: sessionRequeueCounts,
+      session_review_rounds: sessionReviewRounds,
+      session_pending_requeue: sessionPendingRequeue,
       study_tour_seen_at: studyTourSeenAt,
       minimal_mode: minimalMode,
       write_mode: writeMode,
@@ -1578,6 +1625,9 @@
       queue_empty: selectedLessonIds.length === 0,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
+      session_requeue_counts: sessionRequeueCounts,
+      session_review_rounds: sessionReviewRounds,
+      session_pending_requeue: sessionPendingRequeue,
       study_tour_seen_at: studyTourSeenAt,
       minimal_mode: minimalMode,
       write_mode: writeMode,
@@ -1599,7 +1649,7 @@
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
       minimal_mode: studyState.minimal_mode === true || minimalMode,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : selectedCountSnapshot, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : queueCountSnapshot, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : selectedCountSnapshot, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : queueCountSnapshot, session_requeue_counts: studyState.session_requeue_counts || sessionRequeueCounts, session_review_rounds: studyState.session_review_rounds || sessionReviewRounds, session_pending_requeue: studyState.session_pending_requeue || sessionPendingRequeue, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -1651,6 +1701,12 @@
         : (Array.isArray(row.deck_order) ? row.deck_order.length : null))),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
+      session_requeue_counts: (cp.session_requeue_counts && typeof cp.session_requeue_counts === "object") ? cp.session_requeue_counts
+        : ((row.session_requeue_counts && typeof row.session_requeue_counts === "object") ? row.session_requeue_counts : null),
+      session_review_rounds: (cp.session_review_rounds && typeof cp.session_review_rounds === "object") ? cp.session_review_rounds
+        : ((row.session_review_rounds && typeof row.session_review_rounds === "object") ? row.session_review_rounds : null),
+      session_pending_requeue: (cp.session_pending_requeue && typeof cp.session_pending_requeue === "object") ? cp.session_pending_requeue
+        : ((row.session_pending_requeue && typeof row.session_pending_requeue === "object") ? row.session_pending_requeue : null),
       write_mode: row.write_mode || "guide",
       updated_at: row.updated_at || null
     };
@@ -2003,6 +2059,9 @@
       queue_empty: false,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
+      session_requeue_counts: sessionRequeueCounts,
+      session_review_rounds: sessionReviewRounds,
+      session_pending_requeue: sessionPendingRequeue,
       study_tour_seen_at: (target && target.study_tour_seen_at) || studyTourSeenAt || null,
       minimal_mode: (target && typeof target.minimal_mode === "boolean") ? target.minimal_mode : minimalMode,
       write_mode: writeMode,
@@ -3341,6 +3400,7 @@
   /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
   function toggleFlipReading() {
     if (!curWord()) return;
+    if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") return; // dang dem nguoc: dap an giu hien
     cardPeeking = false;
     meaningShown = !meaningShown;
     markCardFlipHintSeen();
@@ -3367,6 +3427,8 @@
           (e.target.closest && e.target.closest("#writeGrid, #gradeRow")))) return;
       press = { id: e.pointerId, x: e.clientX || 0, y: e.clientY || 0,
                 t: Date.now(), word: curWord(), cancelled: false };
+      /* Giu the trong luc dem nguoc: tam dung thanh + hen de doc ky. */
+      if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") pauseRequeueCountdown();
       cardPeeking = true;
       markCardFlipHintSeen();
       renderReadingLine();
@@ -3381,6 +3443,11 @@
       var p = press; press = null;
       var quick = Date.now() - p.t < 300;
       cardPeeking = false;
+      if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") {
+        resumeRequeueCountdown();
+        renderReadingLine();
+        return;
+      }
       /* Bam nhanh: hien/an dap an ngay (chot trang thai). Giu lau roi
          tha: an lai neu chua bam chot. Tu da doi giua cu chi (cham
          Thuoc tu chuyen) thi khong doi tu moi. */
@@ -3391,6 +3458,7 @@
     });
     function cancelPress(e) {
       if (press && e.pointerId === press.id) press = null;
+      if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") resumeRequeueCountdown();
       endPeek();
     }
     face.addEventListener("pointercancel", cancelPress);
@@ -3503,48 +3571,112 @@
    * chặn bởi mạng. Điều hướng tay/đổi bài (renderWord) hủy lượt chờ để
    * không nhảy đôi; Thuộc ở từ cuối không vòng lại, báo hết bài rõ. */
   var gradeAdvanceTimer = null;
+  var requeueBarRaf = null;
   /* Moc tu chuyen gan nhat (performance.now, cung dong ho voi
    * event.timeStamp): chong click Tiep dang ky muon nhay bo tu moi.
    * QA310: cua so 700ms cua #307 qua ngan so voi do tre live/cuon
-   * muot (click that dang ky >700ms sau tu chuyen van nhay bo
-   * 毎日) -> 1500ms, va xet theo moc BAT DAU bam (pointerdown/
-   * keydown timeStamp) chu khong theo luc handler chay, de may
-   * cham/main-thread ban khong lam mat y dinh bam tu truoc. */
+   * muot -> 1500ms, xet theo moc BAT DAU bam (pointerdown/keydown
+   * timeStamp). Ap cho ca Thuoc 900ms lan Chua/Quen 4s, 50-50 3s. */
   var lastKnownAdvanceAt = -100000;
   var nextPressStartedAt = 0;
   var NEXT_AFTER_KNOWN_GRACE_MS = 1500;
+  function resetRequeueBar() {
+    if (requeueBarRaf) { cancelAnimationFrame(requeueBarRaf); requeueBarRaf = null; }
+    var bar = $("requeueBar"); if (bar) bar.style.width = "0%";
+    var note = $("requeueNote"); if (note) note.textContent = "";
+  }
   function cancelGradeAdvance() {
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
     pendingGradeAdvance = null;
+    sessionPendingRequeue = null;
+    resetRequeueBar();
+  }
+  /* Mau thanh: mot mau dong nhat, noi suy HSL xanh(142,71%,40%) ->
+     vang(45,93%,47%) o giua -> do(0,72%,51%) theo ti le con lai. */
+  function requeueBarColor(ratio) {
+    var r = Math.max(0, Math.min(1, ratio));
+    var a, b, t;
+    if (r >= 0.5) { a = [45, 93, 47]; b = [142, 71, 40]; t = (r - 0.5) * 2; }
+    else { a = [0, 72, 51]; b = [45, 93, 47]; t = r * 2; }
+    return "hsl(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," +
+      Math.round(a[1] + (b[1] - a[1]) * t) + "%," +
+      Math.round(a[2] + (b[2] - a[2]) * t) + "%)";
+  }
+  function paintRequeueBar() {
+    var pending = pendingGradeAdvance;
+    var bar = $("requeueBar");
+    if (!pending || pending.kind === "known" || !bar) return;
+    var remaining = pending.paused ? pending.remainingMs
+      : Math.max(0, pending.deadline - performance.now());
+    var ratio = pending.durationMs ? remaining / pending.durationMs : 0;
+    /* Reduced-motion: nhay theo tung giay (steps), mau theo giay. */
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      var secs = Math.ceil(remaining / 1000);
+      ratio = pending.durationMs ? (secs * 1000) / pending.durationMs : 0;
+      if (ratio > 1) ratio = 1;
+    }
+    bar.style.width = (ratio * 100) + "%";
+    bar.style.background = requeueBarColor(ratio);
+  }
+  function requeueBarLoop() {
+    requeueBarRaf = null;
+    var pending = pendingGradeAdvance;
+    if (!pending || pending.kind === "known" || pending.paused) return;
+    paintRequeueBar();
+    if (pending.deadline - performance.now() > 0) {
+      requeueBarRaf = requestAnimationFrame(requeueBarLoop);
+    }
   }
   function armGradeAdvanceTimer() {
     if (gradeAdvanceTimer || !pendingGradeAdvance) return;
+    var pending = pendingGradeAdvance;
+    var wait = pending.kind === "known" ? 900 : Math.max(0, pending.remainingMs);
+    pending.deadline = performance.now() + wait;
+    pending.paused = false;
     gradeAdvanceTimer = setTimeout(function () {
       gradeAdvanceTimer = null;
       advanceFromKnownGrade();
-    }, 900);
+    }, wait);
+    if (pending.kind !== "known") {
+      paintRequeueBar();
+      if (!requeueBarRaf) requeueBarRaf = requestAnimationFrame(requeueBarLoop);
+    }
   }
-  /* Nguoi hoc da cham tay len nut Tu tiep theo trong luc cho tu chuyen:
-   * dung timer, giu pending de click sap toi tieu thu dung 1 luot, ke ca
-   * khi giu lau hon 900ms. Tha ra ngoai nut (khong click) thi hen lai. */
+  function pauseRequeueCountdown() {
+    var pending = pendingGradeAdvance;
+    if (!pending || pending.kind === "known" || pending.paused) return;
+    pending.remainingMs = Math.max(0, pending.deadline - performance.now());
+    pending.paused = true;
+    if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
+    if (requeueBarRaf) { cancelAnimationFrame(requeueBarRaf); requeueBarRaf = null; }
+    paintRequeueBar();
+  }
+  function resumeRequeueCountdown() {
+    var pending = pendingGradeAdvance;
+    if (!pending || pending.kind === "known" || !pending.paused) return;
+    armGradeAdvanceTimer();
+  }
+  /* Cham tay len nut Tu tiep theo trong luc cho: dung hen, giu pending
+   * de click tieu thu dung 1 luot ke ca giu lau hon thoi gian cho.
+   * Tha ra ngoai nut (khong click) thi hen lai phan con lai. */
   function holdGradeAdvanceForNextPress(e) {
     nextPressStartedAt = (e && e.timeStamp) || performance.now();
-    if (pendingGradeAdvance && gradeAdvanceTimer) {
-      clearTimeout(gradeAdvanceTimer);
-      gradeAdvanceTimer = null;
-    }
+    if (!pendingGradeAdvance) return;
+    if (pendingGradeAdvance.kind === "known") {
+      if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
+    } else pauseRequeueCountdown();
   }
   function releaseGradeAdvanceHold() {
     nextPressStartedAt = 0;
-    if (pendingGradeAdvance && !gradeAdvanceTimer) armGradeAdvanceTimer();
+    if (!pendingGradeAdvance || gradeAdvanceTimer) return;
+    armGradeAdvanceTimer();
   }
   function isKnownGradeLabel(gradeLabel) {
     return gradeLabel === "Đã thuộc" || gradeLabel === "Thuộc";
   }
-  /* Tu vua cham ra khoi Hang doi (vd Da thuoc o Mac dinh): mau so tru
-   * NGAY luc cham (pendingExcludedWordId + snapshot), deck bo tu do
-   * khi roi tu. Nho vay cham -> Tu tiep theo chi sang dung tu ke tiep
-   * voi mau so moi, khong doi reload moi dung va khong nhay 2 tu. */
+  function isHalfGradeLabel(gradeLabel) { return gradeLabel === "Thuộc 50-50"; }
+  /* Tu vua cham ra khoi Hang doi (Thuoc o Mac dinh): mau so tru NGAY
+   * luc cham, deck bo tu do khi roi tu, khong nhay 2 tu. */
   function noteGradedQueueMembership(w) {
     if (!w) return;
     var stillMatches = wordMatchesDeckFilter(w);
@@ -3564,25 +3696,112 @@
     pendingExcludedWordId = null;
     return true;
   }
+  /* Nhom uu tien cho chen 50-50: Chua thuoc / Quen / Den han theo
+   * trang thai moi nhat trong buoi; tu dang cho on cuoi buoi (da co
+   * nhan on lai) cung tinh la nhom. */
+  function isPriorityQueueWord(w) {
+    if (!w) return false;
+    if (sessionReviewRounds[String(w.id)]) return true;
+    var e = gradeEntryFor(w);
+    if (!e) return false;
+    if (e.mastery_level === "unknown" || e.mastery_level === "forgotten") return true;
+    return statsEntryDue(e) && e.mastery_level !== "half";
+  }
+  function saveSessionEndState() {
+    if (suppressStateSave || !sessionEndWord) return;
+    refreshCountSnapshots();
+    studyState = {
+      course_id: curCourse ? curCourse.id : null,
+      lesson_id: sessionEndWord._srcLessonId || (curLesson ? curLesson.id : null),
+      word_id: sessionEndWord.id,
+      word_index: Math.max(0, words.indexOf(sessionEndWord)),
+      deck_order: words.map(function (w) { return w.id; }),
+      selected_lesson_ids: selectedLessonIds.slice(),
+      deck_mode: deckModeForFilter(deckFilter),
+      deck_filter: deckFilter,
+      queue_empty: false,
+      selected_word_count: selectedCountSnapshot,
+      queue_word_count: queueCountSnapshot,
+      session_requeue_counts: sessionRequeueCounts,
+      session_review_rounds: sessionReviewRounds,
+      session_pending_requeue: null,
+      study_tour_seen_at: studyTourSeenAt,
+      minimal_mode: minimalMode,
+      write_mode: writeMode,
+      updated_at: new Date().toISOString()
+    };
+    persistLocalCaches();
+    putStudyState();
+  }
+  function renderSessionEndPanel() {
+    if (!sessionEndWord) return;
+    var txt = $("studyEmptyText");
+    if (txt) txt.textContent = "Hết hàng đợi buổi này — còn 1 từ chưa thuộc.";
+    var review = $("studyEmptyReview");
+    if (review) review.classList.remove("hidden");
+    var action = $("studyEmptyAction");
+    if (action) { action.classList.remove("hidden"); action.textContent = "Đổi bài, đổi hàng đợi"; }
+  }
+  /* Roi tu vua cham Chua/Quen/50-50 sau dem nguoc hoac bam Tiep:
+   * di chuyen MOT ban duy nhat trong deck buoi (khong sao chep, mau
+   * so khong doi, tu ke truot vao dung curIdx khong nhay coc). */
+  function advanceFromRequeue(pending) {
+    var w = pending.word;
+    var remaining = words.length - 1 - curIdx;
+    if (remaining <= 0) {
+      /* Tu cuoi/con 1 tu: khong tu lap vo han, panel het buoi. */
+      sessionEndWord = w;
+      curIdx = words.length;
+      lastKnownAdvanceAt = performance.now();
+      renderWord();
+      renderSessionEndPanel();
+      saveSessionEndState();
+      renderMultiSelectBar();
+      return true;
+    }
+    if (pending.willRequeue) {
+      words.splice(curIdx, 1);
+      var insertAt;
+      if (pending.kind === "again") {
+        insertAt = words.length; // xep cuoi hang doi buoi
+      } else {
+        insertAt = -1;
+        for (var i = curIdx; i < words.length; i++) {
+          if (isPriorityQueueWord(words[i])) { insertAt = i; break; }
+        }
+        if (insertAt < 0) insertAt = words.length;
+        /* Chong lap ngay: toi thieu sau 1 tu khac. Chen truoc cung
+         * mot moc nhieu lan giu FIFO vi tu 50-50 truoc khong thuoc
+         * nhom uu tien nen lan sau chen sau no. */
+        if (insertAt < curIdx + 1) insertAt = curIdx + 1;
+        if (insertAt > words.length) insertAt = words.length;
+      }
+      words.splice(insertAt, 0, w);
+      sessionReviewRounds[String(w.id)] = (sessionRequeueCounts[String(w.id)] || 0) + 1;
+    } else {
+      curIdx++; // da du tran 3 lan: de buoi sau (FSRS), di tiep
+    }
+    lastKnownAdvanceAt = performance.now();
+    renderWord();
+    if (curWord()) saveStudyState(); else saveQueueState();
+    scrollStudyCardIntoView(true);
+    renderMultiSelectBar();
+    return true;
+  }
   function advanceFromKnownGrade() {
     var pending = pendingGradeAdvance;
     if (!pending || curWord() !== pending.word) { cancelGradeAdvance(); return false; }
     cancelGradeAdvance();
-    /* Da loai tu vua cham: tu ke tiep truot vao dung curIdx, KHONG
-     * curIdx++ nua. Loc Tat ca tu van trong deck thi moi curIdx++. */
+    if (pending.kind && pending.kind !== "known") return advanceFromRequeue(pending);
     var removed = removePendingExcludedCurrent();
     if (!removed) {
       if (curIdx >= words.length - 1) return false;
       curIdx++;
     }
-    if (curIdx >= words.length) curIdx = words.length; // het hang doi: renderWord an the
+    if (curIdx >= words.length) curIdx = words.length;
     lastKnownAdvanceAt = performance.now();
     renderWord();
     if (curWord()) saveStudyState(); else saveQueueState();
-    /* Tu chuyen khong cuon muot: the dang xem thi dung yen (nut Tiep
-     * khong di chuyen duoi con tro/ngon tay, click dang ky muon
-     * khong bi cho on dinh day qua cua so chong nhay); the ngoai
-     * khung nhin moi cuon thang (auto) toi the. */
     scrollStudyCardIntoView(true);
     var noteNext = $("gradeNote");
     if (noteNext && curWord()) {
@@ -3594,8 +3813,8 @@
   }
   function scheduleGradeAdvance(gradedWord, gradeLabel) {
     cancelGradeAdvance();
-    if (!isKnownGradeLabel(gradeLabel)) return; // mức còn lại ở lại xem đáp án
-    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel };
+    if (!isKnownGradeLabel(gradeLabel)) return;
+    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: "known" };
     if (curIdx >= words.length - 1) {
       var noteEnd = $("gradeNote");
       if (noteEnd) {
@@ -3606,6 +3825,42 @@
       if (nxEnd) { nxEnd.classList.remove("next-graded"); nxEnd.disabled = true; }
       return;
     }
+    armGradeAdvanceTimer();
+  }
+  /* Chua/Quen hien dap an 4s xep cuoi; 50-50 hien 3s chen truoc nhom
+   * uu tien. Hang cham khoa giu cho chong cham dup, Tiep qua ngay. */
+  function scheduleRequeueAdvance(gradedWord, gradeLabel, restored) {
+    cancelGradeAdvance();
+    var kind = isHalfGradeLabel(gradeLabel) ? "half" : "again";
+    var durationMs = kind === "half" ? 3000 : 4000;
+    var count = sessionRequeueCounts[String(gradedWord.id)] || 0;
+    var willRequeue = count < SESSION_REQUEUE_MAX;
+    if (!restored && willRequeue) {
+      sessionRequeueCounts[String(gradedWord.id)] = count + 1;
+    }
+    /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
+    if (String(pendingExcludedWordId) === String(gradedWord.id)) {
+      pendingExcludedWordId = null;
+      if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
+    }
+    sessionEndWord = null;
+    sessionPendingRequeue = { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
+    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: kind,
+      durationMs: durationMs, remainingMs: durationMs, deadline: 0,
+      paused: false, willRequeue: willRequeue };
+    var note = $("requeueNote");
+    if (note) {
+      note.textContent = !willRequeue
+        ? "Đã ôn lại đủ 3 lần trong buổi này · tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
+        : kind === "half"
+          ? "Sẽ gặp lại sớm trong buổi này · tự chuyển sau 3 giây. Bấm Từ tiếp theo để qua ngay."
+          : "Đã xếp cuối hàng đợi · tự chuyển sau 4 giây. Bấm Từ tiếp theo để qua ngay.";
+    }
+    var gr = $("gradeRow");
+    if (gr) gr.classList.add("hidden");
+    var pv = $("prevWord"); if (pv) pv.disabled = true;
+    var nx = $("nextWord"); if (nx) nx.disabled = false;
+    updateWordCounter();
     armGradeAdvanceTimer();
   }
   /* Di chuyen dropdown Hang doi giua the hoc va panel rong de luc
@@ -3631,9 +3886,11 @@
     var txt = $("studyEmptyText");
     if (txt) txt.textContent = message || "Hàng đợi đang trống.";
     placeDeckFilterDropdown(true);
+    var reviewBtn = $("studyEmptyReview");
+    if (reviewBtn) reviewBtn.classList.toggle("hidden", !sessionEndWord);
     var action = $("studyEmptyAction");
     if (action) {
-      var needShelf = queueEmpty || minimalMode;
+      var needShelf = queueEmpty || minimalMode || !!sessionEndWord;
       action.classList.toggle("hidden", !needShelf);
       action.textContent = minimalMode ? "Hiện kệ sách để chọn bài" : "Chọn bài trên kệ";
     }
@@ -3696,6 +3953,7 @@
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
       var ch0 = $("cardFlipHint"); if (ch0) ch0.classList.add("hidden");
+      var rt0 = $("sessionReviewTag"); if (rt0) { rt0.textContent = ""; rt0.classList.add("hidden"); }
       resetGradeUI(); // khong co tu: ve trang thai chua cham
       renderStudyEmptyPanel(emptyMessage);
       return;
@@ -3742,6 +4000,17 @@
       } else {
         kindTag.textContent = "";
         kindTag.classList.add("hidden");
+      }
+    }
+    var reviewTag = $("sessionReviewTag");
+    if (reviewTag) {
+      var reviewRound = sessionReviewRounds[String(w.id)];
+      if (reviewRound) {
+        reviewTag.textContent = "Ôn lại trong buổi này · lần " + reviewRound;
+        reviewTag.classList.remove("hidden");
+      } else {
+        reviewTag.textContent = "";
+        reviewTag.classList.add("hidden");
       }
     }
     renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
@@ -3932,7 +4201,7 @@
     bar.classList.remove("hidden");
     bar.classList.add("flex");
     var remain = !selectedLessonIds.length ? 0
-      : (selectedLessonsLoaded() && !queuePartial ? filteredSelectedWordCount()
+      : (queueDetermined && !queuePartial && words.length ? queueDenominator()
       : (typeof queueCountSnapshot === "number" ? queueCountSnapshot : "…"));
     if (sum) {
       sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ · còn " + remain + " từ";
@@ -4124,6 +4393,9 @@
    * Hang doi, bo het va restore. Khong nut xac nhan, khong che do rieng. */
   function applyQueue(opts) {
     opts = opts || {};
+    /* Doi bai/filter giua dem nguoc: huy hen ngay, khong tu chuyen ma
+     * trong luc cho tai bai moi. */
+    cancelGradeAdvance();
     var seq = ++queueApplySeq;
     if (opts.restoreTarget && (opts.restoreTarget.deck_filter || opts.restoreTarget.filter)) {
       deckFilter = normalizeDeckFilter(opts.restoreTarget.deck_filter || opts.restoreTarget.filter,
@@ -4136,6 +4408,15 @@
     function finish() {
       if (seq !== queueApplySeq) return false;
       cancelGradeAdvance();
+      sessionEndWord = null;
+      if (opts.restore && opts.restoreTarget &&
+          (opts.restoreTarget.session_requeue_counts || opts.restoreTarget.session_review_rounds)) {
+        sessionRequeueCounts = opts.restoreTarget.session_requeue_counts || {};
+        sessionReviewRounds = opts.restoreTarget.session_review_rounds || {};
+      } else if (!opts.restore) {
+        sessionRequeueCounts = {};
+        sessionReviewRounds = {};
+      }
       pendingExcludedWordId = null;
       queuePartial = !!(opts.allowPartial && selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; }));
       queueDetermined = !queuePartial;
@@ -4170,6 +4451,18 @@
       renderBookshelf();
       var target = opts.restoreTarget;
       var targetFound = false;
+      if (opts.restore && target && Array.isArray(target.deck_order) && target.deck_order.length) {
+        /* Snapshot buoi: tu da xep/chen lai co the da ra khoi filter
+         * theo FSRS moi (vd Chua hoc -> Chua thuoc) nhung van o cuoi
+         * buoi; reload phai giu dung deck_order/nhan on, khong mat tu. */
+        var inDeck = {};
+        words.forEach(function (w) { inDeck[String(w.id)] = true; });
+        var wanted = {};
+        target.deck_order.forEach(function (id) { wanted[String(id)] = true; });
+        collectSelectedWords().forEach(function (w) {
+          if (wanted[String(w.id)] && !inDeck[String(w.id)]) { words.push(w); inDeck[String(w.id)] = true; }
+        });
+      }
       if (target && (target.deck_order || target.word_id)) {
         reorderDeckByIds(target.deck_order);
         if (target.word_id) {
@@ -4179,6 +4472,14 @@
         }
       }
       renderWord();
+      if (opts.restore && opts.restoreTarget && opts.restoreTarget.session_pending_requeue &&
+          curWord() && String(curWord().id) === String(opts.restoreTarget.session_pending_requeue.word_id)) {
+        /* Reload giua dem nguoc: hien lai dap an + dem lai du thoi
+         * gian, khong cong tran lan nua (restored=true). */
+        revealMeaning();
+        setGradeStatus(opts.restoreTarget.session_pending_requeue.gradeLabel);
+        scheduleRequeueAdvance(curWord(), opts.restoreTarget.session_pending_requeue.gradeLabel, true);
+      }
       if (opts.restore) {
         if (!queuePartial) mixedRestored = true;
         if (!selectedLessonIds.length) {
@@ -5605,7 +5906,7 @@
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển từ tiếp theo; Chưa thuộc/50-50 ở lại xem đáp án, nút Từ tiếp theo luôn hiện, bấm sang bất cứ lúc nào kể cả chưa chấm." },
+      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50-50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
@@ -5951,6 +6252,7 @@
     var pv = $("prevWord"), nx = $("nextWord");
     if (pv) pv.addEventListener("click", function () {
       loadUserInteracted = true;
+      if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") return;
       if (curIdx <= 0) return;
       cancelGradeAdvance();
       removePendingExcludedCurrent(); // tu vua cham ra khoi loc: bo khoi deck, tu truoc o curIdx-1
@@ -6002,6 +6304,18 @@
       if (!removedExcluded) curIdx++; // da loai tu hien tai: tu ke tiep o dung curIdx
       renderWord(); saveStudyState(); scrollCardToTop();
     });
+    var emptyReview = $("studyEmptyReview");
+    if (emptyReview) emptyReview.addEventListener("click", function () {
+      loadUserInteracted = true;
+      if (!sessionEndWord) return;
+      var idx = words.indexOf(sessionEndWord);
+      if (idx < 0) return;
+      sessionEndWord = null;
+      curIdx = idx;
+      renderWord();
+      saveStudyState();
+      scrollCardToTop();
+    });
     var emptyAction = $("studyEmptyAction");
     if (emptyAction) emptyAction.addEventListener("click", function () {
       loadUserInteracted = true;
@@ -6009,11 +6323,10 @@
       var shelf = $("bookshelfCard");
       if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    /* Đánh giá: lưu cache trước rồi POST grade nền nếu đăng nhập; guest
-     * chỉ cache, Sync đẩy sau. Chỉ Thuộc hiện nghĩa rồi TỰ chuyển từ tiếp
-     * theo sau 900ms; Chưa thuộc/50-50/Quên hiện đáp án, ở lại chấm
-     * lại được (Chủ tịch 11/12). Lưu nền không chặn thẻ; Thuộc ở từ
-     * cuối ở nguyên + thông báo hết bài. */
+    /* Đánh giá: cache trước, POST nền. Thuộc hiện nghĩa 900ms tự
+     * chuyển rời hàng đợi; Chưa/Quên hiện đáp án 4s xếp cuối buổi,
+     * 50-50 hiện 3s chèn trước nhóm ưu tiên (UX 12/12 10:49/10:51),
+     * trần 3 lần/từ/buổi, hàng chấm khóa giữ chỗ, Tiếp qua ngay. */
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -6022,6 +6335,7 @@
           return;
         }
         loadUserInteracted = true;
+        if (pendingGradeAdvance) return; // dang cho tu chuyen: chong cham dup
         var w = curWord();
         if (!w) return;
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
@@ -6029,10 +6343,13 @@
         var grade = btn.dataset.grade || btn.textContent.trim();
         var knownGrade = isKnownGradeLabel(grade);
         if (note) {
-          note.textContent = knownGrade
-            ? 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.'
-            : 'Đã chấm "' + w.written_form + '" là "' + grade + '" — xem đáp án và ở lại từ này để học lại hoặc chấm lại.';
-          note.classList.remove("hidden");
+          if (knownGrade) {
+            note.textContent = 'Bạn đã chấm "' + w.written_form + '" là "' + grade + '". Bạn có thể sửa sau.';
+            note.classList.remove("hidden");
+          } else {
+            note.textContent = "";
+            note.classList.add("hidden"); // chu bao dem nguoc o #requeueNote
+          }
         }
         revealMeaning(); // hiện đáp án ở mọi mức chấm
         showCardFlipHint();
@@ -6041,17 +6358,21 @@
          * như thể sắp tự chuyển; status/màu vẫn đổi theo nút vừa bấm. */
         setGradeStatus(grade);
         var gr = $("gradeRow");
-        if (gr) gr.classList.toggle("hidden", knownGrade);
+        if (gr) gr.classList.add("hidden"); // khoa hang cham giu cho moi muc cho tu chuyen
         var nx = $("nextWord");
         if (nx) { nx.classList.remove("next-graded"); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
-        noteGradedQueueMembership(w); // mau so/summary tru ngay neu tu ra khoi Hang doi
-        if (!knownGrade) updateGradeButtons(); // bộ nút theo ever_known mới, chấm lại được
-        saveStudyState(); // lưu vị trí hiện tại; Thuộc tự chuyển xong lưu vị trí mới
-        renderTodayStats(); // vẽ lại tiến độ/màu ngay, không cần reload
-        renderMultiSelectBar(); // so tu con trong Hang doi doi theo tien do moi
-        if (knownGrade) scheduleGradeAdvance(w, grade); // chỉ Thuộc tự sang từ sau
-        else cancelGradeAdvance(); // ở lại từ hiện tại, hủy lượt chuyển cũ nếu có
+        if (knownGrade) {
+          noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
+          scheduleGradeAdvance(w, grade);
+        } else {
+          /* Chua/Quen 4s xep cuoi, 50-50 3s chen truoc nhom uu tien;
+           * tu o lai deck buoi nen khong tru mau so/summary. */
+          scheduleRequeueAdvance(w, grade);
+        }
+        saveStudyState(); // luu vi tri + dem on buoi + y dinh dang cho
+        renderTodayStats();
+        renderMultiSelectBar();
       });
     });
     var minToggle = $("minimalToggle");
