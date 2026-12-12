@@ -761,8 +761,8 @@
           <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
           <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative flex shrink-0 items-center gap-1.5" data-dropdown>
-  <button  type="button"   class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[132px]">
-    <span id="deckFilterLabel" class="dropdown-label">Hàng đợi: Ngẫu nhiên</span>
+  <button  type="button" aria-label="Hàng đợi: Ngẫu nhiên" title="Hàng đợi: Ngẫu nhiên" style="min-width:122px" class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold">
+    <span id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>
     <svg class="dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <ul id="deckFilterMenu" class="dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm">
@@ -4229,7 +4229,16 @@
     if (startBtn) startBtn.disabled = !selectedLessonIds.length || remain === 0 || remain === "…";
     if (clearBtn) clearBtn.disabled = !selectedLessonIds.length;
     var fl = $("deckFilterLabel");
-    if (fl) fl.textContent = "Hàng đợi: " + deckFilterLabel(deckFilter);
+    if (fl) {
+      /* Nut chi hien gia tri cho gon; aria-label/tooltip van giu
+       * "Hang doi: <gia tri>" de tro nang/hover biet day la gi. */
+      fl.textContent = deckFilterLabel(deckFilter);
+      var deckBtn = fl.closest("button");
+      if (deckBtn) {
+        deckBtn.setAttribute("aria-label", "Hàng đợi: " + deckFilterLabel(deckFilter));
+        deckBtn.title = "Hàng đợi: " + deckFilterLabel(deckFilter);
+      }
+    }
     document.querySelectorAll(".deck-filter-item").forEach(function (b) {
       b.classList.toggle("font-semibold", b.dataset.deckFilter === deckFilter);
     });
