@@ -144,6 +144,7 @@ def test_foundation_schemas_light_has_no_content():
             tags=["particle"],
             level="A1",
             sort_order=4,
+            search_keywords="tro tu particle",
         )
     )
     full = FoundationOut.model_validate(row)
@@ -153,6 +154,8 @@ def test_foundation_schemas_light_has_no_content():
     assert "content" not in light
     assert "example" not in light
     assert light["summary"] == "tóm tắt"
+    # UI PR262 tìm phía client trên thẻ nhẹ nên list phải trả keywords.
+    assert light["search_keywords"] == "tro tu particle"
 
 
 def test_migration_single_head_v27_after_v26():
