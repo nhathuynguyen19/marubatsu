@@ -2783,12 +2783,13 @@
    * <meta name="referrer" content="no-referrer"> ở <head> vì Google trả
    * 404 khi request mang Referer (đã kiểm chứng ở trang cũ). */
   var _ttsAudio = null;
-  /* listenReveal: Nghe tu hien dap an trong luc phat, tach khoi
-     meaningShown (manual). Phat het/loi/dung -> tat listenReveal,
-     tra ve dung trang thai manual truoc do (da hien san thi giu
-     hien, dang an thi an lai). Bam/giu the giua luc nghe la manual
-     tiep quan: chot meaningShown theo mat dang thay va tat
-     listenReveal, het am khong lat nguoc lai. */
+  /* listenReveal: Nghe chi doi #wordForm cach viet -> cach doc
+     trong luc phat, tach khoi meaningShown/cardPeeking (manual).
+     Romaji/nghia/#answerPanel chi theo manual, khong lo khi chi
+     Nghe. Phat het/loi/dung -> tat listenReveal, #wordForm ve
+     dung mat manual (da hien san thi giu cach doc + dap an, dang
+     an thi ve cach viet). Bam/giu the giua luc nghe chi doi manual
+     doc lap, khong tat listenReveal. */
   var listenReveal = false;
   function endListenReveal() {
     if (!listenReveal) return;
@@ -2850,7 +2851,7 @@
     stopSpeaking();
     if (lb) lb.disabled = true;
     setListenPlaying(true);
-    listenReveal = true; // Nghe tu hien dap an trong luc phat
+    listenReveal = true; // Nghe chi doi #wordForm sang cach doc
     renderReadingLine();
     function fallback() {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
@@ -3096,10 +3097,11 @@
   /* cardPeeking = dang giu chuot/ngon tren khoi tu, hien dap an tam
      thoi; tha sau giu lau (>=300ms) an lai neu chua bam chot. */
   var cardPeeking = false;
-  /* Mat truoc cach viet; dap an (cach doc thay the + romaji/nghia)
-     hien khi bam chot (meaningShown) hoac dang giu xem nhanh
-     (cardPeeking, tha la an neu chua bam chot). */
-  function answerShown() { return meaningShown || cardPeeking || listenReveal; }
+  /* Manual: bam chot (meaningShown) hoac giu xem nhanh
+     (cardPeeking) moi hien romaji/nghia/#answerPanel. Nghe
+     (listenReveal) chi doi #wordForm sang cach doc. */
+  function manualAnswerShown() { return meaningShown || cardPeeking; }
+  function wordFormShown() { return manualAnswerShown() || listenReveal; }
   /* Mat truoc CHI cach viet written_form (kanji day du, khong rut
      kana): tuyet doi khong fallback sang reading — du lieu/cache
      thieu written_form thi hien … chu khong lo cach doc kana o mat
@@ -3194,10 +3196,11 @@
     var wf = $("wordForm");
     var face = $("wordFace");
     if (!panel) return;
-    var shown = answerShown();
+    var shown = manualAnswerShown();
+    var formShown = wordFormShown();
     if (face) {
       face.classList.toggle("card-peeking", cardPeeking);
-      face.setAttribute("aria-pressed", shown ? "true" : "false");
+      face.setAttribute("aria-pressed", formShown ? "true" : "false");
     }
     var reading = revealedReadingForm(w);
     var roma = kanaToRomaji(w.reading || "");
@@ -3219,12 +3222,11 @@
     panel.classList.toggle("answer-hidden", !shown);
     panel.setAttribute("aria-hidden", shown ? "false" : "true");
     if (copyBtn) {
-      /* Copy luon hien: mat truoc copy cach viet (khong lo dap an),
-         hien dap an copy cach doc. Cum goc the tuyet doi nen do
-         chieu cao khong bi nut day chu/tam. */
-      copyBtn.dataset.copyField = shown ? "reading" : "written";
-      copyBtn.setAttribute("aria-label", shown ? "Sao chép cách đọc" : "Sao chép cách viết");
-      copyBtn.title = shown ? "Sao chép cách đọc" : "Sao chép cách viết";
+      /* Copy luon hien va dung mat #wordForm dang thay: cach viet
+         khi an, cach doc khi manual hien hoac dang Nghe. */
+      copyBtn.dataset.copyField = formShown ? "reading" : "written";
+      copyBtn.setAttribute("aria-label", formShown ? "Sao chép cách đọc" : "Sao chép cách viết");
+      copyBtn.title = formShown ? "Sao chép cách đọc" : "Sao chép cách viết";
       copyBtn.classList.remove("hidden");
       copyBtn.disabled = false;
       copyBtn.tabIndex = 0;
@@ -3240,13 +3242,16 @@
     var romaH = romaRow ? romaRow.offsetHeight : 0;
     var meanH = meanRow ? meanRow.offsetHeight : 0;
     if (!shown) {
-      /* Mat truoc chi cach viet; romaji/nghia khong con trong DOM
-         (visual/accessibility deu khong lo), chi … mo giu cho. */
-      if (wf) wf.textContent = frontWrittenForm(w);
+      /* Manual an: romaji/nghia khong con trong DOM (visual/
+         accessibility deu khong lo), chi … mo giu cho. #wordForm
+         van la cach doc neu dang Nghe, cach viet neu khong. Do ca
+         cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
+      if (wf) wf.textContent = frontWrittenForm(w);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
+      if (wf) wf.textContent = formShown ? reading : frontWrittenForm(w);
     }
     if (formRow && formH) formRow.style.minHeight = formH + "px";
     if (romaRow && romaH) romaRow.style.minHeight = romaH + "px";
@@ -3260,10 +3265,9 @@
     if (!curWord()) return;
     if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") return; // dang dem nguoc: dap an giu hien
     cardPeeking = false;
-    /* Manual tiep quan giua luc Nghe: lat theo mat dang thay
-       (gom listenReveal) roi tat listenReveal. */
-    meaningShown = !(meaningShown || listenReveal);
-    listenReveal = false;
+    /* Manual doc lap giua luc Nghe: chi lat meaningShown,
+       listenReveal giu nguyen den het/loi/dung am. */
+    meaningShown = !meaningShown;
     markCardFlipHintSeen();
     renderReadingLine();
   }
@@ -3313,8 +3317,7 @@
          tha: an lai neu chua bam chot. Tu da doi giua cu chi (cham
          Thuoc tu chuyen) thi khong doi tu moi. */
       if (!p.cancelled && quick && curWord() === p.word) {
-        meaningShown = !(meaningShown || listenReveal);
-        listenReveal = false; // manual tiep quan, het am khong lat lai
+        meaningShown = !meaningShown; // manual doc lap, Nghe van giu #wordForm cach doc
       }
       renderReadingLine();
     });
