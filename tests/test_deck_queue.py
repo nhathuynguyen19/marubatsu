@@ -39,10 +39,15 @@ def test_named_filters_are_sequential_and_unknown_excludes_forgotten():
     ]
 
 
-def test_all_queue_is_random_all_words_and_avoids_recent_first():
+def test_all_queue_is_random_same_fsrs_set_as_default():
     items = _items()
     deck = order_deck(items, seed=7, mode="random", deck_filter="all", recent_ids=[items[0]["id"]])
-    assert {x["id"] for x in deck} == {x["id"] for x in items}
+    sequential = order_deck(items)
+    # Cung tap FSRS voi Tuan tu: loai known/forgotten chua den han,
+    # giu chua hoc/chua thuoc/50-50/den han; chi khac thu tu xao tron.
+    assert {x["id"] for x in deck} == {x["id"] for x in sequential}
+    assert "known" not in {x["id"] for x in deck}
+    assert "forgotten" not in {x["id"] for x in deck}
     assert deck[0]["id"] != items[0]["id"]
 
 

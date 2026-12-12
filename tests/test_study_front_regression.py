@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v20'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v21'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -119,7 +119,9 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert 'var deckMode = "random";' in s, f
         assert 'var deckFilter = "all";' in s, f
         assert '{ default: "Tuần tự", all: "Ngẫu nhiên", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }' in s, f
-        assert "Ngẫu nhiên (mặc định ban đầu): mọi từ, xáo trộn. Tuần tự:" in s, f
+        assert "Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập:" in s, f
+        assert 'if (f === "default" || f === "all") return !e || !entryEverKnown(e) || statsEntryDue(e);' in s, f
+        assert 'if (f === "all") return true;' not in s, f
         # State cu: normalize fallback khong doi (all+sequential -> Tuan tu),
         # reload giu deck_order/vi tri qua reorderDeckByIds.
         assert 'if (v === "all") return legacyMode === "random" ? "all" : "default";' in s, f
@@ -134,7 +136,6 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert 'deckFilter = ["default", "all", "unlearned", "unknown", "due"]' in s, f
         assert "selected_lesson_ids: selectedLessonIds.slice()" in s, f
         assert "queue_empty: selectedLessonIds.length === 0" in s, f
-        assert 'if (f === "default") return !e || !entryEverKnown(e) || statsEntryDue(e);' in s, f
         assert 'if (f === "unknown") return e.mastery_level === "unknown";' in s, f
         assert "words = shuffledWordsForLesson(ls.id)" not in s, f
     sync = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
