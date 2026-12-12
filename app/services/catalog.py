@@ -1063,13 +1063,58 @@ class DefaultCatalogService(ServiceBase):
         include_stroke_data: bool = False,
     ) -> list[dict]:
         # Danh sách đầy đủ kèm strokes/course/lesson_name, lọc số
-        # nét phía backend (Giám đốc giao 11/12).
+        # nét phía backend (Giám đốc giao 11/12). Tập chưa lọc lấy
+        # từ cache kết quả phía server khi RAM cache sẵn (dựng 1
+        # lần theo version catalog — xem catalog_cache), lọc/cắt
+        # trang chạy trên bản sao dict nên không làm bẩn cache.
+        rows = await self._kanji_rows_all()
+        result = []
+        for row in rows:
+            count = row["stroke_count_value"]
+            if stroke_count is not None and count != stroke_count:
+                continue
+            if min_strokes is not None and count < min_strokes:
+                continue
+            if max_strokes is not None and count > max_strokes:
+                continue
+            copied = dict(row)
+            if not include_stroke_data:
+                copied["stroke_data"] = None
+            result.append(copied)
+        return result
+
+    async def _kanji_rows_all(self) -> list[dict]:
+        """Toàn bộ kanji đã dựng (chưa lọc số nét, kèm stroke_data).
+
+        RAM cache sẵn: tái kiểm tra lười trước (nhóm lệch bị reload
+        + kết quả cũ hết hiệu lực), trúng cache kết quả theo version
+        thì trả ngay không quét DB/tính lại; trượt thì dựng từ RAM
+        (kanji_table + words/occurrences/lessons/courses) rồi lưu
+        theo khóa version hiện tại. Cache chưa sẵn/lỗi: đọc DB như
+        cũ (không lưu cache kết quả)."""
+        cache = self._cache
+        if cache is not None and cache.available:
+            await self._cache_versions()
+            if cache.available:
+                key = cache.kanji_rows_key()
+                if key is not None:
+                    hit = cache.get_kanji_rows(key)
+                    if hit is not None:
+                        return hit
+                    rows = self._build_kanji_rows(
+                        list(cache.kanji_table.values()),
+                        words=list(cache.words.values()),
+                        occurrences=list(cache.occurrences.values()),
+                        lessons=cache.lessons,
+                        courses=cache.courses,
+                    )
+                    cache.store_kanji_rows(key, rows)
+                    return rows
         rows = await self._page(
             lambda o, l: self._kanji.list(
                 offset=o, limit=l, only_public=True
             )
         )
-        cache = self._cache
         if cache is not None and cache.available:
             words = list(cache.words.values())
             occurrences = list(cache.occurrences.values())
@@ -1102,6 +1147,18 @@ class DefaultCatalogService(ServiceBase):
                     )
                 )
             }
+        return self._build_kanji_rows(
+            rows,
+            words=words,
+            occurrences=occurrences,
+            lessons=lessons,
+            courses=courses,
+        )
+
+    @staticmethod
+    def _build_kanji_rows(rows, *, words, occurrences, lessons, courses):
+        """Dựng dict kanji + course/lesson suy ra từ từ liên kết —
+        logic duy nhất cho cả đường RAM cache lẫn đường DB."""
         word_lesson = {}
         for occ in occurrences:
             word_lesson.setdefault(occ.word_id, occ.lesson_id)
@@ -1117,13 +1174,6 @@ class DefaultCatalogService(ServiceBase):
             strokes = []
             if isinstance(row.stroke_data, dict):
                 strokes = list(row.stroke_data.get("p") or [])
-            count = len(strokes)
-            if stroke_count is not None and count != stroke_count:
-                continue
-            if min_strokes is not None and count < min_strokes:
-                continue
-            if max_strokes is not None and count > max_strokes:
-                continue
             lesson_id = char_lesson.get(row.character)
             lesson = lessons.get(lesson_id) if lesson_id else None
             course = (
@@ -1137,10 +1187,8 @@ class DefaultCatalogService(ServiceBase):
                     "kun_reading": row.kun_reading,
                     "meaning": row.meaning,
                     "han_viet": row.han_viet,
-                    "stroke_data": (
-                        row.stroke_data if include_stroke_data else None
-                    ),
-                    "stroke_count_value": count,
+                    "stroke_data": row.stroke_data,
+                    "stroke_count_value": len(strokes),
                     "course": (course.code or course.name) if course else None,
                     "course_id": course.id if course else None,
                     "lesson_name": lesson.name if lesson else None,
