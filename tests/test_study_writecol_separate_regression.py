@@ -75,3 +75,16 @@ def test_write_card_visibility_follows_study_card_and_minimal():
         assert "body.study-minimal #writeLinkNote," in s, f
         # Hang doi rong: xoa chip, khong de chip tu cu.
         assert 'var chip0 = $("writeWordChip"); if (chip0) chip0.textContent = "";' in s, f
+
+
+def test_write_card_border_is_uniform_without_left_accent():
+    # Chu tich 13/12: khong thich vien nhan doc dam o canh trai the
+    # Luyen viet; giu vien deu quanh the va bo goc rounded-2xl.
+    for f, s in _texts():
+        assert "border: 1px solid #E5E7EB" in s, f
+        assert "border-left: 3px" not in s, f
+        assert "border-left-color: #9DB8E8" not in s, f
+        section = s[s.index('<section id="writeCol"'):]
+        section = section[:section.index(">")]
+        assert "rounded-2xl" in section, f
+        assert "border" in section, f
