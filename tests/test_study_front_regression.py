@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v17'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v18'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -288,7 +288,7 @@ def test_listen_bubble_beside_always_visible_copy():
 def test_requeue_countdown_again_half_session_flow():
     """UX 12/12 10:49/10:51/10:56, dung trinh tu: cham Chua/Quen ->
     dap an + thanh 4s -> xep cuoi buoi (tran 3); cham 50-50 -> 3s ->
-    chen truoc nhom Chua/Quen/Den han, chong lap sau 1 tu, FIFO;
+    chen dau nhom dot da cham trong buoi, chong lap sau 1 tu, FIFO;
     counter mau so khong doi; Tiep qua ngay khong nhay/cham dup;
     doi bai/filter huy hen; thanh 5px mot mau HSL khong gradient,
     giu cho 0px, reduced-motion steps."""
@@ -322,9 +322,9 @@ def test_requeue_countdown_again_half_session_flow():
         assert "function advanceFromRequeue(pending)" in s, f
         assert "words.splice(curIdx, 1);" in s, f
         assert "insertAt = words.length; // xep cuoi hang doi buoi" in s, f
-        assert "if (isPriorityQueueWord(words[i]))" in s, f
-        assert "if (insertAt < curIdx + 1) insertAt = curIdx + 1;" in s, f
-        assert "function isPriorityQueueWord(w)" in s, f
+        assert "insertAt = halfRequeueInsertIndex();" in s, f
+        assert "function isSessionGradedBatchWord(w)" in s, f
+        assert "isPriorityQueueWord" not in s, f
         # mau so buoi khong doi: Chua/50-50 khong tru membership
         grade = s[s.index('document.querySelectorAll(".grade-btn")'):]
         assert "scheduleRequeueAdvance(w, grade);" in grade, f
@@ -360,3 +360,52 @@ def test_reload_default_does_not_resurrect_known_from_deck_order():
         assert "sessionIds[String(w.id)]" in aq, f
         assert '!(e && e.mastery_level === "known")' in aq, f
         assert "if (wanted[String(w.id)] && !inDeck[String(w.id)])" not in aq, f
+
+
+def test_half_inserts_at_head_of_session_graded_batch_only():
+    """50-50 chen dau nhom dot da cham trong buoi, KHONG chen theo tu
+    uu tien chua cham sap toi (Chua/Quen/Den han buoi truoc); chua co
+    nhom da cham thi cuoi hang; nhieu 50-50 FIFO qua cac 50-50 lien
+    tiep o dau nhom; tran 3/counter/Next giu nguyen."""
+    for f, s in _texts():
+        fn = s[s.index("function isSessionGradedBatchWord(w)"):]
+        fn = fn[:fn.index("function saveSessionEndState()")]
+        # moc duy nhat: nhan on lai trong buoi (ke ca reload khoi phuc)
+        assert "return !!w && !!sessionReviewRounds[String(w.id)];" in fn, f
+        # khong xet mastery/due cua tu chua cham sap toi lam moc
+        assert "statsEntryDue" not in fn, f
+        assert '"unknown"' not in fn and '"forgotten"' not in fn, f
+        # chua co nhom -> cuoi hang; FIFO qua 50-50 lien tiep dau nhom
+        assert "if (insertAt < 0) return words.length;" in fn, f
+        assert "while (insertAt < words.length && isSessionHalfBatchWord(words[insertAt])) insertAt++;" in fn, f
+        assert 'e.mastery_level === "half"' in fn, f
+        # chong lap ngay + khong vuot cuoi hang
+        assert "if (insertAt < curIdx + 1) insertAt = curIdx + 1;" in fn, f
+        assert "if (insertAt > words.length) insertAt = words.length;" in fn, f
+        # tran 3 + mot ban duy nhat + counter khong tru membership
+        assert "var SESSION_REQUEUE_MAX = 3;" in s, f
+        assert "words.splice(curIdx, 1);" in s, f
+        assert "words.splice(insertAt, 0, w);" in s, f
+
+
+def test_known_grade_900ms_countdown_bar():
+    """Da thuoc: thanh mong dem nguoc trong 900ms cho nghia, mot mau
+    HSL xanh->vang->do muot khong gradient, giu cho san (wrap 5px +
+    note min-height) nen khong nhay; giu nut Tiep dung ca hen+thanh."""
+    for f, s in _texts():
+        assert "durationMs: 900, remainingMs: 900" in s, f
+        paint = s[s.index("function paintRequeueBar()"):]
+        paint = paint[:paint.index("function armGradeAdvanceTimer()")]
+        assert 'pending.kind === "known"' not in paint, f
+        assert "bar.style.background = requeueBarColor(ratio);" in paint, f
+        assert "#requeueBarWrap { height: 5px;" in s, f
+        assert "#requeueNote { min-height: 20px;" in s, f
+        bar_css = s[s.index("#requeueBar {"):s.index("#requeueBar {") + 200]
+        assert "linear-gradient" not in bar_css, f
+        # mau moc: xanh 142 -> vang 45 -> do 0, noi suy HSL mot mau
+        assert "[142, 71, 40]" in s and "[45, 93, 47]" in s and "[0, 72, 51]" in s, f
+        # arm dung remainingMs chung 900/3000/4000, ve thanh moi kind
+        arm = s[s.index("function armGradeAdvanceTimer()"):]
+        arm = arm[:arm.index("function pauseRequeueCountdown()")]
+        assert "var wait = Math.max(0, pending.remainingMs);" in arm, f
+        assert 'pending.kind !== "known"' not in arm, f
