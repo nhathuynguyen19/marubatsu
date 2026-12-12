@@ -30,7 +30,8 @@ async def create_foundation(
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     row = await catalog.create_foundation(
-        is_admin=True, **body.model_dump()
+        is_admin=True, actor_id=claims.user_id,
+        **body.model_dump()
     )
     # Bước 3 cache server: write-through dòng vừa tạo + tái kiểm
     # tra ngay.
@@ -83,6 +84,7 @@ async def update_foundation(
     row = await catalog.update_foundation(
         foundation_id=foundation_id,
         is_admin=True,
+        actor_id=claims.user_id,
         **body.model_dump(exclude_unset=True),
     )
     # Bước 3 cache server: write-through dòng vừa sửa (kể cả khôi
@@ -100,7 +102,8 @@ async def delete_foundation(
     """Xóa mềm kiến thức nền: is_deleted=True, khôi phục được qua
     PATCH với is_deleted=False (như điểm ngữ pháp)."""
     row = await catalog.delete_foundation(
-        foundation_id=foundation_id, is_admin=True
+        foundation_id=foundation_id, is_admin=True,
+        actor_id=claims.user_id,
     )
     # Bước 3 cache server: write-through gỡ dòng khỏi RAM + tái
     # kiểm tra ngay.

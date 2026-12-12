@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
+    AdminAuditLog,
     Course,
     GrammarFoundation,
     GrammarPoint,
@@ -164,19 +165,28 @@ class CatalogService(Protocol):
         ...
 
     async def create_grammar_point(
-        self, **fields
+        self, *, actor_id: UUID | None = None, **fields
     ) -> GrammarPoint:
         """Admin tạo điểm ngữ pháp, course_id đồng bộ từ bài."""
         ...
 
     async def update_grammar_point(
-        self, grammar_point_id: str, **fields
+        self, grammar_point_id: str, *,
+        actor_id: UUID | None = None, **fields
     ) -> GrammarPoint:
         """Admin sửa điểm ngữ pháp, đổi bài thì course_id theo bài."""
         ...
 
+    async def delete_grammar_point(
+        self, grammar_point_id: str, *,
+        actor_id: UUID | None = None,
+    ) -> GrammarPoint:
+        """Admin xóa mềm điểm ngữ pháp + ghi nhật ký."""
+        ...
+
     async def create_foundation(
-        self, *, is_admin: bool = False, **fields
+        self, *, is_admin: bool = False,
+        actor_id: UUID | None = None, **fields
     ) -> GrammarFoundation:
         """Admin tạo kiến thức nền mới trong Kho (Đ15)."""
         ...
@@ -186,6 +196,7 @@ class CatalogService(Protocol):
         *,
         foundation_id: UUID,
         is_admin: bool = False,
+        actor_id: UUID | None = None,
         **fields,
     ) -> GrammarFoundation:
         """Admin sửa kiến thức nền trong Kho (Đ15) — chỉ sửa trường
@@ -194,7 +205,8 @@ class CatalogService(Protocol):
         ...
 
     async def delete_foundation(
-        self, *, foundation_id: UUID, is_admin: bool = False
+        self, *, foundation_id: UUID, is_admin: bool = False,
+        actor_id: UUID | None = None,
     ) -> GrammarFoundation:
         """Admin xóa mềm kiến thức nền trong Kho (Đ15): is_deleted =
         True, khôi phục được qua PATCH với is_deleted=False."""
@@ -306,6 +318,22 @@ class DefaultCatalogService(ServiceBase):
         # Bước 2: RAM cache dữ liệu chung (None = chưa có cache, đọc
         # DB như cũ — test cũ + service xây tay không truyền cache).
         self._cache = cache
+
+    def _audit(self, actor_id, action, entity_type, entity_id,
+               summary, details=None) -> None:
+        """Thêm dòng nhật ký vào cùng transaction (@atomic commit).
+
+        Chỉ ghi tên trường đã đổi, không ghi giá trị nhạy cảm.
+        Session giả trong test không có add() thì bỏ qua êm.
+        """
+        add = getattr(self._session, "add", None)
+        if add is None:
+            return
+        add(AdminAuditLog(
+            actor_id=actor_id, action=action,
+            entity_type=entity_type, entity_id=str(entity_id),
+            summary=summary, details=details or {},
+        ))
 
     async def _use_cache(self) -> bool:
         """Cache dùng được cho lần đọc này không — chờ preload nếu
@@ -702,7 +730,9 @@ class DefaultCatalogService(ServiceBase):
         return extras
 
     @atomic
-    async def create_grammar_point(self, **fields) -> GrammarPoint:
+    async def create_grammar_point(
+        self, *, actor_id: UUID | None = None, **fields
+    ) -> GrammarPoint:
         extras = self._pop_grammar_extras(fields)
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
@@ -718,11 +748,15 @@ class DefaultCatalogService(ServiceBase):
             await self._grammar_points.replace_grammar_extras(
                 point, **extras
             )
+        self._audit(actor_id, "create", "grammar_point", point.id,
+                    f"Thêm điểm ngữ pháp “{point.title}”",
+                    {"fields": sorted(fields)})
         return point
 
     @atomic
     async def update_grammar_point(
-        self, grammar_point_id: str, **fields
+        self, grammar_point_id: str, *,
+        actor_id: UUID | None = None, **fields
     ) -> GrammarPoint:
         point = await self._grammar_points.get_by_id(
             grammar_point_id, include_inactive=True
@@ -746,6 +780,28 @@ class DefaultCatalogService(ServiceBase):
             await self._grammar_points.replace_grammar_extras(
                 point, **extras
             )
+        self._audit(actor_id, "update", "grammar_point", point.id,
+                    f"Sửa điểm ngữ pháp “{point.title}”",
+                    {"fields": sorted(fields) + sorted(extras)})
+        return point
+
+    @atomic
+    async def delete_grammar_point(
+        self, grammar_point_id: str, *,
+        actor_id: UUID | None = None,
+    ) -> GrammarPoint:
+        point = await self._grammar_points.get_by_id(
+            grammar_point_id, include_inactive=True
+        )
+        if point is None:
+            raise NotFoundError(
+                f"không có điểm ngữ pháp {grammar_point_id}"
+            )
+        point.is_deleted = True
+        point.edited_at = datetime.now(timezone.utc)
+        await self._grammar_points.update(point)
+        self._audit(actor_id, "delete", "grammar_point", point.id,
+                    f"Xóa mềm điểm ngữ pháp “{point.title}”")
         return point
 
     # -- Admin quản trị kiến thức nền (Đ15) ------------------------------
@@ -818,7 +874,8 @@ class DefaultCatalogService(ServiceBase):
 
     @atomic
     async def create_foundation(
-        self, *, is_admin: bool = False, **fields
+        self, *, is_admin: bool = False,
+        actor_id: UUID | None = None, **fields
     ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới thêm được kiến thức nền")
@@ -839,6 +896,9 @@ class DefaultCatalogService(ServiceBase):
             **fields,
         )
         await self._foundations.add(row)
+        self._audit(actor_id, "create", "foundation", row.id,
+                    f"Thêm kiến thức nền “{row.topic}”",
+                    {"fields": sorted(fields)})
         return row
 
     @atomic
@@ -847,6 +907,7 @@ class DefaultCatalogService(ServiceBase):
         *,
         foundation_id: UUID,
         is_admin: bool = False,
+        actor_id: UUID | None = None,
         **fields,
     ) -> GrammarFoundation:
         if not is_admin:
@@ -873,11 +934,15 @@ class DefaultCatalogService(ServiceBase):
             setattr(row, key, value)
         row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.update(row)
+        self._audit(actor_id, "update", "foundation", row.id,
+                    f"Sửa kiến thức nền “{row.topic}”",
+                    {"fields": sorted(fields)})
         return row
 
     @atomic
     async def delete_foundation(
-        self, *, foundation_id: UUID, is_admin: bool = False
+        self, *, foundation_id: UUID, is_admin: bool = False,
+        actor_id: UUID | None = None,
     ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xóa được kiến thức nền")
@@ -886,6 +951,8 @@ class DefaultCatalogService(ServiceBase):
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
         row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.delete(row)
+        self._audit(actor_id, "delete", "foundation", row.id,
+                    f"Xóa mềm kiến thức nền “{row.topic}”")
         return row
 
     async def get_foundation(

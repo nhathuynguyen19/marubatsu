@@ -46,6 +46,10 @@ class FakeSession:
     def __init__(self) -> None:
         self.commits = 0
         self.rollbacks = 0
+        self.added = []
+
+    def add(self, entity) -> None:
+        self.added.append(entity)
 
     async def commit(self) -> None:
         self.commits += 1

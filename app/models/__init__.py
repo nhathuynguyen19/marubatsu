@@ -7,6 +7,7 @@ lesson_kanji, word_kanji, word_characters, foundation_grammar_points,
 feedbacks (thêm ở V4, 10/12), user_consents.
 """
 
+from .admin_audit import AdminAuditLog
 from .base import Base
 from .content import (
     Course,
@@ -40,6 +41,7 @@ from .users import (
 )
 
 __all__ = [
+    "AdminAuditLog",
     "Base",
     "Course",
     "CustomWord",

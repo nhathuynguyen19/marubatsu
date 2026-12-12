@@ -737,17 +737,17 @@
   }
   function adminCreateGrammar(data) {
     /* POST /kho/grammar (201) — admin them diem ngu phap (nhom 2). */
-    return api('/kho/grammar', { method: 'POST', body: data });
+    return api('/catalog/kho/grammar', { method: 'POST', body: data });
   }
   function adminUpdateGrammar(grammarId, data) {
     /* PATCH /kho/grammar/{id} — sua diem ngu phap (ghi de toan bo
        truong); gui is_deleted=false de khoi phuc diem da xoa mem. */
-    return api('/kho/grammar/' + grammarId, { method: 'PATCH', body: data });
+    return api('/catalog/kho/grammar/' + grammarId, { method: 'PATCH', body: data });
   }
   function adminDeleteGrammar(grammarId) {
     /* DELETE /kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
        is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
-    return api('/kho/grammar/' + grammarId, { method: 'DELETE' });
+    return api('/catalog/kho/grammar/' + grammarId, { method: 'DELETE' });
   }
   function adminListFoundations() {
     /* GET /kho/foundations — danh sach admin (PageOut {items, total});
@@ -766,6 +766,10 @@
        phuc muc da xoa mem; example "" de xoa vi du, null thi giu nguyen
        (theo ghi chu cua Code Business). */
     return api('/kho/foundations/' + foundationId, { method: 'PATCH', body: data });
+  }
+  function adminListAuditLogs(params) {
+    var q = new URLSearchParams(params || {}).toString();
+    return api('/admin/audit-logs' + (q ? '?' + q : ''), {});
   }
   function adminDeleteFoundation(foundationId) {
     /* DELETE /kho/foundations/{id} — XOA MEM (tra FoundationOut voi
@@ -1053,6 +1057,7 @@
     adminCreateFoundation: adminCreateFoundation,
     adminUpdateFoundation: adminUpdateFoundation,
     adminDeleteFoundation: adminDeleteFoundation,
+    adminListAuditLogs: adminListAuditLogs,
     currentUser: currentUser,
     getAccessToken: getAccessToken,
     ready: ready,

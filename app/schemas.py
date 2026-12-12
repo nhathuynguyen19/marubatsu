@@ -174,6 +174,7 @@ class GrammarPointPatch(BaseModel):
     examples_list: list[GrammarExampleIn] | None = None
     relation_ids: list[str] | None = None
     foundation_ids: list[UUID] | None = None
+    is_deleted: bool | None = None
 
 
 class GrammarTabStateIn(BaseModel):
@@ -298,6 +299,20 @@ class FoundationListOut(_Out):
         if v is None:
             return [] if info.field_name == "tags" else 0
         return v
+
+
+class AdminAuditLogOut(_Out):
+    """Một dòng nhật ký quản trị (Admin giai đoạn A)."""
+
+    id: UUID
+    actor_id: UUID | None = None
+    actor_username: str | None = None
+    action: str
+    entity_type: str
+    entity_id: str
+    summary: str
+    details: dict = {}
+    created_at: datetime | None = None
 
 
 class WrittenCharacterOut(_Out):

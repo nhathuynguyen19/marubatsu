@@ -407,7 +407,9 @@ async def create_grammar_point(
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Admin tạo điểm ngữ pháp — course_id đồng bộ từ lesson_id."""
-    return await catalog.create_grammar_point(**body.model_dump())
+    return await catalog.create_grammar_point(
+        actor_id=claims.user_id, **body.model_dump()
+    )
 
 
 @router.patch(
@@ -422,7 +424,24 @@ async def update_grammar_point(
 ):
     """Admin sửa điểm ngữ pháp — đổi bài thì course_id theo bài."""
     return await catalog.update_grammar_point(
-        grammar_point_id, **body.model_dump(exclude_unset=True)
+        grammar_point_id, actor_id=claims.user_id,
+        **body.model_dump(exclude_unset=True),
+    )
+
+
+@router.delete(
+    "/kho/grammar/{grammar_point_id}",
+    response_model=GrammarPointOut,
+)
+async def delete_grammar_point(
+    grammar_point_id: str,
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    """Admin xóa mềm điểm ngữ pháp (khôi phục qua PATCH
+    is_deleted=false) + ghi nhật ký quản trị."""
+    return await catalog.delete_grammar_point(
+        grammar_point_id, actor_id=claims.user_id
     )
 
 
