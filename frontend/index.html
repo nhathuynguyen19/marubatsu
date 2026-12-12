@@ -831,10 +831,9 @@
      #2F4B7C, goc phai phia tren tab bar (cach day 78px, tab bar cao 66px),
      icon bong bong chat trang + nhan "Gop y / Bao loi". Bam mo form. Chi
      mobile (md:hidden); desktop dung link o sidebar. -->
-<button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] z-50 w-14 h-14 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" aria-label="Góp ý / Báo lỗi">
+<button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] w-11 h-11 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" style="z-index:80" aria-label="Góp ý / Báo lỗi">
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
-<span id="feedbackFabLabel" class="md:hidden fixed right-[78px] bottom-[94px] z-50 bg-[#111827] text-white text-[11px] px-[9px] py-[5px] rounded-full whitespace-nowrap">Góp ý / Báo lỗi</span>
 <script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.30f327b3f481.js" defer></script>
@@ -5441,7 +5440,7 @@
       body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
-      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để bắt đầu từ đầu hàng đợi, “Bỏ chọn hết” làm hàng đợi trống." },
+      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
       body: "Mặc định: tuần tự các từ đến hạn hoặc chưa từng thuộc. Tất cả: mọi từ, ngẫu nhiên. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
@@ -5882,12 +5881,12 @@
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
     var msStart = $("multiSelectStart");
     if (msStart) msStart.addEventListener("click", function () {
-      loadUserInteracted = true;
+      /* Chu tich 12/12 06:40: nut nay CHI cuon/điều hướng mượt tới
+       * thẻ học. Hàng đợi/lọc đã áp ngay khi chọn/đổi Hàng đợi nên
+       * tuyệt đối không applyQueue/lọc/tạo hàng đợi/đổi chọn-lọc/
+       * tiến độ/từ hiện tại ở đây. */
       if (!selectedLessonIds.length) return;
-      /* Hang doi da ap ngay khi chon/doi loc; nut nay la diem bat dau
-       * ro rang: ap lai cung duong applyQueue (ve tu dau) roi cuon
-       * toi the hoc, khong tao duong xac nhan rieng. */
-      applyQueue().then(function () { scrollStudyCardIntoView(); });
+      scrollStudyCardIntoView();
     });
     var msClear = $("multiSelectClear");
     if (msClear) msClear.addEventListener("click", function (ev) { if (ev) ev.preventDefault(); loadUserInteracted = true; clearLessonSelection(); });
