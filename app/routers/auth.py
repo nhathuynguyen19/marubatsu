@@ -270,6 +270,7 @@ async def change_username(
 
 
 @router.put("/me/avatar")
+@router.post("/me/avatar")
 async def upload_avatar(
     request: Request,
     user: User = Depends(get_current_user),

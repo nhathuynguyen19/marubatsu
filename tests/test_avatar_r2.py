@@ -97,3 +97,13 @@ def test_r2_put_signature_headers(monkeypatch):
     assert captured["headers"]["Authorization"].startswith(
         "AWS4-HMAC-SHA256 Credential=test-access/"
     )
+
+
+def test_avatar_route_methods():
+    from app.routers.auth import router
+
+    methods = set()
+    for route in router.routes:
+        if getattr(route, "path", "") == "/auth/me/avatar":
+            methods.update(route.methods or set())
+    assert {"PUT", "POST"} <= methods
