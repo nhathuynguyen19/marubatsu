@@ -38,6 +38,13 @@
   var pending = null;      // {uid, full, resolve} khi modal dang mo
   var checkPromise = null; // check() dang chay (chong mo trung)
   var syncInFlight = false;
+  /* auth.js tu check() khi mo trang, Study check() lai ngay sau do.
+   * Giu ket qua thanh cong 30s theo dung uid + fingerprint du lieu
+   * local de lan hai dung lai full, khong tai /sync/full trung. Du
+   * lieu local/flag/pending doi hoac syncNow thu cong (force) thi
+   * kiem tuoi lai; loi khong memo de con duong thu lai. */
+  var CHECK_MEMO_MS = 30000;
+  var lastCheckMemo = null; // {uid, fingerprint, at, result}
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
@@ -56,6 +63,16 @@
   function ownerMismatch(uid) {
     var owner = cacheOwner();
     return !!(owner && owner.indexOf("user:") === 0 && owner !== "user:" + uid);
+  }
+  function checkFingerprint(uid) {
+    return [
+      uid || "",
+      lsGet(GRADE_CACHE_KEY) || "",
+      lsGet(STATE_CACHE_KEY) || "",
+      lsGet(GRADE_CACHE_OWNER_KEY) || "",
+      uid ? (lsGet(SYNC_CHOICE_KEY_PREFIX + uid) || "") : "",
+      uid ? (lsGet(SYNC_PENDING_KEY_PREFIX + uid) || "") : ""
+    ].join("\n");
   }
   function emit(name, detail) {
     try {
@@ -420,17 +437,25 @@
     return new Promise(function (resolve) { pending = { uid: uid, full: full, resolve: resolve }; });
   }
 
-  function check() {
+  function check(opts) {
+    opts = opts || {};
     if (window !== window.top) return Promise.resolve({ shown: false, reason: "iframe" });
     if (pending) return new Promise(function (resolve) {
       var prev = pending.resolve;
       pending.resolve = function (r) { prev(r); resolve(r); };
     });
     if (checkPromise) return checkPromise;
+    var checkUid = null;
     checkPromise = currentUser().then(function (user) {
       if (!user) return { shown: false, reason: "guest" };
       var uid = user.id || user.user_id || user.email || null;
+      checkUid = uid;
       if (!uid) return { shown: false, reason: "no-uid" };
+      if (!opts.force && lastCheckMemo && lastCheckMemo.uid === uid &&
+          Date.now() - lastCheckMemo.at < CHECK_MEMO_MS &&
+          lastCheckMemo.fingerprint === checkFingerprint(uid)) {
+        return lastCheckMemo.result;
+      }
       if (ownerMismatch(uid)) {
         /* Cache cua tai khoan truoc tren may chung: khong hoi/khong day
          * vao tai khoan nay, thay bang du lieu server cua tai khoan nay. */
@@ -457,7 +482,19 @@
         return { shown: false, reason: "error", fullFailed: true };
       });
     }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; })
-      .then(function (r) { checkPromise = null; return r; });
+      .then(function (r) {
+        checkPromise = null;
+        if (checkUid && r && !r.shown && !r.fullFailed &&
+            r.reason !== "error" && r.reason !== "no-full") {
+          lastCheckMemo = {
+            uid: checkUid,
+            fingerprint: checkFingerprint(checkUid),
+            at: Date.now(),
+            result: r
+          };
+        }
+        return r;
+      });
     return checkPromise;
   }
 
@@ -518,7 +555,7 @@
   function syncNow(opts) {
     opts = opts || {};
     if (opts.skipCheck) return pushNow(opts);
-    return check().then(function (r) {
+    return check({ force: true }).then(function (r) {
       if (r && r.fullFailed) {
         // Chua xac dinh duoc co can chon dong bo hay khong (/sync/full loi):
         // KHONG push truoc khi nguoi dung chon; thu lai sau (tab/tai lai/profile).

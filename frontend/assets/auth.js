@@ -25,6 +25,11 @@
    * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
    * lieu chinh (topAuth), khong tu goi rieng. */
   var KEY_ME = 'marubatsu-me';
+  /* Moc kiem tra lai /auth/me gan nhat: reload/chuyen trang trong
+   * 60s dung cache ngay, khong ban lai request nen moi document.
+   * Sau 60s moi revalidate 1 lan de cap nhat ten/avatar/vai tro. */
+  var KEY_ME_VALIDATED_AT = 'marubatsu-me-validated-at-v1';
+  var ME_REVALIDATE_MS = 60000;
   /* Access token luu sessionStorage (tang toc login/refresh, Chu tich
    * hoi 11/12): document moi (redirect sau login, chuyen trang) dung
    * lai token con han thay vi POST /auth/refresh noi tiep (~2,65s live)
@@ -253,14 +258,28 @@
     } catch (e) { return null; }
   }
   function writeMeCache(u) {
-    try { if (u) localStorage.setItem(KEY_ME, JSON.stringify(u)); } catch (e) {}
+    try {
+      if (!u) return;
+      localStorage.setItem(KEY_ME, JSON.stringify(u));
+      localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now()));
+    } catch (e) {}
+  }
+  function readMeValidatedAt() {
+    try { return Number(localStorage.getItem(KEY_ME_VALIDATED_AT)) || 0; }
+    catch (e) { return 0; }
+  }
+  function markMeRevalidateAttempt() {
+    try { localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now())); } catch (e) {}
   }
   /* Xoa cache /auth/me ca bo nho JS lan localStorage (dang nhap, dang
    * xuat, doi vai tro, sua ho so deu goi ham nay de lan sau tai lai). */
   function clearMeCache() {
     meCache = null;
     mePromise = null;
-    try { localStorage.removeItem(KEY_ME); } catch (e) {}
+    try {
+      localStorage.removeItem(KEY_ME);
+      localStorage.removeItem(KEY_ME_VALIDATED_AT);
+    } catch (e) {}
   }
   function invalidateMe() { clearMeCache(); }
 
@@ -511,11 +530,14 @@
     var cached = readMeCache();
     if (cached) {
       meCache = cached;
-      /* Tra cache ngay (khong chan nap hoc), kiem tra lai /auth/me o
-       * nen 1 lan/document: doi vai tro/ten thi cap nhat cache + vung
-       * auth. Loi thi giu cache, khong pha trang. */
-      if (!meRevalidated) {
+      /* Tra cache ngay (khong chan nap hoc). Chi kiem tra lai
+       * /auth/me o nen khi moc kiem tra truoc da qua 60s; ghi moc
+       * truoc khi goi de reload lien tuc/offline khong ban lai.
+       * Doi vai tro/ten thi cap nhat cache + vung auth. Loi thi giu
+       * cache, khong pha trang. */
+      if (!meRevalidated && Date.now() - readMeValidatedAt() >= ME_REVALIDATE_MS) {
         meRevalidated = true;
+        markMeRevalidateAttempt();
         getAccessToken().then(function (token) {
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });

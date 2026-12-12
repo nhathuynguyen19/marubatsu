@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v27'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -542,7 +542,7 @@ def test_toolbar_row1_without_redundant_lesson_info_span():
         assert row.index('id="deckFilterLabel"') < row.index('id="minimalToggle"'), f
         assert row.index('id="minimalToggle"') < row.index('id="wordCounterStatus"'), f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
 
 
 def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
@@ -564,7 +564,7 @@ def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
         assert 'deckBtn.title = "Hàng đợi: " + deckFilterLabel(deckFilter);' in s, f
         assert 'title: "Hàng đợi",' in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
 
 
 def test_load_notice_hidden_after_successful_render_fetch200():
@@ -592,4 +592,47 @@ def test_load_notice_hidden_after_successful_render_fetch200():
         assert "if (!markFirstRenderDone(true))" in s, f
         assert "if (!studyRenderVisible()) {\n          firstRenderDone = false;" in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
+
+
+def test_study_open_request_dedupe_auth_sync_state():
+    """Mo Hoc da dang nhap khong ban request trung:
+    auth.js check modal truoc, Study check lai ngay sau phai dung lai
+    full da tai (memo 30s theo uid + fingerprint local; loi khong
+    memo; syncNow thu cong force kiem tuoi). Reload trong 60s dung
+    cache /auth/me, khong revalidate nen moi document. Da co state
+    local thi bo /study/states/study rieng vi /sync/full restore da
+    chua study_states; chua co state local van goi som, full loi thi
+    goi state lam fallback. SW bump de shell cu khong giu asset cu."""
+    sync_modal = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
+    assert "var CHECK_MEMO_MS = 30000;" in sync_modal
+    assert "function checkFingerprint(uid)" in sync_modal
+    for key in ("GRADE_CACHE_KEY", "STATE_CACHE_KEY", "GRADE_CACHE_OWNER_KEY",
+                "SYNC_CHOICE_KEY_PREFIX + uid", "SYNC_PENDING_KEY_PREFIX + uid"):
+        assert key in sync_modal[sync_modal.index("function checkFingerprint(uid)"):], key
+    assert "function check(opts)" in sync_modal
+    assert "!opts.force && lastCheckMemo" in sync_modal
+    assert "Date.now() - lastCheckMemo.at < CHECK_MEMO_MS" in sync_modal
+    assert "lastCheckMemo.fingerprint === checkFingerprint(uid)" in sync_modal
+    assert "!r.shown && !r.fullFailed" in sync_modal
+    assert 'r.reason !== "error" && r.reason !== "no-full"' in sync_modal
+    assert "return check({ force: true })" in sync_modal
+
+    auth = (ROOT / "frontend/assets/auth.js").read_text(encoding="utf-8")
+    assert "var KEY_ME_VALIDATED_AT = 'marubatsu-me-validated-at-v1';" in auth
+    assert "var ME_REVALIDATE_MS = 60000;" in auth
+    assert "Date.now() - readMeValidatedAt() >= ME_REVALIDATE_MS" in auth
+    assert "markMeRevalidateAttempt();" in auth
+    clear = auth[auth.index("function clearMeCache()"):]
+    clear = clear[:clear.index("function invalidateMe()")]
+    assert "localStorage.removeItem(KEY_ME_VALIDATED_AT)" in clear
+
+    for f, s in _texts():
+        assert "var studyStateBackgroundRequested = false;" in s, f
+        assert "function fetchStudyStateBackground(warmP, force)" in s, f
+        assert "if (!force && localTarget && (localTarget.lesson_id || localTarget.queue_empty))" in s, f
+        assert "studyStateBackgroundRequested = true;" in s, f
+        assert "fetchStudyStateBackground(Promise.resolve(true), true);" in s, f
+        assert "fullUnavailable && !studyStateBackgroundRequested" in s, f
+    gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
