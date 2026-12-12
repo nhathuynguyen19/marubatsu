@@ -82,3 +82,28 @@ def test_gioi_thieu_route_seo():
     assert 'rel="canonical"' in tags
     assert "application/ld+json" in tags
     assert "og:title" in tags
+
+
+def test_gioi_thieu_full_prototype_no_placeholder():
+    """Regression: /gioi-thieu phai la prototype day du, khong placeholder/href#."""
+    with _client() as client:
+        r = client.get("/gioi-thieu")
+    assert r.status_code == 200
+    text = r.text
+    # Thong diep 2 dong + CTA dich that
+    assert "Tiếng Nhật khó" in text and "có Marubatsu" in text
+    assert "Bí kíp học Marugoto" in text
+    assert "Học thử ngay · Miễn phí" in text
+    assert 'href="/study"' in text and 'href="/register"' in text
+    # So lieu production sau Lo2 + FAQ
+    for token in ("66", "2.368", "113", "1.039"):
+        assert token in text
+    assert 'id="faq"' in text
+    # OG 1200x630 rieng
+    assert "og-gioi-thieu-1200x630.png" in text
+    assert 'property="og:image:width" content="1200"' in text
+    assert 'property="og:image:height" content="630"' in text
+    # Khong placeholder / link chet
+    assert 'href="#"' not in text
+    assert "sẽ được cập nhật từ dữ liệu production" not in text
+    assert "mock-note" not in text and "chưa công bố" not in text
