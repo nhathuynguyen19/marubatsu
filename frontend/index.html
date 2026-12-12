@@ -172,7 +172,7 @@
     .course-code { display: none; }
   }
   /* Checklist cu (ra soat 11/12): mobile luyen viet an Reset/Am viet/
-     2 nut che do (giu Nghe), desktop giu nguyen. Tieu de ke mobile
+     2 nut che do, desktop giu nguyen (Nghe o bong bong goc the). Tieu de ke mobile
      chi con "Kệ sách" (dropdown ben canh da hien ma khoa gon) de
      khong bi cat chu; toggle/dropdown thu gon cho thoang hang. */
   @media (max-width: 767px) {
@@ -242,7 +242,7 @@
      nhanh -> hien/an dap an ngay. Chi khoi tu
      (#wordFace) nhan cu chi, khong dung o luyen viet/nut nghe/nut cham;
      touch-action pan-y de vuot doc van cuon trang (pointercancel huy giu). */
-  #wordFace { cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
+  #wordFace { position: relative; cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
     touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     transition: background-color .15s ease; }
   #wordFace.card-peeking { background-color: #F3F4F6; }
@@ -321,7 +321,7 @@
     text-align: center; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }
   #answerMeaning { overflow-wrap: anywhere; text-align: center; }
-  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
+  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/vung viet (Nghe/Copy bong bong goc the van hien)
      + ke sach, chi the lon doc/romaji/dich + tien do (desktop) + cham;
      mobile chi the + cham (an ca tien do). Tat Minimal day du nhu cu. */
   #minimalToggle { display: inline-flex; align-items: center; gap: 7px; flex: none;
@@ -384,22 +384,52 @@
      day chu lech tam 15px khi hien dap an). Tu dai xuong hang van
      giua; an copy (mat truoc) cot giua khong doi vi tri. */
   .word-form-row { display: grid; align-items: center;
-    grid-template-columns: minmax(30px,1fr) minmax(0,auto) minmax(30px,1fr);
+    grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
     min-width: 0; }
   .word-form-row #wordForm { grid-column: 2; justify-self: center; }
-  .word-form-row .copy-btn { grid-column: 3; justify-self: start;
-    margin-left: 8px; }
-  .copy-btn { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex;
-    align-items: center; justify-content: center; border-radius: 6px;
+  /* Nghe bong bong nho canh Copy o goc the (12/12): cum tuyet doi
+     goc phai #wordFace nen khong day chu/tam, khong doi chieu cao
+     hang; vung bam 44x44, bong hien thi 36px. Copy luon hien ke ca
+     mat truoc (copy cach viet, hien dap an moi copy cach doc) va
+     Minimal (cum nam trong the, khong nam o hang viet bi an).
+     Desktop Nghe canh Copy ngang + du phong doi xung 96px; man
+     hep/vua hai bong xep doc o goc phai + du phong 48px de tu dai
+     xuong hang nhu cu, khong chui duoi bong, tam dung giua the. */
+  .word-form-row { padding-left: 48px; padding-right: 48px; box-sizing: border-box; }
+  #cardCornerActions { position: absolute; top: 0; right: 0; z-index: 3;
+    display: flex; align-items: center; gap: 2px; }
+  .card-bubble-btn { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex;
+    align-items: center; justify-content: center; border: none; background: transparent;
+    cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .card-bubble-btn .bubble-face { width: 36px; height: 36px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
-    cursor: pointer; padding: 0; vertical-align: middle; }
-  .copy-btn svg { width: 13px; height: 13px; }
-  .copy-btn:hover { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
-  .copy-btn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; }
-  .dark .copy-btn { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
-  .dark .copy-btn:hover { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
-  .copy-btn.hidden { display: none; }
-  .reading-copy-btn { margin-left: 4px; }
+    box-shadow: 0 1px 3px rgba(0,0,0,.10); transition: background .15s ease, color .15s ease, border-color .15s ease; }
+  .card-bubble-btn svg { width: 17px; height: 17px; }
+  .card-bubble-btn:hover .bubble-face { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
+  .card-bubble-btn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; border-radius: 999px; }
+  .card-bubble-btn:disabled { cursor: default; }
+  .card-bubble-btn:disabled .bubble-face { opacity: .45; }
+  .dark .card-bubble-btn .bubble-face { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
+  .dark .card-bubble-btn:hover .bubble-face { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
+  /* Dang phat ro rang: bong xanh + song am nhap nhay + aria-pressed,
+     kich thuoc co dinh nen khong xe dich chu/hang cham. */
+  #listenBtn.is-playing .bubble-face { background: #16A34A; border-color: #15803D; color: #FFFFFF; opacity: 1; }
+  .dark #listenBtn.is-playing .bubble-face { background: #22C55E; border-color: #4ADE80; color: #052E16; }
+  #listenBtn .listen-wave { opacity: .35; }
+  #listenBtn.is-playing .listen-wave { opacity: 1; animation: listenWavePulse .7s ease-in-out infinite alternate; }
+  @keyframes listenWavePulse { from { opacity: .35; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    #listenBtn.is-playing .listen-wave { animation: none; opacity: 1; }
+  }
+  .sr-only-label { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 1023px) {
+    #cardCornerActions { flex-direction: column; }
+  }
+  @media (min-width: 1024px) {
+    .word-form-row { padding-left: 96px; padding-right: 96px; }
+  }
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
@@ -707,9 +737,15 @@
         <div id="studyMainGrid">
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
+          <!-- Nghe bong bong canh Copy o goc the: vung bam 44px,
+               Copy luon hien (mat truoc copy cach viet, khong lo
+               dap an; hien dap an copy cach doc), Minimal van hien. -->
+          <div id="cardCornerActions">
+            <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false" title="Nghe" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe</span></button>
+            <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
+          </div>
           <div class="word-form-row">
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
-            <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="reading" aria-label="Sao chép cách đọc" title="Sao chép cách đọc" disabled tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
           </div>
           <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo.
                Từ liên kết KHÔNG còn dòng riêng dưới mặt chữ (Giám đốc 11/12);
@@ -718,8 +754,8 @@
           <!-- Romaji + nghia chi hien sau giu/bam (cach doc thay the
                cach viet o hang chinh tren, khong hien ca hai). Chua
                hien: noi dung that khong nam trong DOM, chi … mo +
-               duong manh giu cho, aria-hidden. Chi mot nut copy o
-               cach doc sau khi hien (hang chinh). -->
+               duong manh giu cho, aria-hidden. Copy/Nghe bong bong
+               o goc the, luon hien, khong lo dap an mat truoc. -->
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
@@ -762,7 +798,7 @@
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
 
           <div id="writeCol">
-        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
+        <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -776,10 +812,6 @@
             Reset
           </button>
           <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
-          <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span id="listenLabel">Nghe</span>
-          </button>
         </div>
 
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
@@ -2843,20 +2875,29 @@
     if (!t) t = japaneseOnlyText(writeForm(w.written_form));
     return t;
   }
+  function setListenPlaying(playing) {
+    var lb = $("listenBtn"), ll = $("listenLabel");
+    if (lb) {
+      lb.classList.toggle("is-playing", !!playing);
+      lb.setAttribute("aria-pressed", playing ? "true" : "false");
+      lb.title = playing ? "Đang phát…" : "Nghe";
+    }
+    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe";
+  }
   function stopSpeaking() {
     try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
-    var lb = $("listenBtn"), ll = $("listenLabel");
-    if (lb) lb.disabled = false;
-    if (ll) ll.textContent = "Nghe";
+    var lb = $("listenBtn");
+    setListenPlaying(false);
+    if (lb) lb.disabled = !curWord();
   }
   function speakWord() {
     var w = curWord();
     var lb = $("listenBtn"), ll = $("listenLabel");
     function done(msg) {
-      if (ll) ll.textContent = msg || "Nghe";
-      if (lb) lb.disabled = false;
-      if (msg) setTimeout(function () { if (ll) ll.textContent = "Nghe"; }, 2600);
+      setListenPlaying(false);
+      if (lb) lb.disabled = !curWord();
+      if (msg) { if (ll) ll.textContent = msg; showCopyToast(msg); }
     }
     if (!w) { done("Chưa có từ"); return; }
     var text = speakTextForWord(w);
@@ -2864,7 +2905,7 @@
     if (navigator.onLine === false) { done("Không có mạng"); return; }
     stopSpeaking();
     if (lb) lb.disabled = true;
-    if (ll) ll.textContent = "Đang phát…";
+    setListenPlaying(true);
     function fallback() {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
       var u = new SpeechSynthesisUtterance(text);
@@ -3140,11 +3181,11 @@
     meaningShown = true;
     renderReadingLine();
   }
-  /* Chi MOT nut sao chep: canh cach doc o hang chinh, chi hien sau
-     khi dap an hien (cach doc thay the cach viet). Khong copy cach
-     viet/romaji/nghia. Bam nut khong lat/chuyen trang thai: cu chi
-     the da bo qua BUTTON, handler con chan pointerdown/click noi
-     len #wordFace. */
+  /* Chi MOT nut Copy bong bong goc the, luon hien: mat truoc copy
+     cach viet (khong lo dap an), hien dap an copy cach doc; khong
+     copy romaji/nghia. Bam Copy/Nghe khong lat/chuyen trang thai:
+     cu chi the da bo qua BUTTON, handler con chan pointerdown/click
+     noi len #wordFace. */
   var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   var copyToastTimer = null;
   function showCopyToast(text) {
@@ -3190,13 +3231,13 @@
     face._copyBound = true;
     /* Chan cu chi lat the ngay tu pointerdown tren nut sao chep. */
     face.addEventListener("pointerdown", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".copy-btn")) e.stopPropagation();
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) e.stopPropagation();
     }, true);
     face.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest(".copy-btn") : null;
       if (!btn) return;
       e.preventDefault(); e.stopPropagation();
-      var labels = { reading: "cách đọc" };
+      var labels = { written: "cách viết", reading: "cách đọc" };
       copyFieldText(btn.dataset.copyField, labels[btn.dataset.copyField] || "nội dung");
     });
   }
@@ -3231,11 +3272,19 @@
     panel.classList.toggle("answer-hidden", !shown);
     panel.setAttribute("aria-hidden", shown ? "false" : "true");
     if (copyBtn) {
-      copyBtn.dataset.copyField = "reading";
-      copyBtn.setAttribute("aria-label", "Sao chép cách đọc");
-      copyBtn.title = "Sao chép cách đọc";
+      /* Copy luon hien: mat truoc copy cach viet (khong lo dap an),
+         hien dap an copy cach doc. Cum goc the tuyet doi nen do
+         chieu cao khong bi nut day chu/tam. */
+      copyBtn.dataset.copyField = shown ? "reading" : "written";
+      copyBtn.setAttribute("aria-label", shown ? "Sao chép cách đọc" : "Sao chép cách viết");
+      copyBtn.title = shown ? "Sao chép cách đọc" : "Sao chép cách viết";
       copyBtn.classList.remove("hidden");
+      copyBtn.disabled = false;
+      copyBtn.tabIndex = 0;
+      copyBtn.removeAttribute("aria-hidden");
     }
+    var listenBtn0 = $("listenBtn");
+    if (listenBtn0 && !listenBtn0.classList.contains("is-playing")) listenBtn0.disabled = false;
     if (wf) wf.textContent = reading;
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
@@ -3255,13 +3304,8 @@
     if (formRow && formH) formRow.style.minHeight = formH + "px";
     if (romaRow && romaH) romaRow.style.minHeight = romaH + "px";
     if (meanRow && meanH) meanRow.style.minHeight = meanH + "px";
-    if (copyBtn) {
-      copyBtn.classList.toggle("hidden", !shown);
-      copyBtn.disabled = !shown;
-      copyBtn.tabIndex = shown ? 0 : -1;
-      if (!shown) copyBtn.setAttribute("aria-hidden", "true");
-      else copyBtn.removeAttribute("aria-hidden");
-    }
+    /* Copy/Nghe giu nguyen hien o ca hai trang thai; chi doi truong
+       copy theo mat truoc/dap an o tren. */
     showCardFlipHint();
   }
   /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
@@ -3322,7 +3366,7 @@
     face.addEventListener("pointercancel", cancelPress);
     face.addEventListener("pointerleave", cancelPress);
     face.addEventListener("keydown", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".copy-btn")) return;
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -3592,7 +3636,7 @@
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
-      var cb0 = $("copyWordBtn"); if (cb0) { cb0.classList.add("hidden"); cb0.disabled = true; cb0.tabIndex = -1; }
+      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; }
       updateWordCounter();
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
