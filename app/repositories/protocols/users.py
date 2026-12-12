@@ -303,6 +303,8 @@ class FeedbackRepository(EntityRepository[Feedback]):
         type: str | None = None,
         user_id: UUID | None = None,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:

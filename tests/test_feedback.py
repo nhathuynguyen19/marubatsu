@@ -276,3 +276,12 @@ def test_service_update_feedback_guards():
         )
 
 
+
+
+def test_feedback_context_schema_admin_filter():
+    from app.schemas import FeedbackCreateIn, FeedbackOut
+
+    assert "context_type" in FeedbackCreateIn.model_fields
+    assert "context_id" in FeedbackCreateIn.model_fields
+    assert "context_type" in FeedbackOut.model_fields
+    assert "context_id" in FeedbackOut.model_fields
