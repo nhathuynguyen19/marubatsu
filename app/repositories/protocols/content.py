@@ -236,11 +236,20 @@ class GrammarPointRepository(EntityRepository[GrammarPoint]):
         *,
         lesson_id: UUID | None = None,
         query: str | None = None,
+        tag: str | None = None,
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
     ) -> list[GrammarPoint]:
-        """Lọc ngữ pháp theo khóa (course_id V16) + tìm title/pattern."""
+        """Lọc ngữ pháp khóa/bài/nhãn + tìm mẫu/nghĩa/công thức/
+        từ khóa/ví dụ (V28)."""
+        ...
+
+    async def replace_grammar_extras(
+        self, point: GrammarPoint, **extras
+    ) -> None:
+        """Thay ví dụ/nhãn/liên quan/Kiến thức nền/nguồn (V28);
+        khóa nào không truyền thì giữ nguyên."""
         ...
 
     async def list_by_canonical(
