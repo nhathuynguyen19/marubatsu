@@ -142,3 +142,40 @@ def test_characters_with_type_via_router_unchanged():
             assert [item["character"] for item in r.json()] == ["日"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_kanji_pagination_limit_offset_total_header():
+    """Phan trang /catalog/kanji: limit/offset + X-Total-Count,
+    cac trang khong trung, gop lai du tap; khong limit = toan bo."""
+    w = seed_basic()
+    for ch in "日月山川田中小大":
+        _kanji(w, ch, on="オン", meaning="nghĩa")
+    app = _client(w)
+    try:
+        with TestClient(app, raise_server_exceptions=False) as c:
+            r_all = c.get("/catalog/kanji")
+            assert r_all.status_code == 200, r_all.text
+            assert len(r_all.json()) == 8
+            assert r_all.headers["x-total-count"] == "8"
+
+            seen = []
+            for offset in (0, 3, 6):
+                r = c.get(f"/catalog/kanji?limit=3&offset={offset}")
+                assert r.status_code == 200, r.text
+                assert r.headers["x-total-count"] == "8"
+                assert r.headers["x-offset"] == str(offset)
+                assert r.headers["x-limit"] == "3"
+                seen += [item["character"] for item in r.json()]
+            assert len(seen) == 8
+            assert len(set(seen)) == 8  # khong trung giua cac trang
+            assert set(seen) == {item["character"] for item in r_all.json()}
+
+            # Offset vuot tong -> trang rong, tong van dung.
+            r = c.get("/catalog/kanji?limit=3&offset=99")
+            assert r.status_code == 200 and r.json() == []
+            assert r.headers["x-total-count"] == "8"
+            # limit/offset sai -> 422.
+            assert c.get("/catalog/kanji?limit=0").status_code == 422
+            assert c.get("/catalog/kanji?offset=-1").status_code == 422
+    finally:
+        app.dependency_overrides.clear()
