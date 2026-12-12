@@ -54,6 +54,11 @@
     'html.auth-gate { background: #F8F9FA; }' +
     'html.auth-gate.dark { background: #0F0F0F; }' +
     'html.auth-gate body { visibility: hidden; }' +
+    /* Flyout subtab sidebar da bo (PR #172): subtab hien truc tiep trong
+     * sidebar. Chan node #studyFlyout con sot tu ban JS cu trong cache
+     * (display:block de len noi dung o man to, trung dieu huong) — an
+     * bang CSS ngay tu head va go node trong init(). */
+    '#studyFlyout { display: none !important; }' +
     /* Sidebar khong co hon be rong noi dung (232px) khi hien (tu md tro
      * len): thu nho cua so thi sidebar giu du cho cho nhan, khong bi ep
      * xuong rail 72px lam nhan bi che/vo. Mobile (<768px) sidebar an
@@ -307,6 +312,10 @@
   function init() {
     if (inited) return;
     inited = true;
+    /* Go node flyout sot tu JS cu (cache tron ban): khong con flyout o
+     * bat ky kich thuoc nao, dieu huong subtab nam thang trong sidebar
+     * (man >=768px) va popup #studySubMenu (mobile). */
+    document.querySelectorAll('#studyFlyout').forEach(function (el) { el.remove(); });
     /* Dong sidebar (viec 17): doc so total/due trang Hoc da luu vao
      * localStorage (khoa 'marubatsu-sidebar-stats') roi cap nhat
      * .side-total; chua co thi giu fallback "Tổng … từ · đến hạn …". */
@@ -431,8 +440,31 @@
           });
           el.addEventListener('mouseleave', function (e) {
             if (inStudyGroup(e.relatedTarget)) return;
+            /* Focus ban phim dang trong nhom thi khong dong (tranh an
+             * link dang focus, mat vi tri Tab). */
+            if (inStudyGroup(document.activeElement)) return;
             applyStudyCollapsed();
           });
+        });
+      });
+      /* Ban phim: focus vao tab Hoc/subtab thi mo tam thoi nhu hover de
+       * Tab toi duoc ca 5 muc ke ca khi baseCollapsed; focus ra ngoai
+       * nhom thi tra ve trang thai co dinh. */
+      var focusSubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
+        return document.querySelector('#sidebar [data-nav="' + n + '"]');
+      }).filter(function (el) { return !!el; });
+      var focusGroup = [studyParent].concat(focusSubs);
+      var inFocusGroup = function (el) {
+        return !!el && focusGroup.some(function (g) { return g === el || g.contains(el); });
+      };
+      focusGroup.forEach(function (el) {
+        el.addEventListener('focusin', function () {
+          document.body.classList.remove('study-collapsed');
+          studyParent.setAttribute('aria-expanded', 'true');
+        });
+        el.addEventListener('focusout', function (e) {
+          if (inFocusGroup(e.relatedTarget)) return;
+          applyStudyCollapsed();
         });
       });
     }
