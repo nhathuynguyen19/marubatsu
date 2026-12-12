@@ -77,8 +77,8 @@ PUBLIC_PAGES: dict[str, tuple[str, str, float]] = {
         0.5,
     ),
     "/gioi-thieu": (
-        "Giới thiệu Marubatsu — Học tiếng Nhật Marugoto",
-        "Giới thiệu Marubatsu: học từ vựng, ngữ pháp Marugoto A1 + A2, luyện viết kanji, tra cứu và ôn FSRS.",
+        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto | Học từ vựng A1–A2 theo bài",
+        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: 66 bài, 2.368 từ, 113 điểm ngữ pháp, 1.039 chữ luyện viết theo thứ tự nét, ôn cách quãng để nhớ lâu. Học thử miễn phí, không cần tài khoản.",
         0.9,
     ),
     "/privacy-policy": (
@@ -152,8 +152,15 @@ def seo_head_tags(route: str | None, request: Request | None = None) -> bytes:
         tags.append(f'<meta property="og:title" content="{html_escape(title, quote=True)}">')
         tags.append(f'<meta property="og:description" content="{html_escape(description, quote=True)}">')
         tags.append(f'<meta property="og:url" content="{html_escape(canonical, quote=True)}">')
-        tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/icon-marubatsu-128.png", quote=True)}">')
-        tags.append('<meta name="twitter:card" content="summary">')
+        if route == "/gioi-thieu":
+            tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/og-gioi-thieu-1200x630.png", quote=True)}">')
+            tags.append('<meta property="og:image:width" content="1200">')
+            tags.append('<meta property="og:image:height" content="630">')
+            tags.append('<meta property="og:image:alt" content="Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: 66 bài, 2.368 từ, 113 ngữ pháp, 1.039 chữ luyện viết theo thứ tự nét">')
+            tags.append('<meta name="twitter:card" content="summary_large_image">')
+        else:
+            tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/icon-marubatsu-128.png", quote=True)}">')
+            tags.append('<meta name="twitter:card" content="summary">')
         import json as _json
 
         tags.append(
