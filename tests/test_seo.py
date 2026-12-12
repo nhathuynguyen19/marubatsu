@@ -96,9 +96,13 @@ def test_gioi_thieu_full_prototype_no_placeholder():
     assert "Học thử ngay · Miễn phí" in text
     assert 'href="/study"' in text and 'href="/register"' in text
     # So lieu production sau Lo2 + FAQ
-    for token in ("66", "2.368", "113", "1.039"):
+    for token in ("66", "2.368", "113", "891", "1.039"):
         assert token in text
     assert 'id="faq"' in text
+    assert "FSRS giúp ôn tập thế nào?" in text
+    assert "891 kanji" in text
+    for stale in ("2.392", "2.393", "2.395", "985 chữ"):
+        assert stale not in text
     # OG 1200x630 rieng
     assert "og-gioi-thieu-1200x630.png" in text
     assert 'property="og:image:width" content="1200"' in text
