@@ -242,10 +242,13 @@
     <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
-    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
-    <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
-    <p id="kanjiModalMeaning" class="text-[15px] mt-3"></p>
+<div class="flex items-start gap-1.5 pr-8"><p id="kanjiModalChar" class="font-jp text-5xl font-bold flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="kanjiModalChar" aria-label="Sao chép chữ" title="Sao chép chữ"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="kanjiModalOn" class="font-jp text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="kanjiModalOn" aria-label="Sao chép On" title="Sao chép On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="kanjiModalKun" class="font-jp text-[15px] mt-0.5 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="kanjiModalKun" aria-label="Sao chép Kun" title="Sao chép Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="kanjiModalHanViet" class="text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="kanjiModalHanViet" aria-label="Sao chép Hán-Việt" title="Sao chép Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="flex items-start gap-1.5 pr-8"><p id="kanjiModalMeaning" class="text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="kanjiModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
+    <p id="copyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
       <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
@@ -544,10 +547,37 @@
   searchInput.addEventListener('input', render);
   /* ---- Modal chi tiet ---- */
   var modal = document.getElementById('kanjiModal');
+  /* Nut sao chep cuc nho ~22px canh tung truong (Chu tich duyet 11/12). */
+  var copyToastTimer = null;
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.copy-btn') : null;
+    if (!btn) return;
+    var target = document.getElementById(btn.dataset.copyTarget);
+    var text = target ? target.textContent.trim().replace(/^(On|Kun):\s*/, '') : '';
+    if (!text) return;
+    function done(){
+      var toast = document.getElementById('copyToast');
+      if (!toast) return;
+      toast.classList.remove('hidden');
+      clearTimeout(copyToastTimer);
+      copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) {}
+      ta.remove();
+    }
+  });
   function openModal(k) {
     document.getElementById('kanjiModalChar').textContent = k.kanji;
-    document.getElementById('kanjiModalReading').textContent = readingOf(k) + (romajiOf(k) ? ' · ' + romajiOf(k) : '');
-    document.getElementById('kanjiModalMeaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : '');
+    document.getElementById('kanjiModalOn').textContent = k.onyomi ? 'On: ' + k.onyomi : '';
+    document.getElementById('kanjiModalKun').textContent = k.kunyomi ? 'Kun: ' + k.kunyomi : '';
+    document.getElementById('kanjiModalHanViet').textContent = k.hanviet || '';
+    document.getElementById('kanjiModalMeaning').textContent = k.meaning || '';
     var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
     if (k.lessonNames && k.lessonNames.length > 1) {
       meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');
