@@ -23,7 +23,7 @@ var SHELL_CRITICAL = [
     '/lookup',
     'assets/app.740a8428faf5.css',
     'assets/fonts.ea87b5a9a9a8.css',
-    'assets/tab-shell.19fc086b08d0.js',
+    'assets/tab-shell.1c2c5e8f468d.js',
     'assets/offline-data.2535eca24c12.js',
     'assets/layout.8e27feb2ef1b.js',
     'assets/auth.6ff8f958ce33.js',
