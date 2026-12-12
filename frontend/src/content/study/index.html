@@ -36,7 +36,13 @@
   #studyButtonRow .btn-row-spacer { flex: 1 1 auto; }
   #prevWord { flex: none; width: 32px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
   #gradeRow { display: contents; }
-  #gradeRow.hidden { display: none; }
+  /* QA314: an hang cham trong 900ms cho tu chuyen phai GIU CHO
+     (visibility), khong display:none — display:none lam nut Tu
+     tiep theo nhay trai 123px o 390px / 105px o 768px roi nhay
+     lai khi tu moi hien; cu bam nham vao vi tri cu cua nut Tiep
+     roi vao nut Da thuoc cua tu moi, tu chuyen tiep -> nhay bo
+     tu ke tiep. Giu cho thi nut Tiep dung yen ca ba co. */
+  #gradeRow.hidden { visibility: hidden; pointer-events: none; }
   .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
   .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
@@ -5723,7 +5729,16 @@
         if (e.key === "Enter" || e.key === " ") holdGradeAdvanceForNextPress(e);
       });
       nx.addEventListener("pointercancel", releaseGradeAdvanceHold);
-      nx.addEventListener("pointerleave", releaseGradeAdvanceHold);
+      /* QA314: KHONG release o pointerleave — nut Tiep tung di
+       * chuyen duoi con tro (hang cham an/hien) lam pointerleave
+       * ban truoc click, xoa moc bat dau bam + hen lai timer, click
+       * sau do ap len tu moi. Chi tha khi nha tay ngoai nut (click
+       * se khong ban) hoac pointercancel. */
+      window.addEventListener("pointerup", function (e) {
+        if (nextPressStartedAt && !(e.target && e.target.closest && e.target.closest("#nextWord"))) {
+          releaseGradeAdvanceHold();
+        }
+      });
     }
     if (nx) nx.addEventListener("click", function (e) {
       loadUserInteracted = true;
@@ -5738,7 +5753,12 @@
        * nhay bo 毎日 vi cua so 700ms + tinh theo luc handler chay).
        * Bam co y sau cua so van sang tu binh thuong. */
       var clickAt = (e && e.timeStamp) || performance.now();
-      var intentAt = pressStartedAt && clickAt - pressStartedAt < 3000 ? pressStartedAt : clickAt;
+      /* QA314: lan bam BAT DAU truoc/trong luc tu chuyen thi y dinh
+       * thuoc ve tu cu — bo qua bat ke click hoan tat tre bao lau
+       * (bo gioi han 3000ms cu). Bam bat dau sau tu chuyen chi bo
+       * qua trong cua so chong nhay nhu truoc. */
+      if (pressStartedAt && pressStartedAt <= lastKnownAdvanceAt) return;
+      var intentAt = pressStartedAt || clickAt;
       if (intentAt - lastKnownAdvanceAt < NEXT_AFTER_KNOWN_GRACE_MS) return;
       if (curIdx >= words.length - 1) return;
       var removedExcluded = removePendingExcludedCurrent();
