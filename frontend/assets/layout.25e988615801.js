@@ -181,12 +181,16 @@
   });
 
   /* ---- 3b. Gop y / Bao loi: mo/đong modal + gui (HTML-first) ----
-   * Nut desktop (#feedbackBtn, link duoi sidebar) + nut noi mobile
-   * (#feedbackFab + nhan #feedbackFabLabel) deu mo cung modal. */
+   * Nut desktop (#feedbackBtn, link duoi sidebar) mo thang modal. Mobile:
+   * tab doc sat mep phai (#feedbackFab, hep 26px de khong che nut "Tu tiep
+   * theo" o moi vi tri cuon) cham mo bong bong neo vao tab
+   * (#feedbackBubble, duoi chi vao tab, tu ne nut Next khi cuon), cham
+   * ngoai/Esc dong bong bong, nut trong bong bong mo cung modal. */
   function wireFeedback() {
     var btn = document.getElementById('feedbackBtn');
     var fab = document.getElementById('feedbackFab');
-    var fabLabel = document.getElementById('feedbackFabLabel');
+    var bubble = document.getElementById('feedbackBubble');
+    var bubbleOpen = document.getElementById('feedbackBubbleOpen');
     var modal = document.getElementById('feedbackModal');
     if (!modal) return;
     var form = document.getElementById('feedbackForm');
@@ -201,16 +205,79 @@
       if (msg) msg.focus();
     }
     function close() { modal.classList.add('hidden'); }
+    var chevron = document.getElementById('feedbackFabChevron');
+    var tail = document.getElementById('feedbackBubbleTail');
+    /* Neo bong bong canh tab, duoi chi vao tam tab; neu bong bong de len
+     * nut "Tu tiep theo" (#nextWord) o vi tri cuon hien tai thi day bong
+     * bong len/xuong khoi nut — mo panel khong che Next o moi vi tri cuon. */
+    function placeBubble() {
+      if (!bubble || !fab || bubble.classList.contains('hidden')) return;
+      var fr = fab.getBoundingClientRect();
+      var bh = bubble.offsetHeight;
+      var top = fr.top + fr.height / 2 - bh / 2;
+      top = Math.max(8, Math.min(top, window.innerHeight - bh - 76));
+      var nxt = document.getElementById('nextWord');
+      if (nxt) {
+        var nr = nxt.getBoundingClientRect();
+        var br = bubble.getBoundingClientRect();
+        var overlapX = br.left < nr.right && br.right > nr.left;
+        if (overlapX && top < nr.bottom && top + bh > nr.top) {
+          var above = nr.top - bh - 10;
+          var below = nr.bottom + 10;
+          if (above >= 8) top = above;
+          else if (below + bh <= window.innerHeight - 76) top = below;
+          else top = Math.max(8, above);
+        }
+      }
+      bubble.style.top = top + 'px';
+      bubble.style.bottom = 'auto';
+      if (tail) {
+        var tailTop = fr.top + fr.height / 2 - top;
+        tailTop = Math.max(16, Math.min(tailTop, bh - 16));
+        tail.style.top = tailTop + 'px';
+      }
+    }
+    function closeBubble() {
+      if (bubble) bubble.classList.add('hidden');
+      if (fab) fab.setAttribute('aria-expanded', 'false');
+      if (chevron) chevron.style.transform = '';
+    }
+    function toggleBubble() {
+      if (!bubble) { open(); return; }
+      var willOpen = bubble.classList.contains('hidden');
+      bubble.classList.toggle('hidden', !willOpen);
+      if (fab) fab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (chevron) chevron.style.transform = willOpen ? 'rotate(180deg)' : '';
+      if (willOpen) placeBubble();
+    }
+    window.addEventListener('scroll', placeBubble, { passive: true });
+    window.addEventListener('resize', placeBubble);
     if (btn) btn.addEventListener('click', open);
-    if (fab) fab.addEventListener('click', open);
-    if (fabLabel) fabLabel.addEventListener('click', open);
+    if (fab) fab.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleBubble();
+    });
+    if (bubble) bubble.addEventListener('click', function (e) { e.stopPropagation(); });
+    if (bubbleOpen) bubbleOpen.addEventListener('click', function () {
+      closeBubble();
+      open();
+    });
+    /* Cham/bam ngoai tab + bong bong thi dong bong bong. */
+    document.addEventListener('click', function (e) {
+      if (!bubble || bubble.classList.contains('hidden')) return;
+      if (fab && fab.contains(e.target)) return;
+      if (bubble.contains(e.target)) return;
+      closeBubble();
+    });
     var x = document.getElementById('feedbackClose');
     if (x) x.addEventListener('click', close);
     var cancel = document.getElementById('feedbackCancel');
     if (cancel) cancel.addEventListener('click', close);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+      if (e.key !== 'Escape') return;
+      if (!modal.classList.contains('hidden')) close();
+      else closeBubble();
     });
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();

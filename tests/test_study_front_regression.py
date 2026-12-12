@@ -244,9 +244,10 @@ def test_tablet_768_no_horizontal_overflow():
         assert ".grade-btn { flex: 1 1 0; min-width: 0;" in block, f
         assert "#nextWord .next-label { display: none; }" in block, f
         assert "#nextWord .next-label-short { display: inline; }" in block, f
-        # FAB gop y nho gon van chi o dien thoai <=639, khong lan tablet
-        j = s.index("#feedbackFabLabel { display: none !important; }")
-        assert "@media (max-width: 639px) {" in s[j - 200:j], f
+        # tab gop y doc sat mep phai: Study khong con override FAB tron 48px
+        # goc duoi phai (tung che nut "Tu tiep theo" khi cuon hang cham xuong)
+        assert "#feedbackFab { width: 48px !important" not in s, f
+        assert "bottom: 84px !important" not in s, f
 
 
 def test_listen_bubble_beside_always_visible_copy():
@@ -283,3 +284,41 @@ def test_listen_bubble_beside_always_visible_copy():
         assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
         # Minimal an vung viet nhung khong an cum bong bong trong the
         assert "body.study-minimal #cardCornerActions" not in s, f
+def test_feedback_vertical_tab_bubble_never_covers_next():
+    """Feedback mobile la tab doc hep sat mep phai, cham mo bong bong,
+    cham ngoai dong; khong con FAB tron de len nut Tu tiep theo."""
+    bottomnav = (ROOT / "frontend/src/partials/bottomnav.html").read_text(encoding="utf-8")
+    layout = (ROOT / "frontend/assets/layout.js").read_text(encoding="utf-8")
+    generated = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
+    for marker in ('id="feedbackFab"', 'id="feedbackBubble"'):
+        assert marker in generated, marker
+    # tab sat duoi phai: flush mep phai, hep 20px (nut Next cach mep ~29px),
+    # chi dau "<" khong chu, chi bo goc trai, chi mobile
+    i = bottomnav.index('id="feedbackFab"')
+    tab = bottomnav[i:i + 900]
+    assert "right:0" in tab and "width:20px" in tab, tab
+    assert "bottom:72px" in tab, tab  # sat tren thanh tab duoi, cung hang bong bong
+    assert "border-radius:12px 0 0 12px" in tab, tab  # chi bo trai
+    assert 'id="feedbackFabChevron"' in tab and "Góp ý</span>" not in tab, tab
+    # icon mui ten that net mem, canh phai vuong sat mep, khong ky tu <
+    assert 'd="M19 12H5"' in tab and 'd="m11 18-6-6 6-6"' in tab, tab
+    assert 'stroke-width="2.2"' in tab, tab
+    assert "md:hidden" in tab, tab
+    assert 'aria-expanded="false"' in tab and 'aria-controls="feedbackBubble"' in tab, tab
+    assert "rounded-full" not in tab and "bottom-[78px]" not in bottomnav
+    # bong bong chi icon chat tron ngang hang tab, an mac dinh, khong chu
+    j = bottomnav.index('id="feedbackBubble"')
+    bubble = bottomnav[j:j + 700]
+    assert 'class="hidden md:hidden"' in bubble
+    assert "border-radius:50%" in bubble and "width:40px" in bubble, bubble
+    assert "width:52px;height:52px" in bubble, bubble  # vung cham du lon
+    assert "Viết góp ý</button>" not in bottomnav
+    # layout: cham tab toggle bong bong (khong mo thang modal), cham ngoai/Esc dong
+    assert "toggleBubble" in layout and "closeBubble" in layout
+    assert "if (fab) fab.addEventListener('click', open);" not in layout
+    assert "bubble.contains(e.target)" in layout
+    assert "fab.setAttribute('aria-expanded'" in layout
+    # mo bong bong thi an tab, bam icon mo modal, tu ne Next khi cuon
+    assert "fab.style.visibility = 'hidden'" in layout
+    assert "placeBubble" in layout and "nextWord" in layout
+    assert "addEventListener('scroll', placeBubble" in layout
