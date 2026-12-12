@@ -30,10 +30,7 @@ async def create_foundation(
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     row = await catalog.create_foundation(
-        topic=body.topic,
-        content=body.content,
-        example=body.example,
-        is_admin=True,
+        is_admin=True, **body.model_dump()
     )
     # Bước 3 cache server: write-through dòng vừa tạo + tái kiểm
     # tra ngay.

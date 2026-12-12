@@ -175,12 +175,7 @@ class CatalogService(Protocol):
         ...
 
     async def create_foundation(
-        self,
-        *,
-        topic: str,
-        content: str,
-        example: str | None = None,
-        is_admin: bool = False,
+        self, *, is_admin: bool = False, **fields
     ) -> GrammarFoundation:
         """Admin tạo kiến thức nền mới trong Kho (Đ15)."""
         ...
@@ -189,11 +184,8 @@ class CatalogService(Protocol):
         self,
         *,
         foundation_id: UUID,
-        topic: str | None = None,
-        content: str | None = None,
-        example: str | None = None,
-        is_deleted: bool | None = None,
         is_admin: bool = False,
+        **fields,
     ) -> GrammarFoundation:
         """Admin sửa kiến thức nền trong Kho (Đ15) — chỉ sửa trường
         được truyền lên. `is_deleted` đặt False để khôi phục mục đã
@@ -213,6 +205,10 @@ class CatalogService(Protocol):
         is_deleted: bool | None = None,
         offset: int = 0,
         limit: int | None = None,
+        group_name: str | None = None,
+        level: str | None = None,
+        tag: str | None = None,
+        q: str | None = None,
     ) -> tuple[list[GrammarFoundation], int]:
         """Danh sách admin của kiến thức nền (lọc trạng thái xóa mềm,
         phân trang; không limit thì trả tất cả). Trả (items, total)."""
@@ -716,33 +712,93 @@ class DefaultCatalogService(ServiceBase):
 
     # -- Admin quản trị kiến thức nền (Đ15) ------------------------------
 
+
+    _FOUNDATION_FIELDS = {
+        "topic", "content", "example", "group_name", "slug",
+        "summary", "tags", "level", "sort_order", "search_keywords",
+        "is_deleted",
+    }
+
+    @staticmethod
+    def _clean_foundation_fields(fields: dict) -> dict:
+        unknown = set(fields) - DefaultCatalogService._FOUNDATION_FIELDS
+        if unknown:
+            raise ValidationError(
+                f"trường kiến thức nền không hợp lệ: {sorted(unknown)}"
+            )
+        out = dict(fields)
+        for key in ("topic", "content", "group_name", "slug",
+                    "summary", "search_keywords", "level"):
+            if out.get(key) is not None:
+                out[key] = str(out[key]).strip() or None
+        if out.get("example") is not None:
+            out["example"] = str(out["example"]).strip() or None
+        if out.get("slug") is not None:
+            slug = out["slug"].lower()
+            if len(slug) > 120 or not all(
+                c.isalnum() or c in "-_" for c in slug
+            ):
+                raise ValidationError("slug chỉ gồm chữ thường, số, - và _")
+            out["slug"] = slug
+        if out.get("level") is not None:
+            level = out["level"].upper()
+            if level not in ("A1", "A2"):
+                raise ValidationError("level chỉ nhận A1 hoặc A2")
+            out["level"] = level
+        if out.get("tags") is not None:
+            if not isinstance(out["tags"], (list, tuple)):
+                raise ValidationError("tags phải là mảng chuỗi")
+            tags = []
+            for t in out["tags"]:
+                t = str(t).strip().lower()
+                if t and t not in tags:
+                    tags.append(t)
+            out["tags"] = tags
+        if out.get("sort_order") is not None:
+            out["sort_order"] = int(out["sort_order"])
+        return out
+
+    async def _check_foundation_slug(self, slug, exclude_id=None):
+        if not slug:
+            return
+        items, _ = await self.list_foundations(limit=10000)
+        deleted, _ = await self.list_foundations(
+            is_deleted=True, limit=10000
+        )
+        for row in items + deleted:
+            if getattr(row, "slug", None) == slug and row.id != exclude_id:
+                raise ValidationError("slug kiến thức nền đã tồn tại")
+
+    @staticmethod
+    def _next_edited_at(prev):
+        from datetime import timedelta
+
+        now = datetime.now(timezone.utc)
+        if prev is not None and prev >= now:
+            return prev + timedelta(milliseconds=1)
+        return now
+
     @atomic
     async def create_foundation(
-        self,
-        *,
-        topic: str,
-        content: str,
-        example: str | None = None,
-        is_admin: bool = False,
+        self, *, is_admin: bool = False, **fields
     ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới thêm được kiến thức nền")
-        topic = topic.strip()
-        content = content.strip()
+        fields = self._clean_foundation_fields(fields)
+        fields.pop("is_deleted", None)
+        topic = fields.get("topic")
+        content = fields.get("content")
         if not topic or not content:
             raise ValidationError("chủ đề và nội dung không được trống")
         if len(topic) > 100:
             raise ValidationError("chủ đề tối đa 100 ký tự")
-        # Bước 3 cache server: đóng dấu edited_at lúc tạo — version
-        # nhóm foundations = MAX(edited_at) nên không đóng dấu thì
-        # version không nhích sau khi admin ghi (lỗi cũ: service và
-        # repo đều không đóng dấu).
+        await self._check_foundation_slug(fields.get("slug"))
+        fields.setdefault("tags", [])
+        fields.setdefault("sort_order", 0)
         row = GrammarFoundation(
             id=uuid4(),
-            topic=topic,
-            content=content,
-            example=(example.strip() if example else None) or None,
             edited_at=datetime.now(timezone.utc),
+            **fields,
         )
         await self._foundations.add(row)
         return row
@@ -752,42 +808,32 @@ class DefaultCatalogService(ServiceBase):
         self,
         *,
         foundation_id: UUID,
-        topic: str | None = None,
-        content: str | None = None,
-        example: str | None = None,
-        is_deleted: bool | None = None,
         is_admin: bool = False,
+        **fields,
     ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới sửa được kiến thức nền")
-        # include_deleted=True để PATCH khôi phục được mục đã xóa mềm.
         row = await self._foundations.get_by_id(
             foundation_id, include_deleted=True
         )
         if row is None:
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
-        # Chỉ sửa trường được truyền lên (None = giữ nguyên); ví dụ
-        # rỗng (sau strip) thì lưu None (xóa ví dụ).
-        if topic is not None:
-            topic = topic.strip()
-            if not topic:
-                raise ValidationError("chủ đề không được trống")
-            if len(topic) > 100:
-                raise ValidationError("chủ đề tối đa 100 ký tự")
-            row.topic = topic
-        if content is not None:
-            content = content.strip()
-            if not content:
-                raise ValidationError("nội dung không được trống")
-            row.content = content
-        if example is not None:
-            row.example = (example.strip() if example else None) or None
-        if is_deleted is not None:
-            row.is_deleted = is_deleted
-        # Bước 3 cache server: đóng dấu edited_at lúc sửa (xem ghi
-        # chú ở create_foundation) — PATCH khôi phục (is_deleted)
-        # cũng phải nhích version.
-        row.edited_at = datetime.now(timezone.utc)
+        fields = self._clean_foundation_fields(fields)
+        for key in ("topic", "content"):
+            if key in fields and not fields[key]:
+                raise ValidationError("chủ đề và nội dung không được trống")
+        if fields.get("topic") and len(fields["topic"]) > 100:
+            raise ValidationError("chủ đề tối đa 100 ký tự")
+        if "slug" in fields:
+            await self._check_foundation_slug(
+                fields["slug"], exclude_id=foundation_id
+            )
+        for key, value in fields.items():
+            if value is None and key in ("topic", "content", "tags",
+                                         "sort_order", "is_deleted"):
+                continue
+            setattr(row, key, value)
+        row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.update(row)
         return row
 
@@ -800,11 +846,16 @@ class DefaultCatalogService(ServiceBase):
         row = await self._foundations.get_by_id(foundation_id)
         if row is None:
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
-        # Xóa mềm: is_deleted = True, khôi phục được qua PATCH với
-        # is_deleted=False (như điểm ngữ pháp). Bước 3 cache server:
-        # đóng dấu edited_at để version nhóm foundations nhích.
-        row.edited_at = datetime.now(timezone.utc)
+        row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.delete(row)
+        return row
+
+    async def get_foundation(
+        self, foundation_id: UUID
+    ) -> GrammarFoundation:
+        row = await self._foundations.get_by_id(foundation_id)
+        if row is None or getattr(row, "is_public", True) is False:
+            raise NotFoundError(f"không có kiến thức nền {foundation_id}")
         return row
 
     async def list_foundations(
@@ -813,13 +864,17 @@ class DefaultCatalogService(ServiceBase):
         is_deleted: bool | None = None,
         offset: int = 0,
         limit: int | None = None,
+        group_name: str | None = None,
+        level: str | None = None,
+        tag: str | None = None,
+        q: str | None = None,
     ) -> tuple[list[GrammarFoundation], int]:
-        """Như `list_grammar_points` nhưng không lọc khóa/bài — kiến
-        thức nền không gắn với bài nào."""
         if offset < 0:
             raise ValidationError("offset không được âm")
         if limit is not None and limit < 0:
             raise ValidationError("limit không được âm")
+        q_norm = q.strip().lower() if q else None
+        tag_norm = tag.strip().lower() if tag else None
         matches: list[GrammarFoundation] = []
         page = 0
         while True:
@@ -836,10 +891,38 @@ class DefaultCatalogService(ServiceBase):
                         continue
                 elif bool(row.is_deleted) != is_deleted:
                     continue
+                if group_name and getattr(row, "group_name", None) != group_name:
+                    continue
+                if level and getattr(row, "level", None) != level.upper():
+                    continue
+                row_tags = getattr(row, "tags", None) or []
+                if tag_norm and tag_norm not in [
+                    str(t).lower() for t in row_tags
+                ]:
+                    continue
+                if q_norm:
+                    hay = " ".join(
+                        str(x or "")
+                        for x in (
+                            row.topic,
+                            getattr(row, "summary", None),
+                            getattr(row, "search_keywords", None),
+                            " ".join(str(t) for t in row_tags),
+                        )
+                    ).lower()
+                    if q_norm not in hay:
+                        continue
                 matches.append(row)
             if len(rows) < _PAGE:
                 break
             page += 1
+        matches.sort(
+            key=lambda r: (
+                getattr(r, "group_name", None) or "",
+                getattr(r, "sort_order", 0) or 0,
+                r.topic,
+            )
+        )
         total = len(matches)
         if limit is None:
             return matches[offset:], total
