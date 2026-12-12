@@ -24,9 +24,11 @@ def normalize_deck_filter(deck_filter, mode=None):
 
 
 def _ever_known(item):
-    if isinstance(item.get("ever_known"), bool):
-        return item["ever_known"]
-    return item.get("mastery_level") in {"known", "forgotten"}
+    # Du lieu cu co the ever_known=False du mastery known/forgotten.
+    return bool(item.get("ever_known")) or item.get("mastery_level") in {
+        "known",
+        "forgotten",
+    }
 
 
 def _matches(item, deck_filter):
