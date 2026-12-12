@@ -992,7 +992,8 @@
   var pendingExcludedWordId = null; // tu vua cham da ra khoi loc: tru mau so ngay, bo khoi deck khi roi tu
   var pendingGradeAdvance = null; // {word, gradeLabel, kind}: nut Tu tiep theo tieu thu dung luot tu chuyen nay
   /* On lai trong buoi (UX 12/12 10:49/10:51): Chua/Quen xep cuoi,
-     50-50 chen truoc nhom Chua/Quen/Den han chong lap sau 1 tu FIFO,
+     50-50 chen dau nhom dot da cham trong buoi (khong theo tu uu tien
+     chua cham sap toi; chua co nhom thi cuoi hang) FIFO,
      tran chung 3 lan xep/chen lai/tu/buoi. Dem + nhan on + y dinh
      dang cho luu checkpoint JSON de reload giu vi tri/nhan/tran. */
   var sessionRequeueCounts = {}; // wordId -> so lan da xep/chen lai trong buoi
@@ -3438,7 +3439,7 @@
   function paintRequeueBar() {
     var pending = pendingGradeAdvance;
     var bar = $("requeueBar");
-    if (!pending || pending.kind === "known" || !bar) return;
+    if (!pending || !bar) return; // ca Da thuoc 900ms cung co thanh
     var remaining = pending.paused ? pending.remainingMs
       : Math.max(0, pending.deadline - performance.now());
     var ratio = pending.durationMs ? remaining / pending.durationMs : 0;
@@ -3454,7 +3455,7 @@
   function requeueBarLoop() {
     requeueBarRaf = null;
     var pending = pendingGradeAdvance;
-    if (!pending || pending.kind === "known" || pending.paused) return;
+    if (!pending || pending.paused) return;
     paintRequeueBar();
     if (pending.deadline - performance.now() > 0) {
       requeueBarRaf = requestAnimationFrame(requeueBarLoop);
@@ -3463,21 +3464,19 @@
   function armGradeAdvanceTimer() {
     if (gradeAdvanceTimer || !pendingGradeAdvance) return;
     var pending = pendingGradeAdvance;
-    var wait = pending.kind === "known" ? 900 : Math.max(0, pending.remainingMs);
+    var wait = Math.max(0, pending.remainingMs); // known 900 / half 3000 / again 4000
     pending.deadline = performance.now() + wait;
     pending.paused = false;
     gradeAdvanceTimer = setTimeout(function () {
       gradeAdvanceTimer = null;
       advanceFromKnownGrade();
     }, wait);
-    if (pending.kind !== "known") {
-      paintRequeueBar();
-      if (!requeueBarRaf) requeueBarRaf = requestAnimationFrame(requeueBarLoop);
-    }
+    paintRequeueBar();
+    if (!requeueBarRaf) requeueBarRaf = requestAnimationFrame(requeueBarLoop);
   }
   function pauseRequeueCountdown() {
     var pending = pendingGradeAdvance;
-    if (!pending || pending.kind === "known" || pending.paused) return;
+    if (!pending || pending.paused) return;
     pending.remainingMs = Math.max(0, pending.deadline - performance.now());
     pending.paused = true;
     if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
@@ -3486,7 +3485,7 @@
   }
   function resumeRequeueCountdown() {
     var pending = pendingGradeAdvance;
-    if (!pending || pending.kind === "known" || !pending.paused) return;
+    if (!pending || !pending.paused) return;
     armGradeAdvanceTimer();
   }
   /* Cham tay len nut Tu tiep theo trong luc cho: dung hen, giu pending
@@ -3495,9 +3494,7 @@
   function holdGradeAdvanceForNextPress(e) {
     nextPressStartedAt = (e && e.timeStamp) || performance.now();
     if (!pendingGradeAdvance) return;
-    if (pendingGradeAdvance.kind === "known") {
-      if (gradeAdvanceTimer) { clearTimeout(gradeAdvanceTimer); gradeAdvanceTimer = null; }
-    } else pauseRequeueCountdown();
+    pauseRequeueCountdown(); // dung ca hen + thanh, click tieu thu 1 luot
   }
   function releaseGradeAdvanceHold() {
     nextPressStartedAt = 0;
@@ -3529,16 +3526,32 @@
     pendingExcludedWordId = null;
     return true;
   }
-  /* Nhom uu tien cho chen 50-50: Chua thuoc / Quen / Den han theo
-   * trang thai moi nhat trong buoi; tu dang cho on cuoi buoi (da co
-   * nhan on lai) cung tinh la nhom. */
-  function isPriorityQueueWord(w) {
-    if (!w) return false;
-    if (sessionReviewRounds[String(w.id)]) return true;
+  /* Nhom dot da cham trong buoi: chi tu da cham Chua/Quen/50-50 va
+   * da xep/chen lai trong buoi nay (co nhan on lai sessionReviewRounds,
+   * ke ca khoi phuc sau reload). Tu uu tien chua cham sap toi (Chua
+   * thuoc/Quen/Den han tu buoi truoc) KHONG phai moc chen 50-50. */
+  function isSessionGradedBatchWord(w) {
+    return !!w && !!sessionReviewRounds[String(w.id)];
+  }
+  function isSessionHalfBatchWord(w) {
+    if (!isSessionGradedBatchWord(w)) return false;
     var e = gradeEntryFor(w);
-    if (!e) return false;
-    if (e.mastery_level === "unknown" || e.mastery_level === "forgotten") return true;
-    return statsEntryDue(e) && e.mastery_level !== "half";
+    return !!e && e.mastery_level === "half";
+  }
+  /* Vi tri chen 50-50 sau khi da bo tu hien tai khoi deck: dau nhom
+   * dot da cham phia truoc; nhieu 50-50 FIFO nen di qua cac 50-50
+   * lien tiep o dau nhom; chua co nhom da cham thi cuoi hang doi.
+   * Chong lap ngay: toi thieu sau 1 tu khac. */
+  function halfRequeueInsertIndex() {
+    var insertAt = -1;
+    for (var i = curIdx; i < words.length; i++) {
+      if (isSessionGradedBatchWord(words[i])) { insertAt = i; break; }
+    }
+    if (insertAt < 0) return words.length;
+    while (insertAt < words.length && isSessionHalfBatchWord(words[insertAt])) insertAt++;
+    if (insertAt < curIdx + 1) insertAt = curIdx + 1;
+    if (insertAt > words.length) insertAt = words.length;
+    return insertAt;
   }
   function saveSessionEndState() {
     if (suppressStateSave || !sessionEndWord) return;
@@ -3598,16 +3611,7 @@
       if (pending.kind === "again") {
         insertAt = words.length; // xep cuoi hang doi buoi
       } else {
-        insertAt = -1;
-        for (var i = curIdx; i < words.length; i++) {
-          if (isPriorityQueueWord(words[i])) { insertAt = i; break; }
-        }
-        if (insertAt < 0) insertAt = words.length;
-        /* Chong lap ngay: toi thieu sau 1 tu khac. Chen truoc cung
-         * mot moc nhieu lan giu FIFO vi tu 50-50 truoc khong thuoc
-         * nhom uu tien nen lan sau chen sau no. */
-        if (insertAt < curIdx + 1) insertAt = curIdx + 1;
-        if (insertAt > words.length) insertAt = words.length;
+        insertAt = halfRequeueInsertIndex();
       }
       words.splice(insertAt, 0, w);
       sessionReviewRounds[String(w.id)] = (sessionRequeueCounts[String(w.id)] || 0) + 1;
@@ -3647,7 +3651,8 @@
   function scheduleGradeAdvance(gradedWord, gradeLabel) {
     cancelGradeAdvance();
     if (!isKnownGradeLabel(gradeLabel)) return;
-    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: "known" };
+    pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: "known",
+      durationMs: 900, remainingMs: 900, deadline: 0, paused: false };
     if (curIdx >= words.length - 1) {
       var noteEnd = $("gradeNote");
       if (noteEnd) {
@@ -3660,8 +3665,8 @@
     }
     armGradeAdvanceTimer();
   }
-  /* Chua/Quen hien dap an 4s xep cuoi; 50-50 hien 3s chen truoc nhom
-   * uu tien. Hang cham khoa giu cho chong cham dup, Tiep qua ngay. */
+  /* Chua/Quen hien dap an 4s xep cuoi; 50-50 hien 3s chen dau nhom
+   * dot da cham trong buoi. Hang cham khoa chong cham dup, Tiep qua ngay. */
   function scheduleRequeueAdvance(gradedWord, gradeLabel, restored) {
     cancelGradeAdvance();
     var kind = isHalfGradeLabel(gradeLabel) ? "half" : "again";
@@ -6212,7 +6217,7 @@
           noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
           scheduleGradeAdvance(w, grade);
         } else {
-          /* Chua/Quen 4s xep cuoi, 50-50 3s chen truoc nhom uu tien;
+          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham;
            * tu o lai deck buoi nen khong tru mau so/summary. */
           scheduleRequeueAdvance(w, grade);
         }
