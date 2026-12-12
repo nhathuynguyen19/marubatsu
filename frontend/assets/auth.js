@@ -63,6 +63,7 @@
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
+  var authStateVersion = 0;
 
   function apiBase() {
     // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
@@ -238,6 +239,7 @@
     } catch (e) {}
   }
   function clearTokens() {
+    authStateVersion += 1;
     clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
@@ -518,6 +520,7 @@
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
+    var version = authStateVersion;
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
     var cached = readMeCache();
@@ -532,6 +535,7 @@
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });
         }).then(function (u) {
+          if (version !== authStateVersion) return;
           if (u && u.id) {
             var changed = JSON.stringify(u) !== JSON.stringify(meCache);
             meCache = u;
@@ -545,11 +549,15 @@
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
       return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
+        if (version !== authStateVersion) return null;
         meCache = u;
         writeMeCache(u);
         return u;
       }).catch(function () { return null; });
-    }).then(function (u) { mePromise = null; return u; });
+    }).then(function (u) {
+      mePromise = null;
+      return version === authStateVersion ? u : currentUser();
+    });
     return mePromise;
   }
 
@@ -803,6 +811,40 @@
     var name = (user && user.name) || (user && user.email) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
   }
+  /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
+   * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
+   * khong ve lai vung auth; chi xu ly khi token xuat hien/bien mat,
+   * cache user doi, hoac access token dung chung bi xoa. */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY_ACCESS_SHARED) {
+      authStateVersion += 1;
+      if (!e.newValue) {
+        accessToken = null;
+        accessExpiresAt = 0;
+        try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+      } else {
+        var shared = readSharedAccess();
+        if (shared) {
+          accessToken = shared.token;
+          accessExpiresAt = shared.expiresAt;
+        }
+      }
+      return;
+    }
+    var refreshAppeared = e.key === KEY_REFRESH && !e.oldValue && !!e.newValue;
+    var refreshRemoved = e.key === KEY_REFRESH && !!e.oldValue && !e.newValue;
+    if (e.key !== KEY_ME && !refreshAppeared && !refreshRemoved && e.key !== null) return;
+    authStateVersion += 1;
+    meCache = null;
+    mePromise = null;
+    meRevalidated = false;
+    if (refreshRemoved || e.key === null) {
+      accessToken = null;
+      accessExpiresAt = 0;
+      try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+    }
+    if (typeof updateAuthArea === 'function') updateAuthArea();
+  });
   function updateAuthArea() {
     var area = document.getElementById('authArea');
     var adminLink = document.getElementById('adminNavLink');
@@ -928,7 +970,9 @@
         });
       }
     }
+    var version = authStateVersion;
     return currentUser().then(function (user) {
+      if (version !== authStateVersion) return updateAuthArea();
       toggleAdminLink(user);
       if (!area) return user;
       if (!user) {
@@ -1065,9 +1109,11 @@
   autoInit();
 })();
 
-/* Dieu kien mat khau hien ngay duoi o nhap (dang ky / dat lai / doi
- * mat khau): tung dieu kien thieu bao do, du bao xanh, cap nhat khi go.
- * Dieu kien: it nhat 8 ky tu; nhap lai khop (neu co o nhap lai). */
+/* Kiem tra mat khau dung chung (Chu tich duyet 12/12): khong liet ke
+ * sau loi; khi go chi bao MOT loi dau tien theo thu tu du 8 ky tu ->
+ * chu hoa -> chu thuong -> chu so -> ky tu dac biet -> nhap lai khop.
+ * Loi chu cuc nho nghieng do ngay tren o nhap; vien do khi chua dat,
+ * xanh khi dat. Dung cho Dang ky/Profile/dat lai mat khau. */
 (function () {
   function attach() {
     var fields = document.querySelectorAll('input[autocomplete="new-password"]');
@@ -1075,39 +1121,68 @@
     var pw = fields[0];
     var pw2 = fields.length > 1 ? fields[1] : null;
     if (document.getElementById('pwRules')) return;
-    var box = document.createElement('ul');
+    var box = document.createElement('p');
     box.id = 'pwRules';
-    box.className = 'mt-1.5 space-y-0.5 text-xs';
-    box.innerHTML =
-      '<li data-rule="len">✗ Ít nhất 8 ký tự</li>' +
-      '<li data-rule="upper">✗ Có chữ hoa</li>' +
-      '<li data-rule="lower">✗ Có chữ thường</li>' +
-      '<li data-rule="digit">✗ Có chữ số</li>' +
-      '<li data-rule="special">✗ Có ký tự đặc biệt</li>' +
-      (pw2 ? '<li data-rule="match">✗ Nhập lại mật khẩu khớp</li>' : '');
-    pw.insertAdjacentElement('afterend', box);
-    function render() {
-      var lenOk = pw.value.length >= 8;
-      var lenEl = box.querySelector('[data-rule="len"]');
-      lenEl.textContent = (lenOk ? '✓' : '✗') + ' Ít nhất 8 ký tự';
-      lenEl.className = lenOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
-      [['upper', /[A-Z]/, 'Có chữ hoa'], ['lower', /[a-z]/, 'Có chữ thường'],
-       ['digit', /[0-9]/, 'Có chữ số'], ['special', /[^A-Za-z0-9]/, 'Có ký tự đặc biệt']]
-        .forEach(function (r) {
-          var ok = r[1].test(pw.value);
-          var el = box.querySelector('[data-rule="' + r[0] + '"]');
-          el.textContent = (ok ? '✓' : '✗') + ' ' + r[2];
-          el.className = ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
-        });
-      if (pw2) {
-        var matchOk = pw2.value.length > 0 && pw2.value === pw.value;
-        var matchEl = box.querySelector('[data-rule="match"]');
-        matchEl.textContent = (matchOk ? '✓' : '✗') + ' Nhập lại mật khẩu khớp';
-        matchEl.className = matchOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
-      }
+    box.className = 'hidden text-red-600 dark:text-red-400';
+    box.setAttribute('aria-live', 'polite');
+    box.style.cssText = 'position:absolute;right:0;top:2px;max-width:68%;' +
+      'font-size:11px;line-height:1.2;font-style:italic;text-align:right;' +
+      'white-space:nowrap;pointer-events:none;';
+    if (pw.parentElement &&
+        window.getComputedStyle(pw.parentElement).position === 'static') {
+      pw.parentElement.style.position = 'relative';
     }
-    pw.addEventListener('input', render);
-    if (pw2) pw2.addEventListener('input', render);
+    pw.insertAdjacentElement('beforebegin', box);
+    var touched = !!(pw.value || (pw2 && pw2.value));
+    function passwordError() {
+      var v = pw.value;
+      if (v.length < 8) return 'Ít nhất 8 ký tự';
+      if (!/[A-Z]/.test(v)) return 'Cần có chữ hoa';
+      if (!/[a-z]/.test(v)) return 'Cần có chữ thường';
+      if (!/[0-9]/.test(v)) return 'Cần có chữ số';
+      if (!/[^A-Za-z0-9]/.test(v)) return 'Cần có ký tự đặc biệt';
+      return '';
+    }
+    function firstError() {
+      var err = passwordError();
+      if (err) return err;
+      if (pw2 && pw2.value.length > 0 && pw2.value !== pw.value) {
+        return 'Nhập lại chưa khớp';
+      }
+      return '';
+    }
+    function setBorder(input, state) {
+      if (!input) return;
+      input.style.borderColor = state === 'ok' ? '#16a34a'
+        : state === 'error' ? '#dc2626' : '';
+      if (state) input.setAttribute('aria-invalid', state === 'error' ? 'true' : 'false');
+      else input.removeAttribute('aria-invalid');
+    }
+    function render() {
+      if (!touched) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        setBorder(pw, '');
+        setBorder(pw2, '');
+        return;
+      }
+      var err = firstError();
+      setBorder(pw, err ? 'error' : 'ok');
+      if (pw2) {
+        setBorder(pw2, !pw2.value ? ''
+          : pw2.value === pw.value && !passwordError() ? 'ok' : 'error');
+      }
+      if (!err) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = '✗ ' + err;
+      box.classList.remove('hidden');
+    }
+    function onInput() { touched = true; render(); }
+    pw.addEventListener('input', onInput);
+    if (pw2) pw2.addEventListener('input', onInput);
     render();
   }
   if (document.readyState === 'loading') {
