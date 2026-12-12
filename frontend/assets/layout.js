@@ -87,11 +87,12 @@
     '.study-chevron { transition: transform .2s; }' +
     'body.study-collapsed .study-chevron { transform: rotate(-90deg); }' +
     'body.sidebar-collapsed .study-chevron { display: none !important; }' +
-    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12): sidebar mo
-       rong desktop, vien doc manh ben trai thang hang duoi icon Hoc,
-       moi subtab gach ngang ngan noi tu vien vao chu nhu so do cay,
-       muc dang chon nen xam dam, vien giu mau nhat. Thu gon bo vien. */
-    '@media (min-width: 1024px) {' +
+    /* Vien doc subtab nhom Hoc (Chu tich duyet hinh 11/12, bo sung
+       tablet 12/12): sidebar mo rong tu tablet 768px, vien doc manh
+       ben trai thang hang duoi icon Hoc, moi subtab gach ngang ngan
+       noi tu vien vao chu nhu so do cay, muc dang chon nen xam dam,
+       vien giu mau nhat. Thu gon dung vien rieng o duoi. */
+    '@media (min-width: 768px) {' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
@@ -124,6 +125,23 @@
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
     'border-color: #333333; }' +
+    '}' +
+    /* Tablet 768-1023: nav padding nho hon desktop 4px va muc con
+       padding nho hon 2px, nen keo vien/gach ngang them 2px de duong
+       doc thang mep trai icon Hoc va gach ngang van noi gan muc con. */
+    '@media (min-width: 768px) and (max-width: 1023px) {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    'left: -18px; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'left: -18px; width: 14px; }' +
     '}' +
     /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
        vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
