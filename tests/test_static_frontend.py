@@ -314,3 +314,12 @@ def test_shell_content_swap(client):
     assert "/content-only/" in shell
     assert "createElement('iframe')" not in shell
     assert "marubatsu:view-shown" in shell
+
+
+def test_study_null_guard_async_shell():
+    from pathlib import Path
+
+    src = Path("frontend/src/content/study/index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "dummy.dataset.missingId = id" in src
