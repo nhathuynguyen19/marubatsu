@@ -383,7 +383,7 @@
     <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Từ sẽ thêm vào bài đang chọn ở trên. Cần chọn bài trước khi thêm.</p>
   </div>
 </div>
-<!-- Modal sua diem ngu phap (PATCH/DELETE /kho/grammar — API da co san
+<!-- Modal sua diem ngu phap (PATCH/DELETE /catalog/kho/grammar — API da co san
      tren VM, nhom 2, giam doc giao 10/12 ~22:06; DELETE la xoa mem) -->
 <div id="grammarEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-grammar-modal></div>
@@ -1317,7 +1317,7 @@ document.addEventListener('DOMContentLoaded', function () {
   wirePerPage('grammarPerPageBtn', 'grammarPerPageLabel', 'grammarPerPageMenu', 'grammar-perpage-opt', 'điểm', function (pp) {
     grammarPerPage = pp; grammarPage = 1; renderGrammar();
   });
-  /* Sua/Xoa ngu phap (PATCH/DELETE /kho/grammar — API da co san tren VM,
+  /* Sua/Xoa ngu phap (PATCH/DELETE /catalog/kho/grammar — API da co san tren VM,
      nhom 2; DELETE la xoa mem, khoi phuc qua PATCH is_deleted=false). */
   function grammarExamplesText(g) {
     var ex = g.examples;
@@ -1346,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', function () {
       hideBox('grammarEditErrorBox');
       $('grammarEditModal').classList.remove('hidden');
     } else if (el.dataset.action === 'delete-grammar') {
-      /* DELETE /kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
+      /* DELETE /catalog/kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
       if (!window.confirm('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)')) return;
       A.adminDeleteGrammar(id).then(function () {
@@ -1363,7 +1363,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var btn = $('grammarEditSaveBtn');
     if (btn) btn.disabled = true;
     hideBox('grammarEditErrorBox');
-    /* PATCH /kho/grammar/{id} — ghi de toan bo truong (GrammarPointUpdateIn):
+    /* PATCH /catalog/kho/grammar/{id} — ghi de toan bo truong (GrammarPointUpdateIn):
        gui du cac truong; vi du lay tu textarea (moi dong 1 vi du -> mang). */
     var examples = $('editGExamples').value.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     A.adminUpdateGrammar(editingGrammarId, {
@@ -1388,7 +1388,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!editingGrammarId) return;
     var g = grammarPoints.find(function (x) { return String(x.id) === String(editingGrammarId); });
     if (!g) return;
-    /* Nut nay ten "HardDelete" nhung API DELETE /kho/grammar la XOA MEM
+    /* Nut nay ten "HardDelete" nhung API DELETE /catalog/kho/grammar la XOA MEM
        (giam doc nhan 10/12 ~22:06) — xoa mem, khoi phuc qua PATCH. */
     if (!window.confirm('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)')) return;
     A.adminDeleteGrammar(editingGrammarId).then(function () {
@@ -1409,7 +1409,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var btn = $('grammarSubmitBtn');
     if (btn) btn.disabled = true;
-    /* POST /kho/grammar (201) — admin them diem ngu phap (nhom 2). */
+    /* POST /catalog/kho/grammar (201) — admin them diem ngu phap (nhom 2). */
     var examples = $('gExamples').value.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     A.adminCreateGrammar({
       lesson_id: selLessonG.id,

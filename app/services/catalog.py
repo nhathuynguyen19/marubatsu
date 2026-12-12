@@ -172,7 +172,15 @@ class CatalogService(Protocol):
     async def update_grammar_point(
         self, grammar_point_id: str, **fields
     ) -> GrammarPoint:
-        """Admin sửa điểm ngữ pháp, đổi bài thì course_id theo bài."""
+        """Admin sửa điểm ngữ pháp, đổi bài thì course_id theo bài.
+        `is_deleted=False` khôi phục điểm đã xóa mềm."""
+        ...
+
+    async def delete_grammar_point(
+        self, grammar_point_id: str
+    ) -> GrammarPoint:
+        """Admin xóa mềm điểm ngữ pháp: is_deleted=True, khôi phục
+        được qua PATCH với is_deleted=False."""
         ...
 
     async def create_foundation(
@@ -707,6 +715,7 @@ class DefaultCatalogService(ServiceBase):
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
         )
+        fields.setdefault("is_deleted", False)
         point = GrammarPoint(
             id=f"g-{uuid4()}",
             course_id=course_id,
@@ -725,7 +734,9 @@ class DefaultCatalogService(ServiceBase):
         self, grammar_point_id: str, **fields
     ) -> GrammarPoint:
         point = await self._grammar_points.get_by_id(
-            grammar_point_id, include_inactive=True
+            grammar_point_id,
+            include_deleted=True,
+            include_inactive=True,
         )
         if point is None:
             raise NotFoundError(
@@ -746,6 +757,21 @@ class DefaultCatalogService(ServiceBase):
             await self._grammar_points.replace_grammar_extras(
                 point, **extras
             )
+        return point
+
+    @atomic
+    async def delete_grammar_point(
+        self, grammar_point_id: str
+    ) -> GrammarPoint:
+        point = await self._grammar_points.get_by_id(
+            grammar_point_id, include_inactive=True
+        )
+        if point is None:
+            raise NotFoundError(
+                f"không có điểm ngữ pháp {grammar_point_id}"
+            )
+        point.edited_at = self._next_edited_at(point.edited_at)
+        await self._grammar_points.delete(point)
         return point
 
     # -- Admin quản trị kiến thức nền (Đ15) ------------------------------

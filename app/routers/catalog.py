@@ -413,6 +413,7 @@ async def create_grammar_point(
 ):
     """Admin tạo điểm ngữ pháp — course_id đồng bộ từ lesson_id."""
     row = await catalog.create_grammar_point(**body.model_dump())
+    await catalog.sync_cache_after_write()
     await record_audit(session, actor_id=claims.user_id, action='grammar.create', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None)})
     return row
 
@@ -432,7 +433,26 @@ async def update_grammar_point(
     row = await catalog.update_grammar_point(
         grammar_point_id, **body.model_dump(exclude_unset=True)
     )
+    await catalog.sync_cache_after_write()
     await record_audit(session, actor_id=claims.user_id, action='grammar.update', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None), 'fields': sorted(body.model_dump(exclude_unset=True).keys())})
+    return row
+
+
+@router.delete(
+    "/kho/grammar/{grammar_point_id}",
+    response_model=GrammarPointOut,
+)
+async def delete_grammar_point(
+    grammar_point_id: str,
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
+):
+    """Admin xóa mềm điểm ngữ pháp: is_deleted=True, khôi phục
+    được qua PATCH với is_deleted=False."""
+    row = await catalog.delete_grammar_point(grammar_point_id)
+    await catalog.sync_cache_after_write()
+    await record_audit(session, actor_id=claims.user_id, action='grammar.delete', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None)})
     return row
 
 
