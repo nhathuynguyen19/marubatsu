@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v24'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v25'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -108,7 +108,9 @@ def test_one_queue_path_for_one_or_many_lessons():
             assert f'data-deck-filter="{value}"' in s, (f, value)
         # Nhan Hang doi: Tuan tu/Ngau nhien/Chua hoc/Chua thuoc/Den han,
         # filter value giu nguyen; mac dinh ban dau (chua state) Ngau nhien.
-        assert "Hàng đợi: Ngẫu nhiên" in s, f
+        assert ('id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>' in s
+                or 'DROPDOWN_LABEL: Ngẫu nhiên |' in s), f
+        assert 'aria-label="Hàng đợi: Ngẫu nhiên"' in s, f
         assert 'data-value="Tuần tự" data-deck-filter="default">Tuần tự</button>' in s, f
         assert 'data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button>' in s, f
         assert 'data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button>' in s, f
@@ -540,4 +542,26 @@ def test_toolbar_row1_without_redundant_lesson_info_span():
         assert row.index('id="deckFilterLabel"') < row.index('id="minimalToggle"'), f
         assert row.index('id="minimalToggle"') < row.index('id="wordCounterStatus"'), f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v24'" in gen_sw
+    assert "CACHE = 'marubatsu-v25'" in gen_sw
+
+
+def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
+    """Nut Hang doi chi hien gia tri (Tuan tu/Ngau nhien/...) cho gon
+    toolbar; aria-label + tooltip van "Hang doi: <gia tri>", tour giu
+    nguyen chu Hang doi. min-width co dinh 122px (gia tri dai nhat
+    "Chua thuoc" vua) de doi gia tri khong nhay be rong. SW bump de
+    shell cu khong giu tien to da bo."""
+    files = FILES + [ROOT / "frontend/content-only/study.html"]
+    for f in files:
+        s = f.read_text(encoding="utf-8")
+        assert ('id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>' in s
+                or 'DROPDOWN_LABEL: Ngẫu nhiên |' in s), f
+        assert 'aria-label="Hàng đợi: Ngẫu nhiên"' in s, f
+        assert 'title="Hàng đợi: Ngẫu nhiên" style="min-width:122px"' in s, f
+        assert 'fl.textContent = deckFilterLabel(deckFilter);' in s, f
+        assert 'fl.textContent = "Hàng đợi: " + deckFilterLabel(deckFilter);' not in s, f
+        assert 'deckBtn.setAttribute("aria-label", "Hàng đợi: " + deckFilterLabel(deckFilter));' in s, f
+        assert 'deckBtn.title = "Hàng đợi: " + deckFilterLabel(deckFilter);' in s, f
+        assert 'title: "Hàng đợi",' in s, f
+    gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
+    assert "CACHE = 'marubatsu-v25'" in gen_sw
