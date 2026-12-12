@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v21'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v23'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -435,16 +435,31 @@ def test_known_grade_900ms_countdown_bar():
 
 
 def test_listen_reveals_answer_then_returns_to_manual():
-    """Nghe tu hien dap an trong luc phat (listenReveal tach khoi
-    meaningShown manual); phat het/loi/dung/doi tu tat listenReveal
-    tra ve manual truoc do (da hien san giu hien, dang an an lai).
-    Click/hold the giua luc nghe la manual tiep quan theo mat dang
-    thay; Copy/Nghe khong kich hoat cu chi lat ngoai luong Nghe;
-    Escape an ve manual an, het am khong hien lai."""
+    """Nghe chi doi #wordForm cach viet -> cach doc trong luc phat;
+    romaji/nghia/#answerPanel chi theo manual (meaningShown/
+    cardPeeking), khong lo DOM/a11y khi chi Nghe. Phat het/loi/
+    dung/doi tu tat listenReveal ve dung manual (da hien san giu
+    hien, dang an ve cach viet). Click/hold/press manual doc lap
+    giua luc nghe; Copy dung mat #wordForm; Escape ve manual an."""
     for f, s in _texts():
         assert "var listenReveal = false;" in s, f
-        assert "return meaningShown || cardPeeking || listenReveal;" in s, f
-        # bat dau phat moi hien; het/loi/dung deu tat qua endListenReveal
+        assert "function manualAnswerShown() { return meaningShown || cardPeeking; }" in s, f
+        assert "function wordFormShown() { return manualAnswerShown() || listenReveal; }" in s, f
+        assert "answerShown" not in s, f
+        render = s[s.index("function renderReadingLine()"):]
+        render = render[:render.index("/* Bam/ban phim")]
+        assert "var shown = manualAnswerShown();" in render, f
+        assert "var formShown = wordFormShown();" in render, f
+        assert 'panel.setAttribute("aria-hidden", shown ? "false" : "true");' in render, f
+        assert 'panel.classList.toggle("answer-hidden", !shown);' in render, f
+        # Manual an: romaji/nghia bi xoa khoi DOM ke ca dang Nghe;
+        # #wordForm la cach doc khi formShown, cach viet khi khong.
+        assert 'if (romaEl) romaEl.textContent = "…";' in render, f
+        assert 'if (meanEl) meanEl.textContent = "…";' in render, f
+        assert "if (wf) wf.textContent = formShown ? reading : frontWrittenForm(w);" in render, f
+        # Copy dung mat dang thay: dang Nghe copy cach doc.
+        assert 'copyBtn.dataset.copyField = formShown ? "reading" : "written";' in render, f
+        # Bat dau phat moi doi #wordForm; het/loi/dung deu tat.
         speak = s[s.index("function speakWord()"):]
         speak = speak[:speak.index("/* ---------- pointer")]
         assert "listenReveal = true;" in speak, f
@@ -453,21 +468,23 @@ def test_listen_reveals_answer_then_returns_to_manual():
         stop = s[s.index("function stopSpeaking()"):]
         stop = stop[:stop.index("function speakWord()")]
         assert "endListenReveal(); // dung am: tra ve manual" in stop, f
-        # loi truoc khi phat (khong tu/khong doc/offline) khong hien dap an
+        # Loi truoc khi phat khong doi #wordForm.
         assert speak.index('done("Không có mạng")') < speak.index("listenReveal = true;"), f
-        # manual tiep quan: lat theo mat dang thay gom listenReveal
-        assert s.count("meaningShown = !(meaningShown || listenReveal);") == 2, f
-        # cham chot hien + doi tu tat listenReveal, het am khong an lai
+        # Manual doc lap: click phim + bam nhanh chi lat meaningShown,
+        # khong tat listenReveal giua luc nghe.
+        assert s.count("meaningShown = !meaningShown;") == 2, f
+        assert "meaningShown = !(meaningShown || listenReveal);" not in s, f
+        # Cham chot hien + doi tu tat listenReveal, het am khong an lai.
         reveal = s[s.index("function revealMeaning()"):]
         reveal = reveal[:reveal.index("var COPY_SVG")]
         assert "listenReveal = false;" in reveal and "meaningShown = true;" in reveal, f
-        render = s[s.index("function renderWord()"):]
-        render = render[:render.index("var w = curWord();", render.index("stopSpeaking();"))]
-        assert "listenReveal = false;" in render, f
-        # Escape an ve manual an
+        render_word = s[s.index("function renderWord()"):]
+        render_word = render_word[:render_word.index("var w = curWord();", render_word.index("stopSpeaking();"))]
+        assert "listenReveal = false;" in render_word, f
+        # Escape an ve manual an, het am khong hien lai.
         assert 'if (e.key === "Escape")' in s, f
         assert "meaningShown = false; cardPeeking = false; listenReveal = false;" in s, f
-        # Copy/Nghe chan cu chi lat ngay pointerdown (capture)
+        # Copy/Nghe chan cu chi lat ngay pointerdown (capture).
         assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
 
     # pointerleave/cancel con tro khac khong tat peek dang giu (pen/touch)
@@ -475,3 +492,21 @@ def test_listen_reveals_answer_then_returns_to_manual():
         cancel = s[s.index("function cancelPress(e)"):]
         cancel = cancel[:cancel.index('face.addEventListener("pointercancel"')]
         assert "if (!press || e.pointerId !== press.id) return;" in cancel, f
+
+def test_lesson_characters_only_fetch_on_miss_or_version_change():
+    """Cache net du + version khop thi 0 request: truoc day
+    getLessonCharacters tra cache roi van fetchNoStore lam moi o nen
+    moi lan chon bai/reload cum bai (1 request/bai). Chi miss hoac
+    version lech moi fetch, lech ma co etag thi If-None-Match/304."""
+    offline = (ROOT / "frontend/assets/offline-data.js").read_text(encoding="utf-8")
+    start = offline.index("function getLessonCharacters(lessonId)")
+    body = offline[start:offline.index("function clear()", start)]
+    assert "entry.version === cur" in body
+    assert "return entry.data" in body
+    # Khong con fetch nen vo dieu kien khi cache du.
+    assert "fetchLessonCharacters(lessonId).catch(function () {});\n        return cached" not in offline
+    assert "headers['If-None-Match'] = entry.etag" in offline
+    assert "res.status === 304" in offline
+    assert "{ data: list, version: cur, etag: etag || null }" in offline
+    # loadLessonFirst doc entry moi {data,version,etag} lan mang cu.
+    assert "lessonCharacters = lessonCharsList(parts[5]);" in offline

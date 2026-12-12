@@ -93,3 +93,28 @@ def test_list_characters_of_lesson_via_router():
             assert all(item["stroke_data"] for item in r.json())
     finally:
         app.dependency_overrides.clear()
+
+
+def test_list_characters_of_lesson_etag_304():
+    """ETag: If-None-Match khớp -> 304 không payload; lệch -> 200."""
+    from app.main import app
+    from app.routers import deps as deps_mod
+
+    w = seed_basic()
+    _seed_lesson_chars(w)
+    app.dependency_overrides[deps_mod.get_catalog_service] = lambda: w.catalog
+    try:
+        with TestClient(app, raise_server_exceptions=False) as c:
+            url = f"/catalog/lessons/{w.lesson_a1_l1.id}/characters"
+            r = c.get(url)
+            assert r.status_code == 200, r.text
+            etag = r.headers.get("etag")
+            assert etag and "lesson-chars-" in etag
+            r2 = c.get(url, headers={"If-None-Match": etag})
+            assert r2.status_code == 304, r2.text
+            assert r2.headers.get("etag") == etag
+            assert not r2.content
+            r3 = c.get(url, headers={"If-None-Match": 'W/"khac"'})
+            assert r3.status_code == 200, r3.text
+    finally:
+        app.dependency_overrides.clear()

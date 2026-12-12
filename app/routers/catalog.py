@@ -7,9 +7,11 @@ chỉ pipeline import/build mới ghi (không có endpoint ghi ở đây).
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
+import json
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.heavy_queue import heavy_api_slot
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
@@ -444,18 +446,54 @@ async def get_character(
     return row
 
 
+def _lesson_characters_etag(rows) -> str:
+    """ETag yếu theo đúng nội dung nét của bài: catalog đổi chỗ khác
+    thì etag giữ nguyên, frontend revalidate nhận 304 thay vì tải
+    lại payload nét."""
+    payload = [
+        {
+            "id": str(row.id),
+            "character": row.character,
+            "character_type": row.character_type,
+            "stroke_data": row.stroke_data,
+        }
+        for row in rows
+    ]
+    digest = hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return f'W/"lesson-chars-{digest}"'
+
+
 @router.get(
     "/lessons/{lesson_id}/characters",
     response_model=list[WrittenCharacterOut],
 )
 async def list_characters_of_lesson(
     lesson_id: UUID,
+    request: Request,
+    response: Response,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Ký tự viết (kèm stroke_data) của MỘT bài — mỗi ký tự 1 lần.
 
     Frontend tải hết 1 lần khi chọn bài (anh dặn 10/12 15:53), lưu
     IndexedDB để tái sử dụng; ký tự dùng chung nhiều từ chỉ tải 1 lần.
-    Công khai (dữ liệu Kho), không cần đăng nhập.
+    Công khai (dữ liệu Kho), không cần đăng nhập. Kèm ETag: version
+    catalog lệch mà nét không đổi thì If-None-Match nhận 304.
     """
-    return await catalog.list_characters_of_lesson(lesson_id)
+    rows = await catalog.list_characters_of_lesson(lesson_id)
+    etag = _lesson_characters_etag(rows)
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    inm = request.headers.get("if-none-match", "")
+    candidates = [part.strip() for part in inm.split(",") if part.strip()]
+    if etag in candidates or "*" in candidates:
+        return Response(
+            status_code=304,
+            headers={
+                "ETag": etag,
+                "Cache-Control": "public, max-age=0, must-revalidate",
+            },
+        )
+    return rows
