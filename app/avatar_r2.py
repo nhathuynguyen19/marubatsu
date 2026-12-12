@@ -35,6 +35,22 @@ def is_own_avatar_key(user_id, key: str) -> bool:
     )
 
 
+def r2_object_url(settings, key: str) -> str:
+    """URL object R2; endpoint kèm tên bucket thì bỏ để không nối hai lần.
+
+    Production từng đặt R2_ENDPOINT dạng
+    https://<account>.r2.cloudflarestorage.com/marubatsu-avatars kèm
+    R2_BUCKET=marubatsu-avatars, code cũ nối thành
+    .../marubatsu-avatars/marubatsu-avatars/avatars/... và R2 trả 400.
+    """
+    endpoint = settings.r2_endpoint.rstrip("/")
+    bucket = settings.r2_bucket.strip("/")
+    suffix = f"/{bucket}"
+    while bucket and endpoint.endswith(suffix):
+        endpoint = endpoint[: -len(suffix)].rstrip("/")
+    return f"{endpoint}/{bucket}/{key}"
+
+
 async def r2_put(settings, key: str, data: bytes, content_type: str = "image/webp") -> None:
     """PUT object lên R2 bằng SigV4, không log khóa bí mật."""
     import hashlib
@@ -44,8 +60,7 @@ async def r2_put(settings, key: str, data: bytes, content_type: str = "image/web
 
     import httpx
 
-    endpoint = settings.r2_endpoint.rstrip("/")
-    url = f"{endpoint}/{settings.r2_bucket}/{key}"
+    url = r2_object_url(settings, key)
     parsed = urlparse(url)
     now = datetime.now(timezone.utc)
     amz_date = now.strftime("%Y%m%dT%H%M%SZ")
