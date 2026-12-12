@@ -70,3 +70,44 @@ def test_verify_meta_and_indexnow_key(monkeypatch):
         assert r.text == "abcd1234efgh5678"
         r = client.get("/khong-phai-khoa.txt")
         assert r.status_code == 404
+
+
+def test_gioi_thieu_route_seo():
+    from app.frontend import ROUTES
+    from app.seo import PUBLIC_PAGES, seo_head_tags
+
+    assert ROUTES["/gioi-thieu"] == "gioi-thieu.html"
+    assert "/gioi-thieu" in PUBLIC_PAGES
+    tags = seo_head_tags("/gioi-thieu").decode()
+    assert 'rel="canonical"' in tags
+    assert "application/ld+json" in tags
+    assert "og:title" in tags
+
+
+def test_gioi_thieu_full_prototype_no_placeholder():
+    """Regression: /gioi-thieu phai la prototype day du, khong placeholder/href#."""
+    with _client() as client:
+        r = client.get("/gioi-thieu")
+    assert r.status_code == 200
+    text = r.text
+    # Thong diep 2 dong + CTA dich that
+    assert "Tiếng Nhật khó" in text and "có Marubatsu" in text
+    assert "Bí kíp học Marugoto" in text
+    assert "Học thử ngay · Miễn phí" in text
+    assert 'href="/study"' in text and 'href="/register"' in text
+    # So lieu production sau Lo2 + FAQ
+    for token in ("66", "2.368", "113", "891", "1.039"):
+        assert token in text
+    assert 'id="faq"' in text
+    assert "FSRS giúp ôn tập thế nào?" in text
+    assert "891 kanji" in text
+    for stale in ("2.392", "2.393", "2.395", "985 chữ"):
+        assert stale not in text
+    # OG 1200x630 rieng
+    assert "og-gioi-thieu-1200x630.png" in text
+    assert 'property="og:image:width" content="1200"' in text
+    assert 'property="og:image:height" content="630"' in text
+    # Khong placeholder / link chet
+    assert 'href="#"' not in text
+    assert "sẽ được cập nhật từ dữ liệu production" not in text
+    assert "mock-note" not in text and "chưa công bố" not in text
