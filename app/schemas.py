@@ -63,6 +63,40 @@ class WordOccurrenceOut(_Out):
     word_id: UUID
 
 
+class GrammarExampleIn(BaseModel):
+    sentence_jp: str
+    reading: str | None = None
+    meaning_vi: str | None = None
+    sort_order: int = 0
+
+
+class GrammarExampleOut(_Out):
+    sentence_jp: str
+    reading: str | None = None
+    meaning_vi: str | None = None
+    sort_order: int = 0
+
+
+class GrammarPointListOut(_Out):
+    """Thẻ nhẹ V28: không usage/examples đầy đủ."""
+
+    id: str
+    lesson_id: UUID
+    course_id: UUID | None = None
+    title: str
+    pattern: str
+    meaning_vi: str | None = None
+    formula: str | None = None
+    tags: list[str] = []
+    sort_order: int = 0
+    edited_at: datetime | None = None
+
+    @field_validator("sort_order", mode="before")
+    @classmethod
+    def _sort_order_none(cls, value):
+        return 0 if value is None else value
+
+
 class GrammarPointOut(_Out):
     id: str
     lesson_id: UUID
@@ -73,6 +107,23 @@ class GrammarPointOut(_Out):
     examples: dict | list
     url: str | None = None
     canonical_point_id: str | None = None
+    meaning_vi: str | None = None
+    formula: str | None = None
+    notes: str | None = None
+    sort_order: int = 0
+    search_keywords: str | None = None
+    source_id: UUID | None = None
+    source_title: str | None = None
+    tags: list[str] = []
+    examples_list: list[GrammarExampleOut] = []
+    relation_ids: list[str] = []
+    foundation_ids: list[UUID] = []
+    edited_at: datetime | None = None
+
+    @field_validator("sort_order", mode="before")
+    @classmethod
+    def _sort_order_none(cls, value):
+        return 0 if value is None else value
 
 
 class GrammarPointIn(BaseModel):
@@ -87,6 +138,17 @@ class GrammarPointIn(BaseModel):
     examples: dict | list
     url: str | None = None
     canonical_point_id: str | None = None
+    meaning_vi: str | None = None
+    formula: str | None = None
+    notes: str | None = None
+    sort_order: int = 0
+    search_keywords: str | None = None
+    source_title: str | None = None
+    source_url: str | None = None
+    tags: list[str] | None = None
+    examples_list: list[GrammarExampleIn] | None = None
+    relation_ids: list[str] | None = None
+    foundation_ids: list[UUID] | None = None
 
 
 class GrammarPointPatch(BaseModel):
@@ -101,6 +163,17 @@ class GrammarPointPatch(BaseModel):
     examples: dict | list | None = None
     url: str | None = None
     canonical_point_id: str | None = None
+    meaning_vi: str | None = None
+    formula: str | None = None
+    notes: str | None = None
+    sort_order: int | None = None
+    search_keywords: str | None = None
+    source_title: str | None = None
+    source_url: str | None = None
+    tags: list[str] | None = None
+    examples_list: list[GrammarExampleIn] | None = None
+    relation_ids: list[str] | None = None
+    foundation_ids: list[UUID] | None = None
 
 
 class GrammarTabStateIn(BaseModel):

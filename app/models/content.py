@@ -232,6 +232,7 @@ class GrammarPoint(Base):
     __tablename__ = "grammar_points"
     __table_args__ = (
         Index("ix_grammar_points_course_id", "course_id"),
+        Index("ix_grammar_points_course_sort", "course_id", "sort_order"),
     )
 
     # Giữ nguyên id live dạng g-uuid, vd g-1bffb4c5-... — KHÔNG phải UUID.
@@ -253,6 +254,21 @@ class GrammarPoint(Base):
     url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     canonical_point_id: Mapped[str | None] = mapped_column(
         String(38), ForeignKey("grammar_points.id"), nullable=True
+    )
+    # V28: nghĩa/công thức/lưu ý/thứ tự/từ khóa/nguồn.
+    meaning_vi: Mapped[str | None] = mapped_column(Text, nullable=True)
+    formula: Mapped[str | None] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+    search_keywords: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+    source_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("grammar_sources.id", name="fk_grammar_points_source_id"),
+        nullable=True,
     )
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
@@ -278,6 +294,211 @@ class GrammarPoint(Base):
     )
     canonical_point: Mapped["GrammarPoint | None"] = relationship(
         "GrammarPoint", remote_side="GrammarPoint.id"
+    )
+    source: Mapped["GrammarSource | None"] = relationship(
+        "GrammarSource"
+    )
+    example_rows: Mapped[list["GrammarExample"]] = relationship(
+        "GrammarExample", back_populates="grammar_point",
+        order_by="GrammarExample.sort_order",
+    )
+    tag_links: Mapped[list["GrammarPointTag"]] = relationship(
+        "GrammarPointTag", back_populates="grammar_point"
+    )
+    relation_rows: Mapped[list["GrammarPointRelation"]] = relationship(
+        "GrammarPointRelation",
+        foreign_keys="GrammarPointRelation.grammar_point_id",
+        back_populates="grammar_point",
+    )
+
+    # Thuộc tính tiện ích cho schema Out; repo eager-load quan hệ,
+    # fake/test gán thuộc tính tạm _tags/_examples_list/... .
+    @property
+    def tags(self) -> list[str]:
+        if hasattr(self, "_tags"):
+            return list(self._tags)
+        try:
+            return sorted(link.tag.name for link in self.tag_links)
+        except Exception:
+            return []
+
+    @property
+    def examples_list(self) -> list[dict]:
+        if hasattr(self, "_examples_list"):
+            return list(self._examples_list)
+        try:
+            return [
+                {
+                    "sentence_jp": r.sentence_jp,
+                    "reading": r.reading,
+                    "meaning_vi": r.meaning_vi,
+                    "sort_order": r.sort_order,
+                }
+                for r in self.example_rows if not r.is_deleted
+            ]
+        except Exception:
+            return []
+
+    @property
+    def relation_ids(self) -> list[str]:
+        if hasattr(self, "_relation_ids"):
+            return list(self._relation_ids)
+        try:
+            return [r.related_point_id for r in self.relation_rows]
+        except Exception:
+            return []
+
+    @property
+    def foundation_ids(self) -> list:
+        return list(getattr(self, "_foundation_ids", []))
+
+    @property
+    def source_title(self) -> str | None:
+        if hasattr(self, "_source_title"):
+            return self._source_title
+        try:
+            return self.source.title if self.source else None
+        except Exception:
+            return None
+
+
+class GrammarSource(Base):
+    """Nguồn/kiểm chứng điểm ngữ pháp (V28)."""
+
+    __tablename__ = "grammar_sources"
+    __table_args__ = (
+        UniqueConstraint("title", name="uq_grammar_sources_title"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    accessed_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class GrammarExample(Base):
+    """Ví dụ tách bảng (V28), backfill từ examples JSONB."""
+
+    __tablename__ = "grammar_examples"
+    __table_args__ = (
+        Index(
+            "ix_grammar_examples_point_sort",
+            "grammar_point_id", "sort_order",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey(
+            "grammar_points.id", name="fk_grammar_examples_point",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    sentence_jp: Mapped[str] = mapped_column(Text, nullable=False)
+    reading: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meaning_vi: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    edited_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    grammar_point: Mapped["GrammarPoint"] = relationship(
+        "GrammarPoint", back_populates="example_rows"
+    )
+
+
+class GrammarTag(Base):
+    __tablename__ = "grammar_tags"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_grammar_tags_name"),
+        UniqueConstraint("slug", name="uq_grammar_tags_slug"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    slug: Mapped[str] = mapped_column(String(120), nullable=False)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+
+
+class GrammarPointTag(Base):
+    __tablename__ = "grammar_point_tags"
+    __table_args__ = (
+        Index("ix_grammar_point_tags_tag", "grammar_tag_id"),
+    )
+
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey(
+            "grammar_points.id", name="fk_grammar_point_tags_point",
+            ondelete="CASCADE",
+        ),
+        primary_key=True,
+    )
+    grammar_tag_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "grammar_tags.id", name="fk_grammar_point_tags_tag",
+            ondelete="CASCADE",
+        ),
+        primary_key=True,
+    )
+
+    grammar_point: Mapped["GrammarPoint"] = relationship(
+        "GrammarPoint", back_populates="tag_links"
+    )
+    tag: Mapped["GrammarTag"] = relationship("GrammarTag")
+
+
+class GrammarPointRelation(Base):
+    __tablename__ = "grammar_point_relations"
+    __table_args__ = (
+        CheckConstraint(
+            "grammar_point_id <> related_point_id",
+            name="ck_grammar_relations_not_self",
+        ),
+    )
+
+    grammar_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey(
+            "grammar_points.id", name="fk_grammar_relations_point",
+            ondelete="CASCADE",
+        ),
+        primary_key=True,
+    )
+    related_point_id: Mapped[str] = mapped_column(
+        String(38),
+        ForeignKey(
+            "grammar_points.id", name="fk_grammar_relations_related",
+            ondelete="CASCADE",
+        ),
+        primary_key=True,
+    )
+    relation: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
+
+    grammar_point: Mapped["GrammarPoint"] = relationship(
+        "GrammarPoint", foreign_keys=[grammar_point_id],
+        back_populates="relation_rows",
     )
 
 
