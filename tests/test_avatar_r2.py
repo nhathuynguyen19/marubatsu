@@ -147,3 +147,14 @@ def test_avatar_formdata_not_json_stringified_qa315():
     src = Path("frontend/assets/auth.js").read_text(encoding="utf-8")
     assert "opts.body instanceof FormData" in src
     assert "isForm ? opts.body" in src
+
+
+def test_avatar_fallback_datauri_qa320():
+    """Hồi quy QA320: R2 chưa cấu hình vẫn lưu avatar data URI."""
+    import inspect
+
+    from app.routers import auth as auth_router
+
+    src = inspect.getsource(auth_router.upload_avatar)
+    assert "r2_ready" in src
+    assert "data:{content_type};base64," in src

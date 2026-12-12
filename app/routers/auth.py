@@ -290,27 +290,30 @@ async def upload_avatar(
         from app.services.errors import ValidationError
 
         raise ValidationError(str(exc)) from exc
-    if not (settings.r2_endpoint and settings.r2_bucket):
-        from fastapi.responses import JSONResponse
-
-        return JSONResponse(
-            status_code=503,
-            content={
-                "code": "service_error",
-                "message": "Kho avatar chưa cấu hình.",
-            },
-        )
+    r2_ready = bool(
+        settings.r2_endpoint
+        and settings.r2_bucket
+        and settings.r2_access_key_id
+        and settings.r2_secret_access_key
+        and (settings.r2_public_url or settings.r2_public_base_url)
+    )
     try:
         import re
 
         match = re.search(r"/(\d+)\.(?:webp|png|jpg)$", user.avatar_url or "")
         version = int(match.group(1)) + 1 if match else 1
         key = avatar_key(user.id, version).rsplit(".", 1)[0] + f".{ext}"
-        base = settings.r2_public_url or settings.r2_public_base_url
-        if not base:
-            raise RuntimeError("missing public url")
-        await r2_put(settings, key, data, content_type)
-        url = f"{base.rstrip('/')}/{key}"
+        if r2_ready:
+            base = settings.r2_public_url or settings.r2_public_base_url
+            await r2_put(settings, key, data, content_type)
+            url = f"{base.rstrip('/')}/{key}"
+        else:
+            import base64
+
+            url = (
+                f"data:{content_type};base64,"
+                + base64.b64encode(data).decode()
+            )
         from sqlalchemy import update
 
         from app.db import AsyncSessionLocal
