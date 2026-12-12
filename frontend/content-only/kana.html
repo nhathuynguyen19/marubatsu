@@ -1,0 +1,393 @@
+<!-- DO NOT EDIT — file nay do tools/build-pages.py sinh ra tu frontend/src/ (layout + partials + content). Sua o src/, roi chay lai build. -->
+<div data-content-only="kana" data-title="Bảng chữ cái · Marubatsu">
+<meta name="referrer" content="no-referrer">
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+  .kana-cell.kana-selected { background: #2F4B7C; }
+  .kana-cell.kana-selected span { color: #fff !important; }
+  /* Ô luyện viết trong modal: ký tự mờ, đường kẻ đứt ngang/dọc (theo mẫu trang Học) */
+  .write-cell { position: relative; }
+  .write-cell .cross-h { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #D8D5CE; pointer-events: none; }
+  .dark .write-cell .cross-h { border-color: #333333; }
+  .write-cell .cross-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #D8D5CE; pointer-events: none; }
+  .dark .write-cell .cross-v { border-color: #333333; }
+</style>
+<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      <!-- Partial: chi tieu de cua trang (khong co phu de). Tham so: PAGE_TITLE. -->
+<div class="pt-1">
+  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Bảng chữ cái</h1>
+</div>
+
+
+      <!-- Hai bang tren grid: man rong cung mot hang, man hep tu day xuong hang duoi (Chu tich giao 11/12) -->
+      <div class="mt-5 grid gap-5 lg:grid-cols-2 items-start">
+      <!-- Hiragana -->
+      <section class="w-full max-w-[600px] mx-auto lg:max-w-none bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl px-3 md:px-4 py-4">
+        <div class="flex items-center gap-3"><span class="w-1.5 h-9 rounded-full bg-brand shrink-0"></span><div class="min-w-0"><h2 class="text-xl font-bold tracking-tight leading-tight">Hiragana</h2><p class="text-xs text-gray-400 mt-0.5">46 chữ cơ bản · bấm để nghe và xem nét</p></div><span class="ml-auto shrink-0 whitespace-nowrap font-jp text-sm font-medium rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] px-3 py-1">ひらがな</span></div>
+        <div class="mt-3">
+          <div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-200 dark:border-white/10 pb-1.5">
+            <span></span>
+            <span class="text-center text-sm text-gray-400">a</span>
+            <span class="text-center text-sm text-gray-400">i</span>
+            <span class="text-center text-sm text-gray-400">u</span>
+            <span class="text-center text-sm text-gray-400">e</span>
+            <span class="text-center text-sm text-gray-400">o</span>
+          </div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">a</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="あ" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">あ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="い" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">い</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="う" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">う</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="え" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">え</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="お" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">お</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">k</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="か" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">か</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="き" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">き</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="く" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">く</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="け" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">け</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="こ" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">こ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">s</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="さ" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">さ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="し" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">し</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="す" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">す</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="せ" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">せ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="そ" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">そ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">t</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="た" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">た</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ち" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ち</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="つ" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">つ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="て" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">て</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="と" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">と</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">n</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="な" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">な</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="に" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">に</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ぬ" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ぬ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ね" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ね</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="の" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">の</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">h</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="は" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">は</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ひ" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ひ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ふ" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ふ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="へ" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">へ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ほ" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ほ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">m</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ま" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ま</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="み" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">み</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="む" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">む</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="め" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">め</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="も" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">も</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">y</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="や" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">や</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ゆ" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ゆ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="よ" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">よ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">r</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ら" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ら</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="り" data-romaji="i" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">り</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="る" data-romaji="u" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">る</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="れ" data-romaji="e" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">れ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ろ" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ろ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">w</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="わ" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">わ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<span></span>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="を" data-romaji="o" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">を</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">n</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ん" data-romaji="a" data-script="Hiragana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ん</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<span></span>
+<span></span>
+<span></span>
+</div>
+        </div>
+      </section>
+
+      <!-- Katakana -->
+      <section class="w-full max-w-[600px] mx-auto lg:max-w-none bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl px-3 md:px-4 py-4">
+        <div class="flex items-center gap-3"><span class="w-1.5 h-9 rounded-full bg-brand shrink-0"></span><div class="min-w-0"><h2 class="text-xl font-bold tracking-tight leading-tight">Katakana</h2><p class="text-xs text-gray-400 mt-0.5">46 chữ cơ bản · bấm để nghe và xem nét</p></div><span class="ml-auto shrink-0 whitespace-nowrap font-jp text-sm font-medium rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] px-3 py-1">カタカナ</span></div>
+        <div class="mt-3">
+          <div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-200 dark:border-white/10 pb-1.5">
+            <span></span>
+            <span class="text-center text-sm text-gray-400">a</span>
+            <span class="text-center text-sm text-gray-400">i</span>
+            <span class="text-center text-sm text-gray-400">u</span>
+            <span class="text-center text-sm text-gray-400">e</span>
+            <span class="text-center text-sm text-gray-400">o</span>
+          </div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">a</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ア" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ア</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="イ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">イ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ウ" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ウ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="エ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">エ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="オ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">オ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">k</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="カ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">カ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="キ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">キ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ク" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ク</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ケ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ケ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="コ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">コ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">s</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="サ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">サ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="シ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">シ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ス" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ス</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="セ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">セ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ソ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ソ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">t</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="タ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">タ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="チ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">チ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ツ" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ツ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="テ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">テ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ト" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ト</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">n</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ナ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ナ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ニ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ニ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヌ" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヌ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ネ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ネ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ノ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ノ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">h</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ハ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ハ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヒ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヒ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="フ" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">フ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヘ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヘ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ホ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ホ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">m</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="マ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">マ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ミ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ミ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ム" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ム</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="メ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">メ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="モ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">モ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">y</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヤ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヤ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ユ" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ユ</span><span class="block text-[11px] text-gray-400">u</span></button>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヨ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヨ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">r</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ラ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ラ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="リ" data-romaji="i" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">リ</span><span class="block text-[11px] text-gray-400">i</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ル" data-romaji="u" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ル</span><span class="block text-[11px] text-gray-400">u</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="レ" data-romaji="e" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">レ</span><span class="block text-[11px] text-gray-400">e</span></button>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ロ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ロ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">w</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ワ" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ワ</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<span></span>
+<span></span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ヲ" data-romaji="o" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ヲ</span><span class="block text-[11px] text-gray-400">o</span></button>
+</div>
+<div class="grid grid-cols-[26px_repeat(5,minmax(0,1fr))] items-center border-b border-gray-100 dark:border-white/5 py-0.5 last:border-b-0">
+<span class="text-sm text-gray-400 text-center">n</span>
+<button type="button" class="kana-cell rounded-lg py-0.5 hover:bg-[#EEF2F8] dark:hover:bg-white/5 transition-colors" data-kana="ン" data-romaji="a" data-script="Katakana"><span class="block font-jp text-[22px] md:text-2xl leading-tight">ン</span><span class="block text-[11px] text-gray-400">a</span></button>
+<span></span>
+<span></span>
+<span></span>
+<span></span>
+</div>
+        </div>
+      </section>
+      </div>
+    </main>
+<!-- ============ MODAL CHI TIẾT CHỮ ============ -->
+<div id="kanaModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-5">
+  <div id="kanaModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative w-full max-w-[320px] rounded-2xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-xl p-5">
+    <button id="kanaModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <div id="modalStrokeCell" class="write-cell relative aspect-square w-full max-w-[176px] mx-auto rounded-lg border border-[#D8D5CE] dark:border-[#333333] bg-white dark:bg-[#1C1C1E] flex items-center justify-center" aria-label="Thứ tự nét">
+      <span class="cross-h"></span><span class="cross-v"></span>
+      <div id="modalStrokeBox" class="absolute inset-2 flex items-center justify-center text-[#1A1A1A] dark:text-[#F5F5F5]"></div>
+    </div>
+    <p id="modalRomaji" class="text-center text-[15px] text-gray-500 dark:text-gray-400 mt-3">a · Hiragana</p>
+    <div class="mt-3 flex items-center justify-center gap-2">
+      <button id="modalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Nghe
+      </button>
+      <button id="modalWriteReset" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2 text-sm font-medium text-[#2F4B7C] dark:text-[#8AA6D6] hover:bg-gray-50 dark:hover:bg-white/5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Viết lại
+      </button>
+    </div>
+    <p id="modalStrokeCount" class="text-center text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+  </div>
+</div>
+<script src="assets/speak.e8d84129ee9a.js" defer></script>
+<script>
+(function(){
+  // ---- Top search: Enter thì sang trang Tra cứu ----
+  function goSearch(input){
+    if (!input) return;
+    input.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') window.location.href = '/lookup';
+    });
+  }
+  goSearch(document.getElementById('topSearch'));
+  goSearch(document.getElementById('topSearchMobile'));
+
+  // ---- Kana: chọn chữ -> highlight + mở modal chi tiết ----
+  var currentKana = null, currentRomaji = null;
+
+  // ---- Đọc tiếng Nhật: module dùng chung MarubatsuSpeak (assets/speak.e8d84129ee9a.js) ----
+  // Google TTS trực tiếp + fallback giọng ja trình duyệt (như trang Học).
+  // Trước đây chỉ speechSynthesis nên máy không có giọng Nhật là im lặng
+  // (Chủ tịch báo lỗi nghe 11/12).
+  function speak(text){
+    if (window.MarubatsuSpeak) window.MarubatsuSpeak.speak(text);
+  }
+
+  function selectKana(cell){
+    document.querySelectorAll('.kana-cell.kana-selected').forEach(function(el){ el.classList.remove('kana-selected'); });
+    cell.classList.add('kana-selected');
+    currentKana = cell.dataset.kana;
+    currentRomaji = KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji;
+    openKanaModal(cell);
+  }
+
+  document.querySelectorAll('.kana-cell').forEach(function(cell){
+    cell.addEventListener('click', function(){ selectKana(cell); });
+  });
+  // Romaji đầy đủ của từng chữ (bảng chỉ ghi nguyên âm cột a/i/u/e/o vào data-romaji,
+  // nên modal phải tra map này, không dùng cell.dataset.romaji)
+  var KANA_ROMAJI = {
+    'あ':'a','い':'i','う':'u','え':'e','お':'o',
+    'か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko',
+    'さ':'sa','し':'shi','す':'su','せ':'se','そ':'so',
+    'た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to',
+    'な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no',
+    'は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho',
+    'ま':'ma','み':'mi','む':'mu','め':'me','も':'mo',
+    'や':'ya','ゆ':'yu','よ':'yo',
+    'ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro',
+    'わ':'wa','を':'wo','ん':'n',
+    'ア':'a','イ':'i','ウ':'u','エ':'e','オ':'o',
+    'カ':'ka','キ':'ki','ク':'ku','ケ':'ke','コ':'ko',
+    'サ':'sa','シ':'shi','ス':'su','セ':'se','ソ':'so',
+    'タ':'ta','チ':'chi','ツ':'tsu','テ':'te','ト':'to',
+    'ナ':'na','ニ':'ni','ヌ':'nu','ネ':'ne','ノ':'no',
+    'ハ':'ha','ヒ':'hi','フ':'fu','ヘ':'he','ホ':'ho',
+    'マ':'ma','ミ':'mi','ム':'mu','メ':'me','モ':'mo',
+    'ヤ':'ya','ユ':'yu','ヨ':'yo',
+    'ラ':'ra','リ':'ri','ル':'ru','レ':'re','ロ':'ro',
+    'ワ':'wa','ヲ':'wo','ン':'n'
+  };
+  // ---- Modal chi tiết chữ: animation thứ tự nét + nghe ----
+  var kanaModal = document.getElementById('kanaModal');
+  var modalRomaji = document.getElementById('modalRomaji');
+  var modalStrokeBox = document.getElementById('modalStrokeBox');
+  var modalStrokeCount = document.getElementById('modalStrokeCount');
+  var strokeData = null, strokeDataPromise = null;
+
+  // Tải lười file nét (24KB): lỗi thì trả null, modal vẫn hiện chữ tĩnh, không crash
+  function loadStrokeData(){
+    if (strokeDataPromise) return strokeDataPromise;
+    strokeDataPromise = fetch('assets/data/kana-strokes.json')
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ strokeData = d; return d; })
+      .catch(function(){ return null; });
+    return strokeDataPromise;
+  }
+
+  // Vẽ nét theo đúng path SVG trong dữ liệu (hệ 109x109, như trang cũ):
+  // mỗi nét hiện lần lượt bằng dashoffset, 0.55s/nét, cách nhau 0.6s
+  function playStrokeAnimation(){
+    var ch = currentKana;
+    var entry = strokeData && strokeData[ch];
+    modalStrokeBox.innerHTML = '';
+    if (!entry || !entry.p || !entry.p.length) {
+      var st = document.createElement('span');
+      st.className = 'font-jp text-[96px] leading-none';
+      st.textContent = ch;
+      modalStrokeBox.appendChild(st);
+      modalStrokeCount.textContent = 'Chưa có dữ liệu thứ tự nét';
+      return;
+    }
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 109 109');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+    svg.setAttribute('aria-hidden', 'true');
+    entry.p.forEach(function(d, i){
+      var path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', 'currentColor');
+      path.setAttribute('stroke-width', '4.5');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('pathLength', '1');
+      path.style.strokeDasharray = '1';
+      path.style.strokeDashoffset = '1';
+      path.style.transition = 'stroke-dashoffset 0.55s ease ' + (i * 0.6) + 's';
+      svg.appendChild(path);
+    });
+    modalStrokeBox.appendChild(svg);
+    modalStrokeCount.textContent = entry.p.length + ' nét';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        svg.querySelectorAll('path').forEach(function(p){ p.style.strokeDashoffset = '0'; });
+      });
+    });
+  }
+
+  function openKanaModal(cell){
+    modalRomaji.textContent = (KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji) + ' · ' + cell.dataset.script;
+    kanaModal.classList.remove('hidden');
+    kanaModal.classList.add('flex');
+    loadStrokeData().then(function(){ playStrokeAnimation(); });
+  }
+  function closeKanaModal(){
+    kanaModal.classList.add('hidden');
+    kanaModal.classList.remove('flex');
+  }
+  document.getElementById('kanaModalClose').addEventListener('click', closeKanaModal);
+  document.getElementById('kanaModalBackdrop').addEventListener('click', closeKanaModal);
+  document.getElementById('modalSpeak').addEventListener('click', function(){ if (currentKana) speak(currentKana); });
+  document.getElementById('modalWriteReset').addEventListener('click', function(){ playStrokeAnimation(); });
+})();
+</script>
+<script src="assets/auth.b226ca8a218d.js" defer></script>
+</div>

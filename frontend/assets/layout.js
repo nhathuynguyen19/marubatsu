@@ -54,6 +54,11 @@
     'html.auth-gate { background: #F8F9FA; }' +
     'html.auth-gate.dark { background: #0F0F0F; }' +
     'html.auth-gate body { visibility: hidden; }' +
+    /* Flyout subtab sidebar da bo (PR #172): subtab hien truc tiep trong
+     * sidebar. Chan node #studyFlyout con sot tu ban JS cu trong cache
+     * (display:block de len noi dung o man to, trung dieu huong) — an
+     * bang CSS ngay tu head va go node trong init(). */
+    '#studyFlyout { display: none !important; }' +
     /* Sidebar khong co hon be rong noi dung (232px) khi hien (tu md tro
      * len): thu nho cua so thi sidebar giu du cho cho nhan, khong bi ep
      * xuong rail 72px lam nhan bi che/vo. Mobile (<768px) sidebar an
@@ -307,6 +312,10 @@
   function init() {
     if (inited) return;
     inited = true;
+    /* Go node flyout sot tu JS cu (cache tron ban): khong con flyout o
+     * bat ky kich thuoc nao, dieu huong subtab nam thang trong sidebar
+     * (man >=768px) va popup #studySubMenu (mobile). */
+    document.querySelectorAll('#studyFlyout').forEach(function (el) { el.remove(); });
     /* Dong sidebar (viec 17): doc so total/due trang Hoc da luu vao
      * localStorage (khoa 'marubatsu-sidebar-stats') roi cap nhat
      * .side-total; chua co thi giu fallback "Tổng … từ · đến hạn …". */
@@ -431,63 +440,31 @@
           });
           el.addEventListener('mouseleave', function (e) {
             if (inStudyGroup(e.relatedTarget)) return;
+            /* Focus ban phim dang trong nhom thi khong dong (tranh an
+             * link dang focus, mat vi tri Tab). */
+            if (inStudyGroup(document.activeElement)) return;
             applyStudyCollapsed();
           });
         });
-        /* Sidebar thu gon: di chuot vao tab cha Hoc thi bang subtab bay
-         * ra ben phai, khong day noi dung trang; cau noi chuot vo hinh
-         * giua icon va bang de di cheo xuong chon subtab khong bi dong;
-         * chi dong khi chuot roi han ca icon lan bang, dong tre 250ms
-         * (Chu tich duyet hinh 11/12). */
-        var flyout = document.createElement('div');
-        flyout.id = 'studyFlyout';
-        flyout.setAttribute('role', 'menu');
-        flyout.style.cssText = 'position:fixed;left:72px;z-index:60;display:none;' +
-          'min-width:190px;padding:6px;border-radius:12px;' +
-          'background:var(--flyout-bg,#fff);border:1px solid #E8E8E8;' +
-          'box-shadow:0 12px 32px rgba(0,0,0,.14);';
-        flyout.innerHTML = studySubs.map(function (a) {
-          var label = a.querySelector('.side-label');
-          var icon = a.querySelector('svg');
-          return '<a href="' + a.getAttribute('href') + '" data-flyout-nav="' +
-            a.getAttribute('data-nav') + '" role="menuitem" ' +
-            'style="display:flex;align-items:center;gap:10px;padding:8px 10px;' +
-            'border-radius:8px;font-size:14px;color:inherit;text-decoration:none;">' +
-            (icon ? icon.outerHTML : '') +
-            '<span>' + (label ? label.textContent : a.getAttribute('data-nav')) + '</span></a>';
-        }).join('');
-        document.body.appendChild(flyout);
-        /* Cau noi vo hinh: vung trong suot ben trai bang, noi icon voi bang. */
-        var bridge = document.createElement('div');
-        bridge.style.cssText = 'position:absolute;left:-24px;top:0;bottom:0;width:24px;';
-        flyout.appendChild(bridge);
-        flyout.querySelectorAll('a').forEach(function (a) {
-          a.addEventListener('mouseenter', function () { a.style.background = 'rgba(127,127,127,.14)'; });
-          a.addEventListener('mouseleave', function () { a.style.background = ''; });
+      });
+      /* Ban phim: focus vao tab Hoc/subtab thi mo tam thoi nhu hover de
+       * Tab toi duoc ca 5 muc ke ca khi baseCollapsed; focus ra ngoai
+       * nhom thi tra ve trang thai co dinh. */
+      var focusSubs = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'].map(function (n) {
+        return document.querySelector('#sidebar [data-nav="' + n + '"]');
+      }).filter(function (el) { return !!el; });
+      var focusGroup = [studyParent].concat(focusSubs);
+      var inFocusGroup = function (el) {
+        return !!el && focusGroup.some(function (g) { return g === el || g.contains(el); });
+      };
+      focusGroup.forEach(function (el) {
+        el.addEventListener('focusin', function () {
+          document.body.classList.remove('study-collapsed');
+          studyParent.setAttribute('aria-expanded', 'true');
         });
-        var flyoutTimer = null;
-        var showFlyout = function () {
-          if (!document.body.classList.contains('sidebar-collapsed')) return;
-          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
-          var r = studyParent.getBoundingClientRect();
-          flyout.style.top = Math.max(8, r.top) + 'px';
-          flyout.style.display = 'block';
-        };
-        var scheduleHideFlyout = function () {
-          if (flyoutTimer) clearTimeout(flyoutTimer);
-          flyoutTimer = setTimeout(function () { flyout.style.display = 'none'; }, 250);
-        };
-        studyParent.addEventListener('mouseenter', showFlyout);
-        studyParent.addEventListener('mouseleave', function (e) {
-          if (flyout.contains(e.relatedTarget)) return;
-          scheduleHideFlyout();
-        });
-        flyout.addEventListener('mouseenter', function () {
-          if (flyoutTimer) { clearTimeout(flyoutTimer); flyoutTimer = null; }
-        });
-        flyout.addEventListener('mouseleave', function (e) {
-          if (studyParent.contains(e.relatedTarget)) return;
-          scheduleHideFlyout();
+        el.addEventListener('focusout', function (e) {
+          if (inFocusGroup(e.relatedTarget)) return;
+          applyStudyCollapsed();
         });
       });
     }
@@ -547,6 +524,14 @@
       });
     }
     syncThemeUI();
+  }
+
+  /* layout.js nap defer (12/12): tu init khi DOM san sang; init()
+     van goi duoc thu cong, idempotent nho co inited. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 
   window.MarubatsuLayout = {

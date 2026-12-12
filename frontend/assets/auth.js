@@ -453,14 +453,13 @@
       }).catch(function () { return Promise.resolve(); });
     }
     function doFetch(token) {
-      var isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
-      var headers = isForm ? {} : { 'Content-Type': 'application/json' };
+      var headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
       return fetch(apiBase() + path, {
         method: method,
         headers: headers,
         cache: opts.cache || 'default',
-        body: opts.body ? (isForm ? opts.body : JSON.stringify(opts.body)) : undefined
+        body: opts.body ? JSON.stringify(opts.body) : undefined
       }).then(function (res) {
         if (res.status === 204) return null;
         return res.json().catch(function () { return {}; }).then(function (data) {

@@ -4,7 +4,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.2b047e47807a.js"></script>
+<script>
+/* Bootstrap head (12/12): theme + auth-gate truoc lan ve dau tien,
+   thay cho layout.js dong bo 28KB chan parse. layout.js nap defer,
+   tu init o DOMContentLoaded. Giu dung ngu nghia cu trong layout.js. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = localStorage.getItem('marubatsu-theme');
+    if (saved === 'dark' ||
+        (!saved && window.matchMedia &&
+         window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      root.classList.add('dark');
+    }
+  } catch (e) {}
+  root.classList.add('auth-gate');
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
+  });
+  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+})();
+</script>
+<style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
+<script src="assets/layout.74f21b861c73.js" defer></script>
 <title>Học — Từ vựng · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -45,7 +67,13 @@
   #studyButtonRow .btn-row-spacer { flex: 1 1 auto; }
   #prevWord { flex: none; width: 32px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
   #gradeRow { display: contents; }
-  #gradeRow.hidden { display: none; }
+  /* QA314: an hang cham trong 900ms cho tu chuyen phai GIU CHO
+     (visibility), khong display:none — display:none lam nut Tu
+     tiep theo nhay trai 123px o 390px / 105px o 768px roi nhay
+     lai khi tu moi hien; cu bam nham vao vi tri cu cua nut Tiep
+     roi vao nut Da thuoc cua tu moi, tu chuyen tiep -> nhay bo
+     tu ke tiep. Giu cho thi nut Tiep dung yen ca ba co. */
+  #gradeRow.hidden { visibility: hidden; pointer-events: none; }
   .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
   .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
@@ -166,7 +194,7 @@
     .course-code { display: none; }
   }
   /* Checklist cu (ra soat 11/12): mobile luyen viet an Reset/Am viet/
-     2 nut che do (giu Nghe), desktop giu nguyen. Tieu de ke mobile
+     2 nut che do, desktop giu nguyen (Nghe o bong bong goc the). Tieu de ke mobile
      chi con "Kệ sách" (dropdown ben canh da hien ma khoa gon) de
      khong bi cat chu; toggle/dropdown thu gon cho thoang hang. */
   @media (max-width: 767px) {
@@ -236,7 +264,7 @@
      nhanh -> hien/an dap an ngay. Chi khoi tu
      (#wordFace) nhan cu chi, khong dung o luyen viet/nut nghe/nut cham;
      touch-action pan-y de vuot doc van cuon trang (pointercancel huy giu). */
-  #wordFace { cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
+  #wordFace { position: relative; cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -8px; margin-right: -8px;
     touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     transition: background-color .15s ease; }
   #wordFace.card-peeking { background-color: #F3F4F6; }
@@ -315,7 +343,7 @@
     text-align: center; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }
   #answerMeaning { overflow-wrap: anywhere; text-align: center; }
-  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/Nghe/vung viet
+  /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/vung viet (Nghe/Copy bong bong goc the van hien)
      + ke sach, chi the lon doc/romaji/dich + tien do (desktop) + cham;
      mobile chi the + cham (an ca tien do). Tat Minimal day du nhu cu. */
   #minimalToggle { display: inline-flex; align-items: center; gap: 7px; flex: none;
@@ -378,22 +406,52 @@
      day chu lech tam 15px khi hien dap an). Tu dai xuong hang van
      giua; an copy (mat truoc) cot giua khong doi vi tri. */
   .word-form-row { display: grid; align-items: center;
-    grid-template-columns: minmax(30px,1fr) minmax(0,auto) minmax(30px,1fr);
+    grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
     min-width: 0; }
   .word-form-row #wordForm { grid-column: 2; justify-self: center; }
-  .word-form-row .copy-btn { grid-column: 3; justify-self: start;
-    margin-left: 8px; }
-  .copy-btn { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex;
-    align-items: center; justify-content: center; border-radius: 6px;
+  /* Nghe bong bong nho canh Copy o goc the (12/12): cum tuyet doi
+     goc phai #wordFace nen khong day chu/tam, khong doi chieu cao
+     hang; vung bam 44x44, bong hien thi 36px. Copy luon hien ke ca
+     mat truoc (copy cach viet, hien dap an moi copy cach doc) va
+     Minimal (cum nam trong the, khong nam o hang viet bi an).
+     Desktop Nghe canh Copy ngang + du phong doi xung 96px; man
+     hep/vua hai bong xep doc o goc phai + du phong 48px de tu dai
+     xuong hang nhu cu, khong chui duoi bong, tam dung giua the. */
+  .word-form-row { padding-left: 48px; padding-right: 48px; box-sizing: border-box; }
+  #cardCornerActions { position: absolute; top: 0; right: 0; z-index: 3;
+    display: flex; align-items: center; gap: 2px; }
+  .card-bubble-btn { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex;
+    align-items: center; justify-content: center; border: none; background: transparent;
+    cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .card-bubble-btn .bubble-face { width: 36px; height: 36px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
-    cursor: pointer; padding: 0; vertical-align: middle; }
-  .copy-btn svg { width: 13px; height: 13px; }
-  .copy-btn:hover { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
-  .copy-btn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; }
-  .dark .copy-btn { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
-  .dark .copy-btn:hover { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
-  .copy-btn.hidden { display: none; }
-  .reading-copy-btn { margin-left: 4px; }
+    box-shadow: 0 1px 3px rgba(0,0,0,.10); transition: background .15s ease, color .15s ease, border-color .15s ease; }
+  .card-bubble-btn svg { width: 17px; height: 17px; }
+  .card-bubble-btn:hover .bubble-face { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
+  .card-bubble-btn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; border-radius: 999px; }
+  .card-bubble-btn:disabled { cursor: default; }
+  .card-bubble-btn:disabled .bubble-face { opacity: .45; }
+  .dark .card-bubble-btn .bubble-face { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
+  .dark .card-bubble-btn:hover .bubble-face { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
+  /* Dang phat ro rang: bong xanh + song am nhap nhay + aria-pressed,
+     kich thuoc co dinh nen khong xe dich chu/hang cham. */
+  #listenBtn.is-playing .bubble-face { background: #16A34A; border-color: #15803D; color: #FFFFFF; opacity: 1; }
+  .dark #listenBtn.is-playing .bubble-face { background: #22C55E; border-color: #4ADE80; color: #052E16; }
+  #listenBtn .listen-wave { opacity: .35; }
+  #listenBtn.is-playing .listen-wave { opacity: 1; animation: listenWavePulse .7s ease-in-out infinite alternate; }
+  @keyframes listenWavePulse { from { opacity: .35; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    #listenBtn.is-playing .listen-wave { animation: none; opacity: 1; }
+  }
+  .sr-only-label { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 1023px) {
+    #cardCornerActions { flex-direction: column; }
+  }
+  @media (min-width: 1024px) {
+    .word-form-row { padding-left: 96px; padding-right: 96px; }
+  }
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
@@ -557,6 +615,7 @@
     </div>
   </div>
 </header>
+<section id="content" style="display:contents">
 <!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
 
@@ -701,9 +760,15 @@
         <div id="studyMainGrid">
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
         <div id="wordFace" class="mt-5 min-w-0" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: giữ để xem nhanh đáp án, bấm để hiện hoặc ẩn đáp án">
+          <!-- Nghe bong bong canh Copy o goc the: vung bam 44px,
+               Copy luon hien (mat truoc copy cach viet, khong lo
+               dap an; hien dap an copy cach doc), Minimal van hien. -->
+          <div id="cardCornerActions">
+            <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false" title="Nghe" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe</span></button>
+            <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
+          </div>
           <div class="word-form-row">
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
-            <button type="button" id="copyWordBtn" class="copy-btn hidden" data-copy-field="reading" aria-label="Sao chép cách đọc" title="Sao chép cách đọc" disabled tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
           </div>
           <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo.
                Từ liên kết KHÔNG còn dòng riêng dưới mặt chữ (Giám đốc 11/12);
@@ -712,8 +777,8 @@
           <!-- Romaji + nghia chi hien sau giu/bam (cach doc thay the
                cach viet o hang chinh tren, khong hien ca hai). Chua
                hien: noi dung that khong nam trong DOM, chi … mo +
-               duong manh giu cho, aria-hidden. Chi mot nut copy o
-               cach doc sau khi hien (hang chinh). -->
+               duong manh giu cho, aria-hidden. Copy/Nghe bong bong
+               o goc the, luon hien, khong lo dap an mat truoc. -->
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
@@ -756,7 +821,7 @@
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
 
           <div id="writeCol">
-        <!-- Hàng 2: chế độ viết, Reset, âm viết, Nghe -->
+        <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -770,10 +835,6 @@
             Reset
           </button>
           <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
-          <button type="button" id="listenBtn" class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold bg-brand text-white dark:bg-brand-bright dark:text-[#14213D] hover:brightness-110 disabled:opacity-50 shadow-sm" aria-label="Nghe cách đọc của từ này">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span id="listenLabel">Nghe</span>
-          </button>
         </div>
 
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
@@ -822,6 +883,7 @@
         </div>
       </div>
     </main>
+</section>
 <footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
   <div class="max-w-[1100px] mx-auto flex flex-wrap items-center justify-center md:justify-between gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
     <span class="flex items-center gap-2">
@@ -844,13 +906,15 @@
     <a href="/add-words" data-nav="add-words" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
     <a href="/kana" data-nav="kana" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bảng chữ cái</span></a>
   </div>
-  <!-- Popup 3 lua chon cua tab Hoc (mobile): bam tab Hoc thi hien ben tren
-       nut Hoc; bam 1 muc thi toi do. An mac dinh; layout.js bat/tat. -->
+  <!-- Popup 5 muc cua tab Hoc (mobile): Tu vung / Ngu phap / Kien thuc nen /
+       Kanji / Xep hang (dong bo sidebar: href, data-nav, icon, style);
+       bam tab Hoc thi hien ben tren nut Hoc; bam 1 muc thi toi do. An mac dinh; layout.js bat/tat. -->
   <div id="studySubMenu" class="hidden absolute left-2 bottom-full mb-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg py-1" role="menu" aria-label="Chọn mục Học">
     <a href="/study" aria-current="page" data-nav="vocab" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
     <a href="/grammar" data-nav="grammar" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
     <a href="/foundations" data-nav="foundations" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
     <a href="/kanji" data-nav="kanji" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg>Kanji</a>
+    <a href="/ranking" data-nav="ranking" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Xếp hạng</a>
   </div>
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
@@ -862,7 +926,6 @@
 <button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] w-11 h-11 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" style="z-index:80" aria-label="Góp ý / Báo lỗi">
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
-<script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.30f327b3f481.js" defer></script>
 <script>
@@ -913,7 +976,13 @@
    * API + cảnh báo console (xem orderLessonWords). */
   var LESSON_ORDER = {"A2-1|L10 Rikai":[41,38,21,28,2,9,16,8,11,12,10,13,7,14,6,4,29,30,33,1,22,27,35,34,3,43,24,36,37,40,5,32,17,18,31,19,39,0,42,23,26,20,25,15],"A2-1|L2 Rikai":[30,26,45,7,20,43,39,2,32,10,23,48,52,22,50,17,29,25,58,19,3,8,34,13,0,60,36,54,1,40,14,4,42,35,38,16,5,18,57,6,53,49,46,44,21,11,28,61,24,37,51,9,55,47,41,15,33,12,27,59,31,56],"A2-1|L3 Rikai":[46,6,2,38,29,18,59,5,1,21,14,15,49,43,57,13,3,17,45,11,48,44,28,10,9,33,31,7,42,36,41,52,4,24,23,50,39,40,0,16,30,34,32,47,58,51,56,35,53,22,8,25,26,19,37,20,54,12,27,55],"A2-1|L4 Rikai":[28,15,41,43,12,4,42,29,44,22,47,30,46,14,26,8,35,19,3,9,6,17,13,36,48,21,2,10,18,25,54,0,39,20,38,7,37,45,24,1,11,33,27,40,34,32,51,52,31,23,16,50,49,53,55,5],"A2-1|L1 Rikai":[15,23,60,49,13,7,29,35,0,46,33,43,22,56,39,31,12,57,61,28,45,3,41,9,2,25,47,62,50,11,4,20,1,6,30,52,19,51,38,59,40,17,16,34,55,53,21,26,5,18,36,27,58,10,37,32,54,24,8,14,42,48,44],"A2-1|L9 Rikai":[6,31,20,21,11,15,35,10,33,3,13,25,9,4,17,8,23,0,1,22,14,2,29,7,16,34,12,27,24,36,18,5,26,37,30,32,19,28],"A2-1|L7 Rikai":[30,6,26,12,24,27,22,4,25,7,10,9,3,16,5,1,23,11,20,19,28,29,15,13,18,2,21,8,14,17,0],"A2-1|L5 Rikai":[18,6,0,16,7,10,34,21,25,11,23,30,20,17,29,36,32,28,38,37,2,19,1,31,13,5,26,15,24,8,3,9,27,4,33,14,12,22,35],"A2-1|L6 Rikai":[26,25,10,17,19,27,15,7,33,22,20,21,6,13,8,34,9,23,18,30,11,24,31,29,16,4,14,3,2,28,32,5,1,0,12],"A2-1|L8 Rikai":[22,21,9,19,1,8,7,0,10,13,16,26,15,3,25,17,11,14,2,24,18,5,6,12,23,4,20],"A2-2|L5 Rikai":[52,39,11,37,40,46,35,20,34,5,28,25,50,47,51,30,44,15,26,38,24,49,22,12,4,7,14,19,13,23,31,10,33,45,41,16,27,0,48,3,21,43,1,6,36,17,2,42,29,8,18,32,9],"A2-2|L4 Rikai":[5,10,2,9,14,23,26,27,18,22,13,6,1,24,12,7,21,3,15,4,8,17,25,16,20,0,19,11],"A2-2|L6 Rikai":[6,21,20,2,9,11,3,13,5,18,4,23,8,16,17,15,12,0,7,22,10,24,19,1,14],"A2-2|L2 Rikai":[8,10,14,15,31,27,29,18,21,25,1,26,13,22,4,20,6,16,19,3,23,30,11,24,28,0,17,7,2,32,5,12,9],"A2-2|L1 Rikai":[28,6,44,27,30,38,14,1,16,9,40,26,45,10,3,22,4,31,20,42,5,43,29,19,12,25,37,0,41,46,35,39,32,21,33,18,17,36,2,24,13,15,34,7,8,11,23],"A2-2|L8 Rikai":[8,12,13,9,26,11,24,21,1,19,3,10,2,25,18,14,16,20,15,22,4,23,17,0,7,6,5],"A2-2|L7 Rikai":[6,23,16,5,9,0,30,26,11,20,7,8,2,17,1,28,21,29,19,15,4,12,10,14,25,13,18,22,27,3,24],"A2-2|L3 Rikai":[50,18,14,5,29,52,38,48,16,35,28,42,39,9,1,15,31,20,27,4,30,51,19,32,34,0,26,36,12,21,17,40,49,13,46,7,10,37,43,45,6,3,47,22,23,41,33,24,44,8,2,25,11],"A2-4|L4 Rikai":[12,30,14,16,23,3,2,42,17,37,5,35,34,27,24,31,25,39,9,11,13,40,36,10,41,33,38,4,32,19,29,20,6,26,22,15,7,18,8,1,44,21,43,28,0],"A2-4|L2 Rikai":[17,1,4,13,3,2,10,24,15,25,8,23,12,19,22,0,28,14,9,21,27,5,29,7,18,16,6,11,20,26],"A2-4|L3 Rikai":[34,22,18,37,35,40,30,20,38,41,21,6,8,39,10,11,42,43,12,15,14,7,27,17,25,3,24,1,29,32,4,33,13,28,0,5,36,9,44,23,19,2,26,31,16],"A2-4|L1 Rikai":[30,13,12,31,24,23,29,40,20,3,10,17,21,7,28,36,38,14,25,2,34,0,22,16,1,18,5,33,15,32,41,27,4,6,19,8,39,9,26,37,35,11],"A2-4|L7 Rikai":[21,20,32,37,43,6,15,31,36,30,9,19,10,14,5,16,2,11,35,23,44,45,33,18,47,3,13,12,25,34,7,24,41,46,38,27,28,40,42,29,1,26,22,17,0,8,4,39],"A2-4|L6 Rikai":[0,20,22,28,30,33,31,18,9,17,15,5,3,14,7,24,1,11,16,12,10,4,2,29,23,32,6,26,25,27,8,13,19,21],"A2-4|L5 Rikai":[31,25,13,29,22,21,32,28,7,18,19,26,0,3,20,2,30,27,8,4,9,5,12,1,11,24,6,15,16,10,14,23,17],"A2-4|L8 Rikai":[7,10,14,18,15,0,1,12,6,13,5,3,4,17,19,2,16,8,9,11],"A2-3|L9 Katsudoo":[12,93,86,70,25,69,64,47,59,28,61,73,90,62,52,20,89,24,23,44,39,42,94,29,55,46,27,34,16,5,35,11,65,0,15,77,14,19,68,6,81,18,75,88,49,56,79,22,2,92,10,32,17,66,43,87,85,3,4,21,48,38,51,80,50,60,72,82,41,53,54,91,37,31,45,1,9,40,13,83,71,84,8,33,36,57,7,76,58,26,74,63,95,78,30,67],"A2-3|L4 Katsudoo":[3,20,73,48,21,62,16,54,18,68,37,29,4,32,14,45,6,75,28,7,31,60,58,42,82,78,39,38,5,24,74,47,9,30,22,27,52,40,13,43,44,11,70,8,23,76,51,17,36,46,77,81,56,0,1,35,67,34,26,55,64,80,61,66,57,50,25,12,15,2,10,41,79,63,71,59,53,49,72,65,69,33,19],"A2-3|L5 Katsudoo":[58,40,1,50,21,59,9,47,35,13,27,7,23,3,56,45,43,16,6,24,41,55,53,39,31,33,12,14,48,26,46,22,4,36,38,34,57,5,30,28,18,25,49,8,10,42,0,20,52,37,19,17,32,51,29,2,11,54,15,44],"A2-3|L10 Rikai":[117,149,143,49,18,165,147,15,2,67,93,26,71,72,65,75,66,21,42,161,57,3,39,118,5,152,35,4,105,122,120,8,64,29,9,77,151,22,115,36,7,0,130,53,158,99,56,63,48,60,55,132,24,108,6,111,54,41,102,30,140,37,34,16,73,153,25,81,80,133,11,155,101,104,110,145,91,148,121,97,163,86,125,156,123,119,87,19,74,13,62,20,28,51,52,47,78,144,31,32,44,114,33,23,12,89,100,1,68,69,109,27,139,94,46,96,138,92,82,154,70,128,141,95,88,83,10,98,146,131,136,159,129,14,150,124,135,84,157,50,61,160,38,17,112,79,164,59,126,43,113,103,45,85,90,40,58,127,162,106,76,107,116,142,134,137],"A2-3|L8 Rikai":[16,20,18,19,12,15,33,2,13,11,14,9,28,7,3,31,1,5,17,29,0,4,32,27,10,21,26,23,30,24,8,25,22,6],"A2-3|L6 Katsudoo":[46,24,0,13,41,27,45,26,11,17,5,31,34,47,51,40,32,1,15,25,29,7,33,48,10,20,44,8,6,22,35,9,43,3,2,37,21,23,28,50,30,16,14,52,18,12,42,36,49,4,39,38,19],"A2-3|L3 Rikai":[21,63,69,59,36,0,53,23,12,61,55,38,42,8,33,35,14,28,40,46,39,66,2,71,68,41,5,58,29,13,18,67,43,57,52,6,34,31,16,32,9,47,19,56,7,15,44,50,54,45,26,64,11,65,20,24,25,10,17,4,1,51,60,30,22,37,62,70,49,3,27,48],"A2-3|L7 Katsudoo":[42,36,31,49,58,63,67,21,12,65,24,66,5,50,55,19,47,0,22,34,25,20,17,10,8,48,32,46,4,3,45,53,41,9,29,23,60,13,54,40,56,27,14,30,15,7,57,35,2,37,51,6,61,44,28,38,33,1,39,43,26,52,16,18,11,62,64,59],"A2-3|L5 Rikai":[69,73,39,57,24,22,63,81,6,23,9,85,77,66,29,10,67,84,34,71,27,46,75,48,38,31,56,36,72,1,86,61,50,91,47,19,26,45,74,42,78,68,65,53,55,40,44,49,59,28,17,0,76,15,89,33,41,32,87,30,25,3,8,5,16,14,13,12,4,60,90,62,18,11,70,52,43,35,2,83,21,79,80,82,20,58,51,37,64,54,7,88],"A2-3|L1 Rikai":[84,34,11,58,75,89,97,76,98,24,83,4,15,85,65,73,77,80,62,46,49,53,6,61,57,39,48,30,19,20,0,95,72,93,45,79,9,44,64,16,36,78,102,99,92,70,33,60,5,66,54,56,13,7,3,50,42,91,31,90,82,43,71,8,81,103,2,18,101,68,29,96,35,55,59,87,47,28,12,52,74,27,17,23,32,26,25,86,67,40,38,14,1,37,10,51,69,22,100,94,41,63,88,21],"A2-3|L7 Rikai":[63,72,50,81,22,39,76,29,2,16,80,32,52,11,46,58,74,73,35,15,59,71,44,67,41,24,42,90,45,33,43,28,20,25,78,17,36,65,10,62,49,30,68,9,61,60,85,86,70,64,40,3,69,88,1,89,47,87,7,37,57,66,0,4,56,75,48,23,79,12,91,5,34,53,77,13,27,82,84,31,8,6,26,21,14,51,38,54,19,18,83,55],"A2-3|L2 Rikai":[32,40,4,52,15,42,28,25,19,27,13,14,33,1,49,7,31,10,17,3,36,47,39,8,20,9,12,29,16,50,18,48,44,30,6,41,22,2,46,11,24,21,0,26,34,56,23,54,55,38,45,37,43,53,35,5,51],"A2-3|L3 Katsudoo":[95,80,51,14,103,123,94,117,64,71,105,118,17,31,74,100,90,39,22,6,37,49,46,101,10,98,57,47,79,32,13,45,16,85,102,122,67,3,24,72,107,69,44,18,106,41,38,48,77,127,8,40,99,81,116,63,111,91,113,76,34,12,88,93,33,20,36,108,126,89,104,110,112,86,109,114,97,0,66,55,25,65,121,73,5,60,119,115,19,128,124,78,84,62,82,61,83,59,1,30,50,70,35,9,15,68,27,75,11,58,26,21,23,28,52,43,42,29,120,7,53,56,92,2,96,87,54,125,4],"A2-3|L10 Katsudoo":[21,38,72,0,74,5,34,64,69,61,51,11,4,37,12,73,43,31,25,67,7,54,22,52,47,44,16,17,18,80,50,29,15,46,49,79,70,76,13,24,41,36,30,65,14,23,48,45,68,66,3,33,39,77,82,28,40,75,53,55,20,6,2,9,19,57,8,1,35,63,71,26,81,62,58,60,56,27,78,59,10,42,32],"A2-3|L8 Katsudoo":[35,11,15,25,6,24,4,29,8,30,19,2,27,0,9,5,18,20,1,33,31,16,3,22,36,17,13,21,23,28,10,32,26,7,14,12,34],"A2-3|L1 Katsudoo":[119,112,133,118,73,100,111,22,142,98,7,18,121,82,93,131,76,105,99,102,141,16,96,26,44,25,120,52,68,94,126,114,86,49,127,63,80,95,83,101,36,13,91,77,75,137,103,20,122,43,61,125,10,104,130,64,97,92,29,106,89,143,0,71,41,42,85,146,90,46,2,53,144,70,55,107,31,78,128,84,87,124,113,74,116,109,81,123,15,135,79,139,11,69,138,4,30,32,62,38,28,47,45,37,50,57,129,33,27,3,17,14,65,72,34,60,12,54,48,115,134,51,23,132,66,136,1,140,9,108,58,19,21,24,40,88,145,6,8,35,59,39,5,117,56,67,110],"A2-3|L4 Rikai":[37,34,51,54,39,4,71,57,79,18,38,62,68,63,27,23,12,42,78,31,22,11,32,47,40,25,0,3,7,13,44,29,50,75,67,74,60,73,46,58,17,65,19,35,55,52,41,24,72,43,53,33,45,66,8,15,1,36,76,10,28,26,56,49,70,14,5,48,6,21,9,16,2,69,64,20,77,59,61,30],"A2-3|L9 Rikai":[75,43,33,0,123,56,32,48,63,110,128,40,82,37,113,21,116,85,25,27,18,124,30,131,138,71,26,36,120,90,87,106,6,125,28,72,100,12,136,51,38,127,13,84,1,105,24,31,118,3,134,47,79,54,109,61,22,139,52,16,119,7,34,41,4,20,69,5,14,70,11,78,50,83,91,97,108,88,68,99,126,55,135,53,98,9,115,81,93,107,64,129,8,10,117,42,46,17,60,101,66,76,62,95,15,114,58,112,39,67,96,45,92,103,86,77,132,121,44,49,59,80,130,23,137,19,29,111,57,65,89,73,2,74,133,122,35,102,94,104],"A2-3|L2 Katsudoo":[113,95,115,33,88,105,116,19,69,83,117,119,108,61,73,75,63,92,21,43,111,23,121,120,37,32,77,38,20,6,24,68,94,122,78,11,56,118,106,91,71,5,114,15,12,90,17,62,25,22,36,13,34,1,54,66,14,28,64,82,72,3,112,96,18,97,103,7,58,27,87,84,85,51,0,16,48,31,9,44,65,50,57,45,74,86,8,100,104,4,102,10,93,52,2,67,79,110,26,46,42,60,40,55,30,47,70,81,109,76,99,49,89,59,41,39,35,107,98,53,29,101,80],"A2-3|L6 Rikai":[52,47,19,61,43,29,2,15,35,9,6,22,18,0,26,24,3,23,50,56,48,4,25,59,34,46,27,42,7,49,13,21,58,11,10,37,5,68,62,54,32,14,20,8,28,53,1,63,33,67,30,45,17,38,57,64,44,31,65,66,51,40,60,36,41,16,55,39,12,69],"A1-1|L2 Katsudoo":[18,58,23,2,6,26,55,43,44,59,9,37,1,24,5,34,45,36,56,17,35,38,52,50,10,8,40,0,19,48,57,15,11,20,13,33,49,53,31,22,54,32,14,39,42,21,7,27,3,12,47,16,25,41,30,46,51,29,28,4],"A1-1|L8 Katsudoo":[32,18,20,22,29,4,15,27,9,41,6,1,36,0,30,24,10,26,25,12,5,35,21,14,23,40,13,7,16,37,28,3,33,38,34,2,31,8,19,17,11,39],"A1-1|L5 Rikai":[2,3,1,0],"A1-1|L7 Katsudoo":[18,21,11,25,2,23,22,9,17,3,15,5,19,10,13,0,8,24,4,14,6,7,20,1,16,12],"A1-1|L1 Rikai":[6,23,5,9,15,16,20,0,26,10,24,19,7,3,8,22,17,21,25,4,1,18,13,11,14,2,12],"A1-1|L9 Katsudoo":[40,34,42,35,8,13,21,2,12,38,32,30,0,31,15,7,45,29,22,16,17,24,26,25,36,1,37,5,18,27,41,11,10,6,19,33,39,43,20,3,4,9,28,44,23,14],"A1-1|L7 Rikai":[14,4,5,3,11,0,7,10,12,8,15,1,9,2,13,6],"A1-1|L6 Katsudoo":[24,2,8,21,32,35,39,4,30,19,7,18,40,3,20,13,38,34,22,16,27,37,11,25,33,36,14,26,15,29,12,17,28,1,31,9,10,5,23,6,0],"A1-1|L5 Katsudoo":[21,12,11,20,30,7,23,0,17,22,14,19,25,1,29,18,8,9,15,26,10,6,2,16,27,3,28,4,24,13,5],"A1-1|L2 Rikai":[40,5,41,19,3,32,10,1,12,39,16,8,24,30,34,17,7,14,22,37,20,35,38,23,9,11,36,25,13,2,6,4,29,15,0,18,21,33,27,26,28,31],"A1-1|L10 Rikai":[0,15,5,3,13,12,17,11,8,2,6,16,19,7,10,4,1,14,9,18],"A1-1|L3 Rikai":[11,6,20,19,12,18,9,0,5,8,16,1,10,13,4,22,7,3,21,15,17,2,23,14],"A1-1|L4 Katsudoo":[29,19,33,30,36,6,34,3,10,1,22,27,17,2,18,14,13,4,15,23,21,8,0,7,35,20,25,9,32,11,28,12,5,24,26,31,16],"A1-1|L10 Katsudoo":[48,15,36,22,26,17,31,13,38,34,39,54,41,4,8,50,33,9,53,14,6,51,49,10,19,46,12,45,20,16,21,37,29,24,11,7,35,32,42,28,1,5,3,18,30,0,47,23,25,27,2,44,40,43,52],"A1-1|L3 Katsudoo":[42,6,43,41,45,53,24,18,29,0,52,30,2,32,55,10,21,51,22,54,50,39,5,3,26,38,4,36,11,13,9,27,48,12,1,28,40,8,46,23,31,25,35,16,33,7,14,49,19,17,44,15,20,37,34,47],"A1-1|L1 Katsudoo":[1,13,5,0,10,2,19,15,17,18,7,16,21,8,12,20,23,14,3,22,11,6,9,4],"A1-1|L4 Rikai":[15,10,22,13,11,14,9,7,1,18,23,20,0,8,19,16,6,4,21,2,3,5,12,17],"A1-1|L6 Rikai":[5,7,3,0,13,6,10,1,8,4,15,9,2,14,12,16,11],"A1-1|L8 Rikai":[9,6,10,1,8,3,7,5,2,4,0],"A1-1|L9 Rikai":[14,18,27,13,10,12,8,21,24,15,6,9,28,25,20,4,23,32,7,5,0,3,19,16,1,22,11,26,2,17,31,29,30]};
 
-  function $(id) { return document.getElementById(id); }
+  function $(id) {
+    var node = document.getElementById(id);
+    if (node) return node;
+    var dummy = document.createElement("div");
+    dummy.dataset.missingId = id;
+    return dummy;
+  }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -2836,20 +2905,29 @@
     if (!t) t = japaneseOnlyText(writeForm(w.written_form));
     return t;
   }
+  function setListenPlaying(playing) {
+    var lb = $("listenBtn"), ll = $("listenLabel");
+    if (lb) {
+      lb.classList.toggle("is-playing", !!playing);
+      lb.setAttribute("aria-pressed", playing ? "true" : "false");
+      lb.title = playing ? "Đang phát…" : "Nghe";
+    }
+    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe";
+  }
   function stopSpeaking() {
     try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
-    var lb = $("listenBtn"), ll = $("listenLabel");
-    if (lb) lb.disabled = false;
-    if (ll) ll.textContent = "Nghe";
+    var lb = $("listenBtn");
+    setListenPlaying(false);
+    if (lb) lb.disabled = !curWord();
   }
   function speakWord() {
     var w = curWord();
     var lb = $("listenBtn"), ll = $("listenLabel");
     function done(msg) {
-      if (ll) ll.textContent = msg || "Nghe";
-      if (lb) lb.disabled = false;
-      if (msg) setTimeout(function () { if (ll) ll.textContent = "Nghe"; }, 2600);
+      setListenPlaying(false);
+      if (lb) lb.disabled = !curWord();
+      if (msg) { if (ll) ll.textContent = msg; showCopyToast(msg); }
     }
     if (!w) { done("Chưa có từ"); return; }
     var text = speakTextForWord(w);
@@ -2857,7 +2935,7 @@
     if (navigator.onLine === false) { done("Không có mạng"); return; }
     stopSpeaking();
     if (lb) lb.disabled = true;
-    if (ll) ll.textContent = "Đang phát…";
+    setListenPlaying(true);
     function fallback() {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
       var u = new SpeechSynthesisUtterance(text);
@@ -3133,11 +3211,11 @@
     meaningShown = true;
     renderReadingLine();
   }
-  /* Chi MOT nut sao chep: canh cach doc o hang chinh, chi hien sau
-     khi dap an hien (cach doc thay the cach viet). Khong copy cach
-     viet/romaji/nghia. Bam nut khong lat/chuyen trang thai: cu chi
-     the da bo qua BUTTON, handler con chan pointerdown/click noi
-     len #wordFace. */
+  /* Chi MOT nut Copy bong bong goc the, luon hien: mat truoc copy
+     cach viet (khong lo dap an), hien dap an copy cach doc; khong
+     copy romaji/nghia. Bam Copy/Nghe khong lat/chuyen trang thai:
+     cu chi the da bo qua BUTTON, handler con chan pointerdown/click
+     noi len #wordFace. */
   var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   var copyToastTimer = null;
   function showCopyToast(text) {
@@ -3183,13 +3261,13 @@
     face._copyBound = true;
     /* Chan cu chi lat the ngay tu pointerdown tren nut sao chep. */
     face.addEventListener("pointerdown", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".copy-btn")) e.stopPropagation();
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) e.stopPropagation();
     }, true);
     face.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest(".copy-btn") : null;
       if (!btn) return;
       e.preventDefault(); e.stopPropagation();
-      var labels = { reading: "cách đọc" };
+      var labels = { written: "cách viết", reading: "cách đọc" };
       copyFieldText(btn.dataset.copyField, labels[btn.dataset.copyField] || "nội dung");
     });
   }
@@ -3224,11 +3302,19 @@
     panel.classList.toggle("answer-hidden", !shown);
     panel.setAttribute("aria-hidden", shown ? "false" : "true");
     if (copyBtn) {
-      copyBtn.dataset.copyField = "reading";
-      copyBtn.setAttribute("aria-label", "Sao chép cách đọc");
-      copyBtn.title = "Sao chép cách đọc";
+      /* Copy luon hien: mat truoc copy cach viet (khong lo dap an),
+         hien dap an copy cach doc. Cum goc the tuyet doi nen do
+         chieu cao khong bi nut day chu/tam. */
+      copyBtn.dataset.copyField = shown ? "reading" : "written";
+      copyBtn.setAttribute("aria-label", shown ? "Sao chép cách đọc" : "Sao chép cách viết");
+      copyBtn.title = shown ? "Sao chép cách đọc" : "Sao chép cách viết";
       copyBtn.classList.remove("hidden");
+      copyBtn.disabled = false;
+      copyBtn.tabIndex = 0;
+      copyBtn.removeAttribute("aria-hidden");
     }
+    var listenBtn0 = $("listenBtn");
+    if (listenBtn0 && !listenBtn0.classList.contains("is-playing")) listenBtn0.disabled = false;
     if (wf) wf.textContent = reading;
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
@@ -3248,13 +3334,8 @@
     if (formRow && formH) formRow.style.minHeight = formH + "px";
     if (romaRow && romaH) romaRow.style.minHeight = romaH + "px";
     if (meanRow && meanH) meanRow.style.minHeight = meanH + "px";
-    if (copyBtn) {
-      copyBtn.classList.toggle("hidden", !shown);
-      copyBtn.disabled = !shown;
-      copyBtn.tabIndex = shown ? 0 : -1;
-      if (!shown) copyBtn.setAttribute("aria-hidden", "true");
-      else copyBtn.removeAttribute("aria-hidden");
-    }
+    /* Copy/Nghe giu nguyen hien o ca hai trang thai; chi doi truong
+       copy theo mat truoc/dap an o tren. */
     showCardFlipHint();
   }
   /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
@@ -3315,7 +3396,7 @@
     face.addEventListener("pointercancel", cancelPress);
     face.addEventListener("pointerleave", cancelPress);
     face.addEventListener("keydown", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".copy-btn")) return;
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -3585,7 +3666,7 @@
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
-      var cb0 = $("copyWordBtn"); if (cb0) { cb0.classList.add("hidden"); cb0.disabled = true; cb0.tabIndex = -1; }
+      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; }
       updateWordCounter();
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
@@ -5885,7 +5966,16 @@
         if (e.key === "Enter" || e.key === " ") holdGradeAdvanceForNextPress(e);
       });
       nx.addEventListener("pointercancel", releaseGradeAdvanceHold);
-      nx.addEventListener("pointerleave", releaseGradeAdvanceHold);
+      /* QA314: KHONG release o pointerleave — nut Tiep tung di
+       * chuyen duoi con tro (hang cham an/hien) lam pointerleave
+       * ban truoc click, xoa moc bat dau bam + hen lai timer, click
+       * sau do ap len tu moi. Chi tha khi nha tay ngoai nut (click
+       * se khong ban) hoac pointercancel. */
+      window.addEventListener("pointerup", function (e) {
+        if (nextPressStartedAt && !(e.target && e.target.closest && e.target.closest("#nextWord"))) {
+          releaseGradeAdvanceHold();
+        }
+      });
     }
     if (nx) nx.addEventListener("click", function (e) {
       loadUserInteracted = true;
@@ -5900,7 +5990,12 @@
        * nhay bo 毎日 vi cua so 700ms + tinh theo luc handler chay).
        * Bam co y sau cua so van sang tu binh thuong. */
       var clickAt = (e && e.timeStamp) || performance.now();
-      var intentAt = pressStartedAt && clickAt - pressStartedAt < 3000 ? pressStartedAt : clickAt;
+      /* QA314: lan bam BAT DAU truoc/trong luc tu chuyen thi y dinh
+       * thuoc ve tu cu — bo qua bat ke click hoan tat tre bao lau
+       * (bo gioi han 3000ms cu). Bam bat dau sau tu chuyen chi bo
+       * qua trong cua so chong nhay nhu truoc. */
+      if (pressStartedAt && pressStartedAt <= lastKnownAdvanceAt) return;
+      var intentAt = pressStartedAt || clickAt;
       if (intentAt - lastKnownAdvanceAt < NEXT_AFTER_KNOWN_GRACE_MS) return;
       if (curIdx >= words.length - 1) return;
       var removedExcluded = removePendingExcludedCurrent();
@@ -5992,7 +6087,7 @@
 })();
 </script>
 <script src="assets/sync-modal.bb37daf21cc4.js" defer></script>
-<script src="assets/auth.73ca54106017.js" defer></script>
-<script src="assets/tab-shell.3146354a6d7b.js" defer></script>
+<script src="assets/auth.b226ca8a218d.js" defer></script>
+<script src="assets/tab-shell.b595f3a12195.js" defer></script>
 </body>
 </html>
