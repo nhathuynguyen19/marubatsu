@@ -1014,6 +1014,53 @@ class DefaultCatalogService(ServiceBase):
         min_strokes: int | None = None,
         max_strokes: int | None = None,
         include_stroke_data: bool = False,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict]:
+        rows, _total = await self.list_kanji_page(
+            stroke_count=stroke_count,
+            min_strokes=min_strokes,
+            max_strokes=max_strokes,
+            include_stroke_data=include_stroke_data,
+            limit=limit,
+            offset=offset,
+        )
+        return rows
+
+    async def list_kanji_page(
+        self,
+        *,
+        stroke_count: int | None = None,
+        min_strokes: int | None = None,
+        max_strokes: int | None = None,
+        include_stroke_data: bool = False,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> tuple[list[dict], int]:
+        """Một trang kanji + tổng số chữ khớp bộ lọc số nét.
+
+        Phân trang cắt SAU khi lọc số nét nên `total` là tổng của
+        tập đã lọc; các trang không trùng và gộp lại đủ tập.
+        `limit=None` trả toàn bộ từ `offset` (tương thích cũ).
+        """
+        rows = await self._list_kanji_all(
+            stroke_count=stroke_count,
+            min_strokes=min_strokes,
+            max_strokes=max_strokes,
+            include_stroke_data=include_stroke_data,
+        )
+        total = len(rows)
+        if limit is None:
+            return rows[offset:], total
+        return rows[offset : offset + limit], total
+
+    async def _list_kanji_all(
+        self,
+        *,
+        stroke_count: int | None = None,
+        min_strokes: int | None = None,
+        max_strokes: int | None = None,
+        include_stroke_data: bool = False,
     ) -> list[dict]:
         # Danh sách đầy đủ kèm strokes/course/lesson_name, lọc số
         # nét phía backend (Giám đốc giao 11/12).
