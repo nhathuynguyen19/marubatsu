@@ -14,7 +14,7 @@ PAGES = [
     ('/grammar', 'grammar', 'Ngữ pháp'),
     ('/foundations', 'foundations', 'Kiến thức nền'),
     ('/lookup', 'lookup', 'Tra cứu'),
-    ('/add-words', 'add-words', 'Bổ sung từ vựng'),
+    ('/add-words', 'add-words', 'Ghi chép từ vựng'),
     ('/kana', 'kana', 'Bảng chữ cái'),
 ]
 # Trang auth: tu 10/12 anh dinh chinh — DESKTOP mo trang rieng (an layout
@@ -121,7 +121,7 @@ def main():
                 const byLabel = (t) => links.find(a => a.textContent.trim() === t);
                 const leaf = { 'vocab': byLabel('Từ vựng'), 'grammar': byLabel('Ngữ pháp'),
                     'foundations': byLabel('Kiến thức nền'), 'lookup': byLabel('Tra cứu'),
-                    'add-words': byLabel('Bổ sung từ vựng'), 'kana': byLabel('Bảng chữ cái') }[window.__pageKey];
+                    'add-words': byLabel('Ghi chép từ vựng'), 'kana': byLabel('Bảng chữ cái') }[window.__pageKey];
                 const parent = byLabel('Học');
                 return { leafActive: leaf ? leaf.className.includes('bg-[#DCE4F0]') : null,
                          parentActive: parent ? parent.className.includes('bg-brand-soft') : null };
