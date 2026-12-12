@@ -138,3 +138,119 @@ def test_avatar_multipart_png_jpeg_webp_qa314():
     src = inspect.getsource(auth_router.upload_avatar)
     assert "multipart/form-data" in src
     assert 'form.get("file")' in src
+
+
+def test_auth_js_formdata_not_json_stringified():
+    """Hồi quy avatar 422: khôi phục PR #320 bị deploy #331 ghi đè.
+
+    MarubatsuAuth.api() phải nhận FormData, truyền thẳng body và không
+    ép Content-Type application/json (trình duyệt tự đặt multipart
+    boundary). Trước sửa: JSON.stringify(FormData) thành "{}" nên file
+    không được gửi, backend 422 "Ảnh avatar phải là PNG, JPG hoặc WebP."
+    """
+    from pathlib import Path
+
+    src = Path("frontend/assets/auth.js").read_text(encoding="utf-8")
+    assert "opts.body instanceof FormData" in src
+    assert "isForm ? opts.body : JSON.stringify(opts.body)" in src
+    assert "isForm ? {} : { 'Content-Type': 'application/json' }" in src
+
+
+def test_auth_js_formdata_behavior_node():
+    """Hành vi thật qua node: fetch nhận chính FormData, không header JSON."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("không có node")
+    script = r"""
+const fs = require('fs');
+const vm = require('vm');
+let captured = null;
+const store = {};
+const sandbox = {
+  console, Promise, JSON, Date, Math, Error, FormData, Blob, URL,
+  localStorage: { getItem: k => store[k] ?? null, setItem: (k,v)=>{store[k]=v;}, removeItem: k=>{delete store[k];} },
+  sessionStorage: { getItem: k => store[k] ?? null, setItem: (k,v)=>{store[k]=v;}, removeItem: k=>{delete store[k];} },
+  fetch: (url, opts) => { captured = {url, opts}; return Promise.resolve({status:200, ok:true, json:()=>Promise.resolve({avatar_url:'x'})}); },
+  location: { port:'', hostname:'localhost', protocol:'http:', host:'localhost', href:'' },
+  navigator: {},
+  document: { readyState:'loading', addEventListener:()=>{}, querySelectorAll:()=>[], querySelector:()=>null, getElementById:()=>null, documentElement:{classList:{add:()=>{},remove:()=>{},toggle:()=>{}}} },
+  addEventListener: () => {},
+  setTimeout, clearTimeout, setInterval, clearInterval,
+};
+sandbox.window = sandbox;
+sandbox.self = sandbox;
+sandbox.top = sandbox;
+sandbox.isSecureContext = true;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync('frontend/assets/auth.js','utf8'), sandbox);
+const fd = new FormData();
+fd.append('file', new Blob([new Uint8Array([0x89,0x50,0x4e,0x47])], {type:'image/png'}), 'a.png');
+sandbox.window.MarubatsuAuth.api('/auth/me/avatar', {method:'POST', body: fd, auth:false}).then(() => {
+  const okBody = captured.opts.body === fd;
+  const ct = captured.opts.headers['Content-Type'];
+  console.log(JSON.stringify({okBody, ct: ct ?? null, method: captured.opts.method}));
+  if (!okBody || ct) process.exit(2);
+}).catch(e => { console.error(e); process.exit(3); });
+"""
+    r = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert '"okBody":true' in r.stdout
+    assert '"ct":null' in r.stdout
+
+
+def test_avatar_multipart_endpoint_png_jpg_webp_fake_oversize_missing(monkeypatch):
+    """Multipart thật qua endpoint: PNG/JPG/WebP qua, giả mạo/>2MB/thiếu field 422."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.routers import auth as auth_router
+    from app.services.errors import ValidationError
+
+    # R2 chưa cấu hình trong test: file hợp lệ qua detect_avatar rồi 503,
+    # file sai bị 422 trước bước R2. Đó là ranh giới cần khóa.
+    monkeypatch.setattr(auth_router.settings, "r2_endpoint", "", raising=False)
+    monkeypatch.setattr(auth_router.settings, "r2_bucket", "", raising=False)
+
+    app = FastAPI()
+
+    @app.exception_handler(ValidationError)
+    async def _validation_handler(request, exc):
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(status_code=422, content={"message": str(exc)})
+
+    app.include_router(auth_router.router)
+    app.dependency_overrides[auth_router.get_current_user] = lambda: SimpleNamespace(
+        id="u-test", avatar_url=None
+    )
+    client = TestClient(app, raise_server_exceptions=False)
+
+    cases_ok = [
+        ("a.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, "image/png"),
+        ("a.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 32, "image/jpeg"),
+        ("a.webp", b"RIFF\x20\x00\x00\x00WEBP" + b"\x00" * 32, "image/webp"),
+    ]
+    for name, data, ctype in cases_ok:
+        r = client.post("/auth/me/avatar", files={"file": (name, data, ctype)})
+        assert r.status_code == 503, (name, r.status_code, r.text)
+
+    # Giả mạo: đuôi .png nhưng bytes text / "{}" như lỗi FormData cũ.
+    for data in (b"{}", b"hello text", b"GIF89a" + b"\x00" * 32):
+        r = client.post("/auth/me/avatar", files={"file": ("a.png", data, "image/png")})
+        assert r.status_code == 422, (data[:8], r.status_code, r.text)
+
+    # Quá 2MB dù magic bytes PNG đúng.
+    big = b"\x89PNG\r\n\x1a\n" + b"\x00" * (2 * 1024 * 1024)
+    r = client.post("/auth/me/avatar", files={"file": ("a.png", big, "image/png")})
+    assert r.status_code == 422, (r.status_code, r.text)
+
+    # Thiếu field file.
+    r = client.post("/auth/me/avatar", files={"other": ("a.png", cases_ok[0][1], "image/png")})
+    assert r.status_code == 422, (r.status_code, r.text)
