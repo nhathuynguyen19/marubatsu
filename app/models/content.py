@@ -369,12 +369,38 @@ class GrammarFoundation(Base):
     """Bảng tương lai — kiến thức nền tảng (nhóm động từ, thể từ điển...)."""
 
     __tablename__ = "grammar_foundations"
+    __table_args__ = (
+        CheckConstraint(
+            "level IS NULL OR level IN ('A1', 'A2')",
+            name="ck_grammar_foundations_level",
+        ),
+        Index(
+            "uq_grammar_foundations_slug",
+            "slug",
+            unique=True,
+            postgresql_where=sa.text("slug IS NOT NULL"),
+        ),
+        Index(
+            "ix_grammar_foundations_group_sort", "group_name", "sort_order"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     topic: Mapped[str] = mapped_column(String(100), nullable=False)
     group_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # V27: slug nội bộ ổn định (seed idempotent), chưa công bố URL.
+    slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tags: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default=sa.text("'[]'::jsonb"), default=list
+    )
+    level: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("0"), default=0
+    )
+    search_keywords: Mapped[str | None] = mapped_column(Text, nullable=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     example: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).

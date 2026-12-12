@@ -17,6 +17,7 @@ from app.heavy_queue import heavy_api_slot
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
+    FoundationListOut,
     FoundationOut,
     CourseOut,
     GrammarPointIn,
@@ -47,14 +48,46 @@ from .deps import (
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
-@router.get("/foundations", response_model=list[FoundationOut])
+@router.get("/foundations")
 async def public_foundations(
+    group_name: str | None = None,
+    level: str | None = None,
+    tag: str | None = None,
+    q: str | None = None,
+    light: bool = False,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
+    """List Kiến thức nền công khai, lọc group/level/tag + tìm q.
+
+    Mặc định trả đầy đủ content (tương thích UI hiện tại);
+    `light=true` trả thẻ nhẹ không content/example (V27).
+    """
     items, _ = await catalog.list_foundations(
-        is_deleted=False, limit=10000
+        is_deleted=False,
+        limit=10000,
+        group_name=group_name,
+        level=level,
+        tag=tag,
+        q=q,
     )
-    return [x for x in items if getattr(x, "is_public", True)]
+    items = [x for x in items if getattr(x, "is_public", True)]
+    if light:
+        return [
+            FoundationListOut.model_validate(x).model_dump(mode="json")
+            for x in items
+        ]
+    return [
+        FoundationOut.model_validate(x).model_dump(mode="json")
+        for x in items
+    ]
+
+
+@router.get("/foundations/{foundation_id}", response_model=FoundationOut)
+async def public_foundation_detail(
+    foundation_id: UUID,
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return await catalog.get_foundation(foundation_id)
 
 
 @router.get(

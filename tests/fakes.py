@@ -717,6 +717,10 @@ class FakeGrammarFoundationRepository(
         # is_deleted=False — service không set.
         if entity.is_deleted is None:
             entity.is_deleted = False
+        if getattr(entity, "tags", None) is None:
+            entity.tags = []
+        if getattr(entity, "sort_order", None) is None:
+            entity.sort_order = 0
         return await super().add(entity)
 
     async def list_by_topic(
