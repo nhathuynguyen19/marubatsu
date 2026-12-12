@@ -149,11 +149,18 @@ class RankingOut(BaseModel):
 
 
 class FoundationIn(BaseModel):
-    """Admin tạo kiến thức nền mới trong Kho."""
+    """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
     topic: str
     content: str
     example: str | None = None
+    group_name: str | None = None
+    slug: str | None = None
+    summary: str | None = None
+    tags: list[str] = []
+    level: Literal["A1", "A2"] | None = None
+    sort_order: int = 0
+    search_keywords: str | None = None
 
 
 class FoundationUpdateIn(BaseModel):
@@ -164,6 +171,13 @@ class FoundationUpdateIn(BaseModel):
     topic: str | None = None
     content: str | None = None
     example: str | None = None
+    group_name: str | None = None
+    slug: str | None = None
+    summary: str | None = None
+    tags: list[str] | None = None
+    level: Literal["A1", "A2"] | None = None
+    sort_order: int | None = None
+    search_keywords: str | None = None
     is_deleted: bool | None = None
 
 
@@ -171,9 +185,44 @@ class FoundationOut(_Out):
     id: UUID
     topic: str
     group_name: str | None = None
+    slug: str | None = None
+    summary: str | None = None
+    tags: list[str] = []
+    level: str | None = None
+    sort_order: int = 0
+    search_keywords: str | None = None
     content: str
     example: str | None = None
     is_deleted: bool = False
+    edited_at: datetime | None = None
+
+    @field_validator("tags", "sort_order", mode="before")
+    @classmethod
+    def _none_to_default(cls, v, info):
+        if v is None:
+            return [] if info.field_name == "tags" else 0
+        return v
+
+
+class FoundationListOut(_Out):
+    """Thẻ list nhẹ V27 — không content/example."""
+
+    id: UUID
+    topic: str
+    group_name: str | None = None
+    slug: str | None = None
+    summary: str | None = None
+    tags: list[str] = []
+    level: str | None = None
+    sort_order: int = 0
+    edited_at: datetime | None = None
+
+    @field_validator("tags", "sort_order", mode="before")
+    @classmethod
+    def _none_to_default(cls, v, info):
+        if v is None:
+            return [] if info.field_name == "tags" else 0
+        return v
 
 
 class WrittenCharacterOut(_Out):
