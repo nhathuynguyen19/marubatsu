@@ -65,7 +65,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v8'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v9'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -157,16 +157,26 @@ def test_grade_next_click_crossing_auto_advance_does_not_skip_word():
     timer da sang tu moi thi handler cu ap len tu moi, nhay them 1 tu.
     Chong lap: pointerdown/keydown dung timer giu pending cho click tieu
     thu dung 1 luot; click dang ky muon trong 700ms sau tu chuyen bi bo
-    qua; bam lai sau cua so van sang tu binh thuong."""
+    qua; bam lai sau cua so van sang tu binh thuong.
+    QA310 sau #307 (deploy #310) van nhay bo 毎日: cua so 700ms qua
+    ngan so voi do tre live/cuon muot va tinh theo luc handler chay.
+    Goc con lai: cua so 1500ms tinh theo moc BAT DAU bam
+    (event.timeStamp cua pointerdown/keydown, cung dong ho
+    performance.now voi moc tu chuyen); tu chuyen khong cuon muot
+    lam nut Tiep di chuyen duoi con tro."""
     for f, s in _texts():
-        assert "function holdGradeAdvanceForNextPress()" in s, f
+        assert "function holdGradeAdvanceForNextPress(e)" in s, f
         assert "function releaseGradeAdvanceHold()" in s, f
         assert "function armGradeAdvanceTimer()" in s, f
         assert 'nx.addEventListener("pointerdown", holdGradeAdvanceForNextPress)' in s, f
         assert 'nx.addEventListener("pointercancel", releaseGradeAdvanceHold)' in s, f
         assert 'nx.addEventListener("pointerleave", releaseGradeAdvanceHold)' in s, f
-        assert "lastKnownAdvanceAt = Date.now();" in s, f
-        assert "if (Date.now() - lastKnownAdvanceAt < 700) return;" in s, f
+        assert "var NEXT_AFTER_KNOWN_GRACE_MS = 1500;" in s, f
+        assert "nextPressStartedAt = (e && e.timeStamp) || performance.now();" in s, f
+        assert "lastKnownAdvanceAt = performance.now();" in s, f
+        assert "if (intentAt - lastKnownAdvanceAt < NEXT_AFTER_KNOWN_GRACE_MS) return;" in s, f
+        assert "scrollStudyCardIntoView(true);" in s, f
+        assert "onlyIfOffscreen" in s, f
         # thu tu handler: tieu thu pending truoc, cua so chong nhay sau
         i = s.index('nx.addEventListener("click"')
         handler = s[i:i + 1600]
