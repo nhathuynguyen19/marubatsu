@@ -65,13 +65,14 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v7'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v8'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
     """Mat truoc can giua ngang moi che do; tu dai xuong hang van giua."""
     for f, s in _texts():
-        assert ".word-form-row { display: flex; align-items: center; justify-content: center;" in s, f
+        assert "grid-template-columns: minmax(30px,1fr) minmax(0,auto) minmax(30px,1fr);" in s, f
+        assert ".word-form-row #wordForm { grid-column: 2; justify-self: center; }" in s, f
         assert "text-align: center; }" in s, f
 
 
@@ -148,3 +149,45 @@ def test_selected_lessons_button_only_scrolls_to_study_card():
             assert forbidden not in handler, (f, forbidden)
         assert "cuộn nhanh tới thẻ học" in s, f
         assert "bắt đầu từ đầu hàng đợi" not in s, f
+
+
+def test_grade_next_click_crossing_auto_advance_does_not_skip_word():
+    """QA live 12/12 sau #299 van nhay bo tu ke tiep 2/2 lan: click Tu
+    tiep theo khoi phat trong 900ms cho tu chuyen nhung dang ky sau khi
+    timer da sang tu moi thi handler cu ap len tu moi, nhay them 1 tu.
+    Chong lap: pointerdown/keydown dung timer giu pending cho click tieu
+    thu dung 1 luot; click dang ky muon trong 700ms sau tu chuyen bi bo
+    qua; bam lai sau cua so van sang tu binh thuong."""
+    for f, s in _texts():
+        assert "function holdGradeAdvanceForNextPress()" in s, f
+        assert "function releaseGradeAdvanceHold()" in s, f
+        assert "function armGradeAdvanceTimer()" in s, f
+        assert 'nx.addEventListener("pointerdown", holdGradeAdvanceForNextPress)' in s, f
+        assert 'nx.addEventListener("pointercancel", releaseGradeAdvanceHold)' in s, f
+        assert 'nx.addEventListener("pointerleave", releaseGradeAdvanceHold)' in s, f
+        assert "lastKnownAdvanceAt = Date.now();" in s, f
+        assert "if (Date.now() - lastKnownAdvanceAt < 700) return;" in s, f
+        # thu tu handler: tieu thu pending truoc, cua so chong nhay sau
+        i = s.index('nx.addEventListener("click"')
+        handler = s[i:i + 1600]
+        assert handler.index("pendingGradeAdvance") < handler.index("lastKnownAdvanceAt"), f
+
+
+def test_answer_panel_centered_and_copy_does_not_push_reading():
+    """Chu tich 12/12: chua thay can giua o #answerPanel. Trinh tu:
+    mat truoc (placeholder …) -> hien dap an (romaji/NGHIA/nghia +
+    nut copy cach doc) -> an lai, desktop/mobile sang/toi Minimal
+    bat/tat, tu ngan/dai: panel/romaji/nhan/nghia/placeholder deu
+    can giua, cach doc dung tam khong bi nut copy day, khong nhay.
+    Goc cu: panel chi can giua trong Minimal; hang chinh flex center
+    gom ca nut copy nen chu lech tam khi hien dap an."""
+    for f, s in _texts():
+        assert "#answerPanel { display: grid;" in s, f
+        assert "text-align: center; justify-items: center; }" in s, f
+        assert ".answer-romaji-row, .answer-meaning-row {" in s, f
+        assert "justify-content: center;\n    gap: 8px; min-width: 0; width: 100%; text-align: center; }" in s, f
+        assert "align-items: center;\n    min-width: 0; width: 100%; text-align: center; }" in s, f
+        assert "#answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }" in s, f
+        assert "#answerMeaning { overflow-wrap: anywhere; text-align: center; }" in s, f
+        assert ".word-form-row .copy-btn { grid-column: 3; justify-self: start;" in s, f
+        assert "display: flex; align-items: center; justify-content: center;\n    gap: 8px; min-width: 0; }" not in s, f
