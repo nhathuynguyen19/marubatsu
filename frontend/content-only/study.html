@@ -4182,18 +4182,17 @@
     return !!e.ever_known || e.mastery_level === "known" || e.mastery_level === "forgotten";
   }
   /* Hang doi duy nhat:
-   * - default: tuan tu, FSRS den han OR chua tung thuoc (chua hoc,
-   *   Chua thuoc, 50-50, Da thuoc/Da quen da den han).
-   * - all: moi tu, ngau nhien.
+   * - default/all: CUNG tap FSRS den han OR chua tung thuoc (chua hoc,
+   *   Chua thuoc, 50-50, Da thuoc/Da quen da den han); loai Da thuoc/
+   *   Da quen chua den han. default tuan tu, all chi xao tron tap do.
    * - unlearned/unknown/due: tuan tu; unknown chi mastery unknown,
    *   due la co tien do va da toi ngay on. */
   function wordMatchesDeckFilter(w, filter) {
     var f = filter || deckFilter;
     if (["default", "all", "unlearned", "unknown", "due"].indexOf(f) < 0) f = normalizeDeckFilter(f, deckMode);
-    if (f === "all") return true;
     var e = gradeEntryFor(w);
     if (f === "unlearned") return !e;
-    if (f === "default") return !e || !entryEverKnown(e) || statsEntryDue(e);
+    if (f === "default" || f === "all") return !e || !entryEverKnown(e) || statsEntryDue(e);
     if (!e) return false;
     if (f === "due") return statsEntryDue(e);
     if (f === "unknown") return e.mastery_level === "unknown";
@@ -5806,7 +5805,7 @@
       body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
-      body: "Ngẫu nhiên (mặc định ban đầu): mọi từ, xáo trộn. Tuần tự: các từ đến hạn hoặc chưa từng thuộc theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
+      body: "Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: các từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
     { sel: "#minimalToggle",
       title: "Minimal",
       body: "Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },

@@ -1,8 +1,8 @@
 """Hàng đợi một đường cho một hoặc nhiều bài.
 
 ``deck_filter`` là giá trị duy nhất của dropdown Hàng đợi:
-``default`` tuần tự theo FSRS (đến hạn hoặc chưa từng thuộc), ``all``
-mọi từ ngẫu nhiên, ``unlearned``/``unknown``/``due`` tuần tự.
+``default``/``all`` cùng tập FSRS (đến hạn hoặc chưa từng thuộc,
+loại đã thuộc/đã quên chưa đến hạn): ``default`` tuần tự, ``all`` chỉ xáo trộn, ``unlearned``/``unknown``/``due`` tuần tự.
 ``mode`` chỉ còn để đọc state cũ: ``all`` + ``random`` là Ngẫu nhiên;
 ``all`` với mode khác và filter cũ ``half``/``known`` về Tuần tự.
 Mặc định ban đầu phía client (chưa có state) là Ngẫu nhiên; fallback
@@ -35,11 +35,9 @@ def _ever_known(item):
 
 def _matches(item, deck_filter):
     mastery = item.get("mastery_level")
-    if deck_filter == "all":
-        return True
     if deck_filter == "unlearned":
         return mastery is None
-    if deck_filter == "default":
+    if deck_filter in {"default", "all"}:
         return mastery is None or not _ever_known(item) or bool(item.get("due"))
     if mastery is None:
         return False
