@@ -21,6 +21,7 @@ from app.schemas import (
     FoundationOut,
     CourseOut,
     GrammarPointIn,
+    GrammarPointListOut,
     GrammarPointOut,
     GrammarPointPatch,
     GrammarTabOut,
@@ -329,18 +330,24 @@ async def list_grammar_by_course(
     course_id: UUID | None = None,
     lesson_id: UUID | None = None,
     q: str | None = None,
+    tag: str | None = None,
+    light: bool = False,
     offset: int = 0,
     limit: int = 100,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    """Lọc/tìm ngữ pháp theo khóa/bài + q, mặc định tất cả."""
-    return await catalog.list_grammar_by_course(
+    """Lọc/tìm ngữ pháp khóa/bài/nhãn + q; light=true thẻ nhẹ V28."""
+    points = await catalog.list_grammar_by_course(
         course_id,
         lesson_id=lesson_id,
         query=q,
+        tag=tag,
         offset=offset,
         limit=limit,
     )
+    if light:
+        return [GrammarPointListOut.model_validate(p) for p in points]
+    return points
 
 
 @router.get("/grammar/tab", response_model=GrammarTabOut)

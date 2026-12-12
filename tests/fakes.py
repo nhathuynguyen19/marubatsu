@@ -642,23 +642,68 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         *,
         lesson_id=None,
         query: str | None = None,
+        tag: str | None = None,
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
     ) -> list[GrammarPoint]:
+        def _hit(r):
+            if not query:
+                return True
+            q = query.lower()
+            hay = " ".join(str(x or "") for x in (
+                r.title, r.pattern, r.meaning_vi, r.formula,
+                r.search_keywords,
+            )).lower()
+            ex = " ".join(
+                str(e.get("sentence_jp", "")) + " "
+                + str(e.get("meaning_vi") or "")
+                for e in r.examples_list
+            ).lower()
+            return q in hay or q in ex
+
         rows = [
             r
             for r in self._sorted(self._rows())
             if (course_id is None or r.course_id == course_id)
             and (lesson_id is None or r.lesson_id == lesson_id)
-            and (
-                not query
-                or query.lower() in r.title.lower()
-                or query.lower() in r.pattern.lower()
-            )
+            and _hit(r)
+            and (not tag or tag.lower() in [t.lower() for t in r.tags])
             and _visible(r, include_deleted=False, include_inactive=False, only_public=only_public)
         ]
         return _page(rows, offset=offset, limit=limit)
+
+    async def replace_grammar_extras(self, point, **extras) -> None:
+        if extras.get("tags") is not None:
+            point._tags = sorted({
+                str(t).strip() for t in extras["tags"] if str(t).strip()
+            })
+        if extras.get("examples_list") is not None:
+            rows = []
+            for i, ex in enumerate(extras["examples_list"]):
+                data = ex if isinstance(ex, dict) else {
+                    "sentence_jp": str(ex)
+                }
+                if str(data.get("sentence_jp", "")).strip():
+                    rows.append({
+                        "sentence_jp": str(data["sentence_jp"]).strip(),
+                        "reading": data.get("reading"),
+                        "meaning_vi": data.get("meaning_vi"),
+                        "sort_order": int(data.get("sort_order", i)),
+                    })
+            point._examples_list = rows
+            point.examples = [r["sentence_jp"] for r in rows]
+        if extras.get("relation_ids") is not None:
+            point._relation_ids = [
+                i for i in dict.fromkeys(extras["relation_ids"])
+                if i != point.id
+            ]
+        if extras.get("foundation_ids") is not None:
+            point._foundation_ids = list(
+                dict.fromkeys(extras["foundation_ids"])
+            )
+        if extras.get("source_title"):
+            point._source_title = extras["source_title"].strip()
 
     async def list_by_canonical(
         self,
