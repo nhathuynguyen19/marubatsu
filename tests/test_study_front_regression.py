@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v21'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v22'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -475,3 +475,22 @@ def test_listen_reveals_answer_then_returns_to_manual():
         cancel = s[s.index("function cancelPress(e)"):]
         cancel = cancel[:cancel.index('face.addEventListener("pointercancel"')]
         assert "if (!press || e.pointerId !== press.id) return;" in cancel, f
+
+
+def test_lesson_characters_only_fetch_on_miss_or_version_change():
+    """Cache net du + version khop thi 0 request: truoc day
+    getLessonCharacters tra cache roi van fetchNoStore lam moi o nen
+    moi lan chon bai/reload cum bai (1 request/bai). Chi miss hoac
+    version lech moi fetch, lech ma co etag thi If-None-Match/304."""
+    offline = (ROOT / "frontend/assets/offline-data.js").read_text(encoding="utf-8")
+    start = offline.index("function getLessonCharacters(lessonId)")
+    body = offline[start:offline.index("function clear()", start)]
+    assert "entry.version === cur" in body
+    assert "return entry.data" in body
+    # Khong con fetch nen vo dieu kien khi cache du.
+    assert "fetchLessonCharacters(lessonId).catch(function () {});\n        return cached" not in offline
+    assert "headers['If-None-Match'] = entry.etag" in offline
+    assert "res.status === 304" in offline
+    assert "{ data: list, version: cur, etag: etag || null }" in offline
+    # loadLessonFirst doc entry moi {data,version,etag} lan mang cu.
+    assert "lessonCharacters = lessonCharsList(parts[5]);" in offline

@@ -801,7 +801,7 @@
     ]).then(function (parts) {
       var courses = parts[0], lessons = parts[1], lessonWords = parts[2],
         lessonOccurrences = parts[3], stored = parts[4],
-        lessonCharacters = Array.isArray(parts[5]) ? parts[5] : null;
+        lessonCharacters = lessonCharsList(parts[5]);
       if (!lessonCharacters) {
         getLessonCharacters(lessonId).then(function (chars) {
           try {
@@ -940,15 +940,28 @@
   }
   /* Lấy written character của 1 bài qua endpoint gom, cache theo ký tự.
    * Trả mảng ký tự (mỗi phần tử giữ nguyên dạng endpoint trả về). */
-  /* Ky tu net cua 1 bai: cache-first (render-first 11/12) — co danh
-   * sach da luu thi tra ngay, fetch lam moi o nen; chua co moi cho
-   * mang. Truoc day moi lan chon bai deu fetch vo dieu kien. */
+  /* Ky tu net cua 1 bai: cache du + version khop thi tra ngay 0
+   * request; chi miss/version lech moi fetch (etag 304 neu net
+   * khong doi). */
   function lessonCharsKey(lessonId) { return 'catalog:lesson-chars:' + lessonId; }
-  function fetchLessonCharacters(lessonId) {
-    return fetchNoStore('/catalog/lessons/' + encodeURIComponent(lessonId) + '/characters').then(function (d) {
-      var list = Array.isArray(d) ? d : (d && Array.isArray(d.characters) ? d.characters : (d && Array.isArray(d.items) ? d.items : []));
-      /* Ghi cache cac ky tu + danh sach bai song song (Viec 73). */
-      var writes = [cachePut(lessonCharsKey(lessonId), list)];
+  /* Entry net bai: {data, version, etag}. Ban cu la mang tran (chua
+   * version/etag) -> coi nhu chua dong dau, tai lai 1 lan de dong
+   * version/etag roi cac lan sau cache du thi 0 request. */
+  function lessonCharsEntry(cached) {
+    if (Array.isArray(cached)) return { data: cached, version: null, etag: null };
+    if (cached && Array.isArray(cached.data)) {
+      return { data: cached.data, version: cached.version || null, etag: cached.etag || null };
+    }
+    return null;
+  }
+  function lessonCharsList(cached) {
+    var entry = lessonCharsEntry(cached);
+    return entry ? entry.data : null;
+  }
+  function saveLessonCharacters(lessonId, list, etag) {
+    return currentCatalogVersion().then(function (cur) {
+      var writes = [cachePut(lessonCharsKey(lessonId),
+        { data: list, version: cur, etag: etag || null })];
       list.forEach(function (item) {
         var ch = item && (item.character || item.ch || item.written_form);
         if (ch) writes.push(putCharacter(ch, item));
@@ -956,16 +969,55 @@
       return Promise.all(writes).then(function () { return list; });
     });
   }
-  function getLessonCharacters(lessonId) {
-    return cacheGet(lessonCharsKey(lessonId)).then(function (cached) {
-      if (Array.isArray(cached) && cached.length) {
-        fetchLessonCharacters(lessonId).catch(function () {});
-        return cached;
+  /* Chi fetch khi miss / version lech. Version lech ma co etag thi
+   * gui If-None-Match: 304 = net bai khong doi, chi cap nhat version
+   * dong dau, khong tai lai payload. Cache du + version khop thi
+   * getLessonCharacters tra thang, KHONG fetchNoStore nen nua
+   * (truoc day moi lan chon bai/reload cum bai deu ban 1 request/bai
+   * o nen du cache da du). */
+  var lessonCharsFetching = {};
+  function fetchLessonCharacters(lessonId, entry) {
+    var key = String(lessonId);
+    if (Object.prototype.hasOwnProperty.call(lessonCharsFetching, key)) {
+      return lessonCharsFetching[key];
+    }
+    var headers = {};
+    if (entry && entry.etag) headers['If-None-Match'] = entry.etag;
+    var p = fetchWithTimeout(
+      apiBase() + '/catalog/lessons/' + encodeURIComponent(lessonId) + '/characters',
+      { cache: 'no-store', headers: headers }
+    ).then(function (res) {
+      if (res.status === 304 && entry) {
+        return saveLessonCharacters(lessonId, entry.data,
+          (res.headers && res.headers.get('ETag')) || entry.etag);
       }
-      return fetchLessonCharacters(lessonId);
-    }).catch(function () {
-      return fetchLessonCharacters(lessonId).catch(function () { return []; });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var etag = res.headers ? res.headers.get('ETag') : null;
+      return res.json().then(function (d) {
+        var list = Array.isArray(d) ? d : (d && Array.isArray(d.characters) ? d.characters : (d && Array.isArray(d.items) ? d.items : []));
+        return saveLessonCharacters(lessonId, list, etag);
+      });
+    }).catch(function (err) {
+      /* Co cache cu thi dung tam ban cu (offline/version lech fetch
+       * loi) thay vi mat net; miss han thi nem loi nhu cu. */
+      if (entry) return entry.data;
+      throw err;
     });
+    lessonCharsFetching[key] = p;
+    var cleanup = function () { delete lessonCharsFetching[key]; };
+    p.then(cleanup, cleanup);
+    return p;
+  }
+  function getLessonCharacters(lessonId) {
+    return Promise.all([cacheGet(lessonCharsKey(lessonId)), currentCatalogVersion()])
+      .then(function (pair) {
+        var entry = lessonCharsEntry(pair[0]);
+        var cur = pair[1];
+        if (entry && (!cur || entry.version === cur)) return entry.data;
+        return fetchLessonCharacters(lessonId, entry);
+      }).catch(function () {
+        return fetchLessonCharacters(lessonId, null).catch(function () { return []; });
+      });
   }
 
   function clear() {
