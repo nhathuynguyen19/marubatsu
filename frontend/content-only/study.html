@@ -631,13 +631,9 @@
       <!-- Thẻ học -->
       <section id="studyCard" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <!-- Thanh công cụ thẻ học: 2 hàng riêng, mỗi hàng gọn trên 1 hàng (wrap an toàn) -->
-        <!-- Hàng 1: thông tin bài (chip, link tới bài, dropdown lọc, số đếm) -->
+        <!-- Hàng 1: chip bài, dropdown Hàng đợi, Minimal, số đếm/trạng thái -->
         <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
           <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
-          <span class="flex min-w-0 items-center gap-1.5 text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF]">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></svg>
-            <span id="lessonLink" class="truncate" style="max-width:min(62vw,260px)">Đang học …</span>
-          </span>
           <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative flex shrink-0 items-center gap-1.5" data-dropdown>
   <button  type="button"   class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[132px]">
@@ -649,13 +645,13 @@
   </ul>
 </div>
 
+          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
           <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
                goc phai tren cua the hoc. -->
-          <span class="ml-auto flex items-center gap-1.5">
+          <span id="wordCounterStatus" class="ml-auto flex items-center gap-1.5">
             <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
             <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
           </span>
-          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
         </div>
         <!-- Doc tren viet duoi toan chieu rong, cham duoi; desktop khong luoi hai cot (dinh chinh Giam doc 11/12). -->
         <div id="studyMainGrid">
@@ -672,9 +668,7 @@
           <div class="word-form-row">
             <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
           </div>
-          <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo.
-               Từ liên kết KHÔNG còn dòng riêng dưới mặt chữ (Giám đốc 11/12);
-               thông tin bài gốc giữ ở dòng phía trên (#lessonLink). -->
+          <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
           <!-- Romaji + nghia chi hien sau giu/bam (cach doc thay the
                cach viet o hang chinh tren, khong hien ca hai). Chua
@@ -3815,23 +3809,15 @@
       var wg0 = $("wgrid"); if (wg0) wg0.innerHTML = "";
       G = null;
       /* Không còn bài nào được chọn (vd tải bài của khóa mới lỗi — thẻ học
-       * đã dọn ở selectCourse): badge/link cũng về "…" để không hiện bài
-       * của khóa cũ. Bài trống thật thì curLesson vẫn có nên badge/link
-       * giữ nguyên (bài vẫn đang được chọn, chỉ là bài trống). */
+       * đã dọn ở selectCourse): badge cũng về "…" để không hiện bài của
+       * khóa cũ. Bài trống thật thì curLesson vẫn có nên badge giữ nguyên
+       * (bài vẫn đang được chọn, chỉ là bài trống). */
       if (!curLesson || !selectedLessonIds.length) {
         var bg0 = $("lessonBadge"); if (bg0) bg0.textContent = "…";
-        var lk0 = $("lessonLink"); if (lk0) lk0.textContent = queueEmpty ? "Chưa chọn bài" : "…";
       } else {
         var bg1 = $("lessonBadge"), srcLesson0 = lessonById(selectedLessonIds[0]) || curLesson;
         var srcCourse0 = srcLesson0 ? (courseOfLesson(srcLesson0.id) || curCourse) : curCourse;
         if (bg1 && srcLesson0) bg1.textContent = (srcCourse0 ? srcCourse0.code + " · " : "") + lessonDisplayName(srcLesson0);
-        var lk1 = $("lessonLink");
-        if (lk1 && srcLesson0) {
-          lk1.textContent = selectedLessonIds.length > 1
-            ? ("Học trộn " + selectedLessonIds.length + " bài · Hàng đợi " + deckFilterLabel(deckFilter))
-            : ("Đang học " + courseLessonLabel(srcCourse0, srcLesson0));
-          lk1.title = lk1.textContent;
-        }
       }
       var gn0 = $("gradeNote"); if (gn0) { gn0.textContent = ""; gn0.classList.add("hidden"); }
       var kt0 = $("wordKindTag"); if (kt0) { kt0.textContent = ""; kt0.classList.add("hidden"); } // khong co tu: an nhan loai tu
@@ -3849,31 +3835,11 @@
     var srcLesson = w._srcLessonId ? (lessonById(w._srcLessonId) || curLesson) : curLesson;
     var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
-    var link = $("lessonLink");
-    if (link && srcLesson) {
-      link.textContent = selectedLessonIds.length > 1
-        ? ("Học trộn " + selectedLessonIds.length + " bài · từ thuộc " + courseLessonLabel(srcCourse, srcLesson))
-        : ("Đang học " + courseLessonLabel(srcCourse, srcLesson));
-      /* Tu lien ket: thong tin bai goc giu o dong phia tren nay, khong
-       * con dong rieng duoi mat chu (Giam doc 11/12). Hoc tron da co
-       * "tu thuoc <bai nguon>" o tren nen khong lap lai. */
-      if (selectedLessonIds.length <= 1) {
-        var homeIdTop = linkHomeLessonId(w, srcLesson);
-        if (homeIdTop) {
-          var homeLabelTop = linkHomeLessonLabel(homeIdTop);
-          /* Badge ben trai da hien bai dang hoc; dong nay rut gon de
-           * nguon goc hien du, khong bi cat chu tren mobile/desktop. */
-          link.textContent = "Đang học · liên kết từ " + (homeLabelTop || "bài khác");
-        }
-      }
-      link.title = link.textContent;
-    }
     updateWordCounter();
     var wf = $("wordForm");
     if (wf) wf.textContent = frontWrittenForm(w);
-    /* Nhan loai tu duoi mat chu: chi tu tu tao. Tu lien ket khong con
-     * dong rieng o day (thong tin bai goc o #lessonLink phia tren) nen
-     * an han, khong de khoang trong thua. */
+    /* Nhan loai tu duoi mat chu: chi tu tu tao; tu lien ket an han,
+     * khong de khoang trong thua. */
     var kindTag = $("wordKindTag");
     if (kindTag) {
       var wKind = wordKind(w);
@@ -4759,8 +4725,8 @@
    *   map thành TỪ KHO (id = word_id, KHÔNG custom_word_id) để chấm đi
    *   /study/grade-word, tiến độ theo id từ Kho (Đ4-a). Nội dung lấy từ
    *   cache catalog theo word_id (hiện nghĩa Kho, Đ17), không dùng nội
-   *   dung tự gõ của dòng custom. lesson_id = bài gốc của từ Kho (để
-   *   linkHomeLessonId hiện nhãn link đúng). Không tìm thấy từ Kho trong
+   *   dung tự gõ của dòng custom. lesson_id = bài gốc của từ Kho.
+   *   Không tìm thấy từ Kho trong
    *   cache thì trả null (caller bỏ qua dòng link đó, không crash).
    * - Dòng custom thuần (word_id == null): như cũ — id = id từ tự tạo
    *   (để applyRestoredPosition tìm theo word_id + saveStudyState lưu
@@ -4796,29 +4762,9 @@
       if (!already) words.push(deckWord);
     }
   }
-  /* (chặng gộp, mục (2) 10/12; deck link, M) từ link: từ Kho xuất hiện
-   * ở bài này nhưng bài gốc (w.lesson_id) là bài khác. Cách nhận biết:
-   * so lesson_id của từ Kho với bài đang mở. (Mô hình cũ: link bằng cách
-   * thêm WordOccurrence + XÓA HẲN dòng custom. Mô hình mới, Q1 — Code
-   * Business, dev 4ccb6da: dòng custom được GIỮ LẠI với word_id trỏ tới
-   * từ Kho; deck map dòng link thành từ Kho qua mapCustomWordToDeck nên
-   * từ trong deck vẫn là từ Kho có lesson_id = bài gốc — cách nhận biết
-   * này vẫn đúng.) Trả về id bài gốc, hoặc null nếu không phải link (từ
-   * tự tạo, từ Kho đúng bài gốc, hoặc không rõ bài gốc).
-   * Chấm link KHÔNG cần code riêng: wordKind trả kind "kho" nên postGrade
-   * đã đi /study/grade-word với key w:<id> của từ Kho đích — tiến độ
-   * chung là tự động; chỉ cần hiển thị rõ. */
-  function linkHomeLessonId(w, currentLesson) {
-    if (!w || w.custom_word_id) return null;
-    if (!w.lesson_id) return null;
-    var lesson = currentLesson || curLesson;
-    if (!lesson || w.lesson_id === lesson.id) return null;
-    return w.lesson_id;
-  }
-  /* Nhãn khóa + bài đầy đủ, vd "A2-3 · L6 Katsudoo". Tên bài thật từ
-   * catalog đã gồm số bài + Rikai/Katsudoo; thiếu name thì dựng từ
-   * lesson_number/book_type thật. Thiếu code khóa thì chỉ hiện bài,
-   * tuyệt đối không đoán khóa. */
+  /* Tên bài đầy đủ, vd "L6 Katsudoo". Tên bài thật từ catalog đã gồm
+   * số bài + Rikai/Katsudoo; thiếu name thì dựng từ
+   * lesson_number/book_type thật. */
   function lessonDisplayName(lesson) {
     if (!lesson) return "";
     if (lesson.name) return lesson.name;
@@ -4827,45 +4773,6 @@
     if (lesson.book_type) parts.push(lesson.book_type);
     return parts.join(" ");
   }
-  function courseLessonLabel(course, lesson) {
-    var lessonName = lessonDisplayName(lesson);
-    if (course && course.code && lessonName) return course.code + " · " + lessonName;
-    return lessonName || (course && course.code) || "";
-  }
-  /* Bài gốc của từ link kèm khóa thật của bài đó (lesson.course_id ->
-   * courses[].code, tìm trong khóa hiện tại + các khóa preload).
-   * Không tìm thấy bài/khóa thì trả nhãn bài thật nếu có, hoặc null
-   * (hiển thị "bài khác") — không suy khóa từ bài đang học. */
-  function linkHomeLessonLabel(homeLessonId) {
-    var all = lessons || [];
-    for (var i = 0; i < all.length; i++) {
-      if (all[i] && all[i].id === homeLessonId) {
-        var cur = (curCourse && (!all[i].course_id || all[i].course_id === curCourse.id)) ? curCourse : null;
-        if (!cur && all[i].course_id) {
-          for (var c = 0; c < courses.length; c++) {
-            if (courses[c] && courses[c].id === all[i].course_id) { cur = courses[c]; break; }
-          }
-        }
-        return courseLessonLabel(cur, all[i]) || null;
-      }
-    }
-    var cids = Object.keys(lessonsByCourse || {});
-    for (var j = 0; j < cids.length; j++) {
-      var ls = lessonsByCourse[cids[j]] || [];
-      for (var k = 0; k < ls.length; k++) {
-        if (ls[k] && ls[k].id === homeLessonId) {
-          var course = null;
-          var courseId = ls[k].course_id || cids[j];
-          for (var m = 0; m < courses.length; m++) {
-            if (courses[m] && courses[m].id === courseId) { course = courses[m]; break; }
-          }
-          return courseLessonLabel(course, ls[k]) || null;
-        }
-      }
-    }
-    return null;
-  }
-
   /* =====================================================================
    * CACHE-DELTA — nối MarubatsuCache vào trang Học (mục (3), 10/12).
    * Kế hoạch: workspace/checkpoints/ke-hoach-cache-delta-trang-hoc.md §3.
