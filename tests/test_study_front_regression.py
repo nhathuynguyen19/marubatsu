@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v27'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -542,7 +542,7 @@ def test_toolbar_row1_without_redundant_lesson_info_span():
         assert row.index('id="deckFilterLabel"') < row.index('id="minimalToggle"'), f
         assert row.index('id="minimalToggle"') < row.index('id="wordCounterStatus"'), f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
 
 
 def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
@@ -564,7 +564,7 @@ def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
         assert 'deckBtn.title = "Hàng đợi: " + deckFilterLabel(deckFilter);' in s, f
         assert 'title: "Hàng đợi",' in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw
 
 
 def test_load_notice_hidden_after_successful_render_fetch200():
@@ -592,4 +592,4 @@ def test_load_notice_hidden_after_successful_render_fetch200():
         assert "if (!markFirstRenderDone(true))" in s, f
         assert "if (!studyRenderVisible()) {\n          firstRenderDone = false;" in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v26'" in gen_sw
+    assert "CACHE = 'marubatsu-v27'" in gen_sw

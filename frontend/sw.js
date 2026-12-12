@@ -1,6 +1,8 @@
 /* Marubatsu — Service Worker (che do offline).
  * Sinh boi tools/gen-sw.py — sua file goc o do, khong sua truc tiep file nay.
- * - Cai dat: tai truoc (precache) toan bo vo trang (6 trang + CSS + font + JS + anh + du lieu du phong).
+ * - Cai dat: chi precache SHELL_CRITICAL (vo + Hoc/Tra cuu + CSS/JS loi + icon)
+ *   de activated/controller som; font/data/route phu (SHELL_DEFERRED) warm nen
+ *   sau activate theo lo concurrency 5, loi tung muc khong lam hong install.
  * - Moi lan mo trang (navigation): lay /__manifest tu server (SHA-256 tung file),
  *   so voi ban manifest da luu; file nao doi thi tai lai (cache:'reload') truoc khi
  *   tra trang — de nguoi dung luon thay ban moi nhat, khong ket ban cu.
@@ -14,13 +16,30 @@
  *   Tren dien thoai qua LAN IP (http://192.168.1.61:3000) trinh duyet khong cho dang ky SW;
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
-var CACHE = 'marubatsu-v26';
-var SHELL = [
+var CACHE = 'marubatsu-v27';
+var SHELL_CRITICAL = [
     '/',
     '/study',
+    '/lookup',
+    'assets/app.740a8428faf5.css',
+    'assets/fonts.ea87b5a9a9a8.css',
+    'assets/tab-shell.19fc086b08d0.js',
+    'assets/offline-data.2535eca24c12.js',
+    'assets/layout.8e27feb2ef1b.js',
+    'assets/auth.a2aa92ebcc82.js',
+    'assets/sync-modal.46140cfb8e7a.js',
+    'assets/search.3a690858a5c7.js',
+    'assets/speak.e8d84129ee9a.js',
+    'assets/sw-register.016b3b23e19d.js',
+    'assets/img/icon-marubatsu-64.png',
+    'assets/img/icon-marubatsu-128.png',
+    'content-only/home.html',
+    'content-only/study.html',
+    'content-only/lookup.html'
+];
+var SHELL_DEFERRED = [
     '/grammar',
     '/foundations',
-    '/lookup',
     '/add-words',
     '/kana',
     '/login',
@@ -29,26 +48,15 @@ var SHELL = [
     '/reset-password',
     '/profile',
     '/admin',
-    'assets/app.740a8428faf5.css',
-    'assets/fonts.ea87b5a9a9a8.css',
-    'assets/tab-shell.19fc086b08d0.js',
-    'assets/offline-data.2535eca24c12.js',
-    'assets/layout.8e27feb2ef1b.js',
-    'assets/auth.a2aa92ebcc82.js',
-    'assets/sync-modal.46140cfb8e7a.js',
-    'assets/sw-register.8491fdd1753a.js',
-    'assets/img/icon-marubatsu-64.png',
-    'assets/img/icon-marubatsu-128.png',
-    'content-only/home.html',
-    'content-only/study.html',
     'content-only/grammar.html',
     'content-only/foundations.html',
     'content-only/kanji.html',
     'content-only/ranking.html',
-    'content-only/lookup.html',
     'content-only/add-words.html',
     'content-only/kana.html',
     'content-only/admin.html',
+    'assets/data/kana-strokes.json',
+    'assets/data/offline-a1-1.json',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.102.cc20c986d54a.woff2',
@@ -182,15 +190,17 @@ var SHELL = [
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.96.3001276e19c3.woff2',
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.a459f1e2ad8e.woff2',
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2',
-    'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2',
-    'assets/data/kana-strokes.json',
-    'assets/data/offline-a1-1.json'
+    'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2'
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (c) {
-      return c.addAll(SHELL).then(function () {
+      // Tung muc rieng le (allSettled): thieu/hong 1 file critical khong
+      // lam hong ca install nhu addAll atomic — trang van co vo offline.
+      return Promise.allSettled(SHELL_CRITICAL.map(function (u) {
+        return c.add(u);
+      })).then(function () {
         // Luu manifest hien tai de lan mo trang sau so sanh SHA.
         return fetch('/__manifest', { cache: 'no-store' }).then(function (r) {
           return r.ok ? r.json() : { version: '', files: {} };
@@ -202,12 +212,41 @@ self.addEventListener('install', function (event) {
   );
 });
 
+// Warm SHELL_DEFERRED sau activate: theo lo concurrency 5, bo qua muc da
+// co trong cache (vd font da tai runtime), loi tung muc thi bo qua de lan
+// mo sau warm tiep. Khong chan controller: claim truoc, warm sau.
+function warmDeferred() {
+  return caches.open(CACHE).then(function (c) {
+    var queue = SHELL_CRITICAL.concat(SHELL_DEFERRED);
+    function worker() {
+      var u = queue.shift();
+      if (!u) return Promise.resolve();
+      return c.match(u).then(function (hit) {
+        return hit ? null : c.add(u);
+      }).catch(function () {}).then(worker);
+    }
+    var workers = [];
+    for (var i = 0; i < 5; i++) workers.push(worker());
+    return Promise.all(workers);
+  }).catch(function () {});
+}
+
+// Lan mo sau / khi co mang lai: warm tiep muc con thieu (deferred loi
+// luc mat mang khong ket mai toi ban SW sau). sw-register gui message
+// nay khi trang tai xong va khi su kien online.
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'marubatsu-warm-offline') {
+    event.waitUntil(warmDeferred());
+  }
+});
+
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.filter(function (k) { return k !== CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () { return warmDeferred(); })
   );
 });
 
