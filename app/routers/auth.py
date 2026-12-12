@@ -306,7 +306,7 @@ async def upload_avatar(
         match = re.search(r"/(\d+)\.(?:webp|png|jpg)$", user.avatar_url or "")
         version = int(match.group(1)) + 1 if match else 1
         key = avatar_key(user.id, version).rsplit(".", 1)[0] + f".{ext}"
-        base = settings.r2_public_url or settings.r2_public_base_url
+        base = (settings.r2_public_url or settings.r2_public_base_url or "").strip()
         if not base:
             raise RuntimeError("missing public url")
         await r2_put(settings, key, data, content_type)
@@ -329,10 +329,11 @@ async def upload_avatar(
         import logging
 
         logging.getLogger("app.avatar").warning(
-            "avatar_r2_failed type=%s code=%s",
+            "avatar_r2_failed type=%s code=%s r2_message=%s",
             type(exc).__name__,
             getattr(exc, "code", None)
             or (str(exc) if str(exc).startswith("r2_status_") else "unknown"),
+            getattr(exc, "r2_message", "") or "-",
         )
         from fastapi.responses import JSONResponse
 
