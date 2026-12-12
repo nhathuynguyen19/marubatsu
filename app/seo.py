@@ -76,6 +76,11 @@ PUBLIC_PAGES: dict[str, tuple[str, str, float]] = {
         "Bảng xếp hạng tiến độ học từ vựng Marugoto của học viên Marubatsu.",
         0.5,
     ),
+    "/gioi-thieu": (
+        "Giới thiệu Marubatsu — Học tiếng Nhật Marugoto",
+        "Giới thiệu Marubatsu: học từ vựng, ngữ pháp Marugoto A1 + A2, luyện viết kanji, tra cứu và ôn FSRS.",
+        0.9,
+    ),
     "/privacy-policy": (
         "Chính sách bảo mật — Marubatsu",
         "Chính sách bảo mật và xử lý dữ liệu cá nhân của Marubatsu.",
@@ -149,6 +154,23 @@ def seo_head_tags(route: str | None, request: Request | None = None) -> bytes:
         tags.append(f'<meta property="og:url" content="{html_escape(canonical, quote=True)}">')
         tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/icon-marubatsu-128.png", quote=True)}">')
         tags.append('<meta name="twitter:card" content="summary">')
+        import json as _json
+
+        tags.append(
+            '<script type="application/ld+json">'
+            + _json.dumps(
+                {
+                    "@context": "https://schema.org",
+                    "@type": "WebSite",
+                    "name": "Marubatsu",
+                    "url": canonical,
+                    "description": description,
+                    "inLanguage": "vi",
+                },
+                ensure_ascii=False,
+            )
+            + "</script>"
+        )
     elif route in NOINDEX_ROUTES or route is None:
         tags.append('<meta name="robots" content="noindex,nofollow">')
     google = getattr(settings, "google_site_verification", "") or ""

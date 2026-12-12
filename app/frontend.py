@@ -63,6 +63,7 @@ ROUTES = {
     "/profile": "ho-so.html",  # Ho so
     "/admin": "quan-tri.html",  # Quan tri
     "/privacy-policy": "chinh-sach-bao-mat.html",  # Chinh sach bao mat
+    "/gioi-thieu": "gioi-thieu.html",  # Gioi thieu SEO
 }
 # Duong dan tieng Viet cu (route sach truoc day) -> 301 ve route tieng Anh moi.
 OLD_ROUTES = {

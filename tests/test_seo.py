@@ -70,3 +70,15 @@ def test_verify_meta_and_indexnow_key(monkeypatch):
         assert r.text == "abcd1234efgh5678"
         r = client.get("/khong-phai-khoa.txt")
         assert r.status_code == 404
+
+
+def test_gioi_thieu_route_seo():
+    from app.frontend import ROUTES
+    from app.seo import PUBLIC_PAGES, seo_head_tags
+
+    assert ROUTES["/gioi-thieu"] == "gioi-thieu.html"
+    assert "/gioi-thieu" in PUBLIC_PAGES
+    tags = seo_head_tags("/gioi-thieu").decode()
+    assert 'rel="canonical"' in tags
+    assert "application/ld+json" in tags
+    assert "og:title" in tags
