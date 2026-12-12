@@ -138,3 +138,12 @@ def test_avatar_multipart_png_jpeg_webp_qa314():
     src = inspect.getsource(auth_router.upload_avatar)
     assert "multipart/form-data" in src
     assert 'form.get("file")' in src
+
+
+def test_avatar_formdata_not_json_stringified_qa315():
+    """Hồi quy QA315: api() không JSON.stringify FormData avatar."""
+    from pathlib import Path
+
+    src = Path("frontend/assets/auth.js").read_text(encoding="utf-8")
+    assert "opts.body instanceof FormData" in src
+    assert "isForm ? opts.body" in src
