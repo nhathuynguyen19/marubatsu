@@ -5,7 +5,7 @@ Bump CACHE moi lan noi dung doi de trinh duyet cai SW moi (ghi de so version o d
 import glob, os, json, re
 
 FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
-CACHE = 'marubatsu-v19'
+CACHE = 'marubatsu-v20'
 
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): SHELL precache
 # dung ten file co hash (assets/<ten>.<hash12>.<ext>) theo manifest do

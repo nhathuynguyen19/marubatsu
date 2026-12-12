@@ -641,11 +641,11 @@
           <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative flex shrink-0 items-center gap-1.5" data-dropdown>
   <button  type="button"   class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold min-w-[132px]">
-    <span id="deckFilterLabel" class="dropdown-label">Hàng đợi: Mặc định</span>
+    <span id="deckFilterLabel" class="dropdown-label">Hàng đợi: Ngẫu nhiên</span>
     <svg class="dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <ul id="deckFilterMenu" class="dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm">
-    <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Mặc định" data-deck-filter="default">Mặc định</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tất cả" data-deck-filter="all">Tất cả</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li>
+    <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tuần tự" data-deck-filter="default">Tuần tự</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li>
   </ul>
 </div>
 
@@ -981,8 +981,10 @@
    * hang doi (1, nhieu, hoac [] sau Bo chon het). deckFilter la gia tri
    * duy nhat cua dropdown Hang doi; deckMode chi la truong tuong thich
    * suy ra de luu state cu (all -> random, con lai -> sequential). */
-  var deckMode = "sequential";
-  var deckFilter = "default"; // default | all | unlearned | unknown | due
+  /* Mac dinh ban dau (chua co state): Ngau nhien (all). Tuan tu
+   * (default) la lua chon; state cu giu nguyen qua normalizeDeckFilter. */
+  var deckMode = "random";
+  var deckFilter = "all"; // default | all | unlearned | unknown | due
   var queueEmpty = false; // true chi khi nguoi hoc Bo chon het (phan biet state cu selected=[])
   var queuePartial = false; // lesson-first moi co 1 bai trong lua chon nhieu bai
   var queueApplySeq = 0; // chong race khi chon/doi loc lien tiep
@@ -1007,8 +1009,8 @@
   function deckModeForFilter(filter) { return filter === "all" ? "random" : "sequential"; }
   function normalizeDeckFilter(v, legacyMode) {
     if (["default", "due", "unknown", "unlearned"].indexOf(v) >= 0) return v;
-    /* State cu: all+random = Tat ca ngau nhien; all+priority/sequential,
-     * half/known va gia tri la -> Mac dinh tuan tu FSRS. */
+    /* State cu: all+random = Ngau nhien; all+priority/sequential,
+     * half/known va gia tri la -> Tuan tu FSRS (khong doi fallback). */
     if (v === "all") return legacyMode === "random" ? "all" : "default";
     return "default";
   }
@@ -1119,7 +1121,7 @@
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "sequential"; deckFilter = "default"; queueCountSnapshot = null; selectedCountSnapshot = null; minimalMode = lsGet(MINIMAL_KEY) === "1";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "random"; deckFilter = "all"; queueCountSnapshot = null; selectedCountSnapshot = null; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -1885,7 +1887,12 @@
       lesson_id: srcLessonId2,
       word_id: curWord().id,
       word_index: curIdx,
-      deck_order: words.map(function (w) { return w.id; }),
+      /* Dang partial (lesson-first 1 bai cua lua chon nhieu bai): giu
+       * deck_order DAY DU cua target, khong ghi de bang subset hien tai
+       * de catalog nen ve reconcile dung thu tu hang da luu. */
+      deck_order: (queuePartial && target && Array.isArray(target.deck_order) &&
+          target.deck_order.length > words.length)
+        ? target.deck_order.slice() : words.map(function (w) { return w.id; }),
       selected_lesson_ids: (target && Array.isArray(target.selected_lesson_ids) && target.selected_lesson_ids.length)
         ? target.selected_lesson_ids.slice() : selectedLessonIds.slice(),
       deck_mode: deckModeForFilter(normalizeDeckFilter((target && (target.deck_filter || target.filter)) || deckFilter, (target && (target.deck_mode || target.mode)) || deckMode)),
@@ -4162,7 +4169,7 @@
   }
   function deckFilterLabel(v) {
     var f = ["default", "all", "unlearned", "unknown", "due"].indexOf(v) >= 0 ? v : normalizeDeckFilter(v);
-    return { default: "Mặc định", all: "Tất cả", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }[f];
+    return { default: "Tuần tự", all: "Ngẫu nhiên", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }[f];
   }
   function gradeEntryFor(w) {
     var kind = wordKind(w);
@@ -4171,7 +4178,7 @@
   function entryEverKnown(e) {
     if (!e) return false;
     /* Du lieu cu/server co the ever_known=false du mastery da
-       known/forgotten: mastery thang, khong lan vao Mac dinh. */
+       known/forgotten: mastery thang, khong lan vao Tuan tu. */
     return !!e.ever_known || e.mastery_level === "known" || e.mastery_level === "forgotten";
   }
   /* Hang doi duy nhat:
@@ -4328,8 +4335,8 @@
       if (opts.restore && target && Array.isArray(target.deck_order) && target.deck_order.length) {
         /* Snapshot buoi: chi tu Chua/Quen/50-50 da xep/chen lai (co
          * dau session) moi duoc o lai deck du FSRS da ra khoi filter.
-         * deck_order cu/Tat ca/cham Thuoc reload ngay khong hoi sinh
-         * tu known chua den han vao Mac dinh. */
+         * deck_order cu/Ngau nhien/cham Thuoc reload ngay khong hoi
+         * sinh tu known chua den han vao Tuan tu. */
         var inDeck = {};
         words.forEach(function (w) { inDeck[String(w.id)] = true; });
         var wanted = {};
@@ -4421,6 +4428,23 @@
       merged = words.filter(function (w) { return fullIds[String(w.id)] || String(w.id) === String(pendingExcludedWordId); });
       merged.forEach(function (w) { seenAll[String(w.id)] = true; });
       fullDeck.forEach(function (w) { if (!seenAll[String(w.id)]) merged.push(w); });
+      /* Reload nhieu bai Ngau nhien: catalog nen ve du khong duoc xao/
+       * day tu bai con thieu xuong cuoi — xep lai dung deck_order da
+       * luu (tu moi chua co trong order thi o cuoi). Dang cho tu cham
+       * Thuoc roi hang thi giu nguyen vi tri tu do. */
+      var savedOrder = studyState && Array.isArray(studyState.deck_order) ? studyState.deck_order : null;
+      if (savedOrder && savedOrder.length && !pendingExcludedWordId) {
+        var orderIdx = {};
+        savedOrder.forEach(function (id, i) { orderIdx[String(id)] = i; });
+        merged = merged.map(function (w, i) { return { w: w, i: i }; })
+          .sort(function (a, b) {
+            var ai = orderIdx[String(a.w.id)], bi = orderIdx[String(b.w.id)];
+            if (ai == null && bi == null) return a.i - b.i;
+            if (ai == null) return 1;
+            if (bi == null) return -1;
+            return ai - bi;
+          }).map(function (x) { return x.w; });
+      }
     } else {
       merged = fullDeck.slice();
       if (current && String(pendingExcludedWordId) === String(current.id) && !fullIds[String(current.id)]) {
@@ -5637,6 +5661,10 @@
     if (!deepLink || !dlCourse) {
       return selectCourse(chosen, { restoreTarget: target }).then(function () {
         suppressStateSave = false;
+        /* Chua co state (mac dinh ban dau Ngau nhien): ghi deck_order
+         * local ngay (updated_at null, khong chan server state moi hon)
+         * de reload giu dung hang/vi tri thay vi xao lai moi lan mo. */
+        if (!target && curWord()) persistRestoredPositionLocal(null);
       });
     }
     /* (học từ này, anh báo 15:29) deep link: kiểm chứng bài + từ trên
@@ -5778,7 +5806,7 @@
       body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
     { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
-      body: "Mặc định: tuần tự các từ đến hạn hoặc chưa từng thuộc. Tất cả: mọi từ, ngẫu nhiên. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
+      body: "Ngẫu nhiên (mặc định ban đầu): mọi từ, xáo trộn. Tuần tự: các từ đến hạn hoặc chưa từng thuộc theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
     { sel: "#minimalToggle",
       title: "Minimal",
       body: "Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
