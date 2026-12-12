@@ -1380,7 +1380,7 @@
   function localGradeResult(gradeLabel, existing) {
     var g = GRADE_API[gradeLabel] || gradeLabel;
     if (g !== "again" && g !== "hard" && g !== "good") return null;
-    var everKnown = existing ? !!existing.ever_known : false;
+    var everKnown = existing ? (!!existing.ever_known || existing.mastery_level === "known" || existing.mastery_level === "forgotten") : false;
     var mastery, reps;
     if (!existing) { mastery = MASTERY_BY_GRADE[g]; reps = (g === "again" ? 0 : 1); everKnown = (g === "good"); }
     else if (everKnown) {
@@ -1507,7 +1507,7 @@
             word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
             mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
             reps: row.reps, difficulty: row.difficulty, stability: row.stability,
-            ever_known: row.ever_known, grade: calc.grade, pushed: true
+            ever_known: !!row.ever_known || row.mastery_level === "known" || row.mastery_level === "forgotten", grade: calc.grade, pushed: true
           };
           persistLocalCaches();
         }
@@ -1586,7 +1586,10 @@
       lesson_id: srcLessonId,
       word_id: curWord().id,
       word_index: curIdx,
-      deck_order: words.map(function (w) { return w.id; }),
+      /* Tu vua cham Thuoc dang cho roi hang doi khong vao snapshot:
+         reload trong 900ms khong hoi sinh tu da thuoc chua den han. */
+      deck_order: words.filter(function (w) { return String(w.id) !== String(pendingExcludedWordId); })
+        .map(function (w) { return w.id; }),
       selected_lesson_ids: selectedLessonIds.slice(),
       deck_mode: deckModeForFilter(deckFilter),
       deck_filter: deckFilter,
@@ -1725,7 +1728,7 @@
           word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
           mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
           reps: row.reps, difficulty: row.difficulty, stability: row.stability,
-          ever_known: row.ever_known, grade: undefined, pushed: true
+          ever_known: !!row.ever_known || row.mastery_level === "known" || row.mastery_level === "forgotten", grade: undefined, pushed: true
         };
       }
     });
@@ -3508,7 +3511,7 @@
     if (w) {
       var kind = wordKind(w);
       var entry = kind && kind.id ? gradeCache[gradeCacheKey(kind)] : null;
-      everKnown = !!(entry && entry.ever_known);
+      everKnown = entryEverKnown(entry);
     }
     var btnAgain = null, btnHard = null, btnGood = null;
     document.querySelectorAll(".grade-btn").forEach(function (b) {
@@ -4297,8 +4300,9 @@
   }
   function entryEverKnown(e) {
     if (!e) return false;
-    if (typeof e.ever_known === "boolean") return e.ever_known;
-    return e.mastery_level === "known" || e.mastery_level === "forgotten";
+    /* Du lieu cu/server co the ever_known=false du mastery da
+       known/forgotten: mastery thang, khong lan vao Mac dinh. */
+    return !!e.ever_known || e.mastery_level === "known" || e.mastery_level === "forgotten";
   }
   /* Hang doi duy nhat:
    * - default: tuan tu, FSRS den han OR chua tung thuoc (chua hoc,
@@ -4452,15 +4456,27 @@
       var target = opts.restoreTarget;
       var targetFound = false;
       if (opts.restore && target && Array.isArray(target.deck_order) && target.deck_order.length) {
-        /* Snapshot buoi: tu da xep/chen lai co the da ra khoi filter
-         * theo FSRS moi (vd Chua hoc -> Chua thuoc) nhung van o cuoi
-         * buoi; reload phai giu dung deck_order/nhan on, khong mat tu. */
+        /* Snapshot buoi: chi tu Chua/Quen/50-50 da xep/chen lai (co
+         * dau session) moi duoc o lai deck du FSRS da ra khoi filter.
+         * deck_order cu/Tat ca/cham Thuoc reload ngay khong hoi sinh
+         * tu known chua den han vao Mac dinh. */
         var inDeck = {};
         words.forEach(function (w) { inDeck[String(w.id)] = true; });
         var wanted = {};
         target.deck_order.forEach(function (id) { wanted[String(id)] = true; });
+        var sessionIds = {};
+        [target.session_requeue_counts, target.session_review_rounds].forEach(function (m) {
+          if (m && typeof m === "object") Object.keys(m).forEach(function (id) { if (m[id]) sessionIds[String(id)] = true; });
+        });
+        if (target.session_pending_requeue && target.session_pending_requeue.word_id) {
+          sessionIds[String(target.session_pending_requeue.word_id)] = true;
+        }
         collectSelectedWords().forEach(function (w) {
-          if (wanted[String(w.id)] && !inDeck[String(w.id)]) { words.push(w); inDeck[String(w.id)] = true; }
+          var e = gradeEntryFor(w);
+          if (wanted[String(w.id)] && sessionIds[String(w.id)] && !inDeck[String(w.id)] &&
+              !(e && e.mastery_level === "known")) {
+            words.push(w); inDeck[String(w.id)] = true;
+          }
         });
       }
       if (target && (target.deck_order || target.word_id)) {

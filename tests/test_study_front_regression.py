@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v16'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v17'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -341,3 +341,22 @@ def test_requeue_countdown_again_half_session_flow():
         assert "session_requeue_counts" in s and "session_review_rounds" in s, f
         assert "session_pending_requeue" in s, f
         assert "scheduleRequeueAdvance(curWord(), opts.restoreTarget.session_pending_requeue.gradeLabel, true);" in s, f
+
+
+def test_reload_default_does_not_resurrect_known_from_deck_order():
+    """Trinh tu: chon 1/nhieu bai Mac dinh -> cham Thuoc -> reload
+    ngay trong 900ms; snapshot deck_order cu cua Tat ca + filter
+    Mac dinh; ever_known=false nhung mastery known/forgotten.
+    Chi tu session Chua/Quen/50-50 chua known moi o lai deck buoi."""
+    files = FILES + [ROOT / "frontend/content-only/study.html"]
+    for f in files:
+        s = f.read_text(encoding="utf-8")
+        assert 'return !!e.ever_known || e.mastery_level === "known" || e.mastery_level === "forgotten";' in s, f
+        assert "everKnown = entryEverKnown(entry);" in s, f
+        assert "deck_order: words.filter(function (w) { return String(w.id) !== String(pendingExcludedWordId); })" in s, f
+        aq = s[s.index("function applyQueue(opts)"):]
+        assert "target.session_requeue_counts" in aq and "target.session_review_rounds" in aq, f
+        assert "target.session_pending_requeue.word_id" in aq, f
+        assert "sessionIds[String(w.id)]" in aq, f
+        assert '!(e && e.mastery_level === "known")' in aq, f
+        assert "if (wanted[String(w.id)] && !inDeck[String(w.id)])" not in aq, f

@@ -53,3 +53,13 @@ def test_legacy_state_mapping():
     assert normalize_deck_filter("half", "priority") == "default"
     assert normalize_deck_filter("known", "priority") == "default"
     assert normalize_deck_filter("due", "priority") == "due"
+
+
+def test_default_excludes_known_forgotten_even_if_ever_known_false():
+    items = [
+        {"id": "known", "mastery_level": "known", "ever_known": False, "due": False},
+        {"id": "forgotten", "mastery_level": "forgotten", "ever_known": False, "due": False},
+        {"id": "due-known", "mastery_level": "known", "ever_known": False, "due": True},
+        {"id": "new", "mastery_level": None, "ever_known": False, "due": False},
+    ]
+    assert [x["id"] for x in order_deck(items)] == ["due-known", "new"]
