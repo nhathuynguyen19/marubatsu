@@ -264,3 +264,29 @@ def test_security_headers_present(client):
         ), path
         assert r.headers.get("referrer-policy") == "same-origin", path
         assert "camera=()" in r.headers.get("permissions-policy", ""), path
+
+
+def test_content_only_10_views(client):
+    """Content-only 10 view tab-shell: fragment khong layout, phuc vu
+    duoc, vao manifest + precache SW (quyet dinh 12/12)."""
+    slugs = [
+        "home", "study", "grammar", "foundations", "kanji",
+        "ranking", "lookup", "add-words", "kana", "admin",
+    ]
+    for slug in slugs:
+        r = client.get(f"/content-only/{slug}.html")
+        assert r.status_code == 200, slug
+        assert f'data-content-only="{slug}"' in r.text, slug
+        assert "data-title=" in r.text, slug
+        assert "side-nav-item" not in r.text, slug
+        assert 'src="assets/tab-shell' not in r.text, slug
+    r = client.get("/__manifest")
+    files = r.json()["files"]
+    for slug in slugs:
+        assert f"content-only/{slug}.html" in files, slug
+    sw = (FRONTEND / "sw.js").read_text(encoding="utf-8")
+    for slug in slugs:
+        assert f"content-only/{slug}.html" in sw, slug
+    # Duong dan la trong content-only van 404.
+    r = client.get("/content-only/khong-co.html")
+    assert r.status_code == 404
