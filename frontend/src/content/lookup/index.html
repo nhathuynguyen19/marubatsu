@@ -25,10 +25,12 @@
   .status-half { color: #B45309; }
   .status-unknown { color: #B91C1C; }
   .status-forgotten { color: #7E22CE; }
+  .status-none { color: #6B7280; }
   .dark .status-known { color: #4ADE80; }
   .dark .status-half { color: #FBBF24; }
   .dark .status-unknown { color: #F87171; }
   .dark .status-forgotten { color: #D8B4FE; }
+  .dark .status-none { color: #9CA3AF; }
   /* Tô sáng phần trùng khi tìm kiếm (module search dùng chung bọc <mark>) */
   mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
   .dark mark { background: rgba(245, 197, 66, 0.45); }
@@ -127,18 +129,20 @@
   var API_BASE = window.location.port === '3000'
     ? 'http://' + window.location.hostname + ':8000'
     : '';
-  var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc', forgotten: 'Đã quên' };
+  var STATUS_LABEL = { known: 'Đã thuộc', half: 'Thuộc 50-50', unknown: 'Chưa thuộc', forgotten: 'Đã quên', none: 'Chưa chấm' };
   var STATUS_ICON = {
     known: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',
     half: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
     unknown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-    forgotten: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
+    forgotten: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    none: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>'
   };
   var STATUS_CLASS = {
     known: 'status-known',
     half: 'status-half',
     unknown: 'status-unknown',
-    forgotten: 'status-forgotten'
+    forgotten: 'status-forgotten',
+    none: 'status-none'
   };
   // mastery_level -> trang thai hien thi (forgotten: Da quen, tim nhu trang Hoc)
   var STATUS_FROM_MASTERY = { known: 'known', half: 'half', forgotten: 'forgotten', unknown: 'unknown' };
@@ -273,7 +277,7 @@
     var rows = [];
     list.querySelectorAll('.word-row').forEach(function(row){
       var okQ = !q || (row.dataset.search || '').indexOf(q) !== -1;
-      var okF = currentFilter === 'all' || row.dataset.status === currentFilter || (currentFilter === 'unknown' && row.dataset.status === 'forgotten');
+      var okF = currentFilter === 'all' || row.dataset.status === currentFilter || (currentFilter === 'unknown' && (row.dataset.status === 'forgotten' || row.dataset.status === 'none'));
       var okC = currentCourse === 'all' || row.dataset.course === currentCourse;
       var okL = currentLesson === 'all' || row.dataset.lesson === currentLesson;
       if (okQ && okF && okC && okL) rows.push(row);
@@ -362,14 +366,20 @@
    * 11/12 Escape khong dong). */
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
+    /* Tra focus dung nut mo menu/modal (Giam doc Backend - Kaito bao
+     * 11/12): menu nao dang mo thi focus ve nut do; modal mo thi dong
+     * qua closeWordModal (mo khoa cuon nen + tra focus nut chi tiet). */
+    var pairs = [[filterMenu, filterBtn], [courseMenu, courseBtn],
+                 [lessonMenu, lessonBtn], [perPageMenu, perPageBtn]];
+    var openPair = null;
+    pairs.forEach(function(pr){ if (!pr[0].classList.contains('hidden')) openPair = pr; });
     closeAllMenus(null);
-    [filterBtn, courseBtn, lessonBtn, perPageBtn].forEach(function(b){
-      if (b) b.setAttribute('aria-expanded', 'false');
-    });
+    pairs.forEach(function(pr){ if (pr[1]) pr[1].setAttribute('aria-expanded', 'false'); });
     var modal = document.getElementById('wordModal');
     if (modal && !modal.classList.contains('hidden')) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeWordModal();
+    } else if (openPair && openPair[1]) {
+      openPair[1].focus();
     }
   });
   document.addEventListener('click', function(e){
@@ -596,7 +606,7 @@
     var act = btn.dataset.act;
     // Đọc cách đọc kana (không đưa mặt chữ kanji cho máy tự đoán, như trang Học)
     if (act === 'speak') { var d = rowParts(row); speak(d.kana || d.word); }
-    else if (act === 'detail') openWordModal(row);
+    else if (act === 'detail') openWordModal(row, btn);
     else if (act === 'study') studyWord(row);
   });
 
@@ -622,8 +632,10 @@
     });
     return items.map(function(n){ return n.label; }).join(', ');
   }
-  function openWordModal(row){
+  var wordModalOpener = null;
+  function openWordModal(row, opener){
     wordModalRow = row;
+    wordModalOpener = opener || (row ? row.querySelector('[data-act="detail"]') : null);
     var d = rowParts(row);
     document.getElementById('wordModalWord').textContent = d.word;
     document.getElementById('wordModalReading').textContent = d.kana + (d.romaji ? ' · ' + d.romaji : '');
@@ -634,11 +646,17 @@
     document.getElementById('wordModalOccur').textContent = occ ? 'Xuất hiện ở: ' + occ : '';
     wordModal.classList.remove('hidden');
     wordModal.classList.add('flex');
+    document.body.style.overflow = 'hidden'; // khoa cuon nen khi modal mo
+    var closeBtn = document.getElementById('wordModalClose');
+    if (closeBtn) closeBtn.focus();
   }
   function closeWordModal(){
     wordModal.classList.add('hidden');
     wordModal.classList.remove('flex');
+    document.body.style.overflow = ''; // mo khoa cuon nen
     wordModalRow = null;
+    if (wordModalOpener && document.contains(wordModalOpener)) wordModalOpener.focus();
+    wordModalOpener = null;
   }
   document.getElementById('wordModalClose').addEventListener('click', closeWordModal);
   document.getElementById('wordModalBackdrop').addEventListener('click', closeWordModal);
@@ -676,7 +694,7 @@
     var course = coursesById[lesson.course_id] || {};
     var pr = custom ? progressByCustom[w.id] : progressByWord[w.id];
     var srv = custom ? (serverByCustom || {})[w.id] : (serverByWord || {})[w.id];
-    var st = pr ? pr.status : 'unknown';
+    var st = pr ? pr.status : 'none';
     return {
       id: w.id,
       word: w.written_form,
@@ -685,7 +703,7 @@
       status: st,
       mastery: pr ? pr.mastery : '',
       progressAt: pr ? pr.at : null,
-      serverStatus: srv ? srv.status : 'unknown',
+      serverStatus: srv ? srv.status : 'none',
       serverMastery: srv ? srv.mastery : '',
       serverProgressAt: srv ? srv.at : null,
       course: course.code || '',
