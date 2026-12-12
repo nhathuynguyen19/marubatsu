@@ -254,3 +254,31 @@ def test_avatar_multipart_endpoint_png_jpg_webp_fake_oversize_missing(monkeypatc
     # Thiếu field file.
     r = client.post("/auth/me/avatar", files={"other": ("a.png", cases_ok[0][1], "image/png")})
     assert r.status_code == 422, (r.status_code, r.text)
+
+
+def test_r2_object_url_endpoint_kem_bucket_khong_noi_hai_lan():
+    """Hồi quy live Gói A: endpoint kèm bucket -> R2 400, avatar 503."""
+    from types import SimpleNamespace
+
+    from app.avatar_r2 import r2_object_url
+
+    settings = SimpleNamespace(
+        r2_endpoint="https://acct.r2.cloudflarestorage.com/marubatsu-avatars/",
+        r2_bucket="marubatsu-avatars",
+    )
+    assert r2_object_url(settings, "avatars/u/1.png") == (
+        "https://acct.r2.cloudflarestorage.com"
+        "/marubatsu-avatars/avatars/u/1.png"
+    )
+    settings.r2_endpoint = "https://acct.r2.cloudflarestorage.com"
+    assert r2_object_url(settings, "avatars/u/1.png") == (
+        "https://acct.r2.cloudflarestorage.com"
+        "/marubatsu-avatars/avatars/u/1.png"
+    )
+
+
+def test_avatar_frontend_hien_message_server():
+    from pathlib import Path
+
+    src = Path("frontend/src/content/profile/index.html").read_text()
+    assert "err && err.message" in src
