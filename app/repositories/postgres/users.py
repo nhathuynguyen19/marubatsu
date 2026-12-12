@@ -545,6 +545,8 @@ class PostgresFeedbackRepository(
         type: str | None = None,
         user_id: UUID | None = None,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -562,6 +564,10 @@ class PostgresFeedbackRepository(
             stmt = stmt.where(Feedback.user_id == user_id)
         if page is not None:
             stmt = stmt.where(Feedback.page == page)
+        if context_type is not None:
+            stmt = stmt.where(Feedback.context_type == context_type)
+        if context_id is not None:
+            stmt = stmt.where(Feedback.context_id == context_id)
         return list((await self._session.execute(stmt)).scalars().all())
 
 

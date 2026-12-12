@@ -1139,6 +1139,8 @@ class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
         type: str | None = None,
         user_id=None,
         page: str | None = None,
+        context_type: str | None = None,
+        context_id: str | None = None,
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
@@ -1149,6 +1151,8 @@ class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
             and (type is None or r.type == type)
             and (user_id is None or r.user_id == user_id)
             and (page is None or getattr(r, "page", None) == page)
+            and (context_type is None or getattr(r, "context_type", None) == context_type)
+            and (context_id is None or getattr(r, "context_id", None) == context_id)
         ]
         return _page(self._newest(rows), offset=offset, limit=limit)
 

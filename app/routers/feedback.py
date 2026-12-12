@@ -45,7 +45,8 @@ async def create_feedback(
 ):
     # Guest gửi được góp ý, user_id NULL; đăng nhập thì gắn tài khoản.
     return await service.create_feedback(
-        user_id, type=body.type, content=body.content, page=body.page
+        user_id, type=body.type, content=body.content, page=body.page,
+        context_type=body.context_type, context_id=body.context_id
     )
 
 
@@ -65,6 +66,8 @@ async def list_all(
     type: str | None = None,
     user_id: UUID | None = None,
     page: str | None = None,
+    context_type: str | None = None,
+    context_id: str | None = None,
     offset: int = 0,
     limit: int = 100,
     claims: AccessClaims = Depends(require_admin),
@@ -75,6 +78,8 @@ async def list_all(
         type=type,
         user_id=user_id,
         page=page,
+        context_type=context_type,
+        context_id=context_id,
         offset=offset,
         limit=limit,
     )
