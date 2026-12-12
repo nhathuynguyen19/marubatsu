@@ -65,7 +65,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v9'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v10'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -201,3 +201,31 @@ def test_answer_panel_centered_and_copy_does_not_push_reading():
         assert "#answerMeaning { overflow-wrap: anywhere; text-align: center; }" in s, f
         assert ".word-form-row .copy-btn { grid-column: 3; justify-self: start;" in s, f
         assert "display: flex; align-items: center; justify-content: center;\n    gap: 8px; min-width: 0; }" not in s, f
+
+
+def test_tablet_768_no_horizontal_overflow():
+    """Tran ngang Hoc o tablet 768 (12/12, do Eruda/Playwright VM):
+    sidebar ~232px lam the con ~496px nhung ke sach luoi co dinh
+    8x80px+gap=696px (docSW 969) va hang cham nhan day du chi gon
+    o <=639px nen nut Tu tiep theo day ra ngoai the (right 832).
+    Trinh tu: mo Hoc 390/768/1440 sang/toi/Minimal, docSW==vw,
+    sach + hang cham nam trong the; desktop >=1024 giu luoi 8x80px
+    va nhan day du nhu cu."""
+    for f, s in _texts():
+        assert "@media (min-width: 768px) and (max-width: 1023px){" in s, f
+        assert "grid-template-columns: repeat(auto-fill, minmax(64px, 80px));" in s, f
+        assert "#bookGrid .book { width: 100%; }" in s, f
+        assert "@media (min-width: 1024px){" in s, f
+        assert "#bookGrid { grid-template-columns: repeat(8, 80px); justify-content: start; }" in s, f
+        # luoi co dinh 8 cot khong con ap tu 768 (goc tran ngang)
+        assert "@media (min-width: 768px){\n    #bookGrid" not in s, f
+        # hang cham gon (nhan rut 50-50/Tiep) ap toi tablet 1023
+        i = s.index("@media (max-width: 1023px) {")
+        block = s[i:i + 1400]
+        assert "#studyButtonRow { justify-content: center;" in block, f
+        assert ".grade-btn { flex: 1 1 0; min-width: 0;" in block, f
+        assert "#nextWord .next-label { display: none; }" in block, f
+        assert "#nextWord .next-label-short { display: inline; }" in block, f
+        # FAB gop y nho gon van chi o dien thoai <=639, khong lan tablet
+        j = s.index("#feedbackFabLabel { display: none !important; }")
+        assert "@media (max-width: 639px) {" in s[j - 200:j], f

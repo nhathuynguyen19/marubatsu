@@ -73,8 +73,10 @@
      duoc ca khi chua cham; hang nut co dinh nen khong nhay. */
   #nextWord { flex: none; height: 34px; padding: 0 12px; font-size: 13.5px; }
   #nextWord .next-label-short { display: none; }
-  @media (max-width: 639px) {
-    /* Man nho (Chu tich bao tran min-width 11/12): hang nut co theo
+  @media (max-width: 1023px) {
+    /* Man nho + tablet (Chu tich bao tran min-width 11/12; tran ngang
+       768 12/12: sidebar ~232px lam the con ~496px, nhan day du
+       "Tu tiep theo" day hang nut ra ngoai the): hang nut co theo
        the, nut cham chia deu min-width 0, khong tran/cat hai dau. */
     #studyButtonRow { justify-content: center; gap: 3px; width: 100%; max-width: 100%; }
     #prevWord { flex: 0 0 28px; width: 28px; height: 34px; }
@@ -87,6 +89,8 @@
     .grade-btn.grade-half .grade-label-short { display: inline; }
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
+  }
+  @media (max-width: 639px) {
     /* Gop y khong che o viet/tab duoi: an nhan pill, FAB nho gon tren tab bar. */
     #feedbackFabLabel { display: none !important; }
     #feedbackFab { width: 48px !important; height: 48px !important;
@@ -209,8 +213,15 @@
   /* Nut "Tu tiep theo" dam len sau khi cham (noi bat de sang tu sau). */
   .next-graded { background-color: #2F4B7C !important; color: #fff !important; }
   /* Kệ sách desktop: cột cố định 80px, dồn về trái — sách khít nhau (gap 8px),
-   * không dàn đều theo 1fr (trước đây cách nhau ~42px). */
-  @media (min-width: 768px){
+   * không dàn đều theo 1fr (trước đây cách nhau ~42px).
+   * Tablet 768–1023: sidebar chiếm ~232px nên thẻ chỉ còn ~496px,
+   * lưới cố định 8×80px+gap=696px tràn ngang trang (docSW 969).
+   * Co số cột theo khung thật, sách vẫn tối đa 80px; ≥1024 giữ nguyên. */
+  @media (min-width: 768px) and (max-width: 1023px){
+    #bookGrid { grid-template-columns: repeat(auto-fill, minmax(64px, 80px)); justify-content: start; }
+    #bookGrid .book { width: 100%; }
+  }
+  @media (min-width: 1024px){
     #bookGrid { grid-template-columns: repeat(8, 80px); justify-content: start; }
   }
   /* Trỏ chuột cây cọ — chỉ chế độ viết theo thứ tự nét (port từ trang cũ) */
