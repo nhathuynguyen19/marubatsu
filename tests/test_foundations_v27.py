@@ -164,7 +164,7 @@ def test_migration_single_head_v27_after_v26():
 
     script = ScriptDirectory.from_config(Config("alembic.ini"))
     heads = script.get_heads()
-    # V28 Ngữ pháp + V29 feedback nối sau V27 nên head hiện tại là V29.
-    assert heads == ["c9d0e1f2a3b4"]
+    # V28 Ngữ pháp + V29 feedback + V30 audit nối sau V27 nên head là V30.
+    assert heads == ["d30e1f2a3b4c"]
     rev = script.get_revision("a27b8c9d0e1f")
     assert rev.down_revision == "a7b8c9d0e1f2"

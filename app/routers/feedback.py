@@ -15,7 +15,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
 from app.models import User
+from app.services.audit import record_audit
 from app.rate_limit import limiter
 from app.schemas import (
     FeedbackCreateIn,
@@ -72,6 +76,7 @@ async def list_all(
     limit: int = 100,
     claims: AccessClaims = Depends(require_admin),
     service: FeedbackService = Depends(get_feedback_service),
+    session: AsyncSession = Depends(get_session),
 ):
     return await service.list_all(
         status=status,
@@ -104,11 +109,14 @@ async def update_feedback(
     body: FeedbackUpdateIn,
     claims: AccessClaims = Depends(require_admin),
     service: FeedbackService = Depends(get_feedback_service),
+    session: AsyncSession = Depends(get_session),
 ):
     # Chỉ truyền trường client gửi (exclude_unset) — service dùng
     # sentinel _UNSET để phân biệt "không truyền" với "truyền null".
-    return await service.update_feedback(
+    row = await service.update_feedback(
         feedback_id,
         is_admin=True,
         **body.model_dump(exclude_unset=True),
     )
+    await record_audit(session, actor_id=claims.user_id, action='feedback.update', target_type='feedback', target_id=feedback_id, summary={'fields': sorted(body.model_dump(exclude_unset=True).keys())})
+    return row

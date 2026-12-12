@@ -23,6 +23,7 @@ from .content import (
     WordOccurrence,
     WrittenCharacter,
 )
+from .admin_audit import AdminAuditLog
 from .feedback import Feedback
 from .links import (
     FoundationGrammarPoint,
@@ -40,6 +41,7 @@ from .users import (
 )
 
 __all__ = [
+    "AdminAuditLog",
     "Base",
     "Course",
     "CustomWord",
