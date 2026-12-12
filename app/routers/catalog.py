@@ -34,6 +34,10 @@ from app.schemas import (
     WordOut,
     WrittenCharacterOut,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.services.audit import record_audit
 from app.services.catalog import CatalogService
 from app.services.errors import NotFoundError
 from app.models import User
@@ -405,9 +409,13 @@ async def create_grammar_point(
     body: GrammarPointIn,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
 ):
     """Admin tạo điểm ngữ pháp — course_id đồng bộ từ lesson_id."""
-    return await catalog.create_grammar_point(**body.model_dump())
+    row = await catalog.create_grammar_point(**body.model_dump())
+    await catalog.sync_cache_after_write()
+    await record_audit(session, actor_id=claims.user_id, action='grammar.create', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None)})
+    return row
 
 
 @router.patch(
@@ -419,11 +427,33 @@ async def update_grammar_point(
     body: GrammarPointPatch,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
 ):
     """Admin sửa điểm ngữ pháp — đổi bài thì course_id theo bài."""
-    return await catalog.update_grammar_point(
+    row = await catalog.update_grammar_point(
         grammar_point_id, **body.model_dump(exclude_unset=True)
     )
+    await catalog.sync_cache_after_write()
+    await record_audit(session, actor_id=claims.user_id, action='grammar.update', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None), 'fields': sorted(body.model_dump(exclude_unset=True).keys())})
+    return row
+
+
+@router.delete(
+    "/kho/grammar/{grammar_point_id}",
+    response_model=GrammarPointOut,
+)
+async def delete_grammar_point(
+    grammar_point_id: str,
+    claims: AccessClaims = Depends(require_admin),
+    catalog: CatalogService = Depends(get_catalog_service),
+    session: AsyncSession = Depends(get_session),
+):
+    """Admin xóa mềm điểm ngữ pháp: is_deleted=True, khôi phục
+    được qua PATCH với is_deleted=False."""
+    row = await catalog.delete_grammar_point(grammar_point_id)
+    await catalog.sync_cache_after_write()
+    await record_audit(session, actor_id=claims.user_id, action='grammar.delete', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None)})
+    return row
 
 
 @router.get("/grammar/{grammar_point_id}", response_model=GrammarPointOut)

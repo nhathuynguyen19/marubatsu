@@ -118,12 +118,15 @@ class GrammarPointOut(_Out):
     examples_list: list[GrammarExampleOut] = []
     relation_ids: list[str] = []
     foundation_ids: list[UUID] = []
+    is_deleted: bool = False
     edited_at: datetime | None = None
 
-    @field_validator("sort_order", mode="before")
+    @field_validator("sort_order", "is_deleted", mode="before")
     @classmethod
-    def _sort_order_none(cls, value):
-        return 0 if value is None else value
+    def _sort_order_none(cls, value, info):
+        if value is None:
+            return False if info.field_name == "is_deleted" else 0
+        return value
 
 
 class GrammarPointIn(BaseModel):
@@ -153,7 +156,8 @@ class GrammarPointIn(BaseModel):
 
 class GrammarPointPatch(BaseModel):
     """Admin sửa điểm ngữ pháp — đổi lesson_id thì course_id tự
-    đồng bộ theo bài mới."""
+    đồng bộ theo bài mới. `is_deleted=False` khôi phục điểm đã
+    xóa mềm qua DELETE."""
 
     lesson_id: UUID | None = None
     course_id: UUID | None = None
@@ -174,6 +178,7 @@ class GrammarPointPatch(BaseModel):
     examples_list: list[GrammarExampleIn] | None = None
     relation_ids: list[str] | None = None
     foundation_ids: list[UUID] | None = None
+    is_deleted: bool | None = None
 
 
 class GrammarTabStateIn(BaseModel):
