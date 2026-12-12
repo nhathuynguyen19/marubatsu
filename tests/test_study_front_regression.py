@@ -65,7 +65,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v10'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v11'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -170,7 +170,18 @@ def test_grade_next_click_crossing_auto_advance_does_not_skip_word():
         assert "function armGradeAdvanceTimer()" in s, f
         assert 'nx.addEventListener("pointerdown", holdGradeAdvanceForNextPress)' in s, f
         assert 'nx.addEventListener("pointercancel", releaseGradeAdvanceHold)' in s, f
-        assert 'nx.addEventListener("pointerleave", releaseGradeAdvanceHold)' in s, f
+        # QA314: pointerleave khong duoc xoa moc bam/hen lai timer
+        assert 'nx.addEventListener("pointerleave", releaseGradeAdvanceHold)' not in s, f
+        assert 'window.addEventListener("pointerup"' in s, f
+        # QA314 goc con lai: hang cham an bang display:none lam nut
+        # Tiep nhay trai 123px (390) / 105px (768) trong 900ms cho
+        # roi nhay lai; bam vao vi tri cu roi vao nut Da thuoc cua
+        # tu moi -> tu chuyen tiep, nhay bo tu ke. An phai giu cho.
+        assert "#gradeRow.hidden { visibility: hidden; pointer-events: none; }" in s, f
+        assert "#gradeRow.hidden { display: none; }" not in s, f
+        # Bam bat dau truoc tu chuyen: bo qua bat ke click tre bao lau
+        assert "if (pressStartedAt && pressStartedAt <= lastKnownAdvanceAt) return;" in s, f
+        assert "clickAt - pressStartedAt < 3000" not in s, f
         assert "var NEXT_AFTER_KNOWN_GRACE_MS = 1500;" in s, f
         assert "nextPressStartedAt = (e && e.timeStamp) || performance.now();" in s, f
         assert "lastKnownAdvanceAt = performance.now();" in s, f
