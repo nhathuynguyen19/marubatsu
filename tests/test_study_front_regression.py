@@ -33,7 +33,7 @@ def test_front_scrubs_romaji_meaning_and_single_reading_copy():
         # Copy luon hien: mat truoc copy cach viet (khong lo dap an),
         # hien dap an moi copy cach doc; khong copy romaji/nghia.
         assert 'data-copy-field="written"' in s, f
-        assert 'copyBtn.dataset.copyField = shown ? "reading" : "written";' in s, f
+        assert 'copyBtn.dataset.copyField = formShown ? "reading" : "written";' in s, f
         for field in ("romaji", "meaning"):
             assert f'data-copy-field="{field}"' not in s, (f, field)
         assert "answerReading" not in s, f  # cach doc thay the, khong ca hai
@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v23'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v24'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
@@ -294,7 +294,7 @@ def test_listen_bubble_beside_always_visible_copy():
         # Copy luon hien o ca hai trang thai, khong an theo shown nua
         assert 'copyBtn.classList.toggle("hidden", !shown)' not in s, f
         assert 'copyBtn.disabled = !shown' not in s, f
-        assert 'copyBtn.dataset.copyField = shown ? "reading" : "written";' in s, f
+        assert 'copyBtn.dataset.copyField = formShown ? "reading" : "written";' in s, f
         # trang thai dang phat ro + reset khi dung/xong/loi
         assert 'id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false"' in s, f
         assert "function setListenPlaying(playing)" in s, f
@@ -510,3 +510,34 @@ def test_lesson_characters_only_fetch_on_miss_or_version_change():
     assert "{ data: list, version: cur, etag: etag || null }" in offline
     # loadLessonFirst doc entry moi {data,version,etag} lan mang cu.
     assert "lessonCharacters = lessonCharsList(parts[5]);" in offline
+
+
+def test_toolbar_row1_without_redundant_lesson_info_span():
+    """Span thong tin #lessonLink trung chip bai va chiem cho (390:
+    toolbar 101px, 768: 105px) da bo han khoi DOM/JS. Chip bai,
+    Hang doi, Minimal, counter/trang thai con du; Minimal dung truoc
+    counter de tablet Minimal khong tang chieu cao toolbar. SW bump
+    de shell cu khong giu span da bo."""
+    files = FILES + [ROOT / "frontend/content-only/study.html"]
+    for f in files:
+        s = f.read_text(encoding="utf-8")
+        assert 'id="lessonLink"' not in s, f
+        assert "lessonLink" not in s, f
+        assert "linkHomeLesson" not in s, f
+        row = s[s.index('id="studyToolbarRow1"'):]
+        row = row[:row.index('id="studyMainGrid"')]
+        for marker in (
+            'id="lessonBadge"',
+            'id="deckFilterLabel"',
+            'id="deckFilterMenu"',
+            'id="minimalToggle"',
+            'id="wordCounterStatus"',
+            'id="wordCounter"',
+            'id="gradeStatus"',
+        ):
+            assert marker in row, (f, marker)
+        assert row.index('id="lessonBadge"') < row.index('id="deckFilterLabel"'), f
+        assert row.index('id="deckFilterLabel"') < row.index('id="minimalToggle"'), f
+        assert row.index('id="minimalToggle"') < row.index('id="wordCounterStatus"'), f
+    gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
+    assert "CACHE = 'marubatsu-v24'" in gen_sw
