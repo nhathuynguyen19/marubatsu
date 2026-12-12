@@ -26,7 +26,7 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.8e27feb2ef1b.js" defer></script>
+<script src="assets/layout.b90c0aadb999.js" defer></script>
 <title>Không tìm thấy trang · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -78,13 +78,17 @@
 <!-- Form Gop y / Bao loi (modal): HTML UI truoc; backend (bang feedback + API
      luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
      hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
-<div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+<div id="feedbackModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
   <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
     <div class="flex items-start justify-between gap-3">
       <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý / Báo lỗi</h2>
       <button id="feedbackClose" type="button" class="shrink-0 rounded-lg px-2 py-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
     </div>
     <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
+    <div id="feedbackContextChip" class="hidden mt-3 items-center gap-2 rounded-full bg-[#E8EDF5] dark:bg-[#223252] text-[#2F4B7C] dark:text-[#9DB8E8] pl-3 pr-1 py-1 text-xs font-semibold max-w-full">
+      <span id="feedbackContextLabel" class="truncate"></span>
+      <button id="feedbackContextClear" type="button" class="shrink-0 w-7 h-7 rounded-full hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
+    </div>
     <form id="feedbackForm" class="mt-4 space-y-3">
       <div>
         <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
@@ -193,6 +197,6 @@
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
 <script src="assets/offline-data.2535eca24c12.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
-<script src="assets/auth.6ff8f958ce33.js" defer></script>
+<script src="assets/auth.485a5dc6c7d1.js" defer></script>
 </body>
 </html>

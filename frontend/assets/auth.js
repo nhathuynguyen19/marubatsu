@@ -783,6 +783,7 @@
   var MENU_ICONS = {
     profile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
     sync: '<svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    feedback: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
   };
   var KEY_LAST_SYNC = 'marubatsu-last-sync-at';
@@ -821,6 +822,16 @@
       var syncBtn = document.getElementById('syncBtn');
       var syncStatus = document.getElementById('syncStatus');
       var logoutBtn = document.getElementById('logoutBtn');
+      var feedbackMenuBtn = document.getElementById('feedbackMenuBtn');
+      if (feedbackMenuBtn) {
+        feedbackMenuBtn.addEventListener('click', function () {
+          var menu = document.getElementById('avatarMenu');
+          if (menu) menu.classList.add('hidden');
+          var btn = document.getElementById('avatarBtn');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          if (typeof window.MarubatsuOpenFeedback === 'function') window.MarubatsuOpenFeedback();
+        });
+      }
       if (syncStatus && lastSyncText()) {
         syncStatus.textContent = lastSyncText();
         syncStatus.classList.remove('hidden');
@@ -930,6 +941,12 @@
     }
     return currentUser().then(function (user) {
       toggleAdminLink(user);
+      /* Gop y phuong an A: da dang nhap thi mo tu dropdown profile,
+         an nut noi/sidebar; khach chua co dropdown nen giu nut cu. */
+      ['feedbackBtn', 'feedbackFab'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !!user);
+      });
       if (!area) return user;
       if (!user) {
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
@@ -948,6 +965,7 @@
         '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
+        '<button type="button" id="feedbackMenuBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();
