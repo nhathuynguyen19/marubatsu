@@ -31,6 +31,7 @@ async def create_foundation(
 ):
     row = await catalog.create_foundation(
         topic=body.topic,
+        group_name=body.group_name,
         content=body.content,
         example=body.example,
         is_admin=True,

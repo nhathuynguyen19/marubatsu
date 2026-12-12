@@ -178,6 +178,7 @@ class CatalogService(Protocol):
         self,
         *,
         topic: str,
+        group_name: str | None = None,
         content: str,
         example: str | None = None,
         is_admin: bool = False,
@@ -190,6 +191,7 @@ class CatalogService(Protocol):
         *,
         foundation_id: UUID,
         topic: str | None = None,
+        group_name: str | None = None,
         content: str | None = None,
         example: str | None = None,
         is_deleted: bool | None = None,
@@ -721,6 +723,7 @@ class DefaultCatalogService(ServiceBase):
         self,
         *,
         topic: str,
+        group_name: str | None = None,
         content: str,
         example: str | None = None,
         is_admin: bool = False,
@@ -740,6 +743,7 @@ class DefaultCatalogService(ServiceBase):
         row = GrammarFoundation(
             id=uuid4(),
             topic=topic,
+            group_name=(group_name.strip() if group_name else None) or topic,
             content=content,
             example=(example.strip() if example else None) or None,
             edited_at=datetime.now(timezone.utc),
@@ -753,6 +757,7 @@ class DefaultCatalogService(ServiceBase):
         *,
         foundation_id: UUID,
         topic: str | None = None,
+        group_name: str | None = None,
         content: str | None = None,
         example: str | None = None,
         is_deleted: bool | None = None,
@@ -775,6 +780,8 @@ class DefaultCatalogService(ServiceBase):
             if len(topic) > 100:
                 raise ValidationError("chủ đề tối đa 100 ký tự")
             row.topic = topic
+        if group_name is not None:
+            row.group_name = group_name.strip() or None
         if content is not None:
             content = content.strip()
             if not content:
