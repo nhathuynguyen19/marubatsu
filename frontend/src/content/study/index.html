@@ -2759,6 +2759,18 @@
    * <meta name="referrer" content="no-referrer"> ở <head> vì Google trả
    * 404 khi request mang Referer (đã kiểm chứng ở trang cũ). */
   var _ttsAudio = null;
+  /* listenReveal: Nghe tu hien dap an trong luc phat, tach khoi
+     meaningShown (manual). Phat het/loi/dung -> tat listenReveal,
+     tra ve dung trang thai manual truoc do (da hien san thi giu
+     hien, dang an thi an lai). Bam/giu the giua luc nghe la manual
+     tiep quan: chot meaningShown theo mat dang thay va tat
+     listenReveal, het am khong lat nguoc lai. */
+  var listenReveal = false;
+  function endListenReveal() {
+    if (!listenReveal) return;
+    listenReveal = false;
+    if (curWord()) renderReadingLine();
+  }
   function ttsUrlFor(text) {
     return "https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=" + encodeURIComponent(text);
   }
@@ -2796,6 +2808,7 @@
     var lb = $("listenBtn");
     setListenPlaying(false);
     if (lb) lb.disabled = !curWord();
+    endListenReveal(); // dung am: tra ve manual
   }
   function speakWord() {
     var w = curWord();
@@ -2803,6 +2816,7 @@
     function done(msg) {
       setListenPlaying(false);
       if (lb) lb.disabled = !curWord();
+      endListenReveal(); // phat het/loi: tra ve manual truoc do
       if (msg) { if (ll) ll.textContent = msg; showCopyToast(msg); }
     }
     if (!w) { done("Chưa có từ"); return; }
@@ -2812,6 +2826,8 @@
     stopSpeaking();
     if (lb) lb.disabled = true;
     setListenPlaying(true);
+    listenReveal = true; // Nghe tu hien dap an trong luc phat
+    renderReadingLine();
     function fallback() {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
       var u = new SpeechSynthesisUtterance(text);
@@ -3059,7 +3075,7 @@
   /* Mat truoc cach viet; dap an (cach doc thay the + romaji/nghia)
      hien khi bam chot (meaningShown) hoac dang giu xem nhanh
      (cardPeeking, tha la an neu chua bam chot). */
-  function answerShown() { return meaningShown || cardPeeking; }
+  function answerShown() { return meaningShown || cardPeeking || listenReveal; }
   /* Mat truoc CHI cach viet written_form (kanji day du, khong rut
      kana): tuyet doi khong fallback sang reading — du lieu/cache
      thieu written_form thi hien … chu khong lo cach doc kana o mat
@@ -3084,6 +3100,7 @@
   function revealMeaning() {
     if (!curWord()) return;
     cardPeeking = false;
+    listenReveal = false; // cham chot hien: het am khong an lai
     meaningShown = true;
     renderReadingLine();
   }
@@ -3219,7 +3236,10 @@
     if (!curWord()) return;
     if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") return; // dang dem nguoc: dap an giu hien
     cardPeeking = false;
-    meaningShown = !meaningShown;
+    /* Manual tiep quan giua luc Nghe: lat theo mat dang thay
+       (gom listenReveal) roi tat listenReveal. */
+    meaningShown = !(meaningShown || listenReveal);
+    listenReveal = false;
     markCardFlipHintSeen();
     renderReadingLine();
   }
@@ -3269,18 +3289,32 @@
          tha: an lai neu chua bam chot. Tu da doi giua cu chi (cham
          Thuoc tu chuyen) thi khong doi tu moi. */
       if (!p.cancelled && quick && curWord() === p.word) {
-        meaningShown = !meaningShown;
+        meaningShown = !(meaningShown || listenReveal);
+        listenReveal = false; // manual tiep quan, het am khong lat lai
       }
       renderReadingLine();
     });
     function cancelPress(e) {
-      if (press && e.pointerId === press.id) press = null;
+      /* Chi con tro dang giu moi huy peek: pointerleave/cancel cua
+         con tro khac (chuot dung yen khi trang cuon duoi pen/touch)
+         khong duoc tat peek cua cu chi dang giu. */
+      if (!press || e.pointerId !== press.id) return;
+      press = null;
       if (pendingGradeAdvance && pendingGradeAdvance.kind !== "known") resumeRequeueCountdown();
       endPeek();
     }
     face.addEventListener("pointercancel", cancelPress);
     face.addEventListener("pointerleave", cancelPress);
     face.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        /* Escape: an dap an ve manual an, huy peek/listenReveal
+           (am van phat, het am khong hien lai). */
+        if (meaningShown || cardPeeking || listenReveal) {
+          meaningShown = false; cardPeeking = false; listenReveal = false;
+          renderReadingLine();
+        }
+        return;
+      }
       if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -3723,6 +3757,7 @@
      * Minimal; dừng tiếng đang phát của từ cũ. */
     meaningShown = false;
     cardPeeking = false; // đổi từ: đáp án ẩn lại mặc định
+    listenReveal = false;
     stopSpeaking(); // đổi từ thì dừng tiếng đang phát của từ cũ
     var w = curWord();
     if (w && w.id) {
