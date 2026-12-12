@@ -526,6 +526,14 @@
     syncThemeUI();
   }
 
+  /* layout.js nap defer (12/12): tu init khi DOM san sang; init()
+     van goi duoc thu cong, idempotent nho co inited. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
   window.MarubatsuLayout = {
     init: init,
     sidebar: function () {},

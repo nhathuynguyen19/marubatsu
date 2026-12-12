@@ -4,7 +4,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="assets/layout.00acd75ad63d.js"></script>
+<script>
+/* Bootstrap head (12/12): theme + auth-gate truoc lan ve dau tien,
+   thay cho layout.js dong bo 28KB chan parse. layout.js nap defer,
+   tu init o DOMContentLoaded. Giu dung ngu nghia cu trong layout.js. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = localStorage.getItem('marubatsu-theme');
+    if (saved === 'dark' ||
+        (!saved && window.matchMedia &&
+         window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      root.classList.add('dark');
+    }
+  } catch (e) {}
+  root.classList.add('auth-gate');
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
+  });
+  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+})();
+</script>
+<style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
+<script src="assets/layout.74f21b861c73.js" defer></script>
 <title>Tra cứu · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -253,7 +275,6 @@
 <button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] w-11 h-11 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" style="z-index:80" aria-label="Góp ý / Báo lỗi">
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
-<script>MarubatsuLayout.init();</script>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.30f327b3f481.js" defer></script>
 <!-- Modal xem chi tiết từ -->
@@ -280,8 +301,8 @@
     </div>
   </div>
 </div>
-<script src="assets/search.3a690858a5c7.js"></script>
-<script src="assets/speak.e8d84129ee9a.js"></script>
+<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/speak.e8d84129ee9a.js" defer></script>
 <script>
 (function(){
   // ---- Top search filters this page too ----
@@ -297,7 +318,9 @@
   // Romaji: API khong co truong romaji — chuyen kana sang romaji o frontend
   // bang MarubatsuSearch.kanaToRomaji (module dung chung Tra cuu + Admin)
   // de hien thi + tim.
-  var kanaToRomaji = window.MarubatsuSearch.kanaToRomaji;
+  var kanaToRomaji = function (s) {
+    return window.MarubatsuSearch ? window.MarubatsuSearch.kanaToRomaji(s) : s;
+  };
   // API_BASE: same-origin khi frontend + API chung origin (Koyeb);
   // riêng cổng 8000 chỉ khi frontend chạy riêng ở :3000 (serve.py, dev).
   var API_BASE = window.location.port === '3000'
