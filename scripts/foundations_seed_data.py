@@ -100,7 +100,7 @@ FOUNDATION_SEED = [
         "level": "A2",
         "sort_order": 8,
         "search_keywords": "chia the dong tu masu futsuukei te nai ta jisho",
-        "content": "| Thể | Nhóm 1 書く | Nhóm 2 食べる | Nhóm 3 する/来る |\n|---|---|---|---|\n| Từ điển | 書く | 食べる | する/来る |\n| ます | 書きます | 食べます | します/来ます |\n| て | 書いて | 食べて | して/来て |\n| ない | 書かない | 食べない | しない/来ない |\n| た | 書いた | 食べた | した/来た |\n\nThể từ điển (Futsuukei) là dạng thường, dùng trong văn nói thân mật và làm gốc cho nhiều mẫu ngữ pháp.",
+        "content": "| Thể | Nhóm 1 書く | Nhóm 2 食べる | Nhóm 3 する/来る |\n|---|---|---|---|\n| Từ điển | 書く | 食べる | する/来る |\n| ます | 書きます | 食べます | します/来ます |\n| て | 書いて | 食べて | して/来て |\n| ない | 書かない | 食べない | しない/来ない |\n| た | 書いた | 食べた | した/来た |\n\nThể từ điển (Futsuukei) là dạng thường, dùng trong văn nói thân mật và làm gốc cho nhiều mẫu ngữ pháp.\n\nBiến âm thể て nhóm 1 theo đuôi động từ: く→いて (書く→書いて), ぐ→いで (泳ぐ→泳いで), う/つ/る→って (買う→買って, 待つ→待って, 帰る→帰って), ぬ/ぶ/む→んで (死ぬ→死んで, 遊ぶ→遊んで, 飲む→飲んで), す→して (話す→話して). Ngoại lệ: 行く→行って. Thể た biến âm tương tự thể て (書いた, 泳いだ, 買った, 飲んだ, 話した).",
         "example": "明日友だちに会います。— Ngày mai tôi gặp bạn.",
     },
     {
@@ -124,8 +124,8 @@ FOUNDATION_SEED = [
         "level": "A2",
         "sort_order": 10,
         "search_keywords": "mong muon kha nang tai hoshii koto ga dekiru muon",
-        "content": "| Mẫu | Nghĩa | Ví dụ |\n|---|---|---|\n| V-ます bỏ ます+たい | Muốn làm V | 日本へ行きたいです |\n| Nがほしい | Muốn có N | 新しいかばんがほしいです |\n| V-る+ことができる | Có thể làm V | 漢字を読むことができます |\n\nChủ thể của ～たい/ほしい thường là người nói; hỏi người nghe bằng ～たいですか.",
-        "example": "日本語が話せるようになりたいです。— Tôi muốn nói được tiếng Nhật.",
+        "content": "| Mẫu | Nghĩa | Ví dụ |\n|---|---|---|\n| V-ます bỏ ます+たい | Muốn làm V | 日本へ行きたいです |\n| Nがほしい | Muốn có N | 新しいかばんがほしいです |\n| V-る+ことができる | Có thể làm V | 漢字を読むことができます |\n\nChủ thể của ～たい/ほしい thường là người nói; hỏi người nghe bằng ～たいですか. ～ことができる dùng thể từ điển của động từ; thể khả năng rút gọn (話せる) học ở trình độ cao hơn.",
+        "example": "日本へ行きたいです。— Tôi muốn đi Nhật.",
     },
     {
         "slug": "yeu-cau-cho-phep-cam",
