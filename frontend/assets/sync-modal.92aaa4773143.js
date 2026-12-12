@@ -1,0 +1,881 @@
+/* Dong bo tien do dung chung toan trang: banner khong chan + modal
+ * 2 buoc (Chu tich duyet mock 13/12 05:56, thay modal chan dot ngot):
+ * - auth.js nap file nay tren moi trang, phoi window.MarubatsuSyncModal
+ *   {check, syncNow, isOpen, isSyncing, getPending, openChoices,
+ *   refreshPendingUI}; chi document TOP hien banner/modal.
+ * - Chi hoi khi du lieu local chua ro chu (guest/unattached/may chua
+ *   tin cay): banner phia tren tabbar + cham vang avatar + the viec
+ *   cho trong dropdown profile; "De sau" chi an banner trong phien.
+ *   Xem lua chon mo modal buoc 1 radio Gop/Khong dung (cham chi chon)
+ *   -> buoc 2 xac nhan rieng (checkbox may cua toi chi o buoc gop;
+ *   loai bo co canh bao do). Khong push truoc xac nhan, loi giu
+ *   pending + du lieu.
+ * - Du lieu gan chac dung tai khoan (owner user:<uid>) hoac may tin
+ *   cay dung tai khoan: tu dong bo nen, khong banner/modal. Cache
+ *   tai khoan khac khong tu gop, thay bang /sync/full. Sua database/
+ *   catalog (catalog-updated) KHONG kich hoat banner/fetch. Dang
+ *   xuat may chung xoa cache tai khoan (auth.js); may tin cay giu.
+ * - syncNow() (profile): con pending thi mo modal 2 buoc; khong thi
+ *   day tien do kem toast. Trang Hoc goi syncNow({skipCheck:true})
+ *   sau check(); chan cham khi modal mo qua isOpen() + su kien
+ *   marubatsu:sync-modal-resolved. */
+(function () {
+  "use strict";
+  if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real) return;
+
+  var STATE_CACHE_KEY = "marubatsu-study-state-v1";
+  var GRADE_CACHE_KEY = "marubatsu-grade-cache-v1";
+  var GRADE_CACHE_OWNER_KEY = "marubatsu-grade-cache-owner-v1"; // "guest" | "user:<id>"; vang = cache cu nhu guest
+  var SYNC_CHOICE_KEY_PREFIX = "marubatsu-sync-choice-v1:";
+  var TRUSTED_DEVICE_KEY_PREFIX = "marubatsu-trusted-device-v1:";
+  /* Dau "da xac dinh can chon, chua chon": check() sau (chuyen tab/tai
+   * lai) hien modal ngay khong fetch /sync/full lai — endpoint nay bi
+   * gioi han 10 lan/phut/user, fetch moi tab de cham 429 roi modal
+   * khong hien (live FAIL 11/12 18:05). Xoa khi chon Dong bo/Khong
+   * dong bo; Dang xuat giu dau de dang nhap lai hien ngay. */
+  var SYNC_PENDING_KEY_PREFIX = "marubatsu-sync-pending-v1:";
+  var STUDY_SCOPE = "study";
+
+  var els = null;          // {banner, bannerDesc, overlay, card, toast}
+  var checkPromise = null; // check() dang chay (chong mo trung)
+  var syncInFlight = false;
+
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function readJson(k, fallback) {
+    try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : fallback; }
+    catch (e) { return fallback; }
+  }
+  function readGradeCache() { return readJson(GRADE_CACHE_KEY, {}); }
+  function readStudyState() { return readJson(STATE_CACHE_KEY, null); }
+  function writeCaches(gradeCache, studyState, uid) {
+    lsSet(GRADE_CACHE_KEY, JSON.stringify(gradeCache || {}));
+    lsSet(STATE_CACHE_KEY, JSON.stringify(studyState || null));
+    if (uid) lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid);
+  }
+  function cacheOwner() { return lsGet(GRADE_CACHE_OWNER_KEY) || null; }
+  function ownerMismatch(uid) {
+    var owner = cacheOwner();
+    return !!(owner && owner.indexOf("user:") === 0 && owner !== "user:" + uid);
+  }
+  function emit(name, detail) {
+    try {
+      var ev;
+      if (typeof window.CustomEvent === "function") ev = new window.CustomEvent(name, { detail: detail || {} });
+      else { ev = document.createEvent("Event"); ev.initEvent(name, false, false); ev.detail = detail || {}; }
+      window.dispatchEvent(ev);
+    } catch (e) {}
+  }
+  function apiBase() {
+    return window.location && window.location.port === "3000"
+      ? window.location.protocol + "//" + window.location.hostname + ":8000" : "";
+  }
+  function authedApi(path, opts) {
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) return window.MarubatsuAuth.api(path, opts || {});
+    var method = (opts && opts.method) || "GET";
+    return fetch(apiBase() + path, {
+      method: method, headers: { "Content-Type": "application/json" },
+      body: (opts && opts.body) ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      if (res.status === 204) return null;
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) { var err = new Error("API " + res.status); err.status = res.status; err.data = data; throw err; }
+        return data;
+      });
+    });
+  }
+  function currentUser() {
+    if (!window.MarubatsuAuth || !window.MarubatsuAuth.currentUser) return Promise.resolve(null);
+    return window.MarubatsuAuth.currentUser().catch(function () { return null; });
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("timeout " + ms + "ms")); }, ms);
+    })]);
+  }
+  function normalizeDeckFilter(value, legacyMode) {
+    if (["default", "due", "unknown", "unlearned"].indexOf(value) >= 0) return value;
+    if (value === "all") return legacyMode === "random" ? "all" : "default";
+    return "default";
+  }
+  function deckModeForFilter(filter) { return filter === "all" ? "random" : "sequential"; }
+  function normalizeStateRow(row) {
+    if (!row) return null;
+    var cp = row.checkpoint || {};
+    var queueEmpty = row.queue_empty === true || cp.queue_empty === true;
+    var deckFilter = normalizeDeckFilter(row.deck_filter || cp.deck_filter || cp.filter || row.filter,
+      row.deck_mode || cp.deck_mode || cp.mode || row.mode);
+    return {
+      course_id: row.current_course_id || cp.course_id || row.course_id || null,
+      lesson_id: row.current_lesson_id || cp.lesson_id || row.lesson_id || null,
+      word_id: row.current_word_id || cp.word_id || row.word_id || null,
+      word_index: (typeof cp.word_index === "number") ? cp.word_index
+        : (typeof row.word_index === "number" ? row.word_index : 0),
+      deck_order: Array.isArray(cp.deck_order) ? cp.deck_order
+        : (Array.isArray(row.deck_order) ? row.deck_order : null),
+      selected_lesson_ids: queueEmpty ? [] : ((Array.isArray(row.selected_lesson_ids) && row.selected_lesson_ids.length)
+        ? row.selected_lesson_ids.filter(function (id) { return !!id; })
+        : (Array.isArray(cp.selected_lesson_ids) ? cp.selected_lesson_ids.filter(function (id) { return !!id; }) : [])),
+      deck_mode: deckModeForFilter(deckFilter),
+      deck_filter: deckFilter,
+      queue_empty: queueEmpty,
+      study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || null,
+      minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
+      write_mode: row.write_mode || "guide",
+      updated_at: row.updated_at || null
+    };
+  }
+  function mergeServerProgress(gradeCache, serverProgress) {
+    (serverProgress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (!key) return;
+      var local = gradeCache[key];
+      if (!local || (row.last_marked_at && (!local.last_marked_at || row.last_marked_at > local.last_marked_at))) {
+        gradeCache[key] = {
+          word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
+          mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
+          reps: row.reps, difficulty: row.difficulty, stability: row.stability,
+          ever_known: row.ever_known, grade: undefined, pushed: true
+        };
+      }
+    });
+    return gradeCache;
+  }
+  function applyFullToLocal(full, keepLocalStateIfMissing, uid) {
+    var gradeCache = mergeServerProgress({}, full.progress);
+    var studyState = readStudyState();
+    var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+    if (srv) studyState = normalizeStateRow(srv);
+    else if (!keepLocalStateIfMissing) studyState = null;
+    writeCaches(gradeCache, studyState, uid);
+  }
+  function getFlag(uid) {
+    if (!uid) return null;
+    var v = readJson(SYNC_CHOICE_KEY_PREFIX + uid, null);
+    return (v && typeof v === "object") ? v : null;
+  }
+  function isTrustedDevice(uid) {
+    if (!uid) return false;
+    var v = readJson(TRUSTED_DEVICE_KEY_PREFIX + uid, null);
+    return !!(v && v.trusted === true);
+  }
+  function setTrustedDevice(uid, trusted) {
+    if (!uid) return;
+    if (trusted) lsSet(TRUSTED_DEVICE_KEY_PREFIX + uid,
+      JSON.stringify({ trusted: true, at: new Date().toISOString() }));
+    else { try { window.localStorage.removeItem(TRUSTED_DEVICE_KEY_PREFIX + uid); } catch (e) {} }
+  }
+  function localAttachedTo(uid) { return cacheOwner() === "user:" + uid; }
+  function setFlag(uid, choice) {
+    if (!uid) return;
+    lsSet(SYNC_CHOICE_KEY_PREFIX + uid, JSON.stringify({ choice: choice, at: new Date().toISOString() }));
+  }
+  function hasPendingMark(uid) { return !!uid && !!lsGet(SYNC_PENDING_KEY_PREFIX + uid); }
+  function setPendingMark(uid) { if (uid) lsSet(SYNC_PENDING_KEY_PREFIX + uid, new Date().toISOString()); }
+  function clearPendingMark(uid) {
+    if (!uid) return;
+    try { window.localStorage.removeItem(SYNC_PENDING_KEY_PREFIX + uid); } catch (e) {}
+  }
+  function hasLocalUserData(gradeCache, studyState) {
+    return Object.keys(gradeCache).length > 0 || !!studyState;
+  }
+  function hasNewLocalDataSince(flag, gradeCache) {
+    if (!flag || !flag.at) return true;
+    var at = Date.parse(flag.at) || 0, newest = 0;
+    Object.keys(gradeCache).forEach(function (k) {
+      var t = Date.parse((gradeCache[k] && gradeCache[k].last_marked_at) || 0) || 0;
+      if (t > newest) newest = t;
+    });
+    if (newest > at) return true;
+    // Dong pushed=false nhung cham truoc luc chon da nam trong lan chon do
+    // (merge loi thi flag khong ghi) -> khong hoi lai chi vi co pushed=false.
+    return false;
+  }
+  function findUnsyncedVsFull(full, gradeCache) {
+    var dbProgress = {};
+    (full.progress || []).forEach(function (row) {
+      var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
+      if (key) dbProgress[key] = row;
+    });
+    return Object.keys(gradeCache).some(function (k) {
+      var e = gradeCache[k];
+      if (!e) return false;
+      if (e.pushed === false) return true;
+      var db = dbProgress[k];
+      if (!db) return true;
+      return (Date.parse(e.last_marked_at || 0) || 0) > (Date.parse(db.last_marked_at || 0) || 0);
+    });
+  }
+  function progressPushItem(e, nowIso) {
+    if (!e) return null;
+    if (["known", "half", "unknown", "forgotten"].indexOf(e.mastery_level) < 0) return null;
+    var item = {
+      word_id: e.custom_word_id ? null : (e.word_id || null),
+      custom_word_id: e.custom_word_id || null,
+      mastery_level: e.mastery_level,
+      last_marked_at: (e.last_marked_at && !isNaN(Date.parse(e.last_marked_at))) ? e.last_marked_at : nowIso,
+      reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
+      difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
+      stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
+      ever_known: !!e.ever_known
+    };
+    if (!item.word_id && !item.custom_word_id) return null;
+    return item;
+  }
+  function statesPushItems(studyState, nowIso) {
+    if (!studyState) return [];
+    var deckFilter = normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode);
+    var deckMode = deckModeForFilter(deckFilter);
+    return [{
+      scope_key: STUDY_SCOPE,
+      current_word_id: studyState.word_id || null,
+      current_course_id: studyState.course_id || null,
+      current_lesson_id: studyState.lesson_id || null,
+      selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [],
+      deck_mode: deckMode,
+      deck_filter: deckFilter,
+      minimal_mode: studyState.minimal_mode === true,
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckMode, mode: deckMode, deck_filter: deckFilter, filter: deckFilter, study_tour_seen_at: studyState.study_tour_seen_at || null, guide_seen: !!studyState.study_tour_seen_at, minimal_mode: studyState.minimal_mode === true, queue_empty: studyState.queue_empty === true },
+      write_mode: studyState.write_mode || "guide",
+      sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
+      sound_volume: undefined,
+      updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
+    }];
+  }
+  function buildPushBody(mode, gradeCache, studyState) {
+    var nowIso = new Date().toISOString(), progress = [], sent = [];
+    Object.keys(gradeCache).forEach(function (k) {
+      var item = progressPushItem(gradeCache[k], nowIso);
+      if (!item) return;
+      progress.push(item);
+      sent.push({ key: k, last_marked_at: item.last_marked_at, wasUnpushed: gradeCache[k].pushed === false });
+    });
+    var body = { progress: progress, states: statesPushItems(studyState, nowIso) };
+    if (mode) body.mode = mode;
+    return { body: body, sent: sent };
+  }
+
+  /* ===== UI banner khong chan + modal 2 buoc (Chu tich duyet mock
+   * 13/12 05:56): bang dong bo chi xuat hien khi du lieu local chua ro
+   * chu; du lieu gan chac dung tai khoan tu dong bo nen, khong banner.
+   * Banner khong cuop thao tac; "De sau" chi an banner trong phien,
+   * avatar cham vang + the viec cho trong dropdown profile. Mo modal
+   * la hanh dong chu dong; cham phuong an chi chon (radio), nut xac
+   * nhan o buoc 2 rieng moi thuc thi. */
+  var BANNER_DISMISSED_PREFIX = "marubatsu-sync-banner-dismissed-v1:";
+  var pendingChoice = null; // {uid, userName, count, updatedAt, full}
+  var modalResolve = null;  // resolve cua openChoices() dang mo
+  var modalStep = 1;
+  var modalSelected = "merge"; // "merge" | "discard"
+
+  function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
+  function bannerDismissed(uid) { return !!uid && !!ssGet(BANNER_DISMISSED_PREFIX + uid); }
+  function localProgressInfo(gradeCache) {
+    var keys = Object.keys(gradeCache), newest = 0;
+    keys.forEach(function (k) {
+      var t = Date.parse((gradeCache[k] && gradeCache[k].last_marked_at) || 0) || 0;
+      if (t > newest) newest = t;
+    });
+    return { count: keys.length, updatedAt: newest || null };
+  }
+  function fmtTime(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " +
+      pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function clearChildren(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+  var SYNC_CSS = [
+    "#syncBanner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;background:#172A47;color:#fff;border-radius:18px;padding:15px 16px;box-shadow:0 14px 34px rgba(23,42,71,.32);box-sizing:border-box;font-family:inherit}",
+    "#syncBanner.hidden{display:none}",
+    "#syncBanner .sb-title{font-size:15px;font-weight:800;line-height:1.35}",
+    "#syncBanner .sb-desc{margin:5px 0 12px;color:#D7E0EE;font-size:13px;line-height:1.45}",
+    "#syncBanner .sb-actions{display:flex;gap:9px}",
+    "#syncBanner button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;font-size:14px;cursor:pointer;min-height:44px}",
+    "#syncBanner .sb-primary{background:#fff;color:#172A47;flex:1}",
+    "#syncBanner .sb-ghost{background:transparent;color:#D7E0EE}",
+    "@media(min-width:768px){#syncBanner{left:auto;right:24px;bottom:24px;width:400px;max-width:calc(100vw - 48px)}}",
+    "html.dark #syncBanner{background:#1E3355;box-shadow:0 14px 34px rgba(0,0,0,.5)}",
+    "#syncPendingDot{position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:#F59E0B;border:2px solid #F8F9FA;border-radius:50%;pointer-events:none;box-sizing:border-box}",
+    "html.dark #syncPendingDot{border-color:#111}",
+    "#syncPendingCard{margin:10px;background:#FFF7E6;border:1px solid #F5C66B;border-radius:14px;padding:12px;text-align:left}",
+    "html.dark #syncPendingCard{background:#33270E;border-color:#8A6A24}",
+    "#syncPendingCard .sp-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}",
+    "#syncPendingCard .sp-title{font-size:14px;font-weight:800;line-height:1.3;color:#111827}",
+    "html.dark #syncPendingCard .sp-title{color:#fff}",
+    "#syncPendingCard .sp-badge{background:#F59E0B;color:#fff;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:850;white-space:nowrap}",
+    "#syncPendingCard .sp-desc{margin:6px 0 10px;color:#6B5A35;font-size:12.5px;line-height:1.4}",
+    "html.dark #syncPendingCard .sp-desc{color:#E3C98A}",
+    "#syncPendingCard button{width:100%;border:0;background:#172A47;color:#fff;border-radius:10px;padding:11px;font-weight:850;font-size:14px;cursor:pointer;min-height:44px}",
+    "#syncModal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box}",
+    "#syncModal.hidden{display:none}",
+    "#syncModalBackdrop{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(17,24,39,.45)}",
+    "#syncModalCard{position:relative;width:100%;max-width:512px;max-height:calc(100vh - 24px);overflow-y:auto;box-sizing:border-box;background:#fff;color:#111827;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -18px 45px rgba(0,0,0,.2)}",
+    "@media(min-width:768px){#syncModal{align-items:center;padding:16px}#syncModalCard{border-radius:20px}}",
+    "html.dark #syncModalCard{background:#1C1C1E;color:#fff}",
+    "#syncModalCard h2{font-size:20px;line-height:1.3;margin:0 0 8px;font-weight:850}",
+    "#syncModalCard .sm-muted{color:#5B6472;font-size:14px;line-height:1.45}",
+    "html.dark #syncModalCard .sm-muted{color:#B6BCC7}",
+    "#syncModalCard .sm-summary{background:#F3F6FA;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;margin:16px 0}",
+    "html.dark #syncModalCard .sm-summary{background:#26262A}",
+    "#syncModalCard .sm-option{display:flex;gap:12px;border:1.5px solid #D9DEE7;border-radius:16px;padding:15px;margin-top:11px;cursor:pointer;align-items:flex-start}",
+    "html.dark #syncModalCard .sm-option{border-color:#3A3A3E}",
+    "#syncModalCard .sm-option.selected{border-color:#2F4B7C;background:#EEF3FA}",
+    "html.dark #syncModalCard .sm-option.selected{border-color:#7FA3D9;background:#232E42}",
+    "#syncModalCard .sm-option input{width:20px;height:20px;margin-top:2px;accent-color:#2F4B7C;flex:none}",
+    "#syncModalCard .sm-option b{font-size:15px}",
+    "#syncModalCard .sm-option p{margin:4px 0 0;color:#5B6472;font-size:13px;line-height:1.45}",
+    "html.dark #syncModalCard .sm-option p{color:#B6BCC7}",
+    "#syncModalCard .sm-continue{width:100%;margin-top:18px;background:#2F4B7C;color:#fff;border:0;border-radius:14px;padding:15px;font-size:15px;font-weight:850;cursor:pointer;min-height:48px}",
+    "#syncModalCard .sm-row{display:flex;gap:10px;margin-top:18px}",
+    "#syncModalCard .sm-back{flex:1;background:#EEF1F5;color:#111827;border:0;border-radius:14px;padding:15px;font-weight:800;cursor:pointer;min-height:48px}",
+    "html.dark #syncModalCard .sm-back{background:#2C2C30;color:#fff}",
+    "#syncModalCard .sm-confirm{flex:1.5;background:#2F4B7C;color:#fff;border:0;border-radius:14px;padding:15px;font-weight:850;cursor:pointer;min-height:48px}",
+    "#syncModalCard .sm-confirm.danger{background:#DC2626}",
+    "#syncModalCard button:disabled{opacity:.55;cursor:default}",
+    "#syncModalCard .sm-link{display:block;width:100%;text-align:center;background:none;border:0;color:#6B7280;font-size:13px;margin-top:14px;text-decoration:underline;cursor:pointer;padding:6px}",
+    "html.dark #syncModalCard .sm-link{color:#9CA3AF}",
+    "#syncModalCard .sm-trust{display:flex;gap:11px;align-items:flex-start;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:15px;padding:14px;margin-top:16px;font-size:14px;line-height:1.45;cursor:pointer}",
+    "html.dark #syncModalCard .sm-trust{background:#232327;border-color:#333338}",
+    "#syncModalCard .sm-trust input{width:20px;height:20px;margin-top:1px;accent-color:#2F4B7C;flex:none}",
+    "#syncModalCard .sm-danger{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:14px;padding:13px 14px;font-size:14px;line-height:1.5;margin-top:16px}",
+    "html.dark #syncModalCard .sm-danger{background:#3A1414;border-color:#7F1D1D;color:#FCA5A5}",
+    "#syncModalBusy{margin-top:14px;font-size:14px;color:#6B7280}",
+    "#syncModalError{margin-top:14px;font-size:14px;color:#DC2626;line-height:1.45}",
+    "#syncModalBusy.hidden,#syncModalError.hidden{display:none}",
+    "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;background:#172A47;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(23,42,71,.3);max-width:calc(100vw - 24px);text-align:center;box-sizing:border-box}",
+    "#syncToast.hidden{display:none}",
+    "@media(min-width:768px){#syncToast{bottom:28px}}"
+  ].join("\n");
+  function ensureStyle() {
+    if (document.getElementById && document.getElementById("syncBannerStyle")) return;
+    var st = el("style"); st.id = "syncBannerStyle"; st.textContent = SYNC_CSS;
+    (document.head || document.body).appendChild(st);
+  }
+  function buildUI() {
+    if (els) return els;
+    ensureStyle();
+    var banner = el("div", "hidden"); banner.id = "syncBanner";
+    banner.setAttribute("role", "status");
+    var bTitle = el("div", "sb-title", "Có tiến độ trên máy chưa gắn tài khoản");
+    var bDesc = el("p", "sb-desc");
+    var bActions = el("div", "sb-actions");
+    var bOpen = el("button", "sb-primary", "Xem lựa chọn");
+    bOpen.id = "syncBannerOpen"; bOpen.setAttribute("type", "button");
+    var bLater = el("button", "sb-ghost", "Để sau");
+    bLater.id = "syncBannerLater"; bLater.setAttribute("type", "button");
+    bActions.appendChild(bOpen); bActions.appendChild(bLater);
+    banner.appendChild(bTitle); banner.appendChild(bDesc); banner.appendChild(bActions);
+    document.body.appendChild(banner);
+
+    var overlay = el("div", "hidden"); overlay.id = "syncModal";
+    overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+    var backdrop = el("div"); backdrop.id = "syncModalBackdrop";
+    var card = el("div"); card.id = "syncModalCard";
+    overlay.appendChild(backdrop); overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    var toast = el("div", "hidden"); toast.id = "syncToast";
+    document.body.appendChild(toast);
+
+    bOpen.addEventListener("click", function () { openChoices(); });
+    bLater.addEventListener("click", function () { dismissBanner(); });
+    backdrop.addEventListener("click", function () { closeChoices("later"); });
+    els = { banner: banner, bannerDesc: bDesc, overlay: overlay, card: card, toast: toast };
+    return els;
+  }
+  function countText() {
+    if (!pendingChoice) return "";
+    return pendingChoice.count > 0
+      ? pendingChoice.count + " từ đã chấm"
+      : "tiến độ học trên máy";
+  }
+  function refreshPendingUI() {
+    if (window !== window.top) return;
+    var m = buildUI();
+    var has = !!pendingChoice;
+    if (has && !bannerDismissed(pendingChoice.uid) && !isOpen()) {
+      m.bannerDesc.textContent = (pendingChoice.count > 0
+        ? pendingChoice.count + " từ đã chấm. "
+        : "") + "Bạn vẫn học tiếp bình thường; dữ liệu chưa bị gộp hay xóa.";
+      m.banner.classList.remove("hidden");
+    } else {
+      m.banner.classList.add("hidden");
+    }
+    /* Cham vang tren avatar + the viec cho tren cung dropdown profile.
+     * auth.js render lai menu thi goi refreshPendingUI() de gan lai. */
+    var btn = document.getElementById ? document.getElementById("avatarBtn") : null;
+    var dot = document.getElementById ? document.getElementById("syncPendingDot") : null;
+    if (has && btn && !dot) {
+      dot = el("span"); dot.id = "syncPendingDot";
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+      btn.setAttribute("aria-label", "Mở menu tài khoản (có việc đồng bộ chưa xử lý)");
+    } else if (!has && dot && dot.parentNode) {
+      dot.parentNode.removeChild(dot);
+    }
+    var menu = document.getElementById ? document.getElementById("avatarMenu") : null;
+    var cardEl = document.getElementById ? document.getElementById("syncPendingCard") : null;
+    if (has && menu && !cardEl) {
+      cardEl = el("div"); cardEl.id = "syncPendingCard";
+      var top = el("div", "sp-top");
+      top.appendChild(el("span", "sp-title", "Cần xác nhận tiến độ trên máy"));
+      top.appendChild(el("span", "sp-badge", "Chưa xử lý"));
+      var desc = el("p", "sp-desc",
+        (pendingChoice.count > 0 ? pendingChoice.count + " từ đã chấm chưa gắn với tài khoản. " : "") +
+        "Dữ liệu chưa bị gộp hay xóa.");
+      var openBtn = el("button", null, "Xem lựa chọn");
+      openBtn.id = "syncPendingOpen"; openBtn.setAttribute("type", "button");
+      openBtn.addEventListener("click", function () {
+        menu.classList.add("hidden");
+        openChoices();
+      });
+      cardEl.appendChild(top); cardEl.appendChild(desc); cardEl.appendChild(openBtn);
+      if (menu.firstChild) menu.insertBefore(cardEl, menu.firstChild);
+      else menu.appendChild(cardEl);
+      menu.style.width = "320px";
+      menu.style.maxWidth = "calc(100vw - 24px)";
+    } else if (!has && cardEl && cardEl.parentNode) {
+      cardEl.parentNode.removeChild(cardEl);
+      if (menu) { menu.style.width = ""; menu.style.maxWidth = ""; }
+    }
+  }
+  function setPendingChoice(info) {
+    pendingChoice = info;
+    if (info) setPendingMark(info.uid);
+    refreshPendingUI();
+    emit("marubatsu:sync-pending-changed", { pending: !!info, count: info ? info.count : 0 });
+  }
+  function clearPendingChoice(uid) {
+    if (uid) clearPendingMark(uid);
+    pendingChoice = null;
+    refreshPendingUI();
+    emit("marubatsu:sync-pending-changed", { pending: false, count: 0 });
+  }
+  function dismissBanner() {
+    if (!pendingChoice) return;
+    ssSet(BANNER_DISMISSED_PREFIX + pendingChoice.uid, "1");
+    refreshPendingUI();
+    showToast("Đã để sau · xem lại trong profile");
+  }
+  function isOpen() {
+    return !!els && !els.overlay.classList.contains("hidden");
+  }
+  function showToast(text) {
+    var m = buildUI();
+    m.toast.textContent = text;
+    m.toast.classList.remove("hidden");
+    setTimeout(function () { m.toast.classList.add("hidden"); }, 5000);
+  }
+  function modalBusyError(busyText, errorText) {
+    var busy = document.getElementById ? document.getElementById("syncModalBusy") : null;
+    var err = document.getElementById ? document.getElementById("syncModalError") : null;
+    if (busy) {
+      if (busyText) { busy.textContent = busyText; busy.classList.remove("hidden"); }
+      else busy.classList.add("hidden");
+    }
+    if (err) {
+      if (errorText) { err.textContent = errorText; err.classList.remove("hidden"); }
+      else { err.textContent = ""; err.classList.add("hidden"); }
+    }
+  }
+  function setModalDisabled(disabled) {
+    ["syncModalContinue", "syncModalBack", "syncModalConfirm",
+     "syncModalLogout", "syncModalLater", "syncModalTrustDevice"].forEach(function (id) {
+      var n = document.getElementById ? document.getElementById(id) : null;
+      if (n) n.disabled = !!disabled;
+    });
+  }
+  function renderStep1() {
+    modalStep = 1;
+    var m = buildUI(), card = m.card;
+    clearChildren(card);
+    card.appendChild(el("h2", null, "Tiến độ trên máy này là của bạn?"));
+    card.appendChild(el("p", "sm-muted",
+      "Chọn một phương án. Chưa có dữ liệu nào thay đổi ở bước này."));
+    var summary = el("div", "sm-summary");
+    summary.id = "syncModalSummary";
+    var line1 = el("div", null, "Trên máy: " + countText() +
+      (pendingChoice && pendingChoice.updatedAt
+        ? " · cập nhật " + fmtTime(pendingChoice.updatedAt) : ""));
+    var line2 = el("div", null, "Tài khoản: " +
+      ((pendingChoice && pendingChoice.userName) || "tài khoản đang đăng nhập"));
+    summary.appendChild(line1); summary.appendChild(line2);
+    card.appendChild(summary);
+    function option(value, title, desc) {
+      var label = el("label", "sm-option" + (modalSelected === value ? " selected" : ""));
+      label.id = value === "merge" ? "syncModalOptionMerge" : "syncModalOptionDiscard";
+      var radio = document.createElement("input");
+      radio.setAttribute("type", "radio"); radio.setAttribute("name", "syncChoice");
+      radio.id = value === "merge" ? "syncModalRadioMerge" : "syncModalRadioDiscard";
+      radio.checked = modalSelected === value;
+      var body = el("span");
+      body.appendChild(el("b", null, title));
+      body.appendChild(el("p", null, desc));
+      label.appendChild(radio); label.appendChild(body);
+      label.addEventListener("click", function () {
+        modalSelected = value;
+        renderStep1();
+      });
+      return label;
+    }
+    card.appendChild(option("merge", "Gộp vào tài khoản",
+      "Giữ tiến độ trên máy và trên tài khoản; lần chấm mới nhất quyết định trạng thái."));
+    card.appendChild(option("discard", "Không dùng tiến độ trên máy",
+      "Dùng dữ liệu tài khoản. Tiến độ local chưa đồng bộ sẽ bị loại bỏ."));
+    var cont = el("button", "sm-continue", "Tiếp tục");
+    cont.id = "syncModalContinue"; cont.setAttribute("type", "button");
+    cont.addEventListener("click", function () { renderStep2(); });
+    card.appendChild(cont);
+    var later = el("button", "sm-link", "Để sau, chưa thay đổi dữ liệu");
+    later.id = "syncModalLater"; later.setAttribute("type", "button");
+    later.addEventListener("click", function () { closeChoices("later"); });
+    card.appendChild(later);
+    var logout = el("button", "sm-link", "Đăng xuất khỏi tài khoản này");
+    logout.id = "syncModalLogout"; logout.setAttribute("type", "button");
+    logout.addEventListener("click", function () { chooseLogout(); });
+    card.appendChild(logout);
+    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; card.appendChild(busy);
+    var err = el("p", "hidden"); err.id = "syncModalError"; card.appendChild(err);
+  }
+  function renderStep2() {
+    modalStep = 2;
+    var m = buildUI(), card = m.card;
+    clearChildren(card);
+    if (modalSelected === "merge") {
+      card.appendChild(el("h2", null,
+        pendingChoice && pendingChoice.count > 0
+          ? "Gộp " + pendingChoice.count + " từ vào tài khoản?"
+          : "Gộp tiến độ trên máy vào tài khoản?"));
+      card.appendChild(el("p", "sm-muted",
+        "Tiến độ trên máy sẽ được gắn với tài khoản" +
+        (pendingChoice && pendingChoice.userName ? " " + pendingChoice.userName : "") +
+        " sau khi gộp. Lần chấm mới nhất quyết định trạng thái từng từ."));
+      var trustLabel = el("label", "sm-trust");
+      var trustBox = document.createElement("input");
+      trustBox.id = "syncModalTrustDevice"; trustBox.setAttribute("type", "checkbox");
+      trustBox.checked = !!(pendingChoice && isTrustedDevice(pendingChoice.uid));
+      var trustBody = el("span");
+      trustBody.appendChild(el("b", null, "Đây là máy của tôi"));
+      trustBody.appendChild(el("p", "sm-muted",
+        "Lần sau tự đồng bộ cho tài khoản này, không hỏi lại. Không chọn nếu là máy chung."));
+      trustLabel.appendChild(trustBox); trustLabel.appendChild(trustBody);
+      card.appendChild(trustLabel);
+    } else {
+      card.appendChild(el("h2", null, "Không dùng tiến độ trên máy?"));
+      var danger = el("div", "sm-danger",
+        "Cảnh báo: " + countText() + " chưa gắn tài khoản sẽ bị loại bỏ khỏi máy này " +
+        "và thay bằng dữ liệu trên tài khoản. Việc này không khôi phục lại được.");
+      danger.id = "syncModalDanger";
+      card.appendChild(danger);
+    }
+    var row = el("div", "sm-row");
+    var back = el("button", "sm-back", "Quay lại");
+    back.id = "syncModalBack"; back.setAttribute("type", "button");
+    back.addEventListener("click", function () { renderStep1(); });
+    var confirm = el("button", "sm-confirm" + (modalSelected === "discard" ? " danger" : ""),
+      modalSelected === "merge" ? "Gộp tiến độ" : "Loại bỏ tiến độ trên máy");
+    confirm.id = "syncModalConfirm"; confirm.setAttribute("type", "button");
+    confirm.addEventListener("click", function () {
+      if (modalSelected === "merge") chooseMerge(); else chooseDiscard();
+    });
+    row.appendChild(back); row.appendChild(confirm);
+    card.appendChild(row);
+    var later = el("button", "sm-link", "Để sau, chưa thay đổi dữ liệu");
+    later.id = "syncModalLater"; later.setAttribute("type", "button");
+    later.addEventListener("click", function () { closeChoices("later"); });
+    card.appendChild(later);
+    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; card.appendChild(busy);
+    var err = el("p", "hidden"); err.id = "syncModalError"; card.appendChild(err);
+  }
+  function openChoices() {
+    if (!pendingChoice) return Promise.resolve({ shown: false, reason: "no-pending" });
+    var m = buildUI();
+    modalSelected = "merge";
+    renderStep1();
+    m.overlay.classList.remove("hidden");
+    m.banner.classList.add("hidden");
+    m.toast.classList.add("hidden");
+    return new Promise(function (resolve) {
+      var prev = modalResolve;
+      modalResolve = function (r) { if (prev) prev(r); resolve(r); };
+    });
+  }
+  function closeChoices(choice, full) {
+    if (els) els.overlay.classList.add("hidden");
+    var resolve = modalResolve; modalResolve = null;
+    if (choice === "later") dismissBannerSilent();
+    refreshPendingUI();
+    if (choice !== "later") {
+      emit("marubatsu:sync-modal-resolved", { choice: choice, full: full || null });
+    }
+    if (resolve) resolve({ shown: true, choice: choice, full: full || null });
+  }
+  function dismissBannerSilent() {
+    if (pendingChoice) ssSet(BANNER_DISMISSED_PREFIX + pendingChoice.uid, "1");
+  }
+  function chooseMerge() {
+    var p = pendingChoice; if (!p) return;
+    if (syncInFlight) {
+      modalBusyError(null, "Đang đồng bộ nền, vui lòng đợi rồi thử lại.");
+      return;
+    }
+    syncInFlight = true;
+    setModalDisabled(true);
+    modalBusyError("Đang đồng bộ…", null);
+    var built = buildPushBody("merge", readGradeCache(), readStudyState());
+    authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
+      if (!merged) throw new Error("empty merge response");
+      applyFullToLocal(merged, true, p.uid);
+      var box = document.getElementById ? document.getElementById("syncModalTrustDevice") : null;
+      setTrustedDevice(p.uid, !!(box && box.checked));
+      setFlag(p.uid, "synced");
+      syncInFlight = false;
+      clearPendingChoice(p.uid);
+      showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
+      closeChoices("synced", merged);
+    }).catch(function (err) {
+      console.warn("[sync-modal] gop tien do that bai (giu pending + du lieu):", err);
+      syncInFlight = false;
+      setModalDisabled(false);
+      modalBusyError(null, "Đồng bộ thất bại, vui lòng thử lại. Dữ liệu trên máy vẫn còn.");
+    });
+  }
+  function chooseDiscard() {
+    var p = pendingChoice; if (!p) return;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setModalDisabled(true);
+    modalBusyError("Đang tải dữ liệu trên tài khoản…", null);
+    /* Chi khi xac nhan loai bo moi tai full de thay cache local; loi
+     * mang thi giu pending + du lieu de thu lai. Khong luu snapshot
+     * tien do bi loai bo: giu lai tren may chung se lam sai muc dich
+     * loai bo (du lieu chua ro chu con nam tren may). */
+    var fullPromise = p.full ? Promise.resolve(p.full)
+      : withTimeout(authedApi("/sync/full"), 10000);
+    fullPromise.then(function (full) {
+      if (!full) throw new Error("empty full response");
+      syncInFlight = false;
+      applyFullToLocal(full, false, p.uid);
+      setFlag(p.uid, "skipped");
+      clearPendingChoice(p.uid);
+      showToast("Đã dùng dữ liệu trên tài khoản");
+      closeChoices("skipped", full);
+    }).catch(function (err) {
+      console.warn("[sync-modal] tai full khi loai bo that bai (giu pending):", err);
+      syncInFlight = false;
+      setModalDisabled(false);
+      modalBusyError(null, "Chưa tải được dữ liệu trên tài khoản, vui lòng thử lại. Dữ liệu trên máy vẫn còn.");
+    });
+  }
+  function chooseLogout() {
+    var p = pendingChoice; if (!p) return;
+    setModalDisabled(true);
+    modalBusyError("Đang đăng xuất…", null);
+    var done = function () {
+      pendingChoice = null;
+      try {
+        if (window.MarubatsuAuth && typeof window.MarubatsuAuth.updateAuthArea === "function") {
+          window.MarubatsuAuth.updateAuthArea();
+        }
+      } catch (e) {}
+      closeChoices("logout", null);
+    };
+    if (window.MarubatsuAuth && window.MarubatsuAuth.logout) {
+      window.MarubatsuAuth.logout().then(done).catch(done);
+    } else done();
+  }
+
+  function autoMerge(uid, gradeCache, studyState, reason) {
+    if (syncInFlight) return Promise.resolve({ shown: false, reason: "syncing" });
+    syncInFlight = true;
+    var built = buildPushBody("merge", gradeCache, studyState);
+    return authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
+      syncInFlight = false;
+      if (merged) applyFullToLocal(merged, true, uid);
+      setFlag(uid, "synced");
+      clearPendingChoice(uid);
+      return { shown: false, reason: reason, full: merged || null };
+    }).catch(function (err) {
+      syncInFlight = false;
+      console.warn("[sync-modal] tu dong bo nen that bai (giu du lieu):", err);
+      return { shown: false, reason: "error", fullFailed: true };
+    });
+  }
+  function hasUnpushedLocal(gradeCache, studyState, flag) {
+    var any = Object.keys(gradeCache).some(function (k) {
+      return gradeCache[k] && gradeCache[k].pushed === false;
+    });
+    if (any) return true;
+    if (studyState && studyState.updated_at) {
+      var st = Date.parse(studyState.updated_at) || 0;
+      var ft = flag && flag.at ? (Date.parse(flag.at) || 0) : 0;
+      if (st > ft) return true;
+    }
+    return hasNewLocalDataSince(flag, gradeCache);
+  }
+
+  function check() {
+    if (window !== window.top) return Promise.resolve({ shown: false, reason: "iframe" });
+    if (checkPromise) return checkPromise;
+    checkPromise = currentUser().then(function (user) {
+      if (!user) {
+        pendingChoice = null;
+        refreshPendingUI();
+        return { shown: false, reason: "guest" };
+      }
+      var uid = user.id || user.user_id || user.email || null;
+      if (!uid) return { shown: false, reason: "no-uid" };
+      if (ownerMismatch(uid)) {
+        /* Cache cua tai khoan truoc tren may chung: khong hoi/khong day
+         * vao tai khoan nay, thay bang du lieu server cua tai khoan nay. */
+        return withTimeout(authedApi("/sync/full"), 10000).then(function (full) {
+          if (full) applyFullToLocal(full, false, uid);
+          clearPendingChoice(uid);
+          return { shown: false, reason: "owner-mismatch", full: full || null };
+        }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; });
+      }
+      var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (!hasLocalUserData(gradeCache, studyState)) {
+        clearPendingChoice(uid);
+        lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid);
+        return { shown: false, reason: "empty" };
+      }
+      if (localAttachedTo(uid)) {
+        /* Du lieu da gan chac dung tai khoan: tu dong bo nen khi co
+         * phan chua day, khong banner/modal. */
+        var flag = getFlag(uid);
+        if (!hasUnpushedLocal(gradeCache, studyState, flag)) {
+          clearPendingChoice(uid);
+          return { shown: false, reason: "already-synced" };
+        }
+        return autoMerge(uid, gradeCache, studyState, "attached-auto-sync");
+      }
+      if (isTrustedDevice(uid)) {
+        /* May cua toi + dung tai khoan: tu gop tien do local chua gan. */
+        return autoMerge(uid, gradeCache, studyState, "trusted-auto-sync");
+      }
+      /* Guest/unattached/untrusted: chi hien banner khong chan (khong
+       * fetch /sync/full, khong push truoc xac nhan). Pending reload/
+       * chuyen tab/dang nhap lai van banner/profile, khong modal. */
+      var info = localProgressInfo(gradeCache);
+      setPendingChoice({
+        uid: uid,
+        userName: user.name || user.email || null,
+        count: info.count,
+        updatedAt: info.updatedAt,
+        full: null
+      });
+      return { shown: false, pending: true, reason: "pending-choice", count: info.count };
+    }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; })
+      .then(function (r) { checkPromise = null; return r; });
+    return checkPromise;
+  }
+
+  function pushNow(opts) {
+    if (isOpen()) {
+      showToast("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.");
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true });
+    }
+    if (syncInFlight) {
+      if (opts.notify !== false) showToast("Đang đồng bộ nền…");
+      return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
+    }
+    syncInFlight = true;
+    return currentUser().then(function (user) {
+      if (!user) return { pushed: 0, skipped422: 0, loggedIn: false };
+      var uid = user.id || user.user_id || user.email || null;
+      if (uid && ownerMismatch(uid)) {
+        return authedApi("/sync/full").then(function (full) {
+          if (full) applyFullToLocal(full, false, uid);
+          return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, ownerMismatch: true };
+        });
+      }
+      var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (uid && !localAttachedTo(uid) && hasLocalUserData(gradeCache, studyState)
+          && !isTrustedDevice(uid)) {
+        /* Chua gan tai khoan + may chua tin cay: khong tu day; phai qua
+         * banner/modal 2 buoc xac nhan truoc. */
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
+      }
+      var built = buildPushBody(null, gradeCache, studyState);
+      if (!built.body.progress.length && !built.body.states.length) {
+        if (opts.notify) showToast("Đã đồng bộ");
+        return { pushed: 0, skipped422: 0, loggedIn: true };
+      }
+      return authedApi("/sync/push", { method: "POST", body: built.body }).then(function (full) {
+        if (full) {
+          mergeServerProgress(gradeCache, full.progress);
+          var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+          if (srv) {
+            var t = normalizeStateRow(srv);
+            var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
+            var sTs = Date.parse(t.updated_at || 0) || 0;
+            if (sTs >= lTs) studyState = t;
+          }
+          built.sent.forEach(function (s) {
+            var cur = gradeCache[s.key];
+            if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
+          });
+          writeCaches(gradeCache, studyState, uid);
+        }
+        var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
+        if (opts.notify) showToast("Đã đồng bộ");
+        emit("marubatsu:sync-now-done", { pushed: pushedN });
+        return { pushed: pushedN, skipped422: 0, loggedIn: true };
+      }).catch(function (err) {
+        console.warn("[sync-modal] Sync /sync/push that bai (giu cache):", err);
+        showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.");
+        emit("marubatsu:sync-now-done", { pushed: 0, error: true });
+        return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
+      });
+    }).then(function (res) { syncInFlight = false; return res; })
+      .catch(function () { syncInFlight = false; return { pushed: 0, skipped422: 0, loggedIn: false }; });
+  }
+  function syncNow(opts) {
+    opts = opts || {};
+    if (opts.skipCheck) return pushNow(opts);
+    return check().then(function (r) {
+      if (r && r.fullFailed) {
+        if (opts.notify) showToast("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.");
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true };
+      }
+      if (r && r.pending) {
+        /* Nguoi dung chu dong bam Dong bo trong profile khi con viec
+         * cho: mo modal 2 buoc de xac nhan, khong tu push. */
+        return openChoices().then(function (res) {
+          return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true,
+                   modal: true, choice: res && res.choice };
+        });
+      }
+      return pushNow(opts);
+    });
+  }
+
+  window.MarubatsuSyncModal = {
+    __real: true,
+    check: check,
+    syncNow: syncNow,
+    isOpen: isOpen,
+    isSyncing: function () { return syncInFlight; },
+    isTrustedDevice: isTrustedDevice,
+    setTrustedDevice: setTrustedDevice,
+    getPending: function () {
+      return pendingChoice
+        ? { uid: pendingChoice.uid, count: pendingChoice.count, updatedAt: pendingChoice.updatedAt }
+        : null;
+    },
+    openChoices: openChoices,
+    refreshPendingUI: refreshPendingUI
+  };
+})();
