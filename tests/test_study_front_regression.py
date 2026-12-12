@@ -68,7 +68,7 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
     assert "written_form" in offline and "merged[f] = it[f]" in offline
     assert "prev[f]" in offline  # delta thieu/rong khong ghi de mat kanji
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
-    assert "CACHE = 'marubatsu-v12'" in gen_sw  # prod khong ket shell cu
+    assert "CACHE = 'marubatsu-v13'" in gen_sw  # prod khong ket shell cu
 
 
 def test_front_word_centered_horizontally():
