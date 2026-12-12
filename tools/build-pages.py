@@ -58,6 +58,7 @@ Co che:
     build (id lay theo bang PAGES). Nhom Hoc (vocab/grammar/foundations)
     kich hoat ca muc cha "study-parent".
 """
+import html as html_lib
 import os
 import re
 import sys
@@ -118,6 +119,16 @@ PAGES = {
 }
 
 STUDY_GROUP = {'vocab', 'grammar', 'foundations', 'kanji', 'ranking'}
+
+# 10 view tab-shell (khop VIEWS trong assets/tab-shell.js): xuat them
+# ban content-only (chi main + head rieng + modals + scripts trang,
+# khong layout/sidebar/header/bottomnav) vao frontend/content-only/
+# de shell dung chung thay content khi chuyen tab (quyet dinh 12/12).
+CONTENT_ONLY_SLUGS = (
+    'home', 'study', 'grammar', 'foundations', 'kanji', 'ranking',
+    'lookup', 'add-words', 'kana', 'admin',
+)
+CONTENT_ONLY_DIR = os.path.join(FE, 'content-only')
 
 # Trang auth (login, dang ky, quen/dat lai mat khau, admin, 404): tu 10/12
 # anh dinh chinh — tren MOBILE dung layout chung (header + tab bar +
@@ -273,6 +284,32 @@ def build_one(slug, layout, partials):
     return HEADER + html
 
 
+def build_content_only(slug):
+    """Fragment content-only cho 1 view: head rieng + main + modals +
+    scripts trang (bo the tab-shell.js vi shell da nap san)."""
+    text = read(os.path.join(CONTENT, slug, 'index.html'))
+    params, text = collect_params(text)
+    sections = parse_content(text, slug)
+    content = apply_includes(sections['CONTENT'], params)
+    modals = apply_includes(sections['MODALS'], params)
+    scripts = re.sub(
+        r'<script[^>]*src="assets/tab-shell\.js"[^>]*></script>\s*',
+        '', sections['SCRIPTS'])
+    title = html_lib.escape(sections['TITLE'].strip(), quote=True)
+    fragment = (
+        '<div data-content-only="%s" data-title="%s">\n' % (slug, title)
+        + sections['HEAD'].strip('\n') + '\n'
+        + content.strip('\n') + '\n'
+        + (modals.strip('\n') + '\n' if modals.strip() else '')
+        + scripts.strip('\n') + '\n</div>\n'
+    )
+    leftover = re.findall(r'@@[A-Z_]+@@', fragment)
+    if leftover:
+        raise ValueError('%s content-only: con slot chua thay: %s'
+                         % (slug, sorted(set(leftover))))
+    return HEADER + apply_asset_hashes(fragment)
+
+
 def main():
     layout = read(os.path.join(SRC, 'layout.html'))
     partials = {}
@@ -285,7 +322,14 @@ def main():
             fh.write(html)
         tag = 'auth   ' if slug in AUTH_PAGES else 'chung  '
         print('%-24s <- src/content/%s/index.html [%s] (%d byte)' % (out_name, slug, tag, len(html)))
-    print('xong, %d trang' % len(PAGES))
+    os.makedirs(CONTENT_ONLY_DIR, exist_ok=True)
+    for slug in CONTENT_ONLY_SLUGS:
+        fragment = build_content_only(slug)
+        with open(os.path.join(CONTENT_ONLY_DIR, slug + '.html'),
+                  'w', encoding='utf-8') as fh:
+            fh.write(fragment)
+        print('content-only/%-16s (%d byte)' % (slug + '.html', len(fragment)))
+    print('xong, %d trang + %d content-only' % (len(PAGES), len(CONTENT_ONLY_SLUGS)))
 
 
 if __name__ == '__main__':
