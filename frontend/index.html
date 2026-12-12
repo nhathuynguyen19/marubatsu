@@ -6187,7 +6187,30 @@
     /* Render-first: delta nen merge xong chi cap nhat thong ke/tong,
      * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
      * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
-    window.addEventListener("marubatsu:catalog-updated", function () { renderTodayStats(); renderMultiSelectBar(); updateWordCounter(); });
+    window.addEventListener("marubatsu:catalog-updated", function () {
+      renderTodayStats(); renderMultiSelectBar(); updateWordCounter();
+      /* Hotfix 12/12 (彼女): delta nen da merge cache, cap nhat chu
+       * cua cac tu trong deck + tu hien tai TAI CHO theo id, khong
+       * dung lai deck, khong nhay the, khong mat trang thai cham. */
+      if (!window.MarubatsuCache || !window.MarubatsuCache.getGroup) return;
+      window.MarubatsuCache.getGroup("words").then(function (fresh) {
+        if (!Array.isArray(fresh) || !words.length) return;
+        var byId = {};
+        fresh.forEach(function (w) { byId[String(w.id)] = w; });
+        var curChanged = false;
+        words.forEach(function (w) {
+          var f = byId[String(w.id)];
+          if (!f) return;
+          if (w.written_form !== f.written_form || w.reading !== f.reading || w.meaning !== f.meaning) {
+            if (w === curWord()) curChanged = true;
+            w.written_form = f.written_form; w.reading = f.reading; w.meaning = f.meaning;
+          }
+        });
+        if (curChanged && curWord()) {
+          renderReadingLine(); buildGuide(curWord()); renderGrid();
+        }
+      }).catch(function () {});
+    });
     window.addEventListener("marubatsu:lesson-characters-ready", function (ev) {
       var d = ev && ev.detail; if (!d) return;
       seedStrokeCache(d.characters);
