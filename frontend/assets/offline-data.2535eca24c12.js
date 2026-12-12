@@ -355,7 +355,8 @@
     earlyVersion = { promise: p, at: Date.now() };
     return p;
   }
-  function remoteVersion() {
+  function remoteVersion(force) {
+    if (force) { earlyVersion = null; markVersionChecked(); return fetchNoStore('/sync/version'); }
     if (earlyVersion && earlyVersion.throttled) return Promise.resolve(null);
     if (earlyVersion && (Date.now() - earlyVersion.at) < 60000) {
       return earlyVersion.promise.then(function (remote) {
@@ -377,9 +378,9 @@
   /* Gọi GET /sync/version 1 lần (no-store, bypass SW), so với version đã
    * lưu. Chỉ gọi 1 lần lúc mở trang, KHÔNG poll. Lỗi thì dùng cache.
    * Fetch remote dung ban som o tren neu con tuoi (Viec 73). */
-  function checkVersion() {
+  function checkVersion(force) {
     return getVersions().then(function (stored) {
-      return remoteVersion().then(function (remote) {
+      return remoteVersion(force).then(function (remote) {
         if (!remote) {
           /* Throttle bao request: document khac vua kiem tra version
            * trong 60 giay — dung cache, khong ban them request. */
@@ -705,7 +706,7 @@
              * dang hoc (chot voi Truong phong Sua UI - Minh), catalog moi
              * ap tu lan chon bai/tai trang sau; tong doi thi cap nhat so
              * tong qua seedTotalFromVersion trong checkVersion. */
-            warmSyncCatalog(authed, stored, groups).then(function (res) {
+            warmSyncCatalog(authed, stored, groups, opts.forceCheck).then(function (res) {
               if (res && res.changed) {
                 try {
                   window.dispatchEvent(new CustomEvent('marubatsu:catalog-updated',
@@ -715,7 +716,7 @@
             }).catch(function () {});
             return { groups: groups, fromCache: true, changed: false, renderFirst: true };
           }
-          return warmSyncCatalog(authed, stored, groups);
+          return warmSyncCatalog(authed, stored, groups, opts.forceCheck);
         });
       });
     });
@@ -723,8 +724,8 @@
 
   /* Dong bo warm: checkVersion -> khong doi dung cache; count lech tai
    * full; doi thi delta merge. Loi giu cache cu. */
-  function warmSyncCatalog(authed, stored, groups) {
-    return checkVersion().then(function (chk) {
+  function warmSyncCatalog(authed, stored, groups, force) {
+    return checkVersion(force).then(function (chk) {
             /* Q3 (a) bo sung — doi chieu count remote voi do dai thuc te
              * cua cache (bat ca truong hop cache bi thieu/nhiem: vd
              * grammar_points null sau cold load cua trang Hoc nhung count
