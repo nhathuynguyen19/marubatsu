@@ -440,23 +440,15 @@
   /* Bam chu kanji mo modal dung chung (Chu tich 10:25-10:38 13/12):
      moi chu kanji CO du lieu la mot button rieng gach cham ho phach,
      vung cham >=44px; chu khong du lieu/kana giu chu thuong thuoc
-     vung lat the. Chip Han tu duoi nghia sau khi lat bam cung modal. */
+     vung lat the. Mat lat KHONG hien chip nghia kanji nua
+     (Chu tich loai bo truc tiep 11:05 13/12). */
   .kanji-char-btn { font: inherit; color: inherit; background: none; border: none;
     padding: 0; margin: 0; min-width: 44px; min-height: 44px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     text-decoration: underline dotted #D97706 2px; text-underline-offset: 5px;
     -webkit-tap-highlight-color: transparent; }
-  .kanji-char-btn:focus-visible, .kanji-chip:focus-visible {
+  .kanji-char-btn:focus-visible {
     outline: 2px solid #D97706; outline-offset: 2px; border-radius: 8px; }
-  #kanjiChips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-    margin-top: 10px; }
-  #kanjiChips.hidden { display: none; }
-  .kanji-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
-    padding: 6px 12px; border-radius: 12px; cursor: pointer; background: transparent;
-    border: 1px solid #F59E0B; color: inherit; font: inherit; text-align: left;
-    -webkit-tap-highlight-color: transparent; }
-  .kanji-chip .kanji-chip-char { font-size: 22px; font-weight: 700; line-height: 1; }
-  .kanji-chip .kanji-chip-meta { font-size: 12.5px; line-height: 1.35; opacity: .85; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }
   #answerMeaning { overflow-wrap: anywhere; text-align: center; }
   /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/vung viet (Nghe/Copy bong bong goc the van hien)
@@ -919,7 +911,6 @@
               </div>
             </div>
           </div>
-          <div id="kanjiChips" class="hidden"></div>
           <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
           <p id="requeueNote" role="status" aria-live="polite"></p>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
@@ -3561,30 +3552,6 @@
       }
     });
   }
-  function renderKanjiChips(w, shown) {
-    var box = $("kanjiChips");
-    if (!box) return;
-    var KM = window.MarubatsuKanjiModal;
-    var chars = (shown && w) ? kanjiCharsOf(w) : [];
-    box.innerHTML = "";
-    box.classList.toggle("hidden", !chars.length);
-    chars.forEach(function (ch) {
-      var item = KM.get(ch) || {};
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "kanji-chip";
-      b.dataset.kanji = ch;
-      b.setAttribute("aria-label", "Giải nghĩa chữ " + ch);
-      var c = document.createElement("span");
-      c.className = "kanji-chip-char font-jp";
-      c.textContent = ch;
-      var meta = document.createElement("span");
-      meta.className = "kanji-chip-meta";
-      meta.textContent = [item.hanViet, item.meaning].filter(Boolean).join(" · ") || "—";
-      b.appendChild(c); b.appendChild(meta);
-      box.appendChild(b);
-    });
-  }
   function openKanjiFromCard(ch, el) {
     var w = curWord();
     var KM = window.MarubatsuKanjiModal;
@@ -3607,11 +3574,11 @@
     face._kanjiBound = true;
     face.addEventListener("pointerdown", function (e) {
       if (e.target && e.target.closest &&
-          e.target.closest(".kanji-char-btn, .kanji-chip")) e.stopPropagation();
+          e.target.closest(".kanji-char-btn")) e.stopPropagation();
     }, true);
     face.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest
-        ? e.target.closest(".kanji-char-btn, .kanji-chip") : null;
+        ? e.target.closest(".kanji-char-btn") : null;
       if (!btn) return;
       e.preventDefault(); e.stopPropagation();
       openKanjiFromCard(btn.dataset.kanji, btn);
@@ -3623,7 +3590,7 @@
     if (!KM || kanjiDatasetRequested) return;
     kanjiDatasetRequested = true;
     KM.ensureLoaded().then(function () {
-      /* Dataset ve sau render dau: dung lai mat chu/chip de chu co
+      /* Dataset ve sau render dau: dung lai mat chu de chu co
          du lieu thanh div bam duoc, khong doi trang thai lat. */
       if (curWord()) renderReadingLine();
     });
@@ -3696,7 +3663,6 @@
     if (meanRow && meanH) meanRow.style.minHeight = meanH + "px";
     /* Copy/Nghe giu nguyen hien o ca hai trang thai; chi doi truong
        copy theo mat truoc/dap an o tren. */
-    renderKanjiChips(w, shown);
     showCardFlipHint();
   }
   /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
@@ -3781,7 +3747,7 @@
         }
         return;
       }
-      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, .kanji-char-btn, .kanji-chip")) return;
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, .kanji-char-btn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -4243,7 +4209,7 @@
       else if (curLesson && loadErrors[curLesson.id]) emptyMessage = "Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.";
       else emptyMessage = selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.";
       setStatus(queueDetermined ? emptyMessage : "Đang tải dữ liệu học…");
-      var wf0 = $("wordForm"); if (wf0) wf0.textContent = ""; renderKanjiChips(null, false);
+      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "";
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
