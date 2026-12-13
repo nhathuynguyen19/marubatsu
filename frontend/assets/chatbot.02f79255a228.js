@@ -415,6 +415,12 @@
     // Hanh vi noi (speech act): hoi cach chao/cam on/xin loi/tam
     // biet/gioi thieu phai keo dung mau cong thuc trong du lieu,
     // khong de tu don le (hoi, noi) keo mau hoi thong tin lac.
+    // Chao theo buoi phai keo dung cong thuc cua buoi do len truoc,
+    // khong de mo rong chung dua こんにちは len dau cho buoi sang/toi
+    // (Chu tich kiem live 14/12: "cach de chao buoi sang" bi an).
+    [/chao buoi sang|chao sang/, 'chào buổi sáng おはようございます おはよう'],
+    [/chao buoi toi|chao toi/, 'chào buổi tối こんばんは'],
+    [/chao buoi trua|chao ban ngay/, 'chào ban ngày こんにちは'],
     [/chao hoi|chao buoi|xin chao|chao ban|chao anh|chao chi|chao em|chao thay|chao co/, 'chào hỏi theo thời điểm こんにちは おはようございます こんばんは あいさつ'],
     [/cam on/, 'cảm ơn ありがとうございます ありがとう'],
     [/xin loi/, 'xin lỗi すみません ごめんなさい'],
@@ -662,6 +668,14 @@
    * vung theo token "hoi/cho/duoc" nen khong tra tu ngau nhien. */
   function conversationKind(question) {
     var q = norm(question).replace(/[!?.…,\s]+$/g, '');
+    // Cau hoi meta ve chinh cuoc tro chuyen ("hoi gi", "nen hoi gi",
+    // "ban lam duoc gi"): hoi thoai, model goi y tu nhien; khong
+    // truy xuat token "hoi/gi" ra tu ngau nhien (live 14/12: "hoi
+    // gi" tra ほっ - phu). Chi khi khong co noi dung hoc cu the di
+    // kem; classifyQuestion kiem dieu kien do truoc khi dinh tuyen.
+    if (/^(hoi gi|nen hoi gi|hoi gi duoc|co the hoi gi|biet hoi gi|hoi the nao|hoi sao|ban (lam|giup|tra loi|biet) duoc gi|ban biet gi|ban lam duoc gi|co gi (hay|de hoi)|goi y( cho (toi|minh|em))?( cau)? hoi|nen bat dau (tu|hoi) (dau|gi|the nao))$/.test(q)) {
+      return 'what-to-ask';
+    }
     if (/^(cho (toi|minh|em|anh|chi) hoi|toi hoi|minh hoi|em hoi|hoi (ban|chut|mot cau|ti|nho)|ban (giup|ho tro))/.test(q) ||
         /^(co the|duoc khong|ban co the) (hoi|giup)/.test(q) ||
         /^(ban )?(giup|ho tro) (toi|minh|em|anh|chi)( duoc khong| voi| nhe| nha)?$/.test(q) ||
@@ -735,6 +749,14 @@
       return { category: 'greeting', scope: 'in' };
     }
     if (words.length <= 8 && CONVERSATION_RE.test(q) && !hasJp &&
+        !CONVERSATION_CONTENT_RE.test(q)) {
+      return { category: 'greeting', scope: 'in' };
+    }
+    // Hoi meta ve cuoc tro chuyen la hoi thoai ke ca khi cau co
+    // dang tran thuat ("ban lam duoc gi") hay <=3 tu ("hoi gi"):
+    // khong vao dich cau/truy xuat tu vung. Co noi dung hoc cu the
+    // (kanji, ngu phap, tieng Nhat...) thi van duong noi dung.
+    if (conversationKind(raw) === 'what-to-ask' && !hasJp &&
         !CONVERSATION_CONTENT_RE.test(q)) {
       return { category: 'greeting', scope: 'in' };
     }
@@ -1020,11 +1042,22 @@
           })[0];
           return titleVerb + (verbHead[head] ? 1 : 0);
         }
+        // Khop nguyen cum nghia thang khop tien to: "chao buoi
+        // sang" (おはようございます, duoi ます) phai thang
+        // あいさつ nghia "chao hoi" chi khop tien to "chao", khong
+        // thi tu dung bi day khoi suat tu bao dam (live 14/12).
+        function fullMatch(doc) {
+          var padded = ' ' + normPhrase(info.target) + ' ';
+          return meaningVariants(doc).some(function (v) {
+            return padded.indexOf(' ' + v + ' ') !== -1;
+          }) ? 1 : 0;
+        }
         // Danh tu/noi dung thang dong tu chuc nang truoc do dai cum:
         // "tieng Phap" (フランス語) phai thang "co the noi duoc"
         // (出来ます) du cum sau dai hon, khong thi tu vat bi day
         // khoi context va cau dung bi hau kiem an (QA live 14/12).
-        return verbPenalty(a) - verbPenalty(b) ||
+        return fullMatch(b) - fullMatch(a) ||
+          verbPenalty(a) - verbPenalty(b) ||
           exactMeaningScore(b, info.target) -
           exactMeaningScore(a, info.target) ||
           norm(a.meaningVi || '').length - norm(b.meaningVi || '').length ||
@@ -1427,9 +1460,13 @@
           .test(String(a.hit.doc.title || '').trim()) ? 1 : 0;
         var bVerbTitle = /(ます|いきます|きます)$/
           .test(String(b.hit.doc.title || '').trim()) ? 1 : 0;
-        return bInTpl - aInTpl || aVerbTitle - bVerbTitle ||
+        // Khop nghia nguyen cum thang duoi dong tu: dan chung
+        // "chao buoi sang" phai la おはようございます, khong phai
+        // こんばんは chi khop tien to "chao" (live 14/12).
+        return bInTpl - aInTpl ||
           exactMeaningScore(b.hit.doc, info.target) -
           exactMeaningScore(a.hit.doc, info.target) ||
+          aVerbTitle - bVerbTitle ||
           contentWordMatches(b.hit.doc, info.target) -
           contentWordMatches(a.hit.doc, info.target);
       })[0];
@@ -1476,13 +1513,17 @@
    * model phai xuat hien trong context; co chuoi la -> coi la bia. */
   function hasForeignJapanese(answer, hits) {
     var ctx = contextText(hits);
+    // Vi du ngu phap hay viet cach khoang trang (おはよう ございます);
+    // cau model viet lien phai khop ban bo khoang trang cua context,
+    // khong bi coi la chu bia chi vi khac khoang trang.
+    var ctxNoSpace = ctx.replace(/\s+/g, '');
     var text = String(answer || '');
     // Cum kanji >=2: phai co trong context, hoac moi bigram deu co
     // (cho phep ghep tu context + tro tu kana o giua).
     var kanjiRuns = text.match(/[\u3400-\u9fff]{2,}/g) || [];
     for (var i = 0; i < kanjiRuns.length; i++) {
       var run = kanjiRuns[i];
-      if (ctx.indexOf(run) !== -1) continue;
+      if (ctx.indexOf(run) !== -1 || ctxNoSpace.indexOf(run) !== -1) continue;
       // Ghep tu cac chu deu co trong context (vd 映画 tu 映画を
       // 見ます + mau khac) la cau dung, khong phai bia; chi chan
       // khi co chu kanji ngoai context.
@@ -1496,18 +1537,20 @@
     var kanaRuns = text.match(/[\u3040-\u30ff]{4,}/g) || [];
     for (var k = 0; k < kanaRuns.length; k++) {
       var kanaRun = kanaRuns[k];
-      if (ctx.indexOf(kanaRun) !== -1) continue;
+      if (ctx.indexOf(kanaRun) !== -1 ||
+          ctxNoSpace.indexOf(kanaRun) !== -1) continue;
       // Cau ghep tu mau+tu trong context co duoi kana moi (vd
       // きませんか tu 行きます + ませんか): bo duoi ngu phap pho
       // bien roi kiem phan con lai; phan con lai ngan thi cho qua,
       // dai thi can phan lon bigram co trong context. Van chan tu
       // kana bia dai khong lien quan context.
       var stem = kanaRun.replace(
-        /(ませんか|ましょう|てください|てもいいですか|ことができる|たいです|ています|ました|ません|ですか|です|ます|たい|ない|か|ね|よ)$/, '');
+        /(ませんか|ましょう|てください|てもいいですか|ことができる|ありがとうございます|おはようございます|ございます|たいです|ています|ました|ません|ですか|です|ます|たい|ない|か|ね|よ)$/, '');
       if (stem.length >= 4) {
         var kanaChars = Array.from(stem), hitBigram = 0;
         for (var m = 0; m + 1 < kanaChars.length; m++) {
-          if (ctx.indexOf(kanaChars[m] + kanaChars[m + 1]) !== -1) hitBigram++;
+          if ((ctx.indexOf(kanaChars[m] + kanaChars[m + 1]) !== -1 ||
+             ctxNoSpace.indexOf(kanaChars[m] + kanaChars[m + 1]) !== -1)) hitBigram++;
         }
         if (hitBigram / (kanaChars.length - 1) < 0.6) return kanaRun;
       }
@@ -1579,6 +1622,14 @@
             .test(text)) {
         return 'permission-not-agreed';
       }
+      // Hoi "hoi gi / ban lam duoc gi": model phai goi y chu de
+      // hoi duoc trong Marubatsu, khong tra mot tu vung ngau nhien.
+      if (cls.category === 'greeting' &&
+          conversationKind(question) === 'what-to-ask' &&
+          !/(hỏi|từ vựng|ngữ pháp|kanji|bài học|cách nói|cách dùng|tra cứu)/i
+            .test(text)) {
+        return 'what-to-ask-offtopic';
+      }
       if (cls.category === 'greeting' &&
           (text.indexOf('chưa tìm thấy nội dung này') !== -1 ||
            text.indexOf('chỉ trả lời nội dung trong Marubatsu') !== -1)) {
@@ -1636,6 +1687,23 @@
           return 'translation-no-result';
         }
       }
+      // Chao sai buoi: hoi buoi sang ma dap こんにちは/こんばんは
+      // (va nguoc lai) la sai trong tam, goi lai model sua.
+      if (info.translation && info.speechAct === 'greeting') {
+        var targetNorm2 = norm(info.target);
+        var firstJp = text.split('\n').filter(function (l) {
+          return l.trim();
+        }).slice(0, 2).join(' ');
+        if (/buoi sang|chao sang/.test(targetNorm2) &&
+            /こんにちは|こんばんは/.test(firstJp) &&
+            !/おはよう/.test(firstJp)) return 'greeting-time-mismatch';
+        if (/buoi toi|chao toi/.test(targetNorm2) &&
+            /こんにちは|おはよう/.test(firstJp) &&
+            !/こんばんは/.test(firstJp)) return 'greeting-time-mismatch';
+        if (/buoi trua|ban ngay/.test(targetNorm2) &&
+            /おはよう|こんばんは/.test(firstJp) &&
+            !/こんにちは/.test(firstJp)) return 'greeting-time-mismatch';
+      }
       if (info.translation && info.intent === 'invitation' &&
           /(てもいい|ことができる|ができます)/.test(text) &&
           !/ませんか|ましょう/.test(text)) return 'invitation-mismatch';
@@ -1664,6 +1732,8 @@
       'greeting-template-repeat': 'Câu trả lời trước lặp mẫu mời hỏi cố định. Hãy đáp lại ngắn gọn, tự nhiên theo đúng cách người dùng chào, không lặp mẫu mời hỏi.',
       'greeting-too-long': 'Câu trả lời trước quá dài cho một câu chào/hội thoại ngắn. Hãy đáp lại trong một câu ngắn tự nhiên.',
       'greeting-refused': 'Câu trả lời trước từ chối một câu chào/hội thoại ngắn. Hãy đáp lại tự nhiên, thân thiện trong một câu.',
+      'what-to-ask-offtopic': 'Người dùng hỏi nên hỏi gì / bạn làm được gì. Hãy gợi ý ngắn gọn, tự nhiên vài chủ đề hỏi được trong Marubatsu (từ vựng, ngữ pháp, kanji, bài học, cách nói một câu bằng tiếng Nhật, cách dùng trang), không trả một từ vựng ngẫu nhiên.',
+      'greeting-time-mismatch': 'Câu trả lời trước chào sai buổi. Hãy trả lời lại: dòng đầu là câu chào đúng buổi người dùng hỏi, chép nguyên văn từ CONTEXT (buổi sáng, ban ngày và buổi tối dùng câu chào khác nhau trong CONTEXT), dòng hai là nghĩa tiếng Việt.',
       'permission-not-agreed': 'Người dùng đang xin phép hỏi hoặc nhờ giúp. Hãy đồng ý tự nhiên và mời họ hỏi, không trả một từ vựng ngẫu nhiên.',
       'foreign-japanese': 'Câu trả lời trước có chữ tiếng Nhật không có trong CONTEXT. Hãy trả lời lại chỉ chép chữ tiếng Nhật nguyên văn từ CONTEXT.',
       'invitation-mismatch': 'Câu trả lời trước nhầm lời mời/rủ thành mẫu xin phép hoặc khả năng. Hãy dùng mẫu mời/rủ trong CONTEXT.',
@@ -1680,7 +1750,10 @@
     var messages = [{ role: 'system', content: SYSTEM_PROMPT }];
     if (cls.category === 'greeting') {
       // Hoi thoai ngan: model dap tu nhien, khong context/dan chung.
-      messages.push({ role: 'user', content: 'HỘI THOẠI: ' + question });
+      var hint = conversationKind(question) === 'what-to-ask'
+        ? '\n[Người dùng hỏi nên hỏi gì: gợi ý ngắn các chủ đề hỏi được trong Marubatsu, đáp tự nhiên, không trả từ vựng ngẫu nhiên.]'
+        : '';
+      messages.push({ role: 'user', content: 'HỘI THOẠI: ' + question + hint });
     } else {
       messages.push({ role: 'user', content: 'CONTEXT:\n' +
         contextText(hits) + '\n\nCÂU HỎI: ' + question });
