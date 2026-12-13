@@ -45,6 +45,7 @@ shell_critical = [
     'assets/sync-modal.js', 'assets/search.js', 'assets/speak.js',
     'assets/sw-register.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
+    'assets/img/apple-touch-icon.png', 'favicon.ico',
     'content-only/home.html', 'content-only/study.html',
     'content-only/lookup.html',
 ]

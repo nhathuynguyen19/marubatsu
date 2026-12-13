@@ -273,3 +273,35 @@ def test_json_ld_faq_matches_visible_faq_counts_dynamic():
     graph3 = _json_ld(seo_head_tags("/gioi-thieu").decode())["@graph"]
     faq3 = next(n for n in graph3 if n["@type"] == "FAQPage")
     assert "4.279" not in faq3["mainEntity"][4]["acceptedAnswer"]["text"]
+def test_theme_color_apple_touch_and_favicon_ico():
+    """Regression mục 16: head 11 URL sitemap + /favicon.ico không 404."""
+    import struct
+    from pathlib import Path
+
+    urls = ["/", "/study", "/grammar", "/foundations", "/lookup", "/kana",
+            "/kanji", "/ranking", "/gioi-thieu", "/privacy-policy",
+            "/terms-of-use"]
+    with _client() as client:
+        for url in urls:
+            r = client.get(url)
+            assert r.status_code == 200, url
+            assert ('<meta name="theme-color" media="(prefers-color-scheme: light)" '
+                    'content="#F8F9FA">') in r.text, url
+            assert ('<meta name="theme-color" media="(prefers-color-scheme: dark)" '
+                    'content="#0F0F0F">') in r.text, url
+            assert ('<link rel="apple-touch-icon" sizes="180x180" '
+                    'href="assets/img/apple-touch-icon.png">') in r.text, url
+            assert 'rel="manifest"' not in r.text, url
+            assert 'rel="alternate" hreflang=' not in r.text, url
+        favicon = client.get("/favicon.ico")
+        apple = client.get("/assets/img/apple-touch-icon.png")
+    assert favicon.status_code == 200
+    assert favicon.content[:4] == b"\x00\x00\x01\x00"
+    assert "icon" in favicon.headers["content-type"]
+    assert apple.status_code == 200
+    assert apple.headers["content-type"].startswith("image/png")
+    # PNG IHDR width/height đúng chuẩn apple-touch-icon 180x180.
+    assert struct.unpack(">II", apple.content[16:24]) == (180, 180)
+    root = Path(__file__).resolve().parent.parent / "frontend"
+    assert (root / "favicon.ico").is_file()
+    assert (root / "assets/img/apple-touch-icon.png").is_file()
