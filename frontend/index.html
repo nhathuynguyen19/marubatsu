@@ -282,8 +282,7 @@
   .word-form-row { min-height: 58px; }
   .answer-romaji-row { min-height: 24px; }
   .answer-meaning-row { min-height: 64px; align-items: flex-start; }
-  /* Chua hien: romaji/nghia chi la … mo + duong manh tren vung nghia
-     (border-top cua .answer-meaning-col); noi dung that da bi xoa
+  /* Chua hien: romaji/nghia chi la … mo; noi dung that da bi xoa
      khoi DOM trong renderReadingLine, chieu cao hang duoc giu bang
      min-height do tu noi dung that truoc khi xoa (cung frame, khong
      ve ra man hinh) nen giu/bam/cham khong xe dich. */
@@ -291,8 +290,6 @@
   #answerPanel.answer-hidden #answerMeaning { color: #C4C9D1; }
   .dark #answerPanel.answer-hidden #answerRomaji,
   .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
-  .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
-  .dark .answer-meaning-col { border-top-color: #2A2A2A; }
   .answer-romaji-row, .answer-meaning-row {
     display: flex; align-items: center; justify-content: center;
     gap: 8px; min-width: 0; width: 100%; text-align: center; }
