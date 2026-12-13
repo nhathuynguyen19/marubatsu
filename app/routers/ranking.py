@@ -17,6 +17,7 @@ from app.db import get_session
 from app.repositories.protocols.users import UserRepository
 from app.schemas import RankingEntryOut, RankingMeExtraOut, RankingOut
 from app.services.ranking import period_ranking
+from app.services.ranking_cache import RANKING_CACHE
 
 from .deps import get_optional_user_id, get_user_repository
 
@@ -55,9 +56,27 @@ async def get_ranking(
     # Guest không token: me null. Có token sai/hết hạn: 401 để
     # frontend refresh rồi gọi lại, không âm thầm coi như guest
     # làm is_me false và me null (Giám đốc báo 11/12).
-    rows = await users.ranking(
-        limit=max(limit, 1000), include_user_id=me_id
+    # Trọn đời: entries công khai qua cache sự kiện (TTL 20s,
+    # invalidate khi chấm/sync/reset); me ngoài bảng công khai
+    # (QA hoặc ngoài top đã cache) mới query riêng tươi.
+    fetch_limit = max(limit, 1000)
+    rows = await RANKING_CACHE.get_or_load(
+        f"lifetime:{fetch_limit}",
+        lambda: users.ranking(limit=fetch_limit, include_user_id=None),
     )
+    if me_id is not None and all(r["user_id"] != me_id for r in rows):
+        fresh = await users.ranking(
+            limit=fetch_limit, include_user_id=me_id
+        )
+        own = [r for r in fresh if r["user_id"] == me_id]
+        if own:
+            # Hạng so với bảng công khai đã cache.
+            greater = sum(
+                1 for r in rows
+                if (r["words"], r["times"])
+                > (own[0]["words"], own[0]["times"])
+            )
+            rows = rows[:greater] + own + rows[greater:]
     entries = []
     me = None
     for idx, row in enumerate(rows):
