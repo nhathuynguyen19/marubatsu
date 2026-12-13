@@ -32,6 +32,7 @@ from app.models import (
     WrittenCharacter,
 )
 from app.repositories.protocols.common import EntityId, Include, T
+from app.search_text import normalize_search_text, search_text_matches
 
 ModelT = TypeVar("ModelT")
 
@@ -767,25 +768,34 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
         def _hit(r):
             if not query:
                 return True
-            q = query.lower()
-            hay = " ".join(str(x or "") for x in (
-                r.title, r.pattern, r.meaning_vi, r.formula,
+            return search_text_matches(
+                query,
+                r.title,
+                r.pattern,
+                r.usage,
+                r.meaning_vi,
+                r.formula,
+                r.notes,
                 r.search_keywords,
-            )).lower()
-            ex = " ".join(
-                str(e.get("sentence_jp", "")) + " "
-                + str(e.get("meaning_vi") or "")
-                for e in r.examples_list
-            ).lower()
-            return q in hay or q in ex
+                " ".join(
+                    str(e.get("sentence_jp", "")) + " "
+                    + str(e.get("meaning_vi") or "")
+                    for e in r.examples_list
+                ),
+            )
 
+        tag_norm = normalize_search_text(tag).strip()
         rows = [
             r
             for r in self._sorted(self._rows())
             if (course_id is None or r.course_id == course_id)
             and (lesson_id is None or r.lesson_id == lesson_id)
             and _hit(r)
-            and (not tag or tag.lower() in [t.lower() for t in r.tags])
+            and (
+                not tag_norm
+                or tag_norm
+                in [normalize_search_text(t).strip() for t in r.tags]
+            )
             and _visible(r, include_deleted=False, include_inactive=False, only_public=only_public)
         ]
         return _page(rows, offset=offset, limit=limit)

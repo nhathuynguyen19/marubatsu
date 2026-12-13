@@ -386,7 +386,7 @@
     if (window.MarubatsuSearch && window.MarubatsuSearch.normalize) {
       return window.MarubatsuSearch.normalize(s);
     }
-    return s.toLowerCase();
+    return String(s).normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   }
   /* Loc theo tu khoa bang module search dung chung matchesFields
    * (title/pattern/usage/examples/ten bai/khoa), trong bo nho, khong API. */

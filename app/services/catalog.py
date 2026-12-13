@@ -32,6 +32,7 @@ from app.models import (
     WordOccurrence,
     WrittenCharacter,
 )
+from app.search_text import normalize_search_text, search_text_matches
 from app.repositories.protocols import (
     CourseRepository,
     GrammarFoundationRepository,
@@ -937,8 +938,13 @@ class DefaultCatalogService(ServiceBase):
             raise ValidationError("offset không được âm")
         if limit is not None and limit < 0:
             raise ValidationError("limit không được âm")
-        q_norm = q.strip().lower() if q else None
-        tag_norm = tag.strip().lower() if tag else None
+        q_norm = normalize_search_text(q).strip() if q else None
+        tag_norm = normalize_search_text(tag).strip() if tag else None
+        group_norm = (
+            normalize_search_text(group_name).strip()
+            if group_name
+            else None
+        )
         matches: list[GrammarFoundation] = []
         page = 0
         while True:
@@ -955,27 +961,25 @@ class DefaultCatalogService(ServiceBase):
                         continue
                 elif bool(row.is_deleted) != is_deleted:
                     continue
-                if group_name and getattr(row, "group_name", None) != group_name:
+                if group_norm and normalize_search_text(
+                    getattr(row, "group_name", None)
+                ).strip() != group_norm:
                     continue
                 if level and getattr(row, "level", None) != level.upper():
                     continue
                 row_tags = getattr(row, "tags", None) or []
                 if tag_norm and tag_norm not in [
-                    str(t).lower() for t in row_tags
+                    normalize_search_text(t).strip() for t in row_tags
                 ]:
                     continue
-                if q_norm:
-                    hay = " ".join(
-                        str(x or "")
-                        for x in (
-                            row.topic,
-                            getattr(row, "summary", None),
-                            getattr(row, "search_keywords", None),
-                            " ".join(str(t) for t in row_tags),
-                        )
-                    ).lower()
-                    if q_norm not in hay:
-                        continue
+                if q_norm and not search_text_matches(
+                    q_norm,
+                    row.topic,
+                    getattr(row, "summary", None),
+                    getattr(row, "search_keywords", None),
+                    " ".join(str(t) for t in row_tags),
+                ):
+                    continue
                 matches.append(row)
             if len(rows) < _PAGE:
                 break

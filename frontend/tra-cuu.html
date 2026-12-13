@@ -333,7 +333,7 @@
     </div>
   </div>
 </div>
-<script src="assets/search.3a690858a5c7.js"></script>
+<script src="assets/search.6e4edc983b38.js"></script>
 <script src="assets/speak.e8d84129ee9a.js"></script>
 <script>
 (function(){
@@ -420,7 +420,7 @@
     });
   }
 
-/* ---------- romaji: dung chung MarubatsuSearch (assets/search.3a690858a5c7.js) ---------- */
+/* ---------- romaji: dung chung MarubatsuSearch (assets/search.6e4edc983b38.js) ---------- */
   // (ROMA_KANA / ROMA_DIGRAPH / kanaToRomaji da chuyen vao module dung chung;
   //  kanaToRomaji o tren la alias cua MarubatsuSearch.kanaToRomaji.)
 
@@ -506,7 +506,7 @@
      * nhung tim khong ra. */
     return window.MarubatsuSearch && window.MarubatsuSearch.normalize
       ? window.MarubatsuSearch.normalize(pageSearch.value || '').trim()
-      : (pageSearch.value || '').trim().toLowerCase();
+      : String(pageSearch.value || '').normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
   }
 
   function wordMatches(w, q){
