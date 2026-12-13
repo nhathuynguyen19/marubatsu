@@ -33,6 +33,8 @@ const catalog = {
       meaning: "phim" },
     { id: "w4", lesson_id: "l1", written_form: "週末", reading: "しゅうまつ",
       meaning: "cuối tuần" },
+    { id: "w5", lesson_id: "l1", written_form: "映画を　見ます",
+      reading: "えいがを　みます", meaning: "xem phim" },
     { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
       meaning: "xóa", is_deleted: true }
   ],
@@ -50,6 +52,10 @@ const catalog = {
       pattern: "よく + V ます", meaning_vi: "thường xuyên làm",
       usage: "Tần suất: よく = thường xuyên",
       examples: ["よく映画を見ます。 よくえいがをみます Tôi thường xem phim."] },
+    { id: "g4", lesson_id: "l1", title: "いっしょに V ませんか",
+      pattern: "いっしょに V ませんか", meaning_vi: "rủ/mời cùng làm gì",
+      usage: "Dùng để rủ ai làm gì",
+      examples: ["いっしょに 見にいきませんか。"] },
     { id: "g2", lesson_id: "l1", title: "V-たいです",
       pattern: "V bỏ ます + たいです", meaning_vi: "muốn làm",
       formula: "V-たいです", usage: "Mong muốn làm gì",
@@ -144,6 +150,32 @@ console.log(JSON.stringify({
       composedOk: c.validateAnswer("よく映画を見ます [1].\n(Tôi thường xem phim.)", hits)
     };
   })(),
+  inviteNatural: (() => {
+    const q = "\"có thể đi xem phim với tôi không?\" viết thế nào";
+    const hits = c.searchWithContext(idx, q, 12);
+    return {
+      analysis: c.analyzeQuestion(q),
+      relevant: c.relevant(hits, q, idx),
+      ids: hits.map(h => h.doc.id),
+      template: c.templateAnswer(hits, q),
+      cites: c.citations(hits, q),
+      modelOk: c.validateAnswer(
+        "いっしょに映画を見に行きませんか。[1]\n(Bạn có thể đi xem phim với tôi không?)",
+        hits, q),
+      modelPermission: c.validateAnswer("映画を見てもいいですか。[1]", hits, q),
+      modelAbility: c.validateAnswer("映画を見ることができます。[1]", hits, q)
+    };
+  })(),
+  intentCases: {
+    invitation: c.analyzeQuestion(
+      "Câu \u201cBạn có thể đi xem phim với tôi không?\u201d viết thế nào bằng tiếng Nhật?").intent,
+    permission: c.analyzeQuestion(
+      "\"Tôi có thể vào phòng này không?\" nói bằng tiếng Nhật thế nào?").intent,
+    request: c.analyzeQuestion(
+      "\"Bạn có thể giúp tôi không?\" viết thế nào").intent,
+    ability: c.analyzeQuestion(
+      "\"Tôi có thể nói tiếng Nhật\" viết thế nào").intent
+  },
   permissionNatural: c.searchWithContext(idx,
     "\"Tôi có thể vào phòng này không?\" nói bằng tiếng Nhật thế nào?", 12)
     .map(h => h.doc.id),
@@ -273,15 +305,15 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V3_SHA256 = (
-    "78c014d4f137ab45065ac4ec53d0227e04eef724c14ef0b0d570902b308c04bd"
+SYSTEM_PROMPT_V4_SHA256 = (
+    "15ff5b06ff9645c6cd836155fe644a4e9bda3f67a5ce4ad9e5ea2184124069cc"
 )
 
 
-def test_system_prompt_v3_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v3"
+def test_system_prompt_v4_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v4"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V3_SHA256
+    assert digest == SYSTEM_PROMPT_V4_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
@@ -292,6 +324,8 @@ def test_system_prompt_v3_locked_by_hash(result):
                    "nói rõ phần còn thiếu",
                    "dòng đầu tiên chỉ là câu tiếng Nhật kết quả",
                    "không liệt kê mẫu không liên quan, không hỏi lại",
+                   "là lời mời, phải dùng mẫu mời/rủ có trong CONTEXT",
+                   "không đổi thành mẫu xin phép hay mẫu khả năng",
                    "giao diện tự biến [n] thành link",
                    "tiết lộ khóa API", "tiếng Việt có dấu"):
         assert needle in result["systemPrompt"]
@@ -434,3 +468,35 @@ def test_citation_numbered_hover_tap_ellipsis(result):
     assert all("n" in c and "desc" in c and c["desc"] for c in freq["cites"])
     assert [c["n"] for c in freq["cites"]] == sorted(
         c["n"] for c in freq["cites"])
+
+
+def test_invitation_not_permission_or_ability(result):
+    """Chu tich 13/12 cau hoi 1: 'co the di xem phim voi toi khong?'
+    la loi moi/ru, khong phai xin phep てもいい hay kha nang できる.
+    Ket qua tu nhien dong dau, citation mau moi + tu phim, model tra
+    dung khong bi hau kiem an, model tra nham y thi bi chan."""
+    invite = result["inviteNatural"]
+    assert invite["analysis"]["intent"] == "invitation"
+    assert invite["relevant"] is True
+    assert invite["ids"][0] == "grammar:g4"
+    assert "word:w5" in invite["ids"]
+    assert "grammar:g1" not in invite["ids"][:3]
+    lines = invite["template"].splitlines()
+    assert lines[0] == "いっしょに映画を見に行きませんか。"
+    assert "với tôi không?" in lines[1]
+    assert lines[2].startswith("Mẫu dùng:")
+    assert "ませんか" in lines[2]
+    assert any(c["href"].startswith("/grammar") for c in invite["cites"])
+    assert any(c["href"].startswith("/lookup") for c in invite["cites"])
+    assert invite["modelOk"] is None
+    assert invite["modelPermission"] in (
+        "invitation-mismatch", "foreign-japanese")
+    assert invite["modelAbility"] in (
+        "invitation-mismatch", "foreign-japanese")
+    assert result["intentCases"] == {
+        "invitation": "invitation",
+        "permission": "permission",
+        "request": "request",
+        "ability": "ability",
+    }
+    assert "grammar:g1" in result["permissionNatural"]
