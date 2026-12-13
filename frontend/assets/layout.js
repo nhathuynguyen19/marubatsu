@@ -188,7 +188,21 @@
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::after ,'+
     'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
-    'border-color: #333333; }';
+    'border-color: #333333; }' +
+
+    /* Mobile (<768px): header phuong an B + tabbar an/hien theo cuon.
+       Chi transform (khong reflow, noi dung khong nhay); layout.js gan
+       class khi cuon xuong sau nguong, go class khi cuon len/dau/cuoi
+       trang. Tablet/desktop khong doi. */
+    '@media (max-width: 767px) {' +
+    '#appHeader, #bottomNav { transition: transform .22s ease; }' +
+    '#appHeader.mb-chrome-hidden { transform: translateY(-100%); }' +
+    '#bottomNav.mb-chrome-hidden { transform: translateY(100%); }' +
+    '}' +
+    '@media (prefers-reduced-motion: reduce) {' +
+    '#appHeader, #bottomNav { transition: none; }' +
+    '}';
+
   var styleEl = document.createElement('style');
   styleEl.textContent = collapseCss;
   document.head.appendChild(styleEl);
@@ -593,6 +607,71 @@
         studySubMenu.addEventListener('mouseleave', closePopupSoon);
       });
     }
+
+    /* Mobile (<768px): header B + tabbar an khi luot len (cuon xuong),
+       hien lai khi keo xuong (cuon len). Nguong tich luy theo chieu
+       chong giat: header an sau 70px dau trang + 24px cuon xuong,
+       hien sau 24px cuon len; tabbar an sau 80px + 24px, hien sau
+       12px. Dau trang (<=8px) va cuoi trang (con <=4px) luon hien de
+       khong che noi dung cuoi. Khong an khi focus dang trong header/
+       tabbar hoac popup Hoc dang mo; an thi dong popup Hoc. Chi
+       transform + aria-hidden/inert, khong doi layout. */
+    (function wireMobileChromeScroll() {
+      var header = document.getElementById('appHeader');
+      var tabbar = document.getElementById('bottomNav');
+      if (!header && !tabbar) return;
+      var mq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+      var lastY = Math.max(0, window.scrollY || 0);
+      var downAcc = 0, upAcc = 0, ticking = false;
+      function setHidden(el, hidden) {
+        if (!el) return;
+        el.classList.toggle('mb-chrome-hidden', hidden);
+        if (hidden) {
+          el.setAttribute('aria-hidden', 'true');
+          if ('inert' in el) el.inert = true;
+        } else {
+          el.removeAttribute('aria-hidden');
+          if ('inert' in el) el.inert = false;
+        }
+      }
+      function showAll() { setHidden(header, false); setHidden(tabbar, false); }
+      function update() {
+        ticking = false;
+        var y = Math.max(0, window.scrollY || 0);
+        var delta = y - lastY;
+        lastY = y;
+        if (!mq || !mq.matches) { showAll(); downAcc = 0; upAcc = 0; return; }
+        var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (y <= 8 || maxY - y <= 4) { showAll(); downAcc = 0; upAcc = 0; return; }
+        if (delta > 0) { downAcc += delta; upAcc = 0; }
+        else if (delta < 0) { upAcc += -delta; downAcc = 0; }
+        else return;
+        var focusInside = document.activeElement &&
+          ((header && header.contains(document.activeElement)) ||
+           (tabbar && tabbar.contains(document.activeElement)));
+        var popupOpen = studySubMenu && !studySubMenu.classList.contains('hidden');
+        if (downAcc > 24 && !focusInside) {
+          if (y > 70) setHidden(header, true);
+          if (y > 80) {
+            if (popupOpen) {
+              studySubMenu.classList.add('hidden');
+              if (studyTabBtn) studyTabBtn.setAttribute('aria-expanded', 'false');
+            }
+            setHidden(tabbar, true);
+          }
+        } else if (upAcc > 12) {
+          setHidden(tabbar, false);
+          if (upAcc > 24) setHidden(header, false);
+        }
+      }
+      window.addEventListener('scroll', function () {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+      }, { passive: true });
+      if (mq && mq.addEventListener) mq.addEventListener('change', function () {
+        lastY = Math.max(0, window.scrollY || 0); downAcc = 0; upAcc = 0; showAll();
+      });
+      window.addEventListener('popstate', showAll);
+    })();
     syncThemeUI();
   }
 

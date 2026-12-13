@@ -73,7 +73,7 @@ def test_sidebar_and_mobile_submenu_have_five_synced_items():
         _anchor(submenu, "kanji")
     )
     # Popup chi mobile; sidebar chi tu md tro len -> man to khong trung.
-    assert BOTTOMNAV.startswith('<nav class="md:hidden ')
+    assert BOTTOMNAV.startswith('<nav id="bottomNav" class="md:hidden ')
     assert 'class="hidden md:flex ' in SIDEBAR
 
 
