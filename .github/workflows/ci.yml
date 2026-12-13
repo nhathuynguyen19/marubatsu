@@ -43,4 +43,5 @@ jobs:
           tests/test_cache_auto_build.py
           tests/test_catalog_full_grammar_examples.py
           tests/test_trailing_slash_redirect.py
+          tests/test_html_variant_redirect.py
           tests/test_seo.py

@@ -7,11 +7,12 @@ serve.py local, roi chay 2 test doi chieu trong
 `tests/test_static_frontend.py`:
 - ROUTES: duong dan sach -> file .html.
 - OLD_ROUTES + /index + /home: 301 ve route tieng Anh moi.
-- URL .html cu: 301 ve route sach (FILE_TO_ROUTE); .html khong co trong
-  ROUTES thi phuc vu file neu co tren dia.
-- URL trang co gach cheo cuoi (/study/): 301 mot buoc ve canonical
-  khong gach, giu query string; asset/API/content-only/sw.js co gach
-  cheo cuoi khong phuc vu file, khong 301 trang (404).
+- URL .html cu: 301 ve route sach (FILE_TO_ROUTE) va bien the route
+  sach + ".html" (/study.html -> /study) cung 301 mot buoc giu query;
+  .html khong co trong ROUTES thi phuc vu file neu co tren dia.
+- URL trang co gach cheo cuoi/doi (/study/, //study): 301 mot buoc ve
+  canonical khong gach, giu query string; asset/API/content-only/
+  sw.js co gach cheo cuoi khong phuc vu file, khong 301 trang (404).
 - /__version: text/plain max_mtime (repr float), no-store.
 - /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
 - /sw.js: ten CACHE tu dong theo noi dung ban build (content-addressed,
@@ -362,6 +363,18 @@ def _not_found_page(root: Path) -> Response:
     raise HTTPException(status_code=404, detail="Not Found")
 
 
+def _html_variant_target(urlpath: str) -> str | None:
+    """Canonical cua URL .html: ten file tren dia (FILE_TO_ROUTE, vd
+    /ngu-phap.html -> /grammar) va bien the route sach + ".html"
+    (/study.html -> /study, /terms-of-use.html -> /terms-of-use)."""
+    if not urlpath.endswith(".html"):
+        return None
+    base = urlpath[: -len(".html")]
+    if base in ROUTES and base != "/":
+        return base
+    return FILE_TO_ROUTE.get(urlpath[1:])
+
+
 def _canonical_target(urlpath: str) -> str | None:
     """Canonical cua 1 duong dan trang (da bo gach cheo cuoi), None neu
     khong phai trang: route sach tu tham chieu, route cu/.html/index/
@@ -374,9 +387,7 @@ def _canonical_target(urlpath: str) -> str | None:
         return "/study"
     if urlpath == "/home":
         return "/"
-    if urlpath.endswith(".html"):
-        return FILE_TO_ROUTE.get(urlpath[1:])
-    return None
+    return _html_variant_target(urlpath)
 
 
 def _redirect_301(target: str, query: str = "") -> RedirectResponse:
@@ -399,7 +410,7 @@ def _resolve(
     if urlpath == "/home":
         return _redirect_301("/", query)
     if urlpath.endswith(".html"):
-        target = FILE_TO_ROUTE.get(urlpath[1:])
+        target = _html_variant_target(urlpath)
         if target is not None:
             return _redirect_301(target, query)
     if urlpath == "/sw.js" and (root / "sw.js").is_file():
@@ -464,6 +475,15 @@ def create_frontend_router(root: Path) -> APIRouter:
     @router.get("/{path:path}")
     async def catch_all(path: str, request: Request):
         urlpath = "/" + path
+        if "//" in urlpath:
+            # Gach cheo doi cua trang (//study, /study//,
+            # //terms-of-use.html): 301 mot buoc ve canonical, giu
+            # query. Khong phai trang (API/asset/la) thi xu ly nhu
+            # thuong ben duoi, khong 301 trang.
+            collapsed = re.sub(r"/+", "/", urlpath)
+            target = _canonical_target(collapsed.rstrip("/") or "/")
+            if target is not None:
+                return _redirect_301(target, request.url.query)
         if len(urlpath) > 1 and urlpath.endswith("/"):
             # Gach cheo cuoi: trang 301 mot buoc ve canonical khong
             # gach, giu query; khong phai trang (asset/API/content-
