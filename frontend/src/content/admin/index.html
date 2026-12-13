@@ -17,7 +17,7 @@
 </style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
-    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+    <main class="flex-1 min-w-0 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <!-- @include:partials/page-header.html | PAGE_TITLE: Quản trị | PAGE_SUBTITLE: Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này. -->
 
       <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang kiểm tra quyền...</div>
@@ -29,7 +29,7 @@
         <a href="/profile" class="inline-flex items-center justify-center h-10 px-4 mt-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Về hồ sơ của tôi</a>
       </div>
 
-      <div id="adminBox" class="hidden space-y-4">
+      <div id="adminBox" class="hidden min-w-0 space-y-4">
         <!-- Tab bar -->
         <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Chức năng quản trị">
           <button type="button" data-tab="vocab" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
@@ -41,11 +41,11 @@
         </div>
 
         <!-- Tab: Tu vung (chinh sua Kho) -->
-        <section id="tab-vocab" class="space-y-4">
-          <div class="flex flex-col sm:flex-row gap-3">
+        <section id="tab-vocab" class="min-w-0 space-y-4">
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ATTRS: disabled | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50 | DROPDOWN_LABEL_ID_ATTR: id="lessonLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="lessonMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -61,8 +61,8 @@
           <div id="vocabErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
           <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
 
-          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto min-w-0">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -97,9 +97,9 @@
         </section>
 
         <!-- Tab: Tai khoan -->
-        <section id="tab-accounts" class="hidden space-y-4">
-          <div class="flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
+        <section id="tab-accounts" class="hidden min-w-0 space-y-4">
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="searchInput" type="text" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -120,8 +120,8 @@
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
           <p id="countText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
 
-          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto min-w-0">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -188,11 +188,11 @@
         </section>
 
         <!-- Tab: Ngu phap -->
-        <section id="tab-grammar" class="hidden space-y-4">
-          <div class="flex flex-col sm:flex-row gap-3">
+        <section id="tab-grammar" class="hidden min-w-0 space-y-4">
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabelG" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenuG" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ATTRS: disabled | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50 | DROPDOWN_LABEL_ID_ATTR: id="lessonLabelG" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="lessonMenuG" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="grammarSearchInput" type="text" placeholder="Tìm tiêu đề, mẫu câu hoặc cách dùng..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
