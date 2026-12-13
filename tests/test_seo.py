@@ -23,6 +23,29 @@ def test_robots_txt():
     assert "Sitemap: " in r.text and r.text.rstrip().endswith("/sitemap.xml")
 
 
+def test_robots_allow_study_page_disallow_study_api():
+    """Regression: /study (trang cong khai) duoc crawl, /study/ (API) bi chan.
+
+    Sitemap chua /study con robots Disallow /study/ tung bi hieu nham
+    la tu mau thuan; Allow /study$ khoa dung trang, khong mo API con.
+    """
+    with _client() as client:
+        robots = client.get("/robots.txt")
+        sitemap = client.get("/sitemap.xml")
+    assert robots.status_code == 200
+    lines = robots.text.splitlines()
+    assert "Allow: /study$" in lines
+    assert "Disallow: /study/" in lines
+    # Allow dung trang dung truoc Disallow API con.
+    assert lines.index("Allow: /study$") < lines.index("Disallow: /study/")
+    assert sitemap.status_code == 200
+    root = ET.fromstring(sitemap.text)
+    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    locs = [el.text for el in root.findall(".//sm:loc", ns)]
+    assert any(loc.endswith("/study") for loc in locs)
+    assert not any("/study/" in loc for loc in locs)
+
+
 def test_sitemap_xml_public_pages_only():
     with _client() as client:
         r = client.get("/sitemap.xml")
