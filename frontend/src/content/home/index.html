@@ -256,13 +256,23 @@ html.dark .hm .course-badge{color:#B9CBE8}
 
   var deck = (state && Array.isArray(state.deck_order)) ? state.deck_order
     : (Array.isArray(cp.deck_order) ? cp.deck_order : null);
-  var total = deck ? deck.length
+  /* Tong buoi on dinh + so da qua (cham Thuoc roi hang) do trang Hoc
+   * luu; deck_order chi con phan CHUA qua nen dung deck.length lam
+   * mau so se co dan (1/14 sau 12/24 tu). State cu chua co hai
+   * truong nay thi giu cach cu (done=0). */
+  var sessionDone = (state && typeof state.session_done_count === "number") ? state.session_done_count
+    : (typeof cp.session_done_count === "number" ? cp.session_done_count : 0);
+  var sessionTotal = (state && typeof state.session_total_count === "number") ? state.session_total_count
+    : (typeof cp.session_total_count === "number" ? cp.session_total_count : null);
+  var remaining = deck ? deck.length
     : (typeof (state && state.queue_word_count) === "number" ? state.queue_word_count
       : (typeof cp.queue_word_count === "number" ? cp.queue_word_count : 0));
-  var idx = (state && typeof state.word_index === "number") ? state.word_index
+  var total = (sessionTotal && sessionTotal > 0) ? sessionTotal : sessionDone + remaining;
+  var wordIdx = (state && typeof state.word_index === "number") ? state.word_index
     : (typeof cp.word_index === "number" ? cp.word_index : 0);
+  var idx = sessionDone + wordIdx;
   var queueEmpty = !!(state && (state.queue_empty === true || cp.queue_empty === true));
-  var hasSession = !queueEmpty && total > 0 && idx >= 0 && idx < total &&
+  var hasSession = !queueEmpty && total > 0 && wordIdx >= 0 && idx < total &&
     !!((state && (state.lesson_id || state.current_lesson_id)) || cp.lesson_id ||
        ((state && state.selected_lesson_ids) || cp.selected_lesson_ids || []).length);
   var filter = (state && (state.deck_filter || state.filter)) || cp.deck_filter || cp.filter || "all";
