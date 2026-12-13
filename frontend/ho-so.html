@@ -423,7 +423,7 @@
   });
 })();
 </script>
-<script src="assets/auth.6e3ece5aff3d.js" defer></script>
+<script src="assets/auth.1480a8d7a5e3.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -443,6 +443,17 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) { return iso; }
   }
 
+  /* Dau ho so: co ten hien thi thi hien ten, xoa ten thi hien
+   * @username (khong de "—" + email lam dinh danh chinh). */
+  function headName(u) {
+    if (!u) return '—';
+    return u.name || (u.username ? '@' + u.username : '') || u.email || '—';
+  }
+  function headInitial(u) {
+    var n = (u && (u.name || u.username || u.email)) || '?';
+    return n.trim().charAt(0).toUpperCase() || '?';
+  }
+
   A.requireAuth().then(function (user) {
     if (!user) return;
     me = user;
@@ -455,14 +466,14 @@ document.addEventListener('DOMContentLoaded', function () {
         var img = document.createElement('img');
         img.alt = 'Ảnh đại diện'; img.className = 'w-full h-full object-cover';
         img.onerror = function () {
-          bigEl.textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+          bigEl.textContent = headInitial(user);
         };
         img.src = user.avatar_url; bigEl.appendChild(img);
       } else {
-        bigEl.textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+        bigEl.textContent = headInitial(user);
       }
     })();
-    document.getElementById('profileName').textContent = user.name || '—';
+    document.getElementById('profileName').textContent = headName(user);
     document.getElementById('profileDisplayName').textContent = user.name || '—';
     document.getElementById('newDisplayName').value = user.name || '';
     document.getElementById('profileEmail').textContent = user.email || '—';
@@ -532,17 +543,15 @@ document.addEventListener('DOMContentLoaded', function () {
     A.api('/auth/me/display-name', { method: 'PATCH', body: { name: value || null } })
       .then(function (data) {
         var name = (data && data.name) || null;
-        document.getElementById('profileName').textContent = name || '—';
+        if (me) me.name = name;
+        document.getElementById('profileName').textContent = headName(me);
         document.getElementById('profileDisplayName').textContent = name || '—';
         document.getElementById('newDisplayName').value = name || '';
-        if (me) me.name = name;
-        try {
-          var cached = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
-          if (cached) { cached.name = name; localStorage.setItem('marubatsu-me', JSON.stringify(cached)); }
-        } catch (err) {}
+        /* Cap nhat cache + header avatar/ten ngay trong cung tab
+         * (storage event khong ban o tab dang ghi). */
+        if (A.updateCachedUser) A.updateCachedUser({ name: name });
         if (!(me && me.avatar_url)) {
-          document.getElementById('avatarBig').textContent =
-            ((name || (me && me.email) || '?').trim().charAt(0).toUpperCase());
+          document.getElementById('avatarBig').textContent = headInitial(me);
         }
         okBox.classList.remove('hidden');
       })
@@ -571,6 +580,9 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(function (data) {
         var name = (data && data.username) || value;
         document.getElementById('profileUsername').textContent = '@' + name;
+        if (me) me.username = name;
+        document.getElementById('profileName').textContent = headName(me);
+        if (A.updateCachedUser) A.updateCachedUser({ username: name });
         okBox.classList.remove('hidden');
         document.getElementById('usernameForm').reset();
       })

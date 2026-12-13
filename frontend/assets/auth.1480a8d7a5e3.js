@@ -822,8 +822,27 @@
     window.addEventListener('marubatsu:last-sync', refreshSyncStatus);
   }
   function initialOf(user) {
-    var name = (user && user.name) || (user && user.email) || '?';
+    var name = (user && user.name) || (user && user.username) ||
+      (user && user.email) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
+  }
+  /* Sua ho so (ten hien thi/avatar) o cung tab: storage event khong
+   * ban trong tab dang ghi nen header khong tu ve lai. Ham nay gop
+   * patch vao cache user (bo nho + localStorage) roi ve lai vung
+   * auth ngay, khong can reload. Iframe tab-shell uy quyen top. */
+  function updateCachedUser(patch) {
+    var top = topAuth();
+    if (top && top.updateCachedUser) return top.updateCachedUser(patch);
+    if (!patch || typeof patch !== 'object') return null;
+    var base = meCache || readMeCache();
+    if (!base) return null;
+    var merged = {};
+    for (var k in base) merged[k] = base[k];
+    for (var k2 in patch) merged[k2] = patch[k2];
+    meCache = merged;
+    writeMeCache(merged);
+    if (typeof updateAuthArea === 'function') updateAuthArea();
+    return merged;
   }
   /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
    * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
@@ -1020,7 +1039,7 @@
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
-        esc(user.name || user.email || '') +
+        esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
@@ -1150,6 +1169,7 @@
     requireAuth: requireAuth,
     requireAdmin: requireAdmin,
     updateAuthArea: updateAuthArea,
+    updateCachedUser: updateCachedUser,
     hasRefreshToken: function () { return !!storedRefresh(); }
   };
   autoInit();

@@ -92,3 +92,35 @@ def test_profile_display_name_wiring():
     )
     assert '@router.patch("/me/display-name"' in router
     assert '@router.patch("/me/username"' in router
+
+
+def test_profile_header_updates_immediately_and_cleared_name_shows_username():
+    """Exact-sequence QA live 13/12: đổi tên -> header cập nhật ngay
+    không reload; xóa tên -> đầu hồ sơ hiện @username, không "—"."""
+    profile = (
+        ROOT / "frontend/src/content/profile/index.html"
+    ).read_text(encoding="utf-8")
+    auth = (ROOT / "frontend/assets/auth.js").read_text(encoding="utf-8")
+
+    # Đầu hồ sơ fallback @username khi không có tên hiển thị.
+    assert "function headName(u)" in profile
+    assert "'@' + u.username" in profile
+    assert "headName(user)" in profile
+    assert "headName(me)" in profile
+    assert "profileName').textContent = name || '—'" not in profile
+    assert "profileName').textContent = user.name || '—'" not in profile
+
+    # Đổi/xóa tên + đổi username đều cập nhật cache + header ngay
+    # trong cùng tab (storage event không bắn ở tab đang ghi).
+    assert profile.count("A.updateCachedUser(") >= 2
+    assert "function updateCachedUser(patch)" in auth
+    assert "updateCachedUser: updateCachedUser" in auth
+    body = auth[auth.index("function updateCachedUser"):]
+    body = body[: body.index("\n  }")]
+    assert "meCache = merged" in body
+    assert "writeMeCache(merged)" in body
+    assert "updateAuthArea()" in body
+
+    # Header title/chữ cái đầu fallback username trước email.
+    assert "'@' + user.username" in auth
+    assert "(user && user.username)" in auth
