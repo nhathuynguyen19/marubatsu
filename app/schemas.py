@@ -323,6 +323,7 @@ class KanjiOut(_Out):
     kun_reading: str | None = None
     meaning: str | None = None
     han_viet: str | None = None
+    han_viet_meaning: str | None = None
     stroke_data: dict | None = None
     stroke_count_value: int = Field(default=0, exclude=True)
     # Khóa/bài đầu tiên kanji xuất hiện, hiện ở tab Kanji.

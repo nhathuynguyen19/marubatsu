@@ -568,6 +568,11 @@ class Kanji(Base):
     # Hán-Việt hiện chỉ có 14 chữ mẫu (KANJI_SAMPLE ở tab Kanji);
     # 823 chữ còn lại để NULL, không bịa (xem scripts/seed_kanji.py).
     han_viet: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # V31: nghĩa Hán-Việt riêng (tách khỏi âm han_viet và nghĩa
+    # thường meaning); NULL khi chưa có nguồn, không bịa.
+    han_viet_meaning: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
     # Chỉ có is_deleted, KHÔNG có is_activated (§3.7).
     is_deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
