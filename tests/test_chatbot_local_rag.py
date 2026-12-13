@@ -167,8 +167,10 @@ def test_static_safety_invariants():
     assert src.count("localStorage.setItem") == 1
     assert "ENABLED_KEY, '1'" in src
     assert "sessionStorage" not in src
-    # Render noi dung bang textContent; innerHTML chi icon tinh cua FAB.
-    assert src.count(".innerHTML") == 1
+    # Render noi dung bang textContent; bo nut noi (16:48) nen khong con
+    # innerHTML nao trong chatbot.js.
+    assert src.count(".innerHTML") == 0
+    assert "mbChatFab" not in src
     assert "renderAnswerWithCites(thinking, answer, cites)" in src
     assert "createTextNode(part)" in src
     # Opt-in: chi muc chi dung khi bat; tat xoa DB + key phien.

@@ -79,6 +79,7 @@
     'body.study-collapsed #sidebar [data-nav="grammar"],' +
     'body.study-collapsed #sidebar [data-nav="foundations"],' +
     'body.study-collapsed #sidebar [data-nav="kanji"],' +
+    'body.study-collapsed #sidebar [data-nav="kana"],' +
     'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
     /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
        ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
@@ -96,12 +97,14 @@
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"],' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"] ,'+
     'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"] {' +
     'position: relative; margin-left: 28px !important; }' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before ,'+
     'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
     'content: ""; position: absolute; left: -16px; top: -4px; bottom: -4px;' +
     'border-left: 1px solid #E5E7EB; }' +
@@ -110,6 +113,7 @@
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after ,'+
     'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
     'content: ""; position: absolute; left: -16px; top: 50%; width: 12px;' +
     'border-top: 1px solid #E5E7EB; }' +
@@ -117,11 +121,13 @@
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after ,'+
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
     'border-color: #333333; }' +
     '}' +
@@ -133,12 +139,14 @@
     'body.sidebar-collapsed #sidebar [data-nav="grammar"],' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"],' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"],' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"] ,'+
     'body.sidebar-collapsed #sidebar [data-nav="ranking"] {' +
     'position: relative; margin-left: 14px !important; }' +
     'body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"]::before ,'+
     'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before {' +
     'content: ""; position: absolute; left: -8px; top: -4px; bottom: -4px;' +
     'border-left: 1px solid #E5E7EB; }' +
@@ -147,6 +155,7 @@
     'body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"]::after ,'+
     'body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
     'content: ""; position: absolute; left: -8px; top: 50%; width: 6px;' +
     'border-top: 1px solid #E5E7EB; }' +
@@ -154,11 +163,13 @@
     'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::after ,'+
     'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
     'border-color: #333333; }';
   var styleEl = document.createElement('style');

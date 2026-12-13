@@ -52,7 +52,8 @@ ROUTES = {
     "/foundations": "kien-thuc-nen.html",  # Hoc — Kien thuc nen
     "/lookup": "tra-cuu.html",  # Tra cuu
     "/add-words": "bo-sung-tu-vung.html",  # Bo sung tu vung
-    "/kana": "bang-chu-cai.html",  # Bang chu cai
+    "/kana": "bang-chu-cai.html",  # Hoc — Bang chu cai (subtab)
+    "/chatbot": "chatbot.html",  # Chatbot tab chinh
     "/kanji": "kanji.html",  # Hoc — Kanji
     "/ranking": "xep-hang.html",  # Hoc — Xep hang
     "/login": "dang-nhap.html",  # Dang nhap

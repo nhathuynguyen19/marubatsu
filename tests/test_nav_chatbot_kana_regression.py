@@ -1,0 +1,69 @@
+"""Regression: Bang chu cai subtab Hoc, Chatbot tab chinh, mobile 4 tab.
+
+Chu tich chot 16:48 13/12/2026: Bang chu cai thanh subtab trong Hoc,
+Chatbot thanh tab chinh, mobile van 4 tab, bo nut noi chatbot che
+content. Route/deep link cu /kana giu nguyen, active tab/subtab dung.
+"""
+import pathlib
+import re
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def read(rel):
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_bottomnav_four_tabs_chatbot_replaces_kana():
+    html = read("frontend/src/partials/bottomnav.html")
+    grid = html.split('grid grid-cols-4')[1].split("</div>")[0]
+    tabs = re.findall(r'data-nav="([^"]+)"', grid)
+    assert tabs == ["study-parent", "lookup", "add-words", "chatbot"]
+    assert 'href="/chatbot" data-nav="chatbot"' in grid
+    assert ">Chatbot</span>" in grid
+    # Bang chu cai nam trong popup Hoc, khong con la tab chinh.
+    submenu = html.split('id="studySubMenu"')[1]
+    sub = re.findall(r'data-nav="([^"]+)"', submenu)
+    assert sub == ["vocab", "grammar", "foundations", "kanji", "kana", "ranking"]
+    assert 'href="/kana" data-nav="kana"' in submenu
+
+
+def test_sidebar_kana_in_study_group_chatbot_main():
+    html = read("frontend/src/partials/sidebar.html")
+    order = re.findall(r'data-nav="([^"]+)"', html)
+    assert order.index("kanji") < order.index("kana") < order.index("ranking")
+    assert order.index("add-words") < order.index("chatbot")
+    kana = [l for l in html.splitlines() if 'data-nav="kana"' in l][0]
+    assert "lg:ml-4" in kana  # muc con nhom Hoc nhu anh em
+    chatbot = [l for l in html.splitlines() if 'data-nav="chatbot"' in l][0]
+    assert 'href="/chatbot"' in chatbot and "lg:ml-4" not in chatbot
+
+
+def test_study_group_includes_kana_everywhere():
+    assert "'kana'" in read("tools/build-pages.py").split("STUDY_GROUP")[1].split("\n")[0]
+    shell = read("frontend/assets/tab-shell.js")
+    assert "'kana', 'ranking']" in shell.split("STUDY_GROUP")[1].split("\n")[0]
+    layout = read("frontend/assets/layout.js")
+    assert layout.count('[data-nav="kana"]') >= 11  # cay menu + thu gon
+
+
+def test_chatbot_page_route_and_shell_view():
+    assert "'chatbot': ('chatbot.html', 'chatbot')" in read("tools/build-pages.py")
+    assert "'chatbot'" in read("tools/build-pages.py").split("CONTENT_ONLY_SLUGS")[1].split(")")[0]
+    assert '"/chatbot": "chatbot.html"' in read("app/frontend.py")
+    assert '"/kana": "bang-chu-cai.html"' in read("app/frontend.py")  # route cu giu
+    shell = read("frontend/assets/tab-shell.js")
+    assert "'/chatbot'" in shell and "'/chatbot': 'chatbot'" in shell
+    content = read("frontend/src/content/chatbot/index.html")
+    assert 'id="mbChatMount"' in content
+    gen_sw = read("tools/gen-sw.py")
+    assert "'/chatbot'" in gen_sw and "content-only/chatbot.html" in gen_sw
+
+
+def test_no_floating_chatbot_button_panel_inline():
+    js = read("frontend/assets/chatbot.js")
+    assert "mbChatFab" not in js
+    assert "position:fixed" not in js.split("#mbChatPanel")[1].split("' +")[0]
+    assert "getElementById('mbChatMount')" in js
+    assert "mount.appendChild(panel)" in js
+    assert "marubatsu:view-shown" in js
