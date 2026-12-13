@@ -86,8 +86,11 @@ async def create_custom_word(
     # occurrence chung — occurrence đó vào RAM ngay; các nhánh khác
     # chỉ ghi bảng user (không đụng cache chung).
     if result.occurrence is not None:
+        # Kèm word: link ở bài sớm hơn có thể đã đổi bài gốc
+        # (lesson_id) — write-through cả từ lẫn occurrence.
         await catalog.sync_cache_after_write(
-            occurrences=[result.occurrence]
+            words=[result.word] if result.word is not None else [],
+            occurrences=[result.occurrence],
         )
     return _result_response(result)
 
@@ -138,8 +141,11 @@ async def update_custom_word(
     # Bước 3 cache server: như create_custom_word — chỉ nhánh nối
     # link (admin) mới chèn occurrence chung.
     if result.occurrence is not None:
+        # Kèm word: link ở bài sớm hơn có thể đã đổi bài gốc
+        # (lesson_id) — write-through cả từ lẫn occurrence.
         await catalog.sync_cache_after_write(
-            occurrences=[result.occurrence]
+            words=[result.word] if result.word is not None else [],
+            occurrences=[result.occurrence],
         )
     return _result_response(result)
 
