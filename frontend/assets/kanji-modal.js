@@ -174,9 +174,15 @@
     if (note) note.textContent = "Đang tải thứ tự nét…";
     if (strokeLoading[ch]) return;
     strokeLoading[ch] = true;
-    fetch(API_BASE + "/catalog/characters/" + encodeURIComponent(ch),
-          { cache: "no-cache" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    /* Net qua kho character dung chung cache-first (co cache 0 GET,
+       miss moi tai 1 chu roi luu); chua co offline-data thi fetch thang. */
+    var cache = window.MarubatsuCache;
+    var load = (cache && cache.getCharacter)
+      ? cache.getCharacter(ch)
+      : fetch(API_BASE + "/catalog/characters/" + encodeURIComponent(ch),
+              { cache: "no-cache" })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    load
       .then(function (d) {
         var sd = d && d.stroke_data;
         strokeCache[ch] = (sd && Array.isArray(sd.p) && sd.p.length) ? sd.p : null;
