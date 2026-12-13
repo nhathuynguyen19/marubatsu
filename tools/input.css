@@ -39,3 +39,23 @@ h6 {
   font-family: 'Fraunces', 'Shippori Mincho B1', 'Noto Serif JP', serif !important;
   font-weight: 600 !important;
 }
+
+/* Nut X / nut tron dung chung (Chu tich 14:58 13/12/2026): khoa
+   vuong deu + flex none de khong bi flex keo thanh oval doc. Khong
+   dat display o day de khong pha .hidden/.md:hidden; tung nut giu
+   class flex/inline-flex + items/justify-center rieng. Khong dua
+   vao w-11/w-7 Tailwind vi app.css da build thieu cac class do
+   (content khong quet partials) — nguyen nhan nut dong modal Kanji
+   16x44 oval doc. */
+.round-icon-btn {
+  width: 44px; height: 44px; flex: 0 0 44px; aspect-ratio: 1 / 1;
+  border-radius: 9999px; padding: 0; line-height: 1;
+}
+.round-icon-btn-40 {
+  width: 40px; height: 40px; flex: 0 0 40px; aspect-ratio: 1 / 1;
+  border-radius: 9999px; padding: 0; line-height: 1;
+}
+.square-icon-btn-40 {
+  width: 40px; height: 40px; flex: 0 0 40px; aspect-ratio: 1 / 1;
+  padding: 0; line-height: 1;
+}
