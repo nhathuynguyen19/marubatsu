@@ -111,6 +111,8 @@
   var goSeq = 0;
   var scrollY = {};
   var cache = {};        /* path -> DocumentFragment node da tach */
+  var prebuilt = {};     /* path -> fragment dung san luc ranh, CHUA chay script */
+  var prefetching = {};
   var loadedSrcs = {};   /* src script ngoai da nap */
   Array.prototype.forEach.call(
     document.querySelectorAll('script[src]'),
@@ -247,6 +249,64 @@
     notifyShown(path);
   }
 
+  /* Gan fragment chua khoi tao + chay script trang (load trang lan
+     dau cua view do). Dung chung cho fetch thuong va DOM dung san. */
+  function activate(path, frag, seq) {
+    detachCurrent();
+    contentEl.appendChild(frag);
+    attachedView = path;
+    shownView = path;
+    if (pendingView === path) pendingView = null;
+    return executeScripts(contentEl, seq).then(function () {
+      if (seq !== goSeq || attachedView !== path) return;
+      try {
+        document.dispatchEvent(new Event('DOMContentLoaded',
+          { bubbles: true }));
+      } catch (e) {}
+      hideLoading();
+      shownView = path;
+      syncNav(path);
+      setTitle(path);
+      window.scrollTo(0, scrollY[path] || 0);
+      notifyShown(path);
+    });
+  }
+
+  /* Dung san DOM luc ranh (Chu tich chot 13/12): chi fetch/parse HTML
+     tinh ranking+lookup, KHONG chay script trang, KHONG GET du lieu
+     truoc khi nguoi dung vao view do. Bam tab la gan ngay. */
+  function canPrefetch() {
+    try {
+      var c = navigator.connection;
+      if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return false;
+    } catch (e) {}
+    return true;
+  }
+  function prefetchView(path) {
+    if (path === shownView || cache[path] || prebuilt[path] ||
+        prefetching[path] || !canPrefetch()) return;
+    prefetching[path] = true;
+    fetch('/content-only/' + SLUGS[path] + '.html',
+      { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      }).then(function (html) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
+      }).catch(function () {}).then(function () {
+        delete prefetching[path];
+      });
+  }
+  function schedulePrefetch() {
+    var run = function () {
+      ['/ranking', '/lookup'].forEach(prefetchView);
+    };
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(run, { timeout: 3000 });
+    } else setTimeout(run, 1500);
+  }
+
   function go(path, push) {
     if (VIEWS.indexOf(path) === -1) return;
     if (path === shownView) {
@@ -273,6 +333,14 @@
       return;
     }
 
+    if (prebuilt[path]) {
+      var fragReady = prebuilt[path];
+      delete prebuilt[path];
+      hideLoading();
+      activate(path, fragReady, seq);
+      return;
+    }
+
     pendingView = path;
     showLoading();
     var url = '/content-only/' + SLUGS[path] + '.html';
@@ -289,30 +357,7 @@
       if (seq !== goSeq) return;
       var tpl = document.createElement('template');
       tpl.innerHTML = html;
-      var frag = tpl.content;
-      detachCurrent();
-      contentEl.appendChild(frag);
-      /* Cap nhat view dang gan NGAY, truoc executeScripts async: nguoi
-         dung roi tab trong luc script ngoai dang nap thi detach cache
-         dung view nay, khong ghi de cache view truoc. */
-      attachedView = path;
-      shownView = path;
-      if (pendingView === path) pendingView = null;
-      return executeScripts(contentEl, seq).then(function () {
-        if (seq !== goSeq || attachedView !== path) return;
-        /* Script trang nghe DOMContentLoaded de khoi tao: phat tong
-           hop 1 lan sau khi script cua view moi da chay. */
-        try {
-          document.dispatchEvent(new Event('DOMContentLoaded',
-            { bubbles: true }));
-        } catch (e) {}
-        hideLoading();
-        shownView = path;
-        syncNav(path);
-        setTitle(path);
-        window.scrollTo(0, scrollY[path] || 0);
-        notifyShown(path);
-      });
+      return activate(path, tpl.content, seq);
     }).catch(function () {
       if (seq !== goSeq) return;
       pendingView = null;
@@ -331,12 +376,22 @@
     go(path, true);
   });
 
+  ['mouseover', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var target = e.target && e.target.closest
+        ? e.target.closest('a[href]') : null;
+      var path = isTabLink(target);
+      if (path === '/ranking' || path === '/lookup') prefetchView(path);
+    }, { passive: true });
+  });
+
   window.addEventListener('popstate', function () {
     var path = normalize(window.location.pathname);
     if (VIEWS.indexOf(path) !== -1 && path !== shownView) go(path, false);
   });
 
   setTitle(current);
+  schedulePrefetch();
   window.__marubatsuShell = {
     go: go,
     currentView: function () { return shownView; }

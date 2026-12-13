@@ -217,6 +217,7 @@
    * tai khoan sau/khach khong thay tien do nguoi truoc tren may chung.
    * Cache guest (chua chon dong bo o modal) giu nguyen. */
   function clearAccountOwnedCaches() {
+    try { sessionStorage.removeItem('marubatsu-ranking-snapshot-v1'); } catch (e) {}
     try {
       var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
       if (owner && owner.indexOf('user:') === 0) {

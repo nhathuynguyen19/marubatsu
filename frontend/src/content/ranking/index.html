@@ -47,6 +47,9 @@
   .rk-reload:disabled { opacity: .55; cursor: default; }
   .rk-reload:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   .rk-updated { font-size: 12.5px; color: #6B7280; }
+  .rk-skeleton { min-height: 64px; border-radius: 14px; background: #E5E7EB; animation: rk-pulse 1.2s ease-in-out infinite; list-style: none; }
+  .dark .rk-skeleton { background: #26262A; }
+  @keyframes rk-pulse { 50% { opacity: .45; } }
   .dark .rk-updated { color: #9CA3AF; }
   .dark .rk-note { color: #9CA3AF; }
   .rk-banner[hidden] { display: none; }
@@ -144,6 +147,38 @@
      trong CACHE client, chuyen ky chi render lai, khong goi mang.
      Chi nut Tai lai moi lay du lieu moi, cooldown chong spam. */
   var CACHE = null, LOADING = false, LAST_LOAD_AT = 0;
+  /* Du lieu cu hien ngay (Chu tich chot 13/12): snapshot period=all
+     trong sessionStorage khoa theo tai khoan; chi GET khi load trang
+     Ranking lan dau va khi bam Tai lai, khong GET ngam/view-shown. */
+  var SNAP_KEY = 'marubatsu-ranking-snapshot-v1';
+  function snapshotOwner() {
+    try {
+      if (!localStorage.getItem('marubatsu-refresh-token')) return 'guest';
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      return me && me.id ? 'user:' + me.id : null;
+    } catch (e) { return null; }
+  }
+  function readSnapshot() {
+    var owner = snapshotOwner();
+    if (!owner) return null;
+    try {
+      var snap = JSON.parse(sessionStorage.getItem(SNAP_KEY) || 'null');
+      if (!snap || snap.owner !== owner || !snap.data ||
+          !snap.data.week || !snap.data.month || !snap.data.lifetime) {
+        if (snap) sessionStorage.removeItem(SNAP_KEY);
+        return null;
+      }
+      return snap;
+    } catch (e) { return null; }
+  }
+  function saveSnapshot(data) {
+    var owner = snapshotOwner();
+    if (!owner) return;
+    try {
+      sessionStorage.setItem(SNAP_KEY, JSON.stringify(
+        { owner: owner, at: Date.now(), data: data }));
+    } catch (e) {}
+  }
   var RELOAD_COOLDOWN_MS = 10000, cooldownTimer = null;
   var q = new URLSearchParams(location.search);
   if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
@@ -386,6 +421,13 @@
       }
     }, 250);
   }
+  function renderSkeleton() {
+    if (podiumEl) podiumEl.innerHTML =
+      '<div class="rk-skeleton" aria-hidden="true"></div>'.repeat(3);
+    if (rankListEl) rankListEl.innerHTML =
+      '<li class="rk-skeleton" aria-hidden="true"></li>'.repeat(5);
+    if (updatedEl) updatedEl.textContent = 'Đang tải xếp hạng…';
+  }
   function loadAll() {
     /* Mot request duy nhat period=all cho ca ba ky. Reload spam bi
        chan boi LOADING + cooldown ke tu lan tai truoc. */
@@ -410,6 +452,7 @@
         throw new Error('ranking: thieu ky trong period=all');
       }
       CACHE = data;
+      saveSnapshot(data);
       if (updatedEl) {
         updatedEl.textContent = 'Đã cập nhật lúc ' +
           new Date().toLocaleTimeString('vi-VN');
@@ -441,6 +484,13 @@
     });
   });
   if (reloadEl) reloadEl.addEventListener('click', function () { loadAll(); });
+  var snap0 = readSnapshot();
+  if (snap0) {
+    CACHE = snap0.data;
+    if (updatedEl) updatedEl.textContent = 'Đã cập nhật lúc ' +
+      new Date(snap0.at).toLocaleTimeString('vi-VN');
+    applyPeriod(PERIOD);
+  } else renderSkeleton();
   loadAll();
 })();
 </script>
