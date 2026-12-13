@@ -294,6 +294,7 @@
   }
   /* Lưu versions + last_sync. last_sync LUÔN = catalog_version. */
   function saveVersions(versions) {
+    seedCountsFromVersion(versions);
     var v = normalizeVersions(versions);
     if (!v || !v.catalog_version) return Promise.resolve(null);
     return cachePut(KEY_VERSIONS, v).then(function () { return v; });
@@ -315,6 +316,89 @@
    * marubatsu-sidebar-stats (giu due da luu) roi phat su kien de
    * layout/Study render lai. Tong that khi catalog tai du se ghi de
    * (catalogTotalWords) nhu cu. */
+  /* Counts dong toan site (Chu tich chot 13/12/2026): mot nguon duy
+   * nhat la count tung nhom cua GET /sync/version (backend cache RAM
+   * truoc database). Client giu ban sao o localStorage
+   * marubatsu-counts-v1 {catalog_version, counts} de render ngay khi
+   * mo trang/offline khong nhay layout; luc moi load offline-data da
+   * kiem tra version (early fetch, throttle 60s dung chung cac tab),
+   * chi khi catalog_version hoac count doi moi ghi cache + render lai.
+   * Moi cho hien so ghi <span data-count="words">…</span> (khoa: courses,
+   * lessons, words, occurrences, grammar_points, kanji, foundations,
+   * written_characters) — khong ghi cung so dich trong HTML. */
+  var COUNT_GROUPS = ['courses', 'lessons', 'words', 'occurrences',
+    'grammar_points', 'kanji', 'foundations', 'written_characters'];
+  var countsState = null; // {catalog_version, counts}
+  function formatCount(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function renderCounts() {
+    if (!countsState || !countsState.counts) return;
+    var els = document.querySelectorAll('[data-count]');
+    for (var i = 0; i < els.length; i++) {
+      var key = els[i].getAttribute('data-count');
+      var n = countsState.counts[key];
+      if (typeof n !== 'number') continue;
+      var text = formatCount(n);
+      if (els[i].textContent !== text) els[i].textContent = text;
+    }
+  }
+  function loadCountsCache() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('marubatsu-counts-v1') || 'null');
+      if (raw && raw.counts && typeof raw.counts === 'object') {
+        countsState = raw;
+        renderCounts();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function seedCountsFromVersion(remote) {
+    try {
+      if (!remote || typeof remote !== 'object') return;
+      var counts = {};
+      var complete = true;
+      COUNT_GROUPS.forEach(function (g) {
+        var c = remote[g] && remote[g].count;
+        if (typeof c === 'number' && c >= 0) counts[g] = c;
+        else complete = false;
+      });
+      if (!complete) return;
+      var version = remote.catalog_version || null;
+      var same = countsState && countsState.catalog_version === version &&
+        COUNT_GROUPS.every(function (g) { return countsState.counts[g] === counts[g]; });
+      if (same) { renderCounts(); return; }
+      countsState = { catalog_version: version, counts: counts };
+      try { localStorage.setItem('marubatsu-counts-v1', JSON.stringify(countsState)); } catch (e) {}
+      renderCounts();
+      window.dispatchEvent(new CustomEvent('marubatsu:counts', { detail: countsState }));
+    } catch (e) {}
+  }
+  /* Render cache ngay khi module nap (defer: DOM da parse) + theo doi
+   * tab-shell thay #content de dien counts cho trang moi chuyen tab,
+   * khong can tung trang tu goi. Observer chi render khi text lech
+   * (renderCounts tu kiem) nen khong vong lap. */
+  if (!loadCountsCache()) {
+    /* Chua co cache counts (ban cu): lay tam count 5 nhom Kho tu
+     * versions IndexedDB da luu, early fetch /sync/version se bo sung
+     * du 8 nhom ngay sau do. */
+    getVersions().then(function (v) {
+      if (!v || !v.groups || countsState) return;
+      var counts = {};
+      Object.keys(v.groups).forEach(function (g) {
+        if (typeof v.groups[g].count === 'number') counts[g] = v.groups[g].count;
+      });
+      if (Object.keys(counts).length) {
+        countsState = { catalog_version: v.catalog_version || null, counts: counts };
+        renderCounts();
+      }
+    }).catch(function () {});
+  }
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    new MutationObserver(function () { renderCounts(); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
   function seedTotalFromVersion(remote) {
     try {
       var count = remote && remote.words && remote.words.count;
@@ -350,6 +434,7 @@
     markVersionChecked();
     var p = fetchNoStore('/sync/version').then(function (remote) {
       seedTotalFromVersion(remote);
+      seedCountsFromVersion(remote);
       return remote;
     }).catch(function () { return null; });
     earlyVersion = { promise: p, at: Date.now() };
@@ -387,6 +472,7 @@
           return { changed: false, groupsChanged: [], versions: stored, countMismatch: [] };
         }
         seedTotalFromVersion(remote);
+        seedCountsFromVersion(remote);
         var groupsChanged = [];
         var countMismatch = [];
         if (!stored || !stored.catalog_version) {
@@ -1029,6 +1115,8 @@
 
   window.MarubatsuCache = {
     getVersions: getVersions,
+    getCounts: function () { return countsState; },
+    renderCounts: renderCounts,
     checkVersion: checkVersion,
     loadCatalog: loadCatalog,
     syncDelta: syncDelta,
