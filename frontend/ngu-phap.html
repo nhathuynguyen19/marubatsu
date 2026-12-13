@@ -43,6 +43,7 @@
      gay tran ngang 16px o 768px. Cho phep ngat token dai trong the +
      modal, khong cat noi dung. overflow-wrap ke thua xuong con. */
   .grammar-card, #grammarModalBody { overflow-wrap: anywhere; }
+  #grammarLoadMore:focus-visible { outline: 3px solid #D97706; outline-offset: 2px; }
 </style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
@@ -192,6 +193,10 @@
         <p class="text-[15px]">Không tải được dữ liệu ngữ pháp. Kiểm tra kết nối rồi thử lại.</p>
         <button id="grammarRetry" type="button" class="mt-3 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold">Thử lại</button>
       </div>
+      <div id="grammarLoadMoreWrap" class="hidden flex-col items-center gap-2 pt-1">
+        <p id="grammarShownInfo" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite"></p>
+        <button id="grammarLoadMore" type="button" class="rounded-full bg-brand text-white text-sm font-semibold hover:brightness-110" style="min-height:44px;padding:10px 24px">Xem thêm</button>
+      </div>
       <p id="grammarEmpty" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]">Không có điểm ngữ pháp nào cho lựa chọn này.</p>
 
     </main>
@@ -242,7 +247,7 @@
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.873c2c635b0b.js" defer></script>
-<script src="assets/chatbot.278fb9e0f3a3.js" defer></script>
+<script src="assets/chatbot.5fb65b691c57.js" defer></script>
   <div id="grammarModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="grammarModalTitle">
     <div id="grammarModalBackdrop" class="absolute inset-0 bg-black/50"></div>
     <div class="relative w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 md:p-6 shadow-xl">
@@ -278,6 +283,13 @@
   var lessonMenu = document.getElementById('lessonMenu');
   var lessonLabel = document.getElementById('lessonLabel');
   var searchInput = document.getElementById('grammarSearch');
+  var loadMoreWrap = document.getElementById('grammarLoadMoreWrap');
+  var loadMoreBtn = document.getElementById('grammarLoadMore');
+  var shownInfo = document.getElementById('grammarShownInfo');
+  /* Chu tich chot 13/12: Ngu phap nut Xem them, moi lan +20 the;
+   * tim/loc van tren toan tap trong bo nho, chi cat render. */
+  var GRAMMAR_PAGE_SIZE = 20;
+  var visibleCount = GRAMMAR_PAGE_SIZE;
 
   var courses = [];
   var lessonsByCourse = {};
@@ -591,6 +603,13 @@
         && (currentLesson === 'all' || p.lessonId === currentLesson)
         && matchesQuery(p);
     });
+    if (deepGrammarId && !deepGrammarDone) {
+      var deepIdx = -1;
+      shown.forEach(function (p, i) { if (String(p.id) === deepGrammarId) deepIdx = i; });
+      if (deepIdx >= visibleCount) visibleCount = deepIdx + 1;
+    }
+    var totalShown = shown.length;
+    shown = shown.slice(0, visibleCount);
     /* Hai cot doc lap kieu tuong gach (Chu tich duyet 11/12): may tinh
      * chia the luan phien vao 2 cot, mo rong mot the chi day the cung cot
      * xuong, cot ben canh khong bi keo dai trong. Dien thoai mot cot doc. */
@@ -610,7 +629,14 @@
         : 'Không có điểm ngữ pháp nào cho lựa chọn này.';
       grammarEmpty.classList.toggle('hidden', shown.length > 0 || loading);
     }
-    updateSubtitle(shown.length);
+    updateSubtitle(totalShown);
+    if (loadMoreWrap) {
+      var hasMore = shown.length < totalShown;
+      loadMoreWrap.classList.toggle('hidden', !hasMore);
+      loadMoreWrap.classList.toggle('flex', hasMore);
+      if (shownInfo) shownInfo.textContent = 'Đang hiện ' + shown.length + ' / ' + totalShown + ' điểm ngữ pháp';
+      if (loadMoreBtn) loadMoreBtn.textContent = 'Xem thêm ' + Math.min(GRAMMAR_PAGE_SIZE, totalShown - shown.length) + ' điểm';
+    }
     if (deepGrammarId && !deepGrammarDone && points.length) {
       var deepPoint = points.filter(function (pt) { return String(pt.id) === deepGrammarId; })[0];
       if (deepPoint) {
@@ -687,6 +713,7 @@
     courseLabel.textContent = currentCourse === 'all' ? 'Khóa' : 'Khóa · ' + currentCourse;
     courseMenu.classList.add('hidden');
     buildLessonMenu();
+    visibleCount = GRAMMAR_PAGE_SIZE;
     renderCards();
   });
   lessonMenu.addEventListener('click', function(e){
@@ -695,6 +722,11 @@
     currentLesson = btn.dataset.lesson;
     lessonLabel.textContent = currentLesson === 'all' ? 'Bài' : 'Bài · ' + btn.textContent;
     lessonMenu.classList.add('hidden');
+    visibleCount = GRAMMAR_PAGE_SIZE;
+    renderCards();
+  });
+  if (loadMoreBtn) loadMoreBtn.addEventListener('click', function(){
+    visibleCount += GRAMMAR_PAGE_SIZE;
     renderCards();
   });
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
@@ -708,6 +740,7 @@
     searchInput.addEventListener('input', function(){
       currentQuery = normalizeText(searchInput.value || '').trim();
       expandedIds = {};
+      visibleCount = GRAMMAR_PAGE_SIZE;
       renderCards();
     });
   }

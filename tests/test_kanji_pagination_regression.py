@@ -41,7 +41,6 @@ def test_kanji_pagination_controls_and_slice():
         text = path.read_text(encoding="utf-8")
         for element_id in (
             "kanjiPagination",
-            "kanjiPerPage",
             "kanjiPageInfo",
             "kanjiFirstPage",
             "kanjiPrevPage",
@@ -50,7 +49,7 @@ def test_kanji_pagination_controls_and_slice():
             "kanjiLastPage",
         ):
             assert f'id="{element_id}"' in text, (path, element_id)
-        assert '<option value="20" selected>20 chữ/trang</option>' in text, path
+        assert 'id="kanjiPerPage"' not in text, path  # co dinh 20/trang (13/12)
         assert "var perPage = 20;" in text, path
         assert "rows.slice(start, start + perPage)" in text, path
         assert "pageRows.forEach" in text, path
@@ -61,8 +60,7 @@ def test_kanji_search_filter_and_page_size_reset_to_first_page():
     src = KANJI_FILES[0].read_text(encoding="utf-8")
     assert "searchInput.addEventListener('input', function () { currentPage = 1; render(); })" in src
     assert "onPick(t);\n      currentPage = 1;" in src
-    assert "perPageSelect.addEventListener('change'" in src
-    assert "perPage = parseInt(perPageSelect.value, 10) || 20;\n    currentPage = 1;" in src
+    assert "perPageSelect" not in src
     # Lọc toàn bộ tập trước, phân trang sau.
     assert "var rows = dataLoaded ? filtered() : [];" in src
     assert "Math.ceil(rows.length / perPage)" in src
