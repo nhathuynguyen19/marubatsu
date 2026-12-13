@@ -614,9 +614,13 @@
       '}' +
       '.dark #mbChatPanel{border-color:#2A2A2A}' +
       '.dark #mbChatPanel{background:#141414;color:#F5F5F5}' +
-      '.mb-chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E5E7EB}' +
+      '.mb-chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E5E7EB;flex:0 0 auto}' +
       '.dark .mb-chat-head{border-color:#2A2A2A}' +
-      '.mb-chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}' +
+      /* Loi 17:43 13/12: mo Cai dat thi khoi chat flex:1 bi nen ve 0
+       * nhung form Gui van tran ve de len cai dat. Cai dat thay the han
+       * khoi chat/opt-in, chiem het chieu cao con lai va tu cuon. */
+      '#mbChatPanel.mb-settings-open .mb-chat-main,#mbChatPanel.mb-settings-open .mb-chat-optin{display:none!important}' +
+      '.mb-chat-msgs{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}' +
       '.mb-msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}' +
       '.mb-msg.me{align-self:flex-end;background:#2F4B7C;color:#fff}' +
       '.mb-msg.bot{align-self:flex-start;background:#F1F3F5}' +
@@ -624,7 +628,7 @@
       '.mb-cites{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
       '.mb-cite{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid #B9C6DC;color:#2F4B7C;text-decoration:none;background:#EDF1F8}' +
       '.dark .mb-cite{background:#1F2A3F;color:#B9C6DC;border-color:#33415E}' +
-      '.mb-chat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E5E7EB}' +
+      '.mb-chat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E5E7EB;flex:0 0 auto}' +
       '.dark .mb-chat-form{border-color:#2A2A2A}' +
       '.mb-chat-input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit}' +
       '.mb-btn{padding:9px 14px;border-radius:12px;border:none;background:#2F4B7C;color:#fff;cursor:pointer;font-size:14px}' +
@@ -633,8 +637,9 @@
       '.mb-btn.danger{background:#B3261E}' +
       '.mb-note{font-size:12.5px;line-height:1.55;color:#6B7280}' +
       '.dark .mb-note{color:#9CA3AF}' +
-      '.mb-settings{padding:12px;display:none;flex-direction:column;gap:9px;overflow-y:auto}' +
+      '.mb-settings{padding:12px;display:none;flex-direction:column;gap:9px;overflow-y:auto;flex:1 1 auto;min-height:0;scrollbar-width:thin;scrollbar-gutter:stable}' +
       '.mb-settings.open{display:flex}' +
+      '.mb-settings>*{flex:0 0 auto}' +
       '.mb-field{display:flex;flex-direction:column;gap:4px;font-size:13px}' +
       '.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit;min-width:0}';
     document.head.appendChild(s);
@@ -809,6 +814,11 @@
       els.msgs.textContent = '';
       els.main.style.display = 'none';
       els.settings.classList.remove('open');
+      els.panel.classList.remove('mb-settings-open');
+      if (els.settingsBtn) {
+        els.settingsBtn.setAttribute('aria-expanded', 'false');
+        els.settingsBtn.textContent = 'Cài đặt';
+      }
       els.optin.style.display = 'block';
     });
   }
@@ -866,6 +876,7 @@
     var spacer = el('span'); spacer.style.flex = '1'; head.appendChild(spacer);
     var settingsBtn = el('button', 'mb-btn ghost', 'Cài đặt');
     settingsBtn.type = 'button';
+    settingsBtn.setAttribute('aria-expanded', 'false');
     head.appendChild(settingsBtn);
     var closeBtn = el('button', 'mb-chat-close', '×');
     closeBtn.type = 'button';
@@ -873,7 +884,7 @@
     head.appendChild(closeBtn);
     panel.appendChild(head);
 
-    var optin = el('div');
+    var optin = el('div', 'mb-chat-optin');
     optin.style.padding = '16px';
     optin.appendChild(el('p', null,
       'Chatbot trả lời từ nội dung Marubatsu ngay trên máy của bạn, không tốn chi phí cho Marubatsu.'));
@@ -887,7 +898,7 @@
     optin.appendChild(enableBtn);
     panel.appendChild(optin);
 
-    var main = el('div');
+    var main = el('div', 'mb-chat-main');
     main.style.display = 'none';
     main.style.flexDirection = 'column';
     main.style.flex = '1';
@@ -966,7 +977,7 @@
     bubble.appendChild(svg);
     document.body.appendChild(bubble);
 
-    els = { panel: panel, bubble: bubble, optin: optin, main: main, msgs: msgs,
+    els = { panel: panel, bubble: bubble, optin: optin, main: main, msgs: msgs, settingsBtn: settingsBtn,
       input: input, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine };
     placePanel();
@@ -985,7 +996,11 @@
     try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
     if (enabled && !state.index) enableChat();
     settingsBtn.addEventListener('click', function () {
-      settings.classList.toggle('open');
+      var open = settings.classList.toggle('open');
+      panel.classList.toggle('mb-settings-open', open);
+      settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      settingsBtn.textContent = open ? 'Đóng cài đặt' : 'Cài đặt';
+      if (open) settings.scrollTop = 0;
       renderSettings();
     });
     enableBtn.addEventListener('click', enableChat);

@@ -263,3 +263,16 @@ def test_tab_shell_does_not_swallow_deep_link_query():
     khong bi chuyen tab nuot mat ?q=&id= (QA click 16:xx 13/12)."""
     shell = (ROOT / "frontend/assets/tab-shell.js").read_text(encoding="utf-8")
     assert "if (url.search || url.hash) return null;" in shell
+
+
+def test_settings_replaces_chat_no_composer_overlap():
+    """Anh Chu tich 17:43 13/12: mo Cai dat, form Gui de len mo ta/o nhap.
+    Cai dat phai thay the han khoi chat/opt-in va tu cuon trong panel."""
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    assert "#mbChatPanel.mb-settings-open .mb-chat-main" in src
+    assert "#mbChatPanel.mb-settings-open .mb-chat-optin{display:none!important}" in src
+    assert "panel.classList.toggle('mb-settings-open', open)" in src
+    assert ".mb-settings{padding:12px;display:none;flex-direction:column;gap:9px;overflow-y:auto;flex:1 1 auto;min-height:0" in src
+    assert ".mb-settings>*{flex:0 0 auto}" in src
+    assert ".mb-chat-msgs{flex:1;min-height:0;overflow-y:auto" in src
+    assert "els.panel.classList.remove('mb-settings-open')" in src
