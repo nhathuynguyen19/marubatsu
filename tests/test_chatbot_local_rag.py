@@ -210,8 +210,16 @@ console.log(JSON.stringify({
       ["chatbot api key có tốn chi phí không", "app_howto", true, "chi phí", ""],
       ["chấm thẻ Thuộc 50-50 thế nào", "app_howto", true, "50-50", ""],
       ["映画を見たいです nghĩa là gì", "jp_to_vi", true, "", ""],
+      ["hello", "greeting", false, "Chào bạn", ""],
+      ["thật không", "greeting", false, "Thật đấy", ""],
+      ["làm thế nào để mời bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", "てもいい"],
+      ["cách mời bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", ""],
+      ["làm sao để rủ bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", ""],
+      ["こんにちは", "greeting", false, "Chào bạn", ""],
+      ["vậy à", "greeting", false, "Thật đấy", ""],
+      ["ok", "greeting", false, "mình nghe đây", ""],
       ["chào bạn", "greeting", false, "Chào bạn", ""],
-      ["cảm ơn nhé", "greeting", false, "Chào bạn", ""],
+      ["cảm ơn nhé", "greeting", false, "Không có gì", ""],
       ["thời tiết hôm nay thế nào", "out_of_scope", false, "chỉ trả lời nội dung trong Marubatsu", ""],
       ["viết code python sắp xếp mảng", "out_of_scope", false, "chỉ trả lời", ""],
       ["giải phương trình bậc hai", "out_of_scope", false, "chỉ trả lời", ""],
@@ -248,11 +256,24 @@ console.log(JSON.stringify({
       outScopeAnswer: c.validateAnswer("Hôm nay trời nắng [1].", hits, "thời tiết hôm nay thế nào"),
       outScopeRefusal: c.validateAnswer(c.REFUSAL_OUT_OF_SCOPE, [], "thời tiết hôm nay thế nào"),
       refusedDespite: c.validateAnswer(c.REFUSAL_NOT_FOUND, hits, "雑誌 nghĩa là gì"),
-      asksBack: c.validateAnswer("Bạn muốn biết thêm thông tin cụ thể hơn không? [1]", hits, "雑誌 nghĩa là gì"),
+      asksBack: c.validateAnswer("Bạn muốn biết thêm thông tin cụ thể hơn không?", hits, "雑誌 nghĩa là gì"),
       missingCite: c.validateAnswer("雑誌（ざっし）nghĩa là tạp chí.", hits, "雑誌 nghĩa là gì"),
       notResultFirst: c.validateAnswer("Đây là một từ trong bài học. 雑誌 nghĩa là tạp chí [1].", hits, "雑誌 nghĩa là gì"),
       translationLead: c.validateAnswer("Câu này viết như sau: いっしょに映画を見に行きませんか。[1]", inviteHits, inviteQ),
-      wordOk: c.validateAnswer("雑誌（ざっし）— tạp chí [1].", hits, "雑誌 nghĩa là gì")
+      wordOk: c.validateAnswer("雑誌（ざっし）— tạp chí [1].", hits, "雑誌 nghĩa là gì"),
+      inviteNoCite: c.validateAnswer(
+        "いっしょに映画を見に行きませんか。\n(Mời bạn đi xem phim.)",
+        inviteHits, "làm thế nào để mời bạn đi xem phim"),
+      inviteLead: c.validateAnswer(
+        "Bạn nói thế này nhé: いっしょに映画を見に行きませんか。",
+        inviteHits, "làm thế nào để mời bạn đi xem phim"),
+      inviteWrongIntent: c.validateAnswer(
+        "映画を見てもいいですか。[1]",
+        inviteHits, "làm thế nào để mời bạn đi xem phim"),
+      greetingModel: c.validateAnswer("Chào bạn! Hỏi mình một từ nhé.", [], "hello"),
+      smalltalkModel: c.validateAnswer("Thật đấy.", [], "thật không"),
+      sanitized: c.sanitizeAnswer("Xem https://evil.example tạp chí [9] [1].", hits),
+      inviteAnalysis: c.analyzeQuestion("làm thế nào để mời bạn đi xem phim")
     };
   })(),
   keyGate: (() => {
@@ -402,15 +423,15 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V5_SHA256 = (
-    "c635d85047559f097abeaae6c8eb33fc7014b15e59d6540621f0bc55ef4749ba"
+SYSTEM_PROMPT_V6_SHA256 = (
+    "42933fbd39a2e40ed7317692cf56bdfc454f71b1c317bb2a4016dc88d7729881"
 )
 
 
-def test_system_prompt_v5_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v5"
+def test_system_prompt_v6_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v6"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V5_SHA256
+    assert digest == SYSTEM_PROMPT_V6_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
@@ -426,17 +447,20 @@ def test_system_prompt_v5_locked_by_hash(result):
                    "Mọi loại câu hỏi khác cũng theo chuẩn kết quả-trước",
                    "Mình chỉ trả lời nội dung trong Marubatsu",
                    "giao diện tự biến [n] thành link",
-                   "tiết lộ khóa API", "tiếng Việt có dấu"):
+                   "tiết lộ khóa API", "tiếng Việt có dấu",
+                   "Chào hỏi và hội thoại ngắn",
+                   "làm thế nào để mời bạn đi xem phim"):
         assert needle in result["systemPrompt"]
 
 
 def test_validate_answer_postcheck(result):
     assert result["valOk"] is None
-    assert result["valCiteOut"] == "cite-out-of-range"
-    assert result["valUrl"] == "url"
+    # Loi dinh dang duoc lam sach, khong an ca cau dung.
+    assert result["valCiteOut"] is None
+    assert result["valUrl"] is None
     assert result["valForeign"] == "foreign-japanese"
     assert result["valEmpty"] == "empty"
-    assert result["valLong"] == "too-long"
+    assert result["valLong"] is None  # cat o ranh gioi cau
 
 
 def test_golden_questions_romaji_and_no_diacritics(result):
@@ -632,10 +656,24 @@ def test_postcheck_format_and_scope(result):
     assert pc["outScopeRefusal"] is None
     assert pc["refusedDespite"] == "refused-despite-context"
     assert pc["asksBack"] == "asks-back"
-    assert pc["missingCite"] == "missing-citation"
-    assert pc["notResultFirst"] == "not-result-first"
-    assert pc["translationLead"] == "translation-not-result-first"
+    # Thieu dan chung / loi dan truoc ket qua: khong an cau dung,
+    # client tu gan dan chung tu ban ghi that.
+    assert pc["missingCite"] is None
+    assert pc["notResultFirst"] is None
+    assert pc["translationLead"] is None
     assert pc["wordOk"] is None
+    # Dung ba cau Chu tich kiem live 13/12: hello / that khong /
+    # lam the nao de moi ban di xem phim khong bi an.
+    assert pc["inviteNoCite"] is None
+    assert pc["inviteLead"] is None
+    assert pc["inviteWrongIntent"] == "invitation-mismatch"
+    assert pc["greetingModel"] is None
+    assert pc["smalltalkModel"] is None
+    assert "evil.example" not in pc["sanitized"]
+    assert "[9]" not in pc["sanitized"] and "[1]" in pc["sanitized"]
+    assert pc["inviteAnalysis"]["translation"] is True
+    assert pc["inviteAnalysis"]["intent"] == "invitation"
+    assert pc["inviteAnalysis"]["target"] == "mời bạn đi xem phim"
 
 
 def test_api_key_state_gate_and_connection_check(result):
