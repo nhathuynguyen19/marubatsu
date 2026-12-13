@@ -61,3 +61,36 @@ async def list_audit(session: AsyncSession, *, limit: int = 50, offset: int = 0)
         .limit(limit).offset(offset)
     )).all()
     return list(rows), int(total or 0)
+
+
+async def list_db_audit(session: AsyncSession, *, limit: int = 50,
+                        offset: int = 0, table_name: str | None = None,
+                        actor_id=None, action: str | None = None,
+                        row_pk: str | None = None):
+    """Đọc db_audit_log (V32) — chỉ gọi sau require_admin.
+
+    Lọc theo bảng/actor/action/khóa dòng, mới nhất trước. Việc đọc
+    này là Read nhạy cảm: router ghi admin_audit_log
+    action='db_audit.read' kèm bộ lọc đã dùng.
+    """
+    from app.models.db_audit import DbAuditLog
+
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
+    stmt = select(DbAuditLog)
+    count_stmt = select(func.count()).select_from(DbAuditLog)
+    for column, value in (
+        (DbAuditLog.table_name, table_name),
+        (DbAuditLog.actor_id, actor_id),
+        (DbAuditLog.action, action),
+        (DbAuditLog.row_pk, row_pk),
+    ):
+        if value is not None:
+            stmt = stmt.where(column == value)
+            count_stmt = count_stmt.where(column == value)
+    total = await session.scalar(count_stmt)
+    rows = (await session.scalars(
+        stmt.order_by(DbAuditLog.seq.desc())
+        .limit(limit).offset(offset)
+    )).all()
+    return list(rows), int(total or 0)
