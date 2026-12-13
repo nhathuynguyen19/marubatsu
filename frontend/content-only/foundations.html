@@ -300,10 +300,14 @@
       show(detailCache[item.id]);
       return;
     }
-    /* API list hien tra ca content; chi tai detail rieng neu sau nay
-     * list duoc rut gon va item chua co noi dung chi tiet. */
-    fetch(apiBase() + '/catalog/foundations/' + encodeURIComponent(item.id), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    /* Detail cache-first IndexedDB (co cache 0 GET); miss moi tai
+     * rieng roi luu. Khong co MarubatsuCache thi fetch thang nhu cu. */
+    var cache = window.MarubatsuCache;
+    var loadDetail = (cache && cache.getFoundationDetail)
+      ? cache.getFoundationDetail(item.id)
+      : fetch(apiBase() + '/catalog/foundations/' + encodeURIComponent(item.id), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    loadDetail
       .then(function (data) {
         var detail = (data && (data.detail_markdown || data.content)) || '';
         if (data && data.example && detail.indexOf(data.example) === -1) {
@@ -368,21 +372,57 @@
     rebuildGroupMenu();
     render();
   }
-  /* V27 list nhe: khong content/example; detail tai rieng khi mo modal. */
-  fetch(apiBase() + '/catalog/foundations?light=true', { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function (data) {
-      var list = Array.isArray(data) ? data : (data && data.items) || [];
-      if (!list.length) { useSample(); return; }
-      items = list.map(normalizeItem).sort(function (a, b) {
-        return a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, 'vi');
-      });
-      usingApi = true;
-      sampleEl.classList.add('hidden');
-      rebuildGroupMenu();
-      render();
-    })
-    .catch(useSample);
+  function applyFoundations(list) {
+    if (!list.length) { useSample(); return; }
+    items = list.map(normalizeItem).sort(function (a, b) {
+      return a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, 'vi');
+    });
+    usingApi = true;
+    sampleEl.classList.add('hidden');
+    rebuildGroupMenu();
+    render();
+  }
+  var foundationsLoaded = false;
+  var foundationsLoading = false;
+  /* Cache-first dai han (Chu tich duyet 13/12): co cache IndexedDB thi
+   * hien ngay 0 GET ke ca offline; chi cold moi GET list nhe. Version
+   * doi thi sync cap nhat cache + su kien lazy-group-updated. Loi khi
+   * da co du lieu that thi giu nguyen, chua co moi dung mau. */
+  function loadFoundations() {
+    if (foundationsLoaded || foundationsLoading) return;
+    var cache = window.MarubatsuCache;
+    if (!cache || !cache.loadLazyGroup) { loadFoundationsDirect(); return; }
+    foundationsLoading = true;
+    cache.loadLazyGroup('foundations').then(function (res) {
+      foundationsLoaded = true;
+      applyFoundations(res.items || []);
+    }).catch(function () {
+      if (!usingApi) useSample();
+    }).then(function () { foundationsLoading = false; });
+  }
+  function loadFoundationsDirect() {
+    if (foundationsLoading) return;
+    foundationsLoading = true;
+    fetch(apiBase() + '/catalog/foundations?light=true', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        foundationsLoaded = true;
+        applyFoundations(Array.isArray(data) ? data : (data && data.items) || []);
+      })
+      .catch(function () { if (!usingApi) useSample(); })
+      .then(function () { foundationsLoading = false; });
+  }
+  document.addEventListener('DOMContentLoaded', loadFoundations);
+  window.addEventListener('marubatsu:view-shown', function (ev) {
+    if (ev && ev.detail && ev.detail.view === '/foundations') loadFoundations();
+  });
+  window.addEventListener('marubatsu:lazy-group-updated', function (ev) {
+    if (ev && ev.detail && ev.detail.group === 'foundations' && Array.isArray(ev.detail.items)) {
+      detailCache = {};
+      foundationsLoaded = true;
+      applyFoundations(ev.detail.items);
+    }
+  });
 })();
 </script>
 </div>
