@@ -25,16 +25,22 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
+from fastapi.responses import JSONResponse
 
 from app.models import User
 from app.heavy_queue import heavy_api_slot
 from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
 from app.schemas import (
+    CatalogVersionsOut,
+    CustomWordOut,
     DeltaOut,
     FullCatalogOut,
     GroupVersionOut,
+    LearningProgressOut,
     SyncPushIn,
+    SyncPushSlimOut,
     SyncVersionOut,
+    UserStudyStateOut,
 )
 from app.services.catalog_versions import GroupVersion
 from app.services.ranking_cache import invalidate_ranking_cache
@@ -131,12 +137,18 @@ async def get_full_catalog(
 async def push_progress(
     body: SyncPushIn,
     background: BackgroundTasks,
+    slim: bool = Query(
+        False,
+        description="1 = response gọn chỉ phần đã gộp, không catalog",
+    ),
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
     _slot: None = Depends(heavy_api_slot),
 ):
     """Đẩy tiến độ + trạng thái từ cache client lên để gộp, rồi trả
-    toàn bộ FullCatalog đã gộp (client thay cache 1 lần).
+    toàn bộ FullCatalog đã gộp (client thay cache 1 lần), hoặc
+    response gọn SyncPushSlimOut khi `?slim=1` (chỉ phần đã gộp,
+    không catalog — sync thường của client mới).
     `mode="merge"` (Q4): tiến độ gộp theo từng trường — chỉ dùng cho
     lần đồng bộ lúc đăng nhập qua modal."""
     result = await service.push(
@@ -186,9 +198,33 @@ async def push_progress(
             )
             for item in body.custom_words
         ],
+        slim=slim,
     )
     # Hàng đợi chấm local tính điểm kỳ lúc sync nên invalidate
     # mọi kỳ (trước đây sync không sinh điểm, chỉ trọn đời).
     invalidate_ranking_cache()
     background.add_task(record_last_sync_background, user.id)
+    if slim:
+        out = SyncPushSlimOut(
+            progress=[
+                LearningProgressOut.model_validate(row)
+                for row in result.progress
+            ],
+            study_states=[
+                UserStudyStateOut.model_validate(row)
+                for row in result.study_states
+            ],
+            custom_words=[
+                CustomWordOut.model_validate(row)
+                for row in result.custom_words
+            ],
+            versions=(
+                CatalogVersionsOut.model_validate(result.versions)
+                if result.versions is not None
+                else None
+            ),
+        )
+        return JSONResponse(
+            content=out.model_dump(mode="json", exclude_none=True)
+        )
     return result

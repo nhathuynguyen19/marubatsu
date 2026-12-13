@@ -1913,7 +1913,7 @@
     var local = readLocalWords();
     if (!local.length) return loadList();
     setStatus('Đang đồng bộ ' + local.length + ' từ lưu trên thiết bị lên tài khoản…');
-    return apiWithBusyRetry('/sync/push', {
+    return apiWithBusyRetry('/sync/push?slim=1', {
       method: 'POST',
       body: {
         custom_words: local.map(function (w) {

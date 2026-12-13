@@ -38,6 +38,10 @@
   var SYNC_PENDING_KEY_PREFIX = "marubatsu-sync-pending-v1:";
   var STUDY_SCOPE = "study";
   var LAST_SYNC_KEY = "marubatsu-last-sync-at"; // auth.js doc de hien dropdown
+  /* Moc updated_at cua study state da sync thanh cong, theo tai khoan
+   * (push chi thay doi 13/12): state khong moi hon moc nay thi khong
+   * gui lai trong sync thuong. Merge lan dau van gui du. */
+  var STATE_PUSHED_KEY_PREFIX = "marubatsu-state-pushed-at-v1:";
 
   var els = null;          // {overlay, btnSync, btnSkip, btnLogout, busy, error, toast}
   var pending = null;      // {uid, full, resolve} khi modal dang mo
@@ -188,6 +192,18 @@
     if (!uid) return;
     try { window.localStorage.removeItem(SYNC_PENDING_KEY_PREFIX + uid); } catch (e) {}
   }
+  function statePushedAt(uid) {
+    if (!uid) return null;
+    var v = lsGet(STATE_PUSHED_KEY_PREFIX + uid);
+    return (v && !isNaN(Date.parse(v))) ? v : null;
+  }
+  function markStatePushed(uid, updatedAt) {
+    if (!uid || !updatedAt || isNaN(Date.parse(updatedAt))) return;
+    var cur = statePushedAt(uid);
+    if (!cur || Date.parse(updatedAt) > Date.parse(cur)) {
+      lsSet(STATE_PUSHED_KEY_PREFIX + uid, updatedAt);
+    }
+  }
   function hasLocalUserData(gradeCache, studyState) {
     return Object.keys(gradeCache).length > 0 || !!studyState;
   }
@@ -256,17 +272,33 @@
       updated_at: (studyState.updated_at && !isNaN(Date.parse(studyState.updated_at))) ? studyState.updated_at : nowIso
     }];
   }
-  function buildPushBody(mode, gradeCache, studyState) {
+  /* Push chi thay doi (Chu tich duyet 13/12): sync thuong (nut/timer)
+   * chi gui dong pushed=false + state moi hon moc da sync; khong co
+   * gi moi thi body rong -> pushNow khong goi request. Merge lan dau
+   * dang nhap (modal/may tin cay) van gui TOAN BO de gop dung luat
+   * theo truong va thay cache bang ban server. */
+  function buildPushBody(mode, gradeCache, studyState, uid) {
     var nowIso = new Date().toISOString(), progress = [], sent = [];
+    var mergeAll = mode === "merge";
     Object.keys(gradeCache).forEach(function (k) {
+      if (!mergeAll && gradeCache[k].pushed !== false) return;
       var item = progressPushItem(gradeCache[k], nowIso);
       if (!item) return;
       progress.push(item);
       sent.push({ key: k, last_marked_at: item.last_marked_at, wasUnpushed: gradeCache[k].pushed === false });
     });
-    var body = { progress: progress, states: statesPushItems(studyState, nowIso) };
+    var states = [];
+    if (studyState) {
+      var pushedAt = statePushedAt(uid);
+      var stateTs = Date.parse(studyState.updated_at || 0) || 0;
+      if (mergeAll || !pushedAt || stateTs > Date.parse(pushedAt)) {
+        states = statesPushItems(studyState, nowIso);
+      }
+    }
+    var body = { progress: progress, states: states };
     if (mode) body.mode = mode;
-    return { body: body, sent: sent };
+    return { body: body, sent: sent,
+      sentStateUpdatedAt: states.length ? states[0].updated_at : null };
   }
 
   function el(tag, cls, text) {
@@ -381,10 +413,11 @@
     }
     syncInFlight = true;
     setBusy(true, "Đang đồng bộ…");
-    var built = buildPushBody("merge", readGradeCache(), readStudyState());
+    var built = buildPushBody("merge", readGradeCache(), readStudyState(), p.uid);
     authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
       applyFullToLocal(merged, true, p.uid);
+      markStatePushed(p.uid, built.sentStateUpdatedAt);
       if (els && els.trustBox) setTrustedDevice(p.uid, !!els.trustBox.checked);
       setFlag(p.uid, "synced");
       clearPendingMark(p.uid);
@@ -485,10 +518,11 @@
          * khong modal. Loi thi giu du lieu, lan check sau thu lai. */
         if (syncInFlight) return { shown: false, reason: "syncing" };
         syncInFlight = true;
-        var builtTrusted = buildPushBody("merge", gradeCache, studyState);
+        var builtTrusted = buildPushBody("merge", gradeCache, studyState, uid);
         return authedApi("/sync/push", { method: "POST", body: builtTrusted.body, syncVersionCheck: true }).then(function (merged) {
           syncInFlight = false;
           if (merged) applyFullToLocal(merged, true, uid);
+          markStatePushed(uid, builtTrusted.sentStateUpdatedAt);
           setFlag(uid, "synced"); clearPendingMark(uid);
           markLastSync();
           return { shown: false, reason: "trusted-auto-sync", full: merged || null };
@@ -559,14 +593,14 @@
          * syncNow skipCheck sau cham); phai qua modal chon truoc. */
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
       }
-      var built = buildPushBody(null, gradeCache, studyState);
+      var built = buildPushBody(null, gradeCache, studyState, uid);
       if (!built.body.progress.length && !built.body.states.length) {
         markLastSync();
         refreshLazyCatalog();
         if (opts.notify) showToast("Đã đồng bộ");
         return { pushed: 0, skipped422: 0, loggedIn: true };
       }
-      return authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
+      return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
         if (full) {
           mergeServerProgress(gradeCache, full.progress);
           var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
@@ -582,6 +616,8 @@
           });
           writeCaches(gradeCache, studyState, uid);
         }
+        markStatePushed(uid, built.sentStateUpdatedAt);
+        if (studyState) markStatePushed(uid, studyState.updated_at);
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
         markLastSync();
         refreshLazyCatalog();
