@@ -9,6 +9,7 @@ Kiem tinh: key khong gui toi Marubatsu (khong endpoint chat phia
 server), render textContent (khong innerHTML voi noi dung model),
 chi muc chi tao khi bat (opt-in), tat xoa DB.
 """
+import hashlib
 import json
 import shutil
 import subprocess
@@ -73,7 +74,31 @@ console.log(JSON.stringify({
   fbCors: c.fallbackReason(new TypeError("Failed to fetch"), 0),
   hrefs: Object.fromEntries(docs.map(d => [d.type, d.href])),
   faqHrefs: docs.filter(d => d.type === "faq").map(d => d.href),
-  providers: c.PROVIDERS.map(p => p.id)
+  providers: c.PROVIDERS.map(p => p.id),
+  promptVersion: c.SYSTEM_PROMPT_VERSION,
+  systemPrompt: c.SYSTEM_PROMPT,
+  reqSystem: JSON.parse(req.options.body).messages[0].content,
+  reqTemp: JSON.parse(req.options.body).temperature,
+  reqMaxTokens: JSON.parse(req.options.body).max_tokens,
+  reqUser: JSON.parse(req.options.body).messages[1].content,
+  romajiTop: ask("zasshi nghia la gi")[0].doc.id,
+  romajiOnlyTop: ask("zasshi")[0].doc.id,
+  noDiacriticsTop: ask("nghia cua tap chi")[0].doc.id,
+  contextHasRomaji: c.contextText(hitsWord).includes("zasshi"),
+  valOk: c.validateAnswer("雑誌（ざっし）nghĩa là tạp chí [1].", hitsWord),
+  valCiteOut: c.validateAnswer("Tạp chí [9].", hitsWord),
+  valUrl: c.validateAnswer("Xem https://evil.example [1].", hitsWord),
+  valForeign: c.validateAnswer("雑誌は面白いです [1].", hitsWord),
+  valEmpty: c.validateAnswer("  ", hitsWord),
+  valLong: c.validateAnswer("a".repeat(2001), hitsWord),
+  golden: {
+    word: ask("雑誌 nghĩa là gì")[0].doc.id,
+    unknownRelevant: c.relevant(ask("xyzqq không tồn tại")),
+    grammar: ask("〜てもいい dùng khi nào")[0].doc.id,
+    faq: ask("đăng nhập thế nào")[0].doc.id,
+    noDiacritics: ask("nghia cua tap chi")[0].doc.id,
+    romaji: ask("zasshi")[0].doc.id
+  }
 }));
 """
 
@@ -182,3 +207,57 @@ def test_target_pages_accept_deep_link_params():
     js = CHATBOT_JS.read_text(encoding="utf-8")
     # Model chi ghi [n]; client gan link that, khong innerHTML noi dung model
     assert "renderAnswerWithCites" in js
+
+
+# System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
+# Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
+# cau hoi vang; test nay khoa hash de khong sua ngam.
+SYSTEM_PROMPT_V1_SHA256 = (
+    "33a854f328d76f9ef68621e88df3cd061d0b2b70f2f47931f98c90ec880defa5"
+)
+
+
+def test_system_prompt_v1_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v1"
+    digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
+    assert digest == SYSTEM_PROMPT_V1_SHA256
+    # Moi model deu nhan dung prompt goc + tham so co dinh.
+    assert result["reqSystem"] == result["systemPrompt"]
+    assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
+    assert result["reqUser"].startswith("CONTEXT:\n[1] ")
+    assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
+    for needle in ("Chỉ dùng thông tin trong khối CONTEXT", "Không bịa",
+                   "giao diện tự biến [n] thành link",
+                   "tiết lộ khóa API", "tiếng Việt có dấu"):
+        assert needle in result["systemPrompt"]
+
+
+def test_validate_answer_postcheck(result):
+    assert result["valOk"] is None
+    assert result["valCiteOut"] == "cite-out-of-range"
+    assert result["valUrl"] == "url"
+    assert result["valForeign"] == "foreign-japanese"
+    assert result["valEmpty"] == "empty"
+    assert result["valLong"] == "too-long"
+
+
+def test_golden_questions_romaji_and_no_diacritics(result):
+    """Cau hoi vang truy xuat: tu/ngu phap/FAQ/khong dau/romaji."""
+    g = result["golden"]
+    assert g["word"] == "word:w1"
+    assert g["unknownRelevant"] is False  # ngoai pham vi: khong goi model
+    assert g["grammar"] == "grammar:g1"
+    assert g["faq"].startswith("faq:")
+    assert g["noDiacritics"] == "word:w1"
+    assert g["romaji"] == "word:w1"
+    assert result["romajiTop"] == "word:w1"
+    assert result["noDiacriticsTop"] == "word:w1"
+    # Romaji chi de truy xuat, khong vao CONTEXT -> model khong phien am.
+    assert result["contextHasRomaji"] is False
+
+
+def test_tab_shell_does_not_swallow_deep_link_query():
+    """Click citation tu shell: link co query phai dieu huong day du,
+    khong bi chuyen tab nuot mat ?q=&id= (QA click 16:xx 13/12)."""
+    shell = (ROOT / "frontend/assets/tab-shell.js").read_text(encoding="utf-8")
+    assert "if (url.search || url.hash) return null;" in shell
