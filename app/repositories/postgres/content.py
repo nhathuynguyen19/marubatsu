@@ -1,5 +1,7 @@
 """Bản cài đặt Postgres nhóm nội dung dùng chung — Database v2 §3.1."""
 
+from __future__ import annotations
+
 from datetime import datetime
 from uuid import UUID
 
@@ -220,10 +222,56 @@ class PostgresWordRepository(
 class PostgresWordOccurrenceRepository(
     PostgresEntityRepository[WordOccurrence], WordOccurrenceRepository
 ):
-    """Lần xuất hiện — không cờ, gỡ là xóa vật lý dòng."""
+    """Lần xuất hiện — không cờ, gỡ là xóa vật lý dòng.
+
+    Business xóa mềm từ (Chủ tịch duyệt 13/12/2026): occurrence của
+    từ đã xóa mềm GIỮ trong DB để khôi phục nguyên trạng, nhưng
+    loại khỏi mọi đường đọc hiện hành (list/cache/counts/delta) —
+    chỉ đường nội bộ cần occurrence của từ đã xóa mới truyền
+    ``include_deleted_word=True``.
+    """
 
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, WordOccurrence)
+
+    @staticmethod
+    def _word_visible_filters(*, only_public: bool = False) -> list:
+        filters = [
+            Word.is_deleted.is_(False),
+            Word.is_activated.is_not(False),
+        ]
+        if only_public:
+            filters.append(Word.is_public.is_(True))
+        return filters
+
+    async def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+        include_deleted_word: bool = False,
+    ) -> list[WordOccurrence]:
+        stmt = select(WordOccurrence)
+        if not include_deleted_word:
+            stmt = stmt.join(
+                Word, Word.id == WordOccurrence.word_id
+            ).where(*self._word_visible_filters(only_public=only_public))
+        stmt = (
+            stmt.where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def get_by_lesson_and_word(
         self, lesson_id: UUID, word_id: UUID
@@ -242,11 +290,17 @@ class PostgresWordOccurrenceRepository(
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
+        stmt = select(WordOccurrence).where(
+            WordOccurrence.lesson_id == lesson_id
+        )
+        if not include_deleted_word:
+            stmt = stmt.join(
+                Word, Word.id == WordOccurrence.word_id
+            ).where(*self._word_visible_filters(only_public=only_public))
         stmt = (
-            select(WordOccurrence)
-            .where(WordOccurrence.lesson_id == lesson_id)
-            .where(
+            stmt.where(
                 *self._visibility_filters(only_public=only_public)
             )
             .order_by(*self._pk_order())
@@ -262,11 +316,17 @@ class PostgresWordOccurrenceRepository(
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
+        stmt = select(WordOccurrence).where(
+            WordOccurrence.word_id == word_id
+        )
+        if not include_deleted_word:
+            stmt = stmt.join(
+                Word, Word.id == WordOccurrence.word_id
+            ).where(*self._word_visible_filters(only_public=only_public))
         stmt = (
-            select(WordOccurrence)
-            .where(WordOccurrence.word_id == word_id)
-            .where(
+            stmt.where(
                 *self._visibility_filters(only_public=only_public)
             )
             .order_by(*self._pk_order())
@@ -278,9 +338,32 @@ class PostgresWordOccurrenceRepository(
     async def version_stats(
         self, *, only_public: bool = False
     ) -> tuple[datetime | None, int]:
-        return await self._version_stats(
-            WordOccurrence.edited_at, only_public=only_public
+        """Counts occurrence chỉ tính từ đang hiện; version vẫn nhích
+        khi từ xóa mềm/khôi phục (MAX gồm mốc sửa của từ chủ) để
+        client delta nhận danh sách occurrence đã loại/khôi phục."""
+        occ_public = (
+            [WordOccurrence.is_public.is_(True)] if only_public else []
         )
+        word_public = [Word.is_public.is_(True)] if only_public else []
+        max_occ = func.max(WordOccurrence.edited_at).filter(*occ_public) \
+            if occ_public else func.max(WordOccurrence.edited_at)
+        max_word = func.max(
+            func.coalesce(Word.edited_at, Word.created_at)
+        )
+        if word_public:
+            max_word = max_word.filter(*word_public)
+        count_agg = func.count().filter(
+            *occ_public,
+            *self._word_visible_filters(only_public=only_public),
+        )
+        stmt = (
+            select(max_occ, max_word, count_agg)
+            .select_from(WordOccurrence)
+            .join(Word, Word.id == WordOccurrence.word_id)
+        )
+        row = (await self._session.execute(stmt)).one()
+        stamps = [s for s in (row[0], row[1]) if s is not None]
+        return (max(stamps) if stamps else None, row[2])
 
 
 class PostgresGrammarPointRepository(

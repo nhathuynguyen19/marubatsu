@@ -111,6 +111,9 @@ class CustomWordResult:
       cập nhật dòng cũ (bài giữ nguyên bài cũ).
     - "updated": sửa từ tự tạo thành công (không trùng gì).
     - "restored": khôi phục từ tự tạo đã xóa mềm thành công.
+    - "blocked_deleted_kho": Admin tạo/sửa trùng written_form với
+      từ Kho đã xóa mềm — không lưu, Admin chọn khôi phục bản cũ
+      ở Quản trị (business xóa mềm 13/12, không tạo bản thứ hai).
     """
 
     kind: str
@@ -526,6 +529,23 @@ class DefaultWordService(ServiceBase):
                     )
             return CustomWordResult(kind="linked", word=kho, occurrence=occ)
 
+        # Business xóa mềm (13/12): Admin tạo mới trùng written_form
+        # với bản Kho đã xóa mềm thì CHẶN + báo khôi phục bản cũ,
+        # không tạo bản hiện thứ hai (tiến độ/occurrence tách đôi).
+        # User thường tạo custom riêng vẫn được (khôi phục Kho sau
+        # này Đ18 tự chuyển thành link).
+        if is_admin and existing is None:
+            deleted_kho = await self._words.get_by_pair(
+                written_form,
+                reading,
+                include_deleted=True,
+                only_public=True,
+            )
+            if deleted_kho is not None and deleted_kho.is_deleted:
+                return CustomWordResult(
+                    kind="blocked_deleted_kho", word=deleted_kho
+                )
+
         # Không trùng Kho → kiểm trùng từ tự tạo của chính user (a2).
         other = await self._custom_words.get_by_user_pair(
             user_id, written_form, reading
@@ -720,10 +740,18 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(
                 "Không có từ Kho này.", reason="word_not_found"
             )
-        other = await self._words.get_by_pair(written_form, reading)
+        other = await self._words.get_by_pair(
+            written_form, reading, include_deleted=True
+        )
         if other is not None and other.id != word.id:
             raise ValidationError(
-                "Cặp mặt chữ và cách đọc này đã có từ Kho khác.",
+                "Mặt chữ này đã có từ Kho khác"
+                + (
+                    " đang xóa mềm — hãy khôi phục bản cũ thay vì "
+                    "sửa thành trùng."
+                    if other.is_deleted
+                    else "."
+                ),
                 reason="word_duplicate_kho",
             )
         word.written_form = written_form
