@@ -75,7 +75,6 @@
      tu ke tiep. Giu cho thi nut Tiep dung yen ca ba co. */
   #gradeRow.hidden { visibility: hidden; pointer-events: none; }
   .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
-  .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
      #7DD3A7 nen #17352A vien #3F8F6B nut #9FE3BD; 50-50 #E7C46A/
      #3A3320/#A98A3D/#F3D98B; Chua thuoc #E58A8A/#44272C/#B45B67/
@@ -113,8 +112,6 @@
     .grade-btn svg { display: none; }
     #nextWord { flex: 0 0 auto; height: 34px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
     #studyButtonRow .btn-row-spacer { display: none; }
-    .grade-btn.grade-half .grade-label { display: none; }
-    .grade-btn.grade-half .grade-label-short { display: inline; }
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
   }
@@ -878,27 +875,28 @@
           <p id="requeueNote" role="status" aria-live="polite"></p>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
         </div>
-        <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
-             nho — ‹ trai cung; Thuoc 50-50, Da thuoc giua, Chua thuoc
-             phai; Tu tiep theo phai cung. Desktop nhom cham/next le
-             phai, dien thoai hang can giua rut 50-50/Tiep. Tu da tung
-             thuoc (ever_known): chi Quen/Thuoc, an 50-50 —
-             updateGradeButtons doi nhan + an/hien theo tung tu. -->
+        <!-- Hang nut hoc: mot hang nut nho — ‹ trai cung; cham trai
+             sang phai Chua thuoc, Thuoc 50-50, Da thuoc (Chu tich
+             dao lai 13/12); Tu tiep theo phai cung. Desktop nhom
+             cham/next le phai, dien thoai hang can giua rut 50-50/Tiep.
+             Tu da tung thuoc (ever_known): chi Quen/Thuoc, an 50-50 —
+             updateGradeButtons doi nhan + an/hien theo tung tu, thu tu
+             DOM/focus/aria giu nguyen Chua/Quen truoc, Thuoc sau. -->
         <div id="studyButtonRow">
           <button type="button" id="prevWord" aria-label="Từ trước" title="Từ trước" class="rounded-lg font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-40">‹</button>
           <div class="btn-row-spacer"></div>
           <div id="gradeRow">
-            <button type="button" class="grade-btn grade-half flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Thuộc 50-50">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/><path d="m15.5 8.5-7 7"/></svg>
-              <span class="grade-label">Thuộc 50-50</span><span class="grade-label-short">50-50</span>
-            </button>
-            <button type="button" class="grade-btn grade-known grade-selected flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Đã thuộc">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
-              <span class="grade-label">Đã thuộc</span>
-            </button>
-            <button type="button" class="grade-btn grade-again flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Chưa thuộc">
+            <button type="button" class="grade-btn grade-again flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Chưa thuộc" aria-label="Chưa thuộc">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               <span class="grade-label">Chưa thuộc</span>
+            </button>
+            <button type="button" class="grade-btn grade-half flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Thuộc 50-50" aria-label="Thuộc 50-50">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/><path d="m15.5 8.5-7 7"/></svg>
+              <span class="grade-label">50/50</span>
+            </button>
+            <button type="button" class="grade-btn grade-known grade-selected flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Đã thuộc" aria-label="Đã thuộc">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
+              <span class="grade-label">Đã thuộc</span>
             </button>
           </div>
           <button type="button" id="nextWord" class="rounded-lg font-semibold bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-white hover:brightness-105 disabled:opacity-40"><span class="next-label">Từ tiếp theo →</span><span class="next-label-short">Tiếp ›</span></button>
@@ -3621,6 +3619,7 @@
   function setGradeLabel(btn, label) {
     if (!btn) return;
     btn.dataset.grade = label;
+    btn.setAttribute("aria-label", label);
     var sp = btn.querySelector ? btn.querySelector(".grade-label") : null;
     if (sp) sp.textContent = label;
   }
@@ -6041,7 +6040,7 @@
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50-50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
+      body: "Chấm Chưa thuộc, 50/50 hoặc Đã thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50/50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
