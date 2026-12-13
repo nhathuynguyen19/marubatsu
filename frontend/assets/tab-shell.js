@@ -286,9 +286,13 @@
     });
   }
 
-  /* Dung san DOM luc ranh (Chu tich chot 13/12): chi fetch/parse HTML
-     tinh ranking+lookup, KHONG chay script trang, KHONG GET du lieu
-     truoc khi nguoi dung vao view do. Bam tab la gan ngay. */
+  /* Moi content-only (gom Home) nam trong cache HTML lau dai cua SW;
+     checkManifest khi dieu huong da cap nhat dung file SHA doi truoc
+     do. Doc thang tu Cache API, TUYET DOI khong goi fetch khi cache
+     con ban hien hanh — ke ca fetch tra tu SW cung la request thua.
+     Chi cache miss (SW chua nap xong / khong co SW) moi fetch mot lan.
+     Dung san DOM luc ranh chi parse HTML tinh ranking+lookup, KHONG
+     chay script trang, KHONG GET du lieu truoc khi vao view do. */
   function canPrefetch() {
     try {
       var c = navigator.connection;
@@ -296,21 +300,30 @@
     } catch (e) {}
     return true;
   }
+  function fetchContentHtml(url) {
+    var fromCache = ('caches' in window)
+      ? caches.match(url).catch(function () { return null; })
+      : Promise.resolve(null);
+    return fromCache.then(function (hit) {
+      if (hit && hit.ok) return hit.text();
+      return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      });
+    });
+  }
   function prefetchView(path) {
     if (path === shownView || cache[path] || prebuilt[path] ||
         prefetching[path] || !canPrefetch()) return;
     prefetching[path] = true;
-    fetch('/content-only/' + SLUGS[path] + '.html',
-      { credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.text();
-      }).then(function (html) {
-        var tpl = document.createElement('template');
-        tpl.innerHTML = html;
-        if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
-      }).catch(function () {}).then(function () {
-        delete prefetching[path];
-      });
+    var url = '/content-only/' + SLUGS[path] + '.html';
+    fetchContentHtml(url).then(function (html) {
+      var tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
+    }).catch(function () {}).then(function () {
+      delete prefetching[path];
+    });
   }
   function schedulePrefetch() {
     var run = function () {
@@ -362,10 +375,7 @@
       setTimeout(function () { reject(new Error('timeout')); }, 5000);
     });
     Promise.race([
-      fetch(url, { credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.text();
-      }),
+      fetchContentHtml(url),
       timeout
     ]).then(function (html) {
       if (seq !== goSeq) return;
@@ -395,7 +405,7 @@
       var target = e.target && e.target.closest
         ? e.target.closest('a[href]') : null;
       var path = isTabLink(target);
-      if (path === '/ranking' || path === '/lookup') prefetchView(path);
+      if (path) prefetchView(path);
     }, { passive: true });
   });
 

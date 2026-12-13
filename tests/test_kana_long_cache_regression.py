@@ -24,13 +24,13 @@ def test_kana_html_long_cache_no_background_fetch():
         assert "'/kana'" in src and "'/content-only/kana.html'" in src
         assert "'/assets/data/kana-strokes.json'" in src
         # Activate giữ cache lâu dài, chỉ xóa cache release cũ.
-        assert "k !== CACHE && k !== LONG_CACHE" in src
+        assert "k !== CACHE && k !== LONG_CACHE && k !== HTML_LONG_CACHE" in src
         # Khối kana đứng trước handler SWR tài sản cùng origin nên
         # không rơi xuống fetch nền stale-while-revalidate.
         kana_block = src.index("KANA_LONG_PATHS.indexOf(url.pathname)")
         assert kana_block < src.index(
             "// Tai san cung origin: tra cache truoc, cap nhat nen.")
-        block = src[kana_block:src.index("// Dieu huong:", kana_block)]
+        block = src[kana_block:src.index("// Moi HTML endpoint", kana_block)]
         # Có cache lâu dài: trả ngay; chỉ fetch khi chưa có.
         assert "if (hit) return hit;" in block
         # Điều hướng /kana kiểm manifest trước: SHA đổi mới tải lại.
@@ -39,8 +39,8 @@ def test_kana_html_long_cache_no_background_fetch():
         assert "url.searchParams.has('v')" in block
         # Manifest đổi file kana thì cập nhật cache lâu dài.
         assert "KANA_LONG_PATHS.indexOf(path) !== -1" in src
-    # Precache sẵn HTML + file nét để lần đầu đã có bản lâu dài.
-    assert "'content-only/kana.html'" in GEN_SW
+    # HTML + file nét nằm trong danh sách cache lâu dài để nạp lần đầu.
+    assert "'/content-only/kana.html'" in GEN_SW
     assert "'/kana'" in GEN_SW
 
 
