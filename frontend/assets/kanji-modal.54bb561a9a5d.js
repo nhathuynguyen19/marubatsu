@@ -29,7 +29,10 @@
   var dataset = null;        // Map char -> item chuan hoa
   var datasetPromise = null;
   var strokeCache = {};      // char -> [path...] | null
+  var strokeLoading = {};    // char -> true khi dang tai net
+  var strokeExpanded = false;
   var current = null;        // {char, context, siblings, returnFocusTo}
+  var currentItem = null;
   var bound = false;
 
   function normalizeReading(v) {
@@ -114,13 +117,22 @@
     row.appendChild(document.createTextNode(value || "—"));
   }
 
+  function setStrokeExpanded(expanded) {
+    strokeExpanded = !!expanded;
+    var toggle = el("kanjiStrokeToggle"), panel = el("kanjiStrokePanel"),
+        label = el("kanjiStrokeToggleLabel"), chevron = el("kanjiStrokeChevron");
+    if (toggle) toggle.setAttribute("aria-expanded", strokeExpanded ? "true" : "false");
+    if (panel) panel.classList.toggle("hidden", !strokeExpanded);
+    if (label) label.textContent = strokeExpanded ? "Thu gọn" : "Mở rộng";
+    if (chevron) chevron.style.transform = strokeExpanded ? "rotate(180deg)" : "";
+  }
+
   function drawStrokes(ch, paths) {
-    var box = el("kanjiStrokeBox"), holder = el("kanjiStrokeSvg"),
-        note = el("kanjiStrokeNote");
-    if (!box || !holder) return;
+    var holder = el("kanjiStrokeSvg"), note = el("kanjiStrokeNote");
+    if (!holder) return;
     if (!paths || !paths.length) {
-      box.classList.add("hidden");
       holder.innerHTML = "";
+      if (note) note.textContent = "Chưa có dữ liệu thứ tự nét.";
       return;
     }
     var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + ch + '">';
@@ -130,7 +142,21 @@
     svg += "</svg>";
     holder.innerHTML = svg;
     if (note) note.textContent = paths.length + " nét · nét đậm dần theo thứ tự viết";
-    box.classList.remove("hidden");
+  }
+
+  /* Mac dinh thu gon moi lan mo modal/chuyen chu de modal gon khi
+   * nghia dai; chi tai/ve net khi nguoi dung bam mo rong. */
+  function resetStroke(item) {
+    currentItem = item;
+    setStrokeExpanded(false);
+    var box = el("kanjiStrokeBox"), holder = el("kanjiStrokeSvg"),
+        note = el("kanjiStrokeNote");
+    if (holder) holder.innerHTML = "";
+    if (note) note.textContent = "";
+    if (!box) return;
+    var hasStrokeInfo = !!(item && (item.strokes > 0 ||
+      (item.strokePaths && item.strokePaths.length)));
+    box.classList.toggle("hidden", !hasStrokeInfo);
   }
 
   function loadStrokes(item) {
@@ -144,16 +170,23 @@
       drawStrokes(ch, strokeCache[ch]);
       return;
     }
-    drawStrokes(ch, null);
+    var note = el("kanjiStrokeNote");
+    if (note) note.textContent = "Đang tải thứ tự nét…";
+    if (strokeLoading[ch]) return;
+    strokeLoading[ch] = true;
     fetch(API_BASE + "/catalog/characters/" + encodeURIComponent(ch),
           { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (d) {
         var sd = d && d.stroke_data;
-        strokeCache[ch] = (sd && Array.isArray(sd.p)) ? sd.p : null;
+        strokeCache[ch] = (sd && Array.isArray(sd.p) && sd.p.length) ? sd.p : null;
         if (current && current.char === ch) drawStrokes(ch, strokeCache[ch]);
       })
-      .catch(function () { strokeCache[ch] = null; });
+      .catch(function () {
+        strokeCache[ch] = null;
+        if (current && current.char === ch) drawStrokes(ch, null);
+      })
+      .then(function () { delete strokeLoading[ch]; });
   }
 
   function renderSiblings() {
@@ -204,15 +237,21 @@
       ctx.classList.toggle("hidden", !(current && current.context));
     }
     renderSiblings();
-    loadStrokes(item);
+    resetStroke(item);
   }
 
   function bindOnce() {
     if (bound) return;
     bound = true;
-    var closeBtn = el("kanjiModalClose"), backdrop = el("kanjiModalBackdrop");
+    var closeBtn = el("kanjiModalClose"), backdrop = el("kanjiModalBackdrop"),
+        strokeToggle = el("kanjiStrokeToggle");
     if (closeBtn) closeBtn.addEventListener("click", close);
     if (backdrop) backdrop.addEventListener("click", close);
+    if (strokeToggle) strokeToggle.addEventListener("click", function () {
+      if (!currentItem) return;
+      setStrokeExpanded(!strokeExpanded);
+      if (strokeExpanded) loadStrokes(currentItem);
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && current) close();
     });
@@ -257,6 +296,8 @@
     }
     var back = current && current.returnFocusTo;
     current = null;
+    currentItem = null;
+    setStrokeExpanded(false);
     if (back && back.focus && document.contains(back)) back.focus();
   }
 
