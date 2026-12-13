@@ -2403,8 +2403,12 @@
   var cellRect = { x: 0, y: 0, s: CELL };
   function drawCell(i) {
     var cv = $("wcell-" + i);
-    if (!cv || !G) return;
+    /* $() tra dummy <div> khi o chua dung (redraw som / shell doi content):
+       dummy khong co getContext -> pageerror tren mobile. Chi ve khi
+       phan tu that su la canvas. */
+    if (!G || !cv || typeof cv.getContext !== "function") return;
     var c = cv.getContext("2d");
+    if (!c) return;
     ctx = c;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, CV, CV);
@@ -2492,7 +2496,7 @@
     /* Viền ô hiện tại: class DOM (canvas không vẽ viền được nữa). */
     for (var k = 0; k < G.cells.length; k++) {
       var cv = $("wcell-" + k);
-      if (cv) cv.parentElement.classList.toggle("cell-active", writeMode === "guide" && k === G.ci);
+      if (cv && cv.parentElement) cv.parentElement.classList.toggle("cell-active", writeMode === "guide" && k === G.ci);
     }
     if (G.anim || G.failFade) ensureAnim();
   }
