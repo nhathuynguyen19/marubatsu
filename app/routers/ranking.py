@@ -15,7 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.repositories.protocols.users import UserRepository
-from app.schemas import RankingEntryOut, RankingMeExtraOut, RankingOut
+from app.schemas import (
+    RankingAllOut,
+    RankingEntryOut,
+    RankingMeExtraOut,
+    RankingOut,
+)
 from app.services.ranking import period_ranking
 from app.services.ranking_cache import RANKING_CACHE
 
@@ -24,14 +29,14 @@ from .deps import get_optional_user_id, get_user_repository
 router = APIRouter(tags=["ranking"])
 
 
-@router.get("/ranking/data", response_model=RankingOut)
-async def get_ranking(
-    limit: int = 100,
-    period: str = "week",
-    me_id: UUID | None = Depends(get_optional_user_id),
-    users: UserRepository = Depends(get_user_repository),
-    session: AsyncSession = Depends(get_session),
-):
+async def _ranking_out(
+    period: str,
+    *,
+    limit: int,
+    me_id: UUID | None,
+    users: UserRepository,
+    session: AsyncSession,
+) -> RankingOut:
     if period in ("week", "month"):
         data = await period_ranking(
             session, period=period, me_id=me_id, limit=limit
@@ -95,3 +100,30 @@ async def get_ranking(
         if idx < limit:
             entries.append(entry)
     return RankingOut(period="lifetime", entries=entries, me=me)
+
+
+@router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
+async def get_ranking(
+    limit: int = 100,
+    period: str = "week",
+    me_id: UUID | None = Depends(get_optional_user_id),
+    users: UserRepository = Depends(get_user_repository),
+    session: AsyncSession = Depends(get_session),
+):
+    # period=all: mot request tra ca ba ky de trang tai mot lan khi
+    # mo, chuyen ky dung cache client (Chu tich chot 13/12). Tuan tu
+    # tren cung session, moi ky van qua cache su kien backend.
+    if period == "all":
+        return RankingAllOut(
+            week=await _ranking_out(
+                "week", limit=limit, me_id=me_id, users=users,
+                session=session),
+            month=await _ranking_out(
+                "month", limit=limit, me_id=me_id, users=users,
+                session=session),
+            lifetime=await _ranking_out(
+                "lifetime", limit=limit, me_id=me_id, users=users,
+                session=session),
+        )
+    return await _ranking_out(
+        period, limit=limit, me_id=me_id, users=users, session=session)
