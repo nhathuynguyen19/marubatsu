@@ -107,9 +107,11 @@ class PostgresUserRepository(
         # Business xóa mềm (13/12): progress giữ trong DB để khôi
         # phục, nhưng ranking hiện hành chỉ tính từ Kho đang hiện
         # (custom_word giữ nguyên như cũ).
+        # Trọn đời: từ Kho đang hiện + custom đang hiện (custom đã
+        # xóa mềm không còn tính, nhất quán business xóa mềm).
         visible_progress = (
-            (LearningProgress.word_id.is_(None))
-            | (Word.is_deleted.is_(False))
+            (Word.is_deleted.is_(False))
+            | (CustomWord.is_deleted.is_(False))
         )
         known_visible = (
             (LearningProgress.mastery_level == "known")
@@ -137,6 +139,10 @@ class PostgresUserRepository(
                 LearningProgress, LearningProgress.user_id == User.id
             )
             .outerjoin(Word, Word.id == LearningProgress.word_id)
+            .outerjoin(
+                CustomWord,
+                CustomWord.id == LearningProgress.custom_word_id,
+            )
             .where(
                 User.is_deleted.is_(False),
                 User.is_activated.is_not(False),

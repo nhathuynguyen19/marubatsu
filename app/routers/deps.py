@@ -72,6 +72,7 @@ from app.services.feedback import (
     FeedbackService,
 )
 from app.services.grading import DefaultGradingService, GradingService
+from app.services.ranking import RankingRecorder
 from app.services.study_state import (
     DefaultStudyStateService,
     StudyStateService,
@@ -350,6 +351,7 @@ def get_grading_service(
         progress=PostgresLearningProgressRepository(session),
         words=PostgresWordRepository(session),
         custom_words=PostgresCustomWordRepository(session),
+        ranking=RankingRecorder(session),
     )
 
 
