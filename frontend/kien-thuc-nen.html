@@ -178,7 +178,7 @@
         </div>
       </div>
 
-      <p id="foundationsSample" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-200 text-sm px-4 py-3">Dữ liệu mẫu — API kiến thức nền chưa có đủ 15 nhóm thật.</p>
+      <p id="foundationsSample" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-200 text-sm px-4 py-3">Chưa tải được dữ liệu thật — đang hiện dữ liệu mẫu. <button type="button" id="foundationsRetry" class="font-semibold underline underline-offset-2">Thử tải lại</button></p>
 
       <div id="foundationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       <p id="foundationsEmpty" class="hidden text-center text-gray-500 dark:text-gray-400 py-10">Không tìm thấy kiến thức nền nào khớp.</p>
@@ -576,7 +576,10 @@
     if (!cache || !cache.loadLazyGroup) { loadFoundationsDirect(); return; }
     foundationsLoading = true;
     cache.loadLazyGroup('foundations').then(function (res) {
-      foundationsLoaded = true;
+      /* Chi danh dau da tai khi co du lieu that: rong/mau thi quay lai
+       * trang hoac bam Thu tai lai se thu lai, khong dinh mau ca phien
+       * sau khi API hoi phuc (vu catalog 500 13/12). */
+      foundationsLoaded = !!(res.items && res.items.length);
       applyFoundations(res.items || []);
     }).catch(function () {
       if (!usingApi) useSample();
@@ -588,12 +591,17 @@
     fetch(apiBase() + '/catalog/foundations?light=true', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
-        foundationsLoaded = true;
-        applyFoundations(Array.isArray(data) ? data : (data && data.items) || []);
+        var list = Array.isArray(data) ? data : (data && data.items) || [];
+        foundationsLoaded = !!list.length;
+        applyFoundations(list);
       })
       .catch(function () { if (!usingApi) useSample(); })
       .then(function () { foundationsLoading = false; });
   }
+  document.getElementById('foundationsRetry').addEventListener('click', function () {
+    foundationsLoaded = false;
+    loadFoundations();
+  });
   document.addEventListener('DOMContentLoaded', loadFoundations);
   window.addEventListener('marubatsu:view-shown', function (ev) {
     if (ev && ev.detail && ev.detail.view === '/foundations') loadFoundations();
