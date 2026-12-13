@@ -44,6 +44,9 @@ def test_banner_goal_gap_empty_minimal():
     assert "isEmptyPeriod" in SRC
     assert "marubatsu-study-minimal-v1" in SRC
     assert "#rkMain.rk-minimal .rk-banner" in SRC
+    # hidden phai thang display:flex cua .rk-banner (QA live 13/12:
+    # tuan trong/tron doi hien thanh xanh rong khi banner an)
+    assert ".rk-banner[hidden] { display: none; }" in SRC
     assert "#rkMain.rk-minimal #podiumWrap" in SRC
 
 
