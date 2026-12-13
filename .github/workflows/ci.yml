@@ -50,3 +50,4 @@ jobs:
           tests/test_cache_kanojo_guest_delta.py
           tests/test_seo.py
           tests/test_lookup_progressive_regression.py
+          tests/test_grammar_progressive_regression.py
