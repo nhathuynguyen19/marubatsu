@@ -90,6 +90,12 @@
   }
   .row-error:hover { background: #FEE2E2; }
   .saved-row.save-error-row { background: #FEF2F2; border-radius: 8px; }
+  /* Tu luu may truoc, chua dong bo len tai khoan: nhan vang + nut Gui lai
+     ngay duoi nghia, khong che nut sua/xoa. */
+  .unsynced-badge { display:inline-flex; align-items:center; font-size:11px; font-weight:700; color:#92400E; background:#FEF3C7; border:1px solid #FDE68A; border-radius:9999px; padding:1px 8px; white-space:nowrap; }
+  .unsynced-retry { font-size:11px; font-weight:700; color:#2F4B7C; background:#EEF2F8; border:1px solid #C7D2E4; border-radius:9999px; padding:2px 10px; min-height:28px; cursor:pointer; }
+  .unsynced-retry:hover { background:#DCE4F0; }
+  .unsynced-retry[disabled] { opacity:.5; cursor:wait; }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -108,7 +114,7 @@
       <!-- Canh bao dang luu (Chu tich 11/12): con tu dang luu xuong backend
            thi hien ro yeu cau khong thoat/khong tai lai trang de tranh mat
            du lieu; kem chan beforeunload cua trinh duyet. Luu xong het thi an. -->
-      <div id="savingWarning" class="hidden mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-200" role="alert">⏳ Đang lưu từ xuống máy chủ — <strong>đừng thoát hoặc tải lại trang</strong> để tránh mất dữ liệu. Lưu xong cảnh báo này sẽ tự tắt.</div>
+      <div id="savingWarning" class="hidden mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-200" role="alert">⏳ Có từ <strong>chưa đồng bộ</strong> — đã lưu trên máy này, sẽ tự gửi lại khi có mạng. Thoát hoặc tải lại trang vẫn không mất.</div>
       <!-- Khach luu local (hop dong Code Business 11/12): chua dang nhap thi
            tu them vao luu tren thiet bi nay; dang nhap se dong bo len tai
            khoan qua POST /sync/push. Chi hien o che do khach. -->
@@ -551,7 +557,29 @@
     r.className = 'font-jp text-[15px] text-gray-500 truncate pr-9'; r.textContent = cw.reading || '';
     var m = document.createElement('span');
     m.className = 'col-span-2 md:col-span-1 text-[15px] text-gray-600 truncate pr-9'; m.textContent = cw.meaning || '';
-    row.appendChild(w); row.appendChild(r); row.appendChild(m);
+    row.appendChild(w); row.appendChild(r);
+    if (cw.unsynced) {
+      row.classList.add('unsynced-row');
+      var wrap = document.createElement('div');
+      wrap.className = 'col-span-2 md:col-span-1 flex flex-col items-start gap-1 min-w-0 pr-9';
+      m.className = 'text-[15px] text-gray-600 truncate w-full';
+      var meta = document.createElement('div');
+      meta.className = 'flex items-center gap-1.5';
+      var badge = document.createElement('span');
+      badge.className = 'unsynced-badge';
+      badge.textContent = 'Chưa đồng bộ';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'unsynced-retry';
+      retry.textContent = 'Gửi lại';
+      retry.setAttribute('aria-label', 'Gửi lại từ chưa đồng bộ này');
+      retry.addEventListener('click', function () { syncOutbox(true); });
+      meta.appendChild(badge); meta.appendChild(retry);
+      wrap.appendChild(m); wrap.appendChild(meta);
+      row.appendChild(wrap);
+    } else {
+      row.appendChild(m);
+    }
     makeEditButton(row);
     makeDeleteButton(row);
     return row;
@@ -711,6 +739,11 @@
      backend tra ve; luong sua inline (khong co dong cho) thi bao trang
      thai nhu cu. 401 thi dua ve dang nhap theo hop dong loi. */
   function handleSaveFailure(ctx, cause, err) {
+    if (ctx && ctx.outboxId && !ctx.terminal) {
+      setStatus('Chưa đồng bộ được: ' + cause + ' Từ vẫn lưu trên máy này — bấm Gửi lại.', true);
+      updateSavingGuard();
+      return;
+    }
     if (err && err.status === 401) {
       removePendingRow(ctx);
       redirectToLogin();
@@ -746,16 +779,14 @@
      thoi chan bang canh bao roi trang cua trinh duyet (beforeunload).
      Luu xong het (thanh cong hay loi deu khong con dang luu) thi tat. */
   function pendingSaveCount() {
-    return savedList.querySelectorAll('.pending-row').length;
+    return savedList.querySelectorAll('.pending-row, .unsynced-row').length;
   }
   function updateSavingGuard() {
     if (savingWarning) savingWarning.classList.toggle('hidden', pendingSaveCount() === 0);
   }
   function beforeUnloadGuard(e) {
-    if (pendingSaveCount() > 0) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
+    /* Tu chua dong bo da ghi localStorage (outbox) nen thoat/tai lai
+       trang khong mat — khong chan roi trang nua. */
   }
   window.addEventListener('beforeunload', beforeUnloadGuard);
   /* Trang nam trong iframe tab-shell thi dang ky ca o top de tai lai/dong
@@ -825,6 +856,105 @@
       return Array.isArray(items) ? items : null;
     } catch (e) { return null; }
   }
+  /* ---- Luu may truoc, dong bo sau (hang doi outbox theo tai khoan) ----
+     Them/sua khi da dang nhap: ghi localStorage + hien ngay dong
+     "Chua dong bo" truoc, roi moi gui backend ngam theo thu tu. Loi
+     mang/backend thi giu hang doi tren may, nut "Gui lai" / mo lai
+     trang / co mang lai (online) se gui lai; khong mat khi thoat trang.
+     Trung tu tu tao khac (duplicate_custom) thi dung hang doi, mo hop
+     chon giu/lay moi nhu cu; chon xong moi gui tiep. */
+  function outboxKey() {
+    return currentUserId ? 'marubatsu-custom-words-outbox-' + currentUserId : null;
+  }
+  function readOutbox() {
+    var key = outboxKey(); if (!key) return [];
+    try {
+      var items = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(items) ? items : [];
+    } catch (e) { return []; }
+  }
+  function writeOutbox(items) {
+    var key = outboxKey(); if (!key) return;
+    try { localStorage.setItem(key, JSON.stringify(items)); } catch (e) {}
+  }
+  function upsertOutbox(entry) {
+    var items = readOutbox();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].client_id === entry.client_id) { items[i] = entry; writeOutbox(items); return; }
+    }
+    items.push(entry); writeOutbox(items);
+  }
+  function removeOutbox(clientId) {
+    if (!clientId) return;
+    writeOutbox(readOutbox().filter(function (e) { return e.client_id !== clientId; }));
+  }
+  function outboxEntryFor(id) {
+    var items = readOutbox();
+    for (var i = 0; i < items.length; i++) if (items[i].client_id === id) return items[i];
+    return null;
+  }
+  /* Tron hang doi vao danh sach vua tai/cache: tu tao chua dong bo hien
+     dau danh sach; sua chua dong bo ghi de len ban server + danh dau. */
+  function mergeOutboxIntoList() {
+    var items = readOutbox();
+    items.slice().reverse().forEach(function (e) {
+      var found = null;
+      for (var i = 0; i < customWords.length; i++) {
+        if (customWords[i].id === e.custom_id || customWords[i].id === e.client_id) { found = customWords[i]; break; }
+      }
+      if (found) {
+        found.written_form = e.written_form; found.reading = e.reading;
+        found.meaning = e.meaning; found.unsynced = true; found.client_id = e.client_id;
+      } else if (e.op === 'create') {
+        customWords.unshift({
+          id: e.client_id, client_id: e.client_id, lesson_id: e.lesson_id,
+          course_id: e.course_id || null, written_form: e.written_form,
+          reading: e.reading, meaning: e.meaning, word_id: null, unsynced: true
+        });
+      }
+    });
+  }
+  var outboxSyncing = false;
+  function syncOutbox(manual) {
+    if (outboxSyncing || isGuest || !currentUserId) return Promise.resolve();
+    var items = readOutbox();
+    if (!items.length) { updateSavingGuard(); return Promise.resolve(); }
+    var entry = items[0];
+    outboxSyncing = true;
+    savedList.querySelectorAll('.unsynced-retry').forEach(function (b) { b.disabled = true; });
+    var isEdit = entry.op === 'edit';
+    var body = isEdit
+      ? { written_form: entry.written_form, reading: entry.reading, meaning: entry.meaning }
+      : { lesson_id: entry.lesson_id, written_form: entry.written_form, reading: entry.reading, meaning: entry.meaning };
+    var ctx = {
+      body: body, isEdit: isEdit, customWordId: entry.custom_id,
+      lessonId: entry.lesson_id, written: entry.written_form,
+      reading: entry.reading, meaning: entry.meaning || '',
+      outboxId: entry.client_id, localId: entry.custom_id
+    };
+    var url = isEdit ? '/custom-words/' + entry.custom_id : '/custom-words';
+    return apiWithBusyRetry(url, { method: isEdit ? 'PATCH' : 'POST', body: body })
+      .then(function (res) {
+        outboxSyncing = false;
+        if (res && res.kind === 'duplicate_custom') {
+          /* Dung hang doi cho user chon giu/lay moi; submitWithChoice gui
+             tiep kem lua chon, xong handleResult go hang doi. */
+          handleResult(res, ctx);
+          return;
+        }
+        handleResult(res, ctx);
+        return syncOutbox();
+      })
+      .catch(function (err) {
+        outboxSyncing = false;
+        savedList.querySelectorAll('.unsynced-retry').forEach(function (b) { b.disabled = false; });
+        var cause = backendErrorCause(err, 'Chưa đồng bộ được.');
+        setStatus('Chưa đồng bộ được từ ' + entry.written_form + ': ' + cause +
+          ' Từ vẫn lưu trên máy này — bấm Gửi lại, hoặc mở sửa rồi lưu lại.', true);
+        updateSavingGuard();
+      });
+  }
+  window.addEventListener('online', function () { syncOutbox(); });
   function renderCustomList() {
     savedList.innerHTML = '';
     customWords.forEach(function (cw) {
@@ -847,29 +977,35 @@
        de khong xoa dong loading. */
     var cached = readCustomCache();
     var renderedCache = false;
-    if (cached && cached.length && pendingSaveCount() === 0) {
+    if (cached && cached.length) {
       customWords = cached;
+      mergeOutboxIntoList();
+      renderCustomList();
+      renderedCache = true;
+    } else if (readOutbox().length) {
+      customWords = [];
+      mergeOutboxIntoList();
       renderCustomList();
       renderedCache = true;
     }
     return authClient().api('/custom-words?limit=100', {}).then(function (items) {
       listLoading.classList.add('hidden');
       customWords = Array.isArray(items) ? items : [];
+      mergeOutboxIntoList();
       persistCustomCache();
-      if (pendingSaveCount() > 0) return;
       /* Dong link co word_id can nghia Kho (D17) — doi catalog tai xong
          (promise da chay tu loadCoursesAndLessons, khong goi them) roi
          moi ve, de nghia hien dung ngay tu dau; chua co trong cache thi
          makeLinkRowForCustom dung tam noi dung user nhap. */
       return Promise.resolve(catalogLoadPromise).then(resolveKhoWords).then(function () {
-        if (pendingSaveCount() > 0) return;
         renderCustomList();
+        updateSavingGuard();
+        syncOutbox();
       });
     }).catch(function () {
       listLoading.classList.add('hidden');
       if (renderedCache) {
-        /* Backend chua tai duoc nhung da co ban cache tren may — giu ban
-           cache, bao ro la chua phai ban moi nhat. */
+        updateSavingGuard();
         setStatus('Chưa tải được bản mới nhất từ máy chủ — đang hiện danh sách đã lưu trên máy này.', true);
       } else {
         listError.classList.remove('hidden');
@@ -1168,7 +1304,7 @@
   function startEdit(row){
     if (editingRow && editingRow !== row) cancelEdit();
     if (editingRow === row) { saveEdit(); return; }
-    var spans = Array.prototype.slice.call(row.querySelectorAll('span'));
+    var spans = Array.prototype.slice.call(row.querySelectorAll('span')).slice(0, 3);
     editingRow = row;
     editingSpans = spans;
     row.classList.add('editing');
@@ -1235,30 +1371,31 @@
       setStatus('Đã lưu thay đổi trên thiết bị này.');
       return;
     }
-    /* Sua qua PATCH /custom-words/{id} — cung luat trung nhu tao moi (D16):
-       trung custom khac -> hop chon; trung Kho -> link (D4/D18). */
-    apiWithBusyRetry('/custom-words/' + customId, {
-      method: 'PATCH',
-      body: { written_form: vals[0], reading: vals[1], meaning: vals[2] || null }
-    }).then(function (res) {
-      handleResult(res, {
-        body: { written_form: vals[0], reading: vals[1], meaning: vals[2] || null },
-        isEdit: true, customWordId: customId, lessonId: lessonId,
-        written: vals[0], reading: vals[1], meaning: vals[2],
-        onDone: function (cw) {
-          editingSpans[0].textContent = cw.written_form;
-          editingSpans[1].textContent = cw.reading || '';
-          editingSpans[2].textContent = cw.meaning || '';
-          Array.prototype.forEach.call(inputs, function (inp, i) { inp.replaceWith(editingSpans[i]); });
-          finishEdit(row);
-        },
-        onCancel: function () { cancelEdit(); }
-      });
-    }).catch(function (err) {
-      /* Hien nguyen message tieng Viet tu backend; 401 thi dua ve dang
-         nhap (hop dong loi). Giu nguyen o sua inline de user sua tiep. */
-      handleSaveFailure({}, backendErrorCause(err, 'Không lưu được thay đổi. Thử lại sau.'), err);
+    /* Sua cung luu may truoc: cap nhat dong + cache + outbox ngay, hien
+       "Chua dong bo", gui PATCH ngam; loi thi giu tren may, Gui lai sau.
+       Dong chua dong bo (op create) thi sua thang ban ghi hang doi. */
+    var entry = null;
+    for (var ei = 0; ei < customWords.length; ei++) {
+      if (customWords[ei].id === customId) { entry = customWords[ei]; break; }
+    }
+    if (!entry) entry = { id: customId, lesson_id: lessonId };
+    entry.written_form = vals[0]; entry.reading = vals[1];
+    entry.meaning = vals[2] || null; entry.unsynced = true;
+    var queued = outboxEntryFor(customId) || outboxEntryFor(entry.client_id);
+    upsertOutbox({
+      client_id: queued ? queued.client_id : (entry.client_id || customId),
+      op: queued && queued.op === 'create' ? 'create' : 'edit',
+      custom_id: customId, lesson_id: lessonId,
+      course_id: entry.course_id || lessonCourseId(lessonId) || null,
+      written_form: vals[0], reading: vals[1], meaning: vals[2] || null,
+      queued_at: Date.now()
     });
+    persistCustomCache();
+    finishEdit(row);
+    row.replaceWith(makeRow(entry));
+    updateCount(); applyFilters(); updateSavingGuard();
+    setStatus('Đã lưu thay đổi trên máy — đang đồng bộ…');
+    syncOutbox();
   }
   function cancelEdit(){
     if (!editingRow) return;
@@ -1312,13 +1449,21 @@
     for (var i = 0; i < customWords.length; i++) {
       if (customWords[i].id === customId) { cacheIndex = i; cacheEntry = customWords[i]; break; }
     }
+    var queuedDel = outboxEntryFor(customId);
     row.remove();
     removeFromCache(customId);
     persistCustomCache();
     updateCount();
     applyFilters();
+    updateSavingGuard();
     setStatus('Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
     if (isGuest) return; /* khach: xoa local la xong, khong goi backend */
+    if (queuedDel) {
+      removeOutbox(queuedDel.client_id);
+      /* Tu tao chua kip dong bo: chua co o backend, xoa tren may la xong.
+         Sua chua dong bo: bo hang doi, van xoa mem ban server ben duoi. */
+      if (queuedDel.op === 'create') return;
+    }
     /* Xoa mem chay ngam o backend (POST soft-delete, giu tien do); that
        bai thi khoi phuc dong + cache. Rieng word_already_deleted /
        word_not_found: tu khong con o backend nua nen giu nguyen trang
@@ -1431,9 +1576,16 @@
     var method = ctx.isEdit ? 'PATCH' : 'POST';
     apiWithBusyRetry(url, { method: method, body: body }).then(function (res) {
       handleResult(res, ctx);
+      if (ctx.outboxId) syncOutbox();
     }).catch(function (err) {
-      /* Backend khong luu duoc: dong cho thanh dong error + popup Sua/Xoa
-         kem nguyen nhan backend tra ve (nguyen message tieng Viet). */
+      /* Gui lai kem lua chon trung ma loi: tu van o hang doi tren may,
+         bam Gui lai de thu lai (hop chon se hien lai neu van trung). */
+      if (ctx.outboxId) {
+        setStatus('Chưa đồng bộ được: ' + backendErrorCause(err, 'Không lưu được.') +
+          ' Từ vẫn lưu trên máy này — bấm Gửi lại.', true);
+        updateSavingGuard();
+        return;
+      }
       handleSaveFailure(ctx, backendErrorCause(err, 'Không lưu được. Thử lại sau.'), err);
     });
   }
@@ -1442,6 +1594,45 @@
      qua: cap nhat canh bao dang luu (con dong loading hay khong) va cache
      luon danh sach tu da luu duoc (Chu tich 11/12). */
   function handleResult(res, ctx) {
+    /* Ket qua cuoi (khong phai hop chon trung): go khoi hang doi outbox;
+       dong local chua dong bo se duoc thay bang dong server ben duoi. */
+    if (ctx && ctx.outboxId && (!res || res.kind !== 'duplicate_custom')) {
+      removeOutbox(ctx.outboxId);
+      if (res && (res.kind === 'created' || res.kind === 'restored' ||
+          res.kind === 'replaced_custom' || res.kind === 'linked' ||
+          res.kind === 'blocked' || res.kind === 'blocked_deleted_kho')) {
+        if (!ctx.isEdit) removeFromCache(ctx.localId);
+        var localRow = savedList.querySelector('[data-custom-id="' + ctx.localId + '"]');
+        if (localRow) {
+          if (res.kind === 'blocked' || res.kind === 'blocked_deleted_kho') {
+            ctx.terminal = true;
+            localRow.remove();
+          } else {
+            ctx.pendingRow = localRow;
+          }
+        }
+        if (res.kind === 'linked' && ctx.isEdit) {
+          /* Dong dang sua da thanh link: inner tu go dong theo customWordId. */
+          ctx.pendingRow = null;
+        }
+      }
+      if (res && res.kind === 'kept_custom' && !ctx.isEdit) {
+        removeFromCache(ctx.localId);
+        var keptRow = savedList.querySelector('[data-custom-id="' + ctx.localId + '"]');
+        if (keptRow) keptRow.remove();
+      }
+      if (res && (res.kind === 'updated' || res.kind === 'replaced_custom')) {
+        for (var i = 0; i < customWords.length; i++) {
+          if (customWords[i].id === ctx.localId) delete customWords[i].unsynced;
+        }
+        var updRow = savedList.querySelector('[data-custom-id="' + ctx.localId + '"]');
+        var updEntry = null;
+        for (var j = 0; j < customWords.length; j++) {
+          if (customWords[j].id === ctx.localId) updEntry = customWords[j];
+        }
+        if (updRow && updEntry && res.kind === 'updated') updRow.replaceWith(makeRow(updEntry));
+      }
+    }
     handleResultInner(res, ctx);
     updateSavingGuard();
     persistCustomCache();
@@ -1634,21 +1825,22 @@
        duplicate_custom/blocked (hop chon/chan o BE). Tu dang cho backend
        luu (dong loading) cung tinh la trung de khong gui 2 lan. */
     var dup = null;
-    var pendingDup = false;
     if (word && reading && currentLessonId) {
       dup = findCustomDuplicate(word, reading, currentLessonId, null);
-      if (dup) errors.push('Từ này đã có trong bài này rồi — bấm ✏️ ở dòng bên dưới để sửa, không cần thêm mới.');
-      savedList.querySelectorAll('.pending-row').forEach(function (row) {
-        var spans = row.querySelectorAll('span');
-        if (row.dataset.lessonId === currentLessonId && spans[0] && spans[1] &&
-            spans[0].textContent === word && spans[1].textContent === reading) pendingDup = true;
-      });
-      if (pendingDup) errors.push('Từ này đang chờ lưu, đợi một chút rồi hãy lưu tiếp.');
     }
     /* Khach chua dang nhap thi luu local tren thiet bi (hop dong Code
        Business 11/12), khong con bao loi can dang nhap; dang nhap se
        dong bo len tai khoan. */
     var guestSave = isGuest || !A.hasRefreshToken || !A.hasRefreshToken();
+    if (!errors.length && dup) {
+      /* Trung tu da co trong bai: mo sua ngay dong cu (khong them moi,
+         khong goi API) de user chinh nghia/doc tai cho. */
+      var dupRow0 = savedList.querySelector('[data-custom-id="' + dup.id + '"]');
+      inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+      setStatus('Từ này đã có trong bài này rồi — đã mở sửa dòng cũ bên dưới.');
+      if (dupRow0) { highlightRow(dupRow0); startEdit(dupRow0); }
+      return;
+    }
     if (errors.length) {
       showSaveErrors(errors, false);
       if (dup) {
@@ -1691,35 +1883,34 @@
       setStatus('Đã lưu từ trên thiết bị này: ' + word + '. Đăng nhập để đồng bộ lên tài khoản.');
       return;
     }
-    /* Qua kiem tra FE thi chen tu xuong danh sach NGAY (Chu tich 11/12),
-       khong cho backend kiem tra xong moi chen: dong moi o dau danh sach
-       voi bieu tuong loading o dau dong trong luc cho backend luu. O nhap
-       giu nguyen gia tri den khi backend tra ket qua (luu xong moi xoa,
-       loi thi popup Sua/Xoa xu ly). */
-    var pendingRow = makePendingRow(word, reading, meaning, currentLessonId);
-    savedList.insertBefore(pendingRow, savedList.firstChild);
+    /* Luu may truoc, dong bo sau: ghi outbox + hien ngay dong
+       "Chua dong bo", xoa o nhap de go tiep, gui backend ngam. Loi thi
+       dong van o lai tren may kem nut Gui lai (syncOutbox). */
+    var clientId2 = newClientId();
+    var localEntry = {
+      id: clientId2, client_id: clientId2,
+      lesson_id: currentLessonId, course_id: currentCourseId,
+      written_form: word, reading: reading, meaning: meaning || null,
+      word_id: null, unsynced: true
+    };
+    upsertOutbox({
+      client_id: clientId2, op: 'create', custom_id: clientId2,
+      lesson_id: currentLessonId, course_id: currentCourseId,
+      written_form: word, reading: reading, meaning: meaning || null,
+      queued_at: Date.now()
+    });
+    customWords.unshift(localEntry);
+    persistCustomCache();
+    savedList.insertBefore(makeRow(localEntry), savedList.firstChild);
+    listEmpty.classList.add('hidden');
     updateCount();
     currentPage = 1;
     applyFilters();
-    updateSavingGuard(); /* hien canh bao dung thoat/tai lai trang khi dang luu */
-    setStatus('Đang lưu từ…');
-    var ctx = {
-      body: body, isEdit: false,
-      written: word, reading: reading, meaning: meaning,
-      pendingRow: pendingRow,
-      onDone: function () {
-        inWord.value = ''; inReading.value = ''; inMeaning.value = '';
-        inWord.focus();
-      },
-      onCancel: function () { removePendingRow(ctx); inWord.focus(); }
-    };
-    apiWithBusyRetry('/custom-words', { method: 'POST', body: body }).then(function (res) {
-      handleResult(res, ctx);
-    }).catch(function (err) {
-      /* Backend bao khong luu duoc: dong cho thanh dong error + popup
-         Sua/Xoa kem nguyen nhan backend tra ve (nguyen message tieng Viet). */
-      handleSaveFailure(ctx, backendErrorCause(err, 'Không lưu được từ. Thử lại sau.'), err);
-    });
+    updateSavingGuard();
+    inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+    inWord.focus();
+    setStatus('Đã lưu trên máy: ' + word + ' — đang đồng bộ lên tài khoản…');
+    syncOutbox();
   }
 
   [inWord, inReading, inMeaning].forEach(function(input){
