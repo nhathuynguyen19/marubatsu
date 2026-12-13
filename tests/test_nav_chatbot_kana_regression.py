@@ -60,10 +60,26 @@ def test_chatbot_page_route_and_shell_view():
     assert "'/chatbot'" in gen_sw and "content-only/chatbot.html" in gen_sw
 
 
-def test_no_floating_chatbot_button_panel_inline():
+def test_chatbot_mobile_tab_tablet_desktop_bubble():
+    """Chu tich chot 16:53 13/12: mobile trong tab, >=768 bong bong noi."""
     js = read("frontend/assets/chatbot.js")
     assert "mbChatFab" not in js
-    assert "position:fixed" not in js.split("#mbChatPanel")[1].split("' +")[0]
+    # Bong bong chi hien tu 768px, tron deu 56px goc phai duoi.
+    assert "#mbChatBubble{display:none}" in js
+    assert "@media(min-width:768px)" in js
+    bubble = js.split("#mbChatBubble{position:fixed")[1].split("}")[0]
+    assert "right:24px" in bubble and "bottom:24px" in bubble
+    assert "width:56px" in bubble and "height:56px" in bubble
+    assert "aspect-ratio:1" in bubble and "border-radius:999px" in bubble
+    # Panel noi tren bong bong, an mac dinh bang hidden.
+    assert "#mbChatPanel.mb-chat-float{position:fixed" in js
+    assert "#mbChatPanel[hidden]{display:none!important}" in js
+    assert "aria-expanded" in js and "aria-controls', 'mbChatPanel'" in js
+    # Mot panel duy nhat doi cho theo breakpoint, mobile inline trong tab.
+    assert "matchMedia('(min-width: 768px)')" in js
     assert "getElementById('mbChatMount')" in js
-    assert "mount.appendChild(panel)" in js
+    assert "mount.appendChild(els.panel)" in js
     assert "marubatsu:view-shown" in js
+    # Mo/dong: bong bong toggle, nut X va Escape dong panel noi.
+    assert "setFloatOpen(!floatOpen, true)" in js
+    assert "mb-chat-close" in js and "e.key === 'Escape'" in js
