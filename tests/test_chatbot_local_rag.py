@@ -39,6 +39,14 @@ const catalog = {
       reading: "フランスご", meaning: "tiếng Pháp" },
     { id: "w7", lesson_id: "l1", written_form: "英語", reading: "えいご",
       meaning: "tiếng Anh" },
+    { id: "w8", lesson_id: "l1", written_form: "チョコレート",
+      reading: "チョコレート", meaning: "sô-cô-la" },
+    { id: "w9", lesson_id: "l1", written_form: "かぞく",
+      reading: "かぞく", meaning: "gia đình" },
+    { id: "w10", lesson_id: "l1", written_form: "こんにちは",
+      reading: "こんにちは", meaning: "Xin chào (ban ngày)." },
+    { id: "w11", lesson_id: "l1", written_form: "おはようございます",
+      reading: "おはようございます", meaning: "Chào buổi sáng." },
     { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
       meaning: "xóa", is_deleted: true }
   ],
@@ -64,6 +72,25 @@ const catalog = {
       pattern: "～ごが できます", meaning_vi: "có thể nói tiếng ~",
       usage: "Nói ai có thể nói được ngôn ngữ nào",
       examples: ["フランス語が できます。"] },
+    { id: "g6", lesson_id: "l1",
+      title: "4-1 — Chào hỏi theo thời điểm và hoàn cảnh",
+      pattern: "おはようございます (sáng) / こんにちは (ban ngày) / こんばんは (tối); khi chia tay: さようなら / じゃあ、また; cảm ơn – xin lỗi: ありがとうございます / すみません",
+      meaning_vi: "Chào hỏi theo thời điểm trong ngày và hoàn cảnh; cảm ơn và xin lỗi",
+      examples: ["おはようございます。", "こんにちは。", "こんばんは。"] },
+    { id: "g7", lesson_id: "l1",
+      title: "57-1 — わたしの かぞくは [số]にんです。 — Gia đình tôi có mấy người",
+      pattern: "わたしの かぞくは [số]にんです。",
+      meaning_vi: "Gia đình tôi có mấy người",
+      examples: ["わたしの かぞくは３にんです。"] },
+    { id: "g8", lesson_id: "l1",
+      title: "2007-1 — V-ていきます — làm rồi mang/đem theo khi đi",
+      pattern: "V-ていきます",
+      examples: ["おにぎりを もっていきます。", "私は ケーキを 持っていきます。"] },
+    { id: "g9", lesson_id: "l1",
+      title: "33-1 — はじめまして — khuôn mẫu tự giới thiệu lần đầu gặp",
+      pattern: "はじめまして。[tên] です。どうぞ よろしく。",
+      meaning_vi: "Khuôn mẫu tự giới thiệu lần đầu gặp",
+      examples: ["はじめまして。やまだです。", "どうぞ よろしく。"] },
     { id: "g2", lesson_id: "l1", title: "V-たいです",
       pattern: "V bỏ ます + たいです", meaning_vi: "muốn làm",
       formula: "V-たいです", usage: "Mong muốn làm gì",
@@ -218,16 +245,16 @@ console.log(JSON.stringify({
       ["chatbot api key có tốn chi phí không", "app_howto", true, "chi phí", ""],
       ["chấm thẻ Thuộc 50-50 thế nào", "app_howto", true, "50-50", ""],
       ["映画を見たいです nghĩa là gì", "jp_to_vi", true, "", ""],
-      ["hello", "greeting", false, "Chào bạn", ""],
-      ["thật không", "greeting", false, "Thật đấy", ""],
+      ["hello", "greeting", false, "kind:hello", ""],
+      ["thật không", "greeting", false, "kind:reaction", ""],
       ["làm thế nào để mời bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", "てもいい"],
       ["cách mời bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", ""],
       ["làm sao để rủ bạn đi xem phim", "translation", true, "いっしょに映画を見に行きませんか。", ""],
-      ["こんにちは", "greeting", false, "Chào bạn", ""],
-      ["vậy à", "greeting", false, "Thật đấy", ""],
-      ["ok", "greeting", false, "mình nghe đây", ""],
-      ["chào bạn", "greeting", false, "Chào bạn", ""],
-      ["cảm ơn nhé", "greeting", false, "Không có gì", ""],
+      ["こんにちは", "greeting", false, "kind:greeting", ""],
+      ["vậy à", "greeting", false, "kind:reaction", ""],
+      ["ok", "greeting", false, "kind:ok", ""],
+      ["chào bạn", "greeting", false, "kind:chao-ban", ""],
+      ["cảm ơn nhé", "greeting", false, "kind:thanks", ""],
       ["thời tiết hôm nay thế nào", "out_of_scope", false, "chỉ trả lời nội dung trong Marubatsu", ""],
       ["viết code python sắp xếp mảng", "out_of_scope", false, "chỉ trả lời", ""],
       ["giải phương trình bậc hai", "out_of_scope", false, "chỉ trả lời", ""],
@@ -247,6 +274,23 @@ console.log(JSON.stringify({
       ["nói bằng tiếng Pháp thế nào", "out_of_scope", false, "chỉ trả lời", ""],
       ["viết bằng tiếng Anh", "out_of_scope", false, "chỉ trả lời", ""],
       ["tiếng Pháp nói thế nào", "out_of_scope", false, "chỉ trả lời", ""],
+      ["chào", "greeting", false, "kind:chao", ""],
+      ["xin chào", "greeting", false, "kind:xin-chao", ""],
+      ["cho tôi hỏi được không", "greeting", false, "kind:permission", ""],
+      ["cho mình hỏi chút được không", "greeting", false, "kind:permission", ""],
+      ["bạn giúp mình được không", "greeting", false, "kind:permission", ""],
+      ["bạn khỏe không", "greeting", false, "kind:wellbeing", ""],
+      ["cách để chào hỏi", "translation", true, "ctx:こんにちは", ""],
+      ["làm thế nào để chào hỏi", "translation", true, "ctx:こんにちは", ""],
+      ["cách cảm ơn", "translation", true, "ctx:ありがとうございます", ""],
+      ["cách xin lỗi", "translation", true, "ctx:すみません", ""],
+      ["cách tạm biệt", "translation", true, "ctx:さようなら", ""],
+      ["cách giới thiệu bản thân", "translation", true, "ctx:はじめまして", ""],
+      ["cách nói tôi sẽ mang sô cô la theo", "translation", true, "ctx:チョコレート", ""],
+      ["tôi sẽ mang sôcôla theo", "translation", true, "ctx:チョコレート", ""],
+      ["giới thiệu gia đình 4 người", "translation", true, "ctx:[số]にんです", ""],
+      ["cách giới thiệu gia đình 4 người", "translation", true, "ctx:[số]にんです", ""],
+      ["gia đình tôi có 5 người", "translation", true, "ctx:[số]にんです", ""],
       ["xyzqq không tồn tại", "general", false, "chưa tìm thấy", ""],
       ["cái đó nghĩa là gì", "word_meaning", false, "chưa tìm thấy", ""]
     ];
@@ -259,6 +303,9 @@ console.log(JSON.stringify({
         q, cat, gotCat: cls.category, scope: cls.scope,
         rel, gotRel: c.relevant(hits, q, idx),
         must, mustNot, template,
+        context: c.contextText(hits),
+        kind: c.conversationKind(q),
+        analysis: c.analyzeQuestion(q),
         topType: hits[0] ? hits[0].doc.type : null,
         hitTypes: hits.map(h => h.doc.type),
         citeCount: cites.length,
@@ -313,6 +360,54 @@ console.log(JSON.stringify({
       statementIn: c.classifyQuestion("tôi nói bằng tiếng Pháp").category,
       jpContentTarget: c.analyzeQuestion("Tôi có thể nói tiếng Nhật").target,
       colonTarget: c.analyzeQuestion("dịch sang tiếng Nhật: tôi biết tiếng Pháp").target
+    };
+  })(),
+  howto: (() => {
+    const askHow = (q) => {
+      const hits = c.searchWithContext(idx, q, 12);
+      return {
+        q, cls: c.classifyQuestion(q), analysis: c.analyzeQuestion(q),
+        relevant: c.relevant(hits, q, idx),
+        ids: hits.map(h => h.doc.id),
+        template: c.templateAnswer(hits, q, idx),
+        context: c.contextText(hits),
+        cites: c.citations(hits, q)
+      };
+    };
+    const greetQ = "cách để chào hỏi";
+    const greetHits = c.searchWithContext(idx, greetQ, 12);
+    return {
+      greetings: ["hello", "chào", "chào bạn", "xin chào"].map(q =>
+        c.conversationKind(q)),
+      greetingTemplate: c.templateAnswer([], "hello"),
+      greetingReq: JSON.parse(c.providerRequest(
+        { baseUrl: "https://x.example/v1", model: "m", apiKey: "K" },
+        "hello", []).options.body),
+      retryReq: JSON.parse(c.providerRequest(
+        { baseUrl: "https://x.example/v1", model: "m", apiKey: "K" },
+        greetQ, greetHits,
+        { previous: "Mình chưa có sẵn câu dịch nguyên văn.",
+          reason: "howto-no-usable-result" }).options.body),
+      modelPermissionBad: c.validateAnswer(
+        "ほっ — ngạc nhiên.", [], "cho tôi hỏi được không"),
+      modelPermissionOk: c.validateAnswer(
+        "Được chứ, bạn cứ hỏi thoải mái nhé.", [],
+        "cho tôi hỏi được không"),
+      modelHowtoLead: c.validateAnswer(
+        "Bạn nói như sau nhé.\nこんにちは。[1]", greetHits, greetQ),
+      askPermission: askHow("cho tôi hỏi được không"),
+      greeting: askHow(greetQ),
+      chocolate: askHow("cách nói tôi sẽ mang sô cô la theo"),
+      family: askHow("giới thiệu gia đình 4 người"),
+      familyHow: askHow("cách giới thiệu gia đình 4 người"),
+      modelNoUsable: c.validateAnswer(
+        "Mình chưa có sẵn câu dịch nguyên văn trong Marubatsu; mẫu và từ gần nhất là こんにちは [1].",
+        greetHits, greetQ),
+      modelUsable: c.validateAnswer(
+        "こんにちは。[1]\n(Chào bạn — ban ngày.)", greetHits, greetQ),
+      modelGreetingRepeat: c.validateAnswer(
+        "Chào bạn. Hỏi mình một từ, mẫu ngữ pháp, chữ kanji hoặc cách viết một câu bằng tiếng Nhật nhé.",
+        [], "hello")
     };
   })(),
   keyGate: (() => {
@@ -462,15 +557,15 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V7_SHA256 = (
-    "334d9cb118d80ca4169ad0c27b1bc4efeb34b20949cf2ba65828c8a10a62c8aa"
+SYSTEM_PROMPT_V8_SHA256 = (
+    "970a8b03e8f22f3e8aa8997af048676f1a3080fe68f28b22df0fc4ed440f2568"
 )
 
 
-def test_system_prompt_v7_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v7"
+def test_system_prompt_v8_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v8"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V7_SHA256
+    assert digest == SYSTEM_PROMPT_V8_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
@@ -491,7 +586,13 @@ def test_system_prompt_v7_locked_by_hash(result):
                    "làm thế nào để mời bạn đi xem phim",
                    "tôi có thể nói được tiếng Pháp",
                    "Nhắc một ngôn ngữ khác làm nội dung câu",
-                   "dịch/trả lời sang ngôn ngữ khác ngoài tiếng Nhật"):
+                   "dịch/trả lời sang ngôn ngữ khác ngoài tiếng Nhật",
+                   "không lặp một mẫu mời hỏi cố định",
+                   "cho tôi hỏi được không",
+                   "không trả một từ vựng ngẫu nhiên",
+                   "cách nói một hành vi giao tiếp",
+                   "câu tiếng Nhật dùng được",
+                   "Không mở đầu bằng “chưa có câu nguyên văn”"):
         assert needle in result["systemPrompt"]
 
 
@@ -569,7 +670,9 @@ def test_natural_translation_question_context(result):
     assert "foundation:f2" in natural["ids"]
     assert "映画" in natural["context"]
     assert "たい" in natural["context"]
-    assert "mẫu và từ gần nhất" in natural["template"]
+    # Hoi cach viet: model ghep cau tu context, khong template san.
+    assert natural["analysis"]["howTo"] is True
+    assert natural["template"] == ""
     assert any(c["href"].startswith("/grammar") for c in natural["cites"])
     assert any(c["href"].startswith("/foundations") for c in natural["cites"])
     assert "grammar:g1" in result["permissionNatural"]
@@ -686,12 +789,25 @@ def test_intent_suite_diverse_questions(result):
     for row in suite:
         assert row["gotCat"] == row["cat"], row
         assert row["gotRel"] is row["rel"], row
-        if row["must"]:
+        if row["must"].startswith("kind:"):
+            # Hoi thoai: chi phan loai tren may, model dap tu nhien,
+            # khong template san, khong truy xuat/dan chung.
+            assert row["kind"] == row["must"][5:], row
+            assert row["template"] == "", row
+            assert row["citeCount"] == 0, row
+        elif row["must"].startswith("ctx:"):
+            # Hoi cach noi: context phai co manh that de model ghep
+            # cau; khong template san thay model.
+            assert row["must"][4:] in row["context"], row
+            assert "chưa có" not in row["template"], row
+            if row["analysis"]["howTo"]:
+                assert row["template"] == "", row
+            assert row["citeCount"] >= 1, row
+        elif row["must"]:
             assert row["must"] in row["template"], row
         if row["mustNot"]:
             assert row["mustNot"] not in row["template"], row
-        if row["cat"] in ("out_of_scope", "greeting") or not row["rel"]:
-            # Tu choi/chao ngan gon, khong dan chung lac trong tam.
+        if row["cat"] == "out_of_scope" or not row["rel"]:
             assert row["lines"] <= 2, row
             assert len(row["template"]) <= 220, row
         if row["cat"] == "out_of_scope":
@@ -794,3 +910,68 @@ def test_language_ability_statement_not_out_of_scope(result):
     # "tieng Nhat" la noi dung cau khang dinh, khong bi cat khoi target.
     assert la["jpContentTarget"] == "Tôi có thể nói tiếng Nhật"
     assert la["colonTarget"] == "tôi biết tiếng Pháp"
+
+
+def test_conversation_and_howto_speech_acts(result):
+    """Chu tich kiem live 13/12: hello/chao/chao ban lap mau moi
+    hoi; 'cho toi hoi duoc khong' tra tu ngau nhien; cach chao hoi /
+    mang so co la theo / gioi thieu gia dinh 4 nguoi noi chua co cau
+    nguyen van roi liet ke mau gan nhat. Chuan moi (Chu tich chot
+    23:19): khong template san — hoi thoai model dap tu nhien theo
+    cach noi, hoi cach noi model ghep cau tu context that, dan
+    chung tu ban ghi that; hau kiem chan mau lap/chua co nguyen van/
+    ket qua khong o dong dau va goi lai model kem yeu cau sua."""
+    how = result["howto"]
+    # Ba cach chao phan loai khac nhau de model dap theo cach noi.
+    assert how["greetings"] == ["hello", "chao", "chao-ban", "xin-chao"]
+    assert how["greetingTemplate"] == ""
+    greq = how["greetingReq"]
+    assert greq["temperature"] == 0.7
+    assert greq["messages"][-1] == {"role": "user",
+                                    "content": "HỘI THOẠI: hello"}
+    perm = how["askPermission"]
+    assert perm["cls"]["category"] == "greeting"
+    assert perm["relevant"] is False and perm["ids"] == []
+    assert perm["template"] == "" and perm["cites"] == []
+    assert how["modelPermissionBad"] == "permission-not-agreed"
+    assert how["modelPermissionOk"] is None
+    greet = how["greeting"]
+    assert greet["analysis"]["howTo"] is True
+    assert greet["analysis"]["speechAct"] == "greeting"
+    assert greet["analysis"]["target"] == "chào hỏi"
+    assert greet["relevant"] is True
+    assert greet["template"] == ""
+    assert "こんにちは" in greet["context"]
+    assert any(c["href"].startswith("/grammar") for c in greet["cites"])
+    choc = how["chocolate"]
+    assert choc["analysis"]["target"] == "tôi sẽ mang sô cô la theo"
+    assert choc["template"] == ""
+    assert "チョコレート" in choc["context"]
+    assert "もっていきます" in choc["context"]
+    assert any("チョコレート" in c["label"] for c in choc["cites"])
+    assert any(c["href"].startswith("/grammar") for c in choc["cites"])
+    for fam in (how["family"], how["familyHow"]):
+        assert fam["analysis"]["speechAct"] == "introduce"
+        assert fam["template"] == ""
+        assert "かぞくは [số]にんです" in fam["context"]
+        assert any("かぞくは [số]にんです" in c["label"]
+                   for c in fam["cites"]), fam["cites"]
+    assert how["modelNoUsable"] == "howto-no-usable-result"
+    assert how["modelUsable"] is None
+    assert how["modelHowtoLead"] == "howto-result-not-first"
+    assert how["modelGreetingRepeat"] == "greeting-template-repeat"
+    # Goi lai model: kem cau tra loi sai + yeu cau sua cu the.
+    msgs = how["retryReq"]["messages"]
+    assert msgs[-2]["role"] == "assistant"
+    assert "chưa có sẵn" in msgs[-2]["content"]
+    assert msgs[-1]["role"] == "user"
+    assert "dòng đầu là câu tiếng Nhật dùng được" in msgs[-1]["content"]
+    assert "Không nói chưa có câu nguyên văn" in msgs[-1]["content"]
+    # ask(): hoi thoai/cach noi di duong model + retry, khong template.
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    ask_body = src.split("function ask(question)")[1].split(
+        "function renderAnswerWithCites")[0]
+    assert "callProvider({ previous: answer" in ask_body
+    assert "clsAsk.category === 'greeting'" in ask_body
+    assert "info.howTo" in ask_body
+    assert "if (m && !cite) return;" in src
