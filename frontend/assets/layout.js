@@ -202,30 +202,80 @@
     syncThemeUI();
   });
 
-  /* ---- 3b. Gop y / Bao loi: mo/đong modal + gui (HTML-first) ----
-   * Nut desktop (#feedbackBtn, link duoi sidebar) + nut noi mobile
-   * (#feedbackFab + nhan #feedbackFabLabel) deu mo cung modal. */
+  /* ---- 3b. Gop y / Bao loi: mo/dong modal + gui ----
+   * Da dang nhap: muc Gop y trong dropdown profile (auth.js goi
+   * MarubatsuOpenFeedback). Khach: nut #feedbackFooterBtn o footer.
+   * Khong con nut noi/sidebar, khong icon theo ngu canh. */
   function wireFeedback() {
-    var btn = document.getElementById('feedbackBtn');
-    var fab = document.getElementById('feedbackFab');
-    var fabLabel = document.getElementById('feedbackFabLabel');
+    var footerBtn = document.getElementById('feedbackFooterBtn');
     var modal = document.getElementById('feedbackModal');
     if (!modal) return;
     var form = document.getElementById('feedbackForm');
     var msg = document.getElementById('feedbackMessage');
     var err = document.getElementById('feedbackError');
     var ok = document.getElementById('feedbackSuccess');
+    /* Ngu canh tu nhan (snapshot luc mo): modal chi tiet dang mo >
+       the Hoc hien tai > trang. Chip tieng Viet, go duoc ve toan trang;
+       context_type/context_id chi nam trong payload/Admin. */
+    var fbContext = null;
+    function pageName() {
+      var map = { '/': 'Trang chủ', '/study': 'Học từ vựng', '/lookup': 'Tra cứu',
+        '/grammar': 'Ngữ pháp', '/foundations': 'Kiến thức nền', '/kanji': 'Kanji',
+        '/kana': 'Bảng chữ cái', '/add-words': 'Ghi chép từ vựng', '/ranking': 'Xếp hạng' };
+      return map[window.location.pathname] || document.title.split('·')[0].trim() || window.location.pathname;
+    }
+    function snapshotContext() {
+      var modals = [['grammarModal', 'grammar_point', 'ngữ pháp'], ['foundationModal', 'foundation', 'kiến thức nền'],
+        ['kanjiModal', 'kanji', 'kanji'], ['wordModal', 'lookup_word', 'từ'], ['kanaModal', 'kana', 'kana']];
+      for (var i = 0; i < modals.length; i++) {
+        var m = document.getElementById(modals[i][0]);
+        if (m && !m.classList.contains('hidden')) {
+          var titleEl = m.querySelector('h2, h3, [data-fb-title]');
+          var label = titleEl ? titleEl.textContent.trim() : '';
+          var id = m.dataset.contextId || m.dataset.pointId || m.dataset.wordId || label;
+          if (id) return { type: modals[i][1], id: String(id), label: 'Đang góp ý về ' + modals[i][2] + (label ? ' ' + label : '') };
+        }
+      }
+      var wf = document.getElementById('wordForm');
+      var word = wf ? wf.textContent.trim() : '';
+      if (word && word !== '...' && window.location.pathname.indexOf('/study') === 0) {
+        var wid = '';
+        try {
+          var st = JSON.parse(localStorage.getItem('marubatsu-study-state-v1') || '{}');
+          wid = st.word_id || st.custom_word_id || '';
+        } catch (e) {}
+        if (wid) return { type: 'study_word', id: String(wid), label: 'Đang góp ý về thẻ ' + word + ' · ' + pageName() };
+      }
+      return { type: 'page', id: window.location.pathname, label: 'Đang góp ý về trang ' + pageName() };
+    }
+    function renderChip() {
+      var chip = document.getElementById('feedbackContextChip');
+      var label = document.getElementById('feedbackContextLabel');
+      if (!chip || !label) return;
+      if (fbContext) {
+        label.textContent = fbContext.label;
+        chip.classList.remove('hidden'); chip.classList.add('flex');
+      } else {
+        chip.classList.add('hidden'); chip.classList.remove('flex');
+      }
+    }
     function open() {
+      fbContext = snapshotContext();
+      renderChip();
       modal.classList.remove('hidden');
       if (form) form.classList.remove('hidden');
       if (ok) ok.classList.add('hidden');
       if (err) err.classList.add('hidden');
       if (msg) msg.focus();
     }
+    window.MarubatsuOpenFeedback = open;
+    var chipClear = document.getElementById('feedbackContextClear');
+    if (chipClear) chipClear.addEventListener('click', function () {
+      fbContext = { type: 'page', id: window.location.pathname, label: 'Đang góp ý về trang ' + pageName() };
+      renderChip();
+    });
     function close() { modal.classList.add('hidden'); }
-    if (btn) btn.addEventListener('click', open);
-    if (fab) fab.addEventListener('click', open);
-    if (fabLabel) fabLabel.addEventListener('click', open);
+    if (footerBtn) footerBtn.addEventListener('click', open);
     var x = document.getElementById('feedbackClose');
     if (x) x.addEventListener('click', close);
     var cancel = document.getElementById('feedbackCancel');
@@ -250,6 +300,10 @@
         type: typeEl ? typeEl.value : 'other',
         content: msg.value.trim() + '\n\n[Trang: ' + window.location.pathname + ']'
       };
+      if (fbContext) {
+        payload.context_type = fbContext.type;
+        if (fbContext.id) payload.context_id = fbContext.id;
+      }
       var submitBtn = document.getElementById('feedbackSubmit');
       if (submitBtn) submitBtn.disabled = true;
       var send = (window.MarubatsuAuth && window.MarubatsuAuth.api)
