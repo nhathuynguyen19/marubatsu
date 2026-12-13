@@ -225,6 +225,7 @@
           <button id="lookupRetry" type="button" class="mt-3 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">Thử lại</button>
         </div>
         <ul id="wordList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
+        <div id="lookupMoreLoading" class="hidden px-5 py-4 text-center text-sm text-gray-500 dark:text-gray-400" aria-live="polite">Đang tải dữ liệu từ vựng…</div>
         <div id="emptyState" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy từ nào phù hợp.</div>
         <div class="border-t border-gray-100 dark:border-white/5 px-4 md:px-5 py-4 flex flex-wrap items-center gap-3">
           <div class="relative">
@@ -417,7 +418,13 @@
   var currentPage = 1;
   var currentCourse = 'all';
   var currentLesson = 'all';
-  var dataLoaded = false;   // true sau khi processData chay xong 1 lan
+  var dataLoaded = false;   // true sau khi trang hien tai da dung xong lan dau
+  var dataComplete = false; // true khi nap ngam xong toan bo tu vao RAM
+  var pendingRaw = null;    // tu tho chua nap vao RAM (nap ngam theo lo)
+  var pendingIndex = 0;
+  var pendingCtx = null;    // {progressByWord, progressByCustom, serverByWord, serverByCustom}
+  var ingestTimer = null;
+  var moreLoadingEl = document.getElementById('lookupMoreLoading');
   var dataLoading = false;  // true khi loadData dang chay (tranh goi chong)
   var loadedCatalogVersion = null; // catalog_version cua lan tai day du cuoi (moc last_sync, KHONG dung now)
   var loadedCustomFingerprint = null; // dau van cac tu tu tao da tai (id + noi dung + moc sua)
@@ -452,12 +459,12 @@
     li.dataset.wordId = w.id;
     li.dataset.courseId = w.courseId || '';
     li.dataset.custom = w.custom ? '1' : '';
-    var romaji = kanaToRomaji(w.kana);
+    var romaji = w.romaji || '';
     li.dataset.romaji = romaji;
     // Giu cac truong goc de to sang phan trung khi tim kiem (Chu tich giao 11/12)
     li._fields = { word: w.word || '', kana: w.kana || '', romaji: romaji, meaning: w.meaning || '' };
     // Chuoi tim kiem dung chung (kanji + kana + romaji + nghia, khop chuoi con)
-    li.dataset.search = window.MarubatsuSearch.searchText(w);
+    li.dataset.search = w.search || '';
     li.innerHTML =
       '<div class="min-w-0 flex-1 order-1">' +
         '<p class="font-jp text-[19px] md:text-xl leading-snug font-medium"></p>' +
@@ -486,17 +493,16 @@
       : (pageSearch.value || '').trim().toLowerCase();
   }
 
-  function filteredRows(){
+  function wordMatches(w, q){
+    var okQ = !q || (w.search || '').indexOf(q) !== -1;
+    var okF = currentFilter === 'all' || w.status === currentFilter || (currentFilter === 'unknown' && w.status === 'forgotten');
+    var okC = currentCourse === 'all' || w.course === currentCourse;
+    var okL = currentLesson === 'all' || String(w.lessonId) === String(currentLesson);
+    return okQ && okF && okC && okL;
+  }
+  function filteredWords(){
     var q = currentQueryText();
-    var rows = [];
-    list.querySelectorAll('.word-row').forEach(function(row){
-      var okQ = !q || (row.dataset.search || '').indexOf(q) !== -1;
-      var okF = currentFilter === 'all' || row.dataset.status === currentFilter || (currentFilter === 'unknown' && row.dataset.status === 'forgotten');
-      var okC = currentCourse === 'all' || row.dataset.course === currentCourse;
-      var okL = currentLesson === 'all' || row.dataset.lesson === currentLesson;
-      if (okQ && okF && okC && okL) rows.push(row);
-    });
-    return rows;
+    return allWords.filter(function(w){ return wordMatches(w, q); });
   }
 
   /* To sang phan trung tren dong dang hien (Chu tich giao 11/12): module
@@ -521,27 +527,40 @@
 
   var highlightedRows = []; // cac dong dang co <mark> (de xoa sach khi doi tu khoa/trang)
 
-  // Lọc trước rồi mới phân trang: chỉ hiện lát cắt của trang hiện tại
+  // Loc tren du lieu RAM roi chi dung DOM lat cat trang hien tai.
+  // Khi nap ngam chua xong: hien "Dang tai du lieu tu vung..." ben
+  // duoi danh sach, ket qua da co hien truoc va cap nhat khi lo moi
+  // den; KHONG bao "khong tim thay" som khi du lieu chua du.
   function applyFilter(){
-    var rows = filteredRows();
+    var rows = filteredWords();
     var totalPages = Math.max(1, Math.ceil(rows.length / perPage));
     if (currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
-    list.querySelectorAll('.word-row').forEach(function(row){ row.classList.add('hidden'); });
-    var start = (currentPage - 1) * perPage;
     var q = currentQueryText();
-    /* Xoa to sang cu o cac dong da to truoc do (ke ca dong dang an) roi
-     * moi to lat cat hien tai — khong de <mark> sot trong DOM. */
-    highlightedRows.forEach(function(row){ highlightRow(row, ''); });
+    if (deepWordId && !deepWordDone) {
+      for (var di = 0; di < rows.length; di++) {
+        if (String(rows[di].id) === String(deepWordId)) {
+          currentPage = Math.floor(di / perPage) + 1;
+          break;
+        }
+      }
+    }
+    var start = (currentPage - 1) * perPage;
     var slice = rows.slice(start, start + perPage);
-    slice.forEach(function(row){
-      row.classList.remove('hidden');
+    var frag = document.createDocumentFragment();
+    slice.forEach(function(w){
+      var row = makeRow(w);
       highlightRow(row, q);
+      frag.appendChild(row);
     });
+    list.innerHTML = '';
+    list.appendChild(frag);
     highlightedRows = q ? slice : [];
     if (deepWordId && !deepWordDone) {
       var deepRow = null;
-      slice.forEach(function(row){ if (row.dataset.wordId === deepWordId) deepRow = row; });
+      list.querySelectorAll('.word-row').forEach(function(row){
+        if (row.dataset.wordId === deepWordId) deepRow = row;
+      });
       if (deepRow) {
         deepWordDone = true;
         deepRow.style.outline = '2px solid #2F4B7C';
@@ -549,12 +568,16 @@
         deepRow.scrollIntoView({ block: 'center' });
       }
     }
-    emptyState.classList.toggle('hidden', rows.length !== 0);
+    emptyState.classList.toggle('hidden', !(dataComplete && rows.length === 0));
+    if (moreLoadingEl) moreLoadingEl.classList.toggle('hidden', dataComplete || !dataLoaded);
     var filtering = !!q || currentFilter !== 'all' || currentCourse !== 'all' || currentLesson !== 'all';
-    var total = list.querySelectorAll('.word-row').length;
-    subtitle.textContent = filtering
-      ? 'Tìm thấy ' + rows.length + ' từ (trong ' + total + ' từ)'
-      : 'Tìm từ trong ' + total + ' từ · Danh sách';
+    if (!dataComplete && dataLoaded) {
+      subtitle.textContent = 'Đang tải dữ liệu từ vựng…';
+    } else if (filtering) {
+      subtitle.textContent = 'Tìm thấy ' + rows.length + ' từ (trong ' + allWords.length + ' từ)';
+    } else {
+      subtitle.textContent = 'Tìm từ trong ' + allWords.length + ' từ · Danh sách';
+    }
     renderPagination(totalPages);
   }
 
@@ -664,7 +687,7 @@
   });
 
   // Dropdown bài: chỉ liệt kê bài CÓ từ (bài gốc của từ), tên bài thật
-  function buildLessonMenu(){
+  function buildLessonMenu(preserve){
     var seen = {};
     var lessons = [];
     allWords.forEach(function(w){
@@ -690,8 +713,10 @@
       b.textContent = l.name;
       lessonMenu.appendChild(b);
     });
-    currentLesson = 'all';
-    lessonLabel.textContent = 'Bài';
+    if (!preserve || !lessonsById[currentLesson]) {
+      currentLesson = 'all';
+      lessonLabel.textContent = 'Bài';
+    }
     lessonBtn.disabled = currentCourse === 'all';
   }
   lessonMenu.addEventListener('click', function(e){
@@ -919,6 +944,7 @@
     });
   }
   function showLoading(){
+    if (moreLoadingEl) moreLoadingEl.classList.add('hidden');
     loadingEl.classList.remove('hidden');
     errorEl.classList.add('hidden');
     emptyState.classList.add('hidden');
@@ -948,8 +974,61 @@
       courseId: lesson.course_id || '',
       lessonId: w.lesson_id,
       lessonName: lesson.name || '',
-      custom: !!custom
+      custom: !!custom,
+      romaji: kanaToRomaji(w.reading || ''),
+      search: window.MarubatsuSearch.searchText({
+        word: w.written_form, kana: w.reading || '', meaning: w.meaning || ''
+      })
     };
+  }
+  /* Nap dan (Chu tich de xuat 13/12): mo vao chi dung trang hien tai
+   * theo bo loc hien tai truoc, phan con lai nap ngam vao RAM theo lo
+   * (chi so tim kiem + romaji tinh trong luc nap). Truoc day dung DOM
+   * cho toan bo ~4.279 dong roi an bot con 10 dong/trang nen cham.
+   * Search trong luc nap ngam: ket qua da co hien truoc, dong
+   * "Dang tai du lieu tu vung..." o duoi, khong bao thieu som. */
+  var INGEST_CHUNK = 250;
+  function ingestSome(budgetMs, needMatches){
+    if (!pendingRaw) return;
+    var t0 = performance.now();
+    var q = currentQueryText();
+    var matches = 0;
+    if (needMatches) {
+      for (var i = 0; i < allWords.length; i++) if (wordMatches(allWords[i], q)) matches++;
+    }
+    while (pendingIndex < pendingRaw.length) {
+      var item = pendingRaw[pendingIndex++];
+      var w = toRow(item.w, item.custom, pendingCtx.progressByWord,
+        pendingCtx.progressByCustom, pendingCtx.serverByWord, pendingCtx.serverByCustom);
+      allWords.push(w);
+      if (needMatches && wordMatches(w, q)) matches++;
+      if (needMatches && matches >= needMatches) break;
+      if (!needMatches && pendingIndex % INGEST_CHUNK === 0) break;
+      if (performance.now() - t0 > budgetMs) break;
+    }
+  }
+  function scheduleIngest(){
+    if (ingestTimer !== null) return;
+    var step = function(){
+      ingestTimer = null;
+      if (!pendingRaw) return;
+      ingestSome(10, 0);
+      if (pendingIndex < pendingRaw.length) {
+        applyFilter();
+        ingestTimer = setTimeout(step, 16);
+      } else {
+        finishIngest();
+      }
+    };
+    ingestTimer = setTimeout(step, 16);
+  }
+  function finishIngest(){
+    pendingRaw = null;
+    pendingCtx = null;
+    dataComplete = true;
+    dataLoading = false;
+    buildLessonMenu(true);
+    applyFilter();
   }
   function processData(data){
     (data.courses || []).forEach(function(c){ coursesById[c.id] = c; });
@@ -968,29 +1047,37 @@
     (data.occurrences || []).forEach(function(o){
       (occurrencesByWord[o.word_id] = occurrencesByWord[o.word_id] || []).push(o.lesson_id);
     });
-    allWords = (data.words || []).map(function(w){ return toRow(w, false, progressByWord, progressByCustom, serverByWord, serverByCustom); });
-    (data.custom_words || []).forEach(function(w){ allWords.push(toRow(w, true, progressByWord, progressByCustom, serverByWord, serverByCustom)); });
-    allWords.sort(function(a, b){
-      if (a.course !== b.course) return a.course < b.course ? -1 : 1;
-      var la = lessonsById[a.lessonId] || {};
-      var lb = lessonsById[b.lessonId] || {};
+    var raw = (data.words || []).map(function(w){ return { w: w, custom: false }; });
+    (data.custom_words || []).forEach(function(w){ raw.push({ w: w, custom: true }); });
+    raw.sort(function(a, b){
+      var la = lessonsById[a.w.lesson_id] || {};
+      var lb = lessonsById[b.w.lesson_id] || {};
+      var ca = (coursesById[la.course_id] || {}).code || '';
+      var cb = (coursesById[lb.course_id] || {}).code || '';
+      if (ca !== cb) return ca < cb ? -1 : 1;
       var r = lessonSort(la, lb);
       if (r !== 0) return r;
-      return a.word < b.word ? -1 : (a.word > b.word ? 1 : 0);
+      var wa = a.w.written_form || '', wb = b.w.written_form || '';
+      return wa < wb ? -1 : (wa > wb ? 1 : 0);
     });
-    var frag = document.createDocumentFragment();
-    allWords.forEach(function(w){ frag.appendChild(makeRow(w)); });
-    list.innerHTML = '';
-    list.appendChild(frag);
+    if (ingestTimer !== null) { clearTimeout(ingestTimer); ingestTimer = null; }
+    allWords = [];
+    pendingRaw = raw;
+    pendingIndex = 0;
+    pendingCtx = { progressByWord: progressByWord, progressByCustom: progressByCustom,
+                   serverByWord: serverByWord, serverByCustom: serverByCustom };
+    dataComplete = false;
+    /* Dung trang hien tai truoc: nap den khi du so dong khop bo loc
+     * cho trang dang xem (toi da ~14ms de khong chan khung hinh dau). */
+    ingestSome(14, currentPage * perPage);
     buildCourseMenu();
-    buildLessonMenu();
-    subtitle.textContent = 'Tìm từ trong ' + allWords.length + ' từ · Danh sách';
+    buildLessonMenu(true);
     loadingEl.classList.add('hidden');
-    applyFilter();
+    dataLoaded = true;
     if (data.versions && data.versions.catalog_version) loadedCatalogVersion = data.versions.catalog_version;
     loadedCustomFingerprint = customFingerprint(data.custom_words || []);
-    dataLoaded = true;
-    dataLoading = false;
+    if (pendingIndex >= pendingRaw.length) finishIngest();
+    else { applyFilter(); scheduleIngest(); }
   }
   /* Dau van cac tu tu tao: bat duoc them/sua/xoa (id doi, hoac noi dung
    * hay moc sua doi). Danh sach tu tao cua user thuong it dong nen
@@ -1291,11 +1378,11 @@
     if (!dataLoaded) return;
     var cache = readGradeCache(); // {} neu cache thuoc tai khoan khac
     var changed = false;
-    list.querySelectorAll('.word-row').forEach(function(row){
-      var st = row.dataset.serverStatus || 'unknown';
-      var mastery = row.dataset.serverMastery || '';
-      var at = row.dataset.serverProgressAt || '';
-      var key = (row.dataset.custom === '1' ? 'c:' : 'w:') + row.dataset.wordId;
+    allWords.forEach(function(w){
+      var st = w.serverStatus || 'unknown';
+      var mastery = w.serverMastery || '';
+      var at = w.serverProgressAt || '';
+      var key = (w.custom ? 'c:' : 'w:') + w.id;
       var e = cache[key];
       if (e && STATUS_FROM_MASTERY[e.mastery_level]) {
         var localAt = Date.parse(e.last_marked_at || 0) || 0;
@@ -1306,18 +1393,10 @@
           at = e.last_marked_at || '';
         }
       }
-      if (row.dataset.status === st && row.dataset.mastery === mastery) {
-        row.dataset.progressAt = at;
-        return;
-      }
-      row.dataset.status = st;
-      row.dataset.mastery = mastery;
-      row.dataset.progressAt = at;
-      var span = row.querySelector('.word-status');
-      if (span) {
-        span.className = 'word-status order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[st];
-        span.innerHTML = STATUS_ICON[st] + STATUS_LABEL[st];
-      }
+      if (w.status === st && w.mastery === mastery) { w.progressAt = at; return; }
+      w.status = st;
+      w.mastery = mastery;
+      w.progressAt = at;
       changed = true;
     });
     if (changed) applyFilter();
