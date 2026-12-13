@@ -141,17 +141,11 @@
        padding nho hon 2px, nen keo vien/gach ngang them 2px de duong
        doc thang mep trai icon Hoc va gach ngang van noi gan muc con. */
     '@media (min-width: 768px) and (max-width: 1023px) {' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    /* Selector chung theo #studyNavSub: liet ke tung data-nav da sot
+       kana khi Bang chu cai vao nhom Hoc, lam thanh cay lech 2px. */
+    'body:not(.sidebar-collapsed) #sidebar #studyNavSub > a::before {' +
     'left: -18px; }' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'body:not(.sidebar-collapsed) #sidebar #studyNavSub > a::after {' +
     'left: -18px; width: 14px; }' +
     '}' +
     /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
