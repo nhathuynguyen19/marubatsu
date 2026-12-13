@@ -1,5 +1,4 @@
-/* =====================================================================
- * Marubatsu — layout dung chung (theme + thu gon sidebar + init).
+/* ============================================================== * Marubatsu — layout dung chung (theme + thu gon sidebar + init).
  * ---------------------------------------------------------------------
  * Markup sidebar/header/bottomnav/footer KHONG con o day nua — no nam o
  *   frontend/src/partials/*.html, ghep vao trang boi tools/build-pages.py.
@@ -73,14 +72,12 @@
     'body.sidebar-collapsed .side-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }' +
     'body.sidebar-collapsed .side-logo-text { display: none; }' +
     'body.sidebar-collapsed .side-theme-pill { justify-content: center; padding-left: 0; padding-right: 0; }' +
-<<<<<<<< HEAD:frontend/assets/layout.e7e2b35f5cf2.js
     /* Nhom Hoc: div (1) #studyNavGroup chua button Hoc + div (2)
      * #studyNavSub chua 5 sub-tab. Div (2) an/hien theo
      * data-expanded cua div (1) (Chu tich chot cau truc 12/12);
      * hover/focus div (1) khi dang dong thi expanded=true tam thoi,
      * bam button thi doi trang thai co dinh (layout.js muc 4). */
     '#sidebar #studyNavGroup[data-expanded="false"] #studyNavSub { display: none !important; }' +
-========
     /* Nhom Hoc: an 4 muc con khi body.study-collapsed (bam tab Hoc de
      * dong/mo). Chi an trong sidebar, khong anh huong bottom nav. */
     'body.study-collapsed #sidebar [data-nav="vocab"],' +
@@ -89,7 +86,6 @@
     'body.study-collapsed #sidebar [data-nav="kanji"],' +
     'body.study-collapsed #sidebar [data-nav="kana"],' +
     'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
->>>>>>>> 19979ac (Nav: Bang chu cai subtab Hoc, Chatbot tab chinh mobile 4 tab, bo nut noi):frontend/assets/layout.6cca85306f19.js
     /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
        ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
     'body.sidebar-collapsed #sidebar .side-nav-item { margin-left: 0 !important; }' +
