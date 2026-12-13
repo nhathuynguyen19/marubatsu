@@ -80,7 +80,7 @@ def test_chatbot_mobile_tab_tablet_desktop_bubble():
     assert "right:24px" in bubble and "bottom:24px" in bubble
     assert "width:56px" in bubble and "height:56px" in bubble
     assert "aspect-ratio:1" in bubble and "border-radius:999px" in bubble
-    # Panel noi tren bong bong, an mac dinh bang hidden.
+    # Panel noi sat goc phai duoi (23:54), an mac dinh bang hidden.
     assert "#mbChatPanel.mb-chat-float{position:fixed" in js
     assert "#mbChatPanel[hidden]{display:none!important}" in js
     assert "aria-expanded" in js and "aria-controls', 'mbChatPanel'" in js
@@ -89,6 +89,10 @@ def test_chatbot_mobile_tab_tablet_desktop_bubble():
     assert "getElementById('mbChatMount')" in js
     assert "mount.appendChild(els.panel)" in js
     assert "marubatsu:view-shown" in js
-    # Mo/dong: bong bong toggle, nut X va Escape dong panel noi.
-    assert "setFloatOpen(!floatOpen, true)" in js
+    # Mo/dong: bam bong bong mo khung + bong bong mat; nut X, bam
+    # ngoai va Escape dong, bong bong hien lai, khong animation.
+    assert "setFloatOpen(true, true)" in js
+    assert "els.bubble.hidden = floating && floatOpen;" in js
+    assert "bottom:24px;width:min(410px" in js
+    assert "document.addEventListener('pointerdown'" in js
     assert "mb-chat-close" in js and "e.key === 'Escape'" in js
