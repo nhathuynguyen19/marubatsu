@@ -7,6 +7,8 @@ sau seed/migration/sửa SQL tay (những lần ghi ngoài app mà task nền
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -147,3 +149,83 @@ async def get_db_audit_log(
         ],
         "total": total, "limit": limit, "offset": offset,
     }
+
+
+@router.get("/abuse-alerts")
+async def get_abuse_alerts(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    only_unreviewed: bool = Query(False),
+    claims: AccessClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Cảnh báo tải dữ liệu bất thường (chống crawl) — chỉ admin.
+
+    Riêng tư tối thiểu: chỉ ip_hash + dải mạng đã che, không IP thô.
+    Trả kèm số cảnh báo chưa xem để Admin biết cần rà soát.
+    """
+    from sqlalchemy import func, select
+
+    from app.models.abuse import AbuseAlert
+
+    stmt = select(AbuseAlert)
+    if only_unreviewed:
+        stmt = stmt.where(AbuseAlert.reviewed.is_(False))
+    total = await session.scalar(
+        select(func.count()).select_from(stmt.subquery())
+    )
+    unreviewed = await session.scalar(
+        select(func.count())
+        .select_from(AbuseAlert)
+        .where(AbuseAlert.reviewed.is_(False))
+    )
+    rows = (
+        await session.scalars(
+            stmt.order_by(AbuseAlert.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+    ).all()
+    return {
+        "items": [
+            {
+                "id": str(r.id),
+                "ip_hash": r.ip_hash,
+                "ip_masked": r.ip_masked,
+                "user_agent": r.user_agent,
+                "reasons": r.reasons,
+                "score": r.score,
+                "full_count": r.full_count,
+                "distinct_detail_paths": r.distinct_detail_paths,
+                "request_count": r.request_count,
+                "window_seconds": r.window_seconds,
+                "path_counts": r.path_counts,
+                "reviewed": r.reviewed,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+        "total": total or 0,
+        "unreviewed": unreviewed or 0,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/abuse-alerts/{alert_id}/review")
+async def review_abuse_alert(
+    alert_id: "UUID",
+    claims: AccessClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Đánh dấu cảnh báo đã xem (không sửa nội dung cảnh báo)."""
+    from fastapi import HTTPException
+
+    from app.models.abuse import AbuseAlert
+
+    row = await session.get(AbuseAlert, alert_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="not found")
+    row.reviewed = True
+    await session.commit()
+    return {"id": str(row.id), "reviewed": True}
