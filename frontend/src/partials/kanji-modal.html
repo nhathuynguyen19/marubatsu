@@ -20,9 +20,17 @@
     <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
-      <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
-      <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
-      <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+      <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
+        <span>Thứ tự nét viết</span>
+        <span class="inline-flex items-center gap-1 text-gray-400 dark:text-gray-500">
+          <span id="kanjiStrokeToggleLabel">Mở rộng</span>
+          <svg id="kanjiStrokeChevron" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div id="kanjiStrokePanel" class="hidden pt-3">
+        <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
+        <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+      </div>
     </div>
     <div id="kanjiModalSiblings" class="hidden mt-4 flex flex-wrap gap-2"></div>
   </div>
