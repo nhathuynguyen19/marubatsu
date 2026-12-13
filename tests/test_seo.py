@@ -118,16 +118,17 @@ def test_gioi_thieu_full_prototype_no_placeholder():
     assert "Bí kíp học Marugoto" in text
     assert "Học thử ngay · Miễn phí" in text
     assert 'href="/study"' in text and 'href="/register"' in text
-    # So lieu production sau Lo2 + FAQ
-    for token in ("74", "2.998", "151", "891", "1.039"):
-        assert token in text
+    # Counts dong tu database: placeholder data-count, khong so cung
+    for key in ("lessons", "words", "grammar_points", "kanji",
+                "written_characters", "foundations", "courses"):
+        assert f'data-count="{key}"' in text, key
     assert 'id="faq"' in text
     assert "FSRS giúp ôn tập thế nào?" in text
-    assert "891 kanji" in text
-    for stale in ("66 bài", "2.368", "113 điểm", "113 ngữ", "2.392", "2.393", "2.395", "985 chữ"):
+    for stale in ("66 bài", "2.368", "2.998", "2.991", "2.984",
+                  "113 điểm", "113 ngữ", "2.392", "2.393", "2.395", "985 chữ"):
         assert stale not in text
     # OG 1200x630 rieng
-    assert "og-gioi-thieu-1200x630-d83a4154.png" in text
+    assert "og-gioi-thieu-1200x630-e28658fa.png" in text
     assert 'property="og:image:width" content="1200"' in text
     assert 'property="og:image:height" content="630"' in text
     # Khong placeholder / link chet

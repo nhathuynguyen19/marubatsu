@@ -26,7 +26,7 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.302dee100224.js" defer></script>
+<script src="assets/layout.6c0aef86044a.js" defer></script>
 <title>Học — Từ vựng · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -1075,7 +1075,7 @@
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
-<script src="assets/offline-data.2535eca24c12.js" defer></script>
+<script src="assets/offline-data.a4a7e87729c6.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -2020,7 +2020,7 @@
     if (catalogFullyLoaded()) {
       var total = catalogTotalWords();
       setText("statTotal", String(total));
-      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + total + " từ");
+      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " từ");
       setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
       setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
       setWidth("totalBarKnown", total ? (g.known / total * 100) : 0);
@@ -2045,7 +2045,7 @@
       } catch (e) {}
       if (knownTotal !== null) {
         setText("statTotal", String(knownTotal));
-        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + knownTotal + " từ");
+        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + String(knownTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " từ");
         setWidth("totalBarDue", knownTotal ? (g.due / knownTotal * 100) : 0);
         setWidth("totalBarHalf", knownTotal ? (g.half / knownTotal * 100) : 0);
         setWidth("totalBarKnown", knownTotal ? (g.known / knownTotal * 100) : 0);
@@ -2066,7 +2066,8 @@
   function updateSidebarTotal(total, due, save) {
     var els = document.querySelectorAll(".side-total");
     if (!els.length) return;
-    var txt = "Tổng " + (total === null || total === undefined ? "…" : String(total)) +
+    var txt = "Tổng " + (total === null || total === undefined ? "…"
+      : String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ".")) +
       " từ · đến hạn " + String(due);
     for (var i = 0; i < els.length; i++) els[i].textContent = txt;
     if (save) {
