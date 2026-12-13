@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
+from app.audit_context import set_audit_context  # noqa: E402
 from app.models import Kanji
 
 BO_SUNG_PATH = REPO / "scripts" / "data" / "kanji-hanviet-bo-sung.json"
@@ -66,6 +67,8 @@ async def main() -> None:
     )
     stats = Counter()
     async with session_factory() as s:
+        # Audit V32: ghi source script vào db_audit_log.
+        await set_audit_context(s, source='script:backfill_kanji_han_viet')
         rows = (await s.execute(select(Kanji))).scalars().all()
         for row in rows:
             changed = False

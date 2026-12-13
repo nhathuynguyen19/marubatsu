@@ -24,6 +24,7 @@ from .content import (
     WrittenCharacter,
 )
 from .admin_audit import AdminAuditLog
+from .db_audit import DbAuditLog
 from .feedback import Feedback
 from .links import (
     FoundationGrammarPoint,
@@ -42,6 +43,7 @@ from .users import (
 
 __all__ = [
     "AdminAuditLog",
+    "DbAuditLog",
     "Base",
     "Course",
     "CustomWord",

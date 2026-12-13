@@ -86,3 +86,64 @@ async def get_audit_log(
         ],
         "total": total, "limit": limit, "offset": offset,
     }
+
+
+@router.get("/db-audit-log")
+async def get_db_audit_log(
+    request: Request,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    table_name: str | None = Query(None, max_length=63),
+    action: str | None = Query(None, max_length=10),
+    row_pk: str | None = Query(None, max_length=512),
+    claims: AccessClaims = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Audit mọi ghi DB (trigger V32) — chỉ admin, mới nhất trước.
+
+    Đọc audit là Read nhạy cảm nên tự ghi admin_audit_log
+    action='db_audit.read' kèm bộ lọc (không ghi nội dung log).
+    Không có endpoint sửa/xóa audit.
+    """
+    from app.services.audit import list_db_audit
+
+    rows, total = await list_db_audit(
+        session, limit=limit, offset=offset, table_name=table_name,
+        action=action, row_pk=row_pk,
+    )
+    await record_audit(
+        session, actor_id=claims.user_id, action="db_audit.read",
+        target_type="db_audit_log",
+        summary={"table_name": table_name, "action": action,
+                 "row_pk": row_pk, "limit": limit, "offset": offset,
+                 "returned": len(rows)},
+        ip=request.client.host if request.client else None,
+    )
+    return {
+        "items": [
+            {
+                "id": str(r.id),
+                "seq": r.seq,
+                "created_at": r.created_at.isoformat()
+                if r.created_at else None,
+                "action": r.action,
+                "change_kind": r.change_kind,
+                "table_name": r.table_name,
+                "row_pk": r.row_pk,
+                "row_pk_json": r.row_pk_json,
+                "actor_id": str(r.actor_id) if r.actor_id else None,
+                "actor_role": r.actor_role,
+                "source": r.source,
+                "request_id": r.request_id,
+                "reason": r.reason,
+                "ip": r.ip,
+                "db_user": r.db_user,
+                "before": r.before,
+                "after": r.after,
+                "diff": r.diff,
+                "changed_columns": r.changed_columns,
+            }
+            for r in rows
+        ],
+        "total": total, "limit": limit, "offset": offset,
+    }
