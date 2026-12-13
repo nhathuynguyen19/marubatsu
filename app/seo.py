@@ -99,6 +99,15 @@ NOINDEX_ROUTES = {
     "/add-words",
 }
 
+# Allow rieng trong robots.txt. /study la trang hoc cong khai (vao
+# sitemap, index,follow) con /study/ la API con duoi router study
+# (states...) phai cam crawler. "$" khop dung trang /study, khong
+# mo cac duong con /study/...; ghi ro de crawler khop long khong
+# chan nham trang va nguoi doc khong hieu la tu mau thuan.
+ALLOW_PATHS = [
+    "/study$",
+]
+
 # Duong dan API/khu rieng tu cam crawler trong robots.txt.
 DISALLOW_PATHS = [
     "/api/",
@@ -205,6 +214,7 @@ def _lastmod(route: str) -> str | None:
 
 def build_robots(request: Request) -> str:
     lines = ["User-agent: *", "Allow: /"]
+    lines += [f"Allow: {path}" for path in ALLOW_PATHS]
     lines += [f"Disallow: {path}" for path in DISALLOW_PATHS]
     lines.append("")
     lines.append(f"Sitemap: {base_url(request)}/sitemap.xml")
