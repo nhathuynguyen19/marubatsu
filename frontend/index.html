@@ -953,7 +953,7 @@
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
-<script src="assets/offline-data.9bc50f5d5884.js" defer></script>
+<script src="assets/offline-data.6ea9a830949a.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 <script src="assets/chatbot.63d553f7e58d.js" defer></script>
 <script>
@@ -1089,6 +1089,13 @@
    * (đã tải hết khi chọn bài qua getLessonCharacters); chưa có thì tải
    * mạng như cũ rồi lưu lại vào kho để lần sau dedupe. Không throw. */
   function fetchStroke(ch) {
+    /* Chỉ kanji/kana mới có nét; số fullwidth/latin/dấu câu bỏ qua,
+       không GET /catalog/characters/{ch} -> 404 (log live 13/12). */
+    var code = ch && ch.length === 1 ? ch.charCodeAt(0) : 0;
+    var hasStroke = (code >= 0x3040 && code <= 0x30FF) || (code >= 0x3400 && code <= 0x4DBF) ||
+      (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0xF900 && code <= 0xFAFF) ||
+      code === 0x3005 || code === 0x3007;
+    if (!hasStroke) { strokeCache[ch] = null; return Promise.resolve(null); }
     if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
     if (window.MarubatsuCache && window.MarubatsuCache.getCharacter) {
       return window.MarubatsuCache.getCharacter(ch).then(function (entry) {
