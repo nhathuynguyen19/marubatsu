@@ -42,9 +42,9 @@ CASES = [
      "round-icon-btn"),
     ("frontend/src/content/profile/index.html", "deleteModalClose",
      "round-icon-btn"),
-    ("frontend/src/partials/sidebar.html", "feedbackClose",
+    ("frontend/src/partials/feedback-modal.html", "feedbackClose",
      "round-icon-btn-40"),
-    ("frontend/src/partials/sidebar.html", "feedbackContextClear",
+    ("frontend/src/partials/feedback-modal.html", "feedbackContextClear",
      "round-icon-btn-40"),
     ("frontend/src/partials/header.html", "themeToggleMobile",
      "round-icon-btn-40"),
@@ -55,6 +55,8 @@ CASES = [
     ("frontend/src/content/study/index.html", "multiSelectHintClose",
      "round-icon-btn-40"),
     ("frontend/assets/auth.js", "avatarBtn", "round-icon-btn-40"),
+    ("frontend/src/partials/header-landing.html", "themeToggleMobile",
+     "round-icon-btn"),
 ]
 
 
