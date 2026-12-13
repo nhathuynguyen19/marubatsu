@@ -320,11 +320,16 @@
   var modalStrokeCount = document.getElementById('modalStrokeCount');
   var strokeData = null, strokeDataPromise = null;
 
-  // Tải lười file nét (24KB): lỗi thì trả null, modal vẫn hiện chữ tĩnh, không crash
+  // Tải lười file nét: qua MarubatsuCache.getKanaStrokes (cache lâu dài
+  // IndexedDB, chỉ pull khi version written_characters đổi); module
+  // chưa sẵn sàng thì fetch thẳng. Lỗi trả null, modal hiện chữ tĩnh.
   function loadStrokeData(){
     if (strokeDataPromise) return strokeDataPromise;
-    strokeDataPromise = fetch('assets/data/kana-strokes.json')
-      .then(function(r){ return r.ok ? r.json() : null; })
+    var load = (window.MarubatsuCache && window.MarubatsuCache.getKanaStrokes)
+      ? window.MarubatsuCache.getKanaStrokes()
+      : fetch('assets/data/kana-strokes.json')
+          .then(function(r){ return r.ok ? r.json() : null; });
+    strokeDataPromise = load
       .then(function(d){ strokeData = d; return d; })
       .catch(function(){ return null; });
     return strokeDataPromise;
