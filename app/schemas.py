@@ -210,6 +210,14 @@ class SidebarStateOut(BaseModel):
     username_changed_at: datetime | None = None
     tour_seen: bool = False
 
+    @field_validator("tour_seen", mode="before")
+    @classmethod
+    def _tour_seen_none_is_false(cls, value: object) -> object:
+        # Object chưa flush/refresh (hoặc dữ liệu cũ) có thể giữ
+        # tour_seen=None dù cột DB NOT NULL default false; coi như
+        # chưa xem tour thay vì vỡ response.
+        return False if value is None else value
+
 
 class RankingEntryOut(BaseModel):
     rank: int
@@ -845,6 +853,14 @@ class UserOut(_Out):
     current_lesson_id: UUID | None = None
     last_sync_at: datetime | None = None
     tour_seen: bool = False
+
+    @field_validator("tour_seen", mode="before")
+    @classmethod
+    def _tour_seen_none_is_false(cls, value: object) -> object:
+        # Object chưa flush/refresh (hoặc dữ liệu cũ) có thể giữ
+        # tour_seen=None dù cột DB NOT NULL default false; coi như
+        # chưa xem tour thay vì vỡ /auth/me.
+        return False if value is None else value
 
     @computed_field
     @property
