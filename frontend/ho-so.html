@@ -333,6 +333,21 @@
   var input = document.getElementById('avatarInput');
   var big = document.getElementById('avatarBig');
   if (!drop || !input || !big) return;
+  function syncMeAvatar(url) {
+    try {
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      if (me) { me.avatar_url = url || null; localStorage.setItem('marubatsu-me', JSON.stringify(me)); }
+    } catch (e) {}
+    if (window.MarubatsuAuth && window.MarubatsuAuth.invalidateMe) window.MarubatsuAuth.invalidateMe();
+    if (window.MarubatsuAuth && window.MarubatsuAuth.updateAuthArea) window.MarubatsuAuth.updateAuthArea();
+  }
+  function showImg(url) {
+    big.textContent = '';
+    var img = document.createElement('img');
+    img.alt = 'Ảnh đại diện'; img.className = 'w-full h-full object-cover';
+    img.onerror = function () { big.textContent = '?'; };
+    img.src = url; big.appendChild(img);
+  }
   function showError(msg) {
     var el = document.getElementById('avatarError');
     if (!el) {
@@ -360,16 +375,14 @@
       window.MarubatsuAuth.api('/auth/me/avatar', { method: 'POST', body: fd })
         .then(function (data) {
           var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
-          if (url2) big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + url2 + '">';
+          if (url2) { showImg(url2); syncMeAvatar(url2); }
         })
         .catch(function (err) { showError((err && err.message) || 'Chưa tải được ảnh lên, thử lại nhé.'); });
     }
   }
   try {
     var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
-    if (me && me.avatar_url) {
-      big.innerHTML = '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + me.avatar_url + '">';
-    }
+    if (me && me.avatar_url) showImg(me.avatar_url);
   } catch (e) {}
   drop.addEventListener('click', function (e) {
     if (e.target.id === 'avatarUploadBtn' || e.target.id === 'avatarDeleteBtn') return;
@@ -382,7 +395,7 @@
     e.stopPropagation();
     if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
       window.MarubatsuAuth.api('/auth/me/avatar', { method: 'DELETE' })
-        .then(function () { big.textContent = '?'; })
+        .then(function () { big.textContent = '?'; syncMeAvatar(null); })
         .catch(function () { showError('Chưa xóa được ảnh, thử lại nhé.'); });
     }
   });
@@ -398,7 +411,7 @@
   });
 })();
 </script>
-<script src="assets/auth.6d4be61ff03d.js" defer></script>
+<script src="assets/auth.bbc1e8cde679.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -423,8 +436,20 @@ document.addEventListener('DOMContentLoaded', function () {
     me = user;
     document.getElementById('loadingBox').style.display = 'none';
     document.getElementById('profileBox').classList.remove('hidden');
-    document.getElementById('avatarBig').textContent =
-      (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+    (function () {
+      var bigEl = document.getElementById('avatarBig');
+      if (user.avatar_url) {
+        bigEl.textContent = '';
+        var img = document.createElement('img');
+        img.alt = 'Ảnh đại diện'; img.className = 'w-full h-full object-cover';
+        img.onerror = function () {
+          bigEl.textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+        };
+        img.src = user.avatar_url; bigEl.appendChild(img);
+      } else {
+        bigEl.textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+      }
+    })();
     document.getElementById('profileName').textContent = user.name || '—';
     document.getElementById('profileEmail').textContent = user.email || '—';
     document.getElementById('profileUsername').textContent =

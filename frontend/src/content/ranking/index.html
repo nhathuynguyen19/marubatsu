@@ -56,9 +56,14 @@
 
   function fmt(n) { return n.toLocaleString('vi-VN'); }
   function initial(name) { return (name || '?').charAt(0).toUpperCase(); }
-  function avatarHtml(name, idx, size) {
+  function avatarHtml(name, idx, size, avatarUrl) {
     var color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
-    return '<span class="inline-flex items-center justify-center rounded-full font-bold shrink-0 ' + color + ' ' + size + '">' + initial(name) + '</span>';
+    var cls = 'inline-flex items-center justify-center rounded-full font-bold shrink-0 overflow-hidden ' + color + ' ' + size;
+    if (avatarUrl) {
+      return '<span class="' + cls + '"><img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + esc(avatarUrl) +
+        '" onerror="this.parentNode.textContent=\'' + esc(initial(name)) + '\'"></span>';
+    }
+    return '<span class="' + cls + '">' + initial(name) + '</span>';
   }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -99,7 +104,7 @@
     card.className = 'rounded-2xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 px-4 py-4 flex flex-col items-center text-center gap-1.5' + raised + orderCls;
     card.innerHTML =
       '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full text-base font-bold ' + MEDAL[rank] + '">' + rank + '</span>' +
-      avatarHtml(u.name || u.username, idx, 'w-12 h-12 text-xl') +
+      avatarHtml(u.name || u.username, idx, 'w-12 h-12 text-xl', u.avatar_url) +
       userHtml(u, 'font-semibold') +
       '<span class="text-[13px] text-gray-500 dark:text-gray-400">' + MEDAL_LABEL[rank] + '</span>' +
       '<span class="flex flex-col items-center gap-0.5 mt-1">' + statsHtml(u) + '</span>';
@@ -117,7 +122,7 @@
     var badge = MEDAL[rank]
       ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
       : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
-    li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base') +
+    li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
       userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
       '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
     list.appendChild(li);
@@ -127,7 +132,7 @@
   var my = myRankEl;
   my.innerHTML =
     '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
-    avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base') +
+    avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
     userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
     '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>';
   }
