@@ -249,17 +249,17 @@ def test_answer_panel_centered_and_copy_does_not_push_reading():
 def test_tablet_768_no_horizontal_overflow():
     """Tran ngang Hoc o tablet 768 (12/12, do Eruda/Playwright VM):
     sidebar ~232px lam the con ~496px nhung ke sach luoi co dinh
-    8x80px+gap=696px (docSW 969) va hang cham nhan day du chi gon
+    8x64px+gap tran (docSW 969) va hang cham nhan day du chi gon
     o <=639px nen nut Tu tiep theo day ra ngoai the (right 832).
     Trinh tu: mo Hoc 390/768/1440 sang/toi/Minimal, docSW==vw,
-    sach + hang cham nam trong the; desktop >=1024 giu luoi 8x80px
+    sach + hang cham nam trong the; desktop >=1024 giu luoi 8x64px (sach B 5:7)
     va nhan day du nhu cu."""
     for f, s in _texts():
         assert "@media (min-width: 768px) and (max-width: 1023px){" in s, f
-        assert "grid-template-columns: repeat(auto-fill, minmax(64px, 80px));" in s, f
-        assert "#bookGrid .book { width: 100%; }" in s, f
+        assert "grid-template-columns: repeat(auto-fill, 64px);" in s, f
+        assert "width: 100%; aspect-ratio: 5 / 7;" in s, f
         assert "@media (min-width: 1024px){" in s, f
-        assert "#bookGrid { grid-template-columns: repeat(8, 80px); justify-content: start; }" in s, f
+        assert "#bookGrid { grid-template-columns: repeat(8, 64px); justify-content: start; }" in s, f
         # luoi co dinh 8 cot khong con ap tu 768 (goc tran ngang)
         assert "@media (min-width: 768px){\n    #bookGrid" not in s, f
         # hang cham gon (nhan rut 50-50/Tiep) ap toi tablet 1023
