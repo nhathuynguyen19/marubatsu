@@ -145,6 +145,19 @@ class FullCatalog:
 
 
 @dataclass
+class PushSlim:
+    """Response gọn của POST /sync/push?slim=1 (chốt 13/12): chỉ
+    phần đã gộp/thay đổi — KHÔNG kèm catalog Kho (~0,5 MB gzip mỗi
+    lần sync như response FullCatalog cũ). Client sync thường chỉ
+    dùng progress + study_states để gộp vào cache sẵn có."""
+
+    progress: list[LearningProgress] = field(default_factory=list)
+    study_states: list[UserStudyState] = field(default_factory=list)
+    custom_words: list[CustomWord] = field(default_factory=list)
+    versions: CatalogVersions | None = None
+
+
+@dataclass
 class ProgressPushItem:
     """1 dòng tiến độ client đẩy lên — đúng trường LearningProgress."""
 
@@ -213,9 +226,11 @@ class SyncService(Protocol):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
-    ) -> FullCatalog:
+        slim: bool = False,
+    ) -> FullCatalog | PushSlim:
         """Gộp tiến độ + trạng thái từ cache client lên server rồi trả
-        toàn bộ FullCatalog đã gộp. `mode="newer_wins"` (mặc định):
+        toàn bộ FullCatalog đã gộp, hoặc PushSlim (chỉ phần đã gộp,
+        không catalog) khi `slim=True`. `mode="newer_wins"` (mặc định):
         luật mới-hơn-thắng toàn dòng; `mode="merge"` (Q4, §6.4.1):
         tiến độ gộp theo từng trường, chỉ dùng cho lần đồng bộ lúc
         đăng nhập qua modal — trạng thái vẫn newer-wins ở cả 2 mode."""
@@ -424,7 +439,8 @@ class DefaultSyncService(ServiceBase):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
-    ) -> FullCatalog:
+        slim: bool = False,
+    ) -> FullCatalog | PushSlim:
         # Đua ghi đồng thời (chấm POST grade / push khác chèn cùng
         # dòng progress/state/custom giữa lúc push đọc bản cũ và
         # flush) làm unique violation -> 500 cả lô (log live 13/12
@@ -441,6 +457,7 @@ class DefaultSyncService(ServiceBase):
                     states=states,
                     mode=mode,
                     custom_words=custom_words,
+                    slim=slim,
                 )
             except IntegrityError as exc:
                 last_exc = exc
@@ -456,7 +473,8 @@ class DefaultSyncService(ServiceBase):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
-    ) -> FullCatalog:
+        slim: bool = False,
+    ) -> FullCatalog | PushSlim:
         if mode not in _PUSH_MODES:
             raise ValidationError(
                 "mode phải là newer_wins hoặc merge, "
@@ -499,9 +517,63 @@ class DefaultSyncService(ServiceBase):
         await self._push_progress_batch(user_id, progress, mode)
         for item in states:
             await self._push_state(user_id, item)
+        if slim:
+            return await self._push_slim_result(
+                user_id, progress, states, id_map
+            )
         # Trả toàn bộ đã gộp để client thay cache 1 lần (đọc trong
         # cùng transaction nên thấy cả dòng vừa gộp).
         return await self.get_full_catalog(user_id=user_id)
+
+    async def _push_slim_result(
+        self,
+        user_id: UUID,
+        progress: list[ProgressPushItem],
+        states: list[StatePushItem],
+        id_map: dict[UUID, UUID],
+    ) -> PushSlim:
+        """Chỉ đọc lại đúng phần vừa đẩy (đọc trong cùng transaction
+        nên thấy cả dòng vừa gộp): progress theo đích đã đẩy,
+        study_states theo scope đã đẩy, custom_words đã ánh xạ,
+        versions Kho. Không đọc/serialize catalog."""
+        word_ids = list(
+            dict.fromkeys(i.word_id for i in progress if i.word_id)
+        )
+        custom_ids = list(
+            dict.fromkeys(
+                i.custom_word_id for i in progress if i.custom_word_id
+            )
+        )
+        rows: list[LearningProgress] = []
+        if word_ids or custom_ids:
+            rows = await self._progress.list_by_user_targets(
+                user_id,
+                word_ids=word_ids,
+                custom_word_ids=custom_ids,
+            )
+        scopes = {i.scope_key for i in states}
+        study_states = [
+            row
+            for row in await self._all_study_states(user_id)
+            if row.scope_key in scopes
+        ] if scopes else []
+        custom_words: list[CustomWord] = []
+        if id_map:
+            by_id = {
+                row.id: row
+                for row in await self._custom_words.get_many_by_ids(
+                    list(id_map.values())
+                )
+            }
+            custom_words = [
+                by_id[cid] for cid in id_map.values() if cid in by_id
+            ]
+        return PushSlim(
+            progress=rows,
+            study_states=study_states,
+            custom_words=custom_words,
+            versions=await self.get_versions(),
+        )
 
     @staticmethod
     def _validate_progress_item(item: ProgressPushItem) -> None:
