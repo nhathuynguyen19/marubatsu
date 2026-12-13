@@ -163,7 +163,7 @@
   function showImg(url) {
     big.textContent = '';
     var img = document.createElement('img');
-    img.alt = 'Ảnh đại diện'; img.className = 'w-full h-full object-cover';
+    img.alt = 'Ảnh đại diện'; img.width = 64; img.height = 64; img.className = 'w-full h-full object-cover';
     img.onerror = function () { big.textContent = '?'; };
     img.src = url; big.appendChild(img);
   }
@@ -187,7 +187,7 @@
     }
     showError('');
     var url = URL.createObjectURL(file);
-    big.innerHTML = '<img alt="Ảnh đại diện xem trước" class="w-full h-full object-cover" src="' + url + '">';
+    big.innerHTML = '<img alt="Ảnh đại diện xem trước" width="64" height="64" class="w-full h-full object-cover" src="' + url + '">';
     var fd = new FormData();
     fd.append('file', file);
     if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (user.avatar_url) {
         bigEl.textContent = '';
         var img = document.createElement('img');
-        img.alt = 'Ảnh đại diện'; img.className = 'w-full h-full object-cover';
+        img.alt = 'Ảnh đại diện'; img.width = 64; img.height = 64; img.className = 'w-full h-full object-cover';
         img.onerror = function () {
           bigEl.textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
         };
