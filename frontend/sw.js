@@ -14,7 +14,7 @@
  *   Tren dien thoai qua LAN IP (http://192.168.1.61:3000) trinh duyet khong cho dang ky SW;
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
-var CACHE = 'marubatsu-v81';
+var CACHE = 'marubatsu-v82';
 var SHELL = [
     '/',
     '/study',
@@ -33,7 +33,7 @@ var SHELL = [
     'assets/app.ded9f1a8c7d2.css',
     'assets/fonts.ea87b5a9a9a8.css',
     'assets/tab-shell.0dddb776cace.js',
-    'assets/offline-data.477494e598d6.js',
+    'assets/offline-data.873c2c635b0b.js',
     'assets/layout.a8d9da172b23.js',
     'assets/auth.7c6f85b10d27.js',
     'assets/sync-modal.8644faca2c39.js',

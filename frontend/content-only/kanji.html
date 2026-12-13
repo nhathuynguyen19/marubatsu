@@ -91,7 +91,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.54bb561a9a5d.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.08a0e044a9b6.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -126,7 +126,7 @@
   </div>
 </div>
 <script src="assets/search.3a690858a5c7.js" defer></script>
-<script src="assets/kanji-modal.54bb561a9a5d.js" defer></script>
+<script src="assets/kanji-modal.08a0e044a9b6.js" defer></script>
 <script src="assets/auth.7c6f85b10d27.js" defer></script>
 <script>
 (function(){
@@ -527,23 +527,12 @@
     currentPage = 1;
     render();
   });
-<<<<<<< HEAD
-  if (retryButton) retryButton.addEventListener('click', loadKanjiFromApi);
+  if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
-   * (partials/kanji-modal.html + assets/kanji-modal.54bb561a9a5d.js). Trang Kanji
+   * (partials/kanji-modal.html + assets/kanji-modal.08a0e044a9b6.js). Trang Kanji
    * chi truyen du lieu san + ngu canh khoa/bai, khong siblings. ---- */
   function openModal(k, rowEl) {
     var meta = (k.course ? k.course : '') + (k.lessonName ? (k.course ? ' · ' : '') + k.lessonName : '');
-=======
-  if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
-  /* ---- Modal chi tiet ---- */
-  var modal = document.getElementById('kanjiModal');
-  function openModal(k) {
-    document.getElementById('kanjiModalChar').textContent = k.kanji;
-    document.getElementById('kanjiModalReading').textContent = readingLines(k).join('\n');
-    document.getElementById('kanjiModalMeaning').textContent = meaningLines(k).join('\n');
-    var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
->>>>>>> 0d5360a (Cache Kanji/Kien thuc nen dai han: cache-first, cap nhat khi sync/version doi (#509))
     if (k.lessonNames && k.lessonNames.length > 1) {
       meta += (meta ? ' · ' : '') + 'Xuất hiện ở: ' + k.lessonNames.join(', ');
     }
@@ -554,21 +543,6 @@
         returnFocusTo: rowEl || null
       });
     }
-<<<<<<< HEAD
-=======
-    /* Dùng nét đã có trong dữ liệu; thiếu thì kho character dung chung
-     * cache-first (co cache 0 GET, miss moi tai 1 chu roi luu). */
-    if (k.strokePaths && k.strokePaths.length) { draw(k.strokePaths); return; }
-    var cache = window.MarubatsuCache;
-    var load = (cache && cache.getCharacter)
-      ? cache.getCharacter(k.kanji)
-      : fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(k.kanji), { cache: 'no-store' })
-          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    load.then(function (d) {
-      var sd = d && d.stroke_data;
-      draw(sd && Array.isArray(sd.p) ? sd.p : null);
-    }).catch(function () {});
->>>>>>> 0d5360a (Cache Kanji/Kien thuc nen dai han: cache-first, cap nhat khi sync/version doi (#509))
   }
   render();
   /* offline-data.js nap defer: doi DOMContentLoaded (tab-shell phat
