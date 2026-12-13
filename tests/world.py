@@ -78,7 +78,7 @@ class World:
 
     def __init__(self) -> None:
         self.store = FakeStore()
-        self.session = FakeSession()
+        self.session = FakeSession(self.store)
         self.courses = FakeCourseRepository(self.store)
         self.lessons = FakeLessonRepository(self.store)
         self.words = FakeWordRepository(self.store)

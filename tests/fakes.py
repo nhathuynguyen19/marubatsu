@@ -41,17 +41,48 @@ _MIN_DT = datetime.min.replace(tzinfo=timezone.utc)
 
 
 class FakeSession:
-    """Session giả — chỉ đếm commit/rollback (service tự commit)."""
+    """Session giả — đếm commit/rollback (service tự commit).
 
-    def __init__(self) -> None:
+    ``execute`` chỉ hỗ trợ lệnh DELETE ... WHERE user_id = :uid mà
+    service dùng để dọn bảng không có repository riêng (ranking khi
+    xóa tài khoản, DPIA 14/12): xóa dòng khớp trong FakeStore.
+    """
+
+    def __init__(self, store: "FakeStore | None" = None) -> None:
         self.commits = 0
         self.rollbacks = 0
+        self._store = store
 
     async def commit(self) -> None:
         self.commits += 1
 
     async def rollback(self) -> None:
         self.rollbacks += 1
+
+    async def execute(self, statement):
+        from sqlalchemy.sql.dml import Delete
+
+        if self._store is None or not isinstance(statement, Delete):
+            raise NotImplementedError(
+                "FakeSession.execute chỉ hỗ trợ DELETE theo user_id"
+            )
+        params = statement.compile().params
+        user_id = next(
+            (v for k, v in params.items() if k.startswith("user_id")),
+            None,
+        )
+        table_name = statement.table.name
+        removed = 0
+        for model, rows in list(self._store.tables.items()):
+            if getattr(model, "__tablename__", None) != table_name:
+                continue
+            for pk in [
+                pk for pk, row in rows.items()
+                if getattr(row, "user_id", None) == user_id
+            ]:
+                del rows[pk]
+                removed += 1
+        return removed
 
 
 class FakeStore:

@@ -570,7 +570,7 @@
    * form dang ky gui kem policy_version nay; trang /privacy-policy cung
    * hien "Phien ban 1.0". Khi chinh sach doi phien ban thi doi ca 2 cho
    * (hang nay + trang chinh sach) va hang CURRENT_POLICY_VERSION o Backend. */
-  var POLICY_VERSION = '1.0';
+  var POLICY_VERSION = '1.1';
   function register(name, email, password, opts) {
     opts = opts || {};
     return api('/auth/register', {
