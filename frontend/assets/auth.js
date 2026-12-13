@@ -1047,7 +1047,7 @@
         esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
         '" class="round-icon-btn-40 flex items-center justify-center bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
-          ? '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
+          ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
         '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
         '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
