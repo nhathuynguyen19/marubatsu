@@ -1,0 +1,181 @@
+# 3. Thiết kế cơ sở dữ liệu
+
+Ánh xạ domain model ([02-domain-model.md](02-domain-model.md)) xuống PostgreSQL.
+Hiện hành: **28 bảng** trong mã (`app/models`) + **1 bảng kiểm toán** `db_audit_log`
+tạo bằng migration và trigger. Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
+thuộc tính suy ra (`/`) không lưu thành cột.
+
+## 3.1. Sơ đồ quan hệ thực thể (ERD) — nhóm nội dung
+
+```mermaid
+erDiagram
+    courses ||--o{ lessons : "gồm"
+    lessons ||--o{ words : "bài gốc của"
+    lessons ||--o{ word_occurrences : "chứa lần xuất hiện"
+    words ||--o{ word_occurrences : "xuất hiện trong"
+    lessons ||--o{ grammar_points : "chứa"
+    grammar_points ||--o{ grammar_examples : "minh họa bởi"
+    grammar_points ||--o{ grammar_point_tags : "gắn thẻ"
+    grammar_tags ||--o{ grammar_point_tags : "thuộc"
+    grammar_points ||--o{ grammar_point_relations : "liên quan"
+    grammar_foundations ||--o{ foundation_grammar_points : "hỗ trợ"
+    grammar_points ||--o{ foundation_grammar_points : "được hỗ trợ bởi"
+    lessons ||--o{ lesson_kanji : "dạy"
+    kanji ||--o{ lesson_kanji : "được dạy trong"
+    words ||--o{ word_kanji : "chứa"
+    kanji ||--o{ word_kanji : "nằm trong từ"
+    words ||--o{ word_characters : "viết bằng"
+    written_characters ||--o{ word_characters : "nét của"
+    courses {
+        uuid id PK
+        string code
+        string name
+    }
+    lessons {
+        uuid id PK
+        uuid course_id FK
+        string name
+        int lesson_number
+        string book_type
+    }
+    words {
+        uuid id PK
+        uuid lesson_id FK "bài gốc"
+        string written_form
+        string reading
+        string meaning
+        boolean is_deleted
+        datetime edited_at
+    }
+    word_occurrences {
+        uuid id PK
+        uuid word_id FK
+        uuid lesson_id FK
+    }
+    grammar_points {
+        uuid id PK
+        uuid lesson_id FK
+        string title
+        string pattern
+        boolean is_deleted
+    }
+    kanji {
+        uuid id PK
+        string character
+        string on_reading
+        string kun_reading
+        string meaning
+        string han_viet
+    }
+    written_characters {
+        uuid id PK
+        string character
+        string character_type
+        json stroke_data
+    }
+    grammar_foundations {
+        uuid id PK
+        string topic
+        text content
+        boolean is_deleted
+    }
+```
+
+Bảng nội dung đầy đủ: `courses`, `lessons`, `words`, `word_occurrences`, `grammar_points`,
+`grammar_sources`, `grammar_examples`, `grammar_tags`, `grammar_point_tags`,
+`grammar_point_relations`, `written_characters`, `kanji`, `grammar_foundations`
+và 4 bảng nối `lesson_kanji`, `word_kanji`, `word_characters`, `foundation_grammar_points`.
+
+## 3.2. ERD — nhóm người dùng, học tập, xếp hạng, hỗ trợ
+
+```mermaid
+erDiagram
+    users ||--o{ custom_words : "sở hữu"
+    users ||--o{ learning_progress : "có tiến độ"
+    words ||--o{ learning_progress : "được theo dõi"
+    custom_words ||--o{ learning_progress : "được theo dõi"
+    users ||--o{ user_study_state : "có trạng thái học"
+    users ||--o{ refresh_tokens : "có phiên"
+    users ||--o{ user_consents : "đồng ý"
+    users ||--o{ ranking_events : "kiếm điểm"
+    users ||--o{ ranking_league_members : "xếp league"
+    users ||--o{ feedbacks : "gửi góp ý"
+    lessons ||--o{ custom_words : "gắn vào bài"
+    words ||--o{ custom_words : "liên kết khi trùng Kho"
+    users {
+        uuid id PK
+        string email UK
+        string password_hash "chỉ lưu hash"
+        string role "user hoặc admin"
+        datetime email_verified_at
+        boolean is_activated
+    }
+    custom_words {
+        uuid id PK
+        uuid user_id FK
+        uuid lesson_id FK
+        uuid linked_word_id FK "khi trùng Kho"
+        string written_form
+        string reading
+        boolean is_deleted
+        datetime edited_at
+    }
+    learning_progress {
+        uuid id PK
+        uuid user_id FK
+        uuid word_id FK "một trong hai đích"
+        uuid custom_word_id FK "một trong hai đích"
+        string mastery_level
+        int reps
+        boolean ever_known
+        float difficulty
+        float stability
+        datetime last_marked_at
+    }
+    user_study_state {
+        uuid id PK
+        uuid user_id FK
+        string scope_key
+        json checkpoint
+        datetime updated_at
+    }
+    ranking_events {
+        uuid id PK
+        uuid user_id FK
+        string kind
+        int points
+        string dedupe_key UK "chống tính trùng"
+        datetime occurred_at
+    }
+    feedbacks {
+        uuid id PK
+        uuid user_id FK
+        text content
+        string context_type
+        string status
+        text admin_reply
+    }
+```
+
+## 3.3. Nguyên tắc dữ liệu
+
+1. **Dữ liệu dùng chung tách khỏi dữ liệu cá nhân.** Nội dung Kho đọc-chung, chỉ Admin/pipeline
+   nạp mới ghi. Dữ liệu cá nhân luôn có `user_id`, mọi truy vấn bắt buộc lọc theo người dùng hiện tại.
+2. **Xóa mềm + kích hoạt.** Bảng có thể xóa thì có `is_deleted` (và `is_activated` nơi cần);
+   xóa là đặt cờ, truy vấn đọc lọc cờ. Từ xóa mềm ẩn khỏi danh sách/cache/đếm số/xếp hạng nhưng
+   tiến độ và liên kết vẫn giữ để khôi phục; xóa hẳn phải xem trước ảnh hưởng và xác nhận.
+3. **Quan hệ trước khi sửa.** Mọi tạo/sửa/xóa/khôi phục/nạp dữ liệu phải xét toàn bộ quan hệ
+   cha-con, bảng nối, tiến độ/trạng thái, liên kết từ tự tạo, cache/đếm số/delta, xếp hạng,
+   kiểm toán và đường khôi phục — không chỉ sửa dòng đích.
+4. **Định danh từ:** cặp (dạng viết, cách đọc); đa reading thật giữ từng bản riêng, không gộp theo
+   dạng viết trần. Kiểm trùng khi thêm từ theo dạng viết theo luật trùng đã chốt.
+5. **Kiểm toán:** `db_audit_log` + trigger ghi mọi thay đổi dữ liệu nghiệp vụ **cùng giao dịch**,
+   chỉ ghi thêm, che bí mật, kèm tác nhân/nguồn; sửa trực tiếp bằng SQL cũng bị bắt.
+   `admin_audit_log` ghi thao tác quản trị. Không ghi nhật ký đọc thường.
+6. **Chống lạm dụng:** `abuse_alerts` lưu cảnh báo tải hàng loạt dạng đã băm/che địa chỉ mạng,
+   không lưu địa chỉ thô, không lưu nội dung học; chỉ quan sát, không tự chặn người học thật.
+7. **Phiên đăng nhập:** mật khẩu và token chỉ lưu hash; `refresh_tokens` mỗi máy/trình duyệt một dòng.
+8. **Số liệu động:** mọi số đếm (khóa/bài/từ/ngữ pháp/Kanji) lấy động từ cơ sở dữ liệu,
+   không ghi cứng trong giao diện; máy khách cache và kiểm phiên bản trước khi tải lại.
+9. **Migration:** Alembic quản lý phiên bản lược đồ; thay đổi lược đồ đi kèm migration và kiểm thử
+   hồi quy đúng trình tự lỗi.
