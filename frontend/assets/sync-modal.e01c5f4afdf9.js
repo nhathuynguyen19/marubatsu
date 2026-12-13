@@ -574,7 +574,7 @@
         return { pushed: pushedN, skipped422: 0, loggedIn: true };
       }).catch(function (err) {
         console.warn("[sync-modal] Sync /sync/push that bai (giu cache):", err);
-        showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.");
+        if (!opts.quiet) showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.");
         emit("marubatsu:sync-now-done", { pushed: 0, error: true });
         return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
       });
@@ -597,6 +597,38 @@
       return pushNow(opts);
     });
   }
+
+  /* Tu dong bo lai khi co mang (Chu tich 09:32 13/12): push loi mang
+   * giu pushed=false; su kien online kich hoat push lai ngay, khong cho
+   * trigger sau (cham tiep/bam Dong bo/tai lai). CHI ca dung chu
+   * (cache gan dung tai khoan) hoac may tin cay dung tai khoan; khach,
+   * pending cho chon, may chua tin cay + local chua gan, cache tai
+   * khoan khac: tuyet doi khong tu push (pushNow cung chan lai cac ca
+   * nay, guard o day tranh ca fetch /sync/full thay cache). */
+  function hasUnpushed() {
+    var gradeCache = readGradeCache();
+    return Object.keys(gradeCache).some(function (k) {
+      return gradeCache[k] && gradeCache[k].pushed === false;
+    });
+  }
+  var onlineRetryTimer = null;
+  function retryOnOnline() {
+    if (window !== window.top) return;
+    if (onlineRetryTimer) clearTimeout(onlineRetryTimer);
+    onlineRetryTimer = setTimeout(function () {
+      onlineRetryTimer = null;
+      if (pending || isOpen() || syncInFlight || !hasUnpushed()) return;
+      currentUser().then(function (user) {
+        if (!user) return;
+        var uid = user.id || user.user_id || user.email || null;
+        if (!uid || ownerMismatch(uid) || hasPendingMark(uid)) return;
+        if (!localAttachedTo(uid) && !isTrustedDevice(uid)) return;
+        if (pending || isOpen() || syncInFlight || !hasUnpushed()) return;
+        syncNow({ skipCheck: true, notify: false, quiet: true });
+      }).catch(function () {});
+    }, 300);
+  }
+  try { window.addEventListener("online", retryOnOnline); } catch (e) {}
 
   window.MarubatsuSyncModal = {
     __real: true,
