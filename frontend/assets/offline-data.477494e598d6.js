@@ -154,6 +154,13 @@
   var KEY_VERSIONS = 'catalog:versions';
   var KEY_SCHEMA = 'catalog:schema';
   var GROUP_NAMES = ['courses', 'lessons', 'words', 'grammar_points', 'occurrences'];
+  /* Nhom tai luoi cache-first (Chu tich duyet 13/12): kanji/foundations
+   * khong nam trong /catalog/full nen truoc day trang tu fetch no-store
+   * moi lan mo. Nay luu IndexedDB catalog:groups:<group> nhu Kho, chi
+   * tai lan dau vao trang (cold), bam Thu lai thu cong, hoac version
+   * nhom lech khi kiem version luc sync. Vao trang co cache = 0 GET. */
+  var LAZY_GROUP_NAMES = ['kanji', 'foundations'];
+  var VERSION_GROUP_NAMES = GROUP_NAMES.concat(LAZY_GROUP_NAMES).concat(['written_characters']);
   var memStore = {}; // fallback bộ nhớ khi IndexedDB không dùng được
 
   function groupKey(group) { return 'catalog:groups:' + group; }
@@ -485,6 +492,9 @@
         }
         seedTotalFromVersion(remote);
         seedCountsFromVersion(remote);
+        /* Nhom luoi kanji/foundations: version da co san o day thi so
+         * luon, lech moi tai lai dung nhom (nen, khong chan Kho). */
+        refreshLazyGroups(remote).catch(function () {});
         var groupsChanged = [];
         var countMismatch = [];
         if (!stored || !stored.catalog_version) {
@@ -564,6 +574,162 @@
       pairs.forEach(function (pair) { out[pair[0]] = pair[1]; });
       return out;
     });
+  }
+
+  /* ---- Nhom tai luoi kanji/foundations (cache-first dai han) ---- */
+  function lazyStampKey(group) { return 'catalog:groups:' + group + ':version'; }
+  function getLazyStamp(group) {
+    return cacheGet(lazyStampKey(group)).then(function (s) {
+      return (s && typeof s === 'object') ? s : null;
+    }).catch(function () { return null; });
+  }
+  function saveLazyStamp(group, stamp) {
+    return cachePut(lazyStampKey(group), stamp || {});
+  }
+  /* Tai nguyen nhom tu API. Kanji phan trang limit=1000 + X-Total-Count
+   * (891 chu xong 1 request, thu lai 1 lan tung trang nhu trang cu);
+   * foundations list nhe light=true (detail tai rieng khi mo modal). */
+  function fetchLazyGroupFromApi(group) {
+    if (group === 'foundations') {
+      return fetchNoStore('/catalog/foundations?light=true').then(function (d) {
+        return Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : []);
+      });
+    }
+    if (group !== 'kanji') return Promise.reject(new Error('unknown lazy group ' + group));
+    var collected = [];
+    function fetchPage(offset, attempt) {
+      return fetchWithTimeout(apiBase() + '/catalog/kanji?limit=1000&offset=' + offset,
+        { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var total = parseInt(r.headers.get('X-Total-Count'), 10);
+        return r.json().then(function (data) {
+          var items = Array.isArray(data) ? data : (data && data.items) || [];
+          collected = collected.concat(items);
+          if (items.length && !isNaN(total) && collected.length < total) {
+            return fetchPage(collected.length, 0);
+          }
+          return collected;
+        });
+      }).catch(function (err) {
+        if (!attempt) return fetchPage(offset, 1);
+        throw err;
+      });
+    }
+    return fetchPage(0, 0);
+  }
+  /* Dong dau version nhom sau khi tai: uu tien version da biet tu
+   * catalog:versions; chua biet thi chi ghi count, luc refresh so
+   * count khop thi dong dau version ma khong tai lai. */
+  function stampLazyGroup(group, items, remoteGroup) {
+    if (remoteGroup && remoteGroup.version) {
+      return saveLazyStamp(group, { version: remoteGroup.version, count: items.length });
+    }
+    return getVersions().then(function (stored) {
+      var g = stored && stored.groups && stored.groups[group];
+      return saveLazyStamp(group, {
+        version: (g && g.version) || null, count: items.length
+      });
+    });
+  }
+  var lazyLoading = {};
+  /* Cache-first: co cache (mang khong rong) va khong force thi tra ngay
+   * 0 request ke ca offline. Cold/force moi fetch roi luu IndexedDB.
+   * Fetch loi khi da co cache thi tra cache cu (khong trong trang). */
+  function loadLazyGroup(group, opts) {
+    opts = opts || {};
+    if (LAZY_GROUP_NAMES.indexOf(group) === -1) {
+      return Promise.reject(new Error('unknown lazy group ' + group));
+    }
+    if (lazyLoading[group] && !opts.force) return lazyLoading[group];
+    var p = getGroup(group).then(function (cached) {
+      var hasCache = Array.isArray(cached) && cached.length > 0;
+      if (hasCache && !opts.force) {
+        return { items: cached, fromCache: true };
+      }
+      return fetchLazyGroupFromApi(group).then(function (items) {
+        if (!items.length) return { items: items, fromCache: false };
+        return putGroup(group, items).then(function () {
+          return stampLazyGroup(group, items, null);
+        }).then(function () { return { items: items, fromCache: false }; });
+      }).catch(function (err) {
+        if (hasCache) return { items: cached, fromCache: true, error: err };
+        throw err;
+      });
+    });
+    lazyLoading[group] = p;
+    var cleanup = function () { delete lazyLoading[group]; };
+    p.then(cleanup, cleanup);
+    return p;
+  }
+  /* Cap nhat nhom luoi khi version doi — chi goi tren duong sync
+   * (nut Dong bo/timer 5 phut qua sync-modal) hoac khi checkVersion da
+   * co san remote. Nhom chua tung tai (chua vao trang) thi bo qua,
+   * khong tai ngam. Version/count khop thi 0 GET du lieu; lech thi
+   * tai lai dung nhom do 1 lan roi phat su kien cho trang dang mo.
+   * Loi thi giu cache cu. Khong truyen remote thi kiem /sync/version
+   * (force: sync chu dong thi kiem tuoi, throttle khong chan). */
+  function refreshLazyGroups(remote) {
+    var remoteP = remote ? Promise.resolve(remote)
+      : remoteVersion(true).catch(function () { return null; });
+    return remoteP.then(function (remoteData) {
+      if (!remoteData) return { refreshed: [] };
+      seedTotalFromVersion(remoteData);
+      var remoteGroups = normalizeVersions(remoteData).groups || {};
+      return Promise.all(LAZY_GROUP_NAMES.map(function (group) {
+        var rg = remoteGroups[group];
+        if (!rg || !rg.version) return Promise.resolve(null);
+        return Promise.all([getGroup(group), getLazyStamp(group)]).then(function (pair) {
+          var cached = pair[0], stamp = pair[1];
+          if (!Array.isArray(cached) || !cached.length) return null;
+          var versionOk = stamp && stamp.version === rg.version;
+          var countOk = typeof rg.count !== 'number' || cached.length === rg.count;
+          if (versionOk && countOk) return null;
+          if (!stamp || !stamp.version) {
+            /* Chua dong dau version (tai cold truoc khi biet version):
+             * count khop thi chi dong dau, khong tai lai du lieu. */
+            if (countOk) {
+              return saveLazyStamp(group, { version: rg.version, count: cached.length })
+                .then(function () { return null; });
+            }
+          }
+          return fetchLazyGroupFromApi(group).then(function (items) {
+            if (!items.length) return null;
+            return putGroup(group, items).then(function () {
+              return saveLazyStamp(group, { version: rg.version, count: items.length });
+            }).then(function () {
+              try {
+                window.dispatchEvent(new CustomEvent('marubatsu:lazy-group-updated',
+                  { detail: { group: group, items: items } }));
+              } catch (e) {}
+              return group;
+            });
+          }).catch(function () { return null; });
+        });
+      })).then(function (done) {
+        return { refreshed: done.filter(function (g) { return !!g; }) };
+      });
+    }).catch(function () { return { refreshed: [] }; });
+  }
+  /* Chi tiet Kiến thuc nen cache-first: khoa rieng theo id, mo modal
+   * lan sau 0 GET; version nhom doi (refreshLazyGroups) thi trang xoa
+   * detailCache phien, ban IndexedDB duoc ghi de khi tai lai chi tiet
+   * sau khi list doi (stamp khac thi coi nhu chua co). */
+  function foundationDetailKey(id) { return 'catalog:foundations-detail:' + id; }
+  function getFoundationDetail(id) {
+    return Promise.all([cacheGet(foundationDetailKey(id)), getLazyStamp('foundations')])
+      .then(function (pair) {
+        var entry = pair[0], stamp = pair[1];
+        if (entry && typeof entry === 'object' && entry.data &&
+            (!stamp || !stamp.version || entry.version === stamp.version)) {
+          return entry.data;
+        }
+        return fetchNoStore('/catalog/foundations/' + encodeURIComponent(id))
+          .then(function (data) {
+            return cachePut(foundationDetailKey(id),
+              { data: data, version: stamp ? stamp.version : null })
+              .then(function () { return data; });
+          });
+      });
   }
 
   /* Gọi delta: đã đăng nhập dùng /sync/delta (có dữ liệu user, KEM
@@ -1136,6 +1302,10 @@
     catalogDelta: catalogDelta,
     getGroup: getGroup,
     putGroup: putGroup,
+    loadLazyGroup: loadLazyGroup,
+    refreshLazyGroups: refreshLazyGroups,
+    getFoundationDetail: getFoundationDetail,
+    lazyGroupNames: LAZY_GROUP_NAMES.slice(),
     mergeDelta: mergeDelta,
     getWordsByLesson: getWordsByLesson,
     loadLessonFirst: loadLessonFirst,
