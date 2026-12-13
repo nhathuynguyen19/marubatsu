@@ -83,3 +83,9 @@ alembic/             # migration (env.py nối vào app.models)
 - Dữ liệu nét kanji (stroke order) lấy từ [KanjiVG](https://kanjivg.tagaini.net/)
   © Ulrich Apel, phát hành theo giấy phép
   [Creative Commons Attribution-Share Alike 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+## Tài liệu đặc tả (PTTKHTTT + UML)
+
+Đặc tả hệ thống theo phong cách Phân tích và thiết kế hệ thống thông tin + UML
+(use case, domain model, cơ sở dữ liệu, luồng xử lý, API, quy tắc nghiệp vụ):
+[docs/pttkhttt-uml/README.md](docs/pttkhttt-uml/README.md).
