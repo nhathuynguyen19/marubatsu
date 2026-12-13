@@ -62,6 +62,35 @@ def test_seo_counts_dynamic_and_fallback_no_stale():
         assert stale not in fallback
 
 
+def test_gioi_thieu_static_fallback_filled_by_server():
+    """Lua chon A: HTML phuc vu (khong JS) co so du phong tu cache
+    backend o moi [data-count], khong con "…"; cache chua san thi
+    giu placeholder, khong phat so cu/ghi cung."""
+    from app.frontend import _fill_count_fallbacks
+
+    raw = (ROOT / "frontend/gioi-thieu.html").read_bytes()
+    assert raw.count(b"data-count=") >= 20
+    filled = _fill_count_fallbacks(raw, COUNTS).decode()
+    assert 'data-count="lessons">74<' in filled
+    assert 'data-count="words">2.984<' in filled
+    assert 'data-count="grammar_points">151<' in filled
+    assert 'data-count="written_characters">1.039<' in filled
+    assert ">…<" not in filled
+    # Counts doi (nguon moi) -> so du phong doi theo, khong ket so cu.
+    newer = dict(COUNTS, lessons=108, words=4279)
+    refilled = _fill_count_fallbacks(raw, newer).decode()
+    assert 'data-count="lessons">108<' in refilled
+    assert 'data-count="words">4.279<' in refilled
+    # Cache chua san / counts hong: giu nguyen placeholder.
+    assert _fill_count_fallbacks(raw, None) == raw
+    broken = _fill_count_fallbacks(raw, {"words": "2984"}).decode()
+    assert 'data-count="words">…<' in broken
+    # Chi route gioi-thieu duoc dien khi phuc vu HTML.
+    frontend = (ROOT / "app/frontend.py").read_text()
+    assert 'route == "/gioi-thieu"' in frontend
+    assert "_fill_count_fallbacks(data, counts)" in frontend
+
+
 def test_client_counts_exact_sequence():
     """Chay offline-data.js trong node voi DOM/localStorage gia lap:
     (1) cache cu render truoc, (2) version cu khong doi, (3) version
@@ -69,8 +98,10 @@ def test_client_counts_exact_sequence():
     script = r"""
 const fs = require('fs');
 const store = {};
+// textContent ban dau la so du phong server dien (khong JS da thay);
+// JS/cache dong phai ghi de, khong ket so du phong.
 const els = ['words','lessons','grammar_points','kanji','written_characters','courses']
-  .map(k => ({ _k:k, textContent:'…',
+  .map(k => ({ _k:k, textContent:'74',
                getAttribute(n){ return n==='data-count' ? this._k : null; } }));
 global.window = global;
 global.document = {
