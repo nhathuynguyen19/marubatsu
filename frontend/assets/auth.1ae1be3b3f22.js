@@ -1040,7 +1040,7 @@
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
         esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
-        '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
+        '" class="round-icon-btn-40 flex items-center justify-center bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
