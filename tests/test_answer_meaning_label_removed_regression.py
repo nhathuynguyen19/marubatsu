@@ -18,3 +18,19 @@ def test_no_answer_label_p_or_css():
         assert 'id="answerMeaningRow"' in s and 'id="answerMeaning"' in s, f
         # JS van cap nhat nghia nhu cu
         assert '$("answerMeaning")' in s, f
+
+def test_no_answer_meaning_col_border_top_or_padding_top():
+    """Chu tich 13/12: bo border-top + padding-top cua
+    .answer-meaning-col (ke ca bien the .dark border-top-color),
+    giu nguyen cot nghia va cac khai bao con lai."""
+    import re
+    for f in FILES:
+        s = (ROOT / f).read_text(encoding="utf-8")
+        assert "border-top: 1px solid #E5E7EB" not in s, f
+        assert ".dark .answer-meaning-col { border-top-color" not in s, f
+        for selector, body in re.findall(
+                r"([^{}]*\.answer-meaning-col[^{}]*)\{([^{}]*)\}", s):
+            assert "border-top" not in body, (f, selector, body)
+            assert "padding-top" not in body, (f, selector, body)
+        assert '<div class="answer-meaning-col">' in s, f
+        assert 'id="answerMeaning"' in s, f
