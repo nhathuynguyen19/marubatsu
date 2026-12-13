@@ -3,28 +3,114 @@
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+  /* Top 3 phuong an A buc vinh danh (Chu tich chon 13/12): DOM 1-2-3,
+     mobile hang 1 full-width tren + 2-3 cung hang, >=640px order 2-1-3. */
+  #podium { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+  .rk-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+  .rk-r1 { grid-column: 1 / -1; }
+  .rk-top { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 8px 12px; width: 100%; min-width: 0; }
+  .rk-av { width: 64px; height: 64px; font-size: 26px; border: 3px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+  .dark .rk-av { border-color: #1C1C1E; }
+  .rk-r1 .rk-av { width: 84px; height: 84px; font-size: 34px; border-color: #F59E0B; box-shadow: 0 0 0 4px rgba(245,158,11,.25), 0 8px 24px rgba(245,158,11,.35); }
+  .rk-crown { font-size: 30px; line-height: 1; margin-bottom: -8px; filter: drop-shadow(0 2px 4px rgba(245,158,11,.5)); }
+  .rk-medal { position: absolute; top: 34px; right: calc(50% - 52px); width: 30px; height: 30px; border: 2px solid #fff; z-index: 2; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-weight: 800; }
+  .rk-r1 .rk-medal { top: 64px; right: calc(50% - 62px); }
+  .rk-user { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-ped { width: 100%; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; color: #fff; font-weight: 800; }
+  .rk-ped .rk-num { font-size: 30px; line-height: 1; }
+  .rk-ped .rk-st { font-size: 12.5px; font-weight: 600; opacity: .92; margin-top: 4px; padding: 0 6px; }
+  .rk-r1 .rk-ped { height: 96px; background: linear-gradient(180deg,#F59E0B,#D97706); }
+  .rk-r2 .rk-ped { height: 78px; background: linear-gradient(180deg,#9CA3AF,#6B7280); }
+  .rk-r3 .rk-ped { height: 60px; background: linear-gradient(180deg,#D97706,#92400E); }
+  @media (min-width: 640px) {
+    #podium { grid-template-columns: repeat(3, 1fr); }
+    .rk-r1 { grid-column: auto; order: 2; }
+    .rk-r2 { order: 1; }
+    .rk-r3 { order: 3; }
+    .rk-r1 .rk-ped { height: 118px; }
+    .rk-r2 .rk-ped { height: 86px; }
+    .rk-r3 .rk-ped { height: 66px; }
+  }
+  /* Retention-first (13/12): tab ky, banner league, vung len/xuong.
+     CSS rieng rk-* de khong phu thuoc class Tailwind chua build. */
+  .rk-tabs { display: flex; gap: 4px; background: #E9ECF1; border-radius: 999px; padding: 4px; margin-top: 18px; max-width: 520px; }
+  .dark .rk-tabs { background: #26262A; }
+  .rk-tabs button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 14px; color: #4B5563; border-radius: 999px; padding: 10px 6px; cursor: pointer; min-height: 44px; }
+  .dark .rk-tabs button { color: #D1D5DB; }
+  .rk-tabs button[aria-selected="true"] { background: #2F4B7C; color: #fff; }
+  .dark .rk-tabs button[aria-selected="true"] { background: #5B7DB8; }
+  .rk-tabs button:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  .rk-note { font-size: 13px; color: #6B7280; margin-top: 8px; }
+  .dark .rk-note { color: #9CA3AF; }
+  .rk-banner { margin-top: 16px; border-radius: 16px; padding: 16px; background: linear-gradient(120deg,#2F4B7C,#3E639E); color: #fff; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .rk-banner .rk-league { font-size: 20px; font-weight: 800; }
+  .rk-banner .rk-small { font-size: 13px; opacity: .88; margin-top: 2px; }
+  .rk-goal { background: rgba(255,255,255,.14); border-radius: 12px; padding: 10px 14px; min-width: 200px; flex: 1; max-width: 340px; margin-left: auto; }
+  .rk-goal .rk-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; }
+  .rk-bar { height: 8px; background: rgba(255,255,255,.25); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .rk-bar i { display: block; height: 100%; background: #F5B544; border-radius: 999px; }
+  li.rk-me { background: rgba(47,75,124,.08); box-shadow: inset 3px 0 0 #2F4B7C; }
+  .dark li.rk-me { background: rgba(91,125,184,.12); box-shadow: inset 3px 0 0 #5B7DB8; }
+  li.rk-zone-up { background: #F0FDF4; }
+  li.rk-zone-down { background: #FEF2F2; }
+  .dark li.rk-zone-up { background: rgba(34,197,94,.08); }
+  .dark li.rk-zone-down { background: rgba(239,68,68,.08); }
+  li.rk-zone-label { display: block; font-size: 12px; font-weight: 700; padding: 6px 16px; letter-spacing: .02em; }
+  li.rk-zone-label.up { background: #DCFCE7; color: #166534; }
+  li.rk-zone-label.down { background: #FEE2E2; color: #991B1B; }
+  .dark li.rk-zone-label.up { background: #14532D; color: #BBF7D0; }
+  .dark li.rk-zone-label.down { background: #7F1D1D; color: #FECACA; }
+  .rk-legend { margin-top: 12px; font-size: 13px; color: #6B7280; line-height: 1.7; }
+  .dark .rk-legend { color: #9CA3AF; }
+  .rk-empty { background: #fff; border: 1px dashed #D1D5DB; border-radius: 16px; padding: 36px 20px; text-align: center; margin-top: 8px; }
+  .dark .rk-empty { background: #1C1C1E; border-color: rgba(255,255,255,.2); }
+  .rk-empty p { color: #6B7280; font-size: 14px; max-width: 420px; margin: 8px auto 0; }
+  .dark .rk-empty p { color: #9CA3AF; }
+  .rk-cta { display: inline-flex; align-items: center; margin-top: 16px; background: #2F4B7C; color: #fff; font-weight: 700; border-radius: 999px; padding: 12px 22px; text-decoration: none; min-height: 44px; }
+  #myRank { flex-wrap: wrap; }
+  #myRank .rk-gap { width: 100%; font-size: 13px; color: #2F4B7C; font-weight: 600; }
+  .dark #myRank .rk-gap { color: #A9C1E8; }
+  .rk-you { font-size: 12px; font-weight: 700; color: #2F4B7C; }
+  .dark .rk-you { color: #A9C1E8; }
+  #rkMain.rk-minimal { max-width: 760px; }
+  #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
+  #rkMain.rk-minimal .rk-legend { display: none; }
 </style>
-<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
   <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Xếp hạng</h1>
-  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bảng xếp hạng mức độ thuộc bài</p>
+  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Học đều mỗi ngày, leo hạng mỗi tuần</p>
 </div>
 
 
+      <!-- Tab ky: Tuan chinh, Thang/Tron doi phu -->
+      <div class="rk-tabs" role="tablist" aria-label="Kỳ xếp hạng">
+        <button type="button" role="tab" data-period="week" aria-selected="true">Tuần này</button>
+        <button type="button" role="tab" data-period="month" aria-selected="false">Tháng này</button>
+        <button type="button" role="tab" data-period="lifetime" aria-selected="false">Trọn đời</button>
+      </div>
+      <p class="rk-note" id="periodNote"></p>
+      <div class="rk-banner" id="leagueBanner" hidden></div>
+
       <!-- Top 3 noi bat -->
-      <section class="mt-5">
+      <section class="mt-5" id="podiumWrap">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Top 3</h2>
-        <div id="podium" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2"></div>
+        <div id="podium" class="mt-2"></div>
       </section>
 
       <!-- Bang xep hang day du -->
       <section class="mt-6">
-        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Bảng xếp hạng</h2>
-        <div class="mt-2 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400" id="listTitle">Bảng xếp hạng</h2>
+        <div class="rk-empty" id="rankEmpty" hidden>
+          <div style="font-size:34px" aria-hidden="true">🌱</div>
+          <p><strong>Kỳ mới, bảng đang trống.</strong><br>Chưa ai ghi điểm kỳ này. Học buổi đầu tiên để đứng đầu bảng và nhận điểm mục tiêu hôm nay.</p>
+          <a class="rk-cta" href="/study">Học ngay</a>
+        </div>
+        <div class="mt-2 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden" id="rankBox">
           <ul id="rankList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
         </div>
-        <p class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Xếp theo số từ thuộc, rồi số lần thuộc.</p>
+        <p class="rk-legend" id="rankLegend"></p>
       </section>
 
       <!-- Hang cua chinh minh -->
@@ -37,9 +123,14 @@
 <script src="assets/auth.ebcd2c3160e7.js" defer></script>
 <script>
 (function(){
-  /* Xep hang so lieu that tu GET /ranking (Chu tich giao 11/12, bo mau): words = so tu known, times = tong reps. */
-  var RANKING = [];
-  var MY_RANK = null;
+  /* Xep hang retention-first (Chu tich chot 13/12): Tuan chinh,
+     Thang/Tron doi phu. GET /ranking/data?period=week|month|lifetime
+     (backend #468): week/month entries points/study_days dong hang,
+     me + me_extra league/muc tieu/khoang cach; lifetime words/times. */
+  var PERIOD = 'week';
+  var RANKING = [], MY_RANK = null, MY_EXTRA = null, LOAD_SEQ = 0;
+  var q = new URLSearchParams(location.search);
+  if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -55,8 +146,10 @@
   };
   var MEDAL_LABEL = { 1: 'Hạng 1', 2: 'Hạng 2', 3: 'Hạng 3' };
 
-  function fmt(n) { return n.toLocaleString('vi-VN'); }
+  function fmt(n) { return (n || 0).toLocaleString('vi-VN'); }
   function initial(name) { return (name || '?').charAt(0).toUpperCase(); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function avatarHtml(name, idx, size, avatarUrl) {
     var color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
     var cls = 'inline-flex items-center justify-center rounded-full font-bold shrink-0 overflow-hidden ' + color + ' ' + size;
@@ -66,102 +159,204 @@
     }
     return '<span class="' + cls + '">' + initial(name) + '</span>';
   }
-  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /* @username dong chinh, ben duoi chu mo nho la ten hien thi neu co. */
   function userHtml(u, cls) {
     var main = u.username ? '@' + esc(u.username) : esc(u.name || '');
+    if (u.is_me) main += ' <span class="rk-you">(bạn)</span>';
     var sub = (u.username && u.name)
       ? '<span class="block text-xs font-normal text-gray-400 dark:text-gray-500 truncate">' + esc(u.name) + '</span>' : '';
     return '<span class="' + cls + '">' + main + sub + '</span>';
   }
   function statsHtml(u) {
-    return '<span class="text-sm"><span class="font-semibold">' + fmt(u.words) + '</span> từ thuộc</span>' +
-      '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
+    if (PERIOD === 'lifetime') {
+      return '<span class="text-sm"><span class="font-semibold">' + fmt(u.words) + '</span> từ thuộc</span>' +
+        '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
+    }
+    return '<span class="text-sm"><span class="font-semibold">' + fmt(u.points) + '</span> điểm</span>' +
+      '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.study_days) + '</span> ngày học</span>';
+  }
+  function periodNote() {
+    var now = new Date();
+    if (PERIOD === 'week') {
+      var day = (now.getDay() + 6) % 7; /* T2 = 0 */
+      var mon = new Date(now); mon.setDate(now.getDate() - day);
+      var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      var f = function (d) { return d.getDate() + '/' + (d.getMonth() + 1); };
+      return 'Tuần ' + f(mon) + '–' + f(sun) + ' · chốt Chủ nhật 23:59 · top 5 lên league, cuối bảng xuống 1 bậc';
+    }
+    if (PERIOD === 'month') return 'Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + ' · bảng phụ, không quyết league';
+    return 'Danh dự trọn đời · xếp theo số từ thuộc, rồi số lần thuộc';
+  }
+  function legendHtml() {
+    if (PERIOD === 'lifetime') return 'Từ tự tạo đã xóa không tính vào bảng trọn đời. Hòa nhau tuyệt đối thì đồng hạng.';
+    return 'Cách tính điểm: từ mới thuộc <b>+10</b> · ôn lại thuộc <b>+6</b> (mỗi từ tính điểm ôn tối đa 1 lần/ngày) · 50-50 <b>+4/+3</b> · cố gắng <b>+1</b> · đạt mục tiêu ngày <b>+15</b> · chuỗi 3/5/7 ngày <b>+10/+20/+30</b> · quay lại sau nghỉ dài <b>+50</b>. Học càng nhiều điểm càng cao, không giới hạn điểm mỗi ngày.';
   }
 
-  /* Giu ref luc script chay (node con trong #content): data ve sau khi
-     nguoi dung da roi tab thi render vao fragment da tach, quay lai
-     thay du; getElementById luc render tra null -> appendChild null
-     (QA331). Thieu node ngay luc init la loi markup that: throw, khong
-     nuot. */
+  /* Giu ref luc script chay (node con trong #content) nhu ban cu. */
+  var mainEl = document.getElementById('rkMain');
   var podiumEl = document.getElementById('podium');
+  var podiumWrapEl = document.getElementById('podiumWrap');
   var rankListEl = document.getElementById('rankList');
+  var rankBoxEl = document.getElementById('rankBox');
+  var rankEmptyEl = document.getElementById('rankEmpty');
   var myRankEl = document.getElementById('myRank');
-  if (!podiumEl || !rankListEl || !myRankEl) {
-    throw new Error('ranking: thieu #podium/#rankList/#myRank');
+  var bannerEl = document.getElementById('leagueBanner');
+  var noteEl = document.getElementById('periodNote');
+  var titleEl = document.getElementById('listTitle');
+  var legendEl = document.getElementById('rankLegend');
+  var tabEls = Array.prototype.slice.call(document.querySelectorAll('.rk-tabs button'));
+  if (!podiumEl || !rankListEl || !myRankEl || !bannerEl) {
+    throw new Error('ranking: thieu node chinh');
+  }
+  /* Minimal dung chung khoa trang Hoc; ?minimal=1 de QA. */
+  try {
+    if (q.get('minimal') === '1' || localStorage.getItem('marubatsu-study-minimal-v1') === '1') {
+      mainEl.classList.add('rk-minimal');
+    }
+  } catch (e) { /* localStorage bi chan: giu ban day du */ }
+
+  function isEmptyPeriod() {
+    return PERIOD !== 'lifetime' && !RANKING.some(function (u) { return (u.points || 0) > 0; });
+  }
+  function renderBanner() {
+    if (PERIOD !== 'week' || isEmptyPeriod()) { bannerEl.hidden = true; bannerEl.innerHTML = ''; return; }
+    bannerEl.hidden = false;
+    if (!MY_EXTRA) {
+      bannerEl.innerHTML = '<div><div class="rk-league">🏆 League tuần này</div>' +
+        '<div class="rk-small">Đăng nhập để xem league, mục tiêu hôm nay và khoảng cách lên hạng của bạn.</div></div>';
+      return;
+    }
+    var pct = MY_EXTRA.goal_target > 0
+      ? Math.min(100, Math.round(100 * MY_EXTRA.goal_done / MY_EXTRA.goal_target)) : 0;
+    var gap = MY_EXTRA.points_to_next_rank > 0
+      ? 'Còn ' + fmt(MY_EXTRA.points_to_next_rank) + ' điểm nữa để lên hạng'
+      : 'Bạn đang ở vị trí cao nhất bảng tuần';
+    bannerEl.innerHTML =
+      '<div><div class="rk-league">🏆 League ' + esc(MY_EXTRA.league_name || 'Đồng') + '</div>' +
+      '<div class="rk-small">' + gap + '</div></div>' +
+      '<div class="rk-goal"><div class="rk-row"><span>Mục tiêu hôm nay</span><span>' +
+      fmt(MY_EXTRA.goal_done) + '/' + fmt(MY_EXTRA.goal_target) + ' từ · +' + fmt(MY_EXTRA.goal_points) + 'đ</span></div>' +
+      '<div class="rk-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function render() {
-  /* --- Top 3: podium (mobile xep 1-2-3, desktop xep 2-1-3, hang 1 cao hon) --- */
-  var podium = podiumEl;
-  podium.innerHTML = '';
-  var order = [1, 0, 2]; /* DOM: hang 2, hang 1, hang 3 */
-  order.forEach(function (idx) {
-    var u = RANKING[idx]; if (!u) return;
-    var rank = idx + 1;
-    var card = document.createElement('div');
-    var raised = rank === 1 ? ' sm:-mt-3 border-amber-300 dark:border-amber-500/50' : '';
-    var orderCls = rank === 1 ? ' sm:order-2' : (rank === 2 ? ' sm:order-1' : ' sm:order-3');
-    card.className = 'rounded-2xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 px-4 py-4 flex flex-col items-center text-center gap-1.5' + raised + orderCls;
-    card.innerHTML =
-      '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full text-base font-bold ' + MEDAL[rank] + '">' + rank + '</span>' +
-      avatarHtml(u.name || u.username, idx, 'w-12 h-12 text-xl', u.avatar_url) +
-      userHtml(u, 'font-semibold') +
-      '<span class="text-[13px] text-gray-500 dark:text-gray-400">' + MEDAL_LABEL[rank] + '</span>' +
-      '<span class="flex flex-col items-center gap-0.5 mt-1">' + statsHtml(u) + '</span>';
-    podium.appendChild(card);
-  });
+    tabEls.forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
+    });
+    noteEl.textContent = periodNote();
+    legendEl.innerHTML = legendHtml();
+    titleEl.textContent = PERIOD === 'week'
+      ? ('League ' + (MY_EXTRA ? (MY_EXTRA.league_name || 'Đồng') : 'tuần này') + ' · ' + RANKING.length + ' người')
+      : (PERIOD === 'month' ? 'Bảng tháng' : 'Bảng trọn đời');
+    renderBanner();
+    var empty = isEmptyPeriod();
+    rankEmptyEl.hidden = !empty;
+    rankBoxEl.style.display = empty ? 'none' : '';
+    podiumWrapEl.style.display = empty ? 'none' : '';
 
-  /* --- Bang xep hang day du (hang 1-10) --- */
-  var list = rankListEl;
-  list.innerHTML = '';
-  RANKING.forEach(function (u, idx) {
-    var rank = idx + 1;
-    var li = document.createElement('li');
-    var highlight = rank <= 3 ? ' bg-amber-50/60 dark:bg-amber-500/5' : '';
-    li.className = 'flex items-center gap-3 px-4 py-3' + highlight;
-    var badge = MEDAL[rank]
-      ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
-      : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
-    li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
-      userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
-      '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
-    list.appendChild(li);
-  });
+    /* Top 3 phuong an A: DOM 1-2-3, mobile 1 full-width, >=640 order 2-1-3.
+       Hang hien theo u.rank (dong hang), the theo vi tri 1-3. */
+    podiumEl.innerHTML = '';
+    if (!empty) RANKING.slice(0, 3).forEach(function (u, idx) {
+      var pos = idx + 1;
+      var card = document.createElement('div');
+      card.className = 'rk-card rk-r' + pos;
+      card.dataset.rank = u.rank || pos;
+      var st = PERIOD === 'lifetime'
+        ? fmt(u.words) + ' từ thuộc · ' + fmt(u.times) + ' lần'
+        : fmt(u.points) + ' điểm · ' + fmt(u.study_days) + ' ngày học';
+      card.innerHTML =
+        (pos === 1 ? '<div class="rk-crown" aria-hidden="true">👑</div>' : '') +
+        '<span class="rk-medal ' + MEDAL[pos] + '" aria-label="' + MEDAL_LABEL[pos] + '">' + (u.rank || pos) + '</span>' +
+        '<div class="rk-top">' + avatarHtml(u.name || u.username, idx, 'rk-av', u.avatar_url) +
+          userHtml(u, 'rk-user') + '</div>' +
+        '<div class="rk-ped"><span class="rk-num">' + (u.rank || pos) + '</span>' +
+          '<span class="rk-st">' + st + '</span></div>';
+      podiumEl.appendChild(card);
+    });
 
-  /* --- Hang cua chinh minh --- */
-  var my = myRankEl;
-  my.innerHTML =
-    '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
-    avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
-    userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
-    '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>';
+    /* Bang day du; vung len/xuong chi o tuan, xuong chi khi >10 nguoi
+       de hai vung khong chong nhau. */
+    rankListEl.innerHTML = '';
+    var n = RANKING.length;
+    RANKING.forEach(function (u, idx) {
+      var rank = u.rank || idx + 1;
+      if (PERIOD === 'week' && idx === 0 && !empty) {
+        var up = document.createElement('li');
+        up.className = 'rk-zone-label up';
+        up.textContent = '▲ VÙNG LÊN LEAGUE · TOP 5';
+        rankListEl.appendChild(up);
+      }
+      if (PERIOD === 'week' && n > 10 && idx === n - 5 && !empty) {
+        var down = document.createElement('li');
+        down.className = 'rk-zone-label down';
+        down.textContent = '▼ VÙNG XUỐNG LEAGUE · CUỐI BẢNG';
+        rankListEl.appendChild(down);
+      }
+      var li = document.createElement('li');
+      var zone = '';
+      if (PERIOD === 'week' && !empty) {
+        if (rank <= 5) zone = ' rk-zone-up';
+        else if (n > 10 && idx >= n - 5) zone = ' rk-zone-down';
+      }
+      li.className = 'flex items-center gap-3 px-4 py-3' + zone + (u.is_me ? ' rk-me' : '');
+      var badge = MEDAL[rank]
+        ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
+        : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
+      li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
+        userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
+        '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
+      rankListEl.appendChild(li);
+    });
+
+    var gapHtml = '';
+    if (MY_EXTRA && PERIOD !== 'lifetime') {
+      gapHtml = MY_EXTRA.points_to_next_rank > 0
+        ? '<span class="rk-gap">Còn ' + fmt(MY_EXTRA.points_to_next_rank) + ' điểm nữa để lên hạng — khoảng ' +
+          Math.max(1, Math.ceil(MY_EXTRA.points_to_next_rank / 10)) + ' từ mới thuộc trong một buổi.</span>'
+        : '<span class="rk-gap">Bạn đang dẫn đầu kỳ này. Giữ nhịp học mỗi ngày để giữ hạng.</span>';
+    } else if (empty && MY_RANK && MY_RANK.username !== 'ban') {
+      gapHtml = '<span class="rk-gap">Học 20 từ hôm nay để ghi điểm đầu tiên và nhận điểm mục tiêu ngày.</span>';
+    }
+    myRankEl.innerHTML =
+      '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
+      avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
+      userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
+      '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>' +
+      gapHtml;
   }
-  /* getAccessToken tra Promise: cho token xong moi goi, guest token
-   * null thi goi cong khai khong Bearer. */
-  /* Dung MarubatsuAuth.api: tu gan Bearer (iframe muon token top,
-   * refresh khi can) de is_me/me dung; guest khong token van goi
-   * cong khai duoc. */
+  function guestRank(msg) {
+    return { rank: '-', username: 'ban', name: msg, words: 0, times: 0, points: 0, study_days: 0 };
+  }
   var readyPromise = document.readyState === 'loading'
     ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
     : Promise.resolve();
-  var rankingPromise = readyPromise.then(function () {
-  var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
-    || (window.MarubatsuAuth && window.MarubatsuAuth.api);
-  return authApi
-    ? authApi('/ranking/data?limit=100')
-    : fetch('/ranking/data?limit=100').then(function (r) { return r.json(); });
-  });
-  rankingPromise
-    .then(function (data) {
+  function load(period) {
+    PERIOD = period;
+    var seq = ++LOAD_SEQ;
+    return readyPromise.then(function () {
+      var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
+        || (window.MarubatsuAuth && window.MarubatsuAuth.api);
+      var url = '/ranking/data?limit=100&period=' + period;
+      return authApi ? authApi(url)
+        : fetch(url).then(function (r) { return r.json(); });
+    }).then(function (data) {
+      if (seq !== LOAD_SEQ) return; /* doi tab nhanh: bo ket qua cu */
       RANKING = data.entries || [];
-      MY_RANK = data.me || { rank: '-', username: 'ban', name: 'Đăng nhập để xem hạng của bạn', words: 0, times: 0 };
+      MY_RANK = data.me || guestRank('Đăng nhập để xem hạng của bạn');
+      MY_EXTRA = data.me_extra || null;
       render();
-    })
-    .catch(function () {
-      MY_RANK = { rank: '-', username: 'ban', name: 'Không tải được xếp hạng', words: 0, times: 0 };
+    }).catch(function () {
+      if (seq !== LOAD_SEQ) return;
+      RANKING = []; MY_EXTRA = null;
+      MY_RANK = guestRank('Không tải được xếp hạng');
       render();
     });
+  }
+  tabEls.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.period !== PERIOD) load(b.dataset.period);
+    });
+  });
+  load(PERIOD);
 })();
 </script>
 </div>
