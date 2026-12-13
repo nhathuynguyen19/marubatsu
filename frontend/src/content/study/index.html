@@ -2944,6 +2944,12 @@
      an thi ve cach viet). Bam/giu the giua luc nghe chi doi manual
      doc lap, khong tat listenReveal. */
   var listenReveal = false;
+  /* Toggle Nghe: dang phat thi nut van bam duoc; bam lan hai dung
+     audio/giong ngay va coi nhu da phat xong. listenPlaybackId la
+     ma the he de callback onended/onerror/play-catch cua phien da
+     dung khong fallback hay ghi de trang thai phien sau. */
+  var listenPlaying = false;
+  var listenPlaybackId = 0;
   function endListenReveal() {
     if (!listenReveal) return;
     listenReveal = false;
@@ -2972,26 +2978,43 @@
     return t;
   }
   function setListenPlaying(playing) {
+    listenPlaying = !!playing;
     var lb = $("listenBtn"), ll = $("listenLabel");
     if (lb) {
       lb.classList.toggle("is-playing", !!playing);
       lb.setAttribute("aria-pressed", playing ? "true" : "false");
-      lb.title = playing ? "Đang phát…" : "Nghe";
+      lb.setAttribute("aria-label", playing ? "Dừng nghe cách đọc của từ này" : "Nghe cách đọc của từ này");
+      lb.title = playing ? "Đang phát… Bấm để dừng" : "Nghe";
     }
-    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe";
+    if (ll) ll.textContent = playing ? "Đang phát… Bấm để dừng" : "Nghe";
   }
   function stopSpeaking() {
-    try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}
+    listenPlaybackId++; // vo hieu callback cua phien dang phat
+    try {
+      if (_ttsAudio) {
+        _ttsAudio.onended = null;
+        _ttsAudio.onerror = null;
+        _ttsAudio.pause();
+        _ttsAudio.removeAttribute("src");
+        _ttsAudio.load();
+      }
+    } catch (e) {}
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
     var lb = $("listenBtn");
     setListenPlaying(false);
     if (lb) lb.disabled = !curWord();
-    endListenReveal(); // dung am: tra ve manual
+    endListenReveal(); // dung am: tra ve manual, khong lat/lo nghia
   }
   function speakWord() {
+    if (listenPlaying) { stopSpeaking(); return; } // bam lan hai: tat nghe
     var w = curWord();
     var lb = $("listenBtn"), ll = $("listenLabel");
+    var playbackId = listenPlaybackId;
+    var fellBack = false;
+    function isCurrentPlayback() { return playbackId === listenPlaybackId; }
     function done(msg) {
+      if (!isCurrentPlayback()) return;
+      listenPlaybackId++;
       setListenPlaying(false);
       if (lb) lb.disabled = !curWord();
       endListenReveal(); // phat het/loi: tra ve manual truoc do
@@ -3002,11 +3025,14 @@
     if (!text) { done("Chưa có cách đọc"); return; }
     if (navigator.onLine === false) { done("Không có mạng"); return; }
     stopSpeaking();
-    if (lb) lb.disabled = true;
+    playbackId = ++listenPlaybackId;
+    if (lb) lb.disabled = false; // van bam duoc de dung giua chung
     setListenPlaying(true);
     listenReveal = true; // Nghe chi doi #wordForm sang cach doc
     renderReadingLine();
     function fallback() {
+      if (!isCurrentPlayback() || fellBack) return;
+      fellBack = true;
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "ja-JP";
@@ -3019,11 +3045,11 @@
     }
     try {
       if (!_ttsAudio) _ttsAudio = new Audio();
-      _ttsAudio.onended = function () { done(); };
-      _ttsAudio.onerror = function () { fallback(); };
+      _ttsAudio.onended = function () { if (isCurrentPlayback()) done(); };
+      _ttsAudio.onerror = function () { if (isCurrentPlayback()) fallback(); };
       _ttsAudio.src = ttsUrlFor(text);
       var pr = _ttsAudio.play();
-      if (pr && pr.catch) pr.catch(function () { fallback(); });
+      if (pr && pr.catch) pr.catch(function () { if (isCurrentPlayback()) fallback(); });
     } catch (e) { fallback(); }
   }
 
