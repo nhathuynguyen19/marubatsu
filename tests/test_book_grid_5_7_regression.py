@@ -17,6 +17,16 @@ Sua: auto-fill minmax(min, max) + max-width tran cot (5 mobile /
 vua khung khi can, ty le 5:7 va kich thuoc toi da giu nguyen.
 QA quet 320/360/390/480/600/768/1024/1440 sang/toi khoa khong
 tran + xuong hang dung (qa-bookgrid-responsive-20261213.py).
+
+Loi tiep theo (anh Chu tich 08:14 13/12, 753x667): tran max-width
+328px mobile lam ke chi 5 cot don trai, thua khoang trong lon ben
+phai; desktop tran 596px cung don trai o khung rong. Sua: bo moi
+tran max-width/so cot, grid width 100% + auto-fill
+minmax(min(56px,100%), 1fr) lap day khung o moi co, cot tu tang
+theo khung that va gian deu 1fr, sach max-width 64px can giua
+trong cot, ty le 5:7 giu nguyen. QA quet
+320/390/480/600/753/768/1024/1440 sang/toi khoa khong tran,
+khoang trong phai nho, 753 >= 9 cot (qa-bookgrid-fill-20261213.py).
 """
 from pathlib import Path
 
@@ -42,19 +52,22 @@ def test_book_fixed_ratio_5_7_all_sizes():
 
 
 def test_bookgrid_responsive_no_fixed_columns():
-    # Khoa so cot cung la goc loi tran 07:52: khong duoc quay lai.
+    # Khoa so cot cung la goc loi tran 07:52; tran max-width la goc
+    # loi don trai thua khoang trong phai 08:14: ca hai khong quay lai.
     for f, s in _texts():
         assert "repeat(5, 56px)" not in s, f
         assert "repeat(8, 64px)" not in s, f
-        # mobile: auto-fill, sach 48..56px, tran 5 cot (5*56+4*12)
+        assert "max-width: 328px;" not in s, f
+        assert "max-width: 596px;" not in s, f
+        assert "justify-content: start;" not in s, f
+        # Lap day khung moi co: cot tu tang theo khung that, gian 1fr.
+        assert "#bookGrid { width: 100%;" in s, f
         assert ("grid-template-columns: repeat(auto-fill, "
-                "minmax(min(48px, 100%), 56px));") in s, f
-        assert "max-width: 328px;" in s, f
-        # tu 768px: auto-fill, sach 56..64px, tran 8 cot (8*64+7*12)
-        assert ("grid-template-columns: repeat(auto-fill, "
-                "minmax(min(56px, 100%), 64px));") in s, f
-        assert "max-width: 596px;" in s, f
-        assert "gap: 12px; justify-content: start;" in s, f
+                "minmax(min(56px, 100%), 1fr));") in s, f
+        assert "gap: 12px; }" in s, f
+        # Sach khong phinh qua 64px khi cot gian, can giua trong cot.
+        assert ".book { position: relative; width: 100%; max-width: 64px;" in s, f
+        assert "justify-self: center; aspect-ratio: 5 / 7;" in s, f
 
 
 def test_book_shape_spine_pages_bookmark():
@@ -83,9 +96,13 @@ def test_book_states_selected_hover_focus():
         assert "prefers-reduced-motion" in s, f
 
 
-
 def test_book_check_does_not_overlap_bookmark():
-    """Bookmark vang goc tren phai khong de dau tick xanh (13/12)."""
+    """Bookmark vang goc tren phai khong de dau tick xanh (13/12).
+
+    Ribbon: right 7px, rong 11px -> nam o [rong_sach-18, rong_sach-7].
+    Tick: left -7px, rong 22px -> nam o [-7, 15]. Sach hep nhat
+    56px nen hai khoang cach nhau it nhat 56-18-15 = 23px.
+    """
     for f, s in _texts():
         assert "right: 7px; top: 0; width: 11px; height: 30px;" in s, f
         assert ".book .book-check { position: absolute; top: -7px; left: -7px;" in s, f
