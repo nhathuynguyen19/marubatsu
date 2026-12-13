@@ -1,0 +1,3441 @@
+{
+ "_count": 859,
+ "_provenance": "Nghĩa Hán-Việt riêng (han_viet_meaning) trích nghĩa đầu tiên từ Thiều Chửu (CC0), trực tiếp hoặc qua phồn thể; cắt tối đa 240 ký tự. Chữ không có nguồn để NULL, không bịa.",
+ "_extracted_at": "2026-12-13",
+ "得": {
+  "han_viet_meaning": "Ðược. Phàm sự gì cầu mà được gọi là đắc. Nghĩ ngợi mãi mà hiểu thấu được gọi là tâm đắc 心得.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "狭": {
+  "han_viet_meaning": "Hẹp (trái lại với tiếng rộng).",
+  "source": "thieu-chuu-phon-the:狹"
+ },
+ "幾": {
+  "han_viet_meaning": "Nhỏ, sự gì mới điềm ra có một tí gọi là ki. Như tri ki 知幾 biết cơ từ lúc mới có.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "戚": {
+  "han_viet_meaning": "Thương. Như ai thích chi dong 哀戚之容 cái dáng thương xót.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "議": {
+  "han_viet_meaning": "Bàn, bàn về sự lý để phân biệt phải trái gọi là luận 論, bàn về sự lý để định việc nên hay không gọi là nghị 議. Như hội nghị 會議 họp bàn, quyết nghị 決議 bàn cho quyết xong để thi hành.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "蛙": {
+  "han_viet_meaning": "Một giống động vật có xương sống, ở được cả nước cả cạn. Con ếch tục gọi là kim tuyến oa 金線蛙, là điền kê 田雞, là thủy kê tử 水雞子. Con chẫu gọi là thanh oa 青蛙, lại gọi là vũ oa 雨蛙. Con cóc gọi là thiềm thừ 蟾蜍. Ễnh ương gọi là hà mô 蝦蟆. Giống…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "数": {
+  "han_viet_meaning": "Ðếm, đếm số vật xem là bao nhiêu gọi là sổ.",
+  "source": "thieu-chuu-phon-the:數"
+ },
+ "穫": {
+  "han_viet_meaning": "Gặt, cắt lúa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "困": {
+  "han_viet_meaning": "Khốn cùng. Phàm các sự nhọc mệt quẫn bách đều gọi là khốn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "集": {
+  "han_viet_meaning": "Đậu, đàn chim đậu ở trên cây gọi là tập, chim đang bay đỗ xuống cũng gọi là tập.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "短": {
+  "han_viet_meaning": "Ngắn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "遠": {
+  "han_viet_meaning": "Xa, trái lại với chữ cận 近.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "士": {
+  "han_viet_meaning": "Học trò, những người nghiên cứu học vấn đều gọi là sĩ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誕": {
+  "han_viet_meaning": "Nói láo, nói toáng. Như hoang đản bất kinh 荒誕不經 láo hão không đúng sự.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "兄": {
+  "han_viet_meaning": "Anh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "掛": {
+  "han_viet_meaning": "Treo. Như treo phàm 掛帆 treo buồm, quải niệm 掛念 lòng thắc mắc, quải hiệu 掛號 thơ bảo đảm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "緒": {
+  "han_viet_meaning": "Ðầu mối sợi tơ. Gỡ tơ phải gỡ từ đầu mối, vì thế nên sự gì đã xong hẳn gọi là tựu tự 就緒 ra mối. Sự gì bối rối ngổn ngang lắm gọi là thiên đầu vạn tự 千頭萬緒 muôn đầu nghìn mối.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "苦": {
+  "han_viet_meaning": "Ðắng. Như khổ qua 苦瓜 mướp đắng.2 : Khốn khổ, tân khổ. Phàm những gì khó nhịn được đều gọi là khổ. Như khổ cảnh 苦境 cảnh khổ, khổ huống 苦况 nỗi khổ, người ít từng trải gọi là bất tri cam khổ 不知甘苦 không biết ngọt đắng. Nguyễn Du 阮攸: Tảo hàn dĩ…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "瓜": {
+  "han_viet_meaning": "Dưa, các thứ dưa có quả đều gọi là qua.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "半": {
+  "han_viet_meaning": "Nửa. Vật chia đôi mỗi bên một nửa gọi là bán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "相": {
+  "han_viet_meaning": "Cùng. Như bỉ thử tương ái 彼此相愛 đây đấy cùng yêu nhau.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "閣": {
+  "han_viet_meaning": "Gác, từng gác để chứa đồ. Như khuê các 閨閣 chỗ phụ nữ ở.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "操": {
+  "han_viet_meaning": "Cầm, giữ. Như thao khoán 操券 cầm khoán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雅": {
+  "han_viet_meaning": "Chính, một lối thơ ca dùng vào nhạc ngày xưa. Như Kinh Thi 詩經 có đại nhã 大雅, tiểu nhã 小雅 ý nói những khúc ấy mới là khúc hát chính đính vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "渋": {
+  "han_viet_meaning": "Rít, ráp, cái gì không được trơn tru gọi là sáp.",
+  "source": "thieu-chuu-phon-the:澀"
+ },
+ "夏": {
+  "han_viet_meaning": "Mùa hè, lịch tây định từ 6 tháng 5 đến 8 tháng 8 là mùa hè, lịch ta định tháng 4, 5, 6 là mùa hè.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "神": {
+  "han_viet_meaning": "Thiên thần.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "梅": {
+  "han_viet_meaning": "Cây mơ, đầu xuân đã nở hoa, có hai thứ trắng và đỏ. Thứ trắng gọi là lục ngạc mai 綠萼梅, nở hết hoa rồi mới nẩy lá, quả chua, chín thì sắc vàng. Kinh Thư có câu nhược tác hòa canh, nhĩ duy diêm mai 若作和羹，爾惟鹽梅 bằng nấu canh ăn, bui dùng muối…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "拾": {
+  "han_viet_meaning": "Nhặt nhạnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "三": {
+  "han_viet_meaning": "Ba, tên số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "確": {
+  "han_viet_meaning": "Bền.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "麗": {
+  "han_viet_meaning": "Ðẹp. Như diễm lệ 豔麗 tươi đẹp, đẹp lộng lẫy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "球": {
+  "han_viet_meaning": "Cái khánh ngọc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "真": {
+  "han_viet_meaning": "Dùng như chữ chân 眞.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "被": {
+  "han_viet_meaning": "Áo ngủ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飛": {
+  "han_viet_meaning": "Bay. Loài chim và loài sậu cất cánh bay cao gọi là phi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "扇": {
+  "han_viet_meaning": "Cánh cửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飽": {
+  "han_viet_meaning": "No, ăn no. Nói rộng ra phàm sự gì được thỏa thích đều gọi là bão. Như bão đức 飽德 được đội ơn đức nhiều.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "呼": {
+  "han_viet_meaning": "Thở ra.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "午": {
+  "han_viet_meaning": "Chi ngọ, chi thứ bảy trong 12 chi. Từ 11 giờ sáng đến 1 giờ chiều là giờ ngọ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "疲": {
+  "han_viet_meaning": "Mỏi mệt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "拶": {
+  "han_viet_meaning": "Bức bách (đè ép).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "近": {
+  "han_viet_meaning": "Gần, đường đất cách nhau gần gọi là cận, thời gian cách nhau còn ít gọi là cận. Như cận đại 近代 đời gần đây.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "利": {
+  "han_viet_meaning": "Sắc. Như lợi khí 利器 đồ sắc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "録": {
+  "han_viet_meaning": "Sao chép. Như biên chép sách vở, chuyên công việc sao chép gọi là đằng lục 謄錄.",
+  "source": "thieu-chuu-phon-the:錄"
+ },
+ "念": {
+  "han_viet_meaning": "Nghĩ nhớ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "岩": {
+  "han_viet_meaning": "Ðá nham, một chất lẫn cả đá cát để làm thành vỏ đất bọc quả địa cầu. Do khí nóng của đất mà thành gọi là hỏa thành nham 火成岩, do gió thổi nước chảy mòn gọi là thủy thành nham 水成岩.Tục dùng như chữ nham 巖.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "者": {
+  "han_viet_meaning": "Lời phân biệt, trong câu văn có chữ giả là để phân biệt chỗ cách nhau. Như nhân giả nhân dã, nghĩa giả nghi dã 仁者人也，義者宜也 nhân ấy là đạo làm người, nghĩa ấy là sự làm phải vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "制": {
+  "han_viet_meaning": "Phép chế. Phép gì đã đặt nhất định rồi gọi là chế. Như pháp chế 法制 phép chế, chế độ 制度 thể lệ nhất định cho kẻ làm việc theo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "話": {
+  "han_viet_meaning": "Lời nói, phàm các lời nói tầm thường đều gọi là thoại. Như bạch thoại 白話 lời nói thông thường dễ hiểu. Một lối văn viết cho những người học ít xem dễ hiểu. Như nhàn thoại 閒話 câu chuyện thường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "太": {
+  "han_viet_meaning": "To lắm, có khi viết chữ 大, có khi viết chữ 泰.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "笑": {
+  "han_viet_meaning": "Cười, vui cười.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貸": {
+  "han_viet_meaning": "Vay, cho vay.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "映": {
+  "han_viet_meaning": "Ánh sáng giọi lại.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "紙": {
+  "han_viet_meaning": "Giấy. Sái Luân 蔡倫 nhà Hán sáng tạo ra phép làm giấy trước nhất.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "涼": {
+  "han_viet_meaning": "Mỏng mẻo. Như lương đức 涼德 đức bạc (ít đức).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "船": {
+  "han_viet_meaning": "Cái thuyền, chữ để gọi chung các thuyền. Nguyễn Trãi 阮薦 : Cố sơn tạc dạ triền thanh mộng, Nguyệt mãn Bình Than tửu mãn thuyền 故山昨夜纏清夢，月滿平灘酒滿船 (Mạn hứng 漫興) Núi cũ đêm qua vương vấn mộng, Trăng ngập đầy sông (Bình Than), rượu ngập thuyền.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "敵": {
+  "han_viet_meaning": "Giặc thù. Như địch quốc 敵國 nước thù.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "届": {
+  "han_viet_meaning": "Tục dùng như chữ 屇.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "似": {
+  "han_viet_meaning": "Giống như.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "碗": {
+  "han_viet_meaning": "Tục dùng như chữ oản 盌.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "庫": {
+  "han_viet_meaning": "Cái kho. Chỗ để chứa đồ binh khí của nhà nước. Chỗ để đồ cũng gọi là khố.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "緑": {
+  "han_viet_meaning": "Sắc xanh biếc, xanh mà lại lẫn cả sắc vàng gọi là lục.",
+  "source": "thieu-chuu-phon-the:綠"
+ },
+ "祈": {
+  "han_viet_meaning": "Cầu cúng, cầu phúc. Như kì phúc 祈福 cầu phúc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "人": {
+  "han_viet_meaning": "Người, giống khôn nhất trong loài động vật.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "薬": {
+  "han_viet_meaning": "Thuốc, các thứ dùng để làm thuốc đều gọi là dược. Bị thuốc độc mà chết gọi là dược tử 藥死.",
+  "source": "thieu-chuu-phon-the:藥"
+ },
+ "勝": {
+  "han_viet_meaning": "Ðược, đánh được quân giặc gọi là thắng. Như bách chiến bách thắng 百戰百勝 trăm trận đánh được cả trăm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "塗": {
+  "han_viet_meaning": "Bùn bửn, đãi người tàn ác gọi là đồ thán 塗炭 lầm than.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "左": {
+  "han_viet_meaning": "Bên trái, phàm cái gì ở bên tay trái đều gọi là tả. Như hư tả dĩ đãi 虛左以待 để chừa bên trái xe để đợi người đến, ý nói cần dùng lắm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "賑": {
+  "han_viet_meaning": "Giàu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "聞": {
+  "han_viet_meaning": "Nghe thấy. Như phong văn 風聞 mảng nghe, truyền văn 傳聞 nghe đồn, v.v. Thân tới tận nơi để nghe gọi là dự văn 預聞.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "女": {
+  "han_viet_meaning": "Con gái.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "当": {
+  "han_viet_meaning": "Ðang, đương thời 當時 đang bấy giờ, đương đại 當代 đương đời bấy giờ.",
+  "source": "thieu-chuu-phon-the:當"
+ },
+ "押": {
+  "han_viet_meaning": "Ký. Như hoa áp 花押 ký chữ để làm ghi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "部": {
+  "han_viet_meaning": "Tóm. Như bộ hạ 部下 những người dưới quyền mình cai quản.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "弟": {
+  "han_viet_meaning": "Em trai.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "可": {
+  "han_viet_meaning": "Ưng cho.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "好": {
+  "han_viet_meaning": "Tốt, hay.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雨": {
+  "han_viet_meaning": "Mưa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "駅": {
+  "han_viet_meaning": "Ngựa trạm, dùng ngựa đưa thư. Ngày xưa đặt các trạm để truyền đưa văn thư, mỗi trạm có một chức quan coi giữ, gọi là dịch thừa 驛丞.",
+  "source": "thieu-chuu-phon-the:驛"
+ },
+ "右": {
+  "han_viet_meaning": "Bên phải.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "試": {
+  "han_viet_meaning": "Thử. Như thí dụng 試用 thử dùng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "置": {
+  "han_viet_meaning": "Ðể, cầm đồ gì để yên vào đâu đều gọi là trí.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "牛": {
+  "han_viet_meaning": "Con trâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "如": {
+  "han_viet_meaning": "Bằng, cùng. Dùng để so sánh. Như ái nhân như kỉ 愛人如己 yêu người như yêu mình.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "抹": {
+  "han_viet_meaning": "Bôi xoa. Bôi nhằng nhịt gọi là đồ 塗, bôi một vạch thẳng xuống gọi là mạt 抹.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "他": {
+  "han_viet_meaning": "Khác, là kẻ kia. Như tha nhân 他人 người khác, tha sự 他事 việc khác, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "岡": {
+  "han_viet_meaning": "Sườn núi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "積": {
+  "han_viet_meaning": "Chứa góp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "冷": {
+  "han_viet_meaning": "Lạnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "満": {
+  "han_viet_meaning": "Ðầy đủ, đầy tràn, thừa, người nhiều coi rẻ nhân mạng gọi là nhân mãn 人滿. Người tự kiêu cho mình là đủ cũng gọi là mãn (tự đắc).",
+  "source": "thieu-chuu-phon-the:滿"
+ },
+ "幹": {
+  "han_viet_meaning": "Mình. Như khu cán 軀幹 vóc người, mình người.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "頃": {
+  "han_viet_meaning": "Thửa ruộng trăm mẫu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "綺": {
+  "han_viet_meaning": "Các thứ the lụa có hoa bóng chằng chịt không dùng sợi thẳng, đều gọi là khỉ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "秋": {
+  "han_viet_meaning": "Mùa thu. Theo lịch tây thì từ mồng 8 tháng 8 đến mồng 8 tháng 11 là mùa thu. Theo lịch ta thì từ tháng 7 đến tháng 9 là mùa thu. Ðến mùa thu thì muôn vật điêu linh, khí trời sầu thảm, cho nên ai có dáng thương xót thê thảm thì gọi là thu…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "探": {
+  "han_viet_meaning": "Tìm tòi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "供": {
+  "han_viet_meaning": "Bầy, đặt. Như cung trướng 供帳 bỏ màn sẵn cho người ngủ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "浴": {
+  "han_viet_meaning": "Tắm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "宮": {
+  "han_viet_meaning": "Cung, nhà xây tường cao mà trên uốn cong xuống gọi là cung. Nhà của vua ở và nhà để thờ thần đều gọi là cung.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "体": {
+  "han_viet_meaning": "Chính là chữ bản 笨 nặng nề, tục mượn viết thay chữ thể 體, gọi là chữ thể đơn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "手": {
+  "han_viet_meaning": "Tay.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "労": {
+  "han_viet_meaning": "Nhọc. Như lao lực 勞力 nhọc nhằn.",
+  "source": "thieu-chuu-phon-the:勞"
+ },
+ "看": {
+  "han_viet_meaning": "Coi, xem.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "選": {
+  "han_viet_meaning": "Chọn. Tới trong số nhiều mà kén chọn lấy một số tốt đẹp gọi là tuyển. Như tinh tuyển 精選 chọn kỹ. Người hay vật gì đã kén chọn rồi cũng gọi là tuyển.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "渡": {
+  "han_viet_meaning": "Qua, từ bờ này sang bờ kia gọi là độ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "窓": {
+  "han_viet_meaning": "Tục dùng như chữ song 窗.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "所": {
+  "han_viet_meaning": "Xứ sở. Như công sở 公所 sở công, hà sở 何所 chỗ nào ? v.v. Tính gộp hết thẩy các cái của mình có gọi là sở hữu 所有.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飴": {
+  "han_viet_meaning": "Kẹo mạch nha, kẹo mầm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "漢": {
+  "han_viet_meaning": "Sông Hán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寺": {
+  "han_viet_meaning": "Dinh quan.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "小": {
+  "han_viet_meaning": "Nhỏ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "馳": {
+  "han_viet_meaning": "Dong ruổi, tả cái dáng xe ngựa chạy nhanh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "美": {
+  "han_viet_meaning": "Ðẹp, cái gì có vẻ đẹp khiến cho mình thấy lấy làm thích đều gọi là mỹ. Như mỹ thuật 美術.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "青": {
+  "han_viet_meaning": "Màu xanh, một trong năm màu, hòa với màu đỏ thì thành ra màu tía, hòa với màu vàng thì hóa màu lục.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誘": {
+  "han_viet_meaning": "Dỗ dành, dùng lời nói khéo khuyên người ta nghe theo mình gọi là dụ, lấy đạo nghĩa khuyên dẫn người ta làm thiện cũng gọi là dụ. Như tuần tuần thiện dụ 循循善誘 dần dần khéo dẫn dụ, nói người khéo dạy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "持": {
+  "han_viet_meaning": "Cầm, giữ. Như trì tiết 持節 giữ tiết, thao trì 操持 giữ gìn, chủ trì 主持 chủ trương công cuộc gì. Ta gọi vị sư coi cả của chùa là trụ trì 住持 cũng là do nghĩa ấy cả. Phàm nói về chữ trì đều có ý chỉ về sự giữ chắc không rời cả. Như bảo trì 保持…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "遣": {
+  "han_viet_meaning": "Phân phát đi. Như khiển tán 遣散 phân phát đi hết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "劇": {
+  "han_viet_meaning": "Quá lắm. Như kịch liệt 劇烈 dữ quá, kịch đàm 劇談 bàn dữ, bệnh kịch 病劇 bệnh nặng lắm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "事": {
+  "han_viet_meaning": "Việc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "乳": {
+  "han_viet_meaning": "Cái vú, các loài động vật đều có vú để cho con bú.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "何": {
+  "han_viet_meaning": "Sao, gì, lời nói vặn lại. Như hà cố 何故 cớ gì ? hà dã 何也 sao vậy ?",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "想": {
+  "han_viet_meaning": "Tưởng tượng. Lòng muốn cái gì nghĩ vào cái ấy gọi là tưởng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "束": {
+  "han_viet_meaning": "Buộc, bó lại. Như thúc thủ 束手 bó tay.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "幸": {
+  "han_viet_meaning": "May, hạnh phúc. Sự gì đáng bị thiệt mà lại thoát gọi là hạnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "先": {
+  "han_viet_meaning": "Trước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "橋": {
+  "han_viet_meaning": "Cái cầu (cầu cao mà cong).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歯": {
+  "han_viet_meaning": "Răng. Mọc lúc nhỏ gọi là nhũ xỉ 乳齒 răng sữa, mọc lúc lớn gọi là vĩnh cửu xỉ 永乆齒 răng già.",
+  "source": "thieu-chuu-phon-the:齒"
+ },
+ "怪": {
+  "han_viet_meaning": "Lạ. Như quái sự 怪事 việc lạ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "前": {
+  "han_viet_meaning": "Trước. Như đình tiền 庭前 trước sân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "震": {
+  "han_viet_meaning": "Sét đánh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "受": {
+  "han_viet_meaning": "Chịu nhận lấy. Người này cho, người kia chịu lấy gọi là thụ thụ 受受.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "図": {
+  "han_viet_meaning": "Cái tranh vẽ. Như đồ họa 圖畫 tranh vẽ, địa đồ 地圖 tranh vẽ hình đất.",
+  "source": "thieu-chuu-phon-the:圖"
+ },
+ "鞄": {
+  "han_viet_meaning": "(14 n) 1 : Thợ thuộc da.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "戸": {
+  "han_viet_meaning": "Cửa ngõ. Cửa có một cánh gọi là hộ 戶, hai cánh gọi là môn 門.",
+  "source": "thieu-chuu-phon-the:戶"
+ },
+ "季": {
+  "han_viet_meaning": "Nhỏ, em bé gọi là quý đệ 季弟.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "車": {
+  "han_viet_meaning": "Cái xe.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "商": {
+  "han_viet_meaning": "Ðắn đo. Như thương lượng 商量, thương chước 商酌 nghĩa là bàn bạc, đắn đo với nhau.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "氷": {
+  "han_viet_meaning": "Tục dùng như chữ băng 冰.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "掃": {
+  "han_viet_meaning": "Quét. Như sái tảo 洒掃 vẩy nước quét nhà.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "祝": {
+  "han_viet_meaning": "Khấn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "杯": {
+  "han_viet_meaning": "Cái chén.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "最": {
+  "han_viet_meaning": "Rất. Như tối hảo 最好 rất tốt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "滞": {
+  "han_viet_meaning": "Ðọng. Như hàng bán không chạy gọi là trệ tiêu 滯銷.",
+  "source": "thieu-chuu-phon-the:滯"
+ },
+ "万": {
+  "han_viet_meaning": "Muôn, cũng như chữ vạn 萬.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "天": {
+  "han_viet_meaning": "Bầu trời.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雲": {
+  "han_viet_meaning": "Mây. Hơi nước dưới đất bốc lên trên cao, gặp khí lạnh rớt thành từng đám, hạt nước nho nhỏ, nổi quanh trong không gọi là vân 雲. Sa mù ở gần mặt đất thì gọi là vụ 霧. Nguyễn Du 阮攸 : Vũ tự bàng đà vân tự si 雨自滂沱雲自癡 mưa rơi tầm tã, mây thẫn…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "厳": {
+  "han_viet_meaning": "Nghiêm, có cái oai nghi đáng sợ.",
+  "source": "thieu-chuu-phon-the:嚴"
+ },
+ "酒": {
+  "han_viet_meaning": "Rượu, phàm các thứ dùng để uống mà có chất say đều gọi là tửu. Nguyễn Trãi 阮薦 : nhất hồ bạch tửu tiêu trần lự 一壺白酒消塵慮 một bầu rượu trắng tiêu tan nỗi lo trần tục.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "土": {
+  "han_viet_meaning": "Ðất. Như niêm thổ 黏土 đất thó, sa thổ 沙土đất cát, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "比": {
+  "han_viet_meaning": "So sánh, lấy sự gì cùng một loài mà so sánh nhau gọi là bỉ. Về số học dùng hai số so sánh nhau để tìm số khác gọi là bỉ lệ 比例. Về đời khoa cử gọi kỳ thi hương là đại bỉ 大比.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "齢": {
+  "han_viet_meaning": "Tuổi.",
+  "source": "thieu-chuu-phon-the:齡"
+ },
+ "輩": {
+  "han_viet_meaning": "Bực, lũ, bọn. Như tiền bối 前輩 bực trước, hậu bối 後輩 bọn sau, ngã bối 我輩 lũ chúng ta, nhược bối 若輩 lũ chúng bay, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "快": {
+  "han_viet_meaning": "Sướng thích. Như khoái hoạt 快活.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "失": {
+  "han_viet_meaning": "Mất.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "光": {
+  "han_viet_meaning": "Sáng, các nhà khoa học bây giờ nghiên cứu cái nguyên lý về bóng sáng, chất sáng gọi là quang học 光學.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "竹": {
+  "han_viet_meaning": "Cây trúc, cây tre, có nhiều giống khác nhau, dùng làm được nhiều việc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "久": {
+  "han_viet_meaning": "Lâu, nói thì giờ đã lâu. Như cửu mộ 久慕 mến đã lâu, cửu ngưỡng 久仰 kính đã lâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "縄": {
+  "han_viet_meaning": "Dây, dùng gai hay tơ đánh thành dây gọi là thằng.",
+  "source": "thieu-chuu-phon-the:繩"
+ },
+ "遊": {
+  "han_viet_meaning": "Chơi, tới chỗ cảnh đẹp ngắm nghía cho thích gọi là du. Như du sơn 遊山 chơi núi. Du viên 遊園 chơi vườn, v.v. Ði xa cũng gọi là du. Như du học 遊學 đi học xa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "痒": {
+  "han_viet_meaning": "Ốm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "席": {
+  "han_viet_meaning": "Cái chiếu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "散": {
+  "han_viet_meaning": "Tan. Như vân tán 雲散 mây tan.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "忙": {
+  "han_viet_meaning": "Bộn rộn, trong lòng vội gấp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "中": {
+  "han_viet_meaning": "Giữa, chỉ vào bộ vị trong vật thể. Như trung ương 中央 chỗ giữa, trung tâm 中心 giữa ruột, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "其": {
+  "han_viet_meaning": "Thửa, lời nói chỉ vào chỗ nào. Như kỳ nhân kỳ sự 其人其事 người ấy sự ấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "指": {
+  "han_viet_meaning": "Ngón tay. Tay có năm ngón, ngón tay cái gọi là cự chỉ 巨指 hay mẫu chỉ 拇指, ngón tay trỏ gọi là thực chỉ 食指, ngón tay giữa gọi là tướng chỉ 將指, ngón tay đeo nhẫn gọi là vô danh chỉ 無名指, ngón tay út gọi là tiểu chỉ 小指.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "果": {
+  "han_viet_meaning": "Quả, trái cây. Như quả đào, quả mận, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "余": {
+  "han_viet_meaning": "Ta.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "過": {
+  "han_viet_meaning": "Vượt. Hơn. Như quá độ 過度 quá cái độ thường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "思": {
+  "han_viet_meaning": "Nghĩ ngợi, phàm các sự tác dụng thuộc về tâm như tưởng tượng suy xét ghi nhớ đều gọi là tư.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "吸": {
+  "han_viet_meaning": "Hút hơi vào, đối lại với chữ hô 呼.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "練": {
+  "han_viet_meaning": "Lụa chuội trắng nõn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "護": {
+  "han_viet_meaning": "Giúp đỡ. Như hộ vệ 護衛, bảo hộ 保護, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "心": {
+  "han_viet_meaning": "Tim, đời xưa cho tim là vật để nghĩ ngợi, cho nên cái gì thuộc về tư tưởng đều gọi là tâm. Như tâm cảnh 心境, tâm địa 心地, v.v. Nghiên cứu về chỗ hiện tượng của ý thức người gọi là tâm lý học 心理學. Phật học cho muôn sự muôn lẽ đều do tâm người…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "未": {
+  "han_viet_meaning": "Chi vị, chi thứ tám trong 12 chi. Từ một giờ chiều đến ba giờ chiều gọi là giờ vị. Thường quen đọc là chữ mùi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "喉": {
+  "han_viet_meaning": "Cổ họng hơi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "読": {
+  "han_viet_meaning": "Đọc, đọc cho rành rọt từng câu từng chữ gọi là độc. Như thục độc 熟讀 đọc kỹ.",
+  "source": "thieu-chuu-phon-the:讀"
+ },
+ "考": {
+  "han_viet_meaning": "Thọ khảo, già nua.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貼": {
+  "han_viet_meaning": "Phụ thêm bù thêm vào chỗ thiếu gọi là thiếp. Như tân thiếp 津貼 thấm thêm, giúp thêm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "息": {
+  "han_viet_meaning": "Hơi thở, mũi thở ra hít vào một lượt gọi là nhất tức 一息. Thở dài mà than thở gọi là thái tức 太息.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "節": {
+  "han_viet_meaning": "Ðốt tre, đốt cây.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "胡": {
+  "han_viet_meaning": "Yếm cổ, dưới cổ có mảng thịt sa xuống gọi là hồ. Râu mọc ở đấy gọi là hồ tu 胡鬚. Tục viết là 鬍.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "老": {
+  "han_viet_meaning": "Người già bảy mươi tuổi. Phàm người nào có tuổi tác đều gọi là lão.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "帽": {
+  "han_viet_meaning": "Cái mũ, các thứ dùng để đội đầu đều gọi là mạo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "釣": {
+  "han_viet_meaning": "Câu cá. Nguyễn Trãi 阮薦 : Bản thị canh nhàn điếu tịch nhân 本是耕閒釣寂人 ta vốn là kẻ cày nhàn, câu tịch.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "猫": {
+  "han_viet_meaning": "Tục dùng như chữ miêu 貓.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "口": {
+  "han_viet_meaning": "Cái miệng. Phép tính sổ đinh, một nhà gọi là nhất hộ 一戶, một người gọi là nhất khẩu 一口, cho nên thường gọi sổ đinh là hộ khẩu 戶口. Kẻ đã thành đinh gọi là đinh khẩu 丁口.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暇": {
+  "han_viet_meaning": "Nhàn rỗi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "室": {
+  "han_viet_meaning": "Cái nhà.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "油": {
+  "han_viet_meaning": "Dầu, phàm chất gì lỏng mà có thể đốt cháy được đều gọi là du. Như hỏa du 火油 dầu hỏa, đậu du 豆油 dầu đậu, chi du 脂油 dầu mỡ, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "段": {
+  "han_viet_meaning": "Chia từng đoạn, vải lụa định mấy thước cắt làm một, mỗi tấm gọi là đoạn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "卵": {
+  "han_viet_meaning": "Cái trứng. Như nguy như lũy noãn 危如累卵 nguy như trứng xếp chồng, thế như noãn thạch 勢如卵石 thế như trứng với đá. Nghĩa là cứng mềm không chịu nổi nhau vậy. Nuôi nấng cũng gọi là noãn dực 卵翼 nghĩa là như chim ấp trứng vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飯": {
+  "han_viet_meaning": "Cơm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "苺": {
+  "han_viet_meaning": "Rêu.",
+  "source": "quoc-tu-lien-quan:莓"
+ },
+ "能": {
+  "han_viet_meaning": "Tài năng. Như năng viên 能員 chức quan có tài.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "買": {
+  "han_viet_meaning": "Mua, lấy tiền đổi lấy đồ là mãi. Bạch Cư Dị 白居易 : Thương nhân trọng lợi khinh biệt ly, Tiền nguyệt Phù Lương mãi trà khứ 商人重利輕別離，前月浮梁買茶去 (Tỳ bà hành 琵琶行) người lái buôn trọng lợi coi thường ly biệt, tháng trước đi mua trà tại Phù Lương.…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "活": {
+  "han_viet_meaning": "Sống, phàm những sự để nuôi sống đều gọi là sinh hoạt 生活.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "残": {
+  "han_viet_meaning": "Tàn ác, tàn hại.",
+  "source": "thieu-chuu-phon-the:殘"
+ },
+ "作": {
+  "han_viet_meaning": "Nhấc lên. Như chấn tác tinh thần 振作精神.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "痛": {
+  "han_viet_meaning": "Ðau đón.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "留": {
+  "han_viet_meaning": "Lưu lại, muốn đi mà tạm ở lại gọi là lưu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "博": {
+  "han_viet_meaning": "Rộng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "龍": {
+  "han_viet_meaning": "Con rồng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "投": {
+  "han_viet_meaning": "Ném. Như đầu hồ 投壺 ném thẻ vào trong hồ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "写": {
+  "han_viet_meaning": "Dốc hết ra, tháo ra. Như kinh Thi nói dĩ tả ngã ưu 以寫我憂 để dốc hết lòng lo của ta ra. Nay thường nói sự ưu du tự đắc là tả ý 寫意 nghĩa là ý không bị uất ức vậy.",
+  "source": "thieu-chuu-phon-the:寫"
+ },
+ "落": {
+  "han_viet_meaning": "Rụng. Lá rụng, hoa rụng gọi là lạc. Như ngô đồng nhất diệp lạc, thiên hạ cộng tri thu 梧桐一葉落，天下共知秋 một lá ngô đồng rụng, mọi người đều biết là mùa thu (đến).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "川": {
+  "han_viet_meaning": "Dòng nước, nước ở trong núi dũa đất chảy ra gọi là xuyên, bây giờ đều gọi xuyên là sông cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "改": {
+  "han_viet_meaning": "Ðổi. Như cải tạo 改造 làm lại, cải quá 改過 đổi lỗi, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "柔": {
+  "han_viet_meaning": "Mềm, mềm yếu, mềm mại. Như nhu nhuyễn 柔軟 mềm lướt, nhu thuận 柔順 nhún thuận, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "職": {
+  "han_viet_meaning": "Chức, phàm các việc quan đều gọi là chức. Như xứng chức 稱職 xứng đáng với cái chức của mình. Vì thế nên ngôi quan cũng gọi là chức. Như văn chức 文職 chức văn, vũ chức 武職 chức võ, v.v. Ngày xưa chư hầu vào chầu thiên tử xưng là thuật chức 述職…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "私": {
+  "han_viet_meaning": "Riêng, cái gì không phải là của công đều gọi là tư. Như tư tài 私財 của riêng, tư sản 私產 cơ nghiệp riêng, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "井": {
+  "han_viet_meaning": "Giếng, đào sâu lấy mạch nước dùng gọi là tỉnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "泳": {
+  "han_viet_meaning": "Lặn, đi ngầm dưới đáy nước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "挨": {
+  "han_viet_meaning": "Ðun đẩy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "山": {
+  "han_viet_meaning": "Núi, giữa chỗ đất phẳng có chỗ cao gồ lên, hoặc toàn đất, hoặc toàn đá, hoặc lẫn cả đất cả đá nữa, cao ngất gọi là núi, thuần đất mà thấp gọi là đồi. Vì trong tim đất phun lửa ra mà thành núi gọi là hỏa sơn 火山 núi lửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "市": {
+  "han_viet_meaning": "Chợ, chỗ để mua bán gọi là thị. Giá hàng vì sự cung cầu chậm trễ hay cần kíp mà lên xuống giá gọi là thị giá 市價. Nói về trạng huống sự mua bán gọi là thị diện 市面. Kẻ làm hàng sách cho hai bên mua bán mà lấy lợi gọi là thị quái 市儈. Ðồ gì…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "枚": {
+  "han_viet_meaning": "Cái quả, gốc cây. Như tảo nhất mai 棗一枚 một quả táo. Mai bốc công thần 枚卜功臣 nhất nhất đều bói xem ai công hơn, đời sau gọi sự dùng quan tể tướng là mai bốc 枚卜 là bởi đó.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "酸": {
+  "han_viet_meaning": "Chua.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "面": {
+  "han_viet_meaning": "Mặt, là cái bộ phận gồm cả tai, mắt, miệng, mũi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "俳": {
+  "han_viet_meaning": "Bài ưu 俳優 phường chèo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "字": {
+  "han_viet_meaning": "Văn tự, bắt chước hình trạng từng loài mà đặt gọi là văn 文, hình tiếng cùng họp lại với nhau gọi là tự 字.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "来": {
+  "han_viet_meaning": "Lại.",
+  "source": "thieu-chuu-phon-the:來"
+ },
+ "一": {
+  "han_viet_meaning": "Một, là số đứng đầu các số đếm. Phàm vật gì chỉ có một đều gọi là Nhất cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "終": {
+  "han_viet_meaning": "Hết. Như chung nhật bất thực 終日不食 hết ngày chẳng ăn. Nguyễn Trãi 阮薦 : chung tiêu thính vũ thanh 終宵聽雨聲 suốt đêm nghe tiếng mưa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "頂": {
+  "han_viet_meaning": "Đỉnh đầu. Phàm chỗ nào rất cao đều gọi là đính. Như sơn đính 山頂 đỉnh núi, ốc đính 屋頂 nóc nhà, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "札": {
+  "han_viet_meaning": "Cái thẻ, ngày xưa không có giấy, văn tự gì cũng viết vào ván gỗ nhỏ gọi là trát. Thế cho nên thư từ cũng gọi là trát. Như tin trát 信札 cái thư, tờ của quan sức cho dân cũng gọi là trát.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誤": {
+  "han_viet_meaning": "Lầm. Như thác ngộ 錯誤 lầm lẫn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "七": {
+  "han_viet_meaning": "Bảy, tên số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "蕎": {
+  "han_viet_meaning": "Kiều mạch 蕎麥 lúa tám đen.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "展": {
+  "han_viet_meaning": "Giải, mở. Bóc mở ra gọi là triển.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "阪": {
+  "han_viet_meaning": "Cũng như chữ phản 坂.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "第": {
+  "han_viet_meaning": "Thứ đệ. Như đệ nhất 第一 thứ nhất, đệ nhị 第二 thứ hai, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "入": {
+  "han_viet_meaning": "Vào, đối lại với chữ xuất 出 ra.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "高": {
+  "han_viet_meaning": "Cao. Trái lại với thấp. Như sơn cao thủy thâm山高水深 núi cao sông sâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "九": {
+  "han_viet_meaning": "Chín, tên số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "点": {
+  "han_viet_meaning": "Tục dùng như chữ điểm 點.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "泣": {
+  "han_viet_meaning": "Khóc, khóc không ra tiếng gọi là khấp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "国": {
+  "han_viet_meaning": "Nước, có đất có dân, có quyền cai trị gọi là nước.",
+  "source": "thieu-chuu-phon-the:國"
+ },
+ "雷": {
+  "han_viet_meaning": "Sấm. Như lôi điện 雷電 sấm sét.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "多": {
+  "han_viet_meaning": "Nhiều.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "祭": {
+  "han_viet_meaning": "Cúng tế.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "悲": {
+  "han_viet_meaning": "Ðau, khóc không có nước mắt gọi là bi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "後": {
+  "han_viet_meaning": "Sau, nói về địa vị trước sau thì dùng chữ tiền hậu 前後, nói về thì giờ trước sau thì dùng tiên hậu 先後.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "描": {
+  "han_viet_meaning": "Phỏng vẽ, miêu tả, nghĩa là trông bức vẽ nào hay chữ nào mà vẽ phỏng ra, viết phỏng ra cho giống vậy. Cái ván trẻ con viết dạm (tô lại) cũng gọi là miêu hồng 描紅.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "妻": {
+  "han_viet_meaning": "Vợ cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "紀": {
+  "han_viet_meaning": "Gỡ sợi tơ, gỡ mối tơ rối, vì thế nên liệu lý xong công việc gọi là kinh kỉ 經紀.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "連": {
+  "han_viet_meaning": "Liền. Hai bên liền tiếp nhau gọi là liên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "洋": {
+  "han_viet_meaning": "Bể lớn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "目": {
+  "han_viet_meaning": "Con mắt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "条": {
+  "han_viet_meaning": "Tục dùng như chữ điều 條.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "旅": {
+  "han_viet_meaning": "Lữ, năm trăm quân kết làm một toán gọi là lữ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "役": {
+  "han_viet_meaning": "Ði thú ngoài biên thùy. Ði thú xa gọi là viễn dịch 遠役.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "独": {
+  "han_viet_meaning": "Tục dùng như chữ độc 獨.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "然": {
+  "han_viet_meaning": "Ðốt cháy. Như nhược hỏa chi thủy nhiên 若火之始然 (Mạnh Tử 孟子) như lửa chưng mới cháy, nguyên là chữ nhiên 燃.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "詣": {
+  "han_viet_meaning": "Đến, đến thẳng tận nơi gọi là nghệ. Như xu nghệ 趨詣 đến thăm tận nơi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "肩": {
+  "han_viet_meaning": "Vai.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "新": {
+  "han_viet_meaning": "Mới. Như thôi trần xuất tân 推陳出新 đẩy cũ ra mới (trừ cái cũ đi, đem cái mới ra).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "降": {
+  "han_viet_meaning": "Rụng xuống. Như sương hàng 霜降 sương xuống.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "借": {
+  "han_viet_meaning": "Vay mượn, mình vay của người hay mình cho người vay đều gọi là tá.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歴": {
+  "han_viet_meaning": "Trải qua. Như kinh lịch 經歷, trải qua, duyệt lịch 閱歷 từng trải, v.v.",
+  "source": "thieu-chuu-phon-the:歷"
+ },
+ "長": {
+  "han_viet_meaning": "Dài, so hai đầu với nhau, bên nào thừa hơn gọi là trường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誰": {
+  "han_viet_meaning": "Gì, là tiếng nói không biết rõ tên mà hỏi. Như tính thậm danh thùy 姓甚名誰 tên họ là gì ?",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寝": {
+  "han_viet_meaning": "Ngủ.",
+  "source": "thieu-chuu-phon-the:寢"
+ },
+ "間": {
+  "han_viet_meaning": "Chữ gian 閒 nghĩa là khoảng thì thường viết là 間.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "政": {
+  "han_viet_meaning": "Làm cho chính, người trên chế ra phép tắc luật lệ để cho kẻ dưới cứ thế mà noi gọi là chánh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貿": {
+  "han_viet_meaning": "Đổi lẫn cho nhau. Như mậu dịch 貿易 mua bán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "頼": {
+  "han_viet_meaning": "Cậy nhờ. Như ỷ lại 倚賴 nương tựa nhờ vả.",
+  "source": "thieu-chuu-phon-the:賴"
+ },
+ "養": {
+  "han_viet_meaning": "Nuôi lớn. Như ông Mạnh Tử 孟子 nói cẩu đắc kỳ dưỡng vô vật bất trưởng 苟得其養無物不長 nếu được nuôi tốt không vật gì không lớn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "若": {
+  "han_viet_meaning": "Thuận. Như vũ dương thời nhược 雨暘時若 mưa nắng thuận thời tiết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "徴": {
+  "han_viet_meaning": "Một dạng của chữ trưng徵 .",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "腰": {
+  "han_viet_meaning": "Lưng. Tục gọi quả cật là yêu tử 腰子.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "義": {
+  "han_viet_meaning": "Sự phải chăng, lẽ phải chăng, nên. Ðịnh liệu sự vật hợp với lẽ phải gọi là nghĩa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "工": {
+  "han_viet_meaning": "Khéo, làm việc khéo gọi là công.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "将": {
+  "han_viet_meaning": "Sắp, sẽ, rồi mới. Như tương lai 將來 thời gian sắp tới, sau này.",
+  "source": "thieu-chuu-phon-the:將"
+ },
+ "館": {
+  "han_viet_meaning": "Quán trọ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "身": {
+  "han_viet_meaning": "Mình, từ cổ đến bẹn gọi là thân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "菜": {
+  "han_viet_meaning": "Rau. Thứ rau cỏ nào ăn được đều gọi là thái. Người đói phải ăn rau trừ bữa nên gọi là thái sắc 菜色.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "要": {
+  "han_viet_meaning": "Thiết yếu, đúng sự lý gọi là yếu. Như yếu nghĩa 要義 nghĩa thiết yếu, đề yếu 提要 nhắc cái chỗ thiết yếu lên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "港": {
+  "han_viet_meaning": "Sông nhánh, ngành sông. Sông lớn có một dòng chảy ngang ra mà đi thuyền được, gọi là cảng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歩": {
+  "han_viet_meaning": "Ði bộ, hai lần cất chân đi gọi là bộ. Giữa khoảng hai chân cách nhau gọi là nhất bộ 一步 một bước. Hậu Hán thư chép rằng : Thọ Lăng dư tử học đi ở Hàn Ðan, chưa bắt chước được tí gì đã mất cả dáng dấp cũ, vì thế nên sau mới gọi những kẻ học…",
+  "source": "thieu-chuu-phon-the:步"
+ },
+ "携": {
+  "han_viet_meaning": "Tục dùng như chữ huề 攜.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "巻": {
+  "han_viet_meaning": "Quyển. Tranh sách đóng thành tập để gấp mở được gọi là quyển. Văn bài thi cũng gọi là quyển. Như làm xong đem nộp gọi là nạp quyển 納卷.",
+  "source": "thieu-chuu-phon-the:卷"
+ },
+ "祖": {
+  "han_viet_meaning": "Ông, người đẻ ra cha mình. Tổ tiên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "線": {
+  "han_viet_meaning": "Chỉ khâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "慢": {
+  "han_viet_meaning": "Nhờn láo, khinh thường. Như đãi mạn 怠慢 lười láo, khinh mạn 輕慢 khinh nhờn, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "銀": {
+  "han_viet_meaning": "Bạc (Argentum, Ag), một loài kim sắc trắng dùng để đúc tiền và làm đồ trang sức.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "談": {
+  "han_viet_meaning": "Bàn bạc, hai bên cùng nhau bàn bạc sự vật lung tung đều gọi là đàm. Như thanh đàm 清談 bàn suông.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "藤": {
+  "han_viet_meaning": "Bụi cây quấn quít, loài thực vật thân cây mọc từng bụi. 3 : Tua dây, các giống thực vật mọc chằng chịt mà có tua xoăn lại đều gọi là đằng. Như qua đằng 瓜藤 tua dưa. 3 : Tử đằng 紫藤 hoa tử đằng. Thứ hoa trắng gọi là ngân đằng 銀藤.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "演": {
+  "han_viet_meaning": "Diễn ra, sự gì nhân cái này được cái kia, có thể y theo cái lẽ tự nhiên mà suy ra đều gọi là diễn. Như nhân tám quẻ (bát quái 八卦) mà diễn ra 64 quẻ, gọi là diễn dịch 演易.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "月": {
+  "han_viet_meaning": "Mặt trăng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "嫌": {
+  "han_viet_meaning": "Ngờ, cái gì hơi giống sự thực khiến cho người ngờ gọi là hiềm nghi 嫌疑.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "夕": {
+  "han_viet_meaning": "Buổi tối.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "教": {
+  "han_viet_meaning": "Cũng như chữ giáo 敎.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "空": {
+  "han_viet_meaning": "Rỗng không, hư không.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "返": {
+  "han_viet_meaning": "Trả lại.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "砂": {
+  "han_viet_meaning": "Cát vàng, đá vụn, sỏi vụn gọi là sa. Xem chữ sa 沙.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "伝": {
+  "han_viet_meaning": "Truyền. Ðem của người này mà trao cho kẻ kia là truyền. Như truyền vị 傳位 truyền ngôi, truyền đạo 傳道 truyền đạo, v.v.",
+  "source": "thieu-chuu-phon-the:傳"
+ },
+ "夫": {
+  "han_viet_meaning": "Ðàn ông. Con trai đã nên người khôn lớn gọi là trượng phu 丈夫. Kẻ đi làm công cũng gọi là phu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "曜": {
+  "han_viet_meaning": "Bóng sáng mặt trời.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "豊": {
+  "han_viet_meaning": "Hạt đậu nây, vì thế nên cái gì thịnh vượng to lớn đều gọi là phong. Như phong thịnh 豐盛, phong phú 豐富.",
+  "source": "thieu-chuu-phon-the:豐"
+ },
+ "令": {
+  "han_viet_meaning": "Mệnh lệnh, những điều mà chính phủ đem ban bố cho dân biết gọi là lệnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "週": {
+  "han_viet_meaning": "Vòng khắp. Cùng nghĩa với chữ chu 周.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "分": {
+  "han_viet_meaning": "Chia.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "志": {
+  "han_viet_meaning": "Chí, nơi để tâm vào đấy gọi là chí. Như hữu chí cánh thành 有志竟成 có chí tất nên. Người có khí tiết gọi là chí sĩ 志士 nghĩa là tâm có chủ trương, không có a dua theo đời vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "四": {
+  "han_viet_meaning": "Bốn (tên số đếm).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "物": {
+  "han_viet_meaning": "Các loài sinh ở trong trời đất đều gọi là vật cả. Thông thường chia ra ba loài : (1) Ðộng vật 動物 giống động vật, (2) Thực vật 植物 giống thực vật, (3) Khoáng vật 礦物 vật mỏ, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "不": {
+  "han_viet_meaning": "Chẳng. Như bất khả 不可 không thể, bất nhiên 不然 chẳng thế, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "着": {
+  "han_viet_meaning": "Tục dùng như chữ khán 看.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "階": {
+  "han_viet_meaning": "Bực thềm, thềm cao hơn sàn, phải xây bực lên gọi là giai.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "恥": {
+  "han_viet_meaning": "Xấu hổ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "健": {
+  "han_viet_meaning": "Khỏe. Như dũng kiện 勇健 khỏe mạnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "音": {
+  "han_viet_meaning": "Tiếng, tiếng phát lộ ra có điệu trong đục cao thấp gọi là âm. Tiếng phát ra thành văn cũng gọi là âm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "町": {
+  "han_viet_meaning": "Mốc ruộng, bờ cõi ruộng. Phép tính đất 36 thước vuông gọi là một bình, 30 bình là một mẫu, 100 mẫu gọi là một đinh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "課": {
+  "han_viet_meaning": "Thi, tính. Phàm định ra khuôn phép mà thí nghiệm tra xét đều gọi là khóa. Như khảo khóa 考課 khóa thi, công khóa 工課 khóa học, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "建": {
+  "han_viet_meaning": "Dựng lên, đặt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "交": {
+  "han_viet_meaning": "Chơi. Như giao du 交遊 đi lại chơi bời với nhau, tri giao 知交 chỗ chơi tri kỷ, giao tế 交際 hai bên lấy lễ mà giao tiếp với nhau, giao thiệp 交涉 nhân có sự quan hệ về việc công, bang giao 邦交 nước này chơi với nước kia, ngoại giao 外交 nước mình…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "北": {
+  "han_viet_meaning": "Phương bắc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "危": {
+  "han_viet_meaning": "Cao, ở nơi cao mà ghê sợ gọi là nguy. Cái thế cao ngất như muốn đổ gọi là nguy. Như nguy lâu 危樓 lầu cao ngất, nguy tường 危牆 tường ngất. Ngồi ngay thẳng không tựa vào cái gì gọi là chính khâm nguy tọa 正襟危坐.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "慮": {
+  "han_viet_meaning": "Nghĩ toan. Nghĩ định toan làm một sự gì gọi là lự.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "檎": {
+  "han_viet_meaning": "Lâm cầm 林檎 cây lâm cầm, một thứ cây ăn quả, tục gọi là hoa hồng 花紅 hay sa quả 沙果.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "角": {
+  "han_viet_meaning": "Cái sừng, cái sừng của các giống thú.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "譲": {
+  "han_viet_meaning": "Trách, lấy nghĩa lớn trách người gọi là nhượng.",
+  "source": "thieu-chuu-phon-the:讓"
+ },
+ "迷": {
+  "han_viet_meaning": "Lạc. Như mê lộ 迷路 lạc đường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "頑": {
+  "han_viet_meaning": "Ngu, ương, không biết gì mà lại làm càn gọi là ngoan.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "郵": {
+  "han_viet_meaning": "Nhà trạm. Dùng ngựa truyền tin gọi là trí 置, chạy bộ truyền tin gọi là bưu 郵. Các nhà dây thép dùng để thông tin tức chạy thơ từ khắp các nơi bây giờ gọi là bưu chính cục 郵政局.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "魔": {
+  "han_viet_meaning": "Ma quỷ. Các cái làm cho người ta mê muội, làm mất lòng đạo đều gọi là ma cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "結": {
+  "han_viet_meaning": "Thắt nút dây. Ðời xưa chưa có chữ, cứ mỗi việc thắt một nút dây để làm ghi gọi là kết thằng chi thế 結繩 hay kết thằng kí sự 結繩記事. Tết dây thao đỏ lại để làm đồ trang sức cũng gọi là kết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "上": {
+  "han_viet_meaning": "Trên. phàm ở trên đều gọi là thượng. Như thượng bộ 上部 bộ trên, thượng quyển 上卷 quyển trên, thượng đẳng 上等 bực trên, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "破": {
+  "han_viet_meaning": "Phá vỡ. Như phá hoại 破壞, phá toái 破碎, phá trận 破陣, phá thành 破城, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "理": {
+  "han_viet_meaning": "Sửa ngọc, làm ngọc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雛": {
+  "han_viet_meaning": "Non, chim non gọi là sồ, gà con cũng gọi là sồ, trẻ con cũng gọi là sồ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "珍": {
+  "han_viet_meaning": "Báu, đồ quý báu. Những vật gì quý báu đều gọi là trân cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "蠣": {
+  "han_viet_meaning": "Mẫu lệ 牡蠣 con hầu, vỏ nó gọi là lệ phòng 蠣房, thịt gọi là lệ hoàng 蠣黃, người phương nam lại gọi là hào 蠔. Tục gọi là hào sơn 蠔山, vỏ nung vôi gọi là lệ phấn 蠣粉.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "書": {
+  "han_viet_meaning": "Sách.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "到": {
+  "han_viet_meaning": "Ðến nơi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "刺": {
+  "han_viet_meaning": "Ðâm chết. Kẻ giết người gọi là thứ khách 刺客.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "輪": {
+  "han_viet_meaning": "Cái bánh xe.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "礼": {
+  "han_viet_meaning": "Cũng như chữ lễ 禮",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "有": {
+  "han_viet_meaning": "Có.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "眼": {
+  "han_viet_meaning": "Mắt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "囲": {
+  "han_viet_meaning": "Vây quanh. Như vi thành 圍城 vây thành.",
+  "source": "thieu-chuu-phon-the:圍"
+ },
+ "織": {
+  "han_viet_meaning": "Dệt, dệt tơ dệt vải đều gọi là chức.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "勧": {
+  "han_viet_meaning": "Khuyên, lấy nhời mềm mại khuyên rủ người ta theo mình gọi là khuyến.",
+  "source": "thieu-chuu-phon-the:勸"
+ },
+ "鮮": {
+  "han_viet_meaning": "Cá tươi. Ngày xưa gọi các thứ cá ba ba là tiên thực 鮮食.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "全": {
+  "han_viet_meaning": "Xong, đủ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "非": {
+  "han_viet_meaning": "Trái, không phải, sự vật gì có nghĩa nhất định, nếu không đúng hết đều gọi là phi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "門": {
+  "han_viet_meaning": "Cửa. Cửa có một cánh gọi là hộ 户, hai cánh gọi là môn 門.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "喫": {
+  "han_viet_meaning": "Ăn uống.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "幌": {
+  "han_viet_meaning": "Màn dũng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "汁": {
+  "han_viet_meaning": "Nước, nhựa. Vật gì có nước lỏng chảy ra gọi là trấp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "亡": {
+  "han_viet_meaning": "Mất. Như Lương vong 梁亡 nước Lương mất rồi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "用": {
+  "han_viet_meaning": "Công dùng, đối lại với chữ thể 體. Về phần bản năng của sự vật gọi là thể 體, đem thi hành ra sự nghiệp gọi là dụng 用. Như công dụng 功用 công dụng, tác dụng 作用 làm dùng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "認": {
+  "han_viet_meaning": "Biện rõ, nhận biết. Như nhận minh 認明 nhận rõ ràng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "普": {
+  "han_viet_meaning": "Rộng, lớn, khắp. Như giáo dục phổ cập 教育普及 dạy dỗ khắp cả dân gian.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "早": {
+  "han_viet_meaning": "Sớm ngày. Như tảo san 早餐 bữa cơm sớm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "黒": {
+  "han_viet_meaning": "Sắc đen, đen kịt.",
+  "source": "thieu-chuu-phon-the:黑"
+ },
+ "埼": {
+  "han_viet_meaning": "Khi khu 崎嶇 đường núi gập ghềnh.",
+  "source": "quoc-tu-lien-quan:崎"
+ },
+ "凄": {
+  "han_viet_meaning": "Tục dùng như chữ 淒.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "低": {
+  "han_viet_meaning": "Thấp, đối lại với chữ cao.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雪": {
+  "han_viet_meaning": "Tuyết. Mưa gặp lúc rét quá rơi lại từng mảng gọi là tuyết. Khi tuyết sa xuống nó tỏa ra như bông hoa, cho nên gọi là tuyết hoa 雪花. Nguyễn Du 阮攸 : Nhất thiên phong tuyết độ Hoàng Hà 一天風雪渡黃河 một trời gió tuyết, qua sông Hoàng Hà.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暗": {
+  "han_viet_meaning": "Tối, trí thức kém cỏi cũng gọi là ám.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "院": {
+  "han_viet_meaning": "Tường bao chung quanh. Nhà ở có tường thấp bao chung quanh gọi là viện.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "葉": {
+  "han_viet_meaning": "Lá, lá cây cỏ, cánh hoa. Như trúc diệp 竹葉 lá tre, thiên diệp liên 千葉蓮 hoa sen nghìn cánh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "坂": {
+  "han_viet_meaning": "Sườn núi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "予": {
+  "han_viet_meaning": "Ta, tôi. Tiếng xưng của mình đối với người.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "安": {
+  "han_viet_meaning": "Yên. Như bình an 平安, trị an 治安, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "喜": {
+  "han_viet_meaning": "Mừng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "件": {
+  "han_viet_meaning": "Phân biệt, phân biệt cái này cái khác.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寒": {
+  "han_viet_meaning": "Rét, khí hậu mùa đông. Như hàn lai thử vãng 寒來暑往 rét lại nóng đi, mùa đông tất rét nên nói chữ hàn là biết ngay là nói về mùa đông.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "答": {
+  "han_viet_meaning": "Báo đáp, đáp lại.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "湯": {
+  "han_viet_meaning": "Nước nóng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "観": {
+  "han_viet_meaning": "Xem, xem xét, xem ở chỗ rộng lớn gọi là quan. Như quan hải 觀海 xem bể, xem xét thiên văn gọi là quan tượng 觀象, xem xét dân tục gọi là quan phong 觀風, ngần ngừ không quyết gọi là quan vọng 觀望.",
+  "source": "thieu-chuu-phon-the:觀"
+ },
+ "謝": {
+  "han_viet_meaning": "Từ tạ. Như tạ khách 謝客 từ không tiếp khách, xin thôi không làm quan nữa mà về gọi là tạ chánh 謝政.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "社": {
+  "han_viet_meaning": "Ðền thờ thổ địa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "冊": {
+  "han_viet_meaning": "Bài văn sách mệnh. Như vua phong tước cho ai gọi là sách phong 册封.",
+  "source": "thieu-chuu-phon-the:册"
+ },
+ "弁": {
+  "han_viet_meaning": "Cái mũ lớn đời xưa. Chia ra hai thứ mũ da và mũ tước, mũ da để quan võ dùng, mũ tước để quan văn dùng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "費": {
+  "han_viet_meaning": "Tiêu phí.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "験": {
+  "han_viet_meaning": "Chứng nghiệm.",
+  "source": "thieu-chuu-phon-the:驗"
+ },
+ "夜": {
+  "han_viet_meaning": "Ban đêm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "明": {
+  "han_viet_meaning": "Sáng. Như minh tinh 明星 sao sáng, minh nguyệt 明月 trăng sáng. Dân tộc đã khai hóa gọi là văn minh 文明.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "六": {
+  "han_viet_meaning": "Sáu, số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "転": {
+  "han_viet_meaning": "Quay vòng, đi vòng quanh, vật gì hình tròn mà quay đi quay lại được gọi là chuyển. Như địa cầu công chuyển 地球公轉 quả đất quay chung, địa cầu tự chuyển 地球自轉 quả đất tự quay, v.v.",
+  "source": "thieu-chuu-phon-the:轉"
+ },
+ "漫": {
+  "han_viet_meaning": "Ðầy tràn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "八": {
+  "han_viet_meaning": "Tám, số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "運": {
+  "han_viet_meaning": "Xoay vần, vật gì cứ noi một lối quay đi, hết vòng lại tới, không ra không vào, không lúc nào dừng gọi là vận. Như nhật nguyệt vận hành 日月運行 mặt trời mặt trăng xoay vần, vận hóa 運化 sự xoay vần biến hóa trong thân thể, vận động 運動 cất nhắc…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "樹": {
+  "han_viet_meaning": "Cây.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "興": {
+  "han_viet_meaning": "Dậy. Như túc hưng dạ mị 夙興夜寐 thức khuya dậy sớm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "意": {
+  "han_viet_meaning": "Ý chí. trong lòng toan tính gì gọi là ý. Trong văn thơ có chỗ để ý vào mà không nói rõ gọi là ngụ ý 寓意.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "敷": {
+  "han_viet_meaning": "Bày, mở rộng ra, ban bố khắp cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "外": {
+  "han_viet_meaning": "Ngoài, phàm cái gì ở bề ngoài đều gọi là ngoại, không phải ở trong phạm mình cũng gọi là ngoại. Như ngoại mạo 外貌 mặt ngoài, ngoại vũ 外侮 kẻ ngoài khinh nhờn, v.v. Về bên họ mẹ cũng gọi là ngoại.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "言": {
+  "han_viet_meaning": "Nói, tự mình nói ra gọi là ngôn 言. Ðáp hay thuật ra gọi là ngữ 語.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "都": {
+  "han_viet_meaning": "Kinh đô, kẻ chợ. Như đô hội 都會 chỗ tụ họp đông đúc lớn. Chỗ vua đóng đô gọi là đô. Như kiến đô 建都 xây dựng kinh đô, thiên đô 遷都 dời kinh đô ra đóng chỗ khác.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "帯": {
+  "han_viet_meaning": "Giải áo, cái đai.",
+  "source": "thieu-chuu-phon-the:帶"
+ },
+ "加": {
+  "han_viet_meaning": "Thêm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "働": {
+  "han_viet_meaning": "Tự mình vận động gọi là động. Như lao động 勞働.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "熱": {
+  "han_viet_meaning": "Nóng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "嬉": {
+  "han_viet_meaning": "Ðùa bỡn, chơi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "婦": {
+  "han_viet_meaning": "Vợ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "切": {
+  "han_viet_meaning": "Cắt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "吉": {
+  "han_viet_meaning": "Tốt lành. Phàm việc gì vui mừng đều gọi là cát, đối lại với chữ hung 凶.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "簡": {
+  "han_viet_meaning": "Cái thẻ tre. Ðời xưa chưa có giấy viết vào thẻ tre gọi là gian trát 簡札, vì thế nên gọi sách vở là giản. Như đoạn giản tàn biên 斷簡殘編 sách vở đứt nát. Bây giờ gọi phong thơ là thủ giản 手簡 là vì lẽ đó.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "度": {
+  "han_viet_meaning": "1 . Ðồ đo, các đồ như trượng thước dùng để đo dài ngắn đều gọi là độ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "給": {
+  "han_viet_meaning": "Ðủ dùng. Như gia cấp nhân túc 家給人足 nhà no người đủ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "記": {
+  "han_viet_meaning": "Nhớ, nhớ kĩ cho khỏi quên. Như kí tụng 記誦 học thuộc cho nhớ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "料": {
+  "han_viet_meaning": "Ðo đắn, lường tính, liệu. Như liêu lượng 料畫 liệu lường, liệu lý 料理 liệu sửa (săn sóc), v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "業": {
+  "han_viet_meaning": "Nghiệp. Ngày xưa cắt miếng gỗ ra từng khớp để ghi các việc hàng ngày, xong một việc bỏ một khớp, xong cả thì bỏ cả đi, gọi là tu nghiệp 修業, nay đi học ở tràng gọi là tu nghiệp, học hết lớp gọi là tất nghiệp 畢業 đều là nói nghĩa ấy cả, nói…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "片": {
+  "han_viet_meaning": "Mảnh, vật gì mỏng mà phẳng đều gọi là phiến. Như mộc phiến 木片 tấm ván, chỉ phiến 紙片 mảnh giấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "術": {
+  "han_viet_meaning": "Nghề thuật, kẻ có nghề riêng đi các nơi kiếm tiền gọi là thuật sĩ 術士.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "性": {
+  "han_viet_meaning": "Tính, là một cái lẽ chân chính trời bẩm phú cho người. Như tính thiện 性善 tính lành.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "永": {
+  "han_viet_meaning": "Lâu, dài, mãi mãi. Như vĩnh viễn 永遠.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "死": {
+  "han_viet_meaning": "Chết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "禁": {
+  "han_viet_meaning": "Cấm chế.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "世": {
+  "han_viet_meaning": "Ðời, ba mươi năm là một đời, hết đời cha đến đời con cũng gọi là một đời. Như nhất thế 一世 một đời, thế hệ 世系 nối đời.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "噌": {
+  "han_viet_meaning": "Từng. Như vị tằng 未曾 chưa từng.",
+  "source": "quoc-tu-lien-quan:曾"
+ },
+ "景": {
+  "han_viet_meaning": "Cảnh, cái gì hình sắc phân phối có vẻ đẹp thú đều gọi là cảnh. Như phong cảnh 風景, cảnh vật 景物, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "末": {
+  "han_viet_meaning": "Ngọn. Như mộc mạt 木末 ngọn cây, trượng mạt 杖末 đầu gậy. Sự gì không phải là căn bản cũng gọi là mạt. Như đi buôn gọi là trục mạt 逐末, theo đuổi nghề mọn, vì ngày xưa trọng nghề làm ruộng mà khinh nghề đi buôn vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "徳": {
+  "han_viet_meaning": "Ðạo đức. Cái đạo để lập thân gọi là đức. Như đức hạnh 德行, đức tính 德性, v.v.",
+  "source": "thieu-chuu-phon-the:德"
+ },
+ "急": {
+  "han_viet_meaning": "Kíp. Như khẩn cấp 緊急, nguy cấp 危急, v.v. Phàm cái gí muốn cho chóng đều gọi là cấp. Như cáo cấp 告急.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "座": {
+  "han_viet_meaning": "Ngôi, tòa. Chỗ để ngồi gọi là tọa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "悪": {
+  "han_viet_meaning": "Ác.",
+  "source": "thieu-chuu-phon-the:惡"
+ },
+ "蓋": {
+  "han_viet_meaning": "Che, trùm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "草": {
+  "han_viet_meaning": "Cỏ, chữ để gọi tóm các loài cỏ, đời xưa viết là 艸.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "己": {
+  "han_viet_meaning": "Can kỷ, can thứ sáu trong mười can.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "酷": {
+  "han_viet_meaning": "Tàn ác. Như khốc lại 酷吏 quan lại tàn ác.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "冗": {
+  "han_viet_meaning": "Cũng như chữ nhũng 宂.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "師": {
+  "han_viet_meaning": "Nhiều, đông đúc. Như chỗ đô hội trong nước gọi là kinh sư 京師 nghĩa là chỗ to rộng và đông người.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "婆": {
+  "han_viet_meaning": "Bà, đàn bà già gọi là bà. Tục gọi mẹ chồng là bà.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "昼": {
+  "han_viet_meaning": "Ban ngày. Nguyễn Du 阮攸 : Trú kiến yên hà dạ kiến đăng 晝見煙霞夜見燈 ngày nhìn khói ráng đêm nhìn đèn.",
+  "source": "thieu-chuu-phon-the:晝"
+ },
+ "成": {
+  "han_viet_meaning": "Nên, thành tựu, phàm làm công việc gì đến lúc xong đều gọi là thành. Như làm nhà xong gọi là lạc thành 落成, làm quan về hưu gọi là hoạn thành 宦成, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "民": {
+  "han_viet_meaning": "Người, dân, loài người thuộc ở dưới quyền chính trị gọi là dân. Như quốc dân 國民 dân nước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "仏": {
+  "han_viet_meaning": "Dịch âm tiếng Phạm, nói đủ phải nói là Phật đà 佛陀, bậc tu đã tới cõi giác ngộ hoàn toàn, lại giáo hóa cho người được hoàn toàn giác ngộ. Như đức Thích ca 釋迦 bỏ hết công danh phú quý, lìa cả gia đình, tu hành khắc khổ, phát minh ra hết chỗ…",
+  "source": "thieu-chuu-phon-the:佛"
+ },
+ "密": {
+  "han_viet_meaning": "Rậm rạp, liền kín. Như mật mật tằng tằng 密密層層 chập chồng liền kín.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "才": {
+  "han_viet_meaning": "Tài, làm việc giỏi gọi là tài.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "親": {
+  "han_viet_meaning": "Tới luôn, quen. Như thân ái 親愛 thân yêu. Vì thế nên được tiếp kiến người cũng gọi là thân. Như nhất thân phương trạch 一親芳澤 được gần hơi thơm, nói được tiếp kiến một lần lấy làm thích thú lắm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "付": {
+  "han_viet_meaning": "Giao phó cho 交付.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "赤": {
+  "han_viet_meaning": "Sắc đỏ, sắc đỏ là sắc rực rỡ nhất, cho nên gọi tấm lòng trung là xích thành 赤誠 hay xích tâm 赤心.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寄": {
+  "han_viet_meaning": "Phó thác. Như khả dĩ kí bách lý chi mệnh 可以寄百里之命 có thể phó thác cho công việc cai trị một trăm dặm được. Vì thế nên chịu gánh vác công việc phòng thủ ngoại cõi nước gọi là cương kí 疆寄.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "儘": {
+  "han_viet_meaning": "Hết tiệt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "服": {
+  "han_viet_meaning": "Áo mặc. Như lễ phục 禮服 áo lễ, thường phục 常服 áo thường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "製": {
+  "han_viet_meaning": "Cắt thành áo mặc. Không học mà làm quan gọi là học chế mĩ cẩm 學製美錦.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "盆": {
+  "han_viet_meaning": "Cái bồn, cái chậu sành. Trang Tử cổ bồn ca 莊子鼓盆歌 Trang Tử đánh vào cái bồn mà hát.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "対": {
+  "han_viet_meaning": "Cũng như chữ đối 對.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "帰": {
+  "han_viet_meaning": "Về. Như quy quốc 歸國 về nước.",
+  "source": "thieu-chuu-phon-the:歸"
+ },
+ "背": {
+  "han_viet_meaning": "Vai, hai bên sau lưng ngang với ngực gọi là bối. Vai ở đằng sau người, nên cái gì ở đằng sau cũng gọi là bối. Như ốc bối 屋背 sau nhà.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "祇": {
+  "han_viet_meaning": "Thần đất.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "子": {
+  "han_viet_meaning": "Con. Bất luận trai gái đều gọi là tử.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "股": {
+  "han_viet_meaning": "Ðùi vế.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "発": {
+  "han_viet_meaning": "Bắn ra. Như bách phát bách trúng 百發百中 bắn trăm phát tín cả trăm. Lúc mới ở trong mà phát ra ngoài cũng gọi là phát, phàm nhân có cái gì làm ra máy phát động mà phát ra ngay đều gọi là phát.",
+  "source": "thieu-chuu-phon-the:發"
+ },
+ "去": {
+  "han_viet_meaning": "Ði, tự đây mà đi tới kia gọi là khứ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "林": {
+  "han_viet_meaning": "Rừng. Như sâm lâm 森林 rừng rậm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "特": {
+  "han_viet_meaning": "Con trâu đực.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "白": {
+  "han_viet_meaning": "Sắc trắng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "血": {
+  "han_viet_meaning": "Máu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "協": {
+  "han_viet_meaning": "Hòa hợp. Như đồng tâm hiệp lực 同心協力, hiệp thương 協商 cùng bàn để định lấy một phép nhất định.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "五": {
+  "han_viet_meaning": "Năm, tên số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "兎": {
+  "han_viet_meaning": "Tục viết thay chữ 兔.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "営": {
+  "han_viet_meaning": "Dinh quân, cứ 500 quân gọi là một doanh.",
+  "source": "thieu-chuu-phon-the:營"
+ },
+ "授": {
+  "han_viet_meaning": "Cho, trao cho.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "容": {
+  "han_viet_meaning": "Bao dong chịu đựng. Như hưu hưu hữu dong 休休有容 lồng lộng có lượng bao dong, nghĩa là khí cục rộng lớn bao dong cả được mọi người. Cái vật gì chứa được bao nhiêu gọi là dong lượng 容量.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "母": {
+  "han_viet_meaning": "Mẹ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "呂": {
+  "han_viet_meaning": "Luật lữ 侓呂 tiếng điệu hát, xem chữ luật 侓.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "星": {
+  "han_viet_meaning": "Sao. Như hằng tinh 恆星 sao đứng, hành tinh 行星 sao đi, vệ tinh 衛星 sao hộ vệ, tuệ tinh 慧星 sao chi, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "色": {
+  "han_viet_meaning": "Sắc, màu. Là cái hiện tượng của bóng sáng nó chiếu vào hình thể vật, ta gọi xanh, vàng, đỏ, trắng, đen là ngũ sắc 五色 năm sắc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "刻": {
+  "han_viet_meaning": "Khắc, lấy dao chạm trổ vào cái gì gọi là khắc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "退": {
+  "han_viet_meaning": "Lui. Như thối binh 退兵 lui binh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "流": {
+  "han_viet_meaning": "Nước chảy, nước chảy tự nhiên, cho nên cái gì nó tự nhiên đun đi cũng gọi là lưu hành 流行.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "止": {
+  "han_viet_meaning": "Dừng lại. Như chỉ bộ 止步 dừng bước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "荷": {
+  "han_viet_meaning": "Hoa sen.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "森": {
+  "han_viet_meaning": "Rậm rạp. Như sâm lâm 森林 rừng rậm, khí tượng ảm đạm gọi là tiêu sâm 蕭森 nghĩa là mờ mịt như ở trong rừng rậm không trông thấy bóng mặt trời vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "様": {
+  "han_viet_meaning": "Hình dạng, chế tạo đồ gì cũng có cái mẫu để coi gọi là dạng.",
+  "source": "thieu-chuu-phon-the:樣"
+ },
+ "仮": {
+  "han_viet_meaning": "Giả. Như giả mạo 假冒, giả thác 假託, v.v.",
+  "source": "thieu-chuu-phon-the:假"
+ },
+ "史": {
+  "han_viet_meaning": "Quan sử. Một chức quan coi về việc văn thư. Như quan nội sử 內史, quan ngoại sử 外史, quan tả sử 左史, quan hữu sử 右史, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "問": {
+  "han_viet_meaning": "Hỏi, cái gì không biết đi hỏi người khác gọi là vấn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "適": {
+  "han_viet_meaning": "Đi đến. Như thích Tề 適齊 đến nước Tề.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "棋": {
+  "han_viet_meaning": "Cờ, một thứ trò chơi, hai bên bày quân đánh nhau. Như thể đánh trận, ngày xưa gọi là tượng hí 象戲.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "両": {
+  "han_viet_meaning": "Tục dùng như chữ 兩.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "統": {
+  "han_viet_meaning": "Mối tơ. Sự gì có manh mối có thể tìm ra được gọi là thống hệ 統系. Ðời đời nối dõi không dứt cũng gọi là thống. Như ngôi vua truyền nối nhau gọi là hoàng thống 皇統, thánh hiền nối nhau gọi là đạo thống 道統, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "正": {
+  "han_viet_meaning": "Phải, là chánh đáng. Như chánh thức 正式 khuôn phép chánh đáng, chánh lý 正理 lẽ chánh đáng, v.v. Cái gì sai mà bảo sửa lại cho phải cũng gọi là chánh. Như khuông chánh 匡正 giúp đỡ làm cho chánh đáng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "静": {
+  "han_viet_meaning": "Tĩnh 靜, trái lại với động 動. Phàm vật gì không hiện hẳn cái công tác dụng của nó ra đều gọi là tĩnh. Nhà Phật có môn tham thiền, cứ ngồi yên lặng, thu nhiếp cả tinh thần lại không tư lự gì để xét tỏ chân lý gọi là tĩnh. Tống nho cũng có…",
+  "source": "thieu-chuu-phon-the:靜"
+ },
+ "叱": {
+  "han_viet_meaning": "Quát.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "初": {
+  "han_viet_meaning": "Mới, trước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "干": {
+  "han_viet_meaning": "Phạm. Như can phạm 干犯.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "介": {
+  "han_viet_meaning": "Cõi, ở vào khoảng giữa hai cái gọi là giới. Ngày xưa giao tiếp với nhau, chủ có người thấn mà khách có người giới 介 để giúp lễ và đem nhời người bên này nói với người bên kia biết. Như một người ở giữa nói cho người thứ nhất và người thứ…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "京": {
+  "han_viet_meaning": "To, chỗ vua đóng đô gọi là kinh sư 京師 nghĩa là chỗ đất rộng mà nhiều người. Lại đồng nghĩa với chữ nguyên 原. Như cửu kinh 九京 bãi tha ma. Mồ mả quan nhà Tấn đều chôn ở Cửu kinh nên sau gọi bãi tha ma là Cửu kinh, cũng như nói nơi cửu nguyên…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "卒": {
+  "han_viet_meaning": "Quân lính. Như binh tốt 兵卒 binh lính, tẩu tốt 走卒 lính hầu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "富": {
+  "han_viet_meaning": "Giàu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "次": {
+  "han_viet_meaning": "Lần lượt, dưới bậc trên trở xuống bét đều gọi là thứ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "足": {
+  "han_viet_meaning": "Chân, chân người và các giống vật đều gọi là túc cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "葛": {
+  "han_viet_meaning": "Dây sắn. Rễ dùng làm thuốc gọi là cát căn 葛根, vò dùng dệt vải gọi là cát bố 葛布. Ngày xưa mùa hè hay mặc áo vải sắn, nên mặc áo mùa hè thường gọi là cát. Dây sắn mọc quấn quýt nhau, nên sự gì bối rối khó gỡ gọi là củ cát 糾葛 hay giao cát 膠葛.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "桜": {
+  "han_viet_meaning": "Cây anh, cây anh đào 櫻桃 hoa đỏ đẹp nên môi đỏ gọi là anh thần 櫻脣.",
+  "source": "thieu-chuu-phon-the:櫻"
+ },
+ "平": {
+  "han_viet_meaning": "Bằng phẳng. Như thủy bình 水平 nước phẳng, địa bình 地平đất phẳng. Hai bên cách nhau mà cùng tiến lên đều nhau gọi là bình hành tuyến 平行線.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "髪": {
+  "han_viet_meaning": "Tóc. Lễ đời xưa lúc nhỏ đều bỏ xõa tóc, lúc lớn lên thì búi tóc. Như nói thúc phát thụ thư 束髮受書 búi tóc đi học, kết phát tòng nhung 結髮從戎 búi tóc ra lính, đều nói về thì trai trẻ cả. Ðến lúc già gọi là hoàng phát 黃髮. Ðào Uyên Minh 陶淵明 : Nam…",
+  "source": "thieu-chuu-phon-the:髮"
+ },
+ "備": {
+  "han_viet_meaning": "Ðủ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "始": {
+  "han_viet_meaning": "Mới, trước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "御": {
+  "han_viet_meaning": "Kẻ cầm cương xe.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "玩": {
+  "han_viet_meaning": "Vờn, chơi. Ðùa bỡn. Như ngoạn nhân táng đức, ngoạn vật táng chí 玩人喪德，玩物喪志 (Thư Kinh 書經) đùa bỡn người hỏng đức, vờn chơi vật hỏng chí. Những đồ để ngắm chơi gọi là ngoạn cụ 玩具, đồ chơi quý gọi là trân ngoạn 珍玩.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "良": {
+  "han_viet_meaning": "Lành, tính chất thuần tốt bền giữ không đổi gọi là lương. Như trung lương 忠良, hiền lương 賢良, v.v. Cái tâm thuật của người gọi là thiên lương 天良, tục gọi là lương tâm 良心. Tục gọi con nhà thanh bạch, không có tiếng tăm gì xấu là lương gia tử…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "煩": {
+  "han_viet_meaning": "Phiền (không được giản dị).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "辺": {
+  "han_viet_meaning": "Ven bờ. Như giang biên 江邊 ven bờ sông.",
+  "source": "thieu-chuu-phon-the:邊"
+ },
+ "素": {
+  "han_viet_meaning": "Tơ trắng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "治": {
+  "han_viet_meaning": "Sửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "毎": {
+  "han_viet_meaning": "Thường. Như mỗi mỗi như thử 每每如此 thường thường như thế.",
+  "source": "thieu-chuu-phon-the:每"
+ },
+ "衣": {
+  "han_viet_meaning": "Áo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "板": {
+  "han_viet_meaning": "Ván, mảnh mỏng. Như mộc bản 木板 tấm ván, đồng bản 銅板 lá đồng, ngày xưa gọi cái hốt là thủ bản 手板, tờ chiếu là chiếu bản 詔板 cũng do nghĩa ấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "火": {
+  "han_viet_meaning": "Lửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "冬": {
+  "han_viet_meaning": "Mùa đông. Theo lịch ta từ tháng mười đến tháng chạp gọi là mùa đông. Theo lịch tây thì từ tháng chạp tây đến tháng hai tây là mùa đông.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "晴": {
+  "han_viet_meaning": "Tạnh, lúc không mưa gọi là tình.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "程": {
+  "han_viet_meaning": "Khuôn phép. Như chương trình 章程, trình thức 程式 đều nghĩa là cái khuôn phép để làm việc cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "講": {
+  "han_viet_meaning": "1 Hòa giải, lấy lời nói bảo cho hai bên hiểu ý tứ nhau mà hòa với nhau không tranh giành nhau nữa gọi là giảng. Như giảng hòa 講和.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "風": {
+  "han_viet_meaning": "Gió, không khí động mạnh thành ra gió.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "定": {
+  "han_viet_meaning": "Ðịnh, xếp đặt được yên ổn, không bị lay động nữa gọi là định.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "袋": {
+  "han_viet_meaning": "Cái đẫy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "古": {
+  "han_viet_meaning": "Ngày xưa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貧": {
+  "han_viet_meaning": "Nghèo. Như bần sĩ 貧士 học trò nghèo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "捨": {
+  "han_viet_meaning": "Vất bỏ. Như xả thân hoằng đạo 捨身弘道 bỏ mình làm việc đạo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "菓": {
+  "han_viet_meaning": "Tục dùng như chữ quả 果.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "就": {
+  "han_viet_meaning": "Nên, sự đã nên gọi là sự tựu 事就.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "界": {
+  "han_viet_meaning": "Cõi, mốc. Quyền hạn được giữ đất đến đâu trồng cột làm mốc đến đấy gọi là giới.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "主": {
+  "han_viet_meaning": "Vua, vua coi sóc tất cả việc nước nên gọi là chủ 主.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "円": {
+  "han_viet_meaning": "Chỉ về hình-thể. Từ giữa ruột đo ra đến ngoài vành chỗ nào cũng đều nhau thì chỗ giữa ấy gọi là viên tâm 圓心 ruột tròn, chỗ vành ngoài gọi là viên chu 圓周 vòng tròn.",
+  "source": "thieu-chuu-phon-the:圓"
+ },
+ "領": {
+  "han_viet_meaning": "Cái cổ. Như Mạnh Tử 孟子 nói tắc thiên hạ chi dân, giai dẫn lĩnh nhi vọng chi hĩ 則天下之民皆引領而望之矣 thì dân trong thiên hạ đều nghển cổ mà trông mong vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "腹": {
+  "han_viet_meaning": "Bụng, dưới ngực là bụng. Bụng ở đằng trước mình người ta, nên cái gì ở đằng trước cũng gọi là phúc. Như phúc bối thụ địch 腹背受敵 trước sau bị giặc vây cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "千": {
+  "han_viet_meaning": "Nghìn, mười trăm là một nghìn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "丈": {
+  "han_viet_meaning": "Trượng, mười thước ta là một trượng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "調": {
+  "han_viet_meaning": "Điều hòa. Như điều quân 調勻 hòa đều nhau.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "田": {
+  "han_viet_meaning": "Ruộng đất cầy cấy được gọi là điền.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "友": {
+  "han_viet_meaning": "Bạn, cùng lòng cùng chí chơi với nhau gọi là hữu. Nước nào có tình đi lại thân thiện với nước mình gọi là hữu bang 友邦.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "配": {
+  "han_viet_meaning": "Đôi lứa. Vợ chồng gọi là phối ngẫu 配耦 (cũng viết là 配偶), vợ cả gọi là nguyên phối 元配, vợ kế gọi là kế phối 繼配, gọi vợ người khác thì gọi là đức phối 德配, v.v..",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "通": {
+  "han_viet_meaning": "Thông suốt. Từ đây đến kia không có cái gì mắc míu gọi là thông. Như thông quá 通過 suốt qua. Người học vấn rộng cũng gọi là thông.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "割": {
+  "han_viet_meaning": "Cắt đứt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "省": {
+  "han_viet_meaning": "Coi xét, Thiên tử đi tuần bốn phương gọi là tỉnh phương 省方. Mình tự xét mình cũng gọi là tỉnh. Như nội tỉnh bất cứu 內省不疚 (Luận ngữ 論語) xét trong lòng không có vết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "遅": {
+  "han_viet_meaning": "Tục dùng như chữ trì 遲.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "折": {
+  "han_viet_meaning": "Bẻ gẫy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "父": {
+  "han_viet_meaning": "Cha, bố.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "東": {
+  "han_viet_meaning": "Phương đông, tục gọi người chủ là đông. Nước Trịnh nói với người nước Sở tự xưng nước mình là đông đạo chủ 東道主 nghĩa là người chủ ở phương đông. Tục gọi các chủ cổ phần công ty là cổ đông 股東 là do nghĩa đó.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "園": {
+  "han_viet_meaning": "Vườn, chỗ đất để trồng hoa quả, rau dưa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "肉": {
+  "han_viet_meaning": "Thịt. Là do chất như lòng trắng trứng gà cấu tạo nên, là chất mềm chơn để bao bọc gân xương cho các giống động vật. Nay ta gọi trong họ thân là cốt nhục 骨肉 nghĩa là cùng một ông cha sinh đẻ san sẻ ra vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "十": {
+  "han_viet_meaning": "Mười.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "混": {
+  "han_viet_meaning": "Hỗn tạp, làm gian dối khiến cho người khó phân biệt được gọi là tệ hỗn 弊混.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "広": {
+  "han_viet_meaning": "Rộng.",
+  "source": "thieu-chuu-phon-the:廣"
+ },
+ "値": {
+  "han_viet_meaning": "Cầm. Như trị kì lộ vũ 値其鷺羽 cầm thửa cánh cò.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "昨": {
+  "han_viet_meaning": "Hôm qua. Như tạc nhật 昨日 ngày hôm qua, tạc dạ 昨夜 đêm qua, tạc niên 昨年 năm ngoái, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "浅": {
+  "han_viet_meaning": "Nông.",
+  "source": "thieu-chuu-phon-the:淺"
+ },
+ "休": {
+  "han_viet_meaning": "Tốt lành.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "水": {
+  "han_viet_meaning": "Nước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "蟹": {
+  "han_viet_meaning": "Con cua.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雑": {
+  "han_viet_meaning": "Lẫn lộn. Các loài khác nhau họp lẫn ở một nơi gọi là tạp. Như chỗ người trong nước và người nước ngoài ở lẫn với nhau gọi là tạp cư địa 雜居地.",
+  "source": "thieu-chuu-phon-the:雜"
+ },
+ "張": {
+  "han_viet_meaning": "Dương. Như trương cung 張弓 dương cung. Căng dây tơ vào đàn cũng gọi là trương. Sự gì cần phải cách gọi là canh trương 更張, nghĩa là phải thay đổi lại như đàn hỏng dây phải căng dây khác.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "必": {
+  "han_viet_meaning": "Ắt hẳn, lời nói quyết định. Như tất nhiên 必然 sự tất thế.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "起": {
+  "han_viet_meaning": "Dậy, cất mình lên, trổi dậy. Như khởi lập 起立 đứng dậy, kê minh nhi khởi 雞鳴而起 gà gáy mà dậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "忘": {
+  "han_viet_meaning": "Quên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "紅": {
+  "han_viet_meaning": "Ðỏ hồng (sắc hồng nhạt).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "大": {
+  "han_viet_meaning": "Lớn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "団": {
+  "han_viet_meaning": "Hình tròn. Như đoàn đoàn 團團 tròn trặn, đoàn loan 團圝 sum vầy, v.v.",
+  "source": "thieu-chuu-phon-the:團"
+ },
+ "孫": {
+  "han_viet_meaning": "Cháu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "軽": {
+  "han_viet_meaning": "Nhẹ.",
+  "source": "thieu-chuu-phon-the:輕"
+ },
+ "直": {
+  "han_viet_meaning": "Thẳng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鼓": {
+  "han_viet_meaning": "Cái trống.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "式": {
+  "han_viet_meaning": "Phép. Sự gì đáng làm khuôn phép gọi là túc thức 足式.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "玉": {
+  "han_viet_meaning": "Ngọc, đá báu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "海": {
+  "han_viet_meaning": "Bể, cái chỗ trăm sông đều đổ nước vào, gần đất thì gọi là hải 海, xa đất thì gọi là dương 洋.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "靴": {
+  "han_viet_meaning": "Cũng như chữ ngoa 鞾.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "朝": {
+  "han_viet_meaning": "Sớm, sáng mai. Từ sáng sớm đến lúc ăn cơm sáng xong gọi là chung triêu 終朝, một ngày cũng gọi là nhất triêu 一朝.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "査": {
+  "han_viet_meaning": "Cái bè.",
+  "source": "thieu-chuu-phon-the:查"
+ },
+ "質": {
+  "han_viet_meaning": "Thể chất, cái bản thể của các vật đều gọi là chất. Như khí chất 氣質 chất hơi, lưu chất 流質 chất lỏng, chia rẽ vật thể ra từng bộ phận rất nhỏ gọi là chất điểm 質點, cái chất điểm thuần một chất không lẫn cái gì gọi là nguyên chất 原質.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "由": {
+  "han_viet_meaning": "Bởi, tự.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "揺": {
+  "han_viet_meaning": "Lay động. Như diêu thủ 搖手 vẫy tay.",
+  "source": "thieu-chuu-phon-the:搖"
+ },
+ "玄": {
+  "han_viet_meaning": "Ðen, sắc đen mà không có màu mỡ gọi là huyền.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "岸": {
+  "han_viet_meaning": "Bờ. Như đê ngạn 堤岸 bờ đê.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "箱": {
+  "han_viet_meaning": "Cái hòm xe, trong xe đóng một cái ngăn để chứa đồ gọi là xa tương 車箱.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "倒": {
+  "han_viet_meaning": "Ngã.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "渇": {
+  "han_viet_meaning": "Khát nước.",
+  "source": "thieu-chuu-phon-the:渴"
+ },
+ "時": {
+  "han_viet_meaning": "1 Mùa. Như tứ thì 四時 bốn mùa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "絡": {
+  "han_viet_meaning": "Quấn quanh, xe, quay. Như lạc ty 絡絲 quay tơ, nghĩa là quân tơ vào cái vòng quay tơ, vì thế nên cái gì có ý ràng buộc đều gọi là lạc. Như lung lạc 籠絡, liên lạc 連絡, lạc dịch 絡繹 đều nói về ý nghĩa ràng buộc cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "下": {
+  "han_viet_meaning": "Dưới, đối lại với chữ thượng. Phàm cái gì ở dưới đều gọi là hạ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "地": {
+  "han_viet_meaning": "Ðất, đựng chứa muôn vật cõi đời gọi là địa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "向": {
+  "han_viet_meaning": "Ngoảnh về, hướng về. Ngoảnh về phương vị nào gọi là hướng. Như nam hướng 南向 ngoảnh về hướng nam, bắc hướng 北向 ngoảnh về hướng bắc, v.v. Ý chí ngả về mặt nào gọi là chí hướng 志向, xu hướng 趨向, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "屈": {
+  "han_viet_meaning": "Cong, phàm sự gì cong không duỗi được đều gọi là khuất. Như lý khuất từ cùng 理屈詞窮 lẽ khuất lời cùng, bị oan ức không tỏ ra được gọi là oan khuất 冤屈, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貝": {
+  "han_viet_meaning": "Con sò, ngày xưa dùng vỏ sò làm tiền tiêu, cho nên những chữ nói về của cải phần nhiều có chữ 貝 ở bên. Những đồ quý báu gọi là bảo bối 寶貝.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "垂": {
+  "han_viet_meaning": "Rủ xuống.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "合": {
+  "han_viet_meaning": "Hợp. Như đồng tâm hợp lực 同心合力 cùng lòng hợp sức.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "箸": {
+  "han_viet_meaning": "Cái đũa, cùng nghĩa với chữ khoái 筷.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "象": {
+  "han_viet_meaning": "Con voi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "形": {
+  "han_viet_meaning": "Hình thể.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "駄": {
+  "han_viet_meaning": "Ngựa cõng (đồ xếp trên lưng ngựa), ngựa thồ. Nói rộng ra phàm dùng sức mà cõng mà vác đều gọi là đà.",
+  "source": "thieu-chuu-phon-the:馱"
+ },
+ "居": {
+  "han_viet_meaning": "Ở. Như yến cư 燕居 nhàn, nghĩa là lúc ở trong nhà nhàn rỗi không có việc gì.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "木": {
+  "han_viet_meaning": "Cây, cây to dùng làm nhà cửa đồ đạc được gọi là kiều mộc 喬木, cây có cành mọc là là gần đất gọi là quán mộc 灌木.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "屋": {
+  "han_viet_meaning": "Nhà ở.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "具": {
+  "han_viet_meaning": "Bầy đủ. Như cụ thực 具食, bầy biện đủ các đồ ăn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "沢": {
+  "han_viet_meaning": "Cái đầm, cái chằm, chỗ nước đọng lớn.",
+  "source": "thieu-chuu-phon-the:澤"
+ },
+ "自": {
+  "han_viet_meaning": "Bởi, từ. Như sinh hữu tự lai 生有自來 sinh có từ đâu mà sinh ra.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "昔": {
+  "han_viet_meaning": "Xưa, trước. Như tích nhật 昔日 ngày xưa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "糖": {
+  "han_viet_meaning": "Ðường, ngày xưa dùng lúa chế ra đường tức là kẹo mạ. Ðến đời Ðường mới học được cách cầm mía làm đường, bên Âu châu dùng củ cải làm đường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "示": {
+  "han_viet_meaning": "Thần đất, cùng nghĩa với chữ kì 祇.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "離": {
+  "han_viet_meaning": "Lìa tan. Lìa nhau ở gần gọi là ly 離, xa gọi là biệt 別.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "甘": {
+  "han_viet_meaning": "Ngọt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "機": {
+  "han_viet_meaning": "Cái nẫy, cái máy, phàm cái gì do đấy mà phát động ra đều gọi là ky. Như ky quan 機關, sự ky 事機, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "殿": {
+  "han_viet_meaning": "Cung đền. Nhà vua ở gọi là điện, chỗ thờ thần thánh cũng gọi là điện. Ta gọi vua hay thần thánh là điện hạ 殿下 là bởi nghĩa đó.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "重": {
+  "han_viet_meaning": "Nặng. Ðem hai vật so sánh với nhau gọi là khinh trọng 輕重 nặng nhẹ. Dùng sức nhiều cũng gọi là trọng, vì thế nên tiếng to cũng gọi là trọng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "沖": {
+  "han_viet_meaning": "Rỗng không, trong lòng lặng lẽ rỗng không, không cạnh tranh gì gọi là trùng. Như khiêm trùng 謙沖 nhún nhường, lặng lẽ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "量": {
+  "han_viet_meaning": "Ðồ đong. Các cái như cái đấu, cái hộc dùng để đong đều gọi là lượng cả.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "気": {
+  "han_viet_meaning": "Hơi thở.",
+  "source": "thieu-chuu-phon-the:氣"
+ },
+ "秘": {
+  "han_viet_meaning": "Tục dùng như chữ bí 祕.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "杉": {
+  "han_viet_meaning": "Cây sam, là một thứ gỗ thông dùng rất nhiều việc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "首": {
+  "han_viet_meaning": "Đầu. Như khể thủ 稽首 lạy dập đầu. Dân gọi là kiềm thủ 黔首 nói những kẻ trai trẻ tóc đen có thể gánh vác mọi việc cho nhà nước vậy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "味": {
+  "han_viet_meaning": "Mùi, chua, đắng, ngọt, cay, mặn là năm mùi (\"ngũ vị 五味).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "潟": {
+  "han_viet_meaning": "Ðất mặn, đất có chất muối.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "処": {
+  "han_viet_meaning": "Nguyên là chữ 處 chốn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "客": {
+  "han_viet_meaning": "Khách, đối lại với chủ 主.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "覚": {
+  "han_viet_meaning": "Hiểu biết, hiểu những điều không biết đến gọi là giác. Đạo Phật cốt nhất phải giác ngộ chân tính tỏ rõ hết mọi lẽ, cho nên gọi Phật là Giác vương 覺王. Người học Phật được chứng tới quả Phật gọi là chánh giác 正覺. Nguyễn Trãi 阮薦 : Giác lai…",
+  "source": "thieu-chuu-phon-the:覺"
+ },
+ "春": {
+  "han_viet_meaning": "Mùa xuân, từ tháng giêng đến tháng ba gọi là mùa xuân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "葵": {
+  "han_viet_meaning": "Rau quỳ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "消": {
+  "han_viet_meaning": "Mất đi, hết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "力": {
+  "han_viet_meaning": "Sức, khoa học nghiên cứu về sức tự động của các vật và sức bị động của các vật khác là lực học 力學.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "軍": {
+  "han_viet_meaning": "Quân lính. Như lục quân 陸軍 quân bộ, hải quân 海軍 quân thủy, ngày xưa vua có sáu cánh quân, mỗi cánh quân có 125 000 quân. Phép binh bây giờ thì hai sư đoàn gọi là một cánh quân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "仕": {
+  "han_viet_meaning": "Quan. Như xuất sĩ 出仕 ra làm quan, trí sĩ 致仕 về hưu (thôi không làm quan), v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "法": {
+  "han_viet_meaning": "Phép, có khuôn phép nhất định để cho người tuân theo được gọi là pháp. Như pháp điển 法典 bộ luật pháp, pháp quy 法規 khuôn phép, pháp luật 法律 phép luật, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "年": {
+  "han_viet_meaning": "Năm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "動": {
+  "han_viet_meaning": "Ðộng, bất cứ vật gì, không bàn là tự sức mình, hay tự sức khác mà chuyển sang chỗ khác đều gọi là động.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "翌": {
+  "han_viet_meaning": "Ngày mai, kỳ tới. Dực nhật 翌日 ngày mai, dực niên 翌年 năm tới.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "立": {
+  "han_viet_meaning": "Ðứng thẳng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "洒": {
+  "han_viet_meaning": "Vẫy nước rửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鐘": {
+  "han_viet_meaning": "Cái chuông. Trong chùa cứ sớm và tối thì khua chuông, cho nên mới gọi cái đồng hồ đánh chuông là chung.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "仁": {
+  "han_viet_meaning": "Nhân. Nhân là cái đạo lý làm người, phải thế mới gọi là người. Yêu người không lợi riêng mình gọi là nhân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "走": {
+  "han_viet_meaning": "Chạy, cất chân đi lại đều gọi là tẩu. Vì thế cho nên lo việc cả hai bên gọi là bôn tẩu 奔走.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鍋": {
+  "han_viet_meaning": "Cái bầu dầu (trong xe có cái bầu dầu đựng dầu mỡ cho trục nó chạy trơn).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "娘": {
+  "han_viet_meaning": "Nàng, con gái trẻ tuổi gọi là nương tử 娘子 hay cô nương 姑娘 cô nàng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "器": {
+  "han_viet_meaning": "Ðồ. Như khí dụng 器用 đồ dùng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "公": {
+  "han_viet_meaning": "Công, không tư túi gì, gọi là công. Như công bình 公平, công chính 公正, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "的": {
+  "han_viet_meaning": "Thấy rõ, lộ ra ngoài. Như tiểu nhân chi đạo, đích nhiên nhi nhật vong 小人之道，的然而日亡 (Lễ Ký 禮記) đạo kẻ tiểu nhân bề ngoài rõ vậy mà ngày mất dần đi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "壊": {
+  "han_viet_meaning": "Hủy nát.",
+  "source": "thieu-chuu-phon-the:壞"
+ },
+ "申": {
+  "han_viet_meaning": "Chi thân, một chi trong mười hai chi. Từ 3 giờ chiều đến năm giờ chiều gọi là giờ thân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "仙": {
+  "han_viet_meaning": "Tiên, nhà đạo sĩ luyện thuốc trừ cơm tu hành, cầu cho sống mãi không chết gọi là tiên 仙.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "爺": {
+  "han_viet_meaning": "Cha.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "魚": {
+  "han_viet_meaning": "Con cá. Có rất nhiều thứ, mà thường dùng để làm đồ ăn, vì thế nên gọi sự hà hiếp người khác là ngư nhục 魚肉. Như thế hào ngư nhục hương lý 勢豪魚肉鄉里 kẻ cường hào hà hiếp dân trong làng xóm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "吹": {
+  "han_viet_meaning": "Thổi. Như xuy tiêu 吹簫 thổi tiêu, xuy địch 吹笛 thổi sáo, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "福": {
+  "han_viet_meaning": "Phúc, những sự tốt lành đều gọi là phúc. Kinh Thi chia ra năm phúc : (1) Giàu 富 (2) Yên lành 安寧 (3) Thọ 壽 (4) Có đức tốt 攸好德 (5) Vui hết tuổi trời 考終命.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "黄": {
+  "han_viet_meaning": "Sắc vàng, sắc ngũ cốc chín. Ngày xưa lấy năm sắc chia sánh với năm phương. Màu vàng cho là sắc ở giữa, cho nên coi màu vàng là màu quý nhất. Về đời quân chủ các tờ chiếu mệnh đều dùng màu vàng, cho đến các đồ trang sức chỉ vua là được dùng…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "塩": {
+  "han_viet_meaning": "Muối, gạn ở nước bể ra. Lại có ruộng muối, mỏ muối nữa.",
+  "source": "thieu-chuu-phon-the:鹽"
+ },
+ "文": {
+  "han_viet_meaning": "Văn vẻ. Như văn thạch 文石 vân đá (đá hoa).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "我": {
+  "han_viet_meaning": "Ta (tiếng tự xưng mình).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "履": {
+  "han_viet_meaning": "Giầy da, giầy đi đóng bằng da gọi là lý.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "曲": {
+  "han_viet_meaning": "Cong, lẽ không được thẳng cứng gọi là khúc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "別": {
+  "han_viet_meaning": "Chia. Như khu biệt 區別 phân biệt ra từng thứ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "和": {
+  "han_viet_meaning": "Hòa, cùng ăn nhịp với nhau.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "信": {
+  "han_viet_meaning": "Tin, không sai lời hẹn là tín. Như trung tín 忠信 tin thực.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "欲": {
+  "han_viet_meaning": "Tham muốn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "関": {
+  "han_viet_meaning": "Đóng. Như môn tuy thiết nhi thường quan 門雖設而常關 (Ðào Uyên Minh 陶淵明) tuy có làm cửa đấy nhưng vẫn đóng luôn.",
+  "source": "thieu-chuu-phon-the:關"
+ },
+ "胸": {
+  "han_viet_meaning": "Ngực.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "傘": {
+  "han_viet_meaning": "Cái tán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "勉": {
+  "han_viet_meaning": "Cố sức.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "花": {
+  "han_viet_meaning": "Hoa, hoa của cây cỏ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鏡": {
+  "han_viet_meaning": "Cái gương soi, ngày xưa làm bằng đồng, bây giờ làm bằng pha lê. Nguyễn Du 阮攸 : Tha hương nhan trạng tần khai kính, Khách lộ trần ai bán độc thư 他鄉顏狀頻開鏡，客路塵埃半讀書 (Ðông lộ 東路) Nơi quê người thường mở gương soi dung nhan, Trên đường gió bụi…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "代": {
+  "han_viet_meaning": "(5 n) 1 : Ðổi. Như hàn thử điệt đại 寒暑迭代 rét nóng thay đổi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "本": {
+  "han_viet_meaning": "Gốc, một cây gọi là nhất bổn 一本.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "憩": {
+  "han_viet_meaning": "Nghỉ ngơi. Như sảo khế 稍憩 nghỉ một chút.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "絵": {
+  "han_viet_meaning": "Thêu năm mùi.",
+  "source": "thieu-chuu-phon-the:繪"
+ },
+ "株": {
+  "han_viet_meaning": "Gốc cây (gốc cây ở trên đất). Tống Ðiền Phủ thấy con thỏ dập đầu vào gốc cây mà chết, mới nghỉ cầy canh giữ gốc cây mong lại được thỏ đến nữa, vì thế nên những kẻ giữ chết một ý kiến của mình gọi là thủ chu đãi thỏ 守株待兔.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "洗": {
+  "han_viet_meaning": "Giặt, rửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "登": {
+  "han_viet_meaning": "Lên. Như đăng lâu 登樓 lên lầu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "家": {
+  "han_viet_meaning": "Ở.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "使": {
+  "han_viet_meaning": "Khiến, sai khiến người ta gọi là sử.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "達": {
+  "han_viet_meaning": "Suốt. Như tứ thông bát đạt 四通八達 thông cả bốn mặt suốt cả tám phía. Phàm từ chỗ này tới chỗ kia mà được thông suốt không ngăn trở gì đều gọi là đạt. Như trực đạt 直達 thẳng suốt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "無": {
+  "han_viet_meaning": "Không.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "腕": {
+  "han_viet_meaning": "Cổ tay. Người ta tới lúc thất ý thường chống tay thở dài, nên toan tính không ra gọi là ách oản 扼腕.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "複": {
+  "han_viet_meaning": "Áo kép.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "茶": {
+  "han_viet_meaning": "Cây chè (trà), lá dùng chế ra các thứ chè uống.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "場": {
+  "han_viet_meaning": "Sân, sửa chỗ đất không cho phẳng phắn gọi là tràng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "皇": {
+  "han_viet_meaning": "To lớn, tiếng gọi tôn kính. Như hoàng tổ 皇祖 ông, hoàng khảo 皇考 cha, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "計": {
+  "han_viet_meaning": "Tính. Phàm tính gộp các môn lại để xem số nhiều hay ít đều gọi là kế. Như thống kế 統計 tính gộp cả, hội kế 會計 cùng tính cả, v.v. Vì thế nên sổ sách cũng gọi là kế. Nhà Hán kén quan lại cho vào cung làm việc với các quan tính toán sổ sách để…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "桓": {
+  "han_viet_meaning": "Cái nêu, dùng để cắm trên nhà và mồ mả. Phép nhà Hán trạm làm bốn góc dựng một cột gỗ lớn, giữa lắp ván vuông, gọi là hoàn biểu 桓表, cũng gọi là hoa biểu 華表.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "穴": {
+  "han_viet_meaning": "Hang, ngày xưa đào hang ở gọi là huyệt cư 穴居.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暖": {
+  "han_viet_meaning": "Ám áp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "丸": {
+  "han_viet_meaning": "Viên, phàm vật gì nhỏ mà tròn đều gọi là hoàn. Như đạn hoàn 彈丸 viên đạn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "例": {
+  "han_viet_meaning": "Lệ, ví, lấy cái này làm mẫu mực cho cái kia gọi là lệ. Như thể lệ 體例, điều lệ 詞例, luật lệ 律例, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "迎": {
+  "han_viet_meaning": "Đón. Chờ vật ngoài nó tới mà ngửa mặt ra đón lấy gọi là nghênh. Như tống nghênh 送迎 đưa đón. Hoan nghênh 歡迎 vui đón. Nghênh phong 迎風 hóng gió, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "難": {
+  "han_viet_meaning": "Khó. Trái lại với tiếng dễ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "撮": {
+  "han_viet_meaning": "Dúm, phép đong ngày xưa cứ đếm 256 hạt thóc gọi là một toát.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "邪": {
+  "han_viet_meaning": "Lệch, cong. Con người bất chính gọi là gian tà 姦邪, lời nói bất chính gọi là tà thuyết 邪說. Phàm cái gì bất chính đều gọi là tà hết.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "弱": {
+  "han_viet_meaning": "Yếu, suy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "故": {
+  "han_viet_meaning": "Việc. Như đại cố 大故 việc lớn, đa cố 多故 lắm việc, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誌": {
+  "han_viet_meaning": "Ghi nhớ, như chí chi bất vong 誌之不忘 ghi nhớ chẳng quên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "丁": {
+  "han_viet_meaning": "Can Ðinh, can thứ tư trong mười can.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "晦": {
+  "han_viet_meaning": "Ngày cuối tháng ta gọi là ngày hối (ngày 30).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "夢": {
+  "han_viet_meaning": "Chiêm bao, nằm mê.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "柴": {
+  "han_viet_meaning": "Củi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "号": {
+  "han_viet_meaning": "Cũng như chữ hiệu 號.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "変": {
+  "han_viet_meaning": "Biến đổi. Như biến pháp 變法 biến đổi phép khác. Sự vật gì thay cũ ra mới gọi là biến hóa 變化.",
+  "source": "thieu-chuu-phon-the:變"
+ },
+ "原": {
+  "han_viet_meaning": "Cánh đồng. Chỗ đất bằng phẳng gọi là nguyên. Như bình nguyên 平原 đồng bằng, cao nguyên 高原 đồng cao, v.v. Nơi đất ở giữa cả nước gọi là trung nguyên 中原 .",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "丼": {
+  "han_viet_meaning": "Giếng, đào sâu lấy mạch nước dùng gọi là tỉnh.",
+  "source": "quoc-tu-lien-quan:井"
+ },
+ "皿": {
+  "han_viet_meaning": "Ðồ, các đồ bát đĩa đều gọi là mãnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "品": {
+  "han_viet_meaning": "Nhiều thứ. Vật có nhiều thứ nên gọi là vật phẩm hay phẩm vật 品物. Một cái cũng gọi là phẩm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "完": {
+  "han_viet_meaning": "Ðủ, vẹn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "注": {
+  "han_viet_meaning": "Rót, nước chảy rót vào một chỗ gọi là chú.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "英": {
+  "han_viet_meaning": "Hoa các loài cây cỏ. Vì thế nên vật gì tốt đẹp khác thường đều gọi là anh. Như văn từ hay gọi là hàm anh trớ hoa 含英咀華.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "訳": {
+  "han_viet_meaning": "Dịch ra, dịch tiếng nước này sang tiếng nước khác gọi là dịch.",
+  "source": "thieu-chuu-phon-the:譯"
+ },
+ "韓": {
+  "han_viet_meaning": "Tên nước ngày xưa. Là một nước nhà Chu 周 phong cho người cùng họ, sau bị nước Tấn 晉 lấy mất, nay thuộc vào vùng tỉnh Thiểm Tây 陝西.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "衛": {
+  "han_viet_meaning": "Tục dùng như chữ 衞.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "詰": {
+  "han_viet_meaning": "Hỏi vặn. Như cùng cật 窮詰 vặn cho cùng tận, diện cật 面詰 vặn hỏi tận mặt, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "化": {
+  "han_viet_meaning": "Biến hóa. Biến đổi vô hình. Như hóa thân 化身, hóa trang 化粧 nghĩa là biến đổi hình tướng không cho ai biết. Phật vì muốn cứu chúng sinh, phải hóa xuống làm thân người gọi là hóa thân. Phàm vật này mất mà vật kia sinh ra gọi là hóa. Như hủ…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "曇": {
+  "han_viet_meaning": "Mây chùm (mây bủa).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "武": {
+  "han_viet_meaning": "Võ, đối lại với văn 文. Lấy uy sức mà phục người gọi là vũ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "行": {
+  "han_viet_meaning": "Bước đi, bước chân đi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "城": {
+  "han_viet_meaning": "Cái thành, ở trong gọi là thành 城 ở ngoài gọi là quách 郭.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "握": {
+  "han_viet_meaning": "Cầm, nắm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "誠": {
+  "han_viet_meaning": "Thành thực, chân thực.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "生": {
+  "han_viet_meaning": "Sống, đối lại với tử 死.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "番": {
+  "han_viet_meaning": "Lần lượt. Như canh phiên 更番 đổi phiên (thay đổi nhau).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "清": {
+  "han_viet_meaning": "Trong, nước không có chút cặn nào gọi là thanh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "引": {
+  "han_viet_meaning": "Dương cung. Như dẫn mãn 引滿 dương hết cữ cung.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "楽": {
+  "han_viet_meaning": "Nhạc, ngũ âm bát thanh đều gọi là âm nhạc cả.",
+  "source": "thieu-chuu-phon-the:樂"
+ },
+ "約": {
+  "han_viet_meaning": "Thắt, bó. Như ước phát 約髮 búi tóc, ước túc 約足 bó chân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鬼": {
+  "han_viet_meaning": "Ma, người chết gọi là quỷ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "経": {
+  "han_viet_meaning": "Thường, đạo đức pháp luật đã định không thể đổi được gọi là kinh. Như thiên kinh địa nghĩa 天經地義 nói cái đạo thường như trời đất không thể di dịch được.",
+  "source": "thieu-chuu-phon-the:經"
+ },
+ "頭": {
+  "han_viet_meaning": "Bộ đầu, đầu lâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "待": {
+  "han_viet_meaning": "Ðợi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "病": {
+  "han_viet_meaning": "Ốm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "怖": {
+  "han_viet_meaning": "Hãi. Sợ hãi cuống quýt lên gọi là khủng phố 恐怖.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "閉": {
+  "han_viet_meaning": "Ðóng cửa. Trái lại với chữ khai 開 mở thông. Như không được khai thông gọi là bế tắc 閉塞, không mở mang ra gọi là bế tàng 閉藏, không đi lại gì với ai gọi là bế quan tự thủ 閉關自守. Nguyễn Trãi 阮薦 : Nhàn trung tận nhật bế thư trai 閑中盡日閉書齋 (Mộ…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "務": {
+  "han_viet_meaning": "Việc. Như thứ vụ 庶務 các việc.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "石": {
+  "han_viet_meaning": "Ðá.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "決": {
+  "han_viet_meaning": "Khơi, tháo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "旦": {
+  "han_viet_meaning": "Sớm, lúc trời mới sáng gọi là đán.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "位": {
+  "han_viet_meaning": "Ngôi, cái chỗ ngồi của mình được ở gọi là vị. Như địa vị 地位, tước vị 爵位, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "村": {
+  "han_viet_meaning": "Làng, xóm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "校": {
+  "han_viet_meaning": "Cái cùm chân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "辛": {
+  "han_viet_meaning": "Can tân, can thứ tám trong mười can.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "是": {
+  "han_viet_meaning": "Phải, điều gì ai cũng công nhận là phải gọi là thị. Cái phương châm của chánh trị gọi là quốc thị 國是.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "台": {
+  "han_viet_meaning": "Sao thai. Tam thai 三台 sao Tam-thai. Sách thiên văn nói sao ấy như ngôi Tam-công 三公, cho nên trong thư từ tôn ai cũng gọi là thai. Như gọi quan trên là hiến thai 憲台, gọi quan phủ huyện là phụ thai 父台, gọi các người trên là thai tiền 台前 đều…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "漬": {
+  "han_viet_meaning": "Ngâm, tẩm thấm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "住": {
+  "han_viet_meaning": "Thôi. Như viên thanh đề bất trụ 猿聲啼不住 tiếng vượn kêu không thôi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "晩": {
+  "han_viet_meaning": "Chiều, muộn. Như vãn niên 晚年 lúc tuổi già, tuế vãn 歲晚 cuối năm, v.v.",
+  "source": "thieu-chuu-phon-the:晚"
+ },
+ "財": {
+  "han_viet_meaning": "Của, là một tiếng gọi tất cả các thứ của cải như tiền nong đồ đạc nhà cửa ruộng đất, hễ có giá trị đều gọi là tài sản 財產, các đồ đạc trong cửa hàng buôn đều gọi là sinh tài 生財.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "慣": {
+  "han_viet_meaning": "Quen. Như tập quán 習慣 tập quen.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "野": {
+  "han_viet_meaning": "Ðồng. Như khoáng dã 曠野 đồng ruộng. Nguyễn Du 阮攸 : Nghiệp Thành thành ngoại dã phong xuy 鄴城城外野風吹 bên ngoài thành Nghiệp gió đồng thổi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "布": {
+  "han_viet_meaning": "Vải. Những đồ dệt bằng gai bằng sợi bông gọi là bố.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "道": {
+  "han_viet_meaning": "Đường cái thẳng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "汗": {
+  "han_viet_meaning": "Mồ hôi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "詳": {
+  "han_viet_meaning": "Rõ ràng, tường tất, tường tận, nói đủ mọi sự không thiếu tí gì.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "優": {
+  "han_viet_meaning": "Nhiều. Như ưu ác 優渥 thừa thãi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "洞": {
+  "han_viet_meaning": "Cái động (hang sâu).",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "構": {
+  "han_viet_meaning": "Dựng nhà, con nối nghiệp cha gọi là khẳng đường khẳng cấu 肯堂肯構.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "違": {
+  "han_viet_meaning": "Lìa. Như cửu vi 久違 ly biệt đã lâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "少": {
+  "han_viet_meaning": "Ít.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "豆": {
+  "han_viet_meaning": "Bát đậu, cái bát tiện bằng gỗ để đựng phẩm vật cúng hoặc các thức dưa, giấm v.v. Tự thiên dụng ngõa đậu 祀天用瓦豆 tế trời dùng bát bằng đất nung.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "撲": {
+  "han_viet_meaning": "Ðánh, dập tắt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "牡": {
+  "han_viet_meaning": "Con đực, giống đực. Các chim muông thuộc về giống đực đều gọi là mẫu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "賀": {
+  "han_viet_meaning": "Đưa đồ mừng. Như hạ lễ 賀禮 đồ lễ mừng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "乗": {
+  "han_viet_meaning": "Cưỡi, đóng. Như đóng xe vào ngựa gọi là thừa mã 乘馬. nói rộng ra thì phàm cái gì nó ở dưới nó chở mình, đều gọi là thừa. Như thừa chu 乘舟 đi thuyền, thừa phù 乘稃 đi bè, v.v.",
+  "source": "thieu-chuu-phon-the:乘"
+ },
+ "蔵": {
+  "han_viet_meaning": "Giấu. Như tàng đầu lộ vĩ 藏頭露尾 giấu đầu hở đuôi. Lúc ra làm việc, lúc náu một chỗ gọi là hành tàng 行藏.",
+  "source": "thieu-chuu-phon-the:藏"
+ },
+ "煙": {
+  "han_viet_meaning": "Khói.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "族": {
+  "han_viet_meaning": "Loài, dòng dõi, con cháu cùng một liêu thuộc với nhau gọi là tộc. Từ cha, con đến cháu là ba dòng (\"tam tộc 三族). Từ ông cao tổ đến cháu huyền gọi là chín dòng (\"cửu tộc 九族). Giết cả cha mẹ vợ con gọi là diệt tộc 滅族.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "男": {
+  "han_viet_meaning": "Con trai.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "回": {
+  "han_viet_meaning": "Về, đi rồi trở lại gọi là hồi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "弾": {
+  "han_viet_meaning": "Cái cung bắn đạn.",
+  "source": "thieu-chuu-phon-the:彈"
+ },
+ "南": {
+  "han_viet_meaning": "Phương nam.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "技": {
+  "han_viet_meaning": "Nghề. Như tràng kĩ 長技 nghề tài, mạt kĩ 末技 nghề mạt hạng, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "焼": {
+  "han_viet_meaning": "Ðốt.",
+  "source": "thieu-chuu-phon-the:燒"
+ },
+ "便": {
+  "han_viet_meaning": "Tiện. Như tiện lợi 便利.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "醤": {
+  "han_viet_meaning": "Dùng các thứ đậu, ngô, gạo, ngâm ủ nấu gạn, cho muối vào để chấm cho mặn gọi là tương.",
+  "source": "thieu-chuu-phon-the:醬"
+ },
+ "募": {
+  "han_viet_meaning": "Tìm rộng ra. Treo một cái bảng nói rõ cách thức của mình muốn kén để cho người ta đến ứng nhận gọi là mộ. Như mộ binh 募兵 mộ lính.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "勿": {
+  "han_viet_meaning": "Chớ. Nhời cấm chỉ không được thế nữa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "準": {
+  "han_viet_meaning": "Bằng phẳng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飾": {
+  "han_viet_meaning": "Văn sức. Vật gì đã làm, song lại trang sức thêm. Như sơn, như vẽ, như thêu, như khắc cho đẹp thêm đều gọi là sức. Như phục sức 服飾 quần áo đẹp, thủ sức 首飾 đồ trang sức trên đầu, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "椒": {
+  "han_viet_meaning": "Cây tiêu, hạt nó gọi là hạt tiêu, dùng làm đồ gia vị. Kinh Thi có câu tiêu liêu chi thực, phồn diễn doanh thăng 椒聊之實，蕃衍盈升 quả cây tiêu liêu, núc nỉu đầy thưng, vì thế mới dùng làm tiếng để khen người nhiều con cháu. Ðời xưa cứ năm mới thì…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "支": {
+  "han_viet_meaning": "Chi, thứ. Như trưởng chi 長支 chi trưởng, chi tử 支子 con thứ, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "日": {
+  "han_viet_meaning": "Mặt trời.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "影": {
+  "han_viet_meaning": "Bóng, cái gì có hình tất có bóng, nên sự gì có quan thiệp đến gọi là ảnh hưởng 影響.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "司": {
+  "han_viet_meaning": "Chủ. Mỗi chức quan coi một việc gọi là ti. Như hữu ti 有司, sở ti 所司, v.v. Bây giờ các bộ đều chia riêng mỗi người giữ một việc, gọi là ti trưởng 司長.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "派": {
+  "han_viet_meaning": "Dòng nước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "習": {
+  "han_viet_meaning": "Học đi học lại. Như giảng tập 講習, học tập 學習, v.v.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "彦": {
+  "han_viet_meaning": "Kẻ sĩ đẹp giỏi (kiêm cả tài đức).",
+  "source": "thieu-chuu-phon-the:彥"
+ },
+ "今": {
+  "han_viet_meaning": "Nay, hiện nay, bây giờ gọi là kim 今.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "印": {
+  "han_viet_meaning": "Cái ấn (con dấu). Phép nhà Thanh định, ấn của các quan thân vương trở lên gọi là bảo 寶, từ quận vương trở xuống gọi là ấn 印, của các quan nhỏ gọi là kiêm kí 鈐記, của các quan khâm sai gọi là quan phòng 關防, của người thường dùng gọi là đồ…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "彼": {
+  "han_viet_meaning": "Bên kia. Là tiếng trái lại với chữ thử. Như bất phân bỉ thử 不分彼此 chẳng phân biệt được đấy với đây.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "又": {
+  "han_viet_meaning": "Lại.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "耳": {
+  "han_viet_meaning": "Tai, dùng để nghe.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "金": {
+  "han_viet_meaning": "Loài kim. Phàm các vật lấy ở các mỏ mà có thể nấu chảy ra và biến hóa được hình chất đi đều gọi là kim. Như vàng, bạc, đồng, sắt, thiếc, ngày xưa gọi là ngũ kim 五金 năm loài kim. Ðó là kể các thứ thường dùng đó thôi, chứ loài kim thì nhiều…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "食": {
+  "han_viet_meaning": "Đồ để ăn. Các loài thóc gạo để ăn cho sống người gọi là thực. Nói rộng ra thì hết thảy các cái có thể ăn cho no bụng được đều gọi là thực.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "腐": {
+  "han_viet_meaning": "Thối nát.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "案": {
+  "han_viet_meaning": "Cái bàn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "眠": {
+  "han_viet_meaning": "Ngủ, nhắm mắt. Vi Ứng Vật 韋應物 : Sơn không tùng tử lạc, u nhân ưng vị miên 山空松子落，幽人應未眠 núi không trái tùng rụng, người buồn chưa ngủ yên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "専": {
+  "han_viet_meaning": "Chuyên, làm việc gì chú ý cả vào việc ấy gọi là chuyên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "県": {
+  "han_viet_meaning": "Treo, cùng nghĩa với chữ huyền 懸.",
+  "source": "thieu-chuu-phon-the:縣"
+ },
+ "乾": {
+  "han_viet_meaning": "Một quẻ đầu tám quẻ (quẻ kiền) là cái tượng lớn nhất như trời. Như vua, nên gọi tượng trời là kiền tượng 乾象, quyền vua là kiền cương 乾綱.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "芸": {
+  "han_viet_meaning": "Một thứ cỏ thơm (mần tưới), thường gọi là cỏ vân hương 芸香, lấy lá hoa nó gấp vào sách thì khỏi mọt. Vì thế nên gọi quyển sách là vân biên 芸編.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "減": {
+  "han_viet_meaning": "Bớt, ít đi, giảm đi, trừ bớt đi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "願": {
+  "han_viet_meaning": "Muốn. Lòng mong cầu gọi là tâm nguyện 心願. Ðem cái quyền lợi mình muốn được hưởng mà yêu cầu pháp luật định cho gọi là thỉnh nguyện 請願.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "二": {
+  "han_viet_meaning": "Hai, tên số đếm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "越": {
+  "han_viet_meaning": "Qua, vượt qua. Như độ lượng tương việt 度量相越 độ lượng cùng khác nhau. Sự gì quá lắm cũng gọi là việt.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "馬": {
+  "han_viet_meaning": "Con ngựa. Xem tướng ngựa phải xem răng trước, vì thế nên nói nhún số tuổi của mình cũng kêu là mã xỉ 馬齒.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "電": {
+  "han_viet_meaning": "Chớp, điện. Là một cái sức cảm ứng của muôn vật đều có. Cái sức cảm ứng đó nó sẵn có hai tính đối đãi nhau, khác tính thì hút lấy nhau, cùng tính thì lại cự nhau, cho nên mới chia ra âm điện 陰電 và dương điện 陽電 hay gọi là chính điện 正電 và…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "元": {
+  "han_viet_meaning": "Mới, đầu năm vua mới lên ngôi gọi là nguyên niên 元年 năm đầu (thứ nhất). Nửa chừng muốn đổi niên hiệu khác, cũng gọi là cải nguyên 改元. Lịch tây, lấy năm chúa Gia-tô giáng sinh, để ghi số năm, nên gọi năm ấy là kỷ nguyên 紀元, nghĩa là số một…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鼻": {
+  "han_viet_meaning": "Cái mũi.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "康": {
+  "han_viet_meaning": "Yên. Như khang kiện 康健 yên mạnh.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "実": {
+  "han_viet_meaning": "Giàu, đầy ních. Như thân gia ân thật 身家殷實 mình nhà giàu có.",
+  "source": "thieu-chuu-phon-the:實"
+ },
+ "開": {
+  "han_viet_meaning": "Mở. Trái lại với chữ bế 閉.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "咲": {
+  "han_viet_meaning": "Tục dùng như chữ tiếu 笑.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "同": {
+  "han_viet_meaning": "Cùng như một. Như tư vu sự phụ dĩ mẫu như ái đồng 資于事父以事母而愛同 nương đạo thờ cha để thờ mẹ mà lòng yêu cùng như một.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "圧": {
+  "han_viet_meaning": "Ðè ép.",
+  "source": "thieu-chuu-phon-the:壓"
+ },
+ "奥": {
+  "han_viet_meaning": "Thần áo, đời xưa thờ thần ở góc tây nam nhà gọi là thần áo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鳥": {
+  "han_viet_meaning": "Loài chim, con chim.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "翻": {
+  "han_viet_meaning": "Phiên phiên 翻翻 bay vùn vụt, bay.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "修": {
+  "han_viet_meaning": "Sửa, sửa cho hay tốt gọi là tu. Như tu thân 修身 sửa mình, tu đức 修德 sửa đức, tu lý cung thất 修理宮室 sửa sang nhà cửa.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "婚": {
+  "han_viet_meaning": "Lấy vợ, con dâu.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "員": {
+  "han_viet_meaning": "Số quan. Như thiết quan nhược can viên 設官若干員 đặt ngần này viên quan.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "椅": {
+  "han_viet_meaning": "Cây y.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "局": {
+  "han_viet_meaning": "Cuộc, bộ phận. Chia làm bộ phận riêng đều gọi là cục. Như việc quan chia riêng từng bọn để làm riêng từng việc gọi là chuyên cục 専局, cho nên người đương sự gọi là đương cục 當局 người đang cuộc, cục nội 局內 trong cuộc, cục ngoại 局外 ngoài…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "以": {
+  "han_viet_meaning": "Lấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "除": {
+  "han_viet_meaning": "Thềm. Như đình trừ 庭除 thềm trước sân.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "取": {
+  "han_viet_meaning": "Chịu lấy. Như nhất giới bất thủ 一介不取 một mảy chẳng chịu lấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "踊": {
+  "han_viet_meaning": "Nhảy. Như dũng dược 踊躍 nhảy nhót. Hăng hái làm việc cũng gọi là dũng dược. Giá hàng cao lên gọi là dũng quý 踊貴 cao vọt lên.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "唐": {
+  "han_viet_meaning": "Nói khoác, nói không có đầu mối gì gọi là hoang đường 荒唐, không chăm nghề nghiệp chính đính cũng gọi là hoang đường.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "宗": {
+  "han_viet_meaning": "Ông tông, ông tổ nhất gọi là tổ, thứ nữa là tông. Thường gọi là tông miếu, nghĩa là miếu thờ ông tổ ông tông vậy. Tục thường gọi các đời trước là tổ tông 祖宗.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "褒": {
+  "han_viet_meaning": "Cũng như chữ bao 襃.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "出": {
+  "han_viet_meaning": "Ra ngoài, đối lại với chữ nhập 入 vào.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "易": {
+  "han_viet_meaning": "Ðổi, hai bên lấy tiền hay lấy đồ mà đổi cho nhau gọi là mậu dịch 貿易.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "語": {
+  "han_viet_meaning": "Nói, nói nhỏ. Như ngẫu ngữ 偶語 câu nói ngẫu nhiên, tư ngữ 私語 nói riêng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "感": {
+  "han_viet_meaning": "Cảm hóa, lấy lời nói sự làm của mình làm cảm động được người gọi là cảm hóa 感化 hay cảm cách 感格.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "犬": {
+  "han_viet_meaning": "Con chó.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "麦": {
+  "han_viet_meaning": "Tục dùng như chữ mạch 麥.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "知": {
+  "han_viet_meaning": "Biết, tri thức. Phàm cái gì thuộc về tâm mình nhận biết, biện biệt, phán đoán, toan tính, ghi nhớ được đều gọi là tri.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "差": {
+  "han_viet_meaning": "Sai nhầm.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "祥": {
+  "han_viet_meaning": "Ðiềm, điềm tốt gọi là tường 祥, điềm xấu gọi là bất tường 不祥.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "西": {
+  "han_viet_meaning": "Phương tây.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暑": {
+  "han_viet_meaning": "Nắng, nóng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "題": {
+  "han_viet_meaning": "Cái trán. Tục mán miền nam ngày xưa hay chạm trổ vào trán rồi bôi thuốc đỏ thuốc xanh vào gọi là điêu đề 雕題.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "庭": {
+  "han_viet_meaning": "Sân trước.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "論": {
+  "han_viet_meaning": "Bàn bạc, xem xét sự vật, rồi nói cho rõ phải trái gọi là luận. Như công luận 公論 lời bàn chung của số đông người bàn, dư luận 輿論 lời bàn của xã hội công chúng.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貰": {
+  "han_viet_meaning": "Vay, cho thuê đồ cũng gọi là thế.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "個": {
+  "han_viet_meaning": "Tục dùng như chữ cá 箇.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "方": {
+  "han_viet_meaning": "Vuông, vật gì hình thể ngay thẳng đều gọi là phương, người nào tính hạnh ngay thẳng gọi là phương chánh 方正.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "見": {
+  "han_viet_meaning": "Thấy, mắt trông thấy.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "島": {
+  "han_viet_meaning": "Bãi bể, cái cù lao, trong bể có chỗ đất cạn gọi là đảo.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "皆": {
+  "han_viet_meaning": "Ðều, cùng, lời nói tóm cả mọi cái mọi sự.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "画": {
+  "han_viet_meaning": "Cũng như chữ hoạch 畫.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "趣": {
+  "han_viet_meaning": "Rảo tới, đi mau tới chỗ đã định. Như thú lợi 趣利 nhanh chân kiếm lời.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "単": {
+  "han_viet_meaning": "Ðơn, đối lại với chữ phức 複 (kép), một cái gọi là đan.",
+  "source": "thieu-chuu-phon-the:單"
+ },
+ "棚": {
+  "han_viet_meaning": "Gác, nhà rạp.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "区": {
+  "han_viet_meaning": "Chia từng loài. Như khu biệt 區別 phân ra từng khu từng thứ.",
+  "source": "thieu-chuu-phon-the:區"
+ },
+ "叔": {
+  "han_viet_meaning": "Bé, anh gọi em là thúc. Như nhị thúc 二叔 chú hai.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "宿": {
+  "han_viet_meaning": "Ðỗ, đêm đỗ lại nghỉ gọi là túc, nên một đêm cũng gọi là nhất túc 一宿. Vật gì để lâu cũng gọi là túc. Như túc vật 宿物 đồ cũ, túc tật 宿疾 bệnh lâu ngày.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "売": {
+  "han_viet_meaning": "Bán, lấy đồ đổi lấy tiền gọi là mại. Như đoạn mại 斷賣 bán đứt.",
+  "source": "thieu-chuu-phon-the:賣"
+ },
+ "雰": {
+  "han_viet_meaning": "Khí sương mù.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "格": {
+  "han_viet_meaning": "Chính. Như duy đại nhân vi năng cách quân tâm chi phi 惟大人能格君心之非 chỉ có bực đại nhân là chính được cái lòng xằng của vua.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "辞": {
+  "han_viet_meaning": "Tục dùng như chữ từ 辭.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "参": {
+  "han_viet_meaning": "Xen vào, can dự vào. Như xam mưu 參謀, xam chính 參正 nghĩa là cùng dự vào mà bàn mà làm việc vậy. Ta quen đọc là tham.",
+  "source": "thieu-chuu-phon-the:參"
+ },
+ "歌": {
+  "han_viet_meaning": "Ngợi hát. Như ca thi 歌詩 ngâm thơ.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "宜": {
+  "han_viet_meaning": "Nên. Như nghi thất nghi gia 宜室宜家 nên vợ nên chồng. Tính giống vật nào hợp ở chỗ nào cũng gọi là nghi. Như thổ nghi 土宜 nghĩa là thứ ấy là thứ ưa ở xứ ấy. Như ta gọi vải ở Quang là thổ nghi (thổ ngơi) nghĩa là vải trồng ở đấy ngon hơn trồng…",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "児": {
+  "han_viet_meaning": "Trẻ con. Trẻ giai gọi là nhi 兒, trẻ gái gọi là anh 嬰.",
+  "source": "thieu-chuu-phon-the:兒"
+ },
+ "愛": {
+  "han_viet_meaning": "Yêu thích. Như ái mộ 愛慕 yêu mến.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "紹": {
+  "han_viet_meaning": "Nối, con em nối được nghiệp của ông cha, gọi là khắc thiệu cơ cừu 克紹箕裘.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "隣": {
+  "han_viet_meaning": "Láng giềng. Ngày xưa cứ năm nhà ở một khu gọi là lân, các nhà ở gần nhà mình đều gọi là lân. Như trạch lân 擇鄰 chọn láng giềng, nước ở gần với nước mình gọi là lân quốc 鄰國 nước láng giềng.",
+  "source": "thieu-chuu-phon-the:鄰"
+ },
+ "官": {
+  "han_viet_meaning": "Chức quan, mỗi người giữ một việc gì để trị nước gọi là quan.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "泥": {
+  "han_viet_meaning": "Bùn.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "店": {
+  "han_viet_meaning": "Tiệm, chỗ để chứa đồ cầm đồ, tục gọi nhà trọ là khách điếm 客店.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "名": {
+  "han_viet_meaning": "Danh, đối lại với chữ thực. Như nói cai quát cả mọi vật gọi là công danh 公名, nói riêng từng thứ gọi là chuyên danh 專名, ở trong phép văn đều gọi là danh từ 名詞.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "並": {
+  "han_viet_meaning": "Gồm, đều. Như tịnh lập 並立 đều đứng, tịnh hành 並行 đều đi, v.v. Có chỗ viết 竝.",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "送": {
+  "han_viet_meaning": "Đưa đi. Như vận tống 運送 vận tải đi.",
+  "source": "thieu-chuu-truc-tiep"
+ }
+}

@@ -1,0 +1,921 @@
+{
+ "_count": 229,
+ "_provenance": "Bổ sung 229 âm Hán-Việt thiếu (13/12/2026, Chủ tịch duyệt): Thiều Chửu (CC0, file kanji-vi/thieu-chuu.csv) trực tiếp hoặc qua chữ phồn thể tương ứng; 5 quốc tự (苺埼噌込丼) âm quy ước, ghi rõ cần duyệt mẫu. Âm lấy cách đọc đầu tiên, viết hoa chữ đầu khớp định dạng han_viet hiện có.",
+ "_extracted_at": "2026-12-13",
+ "狭": {
+  "han_viet": "Hiệp",
+  "source": "thieu-chuu-phon-the:狹"
+ },
+ "幾": {
+  "han_viet": "Ki",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "蛙": {
+  "han_viet": "Oa",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "数": {
+  "han_viet": "Sổ",
+  "source": "thieu-chuu-phon-the:數"
+ },
+ "誕": {
+  "han_viet": "Đản",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "緒": {
+  "han_viet": "Tự",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "操": {
+  "han_viet": "Thao",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "渋": {
+  "han_viet": "Sáp",
+  "source": "thieu-chuu-phon-the:澀"
+ },
+ "夏": {
+  "han_viet": "Hạ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飽": {
+  "han_viet": "Bão",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "拶": {
+  "han_viet": "Tạt",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "録": {
+  "han_viet": "Lục",
+  "source": "thieu-chuu-phon-the:錄"
+ },
+ "者": {
+  "han_viet": "Giả",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "笑": {
+  "han_viet": "Tiếu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "貸": {
+  "han_viet": "Thải",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "届": {
+  "han_viet": "Giới",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "碗": {
+  "han_viet": "Oản",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "緑": {
+  "han_viet": "Lục",
+  "source": "thieu-chuu-phon-the:綠"
+ },
+ "薬": {
+  "han_viet": "Dược",
+  "source": "thieu-chuu-phon-the:藥"
+ },
+ "賑": {
+  "han_viet": "Chẩn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "聞": {
+  "han_viet": "Văn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "当": {
+  "han_viet": "Đương",
+  "source": "thieu-chuu-phon-the:當"
+ },
+ "雨": {
+  "han_viet": "Vũ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "駅": {
+  "han_viet": "Dịch",
+  "source": "thieu-chuu-phon-the:驛"
+ },
+ "抹": {
+  "han_viet": "Mạt",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "岡": {
+  "han_viet": "Cương",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "満": {
+  "han_viet": "Mãn",
+  "source": "thieu-chuu-phon-the:滿"
+ },
+ "幹": {
+  "han_viet": "Cán",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "綺": {
+  "han_viet": "Khỉ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "浴": {
+  "han_viet": "Dục",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "宮": {
+  "han_viet": "Cung",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "労": {
+  "han_viet": "Lao",
+  "source": "thieu-chuu-phon-the:勞"
+ },
+ "窓": {
+  "han_viet": "Song",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寺": {
+  "han_viet": "Tự",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "馳": {
+  "han_viet": "Trì",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "何": {
+  "han_viet": "Hà",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "幸": {
+  "han_viet": "Hạnh",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歯": {
+  "han_viet": "Xỉ",
+  "source": "thieu-chuu-phon-the:齒"
+ },
+ "図": {
+  "han_viet": "Đồ",
+  "source": "thieu-chuu-phon-the:圖"
+ },
+ "鞄": {
+  "han_viet": "Bạc",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "戸": {
+  "han_viet": "Hộ",
+  "source": "thieu-chuu-phon-the:戶"
+ },
+ "氷": {
+  "han_viet": "Băng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "滞": {
+  "han_viet": "Trệ",
+  "source": "thieu-chuu-phon-the:滯"
+ },
+ "厳": {
+  "han_viet": "Nghiêm",
+  "source": "thieu-chuu-phon-the:嚴"
+ },
+ "酒": {
+  "han_viet": "Tửu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "齢": {
+  "han_viet": "Linh",
+  "source": "thieu-chuu-phon-the:齡"
+ },
+ "縄": {
+  "han_viet": "Thằng",
+  "source": "thieu-chuu-phon-the:繩"
+ },
+ "痒": {
+  "han_viet": "Dương",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "読": {
+  "han_viet": "Độc",
+  "source": "thieu-chuu-phon-the:讀"
+ },
+ "貼": {
+  "han_viet": "Thiếp",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "胡": {
+  "han_viet": "Hồ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "釣": {
+  "han_viet": "Điếu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "猫": {
+  "han_viet": "Miêu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "卵": {
+  "han_viet": "Noãn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飯": {
+  "han_viet": "Phạn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "苺": {
+  "han_viet": "Mai",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau:莓"
+ },
+ "残": {
+  "han_viet": "Tàn",
+  "source": "thieu-chuu-phon-the:殘"
+ },
+ "写": {
+  "han_viet": "Tả",
+  "source": "thieu-chuu-phon-the:寫"
+ },
+ "改": {
+  "han_viet": "Cải",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "泳": {
+  "han_viet": "Vịnh",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "挨": {
+  "han_viet": "Ai",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "酸": {
+  "han_viet": "Toan",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "面": {
+  "han_viet": "Diện",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "俳": {
+  "han_viet": "Bài",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "来": {
+  "han_viet": "Lai",
+  "source": "thieu-chuu-phon-the:來"
+ },
+ "誤": {
+  "han_viet": "Ngộ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "阪": {
+  "han_viet": "Phản",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "国": {
+  "han_viet": "Quốc",
+  "source": "thieu-chuu-phon-the:國"
+ },
+ "条": {
+  "han_viet": "Điêu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "肩": {
+  "han_viet": "Kiên",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歴": {
+  "han_viet": "Lịch",
+  "source": "thieu-chuu-phon-the:歷"
+ },
+ "誰": {
+  "han_viet": "Thùy",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "寝": {
+  "han_viet": "Tẩm",
+  "source": "thieu-chuu-phon-the:寢"
+ },
+ "貿": {
+  "han_viet": "Mậu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "頼": {
+  "han_viet": "Lại",
+  "source": "thieu-chuu-phon-the:賴"
+ },
+ "徴": {
+  "han_viet": "Trưng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "将": {
+  "han_viet": "Tương",
+  "source": "thieu-chuu-phon-the:將"
+ },
+ "菜": {
+  "han_viet": "Thái",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "歩": {
+  "han_viet": "Bộ",
+  "source": "thieu-chuu-phon-the:步"
+ },
+ "携": {
+  "han_viet": "Huề",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "巻": {
+  "han_viet": "Quyển",
+  "source": "thieu-chuu-phon-the:卷"
+ },
+ "祖": {
+  "han_viet": "Tổ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "線": {
+  "han_viet": "Tuyến",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "砂": {
+  "han_viet": "Sa",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "伝": {
+  "han_viet": "Truyện",
+  "source": "thieu-chuu-phon-the:傳"
+ },
+ "曜": {
+  "han_viet": "Diệu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "豊": {
+  "han_viet": "Phong",
+  "source": "thieu-chuu-phon-the:豐"
+ },
+ "着": {
+  "han_viet": "Khán",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "恥": {
+  "han_viet": "Sỉ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "町": {
+  "han_viet": "Đinh",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "北": {
+  "han_viet": "Bắc",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "檎": {
+  "han_viet": "Cầm",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "譲": {
+  "han_viet": "Nhượng",
+  "source": "thieu-chuu-phon-the:讓"
+ },
+ "蠣": {
+  "han_viet": "Lệ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "囲": {
+  "han_viet": "Vi",
+  "source": "thieu-chuu-phon-the:圍"
+ },
+ "勧": {
+  "han_viet": "Khuyến",
+  "source": "thieu-chuu-phon-the:勸"
+ },
+ "幌": {
+  "han_viet": "Hoảng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "黒": {
+  "han_viet": "Hắc",
+  "source": "thieu-chuu-phon-the:黑"
+ },
+ "埼": {
+  "han_viet": "Kì",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau:崎"
+ },
+ "凄": {
+  "han_viet": "Thê",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雪": {
+  "han_viet": "Tuyết",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "観": {
+  "han_viet": "Quan",
+  "source": "thieu-chuu-phon-the:觀"
+ },
+ "冊": {
+  "han_viet": "Sách",
+  "source": "thieu-chuu-phon-the:册"
+ },
+ "弁": {
+  "han_viet": "Biện",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "験": {
+  "han_viet": "Nghiệm",
+  "source": "thieu-chuu-phon-the:驗"
+ },
+ "転": {
+  "han_viet": "Chuyển",
+  "source": "thieu-chuu-phon-the:轉"
+ },
+ "敷": {
+  "han_viet": "Phu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "帯": {
+  "han_viet": "Đái",
+  "source": "thieu-chuu-phon-the:帶"
+ },
+ "働": {
+  "han_viet": "Động",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "嬉": {
+  "han_viet": "Hi",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "噌": {
+  "han_viet": "Tăng",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau:曾"
+ },
+ "徳": {
+  "han_viet": "Đức",
+  "source": "thieu-chuu-phon-the:德"
+ },
+ "悪": {
+  "han_viet": "Ác",
+  "source": "thieu-chuu-phon-the:惡"
+ },
+ "汚": {
+  "han_viet": "Ô",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau"
+ },
+ "昼": {
+  "han_viet": "Trú",
+  "source": "thieu-chuu-phon-the:晝"
+ },
+ "仏": {
+  "han_viet": "Phật",
+  "source": "thieu-chuu-phon-the:佛"
+ },
+ "儘": {
+  "han_viet": "Tẫn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "帰": {
+  "han_viet": "Quy",
+  "source": "thieu-chuu-phon-the:歸"
+ },
+ "祇": {
+  "han_viet": "Kì",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "発": {
+  "han_viet": "Phát",
+  "source": "thieu-chuu-phon-the:發"
+ },
+ "兎": {
+  "han_viet": "Thỏ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "営": {
+  "han_viet": "Doanh",
+  "source": "thieu-chuu-phon-the:營"
+ },
+ "荷": {
+  "han_viet": "Hà",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "様": {
+  "han_viet": "Dạng",
+  "source": "thieu-chuu-phon-the:樣"
+ },
+ "仮": {
+  "han_viet": "Giả",
+  "source": "thieu-chuu-phon-the:假"
+ },
+ "問": {
+  "han_viet": "Vấn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "両": {
+  "han_viet": "Lạng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "静": {
+  "han_viet": "Tĩnh",
+  "source": "thieu-chuu-phon-the:靜"
+ },
+ "葛": {
+  "han_viet": "Cát",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "桜": {
+  "han_viet": "Anh",
+  "source": "thieu-chuu-phon-the:櫻"
+ },
+ "髪": {
+  "han_viet": "Phát",
+  "source": "thieu-chuu-phon-the:髮"
+ },
+ "辺": {
+  "han_viet": "Biên",
+  "source": "thieu-chuu-phon-the:邊"
+ },
+ "毎": {
+  "han_viet": "Mỗi",
+  "source": "thieu-chuu-phon-the:每"
+ },
+ "込": {
+  "han_viet": "Hỗn",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau"
+ },
+ "菓": {
+  "han_viet": "Quả",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "就": {
+  "han_viet": "Tựu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "円": {
+  "han_viet": "Viên",
+  "source": "thieu-chuu-phon-the:圓"
+ },
+ "遅": {
+  "han_viet": "Trì",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "父": {
+  "han_viet": "Phụ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "肉": {
+  "han_viet": "Nhục",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "広": {
+  "han_viet": "Quảng",
+  "source": "thieu-chuu-phon-the:廣"
+ },
+ "昨": {
+  "han_viet": "Tạc",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "浅": {
+  "han_viet": "Thiển",
+  "source": "thieu-chuu-phon-the:淺"
+ },
+ "蟹": {
+  "han_viet": "Giải",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "雑": {
+  "han_viet": "Tạp",
+  "source": "thieu-chuu-phon-the:雜"
+ },
+ "団": {
+  "han_viet": "Đoàn",
+  "source": "thieu-chuu-phon-the:團"
+ },
+ "軽": {
+  "han_viet": "Khinh",
+  "source": "thieu-chuu-phon-the:輕"
+ },
+ "直": {
+  "han_viet": "Trực",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鼓": {
+  "han_viet": "Cổ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "靴": {
+  "han_viet": "Ngoa",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "査": {
+  "han_viet": "Tra",
+  "source": "thieu-chuu-phon-the:查"
+ },
+ "揺": {
+  "han_viet": "Diêu",
+  "source": "thieu-chuu-phon-the:搖"
+ },
+ "渇": {
+  "han_viet": "Khát",
+  "source": "thieu-chuu-phon-the:渴"
+ },
+ "駄": {
+  "han_viet": "Đà",
+  "source": "thieu-chuu-phon-the:馱"
+ },
+ "沢": {
+  "han_viet": "Trạch",
+  "source": "thieu-chuu-phon-the:澤"
+ },
+ "量": {
+  "han_viet": "Lượng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "気": {
+  "han_viet": "Khí",
+  "source": "thieu-chuu-phon-the:氣"
+ },
+ "秘": {
+  "han_viet": "Bí",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "杉": {
+  "han_viet": "Sam",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "潟": {
+  "han_viet": "Tích",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "処": {
+  "han_viet": "Xứ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "覚": {
+  "han_viet": "Giác",
+  "source": "thieu-chuu-phon-the:覺"
+ },
+ "春": {
+  "han_viet": "Xuân",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "翌": {
+  "han_viet": "Dực",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "壊": {
+  "han_viet": "Hoại",
+  "source": "thieu-chuu-phon-the:壞"
+ },
+ "申": {
+  "han_viet": "Thân",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "爺": {
+  "han_viet": "Gia",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "塩": {
+  "han_viet": "Diêm",
+  "source": "thieu-chuu-phon-the:鹽"
+ },
+ "履": {
+  "han_viet": "Lý",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "関": {
+  "han_viet": "Quan",
+  "source": "thieu-chuu-phon-the:關"
+ },
+ "憩": {
+  "han_viet": "Khế",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "絵": {
+  "han_viet": "Hội",
+  "source": "thieu-chuu-phon-the:繪"
+ },
+ "複": {
+  "han_viet": "Phức",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "桓": {
+  "han_viet": "Hoàn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暖": {
+  "han_viet": "Noãn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "変": {
+  "han_viet": "Biến",
+  "source": "thieu-chuu-phon-the:變"
+ },
+ "丼": {
+  "han_viet": "Tỉnh",
+  "source": "quoc-tu-am-quy-uoc-can-duyet-mau:井"
+ },
+ "訳": {
+  "han_viet": "Dịch",
+  "source": "thieu-chuu-phon-the:譯"
+ },
+ "韓": {
+  "han_viet": "Hàn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "曇": {
+  "han_viet": "Đàm",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "握": {
+  "han_viet": "Ác",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "楽": {
+  "han_viet": "Nhạc",
+  "source": "thieu-chuu-phon-the:樂"
+ },
+ "経": {
+  "han_viet": "Kinh",
+  "source": "thieu-chuu-phon-the:經"
+ },
+ "漬": {
+  "han_viet": "Tí",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "晩": {
+  "han_viet": "Vãn",
+  "source": "thieu-chuu-phon-the:晚"
+ },
+ "汗": {
+  "han_viet": "Hãn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "優": {
+  "han_viet": "Ưu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "構": {
+  "han_viet": "Cấu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "牡": {
+  "han_viet": "Mẫu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "乗": {
+  "han_viet": "Thừa",
+  "source": "thieu-chuu-phon-the:乘"
+ },
+ "蔵": {
+  "han_viet": "Tàng",
+  "source": "thieu-chuu-phon-the:藏"
+ },
+ "煙": {
+  "han_viet": "Yên",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "弾": {
+  "han_viet": "Đạn",
+  "source": "thieu-chuu-phon-the:彈"
+ },
+ "焼": {
+  "han_viet": "Thiêu",
+  "source": "thieu-chuu-phon-the:燒"
+ },
+ "醤": {
+  "han_viet": "Tương",
+  "source": "thieu-chuu-phon-the:醬"
+ },
+ "募": {
+  "han_viet": "Mộ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "飾": {
+  "han_viet": "Sức",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "彦": {
+  "han_viet": "Ngạn",
+  "source": "thieu-chuu-phon-the:彥"
+ },
+ "食": {
+  "han_viet": "Thực",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "専": {
+  "han_viet": "Chuyên",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "県": {
+  "han_viet": "Huyền",
+  "source": "thieu-chuu-phon-the:縣"
+ },
+ "芸": {
+  "han_viet": "Vân",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "鼻": {
+  "han_viet": "Tị",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "実": {
+  "han_viet": "Thật",
+  "source": "thieu-chuu-phon-the:實"
+ },
+ "咲": {
+  "han_viet": "Tiếu",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "圧": {
+  "han_viet": "Áp",
+  "source": "thieu-chuu-phon-the:壓"
+ },
+ "奥": {
+  "han_viet": "Áo",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "翻": {
+  "han_viet": "Phiên",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "婚": {
+  "han_viet": "Hôn",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "椅": {
+  "han_viet": "Y",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "以": {
+  "han_viet": "Dĩ",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "踊": {
+  "han_viet": "Dũng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "褒": {
+  "han_viet": "Bao",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "犬": {
+  "han_viet": "Khuyển",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "麦": {
+  "han_viet": "Mạch",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "祥": {
+  "han_viet": "Tường",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "暑": {
+  "han_viet": "Thử",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "題": {
+  "han_viet": "Đề",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "画": {
+  "han_viet": "Hoạch",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "単": {
+  "han_viet": "Đan",
+  "source": "thieu-chuu-phon-the:單"
+ },
+ "棚": {
+  "han_viet": "Bằng",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "区": {
+  "han_viet": "Khu",
+  "source": "thieu-chuu-phon-the:區"
+ },
+ "売": {
+  "han_viet": "Mại",
+  "source": "thieu-chuu-phon-the:賣"
+ },
+ "雰": {
+  "han_viet": "Phân",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "参": {
+  "han_viet": "Tham",
+  "source": "thieu-chuu-phon-the:參"
+ },
+ "児": {
+  "han_viet": "Nhi",
+  "source": "thieu-chuu-phon-the:兒"
+ },
+ "愛": {
+  "han_viet": "Ái",
+  "source": "thieu-chuu-truc-tiep"
+ },
+ "隣": {
+  "han_viet": "Lân",
+  "source": "thieu-chuu-phon-the:鄰"
+ },
+ "並": {
+  "han_viet": "Tịnh",
+  "source": "thieu-chuu-truc-tiep"
+ }
+}

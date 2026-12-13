@@ -77,6 +77,8 @@ from app.models import Kanji, WrittenCharacter
 
 KANJIDIC2_URL = "http://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
 HANVIET_PATH = REPO / "scripts" / "data" / "kanji-hanviet.json"
+HANVIET_BO_SUNG_PATH = REPO / "scripts" / "data" / "kanji-hanviet-bo-sung.json"
+HAN_VIET_MEANING_PATH = REPO / "scripts" / "data" / "kanji-han-viet-meaning.json"
 MEANING_VI_PATH = REPO / "scripts" / "data" / "kanji-meaning-vi.json"
 DEFAULT_KANJIDIC2 = Path("/tmp/kanjidic2.xml.gz")
 
@@ -145,7 +147,22 @@ async def main() -> None:
         sys.exit(1)
     hanviet_raw = json.loads(HANVIET_PATH.read_text(encoding="utf-8"))
     hanviet = {k: v for k, v in hanviet_raw.items() if not k.startswith("_")}
+    # Bổ sung 229 âm thiếu (Chủ tịch duyệt 13/12/2026, Thiều Chửu CC0
+    # + quốc tự âm quy ước ghi rõ nguồn từng chữ).
+    bo_sung_raw = json.loads(HANVIET_BO_SUNG_PATH.read_text(encoding="utf-8"))
+    for k, v in bo_sung_raw.items():
+        if not k.startswith("_"):
+            hanviet.setdefault(k, v["han_viet"])
+    hv_meaning_raw = json.loads(
+        HAN_VIET_MEANING_PATH.read_text(encoding="utf-8")
+    )
+    hv_meaning = {
+        k: v["han_viet_meaning"]
+        for k, v in hv_meaning_raw.items()
+        if not k.startswith("_")
+    }
     print(f"Hán-Việt từ nguồn {HANVIET_PATH.name}: {len(hanviet)} chữ")
+    print(f"Nghĩa Hán-Việt riêng: {len(hv_meaning)} chữ")
     meaning_vi_raw = json.loads(MEANING_VI_PATH.read_text(encoding="utf-8"))
     meaning_vi = {k: v for k, v in meaning_vi_raw.items() if not k.startswith("_")}
     print(f"Nghĩa tiếng Việt từ nguồn {MEANING_VI_PATH.name}: {len(meaning_vi)} chữ")
@@ -208,6 +225,7 @@ async def main() -> None:
                 stats["thieu_nghia_vi"] += 1
                 print(f"  CẢNH BÁO: {char} thiếu nghĩa tiếng Việt — dùng tạm nghĩa Anh")
             hv = hanviet.get(char)
+            hvm = hv_meaning.get(char)
             # V18: dữ liệu nét từ written_characters (nguồn đúng).
             stroke_data = stroke_by_char.get(char)
             if stroke_data:
@@ -238,6 +256,7 @@ async def main() -> None:
                         kun_reading=kun,
                         meaning=meaning,
                         han_viet=hv,
+                        han_viet_meaning=hvm,
                         edited_at=datetime.now(timezone.utc),
                     )
                 )
@@ -248,6 +267,7 @@ async def main() -> None:
                 row.kun_reading = kun
                 row.meaning = meaning
                 row.han_viet = hv
+                row.han_viet_meaning = hvm
                 row.edited_at = datetime.now(timezone.utc)
                 stats["updated"] += 1
         await s.commit()
