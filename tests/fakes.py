@@ -1248,6 +1248,7 @@ class FakeUserRepository(FakeEntityRepository[User]):
                     "user_id": user.id,
                     "username": user.username,
                     "name": user.name,
+                    "avatar_url": getattr(user, "avatar_url", None),
                     "words": sum(
                         1
                         for r in mine
