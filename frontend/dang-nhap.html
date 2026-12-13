@@ -229,7 +229,7 @@
     <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Học</span></button>
     <a href="/lookup" data-nav="lookup" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
     <a href="/add-words" data-nav="add-words" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
-    <a href="/chatbot" data-nav="chatbot" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Chatbot</span></a>
+    <a href="/chatbot" data-nav="chatbot" class="bottom-nav-item mb-chat-tab flex flex-col items-center gap-0.5 py-0.5 rounded-xl text-gray-500 dark:text-gray-400" aria-label="Chatbot"><span class="mb-tab-ic-wrap"><span class="mb-orb" aria-hidden="true"><span class="mb-orb-core">あ</span><span class="mb-orb-orbit"><span class="mb-orb-dot"></span></span></span><span class="mb-tab-new-badge" aria-hidden="true" hidden>Mới</span></span><span class="whitespace-nowrap text-[11px] font-medium leading-[14px]">Chatbot</span></a>
   </div>
   <!-- Popup 6 muc cua tab Hoc (mobile): Tu vung / Ngu phap / Kien thuc nen /
        Kanji / Bang chu cai / Xep hang (dong bo sidebar: href, data-nav, icon, style);
@@ -243,10 +243,28 @@
     <a href="/ranking" data-nav="ranking" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Xếp hạng</a>
   </div>
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
+  <style>
+  .mb-chat-tab{min-height:48px;min-width:44px;--mb-bubble:#2F4B7C;--mb-dot:#7FA3D8;--mb-surface:#fff}
+  .dark .mb-chat-tab{--mb-bubble:#2F4B7C;--mb-dot:#B9C6DC;--mb-surface:#141414}
+  body.study-minimal .mb-chat-tab,.mb-chat-tab.mb-minimal{--mb-bubble:#3F3F46;--mb-dot:#71717A}
+  .dark body.study-minimal .mb-chat-tab{--mb-dot:#D1D5DB}
+  .mb-chat-tab[aria-current="page"]{color:#2F4B7C;font-weight:700}
+  .dark .mb-chat-tab[aria-current="page"]{color:#8AA6D6}
+  .mb-tab-ic-wrap{position:relative;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center}
+  .mb-chat-tab .mb-orb{position:relative;width:28px;height:28px;display:inline-block}
+  .mb-chat-tab .mb-orb-core{position:absolute;inset:3px;border-radius:50%;background:var(--mb-bubble);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;line-height:1}
+  .mb-chat-tab .mb-orb-orbit{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+  .mb-chat-tab .mb-orb-dot{position:absolute;top:0;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--mb-dot);box-shadow:0 0 0 2px var(--mb-surface)}
+  .mb-chat-tab .mb-orb.is-processing .mb-orb-orbit,.mb-chat-tab .mb-orb.is-new .mb-orb-orbit,.mb-chat-tab:hover .mb-orb-orbit,.mb-chat-tab:focus-visible .mb-orb-orbit{animation:mbTabOrbSpin 2.4s linear infinite}
+  @keyframes mbTabOrbSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .mb-tab-new-badge{position:absolute;top:-4px;right:-16px;background:#2F4B7C;color:#fff;font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:999px}
+  .mb-tab-new-badge[hidden]{display:none!important}
+  @media(prefers-reduced-motion:reduce){.mb-chat-tab .mb-orb-orbit{animation:none!important}}
+  </style>
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.c87ad372ed63.js" defer></script>
-<script src="assets/chatbot.02f79255a228.js" defer></script>
+<script src="assets/chatbot.ed75a12bf0f8.js" defer></script>
 <script async defer src="assets/altcha.min.292546cf3685.js" type="module"></script>
 <script src="assets/sha256.3135bfe27309.js" defer></script>
 <script src="assets/auth.7c6f85b10d27.js" defer></script>
