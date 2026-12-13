@@ -1029,6 +1029,9 @@ class DefaultAuthService(ServiceBase):
             email_verified_at=None,
             is_deleted=False,
             is_activated=True,
+            # Mặc định tường minh: không dựa vào default cột DB
+            # (object chưa flush/refresh sẽ giữ None, vỡ UserOut).
+            tour_seen=False,
         )
         try:
             await self._users.add(user)
@@ -1676,6 +1679,7 @@ class DefaultAuthService(ServiceBase):
             email_verified_at=_now(now),
             is_deleted=False,
             is_activated=True,
+            tour_seen=False,
         )
         await self._users.add(user)
         return user
