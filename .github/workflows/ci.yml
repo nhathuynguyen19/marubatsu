@@ -37,3 +37,5 @@ jobs:
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_sync_push.py
+          tests/test_cache_auto_build.py
+         
