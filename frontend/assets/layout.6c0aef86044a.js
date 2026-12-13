@@ -377,7 +377,7 @@
     var d = null;
     try { d = JSON.parse(raw); } catch (e) { return; }
     if (!d || typeof d.total !== 'number' || typeof d.due !== 'number') return;
-    el.textContent = 'Tổng ' + d.total + ' từ · đến hạn ' + d.due;
+    el.textContent = 'Tổng ' + String(d.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' từ · đến hạn ' + d.due;
   }
 
   function init() {

@@ -7,8 +7,8 @@
    CSS scope duoi .hm de khong dung layout app. Hero la nhiem vu Home:
    khach = Hoc thu, buoi do = Hoc tiep, den han = On den han; so lieu
    tien do/den han doc tu cache local that (grade-cache + study-state),
-   khong so gia. Counts sach 13/12/2026: 74 bai / 2.998 tu / 151 ngu
-   phap / 891 kanji / 1.039 chu net / 15 kien thuc nen. */
+   khong so gia. Counts dong tu database qua /sync/version
+   (offline-data.js, span[data-count]), khong ghi cung so dich. */
 .hm{--brand:#2F4B7C;--brand-soft:#DCE4F0;--brand-tint:#E8EDF5;--bg:#F8F9FA;--card:#FFFFFF;
 --border:#EDEDED;--border-2:#E5E7EB;--text:#1A1A1A;--text-2:#374151;--muted:#6B7280;
 --accent:#D97706;--ok:#1D7A5F;--shadow:0 1px 2px rgba(26,26,26,.04),0 8px 24px rgba(47,75,124,.06)}
@@ -56,7 +56,7 @@ html.dark .hm h1 .hl{color:#B9CBE8}
 .hm .side{display:grid;gap:14px}
 @media(min-width:560px) and (max-width:899px){.hm .side{grid-template-columns:1fr 1fr}}
 .hm .stat{padding:20px}
-.hm .stat .n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.hm .stat .n{min-height:36px;font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .hm .stat .n.due{color:var(--accent)}
 .hm .stat .l{font-size:13px;color:var(--muted);margin-top:3px}
 .hm .shot{overflow:hidden;padding:0;display:none;margin:0}
@@ -67,7 +67,7 @@ html.dark .hm h1 .hl{color:#B9CBE8}
 
 @media(min-width:768px){.hm .counts{grid-template-columns:repeat(6,1fr)}}
 .hm .count{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 10px;box-shadow:var(--shadow);text-align:center}
-.hm .count .n{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.hm .count .n{min-height:32px;font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .hm .count .l{font-size:12.5px;color:var(--muted);margin-top:2px}
 .hm section.block{padding:48px 0 0}
 .hm .block-head{text-align:center;max-width:680px;margin:0 auto}
@@ -127,8 +127,8 @@ html.dark .hm .course-badge{color:#B9CBE8}
       </article>
 
       <div class="side">
-        <div class="card stat"><p class="n due" id="homeStatDue">74</p><p class="l" id="homeStatDueLabel">bài Marugoto để bắt đầu</p></div>
-        <div class="card stat"><p class="n" id="homeStatKnown">2.998</p><p class="l" id="homeStatKnownLabel">từ vựng trong Kho</p></div>
+        <div class="card stat"><p class="n due" id="homeStatDue" data-count="lessons">…</p><p class="l" id="homeStatDueLabel">bài Marugoto để bắt đầu</p></div>
+        <div class="card stat"><p class="n" id="homeStatKnown" data-count="words">…</p><p class="l" id="homeStatKnownLabel">từ vựng trong Kho</p></div>
         <figure class="card shot">
           <img src="assets/img/gioi-thieu-the-hoc.png" alt="Thẻ học từ vựng Marubatsu" loading="lazy">
         </figure>
@@ -136,12 +136,12 @@ html.dark .hm .course-badge{color:#B9CBE8}
     </div>
 
     <div class="counts" aria-label="Quy mô nội dung Marubatsu">
-      <div class="count"><p class="n">74</p><p class="l">bài · A1–A2</p></div>
-      <div class="count"><p class="n">2.998</p><p class="l">từ vựng</p></div>
-      <div class="count"><p class="n">151</p><p class="l">điểm ngữ pháp</p></div>
-      <div class="count"><p class="n">891</p><p class="l">kanji theo bài</p></div>
-      <div class="count"><p class="n">1.039</p><p class="l">chữ có thứ tự nét</p></div>
-      <div class="count"><p class="n">15</p><p class="l">kiến thức nền</p></div>
+      <div class="count"><p class="n" data-count="lessons">…</p><p class="l">bài · A1–A2</p></div>
+      <div class="count"><p class="n" data-count="words">…</p><p class="l">từ vựng</p></div>
+      <div class="count"><p class="n" data-count="grammar_points">…</p><p class="l">điểm ngữ pháp</p></div>
+      <div class="count"><p class="n" data-count="kanji">…</p><p class="l">kanji theo bài</p></div>
+      <div class="count"><p class="n" data-count="written_characters">…</p><p class="l">chữ có thứ tự nét</p></div>
+      <div class="count"><p class="n" data-count="foundations">…</p><p class="l">kiến thức nền</p></div>
     </div>
   </section>
 
@@ -157,11 +157,11 @@ html.dark .hm .course-badge{color:#B9CBE8}
       </a>
       <a class="card shortcut" href="/grammar">
         <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg></span>
-        <h3>Ngữ pháp</h3><p>151 điểm ngữ pháp theo bài, giải thích ngắn gọn bằng tiếng Việt.</p>
+        <h3>Ngữ pháp</h3><p><span data-count="grammar_points">…</span> điểm ngữ pháp theo bài, giải thích ngắn gọn bằng tiếng Việt.</p>
       </a>
       <a class="card shortcut" href="/foundations">
         <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg></span>
-        <h3>Kiến thức nền</h3><p>15 nhóm kiến thức nền: nhóm động từ, thể từ điển, cách chia — những thứ cần nắm trước khi học sâu.</p>
+        <h3>Kiến thức nền</h3><p><span data-count="foundations">…</span> nhóm kiến thức nền: nhóm động từ, thể từ điển, cách chia — những thứ cần nắm trước khi học sâu.</p>
       </a>
       <a class="card shortcut" href="/lookup">
         <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
@@ -181,10 +181,10 @@ html.dark .hm .course-badge{color:#B9CBE8}
   <section class="block" aria-labelledby="homeCoursesTitle">
     <div class="block-head">
       <h2 id="homeCoursesTitle">Giáo trình Marugoto A1–A2</h2>
-      <p>Sáu khóa, 74 bài, đi từ những câu chào đầu tiên tới giao tiếp hằng ngày ở trình độ sơ cấp.</p>
+      <p><span data-count="courses">…</span> khóa, <span data-count="lessons">…</span> bài, đi từ những câu chào đầu tiên tới giao tiếp hằng ngày ở trình độ sơ cấp.</p>
     </div>
     <div class="courses">
-      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A1-1</span><div><p class="course-name">Marugoto A1-1</p><p class="course-meta">10 bài · Katsudoo &amp; Rikai · nhập môn</p></div></div><p class="desc">Chào hỏi, giới thiệu bản thân, số đếm và những mẫu câu đầu tiên.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A1-1</span><div><p class="course-name">Marugoto A1-1</p><p class="course-meta">Katsudoo &amp; Rikai · nhập môn</p></div></div><p class="desc">Chào hỏi, giới thiệu bản thân, số đếm và những mẫu câu đầu tiên.</p></a>
       <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A1-2</span><div><p class="course-name">Marugoto A1-2</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Sinh hoạt hằng ngày: ăn uống, mua sắm, đi lại và hẹn hò đơn giản.</p></a>
       <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-1</span><div><p class="course-name">Marugoto A2-1</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Nói về gia đình, sở thích và những việc quen thuộc quanh bạn.</p></a>
       <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-2</span><div><p class="course-name">Marugoto A2-2</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Mua sắm, ăn uống ngoài hàng và hỏi đường khi đi lại.</p></a>
@@ -272,7 +272,14 @@ html.dark .hm .course-badge{color:#B9CBE8}
     if (!box) return;
     box.innerHTML = "";
     list.forEach(function (c) {
-      var s = document.createElement("span"); s.className = "chip"; s.textContent = c; box.appendChild(s);
+      var s = document.createElement("span"); s.className = "chip";
+      if (c && typeof c === "object" && c.count) {
+        var n = document.createElement("span");
+        n.setAttribute("data-count", c.count); n.textContent = "…";
+        s.appendChild(n); s.appendChild(document.createTextNode(c.suffix || ""));
+        if (window.MarubatsuCache && window.MarubatsuCache.renderCounts) window.MarubatsuCache.renderCounts();
+      } else { s.textContent = c; }
+      box.appendChild(s);
     });
   }
   function cta(label, href, subLabel, subHref) {
@@ -282,6 +289,10 @@ html.dark .hm .course-badge{color:#B9CBE8}
     if (b) { b.textContent = subLabel; b.setAttribute("href", subHref); }
   }
   function stats() {
+    ["homeStatDue", "homeStatKnown"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.removeAttribute("data-count");
+    });
     set("homeStatDue", String(due));
     set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
     set("homeStatKnown", String(known));
@@ -319,11 +330,11 @@ html.dark .hm .course-badge{color:#B9CBE8}
     set("homeKicker", "Chào bạn, hôm nay học gì tiếp?");
     document.getElementById("homeHeroTitle").innerHTML = "Chọn bài<br><span class=\"hl\">để học tiếp</span>";
     set("homeLede", "Không có từ nào đến hạn lúc này. Chọn một bài Marugoto và học tiếp theo nhịp của bạn.");
-    chips(["6 khóa A1–A2", "74 bài"]);
+    chips([{ count: "courses", suffix: " khóa A1–A2" }, { count: "lessons", suffix: " bài" }]);
     cta("Chọn bài để học", "/study", "Tra cứu từ vựng", "/lookup");
     stats();
   } else {
-    chips(["6 khóa A1–A2", "Học thử không cần tài khoản"]);
+    chips([{ count: "courses", suffix: " khóa A1–A2" }, "Học thử không cần tài khoản"]);
   }
 
   /* Da dang nhap thi an khoi tai khoan (khong ep dang ky lai). */
