@@ -183,7 +183,7 @@
     return window.location.port === '3000' ? 'http://' + window.location.hostname + ':8000' : '';
   }
   function normalize(q) {
-    return window.MarubatsuSearch ? MarubatsuSearch.normalize(q) : String(q || '').toLowerCase();
+    return window.MarubatsuSearch ? MarubatsuSearch.normalize(q) : String(q || '').normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   }
   function inferGroup(rawGroup, title) {
     var raw = normalize(rawGroup).trim();

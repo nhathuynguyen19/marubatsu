@@ -284,7 +284,7 @@
     return li;
   }
   function filtered() {
-    var q = (searchInput.value || '').trim().toLowerCase();
+    var q = (searchInput.value || '').trim();
     return KANJI_DATA.filter(function (k) {
       if (currentCourse !== 'all' && k.course !== currentCourse) return false;
       if (currentLesson !== 'all' && String(k.lesson) !== currentLesson) return false;
