@@ -27,11 +27,11 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.e7e2b35f5cf2.js" defer></script>
+<script src="assets/layout.b3e7add4f30c.js" defer></script>
 <title>Xếp hạng · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
-<link rel="stylesheet" href="assets/app.ded9f1a8c7d2.css">
+<link rel="stylesheet" href="assets/app.740a8428faf5.css">
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
@@ -63,6 +63,50 @@
     .rk-r2 .rk-ped { height: 86px; }
     .rk-r3 .rk-ped { height: 66px; }
   }
+  /* Retention-first (13/12): tab ky, banner league, vung len/xuong.
+     CSS rieng rk-* de khong phu thuoc class Tailwind chua build. */
+  .rk-tabs { display: flex; gap: 4px; background: #E9ECF1; border-radius: 999px; padding: 4px; margin-top: 18px; max-width: 520px; }
+  .dark .rk-tabs { background: #26262A; }
+  .rk-tabs button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 14px; color: #4B5563; border-radius: 999px; padding: 10px 6px; cursor: pointer; min-height: 44px; }
+  .dark .rk-tabs button { color: #D1D5DB; }
+  .rk-tabs button[aria-selected="true"] { background: #2F4B7C; color: #fff; }
+  .dark .rk-tabs button[aria-selected="true"] { background: #5B7DB8; }
+  .rk-tabs button:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  .rk-note { font-size: 13px; color: #6B7280; margin-top: 8px; }
+  .dark .rk-note { color: #9CA3AF; }
+  .rk-banner { margin-top: 16px; border-radius: 16px; padding: 16px; background: linear-gradient(120deg,#2F4B7C,#3E639E); color: #fff; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .rk-banner .rk-league { font-size: 20px; font-weight: 800; }
+  .rk-banner .rk-small { font-size: 13px; opacity: .88; margin-top: 2px; }
+  .rk-goal { background: rgba(255,255,255,.14); border-radius: 12px; padding: 10px 14px; min-width: 200px; flex: 1; max-width: 340px; margin-left: auto; }
+  .rk-goal .rk-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; }
+  .rk-bar { height: 8px; background: rgba(255,255,255,.25); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .rk-bar i { display: block; height: 100%; background: #F5B544; border-radius: 999px; }
+  li.rk-me { background: rgba(47,75,124,.08); box-shadow: inset 3px 0 0 #2F4B7C; }
+  .dark li.rk-me { background: rgba(91,125,184,.12); box-shadow: inset 3px 0 0 #5B7DB8; }
+  li.rk-zone-up { background: #F0FDF4; }
+  li.rk-zone-down { background: #FEF2F2; }
+  .dark li.rk-zone-up { background: rgba(34,197,94,.08); }
+  .dark li.rk-zone-down { background: rgba(239,68,68,.08); }
+  li.rk-zone-label { display: block; font-size: 12px; font-weight: 700; padding: 6px 16px; letter-spacing: .02em; }
+  li.rk-zone-label.up { background: #DCFCE7; color: #166534; }
+  li.rk-zone-label.down { background: #FEE2E2; color: #991B1B; }
+  .dark li.rk-zone-label.up { background: #14532D; color: #BBF7D0; }
+  .dark li.rk-zone-label.down { background: #7F1D1D; color: #FECACA; }
+  .rk-legend { margin-top: 12px; font-size: 13px; color: #6B7280; line-height: 1.7; }
+  .dark .rk-legend { color: #9CA3AF; }
+  .rk-empty { background: #fff; border: 1px dashed #D1D5DB; border-radius: 16px; padding: 36px 20px; text-align: center; margin-top: 8px; }
+  .dark .rk-empty { background: #1C1C1E; border-color: rgba(255,255,255,.2); }
+  .rk-empty p { color: #6B7280; font-size: 14px; max-width: 420px; margin: 8px auto 0; }
+  .dark .rk-empty p { color: #9CA3AF; }
+  .rk-cta { display: inline-flex; align-items: center; margin-top: 16px; background: #2F4B7C; color: #fff; font-weight: 700; border-radius: 999px; padding: 12px 22px; text-decoration: none; min-height: 44px; }
+  #myRank { flex-wrap: wrap; }
+  #myRank .rk-gap { width: 100%; font-size: 13px; color: #2F4B7C; font-weight: 600; }
+  .dark #myRank .rk-gap { color: #A9C1E8; }
+  .rk-you { font-size: 12px; font-weight: 700; color: #2F4B7C; }
+  .dark .rk-you { color: #A9C1E8; }
+  #rkMain.rk-minimal { max-width: 760px; }
+  #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
+  #rkMain.rk-minimal .rk-legend { display: none; }
 </style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
@@ -78,19 +122,12 @@
   </a>
   <nav class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
     <a href="/" data-nav="home" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="side-label">Trang chủ</span></a>
-    <!-- Nhom Hoc: div (1) chua button Hoc + div (2) chua cac sub-tab;
-         div (2) an/hien theo data-expanded cua div (1), hover div (1)
-         khi dang dong thi mo (layout.js). -->
-    <div id="studyNavGroup" data-expanded="true" class="space-y-1">
-    <button type="button" data-nav="study-parent" aria-expanded="true" aria-controls="studyNavSub" class="side-nav-item flex items-center gap-2.5 w-full text-left rounded-lg px-2.5 lg:px-3 py-2 bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-[#B9C8E2] font-semibold text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="side-label">Học</span><svg class="study-chevron w-4 h-4 shrink-0 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-    <div id="studyNavSub" class="space-y-1">
+    <button type="button" data-nav="study-parent" aria-expanded="true" class="side-nav-item flex items-center gap-2.5 w-full text-left rounded-lg px-2.5 lg:px-3 py-2 bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-[#B9C8E2] font-semibold text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="side-label">Học</span><svg class="study-chevron w-4 h-4 shrink-0 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <a href="/study" data-nav="vocab" title="Từ vựng" aria-label="Từ vựng" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span class="side-label">Từ vựng</span></a>
     <a href="/grammar" data-nav="grammar" title="Ngữ pháp" aria-label="Ngữ pháp" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="side-label">Ngữ pháp</span></a>
     <a href="/foundations" data-nav="foundations" title="Kiến thức nền" aria-label="Kiến thức nền" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="side-label">Kiến thức nền</span></a>
     <a href="/kanji" data-nav="kanji" title="Kanji" aria-label="Kanji" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg><span class="side-label">Kanji</span></a>
     <a href="/ranking" aria-current="page" data-nav="ranking" title="Xếp hạng" aria-label="Xếp hạng" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 bg-[#DCE4F0] dark:bg-[#33415E] text-brand dark:text-white font-semibold text-sm lg:ml-4"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="side-label">Xếp hạng</span></a>
-    </div>
-    </div>
     <a href="/lookup" data-nav="lookup" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="side-label">Tra cứu</span></a>
     <a href="/add-words" data-nav="add-words" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="side-label">Ghi chép từ vựng</span></a>
     <a href="/kana" data-nav="kana" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg><span class="side-label">Bảng chữ cái</span></a>
@@ -99,6 +136,12 @@
     <a href="/admin" data-nav="admin" id="adminNavLink" class="side-nav-item hidden flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span class="side-label">Quản trị</span></a>
   </nav>
   <div class="px-2 lg:px-3 pb-4 pt-2 space-y-2">
+    <!-- Link Gop y / Bao loi (desktop, mau da duyet 12:22): nam duoi cung
+         sidebar, TREN nut doi theme; nen #E8EDF5, chu cham #2F4B7C, luon thay. -->
+    <button id="feedbackBtn" type="button" class="flex items-center gap-2 w-full rounded-[10px] px-2.5 lg:px-3 py-2 text-[13px] font-semibold text-[#2F4B7C] dark:text-white bg-[#E8EDF5] dark:bg-[#33415E] hover:opacity-90" aria-label="Góp ý / Báo lỗi">
+      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="side-label">Góp ý / Báo lỗi</span>
+    </button>
     <button id="themeToggle" type="button" class="side-theme-pill flex items-center gap-1.5 w-full rounded-full border border-[#E0E0E0] dark:border-[#333333] px-3 py-1.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F]" aria-label="Đổi giao diện sáng / tối">
       <svg class="w-4 h-4 shrink-0 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -111,18 +154,13 @@
 <!-- Form Gop y / Bao loi (modal): HTML UI truoc; backend (bang feedback + API
      luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
      hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
-<!-- z-index inline: class z-[90] khong co trong app.css da build (tailwind content khong quet partials) nen modal tung bi sach/header/bottomnav de len (13/12). -->
-<div id="feedbackModal" style="z-index:90" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+<div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
   <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
     <div class="flex items-start justify-between gap-3">
       <h2 id="feedbackTitle" class="font-semibold text-lg">Góp ý / Báo lỗi</h2>
-      <button id="feedbackClose" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
+      <button id="feedbackClose" type="button" class="shrink-0 rounded-lg px-2 py-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
     </div>
     <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
-    <div id="feedbackContextChip" class="hidden mt-3 items-center gap-2 rounded-full bg-[#E8EDF5] dark:bg-[#223252] text-[#2F4B7C] dark:text-[#9DB8E8] pl-3 pr-1 py-1 text-xs font-semibold max-w-full">
-      <span id="feedbackContextLabel" class="truncate"></span>
-      <button id="feedbackContextClear" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
-    </div>
     <form id="feedbackForm" class="mt-4 space-y-3">
       <div>
         <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
@@ -154,37 +192,51 @@
 <header class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
-    <button id="collapseBtn" type="button" class="square-icon-btn-40 hidden lg:flex items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+    <button id="collapseBtn" type="button" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
     <a href="/" aria-label="Về trang chủ"><img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" class="md:hidden w-9 h-9 shrink-0"></a>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <button id="themeToggleMobile" type="button" class="round-icon-btn-40 md:hidden flex items-center justify-center border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
 </header>
 <section id="content" style="display:contents">
-<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
-  <h1 class="font-fraunces text-[26px] md:text-[28px] leading-tight font-semibold">Xếp hạng</h1>
-  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bảng xếp hạng mức độ thuộc bài</p>
+  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Xếp hạng</h1>
+  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Học đều mỗi ngày, leo hạng mỗi tuần</p>
 </div>
 
 
+      <!-- Tab ky: Tuan chinh, Thang/Tron doi phu -->
+      <div class="rk-tabs" role="tablist" aria-label="Kỳ xếp hạng">
+        <button type="button" role="tab" data-period="week" aria-selected="true">Tuần này</button>
+        <button type="button" role="tab" data-period="month" aria-selected="false">Tháng này</button>
+        <button type="button" role="tab" data-period="lifetime" aria-selected="false">Trọn đời</button>
+      </div>
+      <p class="rk-note" id="periodNote"></p>
+      <div class="rk-banner" id="leagueBanner" hidden></div>
+
       <!-- Top 3 noi bat -->
-      <section class="mt-5">
+      <section class="mt-5" id="podiumWrap">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Top 3</h2>
         <div id="podium" class="mt-2"></div>
       </section>
 
       <!-- Bang xep hang day du -->
       <section class="mt-6">
-        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400">Bảng xếp hạng</h2>
-        <div class="mt-2 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400" id="listTitle">Bảng xếp hạng</h2>
+        <div class="rk-empty" id="rankEmpty" hidden>
+          <div style="font-size:34px" aria-hidden="true">🌱</div>
+          <p><strong>Kỳ mới, bảng đang trống.</strong><br>Chưa ai ghi điểm kỳ này. Học buổi đầu tiên để đứng đầu bảng và nhận điểm mục tiêu hôm nay.</p>
+          <a class="rk-cta" href="/study">Học ngay</a>
+        </div>
+        <div class="mt-2 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden" id="rankBox">
           <ul id="rankList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
         </div>
-        <p class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Xếp theo số từ thuộc, rồi số lần thuộc.</p>
+        <p class="rk-legend" id="rankLegend"></p>
       </section>
 
       <!-- Hang cua chinh minh -->
@@ -203,15 +255,7 @@
       <span class="font-mincho font-bold text-[#2F4B7C] dark:text-[#8AA6D6]">· まるばつ</span>
     </span>
     <span>Học tiếng Nhật mỗi ngày</span>
-    <a id="footerGioiThieuLink" href="/gioi-thieu" class="hover:underline">Giới thiệu</a>
     <a href="/privacy-policy" class="hover:underline">Chính sách bảo mật</a>
-    <!-- Loi Gop y cua khach chua dang nhap (Chu tich chot 12/12): an mac
-         dinh, auth.js chi hien khi chua dang nhap; da dang nhap dung muc
-         Gop y trong dropdown profile, khong trung loi vao. -->
-    <button id="feedbackFooterBtn" type="button" class="hidden items-center gap-1.5 px-2 font-semibold text-[#2F4B7C] dark:text-[#9DB8E8] hover:underline" style="min-height:44px" aria-label="Góp ý / Báo lỗi">
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      Góp ý / Báo lỗi
-    </button>
     <span>© 2026 Marubatsu</span>
     <span class="w-full text-center text-xs text-gray-400 dark:text-gray-500">Dữ liệu kana: © Marubatsu, giữ quyền riêng. Dữ liệu nét kanji: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener" class="hover:underline">KanjiVG</a> © Ulrich Apel, giấy phép <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener" class="hover:underline">CC BY-SA 3.0</a></span>
   </div>
@@ -220,10 +264,10 @@
 </div>
 <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
   <div class="grid grid-cols-4 gap-1">
-    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></button>
-    <a href="/lookup" data-nav="lookup" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
-    <a href="/add-words" data-nav="add-words" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
-    <a href="/kana" data-nav="kana" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bảng chữ cái</span></a>
+    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></button>
+    <a href="/lookup" data-nav="lookup" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
+    <a href="/add-words" data-nav="add-words" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
+    <a href="/kana" data-nav="kana" class="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Bảng chữ cái</span></a>
   </div>
   <!-- Popup 5 muc cua tab Hoc (mobile): Tu vung / Ngu phap / Kien thuc nen /
        Kanji / Xep hang (dong bo sidebar: href, data-nav, icon, style);
@@ -237,15 +281,29 @@
   </div>
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
-<script src="assets/sw-register.8491fdd1753a.js" defer></script>
-<script src="assets/offline-data.a4a7e87729c6.js" defer></script>
-<script src="assets/auth.ab1e52ca0c49.js" defer></script>
-<script src="assets/tab-shell.1c2c5e8f468d.js" defer></script>
+
+<!-- Nut Feedback noi (FAB, mobile — mau da duyet 12:22): tron 56px, mau cham
+     #2F4B7C, goc phai phia tren tab bar (cach day 78px, tab bar cao 66px),
+     icon bong bong chat trang + nhan "Gop y / Bao loi". Bam mo form. Chi
+     mobile (md:hidden); desktop dung link o sidebar. -->
+<button id="feedbackFab" type="button" class="md:hidden fixed right-[14px] bottom-[78px] w-11 h-11 rounded-full bg-[#2F4B7C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(47,75,124,0.45)]" style="z-index:80" aria-label="Góp ý / Báo lỗi">
+  <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+<script src="assets/sw-register.016b3b23e19d.js" defer></script>
+<script src="assets/offline-data.9bc50f5d5884.js" defer></script>
+<script src="assets/feedback-context.b23d20d53a16.js" defer></script>
+<script src="assets/auth.ebcd2c3160e7.js" defer></script>
+<script src="assets/tab-shell.19fc086b08d0.js" defer></script>
 <script>
 (function(){
-  /* Xep hang so lieu that tu GET /ranking (Chu tich giao 11/12, bo mau): words = so tu known, times = tong reps. */
-  var RANKING = [];
-  var MY_RANK = null;
+  /* Xep hang retention-first (Chu tich chot 13/12): Tuan chinh,
+     Thang/Tron doi phu. GET /ranking/data?period=week|month|lifetime
+     (backend #468): week/month entries points/study_days dong hang,
+     me + me_extra league/muc tieu/khoang cach; lifetime words/times. */
+  var PERIOD = 'week';
+  var RANKING = [], MY_RANK = null, MY_EXTRA = null, LOAD_SEQ = 0;
+  var q = new URLSearchParams(location.search);
+  if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -261,8 +319,10 @@
   };
   var MEDAL_LABEL = { 1: 'Hạng 1', 2: 'Hạng 2', 3: 'Hạng 3' };
 
-  function fmt(n) { return n.toLocaleString('vi-VN'); }
+  function fmt(n) { return (n || 0).toLocaleString('vi-VN'); }
   function initial(name) { return (name || '?').charAt(0).toUpperCase(); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function avatarHtml(name, idx, size, avatarUrl) {
     var color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
     var cls = 'inline-flex items-center justify-center rounded-full font-bold shrink-0 overflow-hidden ' + color + ' ' + size;
@@ -272,103 +332,204 @@
     }
     return '<span class="' + cls + '">' + initial(name) + '</span>';
   }
-  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /* @username dong chinh, ben duoi chu mo nho la ten hien thi neu co. */
   function userHtml(u, cls) {
     var main = u.username ? '@' + esc(u.username) : esc(u.name || '');
+    if (u.is_me) main += ' <span class="rk-you">(bạn)</span>';
     var sub = (u.username && u.name)
       ? '<span class="block text-xs font-normal text-gray-400 dark:text-gray-500 truncate">' + esc(u.name) + '</span>' : '';
     return '<span class="' + cls + '">' + main + sub + '</span>';
   }
   function statsHtml(u) {
-    return '<span class="text-sm"><span class="font-semibold">' + fmt(u.words) + '</span> từ thuộc</span>' +
-      '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
+    if (PERIOD === 'lifetime') {
+      return '<span class="text-sm"><span class="font-semibold">' + fmt(u.words) + '</span> từ thuộc</span>' +
+        '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.times) + '</span> lần thuộc</span>';
+    }
+    return '<span class="text-sm"><span class="font-semibold">' + fmt(u.points) + '</span> điểm</span>' +
+      '<span class="text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-700 dark:text-gray-200">' + fmt(u.study_days) + '</span> ngày học</span>';
+  }
+  function periodNote() {
+    var now = new Date();
+    if (PERIOD === 'week') {
+      var day = (now.getDay() + 6) % 7; /* T2 = 0 */
+      var mon = new Date(now); mon.setDate(now.getDate() - day);
+      var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      var f = function (d) { return d.getDate() + '/' + (d.getMonth() + 1); };
+      return 'Tuần ' + f(mon) + '–' + f(sun) + ' · chốt Chủ nhật 23:59 · top 5 lên league, cuối bảng xuống 1 bậc';
+    }
+    if (PERIOD === 'month') return 'Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + ' · bảng phụ, không quyết league';
+    return 'Danh dự trọn đời · xếp theo số từ thuộc, rồi số lần thuộc';
+  }
+  function legendHtml() {
+    if (PERIOD === 'lifetime') return 'Từ tự tạo đã xóa không tính vào bảng trọn đời. Hòa nhau tuyệt đối thì đồng hạng.';
+    return 'Cách tính điểm: từ mới thuộc <b>+10</b> · ôn lại thuộc <b>+6</b> (mỗi từ tính điểm ôn tối đa 1 lần/ngày) · 50-50 <b>+4/+3</b> · cố gắng <b>+1</b> · đạt mục tiêu ngày <b>+15</b> · chuỗi 3/5/7 ngày <b>+10/+20/+30</b> · quay lại sau nghỉ dài <b>+50</b>. Học càng nhiều điểm càng cao, không giới hạn điểm mỗi ngày.';
   }
 
-  /* Giu ref luc script chay (node con trong #content): data ve sau khi
-     nguoi dung da roi tab thi render vao fragment da tach, quay lai
-     thay du; getElementById luc render tra null -> appendChild null
-     (QA331). Thieu node ngay luc init la loi markup that: throw, khong
-     nuot. */
+  /* Giu ref luc script chay (node con trong #content) nhu ban cu. */
+  var mainEl = document.getElementById('rkMain');
   var podiumEl = document.getElementById('podium');
+  var podiumWrapEl = document.getElementById('podiumWrap');
   var rankListEl = document.getElementById('rankList');
+  var rankBoxEl = document.getElementById('rankBox');
+  var rankEmptyEl = document.getElementById('rankEmpty');
   var myRankEl = document.getElementById('myRank');
-  if (!podiumEl || !rankListEl || !myRankEl) {
-    throw new Error('ranking: thieu #podium/#rankList/#myRank');
+  var bannerEl = document.getElementById('leagueBanner');
+  var noteEl = document.getElementById('periodNote');
+  var titleEl = document.getElementById('listTitle');
+  var legendEl = document.getElementById('rankLegend');
+  var tabEls = Array.prototype.slice.call(document.querySelectorAll('.rk-tabs button'));
+  if (!podiumEl || !rankListEl || !myRankEl || !bannerEl) {
+    throw new Error('ranking: thieu node chinh');
+  }
+  /* Minimal dung chung khoa trang Hoc; ?minimal=1 de QA. */
+  try {
+    if (q.get('minimal') === '1' || localStorage.getItem('marubatsu-study-minimal-v1') === '1') {
+      mainEl.classList.add('rk-minimal');
+    }
+  } catch (e) { /* localStorage bi chan: giu ban day du */ }
+
+  function isEmptyPeriod() {
+    return PERIOD !== 'lifetime' && !RANKING.some(function (u) { return (u.points || 0) > 0; });
+  }
+  function renderBanner() {
+    if (PERIOD !== 'week' || isEmptyPeriod()) { bannerEl.hidden = true; bannerEl.innerHTML = ''; return; }
+    bannerEl.hidden = false;
+    if (!MY_EXTRA) {
+      bannerEl.innerHTML = '<div><div class="rk-league">🏆 League tuần này</div>' +
+        '<div class="rk-small">Đăng nhập để xem league, mục tiêu hôm nay và khoảng cách lên hạng của bạn.</div></div>';
+      return;
+    }
+    var pct = MY_EXTRA.goal_target > 0
+      ? Math.min(100, Math.round(100 * MY_EXTRA.goal_done / MY_EXTRA.goal_target)) : 0;
+    var gap = MY_EXTRA.points_to_next_rank > 0
+      ? 'Còn ' + fmt(MY_EXTRA.points_to_next_rank) + ' điểm nữa để lên hạng'
+      : 'Bạn đang ở vị trí cao nhất bảng tuần';
+    bannerEl.innerHTML =
+      '<div><div class="rk-league">🏆 League ' + esc(MY_EXTRA.league_name || 'Đồng') + '</div>' +
+      '<div class="rk-small">' + gap + '</div></div>' +
+      '<div class="rk-goal"><div class="rk-row"><span>Mục tiêu hôm nay</span><span>' +
+      fmt(MY_EXTRA.goal_done) + '/' + fmt(MY_EXTRA.goal_target) + ' từ · +' + fmt(MY_EXTRA.goal_points) + 'đ</span></div>' +
+      '<div class="rk-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function render() {
-  /* --- Top 3 phuong an A buc vinh danh: DOM 1-2-3 (aria/focus dung thu tu),
-     mobile hang 1 full-width tren, >=640px CSS order 2-1-3 podium chu dich. --- */
-  var podium = podiumEl;
-  podium.innerHTML = '';
-  RANKING.slice(0, 3).forEach(function (u, idx) {
-    var rank = idx + 1;
-    var card = document.createElement('div');
-    card.className = 'rk-card rk-r' + rank;
-    card.dataset.rank = rank;
-    card.innerHTML =
-      (rank === 1 ? '<div class="rk-crown" aria-hidden="true">👑</div>' : '') +
-      '<span class="rk-medal ' + MEDAL[rank] + '" aria-label="' + MEDAL_LABEL[rank] + '">' + rank + '</span>' +
-      '<div class="rk-top">' +
-        avatarHtml(u.name || u.username, idx, 'rk-av', u.avatar_url) +
-        userHtml(u, 'rk-user') +
-      '</div>' +
-      '<div class="rk-ped"><span class="rk-num">' + rank + '</span>' +
-        '<span class="rk-st">' + fmt(u.words) + ' từ thuộc · ' + fmt(u.times) + ' lần</span></div>';
-    podium.appendChild(card);
-  });
+    tabEls.forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
+    });
+    noteEl.textContent = periodNote();
+    legendEl.innerHTML = legendHtml();
+    titleEl.textContent = PERIOD === 'week'
+      ? ('League ' + (MY_EXTRA ? (MY_EXTRA.league_name || 'Đồng') : 'tuần này') + ' · ' + RANKING.length + ' người')
+      : (PERIOD === 'month' ? 'Bảng tháng' : 'Bảng trọn đời');
+    renderBanner();
+    var empty = isEmptyPeriod();
+    rankEmptyEl.hidden = !empty;
+    rankBoxEl.style.display = empty ? 'none' : '';
+    podiumWrapEl.style.display = empty ? 'none' : '';
 
-  /* --- Bang xep hang day du (hang 1-10) --- */
-  var list = rankListEl;
-  list.innerHTML = '';
-  RANKING.forEach(function (u, idx) {
-    var rank = idx + 1;
-    var li = document.createElement('li');
-    var highlight = rank <= 3 ? ' bg-amber-50/60 dark:bg-amber-500/5' : '';
-    li.className = 'flex items-center gap-3 px-4 py-3' + highlight;
-    var badge = MEDAL[rank]
-      ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
-      : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
-    li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
-      userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
-      '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
-    list.appendChild(li);
-  });
+    /* Top 3 phuong an A: DOM 1-2-3, mobile 1 full-width, >=640 order 2-1-3.
+       Hang hien theo u.rank (dong hang), the theo vi tri 1-3. */
+    podiumEl.innerHTML = '';
+    if (!empty) RANKING.slice(0, 3).forEach(function (u, idx) {
+      var pos = idx + 1;
+      var card = document.createElement('div');
+      card.className = 'rk-card rk-r' + pos;
+      card.dataset.rank = u.rank || pos;
+      var st = PERIOD === 'lifetime'
+        ? fmt(u.words) + ' từ thuộc · ' + fmt(u.times) + ' lần'
+        : fmt(u.points) + ' điểm · ' + fmt(u.study_days) + ' ngày học';
+      card.innerHTML =
+        (pos === 1 ? '<div class="rk-crown" aria-hidden="true">👑</div>' : '') +
+        '<span class="rk-medal ' + MEDAL[pos] + '" aria-label="' + MEDAL_LABEL[pos] + '">' + (u.rank || pos) + '</span>' +
+        '<div class="rk-top">' + avatarHtml(u.name || u.username, idx, 'rk-av', u.avatar_url) +
+          userHtml(u, 'rk-user') + '</div>' +
+        '<div class="rk-ped"><span class="rk-num">' + (u.rank || pos) + '</span>' +
+          '<span class="rk-st">' + st + '</span></div>';
+      podiumEl.appendChild(card);
+    });
 
-  /* --- Hang cua chinh minh --- */
-  var my = myRankEl;
-  my.innerHTML =
-    '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
-    avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
-    userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
-    '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>';
+    /* Bang day du; vung len/xuong chi o tuan, xuong chi khi >10 nguoi
+       de hai vung khong chong nhau. */
+    rankListEl.innerHTML = '';
+    var n = RANKING.length;
+    RANKING.forEach(function (u, idx) {
+      var rank = u.rank || idx + 1;
+      if (PERIOD === 'week' && idx === 0 && !empty) {
+        var up = document.createElement('li');
+        up.className = 'rk-zone-label up';
+        up.textContent = '▲ VÙNG LÊN LEAGUE · TOP 5';
+        rankListEl.appendChild(up);
+      }
+      if (PERIOD === 'week' && n > 10 && idx === n - 5 && !empty) {
+        var down = document.createElement('li');
+        down.className = 'rk-zone-label down';
+        down.textContent = '▼ VÙNG XUỐNG LEAGUE · CUỐI BẢNG';
+        rankListEl.appendChild(down);
+      }
+      var li = document.createElement('li');
+      var zone = '';
+      if (PERIOD === 'week' && !empty) {
+        if (rank <= 5) zone = ' rk-zone-up';
+        else if (n > 10 && idx >= n - 5) zone = ' rk-zone-down';
+      }
+      li.className = 'flex items-center gap-3 px-4 py-3' + zone + (u.is_me ? ' rk-me' : '');
+      var badge = MEDAL[rank]
+        ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
+        : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
+      li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
+        userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
+        '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
+      rankListEl.appendChild(li);
+    });
+
+    var gapHtml = '';
+    if (MY_EXTRA && PERIOD !== 'lifetime') {
+      gapHtml = MY_EXTRA.points_to_next_rank > 0
+        ? '<span class="rk-gap">Còn ' + fmt(MY_EXTRA.points_to_next_rank) + ' điểm nữa để lên hạng — khoảng ' +
+          Math.max(1, Math.ceil(MY_EXTRA.points_to_next_rank / 10)) + ' từ mới thuộc trong một buổi.</span>'
+        : '<span class="rk-gap">Bạn đang dẫn đầu kỳ này. Giữ nhịp học mỗi ngày để giữ hạng.</span>';
+    } else if (empty && MY_RANK && MY_RANK.username !== 'ban') {
+      gapHtml = '<span class="rk-gap">Học 20 từ hôm nay để ghi điểm đầu tiên và nhận điểm mục tiêu ngày.</span>';
+    }
+    myRankEl.innerHTML =
+      '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
+      avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
+      userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
+      '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>' +
+      gapHtml;
   }
-  /* getAccessToken tra Promise: cho token xong moi goi, guest token
-   * null thi goi cong khai khong Bearer. */
-  /* Dung MarubatsuAuth.api: tu gan Bearer (iframe muon token top,
-   * refresh khi can) de is_me/me dung; guest khong token van goi
-   * cong khai duoc. */
+  function guestRank(msg) {
+    return { rank: '-', username: 'ban', name: msg, words: 0, times: 0, points: 0, study_days: 0 };
+  }
   var readyPromise = document.readyState === 'loading'
     ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
     : Promise.resolve();
-  var rankingPromise = readyPromise.then(function () {
-  var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
-    || (window.MarubatsuAuth && window.MarubatsuAuth.api);
-  return authApi
-    ? authApi('/ranking/data?limit=100')
-    : fetch('/ranking/data?limit=100').then(function (r) { return r.json(); });
-  });
-  rankingPromise
-    .then(function (data) {
+  function load(period) {
+    PERIOD = period;
+    var seq = ++LOAD_SEQ;
+    return readyPromise.then(function () {
+      var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
+        || (window.MarubatsuAuth && window.MarubatsuAuth.api);
+      var url = '/ranking/data?limit=100&period=' + period;
+      return authApi ? authApi(url)
+        : fetch(url).then(function (r) { return r.json(); });
+    }).then(function (data) {
+      if (seq !== LOAD_SEQ) return; /* doi tab nhanh: bo ket qua cu */
       RANKING = data.entries || [];
-      MY_RANK = data.me || { rank: '-', username: 'ban', name: 'Đăng nhập để xem hạng của bạn', words: 0, times: 0 };
+      MY_RANK = data.me || guestRank('Đăng nhập để xem hạng của bạn');
+      MY_EXTRA = data.me_extra || null;
       render();
-    })
-    .catch(function () {
-      MY_RANK = { rank: '-', username: 'ban', name: 'Không tải được xếp hạng', words: 0, times: 0 };
+    }).catch(function () {
+      if (seq !== LOAD_SEQ) return;
+      RANKING = []; MY_EXTRA = null;
+      MY_RANK = guestRank('Không tải được xếp hạng');
       render();
     });
+  }
+  tabEls.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.period !== PERIOD) load(b.dataset.period);
+    });
+  });
+  load(PERIOD);
 })();
 </script>
 </body>
