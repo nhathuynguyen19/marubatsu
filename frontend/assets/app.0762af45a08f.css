@@ -3232,3 +3232,18 @@ h6 {
   width: 40px; height: 40px; flex: 0 0 40px; aspect-ratio: 1 / 1;
   padding: 0; line-height: 1;
 }
+
+/* Content cao toi thieu tron man hinh (phuong an B, Chu tich chot
+   14/12/2026): noi dung ngan van cao 100dvh, footer nam duoi
+   header + 100dvh nen phai luot moi thay, khong bi keo len dinh
+   day man hinh. Dung dvh de thanh dia chi mobile co/gian khong
+   lam footer nhay. Ngoai le Chatbot mobile toan man hinh: giu
+   height calc(100dvh - 66px) tren tabbar. */
+#content > main {
+  min-height: 100dvh;
+}
+@media (max-width: 767px) {
+  #content > main.mb-chat-page {
+    min-height: 0;
+  }
+}
