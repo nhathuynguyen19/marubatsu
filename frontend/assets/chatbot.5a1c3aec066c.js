@@ -597,11 +597,9 @@
   function injectStyle() {
     var s = document.createElement('style');
     s.textContent =
-      '#mbChatFab{position:fixed;right:14px;bottom:132px;z-index:81;width:44px;height:44px;border-radius:999px;border:none;background:#2F4B7C;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(47,75,124,.45);display:flex;align-items:center;justify-content:center}' +
-      '@media(min-width:768px){#mbChatFab{bottom:24px;right:24px}}' +
-      '#mbChatPanel{position:fixed;z-index:90;right:0;bottom:0;width:min(400px,100vw);height:min(640px,100dvh);background:#fff;color:#1A1A1A;display:none;flex-direction:column;box-shadow:-8px 0 32px rgba(0,0,0,.25)}' +
-      '@media(max-width:767px){#mbChatPanel{width:100vw;height:100dvh}}' +
-      '#mbChatPanel.open{display:flex}' +
+      '#mbChatPanel{width:100%;height:min(680px,calc(100dvh - 250px));min-height:400px;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden}' +
+      '@media(max-width:767px){#mbChatPanel{height:calc(100dvh - 355px);min-height:300px}}' +
+      '.dark #mbChatPanel{border-color:#2A2A2A}' +
       '.dark #mbChatPanel{background:#141414;color:#F5F5F5}' +
       '.mb-chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E5E7EB}' +
       '.dark .mb-chat-head{border-color:#2A2A2A}' +
@@ -803,14 +801,9 @@
   }
 
   function buildUi() {
+    var mount = document.getElementById('mbChatMount');
+    if (!mount || mount.querySelector('#mbChatPanel')) return;
     injectStyle();
-    var fab = el('button');
-    fab.id = 'mbChatFab';
-    fab.type = 'button';
-    fab.setAttribute('aria-label', 'Hỏi Marubatsu');
-    fab.title = 'Hỏi Marubatsu';
-    fab.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.4-.9.8-1.4 1.6-1.4 2.6H9c0-1-.5-1.8-1.4-2.6C6.2 14.2 5 12.4 5 10a7 7 0 0 1 7-7z"/><path d="M9 21h6"/></svg>';
-    document.body.appendChild(fab);
 
     var panel = el('section');
     panel.id = 'mbChatPanel';
@@ -820,9 +813,7 @@
     var spacer = el('span'); spacer.style.flex = '1'; head.appendChild(spacer);
     var settingsBtn = el('button', 'mb-btn ghost', 'Cài đặt');
     settingsBtn.type = 'button';
-    var closeBtn = el('button', 'mb-btn ghost', 'Đóng');
-    closeBtn.type = 'button';
-    head.appendChild(settingsBtn); head.appendChild(closeBtn);
+    head.appendChild(settingsBtn);
     panel.appendChild(head);
 
     var optin = el('div');
@@ -899,22 +890,15 @@
     settings.appendChild(deleteKeyBtn);
     settings.appendChild(disableBtn);
     panel.appendChild(settings);
-    document.body.appendChild(panel);
+    mount.appendChild(panel);
 
-    els = { fab: fab, panel: panel, optin: optin, main: main, msgs: msgs,
+    els = { panel: panel, optin: optin, main: main, msgs: msgs,
       input: input, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine };
 
-    fab.addEventListener('click', function () {
-      panel.classList.toggle('open');
-      if (panel.classList.contains('open')) {
-        var enabled = false;
-        try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
-        if (enabled && !state.index) enableChat();
-        setTimeout(function () { input.focus(); }, 50);
-      }
-    });
-    closeBtn.addEventListener('click', function () { panel.classList.remove('open'); });
+    var enabled = false;
+    try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
+    if (enabled && !state.index) enableChat();
     settingsBtn.addEventListener('click', function () {
       settings.classList.toggle('open');
       renderSettings();
@@ -940,14 +924,13 @@
     });
   }
 
-  /* Trang xac thuc doc lap: khong hien FAB de khong phan tam dang nhap. */
-  var AUTH_PAGE = /\/(login|register|forgot-password|reset-password|verify-email)\/?$/
-    .test(window.location.pathname);
-  if (!AUTH_PAGE) {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', buildUi);
-    } else buildUi();
-  }
+  /* Chatbot la tab chinh /chatbot (Chu tich chot 16:48 13/12): panel nam
+   * trong layout trang, khong nut noi che content. Trang khac khong dung
+   * UI; chuyen tab bang tab-shell thi view-shown kich hoat mount. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildUi);
+  } else buildUi();
+  window.addEventListener('marubatsu:view-shown', buildUi);
 
-  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core };
+  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi };
 })();
