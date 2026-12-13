@@ -51,6 +51,7 @@ Ghi chú về mốc thời gian:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -92,6 +93,8 @@ from .catalog_versions import (
 )
 from .common import ServiceBase, atomic
 from .errors import ValidationError
+
+_log = logging.getLogger("marubatsu.sync")
 
 _PAGE = 500
 # Giới hạn chống lạm dụng: 1 lần đẩy tối đa 10.000 mục (tiến độ +
@@ -731,6 +734,7 @@ class DefaultSyncService(ServiceBase):
                 by_target[(row.word_id, row.custom_word_id)] = row
 
         awards: list[tuple] = []
+        ranking_eligible = 0
         new_rows: list[LearningProgress] = []
         changed_rows: list[LearningProgress] = []
         new_keys: set[tuple[UUID | None, UUID | None]] = set()
@@ -757,8 +761,7 @@ class DefaultSyncService(ServiceBase):
             # hiện, có client_event_id để dedupe gửi lại. Sync
             # thường không grade/event -> 0 điểm như cũ; custom 0.
             if (
-                self._ranking is not None
-                and item.word_id is not None
+                item.word_id is not None
                 and item.grade in ("again", "hard", "good")
                 and item.client_event_id
                 and not getattr(word_by_id.get(item.word_id),
@@ -768,6 +771,7 @@ class DefaultSyncService(ServiceBase):
                     or item.last_marked_at > existing.last_marked_at
                 )
             ):
+                ranking_eligible += 1
                 awards.append((
                     item.word_id, item.grade,
                     existing.mastery_level if existing else None,
@@ -841,6 +845,18 @@ class DefaultSyncService(ServiceBase):
             await self._progress.add_range(new_rows)
         if changed_rows:
             await self._progress.update_range(changed_rows)
+        # Cảnh báo mất điểm âm thầm (sự cố 13/12 #504: recorder
+        # thiếu ở get_sync_service nên sync gộp progress mà không
+        # ghi ranking_events, không ai biết). Đủ điều kiện tính
+        # điểm mà recorder None -> log ERROR để giám sát bắt được;
+        # không ghi user/word/event id vào log.
+        if ranking_eligible and self._ranking is None:
+            _log.error(
+                "ranking_alert sync_push eligible=%d "
+                "recorder_missing=1 points_not_recorded=1",
+                ranking_eligible,
+            )
+            awards = []
         for (wid, grade, prev_mastery, prev_ever, prev_marked,
              marked, event_id) in awards:
             await self._ranking.record_grade(
