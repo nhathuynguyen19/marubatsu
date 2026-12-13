@@ -212,11 +212,11 @@ def main():
         check('Home: co nut Bat dau hoc -> /study',
               pg.evaluate("() => { const a = Array.from(document.querySelectorAll('a')).find(x => x.textContent.includes('Bắt đầu học')); return a ? a.getAttribute('href') : null; }") == '/study')
         check('Home: khong co ke sach cua trang Hoc',
-              pg.evaluate("() => !document.body.textContent.includes('Bấm vào một quyển sách')"))
+              pg.evaluate("() => !document.getElementById('bookshelfCard')"))
         pg.goto(BASE + '/study', wait_until='load')
         pg.wait_for_timeout(3000)
-        check('Study: ke sach hien nhu cu',
-              pg.evaluate("() => document.body.textContent.includes('Bấm vào một quyển sách')"))
+        check('Study: ke sach hien nhu cu, khong con shelfHint thua',
+              pg.evaluate("() => !!document.getElementById('bookshelfCard') && !document.getElementById('shelfHint')"))
         # 404 hien thi dung.
         pg.goto(BASE + '/duong-khong-co', wait_until='load')
         pg.wait_for_timeout(2000)
