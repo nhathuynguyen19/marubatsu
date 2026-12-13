@@ -3,6 +3,8 @@
 Chu tich chot 16:48 13/12/2026: Bang chu cai thanh subtab trong Hoc,
 Chatbot thanh tab chinh, mobile van 4 tab, bo nut noi chatbot che
 content. Route/deep link cu /kana giu nguyen, active tab/subtab dung.
+Bo sung 14/12/2026: an Chatbot khoi sidebar >=768px (da co bong bong
+goc phai duoi), giu nguyen tab Chatbot o tabbar mobile <768px.
 """
 import pathlib
 import re
@@ -28,15 +30,22 @@ def test_bottomnav_four_tabs_chatbot_replaces_kana():
     assert 'href="/kana" data-nav="kana"' in submenu
 
 
-def test_sidebar_kana_in_study_group_chatbot_main():
+def test_sidebar_kana_in_study_group_no_chatbot():
     html = read("frontend/src/partials/sidebar.html")
     order = re.findall(r'data-nav="([^"]+)"', html)
     assert order.index("kanji") < order.index("kana") < order.index("ranking")
-    assert order.index("add-words") < order.index("chatbot")
     kana = [l for l in html.splitlines() if 'data-nav="kana"' in l][0]
     assert "lg:ml-4" in kana  # muc con nhom Hoc nhu anh em
-    chatbot = [l for l in html.splitlines() if 'data-nav="chatbot"' in l][0]
-    assert 'href="/chatbot"' in chatbot and "lg:ml-4" not in chatbot
+    # Sidebar chi hien tu md (768px); Chatbot khong con muc o sidebar
+    # vi >=768px da co bong bong, mobile dung tabbar rieng.
+    assert 'id="sidebar" class="hidden md:flex' in html
+    assert "chatbot" not in order
+    assert 'href="/chatbot"' not in html
+    assert ">Chatbot</span>" not in html
+    # Tabbar mobile giu nguyen tab Chatbot.
+    bottom = read("frontend/src/partials/bottomnav.html")
+    assert 'class="md:hidden fixed bottom-0' in bottom
+    assert 'href="/chatbot" data-nav="chatbot"' in bottom
 
 
 def test_study_group_includes_kana_everywhere():

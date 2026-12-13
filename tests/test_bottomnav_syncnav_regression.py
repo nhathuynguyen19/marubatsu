@@ -27,7 +27,7 @@ def test_bottomnav_main_items_have_marker_class():
     assert re.findall(
         r'<(?:a|button)[^>]*data-nav="([^"]+)"[^>]*class="bottom-nav-item ',
         main,
-    ) == ["study-parent", "lookup", "add-words", "kana"]
+    ) == ["study-parent", "lookup", "add-words", "chatbot"]
     # Popup Hoc khong mang marker: muc con chi dong bo aria-current + CSS rieng.
     submenu = BOTTOMNAV.split('id="studySubMenu"', 1)[1]
     assert "bottom-nav-item" not in submenu
