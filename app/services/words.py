@@ -39,8 +39,6 @@ claims JWT, §7.9); service kiểm tra lại cờ trước mọi thao tác admin
 from __future__ import annotations
 
 import unicodedata
-
-import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal, Protocol
@@ -73,6 +71,7 @@ from .errors import (
     ValidationError,
 )
 from .hard_delete_tombstones import record_hard_deleted
+from .origin_lesson import course_order_key, lesson_order_key
 
 CustomDuplicateChoice = Literal["keep", "replace"]
 MeaningChoice = Literal["new", "old"]
@@ -160,15 +159,6 @@ class HardDeleteWordImpact:
     occurrences: int
     progress_rows: int
     progress_users: int
-
-
-def course_order_key(code: str) -> tuple[int, int, str]:
-    """Thứ tự khóa theo L2: A1-1 → A1-2 → A2-1 → ... (so số, không
-    so chuỗi — "A2-10" phải sau "A2-9"). Mã lạ thì xếp cuối."""
-    m = re.fullmatch(r"A(\d+)-(\d+)", code.strip())
-    if m:
-        return (int(m.group(1)), int(m.group(2)), "")
-    return (999, 0, code)
 
 
 class WordService(Protocol):
@@ -458,6 +448,10 @@ class DefaultWordService(ServiceBase):
                     await self._convert_custom_to_link(
                         user_id, target, kho
                     )
+                # Bài gốc theo occurrence sớm nhất (13/12): occurrence
+                # chung đã có ở bài này, bài gốc lệch muộn hơn thì
+                # tính lại về sớm nhất.
+                await self._recompute_origin_lesson(kho)
                 return CustomWordResult(
                     kind="linked", word=kho, occurrence=occ
                 )
@@ -563,6 +557,9 @@ class DefaultWordService(ServiceBase):
                             edited_at=now,
                         )
                     )
+            # Link chung ở bài sớm hơn → bài gốc chuyển về sớm nhất;
+            # progress/custom/state theo word ID giữ nguyên.
+            await self._recompute_origin_lesson(kho)
             return CustomWordResult(kind="linked", word=kho, occurrence=occ)
 
         # Business xóa mềm (13/12): Admin tạo mới trùng written_form
@@ -857,6 +854,9 @@ class DefaultWordService(ServiceBase):
                 )
         word.edited_at = datetime.now(timezone.utc)
         await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
+        # Khôi phục mới tính lại bài gốc theo occurrence sớm nhất
+        # (occurrence giữ DB lúc xóa mềm; 13/12).
+        await self._recompute_origin_lesson(word)
         await self._convert_matching(word)  # Đ18.
         return word
 
@@ -1165,6 +1165,9 @@ class DefaultWordService(ServiceBase):
                     edited_at=datetime.now(timezone.utc),
                 )
             )
+        # Occurrence mới ở bài custom có thể sớm hơn bài gốc hiện
+        # tại → tính lại bài gốc (13/12).
+        await self._recompute_origin_lesson(kho_word)
         await self._merge_progress_on_link(user_id, custom, kho_word)
         await self._repoint_study_states(user_id, custom.id, kho_word.id)
         await self._custom_words.hard_delete(custom)
@@ -1201,6 +1204,40 @@ class DefaultWordService(ServiceBase):
             )
         return results
 
+    async def _recompute_origin_lesson(self, word: Word) -> bool:
+        """Bài gốc = occurrence sớm nhất (Chủ tịch duyệt 13/12).
+
+        Gọi sau mọi đường tạo occurrence chung (Admin link, convert
+        custom→link, restore). Chỉ đổi `lesson_id` + `edited_at`
+        khi lệch — word ID/progress/custom/state giữ nguyên, delta
+        bắt qua edited_at, cache write-through qua router/revalidate.
+        Từ xóa mềm không tính lại (không khôi phục ngầm); không
+        occurrence thì giữ nguyên. Trả True nếu đã đổi."""
+        if word.is_deleted:
+            return False
+        occurrences = await self._all_pages(
+            lambda o, l: self._occurrences.list_by_word(
+                word.id,
+                offset=o,
+                limit=l,
+                include_deleted_word=True,
+            )
+        )
+        if not occurrences:
+            return False
+        earliest = await self._earliest_lesson_id(occurrences)
+        if earliest == word.lesson_id:
+            return False
+        word.lesson_id = earliest
+        now = datetime.now(timezone.utc)
+        if word.edited_at is not None and now <= word.edited_at:
+            from datetime import timedelta
+
+            now = word.edited_at + timedelta(milliseconds=1)
+        word.edited_at = now
+        await self._words.update(word)
+        return True
+
     async def _earliest_lesson_id(
         self, occurrences: list[WordOccurrence]
     ) -> UUID:
@@ -1213,10 +1250,10 @@ class DefaultWordService(ServiceBase):
             course = await self._courses.get_by_id(lesson.course_id)
             if course is None:
                 continue
-            key = (
-                course_order_key(course.code),
+            key = lesson_order_key(
+                course.code,
                 lesson.lesson_number,
-                0 if lesson.book_type == "Katsudoo" else 1,
+                lesson.book_type,
                 lesson.id,
             )
             if best is None or key < best:
