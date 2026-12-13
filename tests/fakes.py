@@ -450,18 +450,41 @@ class FakeWordRepository(FakeEntityRepository[Word]):
         include_inactive: bool = False,
         only_public: bool = False,
     ) -> Word | None:
-        for row in self._rows():
-            if (
-                row.written_form == written_form
-                and _visible(
-                    row,
-                    include_deleted=include_deleted,
-                    include_inactive=include_inactive,
-                    only_public=only_public,
-                )
-            ):
-                return row
-        return None
+        rows = await self.list_by_written_form(
+            written_form,
+            offset=0,
+            limit=100000,
+            include_deleted=include_deleted,
+            include_inactive=include_inactive,
+            only_public=only_public,
+        )
+        if not rows:
+            return None
+        rows.sort(key=lambda r: (r.reading != reading,))
+        return rows[0]
+
+    async def list_by_written_form(
+        self,
+        written_form: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[Word]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.written_form == written_form
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+                only_public=only_public,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
 
     def _version_stamp(self, row: Word) -> datetime | None:
         # Từ mới chèn chưa có edited_at thì lấy created_at — giống
@@ -1044,6 +1067,27 @@ class FakeCustomWordRepository(FakeEntityRepository[CustomWord]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def list_by_word_id(
+        self,
+        word_id,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.word_id == word_id
+            and _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
     async def list_by_lesson(
         self,
         lesson_id,
@@ -1115,6 +1159,16 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
             ):
                 return row
         return None
+
+    async def list_by_word(
+        self, word_id, *, offset: int = 0, limit: int = 100
+    ) -> list[LearningProgress]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.word_id == word_id
+        ]
+        return _page(rows, offset=offset, limit=limit)
 
     async def list_by_user_targets(
         self, user_id, *, word_ids, custom_word_ids

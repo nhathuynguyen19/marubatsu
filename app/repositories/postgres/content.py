@@ -146,6 +146,10 @@ class PostgresWordRepository(
         include_inactive: bool = False,
         only_public: bool = False,
     ) -> Word | None:
+        # Luật trùng chỉ theo written_form; dữ liệu cũ có nhóm đa
+        # reading cùng form (27 nhóm live 13/12) nên KHÔNG
+        # scalar_one_or_none (vỡ MultipleResultsFound): ưu tiên bản
+        # khớp đúng reading, sau đó bản cũ nhất — xác định, không 500.
         stmt = (
             select(Word)
             .where(Word.written_form == written_form)
@@ -156,8 +160,40 @@ class PostgresWordRepository(
                     only_public=only_public,
                 )
             )
+            .order_by(
+                (Word.reading != reading),
+                Word.created_at,
+                Word.id,
+            )
         )
-        return (await self._session.execute(stmt)).scalar_one_or_none()
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        return rows[0] if rows else None
+
+    async def list_by_written_form(
+        self,
+        written_form: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[Word]:
+        stmt = (
+            select(Word)
+            .where(Word.written_form == written_form)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+            .order_by(Word.created_at, Word.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_lesson(
         self,

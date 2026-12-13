@@ -23,6 +23,7 @@ from app.schemas import (
     CustomWordResultOut,
     CustomWordUpdateIn,
     ElectionResultOut,
+    HardDeleteWordImpactOut,
     UpdateKhoWordIn,
     WordOut,
 )
@@ -230,18 +231,35 @@ async def restore_word(
     return word
 
 
+@router.get(
+    "/kho/words/{word_id}/hard-delete-impact",
+    response_model=HardDeleteWordImpactOut,
+)
+async def preview_hard_delete_word(
+    word_id: UUID,
+    claims: AccessClaims = Depends(require_admin),
+    service: WordService = Depends(get_word_service),
+):
+    return await service.preview_hard_delete_word(
+        word_id=word_id, is_admin=True
+    )
+
+
 @router.post(
     "/kho/words/{word_id}/remove-origin",
     response_model=ElectionResultOut,
 )
 async def remove_origin_occurrence(
     word_id: UUID,
+    confirm_progress_destruction: bool = False,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     result = await service.remove_origin_occurrence(
-        word_id=word_id, is_admin=True
+        word_id=word_id,
+        is_admin=True,
+        confirm_progress_destruction=confirm_progress_destruction,
     )
     # Bước 3 cache server: "elected" → từ chủ đổi bài + occurrence
     # gốc bị gỡ; "deleted" → từ bị xóa hẳn (tombstone đã ghi lúc
@@ -270,11 +288,16 @@ async def remove_origin_occurrence(
 @router.delete("/kho/words/{word_id}", status_code=204)
 async def delete_word_from_kho(
     word_id: UUID,
+    confirm_progress_destruction: bool = False,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
-    await service.delete_word_from_kho(word_id=word_id, is_admin=True)
+    await service.delete_word_from_kho(
+        word_id=word_id,
+        is_admin=True,
+        confirm_progress_destruction=confirm_progress_destruction,
+    )
     # Bước 3 cache server: gỡ từ + occurrences của nó khỏi RAM;
     # tombstone id đã ghi lúc xóa DB (bước Q3) nên delta từ RAM trả
     # id này trong deleted_word_ids.
