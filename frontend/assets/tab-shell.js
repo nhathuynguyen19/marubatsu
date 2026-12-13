@@ -24,13 +24,13 @@
 
   var VIEWS = [
     '/', '/study', '/grammar', '/foundations', '/kanji', '/ranking',
-    '/lookup', '/add-words', '/kana', '/admin'
+    '/lookup', '/add-words', '/kana', '/chatbot', '/admin'
   ];
   var SLUGS = {
     '/': 'home', '/study': 'study', '/grammar': 'grammar',
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
-    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+    '/add-words': 'add-words', '/kana': 'kana', '/chatbot': 'chatbot', '/admin': 'admin'
   };
   var LEGACY = {
     '/home': '/', '/home.html': '/',
@@ -51,6 +51,7 @@
     '/lookup': 'Tra cứu · Marubatsu',
     '/add-words': 'Ghi chép từ vựng · Marubatsu',
     '/kana': 'Bảng chữ cái · Marubatsu',
+    '/chatbot': 'Chatbot · Marubatsu',
     '/admin': 'Quản trị · Marubatsu'
   };
   /* page_id theo data-nav trong sidebar/bottomnav (khop build-pages). */
@@ -58,7 +59,7 @@
     '/': 'home', '/study': 'vocab', '/grammar': 'grammar',
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
-    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+    '/add-words': 'add-words', '/kana': 'kana', '/chatbot': 'chatbot', '/admin': 'admin'
   };
   var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'];
 

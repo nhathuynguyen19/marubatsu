@@ -1,0 +1,33 @@
+<!-- @@TITLE@@ -->Chatbot · Marubatsu
+<!-- @@HEAD@@ -->
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
+  /* Trang Chatbot: an nut Gop y noi mobile de khong che o nhap (16:48). */
+  #feedbackFab { display: none !important; }
+  /* Mobile (Chu tich 23:54 13/12): man hinh chat toan man hinh,
+     tran mep phia tren tabbar, khong the/khung div, khong tieu de
+     trang/header/footer chen vao. Style nam trong fragment content
+     nen roi tab la tu go, khong anh huong trang khac. */
+  @media (max-width: 767px) {
+    header, footer { display: none !important; }
+    .mb-chat-page {
+      max-width: none !important; margin: 0 !important;
+      padding: 0 !important;
+      flex: none !important;
+      height: calc(100dvh - 66px);
+    }
+    .mb-chat-page > :not(#mbChatMount) { display: none !important; }
+    #mbChatMount { margin: 0 !important; height: 100%; }
+  }
+</style>
+<!-- @@CONTENT@@ -->
+<main class="mb-chat-page flex-1 w-full max-w-[820px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-24 md:pb-6">
+      <!-- @include:partials/page-header.html | PAGE_TITLE: Chatbot | PAGE_SUBTITLE: Hỏi Marubatsu — embedding local, công cụ tra cứu và dẫn chứng từ dữ liệu bài học bằng API key của bạn -->
+      <div id="mbChatMount" class="mt-5"></div>
+      <p class="mt-3 hidden md:block text-sm text-gray-500 dark:text-gray-400">Trên tablet và máy tính, chatbot nằm ở bong bóng あ góc phải dưới — bấm để mở modal, sidebar phiên thu gọn/mở được.</p>
+      <p class="mt-3 text-xs text-gray-400 dark:text-gray-500">Chatbot chỉ trả lời khi bạn nhập API key của riêng bạn và kiểm tra kết nối đạt; không tốn chi phí cho Marubatsu. Dẫn chứng hiện riêng dưới câu trả lời; kiến thức ngoài Marugoto được gắn nhãn riêng.</p>
+</main>
+<!-- @@SCRIPTS@@ -->
+<script src="assets/auth.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>

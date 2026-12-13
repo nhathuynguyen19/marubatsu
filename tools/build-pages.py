@@ -104,6 +104,7 @@ PAGES = {
     'lookup': ('tra-cuu.html', 'lookup'),
     'add-words': ('bo-sung-tu-vung.html', 'add-words'),
     'kana': ('bang-chu-cai.html', 'kana'),
+    'chatbot': ('chatbot.html', 'chatbot'),
     'kanji': ('kanji.html', 'kanji'),
     'ranking': ('xep-hang.html', 'ranking'),
     'home': ('home.html', 'home'),
@@ -128,7 +129,7 @@ STUDY_GROUP = {'vocab', 'grammar', 'foundations', 'kanji', 'ranking'}
 # de shell dung chung thay content khi chuyen tab (quyet dinh 12/12).
 CONTENT_ONLY_SLUGS = (
     'home', 'study', 'grammar', 'foundations', 'kanji', 'ranking',
-    'lookup', 'add-words', 'kana', 'admin',
+    'lookup', 'add-words', 'kana', 'chatbot', 'admin',
 )
 CONTENT_ONLY_DIR = os.path.join(FE, 'content-only')
 
