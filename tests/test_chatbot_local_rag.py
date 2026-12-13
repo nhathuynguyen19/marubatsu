@@ -613,6 +613,12 @@ def test_citation_numbered_hover_tap_ellipsis(result):
     src = CHATBOT_JS.read_text(encoding="utf-8")
     # Marker so + tooltip mo ta, khong con chip chu day du.
     assert "mb-cite-num" in src and "mb-cite-tip" in src
+    # Chu tich 13/12: so dan chung qua to, lam cuc nho 18px nhung
+    # vung cham an ::after mo rong de van bam/tap duoc.
+    assert "min-width:18px;height:18px" in src
+    assert "min-width:32px;height:32px" not in src
+    assert ".mb-cite-num::after" in src and "inset:-6px -2px" in src
+    assert ".mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px" in src
     assert "'mb-cite'" not in src
     assert ".mb-cite-wrap:hover .mb-cite-tip" in src
     assert ".mb-cite-wrap:focus-within .mb-cite-tip" in src

@@ -1721,21 +1721,24 @@
       '.mb-msg.me{align-self:flex-end;background:#2F4B7C;color:#fff}' +
       '.mb-msg.bot{align-self:flex-start;background:#F1F3F5}' +
       '.dark .mb-msg.bot{background:#262626}' +
-      /* Dan chung gon: chi hien so 1, 2, 3, ... Hover/focus/tap lan
-       * dau hien mo ta noi, bam so mo dung nguon, bam ... mo khung
-       * liet ke cac dong link dan chung. */ +
-      '.mb-cites{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}' +
-      '.mb-cites-label{font-size:12px;font-weight:600;color:#6B7280;margin-right:2px}' +
+      /* Dan chung cuc nho (Chu tich 13/12: so 1, 2, 3 qua to):
+       * marker hien thi chi 18px, vung cham an mo rong bang ::after
+       * de van bam/tap duoc. Hover/focus/tap lan dau hien mo ta noi,
+       * bam so mo dung nguon, bam ... mo khung dong link dan chung. */ +
+      '.mb-cites{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}' +
+      '.mb-cites-label{font-size:11px;font-weight:600;color:#6B7280;margin-right:2px}' +
       '.dark .mb-cites-label{color:#9CA3AF}' +
-      '.mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle}' +
-      '.mb-cite-num{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:999px;border:1px solid #B9C6DC;color:#2F4B7C;text-decoration:none;background:#EDF1F8;font-size:13px;font-weight:700;line-height:1;cursor:pointer}' +
+      '.mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}' +
+      '.mb-cite-num{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;border:1px solid #B9C6DC;color:#2F4B7C;text-decoration:none;background:#EDF1F8;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer}' +
+      '.mb-cite-num::after{content:"";position:absolute;inset:-6px -2px}' +
       '.mb-cite-num:hover,.mb-cite-num:focus-visible{background:#DCE4F0;outline:2px solid #2F4B7C;outline-offset:1px}' +
       '.dark .mb-cite-num{background:#1F2A3F;color:#B9C6DC;border-color:#33415E}' +
       '.dark .mb-cite-num:hover,.dark .mb-cite-num:focus-visible{background:#33415E;outline-color:#8AA6D6}' +
-      '.mb-cite-tip{position:absolute;left:0;bottom:calc(100% + 7px);z-index:40;width:max-content;max-width:min(260px,calc(100vw - 72px));padding:8px 10px;border-radius:10px;background:#111827;color:#fff;font-size:12.5px;font-weight:400;line-height:1.45;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}' +
+      '.mb-cite-tip{position:absolute;left:0;bottom:calc(100% + 5px);z-index:40;width:max-content;max-width:min(260px,calc(100vw - 72px));padding:8px 10px;border-radius:10px;background:#111827;color:#fff;font-size:12.5px;font-weight:400;line-height:1.45;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}' +
       '.dark .mb-cite-tip{background:#F5F5F5;color:#111827}' +
       '.mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible}' +
-      '.mb-cite-more{min-width:38px;height:32px;padding:0 10px;border-radius:999px;border:1px solid #B9C6DC;background:transparent;color:#2F4B7C;font-size:15px;font-weight:700;line-height:1;cursor:pointer}' +
+      '.mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid #B9C6DC;background:transparent;color:#2F4B7C;font-size:11px;font-weight:700;line-height:1;cursor:pointer}' +
+      '.mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}' +
       '.mb-cite-more:hover,.mb-cite-more:focus-visible{background:#EDF1F8;outline:2px solid #2F4B7C;outline-offset:1px}' +
       '.dark .mb-cite-more{color:#B9C6DC;border-color:#33415E}' +
       '.dark .mb-cite-more:hover,.dark .mb-cite-more:focus-visible{background:#1F2A3F;outline-color:#8AA6D6}' +
@@ -1745,7 +1748,7 @@
       '.mb-cite-row:hover,.mb-cite-row:focus-visible{background:#EDF1F8;outline:2px solid #2F4B7C;outline-offset:1px}' +
       '.dark .mb-cite-row{background:#1B1B1B;color:#B9C6DC;border-color:#33415E}' +
       '.dark .mb-cite-row:hover,.dark .mb-cite-row:focus-visible{background:#1F2A3F;outline-color:#8AA6D6}' +
-      '.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:26px;border-radius:999px;background:#EDF1F8;border:1px solid #B9C6DC;font-weight:700;font-size:12.5px}' +
+      '.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:#EDF1F8;border:1px solid #B9C6DC;font-weight:700;font-size:11px}' +
       '.dark .mb-cite-row-num{background:#1F2A3F;border-color:#33415E}' +
       '.mb-chat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E5E7EB;flex:0 0 auto}' +
       '.dark .mb-chat-form{border-color:#2A2A2A}' +
