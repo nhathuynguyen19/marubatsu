@@ -219,7 +219,7 @@
   .dark #multiSelectGuide { color: #9CA3AF; }
   #multiSelectGuide.is-first { background-color: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
   .dark #multiSelectGuide.is-first { background-color: #172554; border-color: #1D4ED8; color: #93C5FD; }
-  #multiSelectHintClose { margin-left: auto; flex: none; font-weight: 700; padding: 0 4px; }
+  #multiSelectHintClose { margin-left: auto; font-weight: 700; }
   #multiSelectBarSlot { box-sizing: border-box; min-height: 49px; margin-top: 8px; }
   /* Dau tick chon nhieu o goc tren TRAI: bookmark ribbon giu goc
      tren phai theo mock B, hai dau khong de nhau (Chu tich 13/12). */
@@ -680,7 +680,7 @@
         <p id="multiSelectGuide">
           <span class="multi-guide-desktop">Bấm một bài học ngay · Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
           <span class="multi-guide-mobile">Bấm một bài học ngay · Chọn nhiều rồi chạm các bài</span>
-          <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
+          <button type="button" id="multiSelectHintClose" class="round-icon-btn-40 hidden inline-flex items-center justify-center" aria-label="Đóng gợi ý">✕</button>
         </p>
         <div id="multiSelectBarSlot">
           <div id="multiSelectBar">
