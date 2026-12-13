@@ -41,6 +41,13 @@
   .dark .rk-tabs button[aria-selected="true"] { background: #5B7DB8; }
   .rk-tabs button:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   .rk-note { font-size: 13px; color: #6B7280; margin-top: 8px; }
+  .rk-loadrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .rk-reload { border: 1px solid #C7D2E4; background: #fff; color: #2F4B7C; font: inherit; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 8px 16px; cursor: pointer; min-height: 40px; }
+  .dark .rk-reload { background: #1C1C1E; border-color: rgba(255,255,255,.25); color: #A9C1E8; }
+  .rk-reload:disabled { opacity: .55; cursor: default; }
+  .rk-reload:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  .rk-updated { font-size: 12.5px; color: #6B7280; }
+  .dark .rk-updated { color: #9CA3AF; }
   .dark .rk-note { color: #9CA3AF; }
   .rk-banner[hidden] { display: none; }
   .rk-banner { margin-top: 16px; border-radius: 16px; padding: 16px; background: linear-gradient(120deg,#2F4B7C,#3E639E); color: #fff; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
@@ -92,6 +99,10 @@
         <button type="button" role="tab" data-period="lifetime" aria-selected="false">Trọn đời</button>
       </div>
       <p class="rk-note" id="periodNote"></p>
+      <div class="rk-loadrow">
+        <button type="button" class="rk-reload" id="rkReload">↻ Tải lại</button>
+        <span class="rk-updated" id="rkUpdated" role="status"></span>
+      </div>
       <div class="rk-banner" id="leagueBanner" hidden></div>
 
       <!-- Top 3 noi bat -->
@@ -130,6 +141,11 @@
      me + me_extra league/muc tieu/khoang cach; lifetime words/times. */
   var PERIOD = 'week';
   var RANKING = [], MY_RANK = null, MY_EXTRA = null, LOAD_SEQ = 0;
+  /* Tai mot lan khi mo trang (Chu tich chot 13/12): ca ba ky nam
+     trong CACHE client, chuyen ky chi render lai, khong goi mang.
+     Chi nut Tai lai moi lay du lieu moi, cooldown chong spam. */
+  var CACHE = null, LOADING = false, LAST_LOAD_AT = 0;
+  var RELOAD_COOLDOWN_MS = 10000, cooldownTimer = null;
   var q = new URLSearchParams(location.search);
   if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
 
@@ -205,6 +221,8 @@
   var titleEl = document.getElementById('listTitle');
   var legendEl = document.getElementById('rankLegend');
   var tabEls = Array.prototype.slice.call(document.querySelectorAll('.rk-tabs button'));
+  var reloadEl = document.getElementById('rkReload');
+  var updatedEl = document.getElementById('rkUpdated');
   if (!podiumEl || !rankListEl || !myRankEl || !bannerEl) {
     throw new Error('ranking: thieu node chinh');
   }
@@ -330,34 +348,101 @@
   var readyPromise = document.readyState === 'loading'
     ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
     : Promise.resolve();
-  function load(period) {
+  function applyPeriod(period) {
     PERIOD = period;
+    var data = CACHE && CACHE[period];
+    if (!data) {
+      tabEls.forEach(function (b) {
+        b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
+      });
+      noteEl.textContent = periodNote();
+      return;
+    }
+    RANKING = data.entries || [];
+    MY_RANK = data.me || guestRank('Đăng nhập để xem hạng của bạn');
+    MY_EXTRA = data.me_extra || null;
+    render();
+  }
+  function syncReloadBtn() {
+    if (!reloadEl) return;
+    var wait = Math.ceil((LAST_LOAD_AT + RELOAD_COOLDOWN_MS - Date.now()) / 1000);
+    if (LOADING) {
+      reloadEl.disabled = true;
+      reloadEl.textContent = 'Đang tải…';
+    } else if (wait > 0) {
+      reloadEl.disabled = true;
+      reloadEl.textContent = '↻ Tải lại (' + wait + 's)';
+    } else {
+      reloadEl.disabled = false;
+      reloadEl.textContent = '↻ Tải lại';
+    }
+  }
+  function armCooldown() {
+    syncReloadBtn();
+    if (cooldownTimer) clearInterval(cooldownTimer);
+    cooldownTimer = setInterval(function () {
+      syncReloadBtn();
+      if (!LOADING && Date.now() - LAST_LOAD_AT >= RELOAD_COOLDOWN_MS) {
+        clearInterval(cooldownTimer); cooldownTimer = null; syncReloadBtn();
+      }
+    }, 250);
+  }
+  function loadAll() {
+    /* Mot request duy nhat period=all cho ca ba ky. Reload spam bi
+       chan boi LOADING + cooldown ke tu lan tai truoc. */
+    if (LOADING) return Promise.resolve(false);
+    if (LAST_LOAD_AT && Date.now() - LAST_LOAD_AT < RELOAD_COOLDOWN_MS) {
+      syncReloadBtn();
+      return Promise.resolve(false);
+    }
+    LOADING = true;
+    LAST_LOAD_AT = Date.now();
     var seq = ++LOAD_SEQ;
+    armCooldown();
     return readyPromise.then(function () {
       var authApi = (window.top && window.top.MarubatsuAuth && window.top.MarubatsuAuth.api)
         || (window.MarubatsuAuth && window.MarubatsuAuth.api);
-      var url = '/ranking/data?limit=100&period=' + period;
+      var url = '/ranking/data?limit=100&period=all';
       return authApi ? authApi(url)
         : fetch(url).then(function (r) { return r.json(); });
     }).then(function (data) {
-      if (seq !== LOAD_SEQ) return; /* doi tab nhanh: bo ket qua cu */
-      RANKING = data.entries || [];
-      MY_RANK = data.me || guestRank('Đăng nhập để xem hạng của bạn');
-      MY_EXTRA = data.me_extra || null;
-      render();
+      if (seq !== LOAD_SEQ) return false;
+      if (!data || !data.week || !data.month || !data.lifetime) {
+        throw new Error('ranking: thieu ky trong period=all');
+      }
+      CACHE = data;
+      if (updatedEl) {
+        updatedEl.textContent = 'Đã cập nhật lúc ' +
+          new Date().toLocaleTimeString('vi-VN');
+      }
+      applyPeriod(PERIOD);
+      return true;
     }).catch(function () {
-      if (seq !== LOAD_SEQ) return;
-      RANKING = []; MY_EXTRA = null;
-      MY_RANK = guestRank('Không tải được xếp hạng');
-      render();
+      if (seq !== LOAD_SEQ) return false;
+      /* Reload loi: giu cache cu neu co, khong xoa bang dang xem. */
+      if (CACHE) {
+        if (updatedEl) updatedEl.textContent = 'Tải lại chưa được, đang hiện dữ liệu cũ';
+        applyPeriod(PERIOD);
+      } else {
+        RANKING = []; MY_EXTRA = null;
+        MY_RANK = guestRank('Không tải được xếp hạng');
+        render();
+      }
+      return false;
+    }).then(function (ok) {
+      LOADING = false;
+      armCooldown();
+      return ok;
     });
   }
   tabEls.forEach(function (b) {
     b.addEventListener('click', function () {
-      if (b.dataset.period !== PERIOD) load(b.dataset.period);
+      /* Chuyen ky: chi dung CACHE client, tuyet doi khong tai lai. */
+      if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period);
     });
   });
-  load(PERIOD);
+  if (reloadEl) reloadEl.addEventListener('click', function () { loadAll(); });
+  loadAll();
 })();
 </script>
 </div>
