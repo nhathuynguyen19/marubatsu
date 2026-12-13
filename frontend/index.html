@@ -432,24 +432,44 @@
      day chu lech tam 15px khi hien dap an). Tu dai xuong hang van
      giua; an copy (mat truoc) cot giua khong doi vi tri. */
   .word-form-row { display: grid; align-items: center;
-    grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
+    grid-template-columns: minmax(0,1fr) fit-content(100%) minmax(0,1fr);
     min-width: 0; }
-  .word-form-row #wordForm { grid-column: 2; justify-self: center; }
+  .word-form-row #wordForm { grid-column: 2; justify-self: center;
+    min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
   /* Nghe bong bong nho canh Copy o goc the (12/12): cum tuyet doi
      goc phai #wordFace nen khong day chu/tam, khong doi chieu cao
-     hang; vung bam 44x44, bong hien thi 36px. Copy luon hien ke ca
+     hang; vung bam 44x44, bong hien thi 28px (Chu tich 13/12). Copy luon hien ke ca
      mat truoc (copy cach viet, hien dap an moi copy cach doc) va
      Minimal (cum nam trong the, khong nam o hang viet bi an).
-     Desktop Nghe canh Copy ngang + du phong doi xung 96px; man
-     hep/vua hai bong xep doc o goc phai + du phong 48px de tu dai
-     xuong hang nhu cu, khong chui duoi bong, tam dung giua the. */
-  .word-form-row { padding-left: 48px; padding-right: 48px; box-sizing: border-box; }
+     Chu tich 13/12: cum luon flex mot hang ngang o moi co man hinh
+     (khong xep doc mobile/tablet), nowrap + con khong co de hai nut
+     Nghe/Copy khong meo/tran; du phong doi xung 96px de tu dai
+     xuong hang, khong chui duoi cum nut, tam dung giua the. */
+  .word-form-row { padding-left: 110px; padding-right: 110px; box-sizing: border-box; }
+  @media (min-width: 1024px) {
+    .word-form-row { padding-left: 96px; padding-right: 96px; }
+  }
   #cardCornerActions { position: absolute; top: 0; right: 0; z-index: 3;
-    display: flex; align-items: center; gap: 2px; }
+    display: flex; flex-direction: row; flex-wrap: nowrap;
+    align-items: center; gap: 2px; max-width: 100%; }
+  #cardCornerActions > * { flex: 0 0 auto; }
+  /* Neu cum co them nut thu ba (gop y ngu canh tren dev) thi tang
+     du phong doi xung de tu dai khong chui duoi cum; ban chi hai
+     nut Nghe/Copy giu du phong 96px o tren. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #wordFace:has(> #cardCornerActions > .fb-ctx-btn) .word-form-row {
+      padding-left: 142px; padding-right: 142px; }
+  }
+  /* Mobile cum ba nut rong 136px: du phong doi xung ep tu ngan
+     xuong hang doc, nen hang tu xuong duoi cum, giua the nhu cu. */
+  @media (max-width: 639px) {
+    #wordFace:has(> #cardCornerActions > .fb-ctx-btn) .word-form-row {
+      padding: 48px 16px 0; }
+  }
   .card-bubble-btn { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex;
     align-items: center; justify-content: center; border: none; background: transparent;
     cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
-  .card-bubble-btn .bubble-face { width: 36px; height: 36px; border-radius: 999px;
+  .card-bubble-btn .bubble-face { width: 28px; height: 28px; border-radius: 999px;
     display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid #D1D5DB; background: #F9FAFB; color: #4B5563;
     box-shadow: 0 1px 3px rgba(0,0,0,.10); transition: background .15s ease, color .15s ease, border-color .15s ease; }
@@ -472,12 +492,6 @@
   }
   .sr-only-label { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap; }
-  @media (max-width: 1023px) {
-    #cardCornerActions { flex-direction: column; }
-  }
-  @media (min-width: 1024px) {
-    .word-form-row { padding-left: 96px; padding-right: 96px; }
-  }
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
