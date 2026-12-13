@@ -1,0 +1,78 @@
+"""Regression: modal Kanji dung chung mot ban + bam chu kanji o the hoc.
+
+Chu tich 10:25-10:38 13/12/2026: giu/bam the van lat nhu cu; moi chu
+kanji CO du lieu la mot div/button rieng bam mo modal Kanji dung
+chung (the hoc + trang Kanji mot ban); chu khong du lieu khong co
+div kanji, khong bam duoc; du lieu bo sung sau tu co div.
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDY = (ROOT / "frontend/src/content/study/index.html").read_text(encoding="utf-8")
+KANJI = (ROOT / "frontend/src/content/kanji/index.html").read_text(encoding="utf-8")
+PARTIAL = (ROOT / "frontend/src/partials/kanji-modal.html").read_text(encoding="utf-8")
+MODULE = (ROOT / "frontend/assets/kanji-modal.js").read_text(encoding="utf-8")
+
+
+def test_one_shared_modal_definition():
+    # Mot partial markup duy nhat, ca hai trang cung include + nap module.
+    assert PARTIAL.count('id="kanjiModal"') == 1
+    for page in (STUDY, KANJI):
+        assert "@include:partials/kanji-modal.html" in page
+        assert 'src="assets/kanji-modal.js"' in page
+        # Khong con markup modal inline o tung trang.
+        assert 'id="kanjiModal"' not in page
+        assert 'id="kanjiModalBackdrop"' not in page
+    # Trang Kanji khong con logic modal/net inline, chi goi module.
+    assert "loadStrokeOrder" not in KANJI
+    assert "MarubatsuKanjiModal.open" in KANJI
+    assert "window.MarubatsuKanjiModal" in MODULE
+
+
+def test_modal_content_and_z_index():
+    for field in ("kanjiModalChar", "kanjiModalHanViet", "kanjiModalMeaning",
+                  "kanjiModalOn", "kanjiModalKun", "kanjiModalMeta",
+                  "kanjiModalContext", "kanjiModalSiblings",
+                  "kanjiStrokeBox", "kanjiModalClose"):
+        assert f'id="{field}"' in PARTIAL
+    # Tren the/header/bottomnav, duoi feedback 90/tour 95, inline de
+    # khong phu thuoc class Tailwind chua build.
+    assert 'style="z-index:80"' in PARTIAL
+    assert 'role="dialog"' in PARTIAL and 'aria-modal="true"' in PARTIAL
+
+
+def test_data_driven_clickable_chars():
+    # Xac dinh kanji bang du lieu: chi chu co trong dataset moi thanh
+    # button; chu khong du lieu/kana giu text thuong.
+    assert "KM.has(ch)" in STUDY
+    assert 'b.className = "kanji-char-btn"' in STUDY
+    assert 'b.dataset.kanji = ch' in STUDY
+    assert "ensureLoaded" in MODULE and "/catalog/kanji?limit=1000" in MODULE
+    assert "/catalog/characters/" in MODULE  # net viet
+    # Chip Han tu sau khi lat bam cung modal.
+    assert 'id="kanjiChips"' in STUDY
+    assert "renderKanjiChips(w, shown)" in STUDY
+    # Ngu canh + siblings chuyen chu trong tu.
+    assert "Trong từ " in STUDY
+    assert "siblings: w ? kanjiCharsOf(w) : [ch]" in STUDY
+
+
+def test_click_kanji_does_not_flip_card():
+    # pointerdown tren chu/chip bi chan truoc cu chi lat; click mo
+    # modal + stopPropagation; ban phim Enter/Space tren chu khong
+    # bi handler lat the nuot.
+    assert 'e.target.closest(".kanji-char-btn, .kanji-chip")) e.stopPropagation()' in STUDY
+    assert "openKanjiFromCard(btn.dataset.kanji, btn)" in STUDY
+    assert '".copy-btn, #listenBtn, .kanji-char-btn, .kanji-chip"' in STUDY
+    # Giu/bam ngoai chu van lat: handler cu chi bo qua BUTTON.
+    assert "bindCardFlipGesture" in STUDY
+    # Vung cham >= 44px + gach cham ho phach.
+    assert "min-width: 44px; min-height: 44px" in STUDY
+    assert "underline dotted #D97706" in STUDY
+
+
+def test_module_close_focus_and_missing_fields():
+    assert 'e.key === "Escape"' in MODULE
+    assert "returnFocusTo" in MODULE
+    assert 'value || "—"' in MODULE  # thieu truong hien —, khong bia
+    assert "closeBtn.focus()" in MODULE
