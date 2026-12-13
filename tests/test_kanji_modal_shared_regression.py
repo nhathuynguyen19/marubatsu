@@ -69,9 +69,11 @@ def test_click_kanji_does_not_flip_card():
     assert '".copy-btn, #listenBtn, .kanji-char-btn, .kanji-chip"' in STUDY
     # Giu/bam ngoai chu van lat: handler cu chi bo qua BUTTON.
     assert "bindCardFlipGesture" in STUDY
-    # Vung cham >= 44px + gach cham ho phach.
-    assert "min-width: 44px; min-height: 44px" in STUDY
-    assert "underline dotted #D97706" in STUDY
+    # Vung cham >= 44px + gach cham ho phach ve bang ::after
+    # (text-decoration tren inline-flex khong ve o iOS, 12:13 13/12).
+    assert "min-width: max(44px, 1em); min-height: 44px" in STUDY
+    assert ".kanji-char-btn::after" in STUDY
+    assert "border-bottom: 3px dotted #D97706" in STUDY
 
 
 def test_module_close_focus_and_missing_fields():
