@@ -80,11 +80,10 @@
   /* Ô nhập thêm từ bị khóa khi chưa chọn đủ khóa + bài (việc 15): mờ đi, không bấm được */
   .paper-lines input:disabled { opacity: .45; cursor: not-allowed; }
   /* Dòng link tới từ Kho (việc 15): chỉ đọc, không sửa; biểu tượng link + nhãn riêng.
-     Moi dong link deu co nut XOA LINK (Chu tich 14/12): link rieng (D16
-     diem 5 / phuong an (A), dong custom co word_id) xoa mem dong custom;
-     link (a1) cung bai / link chung admin khong co dong custom rieng nen
-     chi go dong link cua nguoi dung tren may. Ca hai truong hop KHONG xoa
-     tu Kho, occurrence chung va tien do hoc. */
+     Moi dong link deu co nut XOA LINK (Chu tich 14/12) va deu co dong
+     custom word_id ben cua nguoi them (ke ca link cung bai / link chung
+     admin) de tai lai trang van con; xoa link la xoa mem dong custom do.
+     KHONG xoa tu Kho, occurrence chung va tien do hoc. */
   .linked-row { position: relative; }
   .linked-row .link-badge {
     display: inline-flex; align-items: center; gap: 4px;
@@ -1466,13 +1465,12 @@
      nhan "Link tới từ Kho", nghia lay tu Kho theo D17 (KHONG hien nghia
      tu tao vua go). Dong link chi doc (khong sua; co nut xoa LINK chi
      go link cua nguoi dung, khong xoa tu Kho), khong tinh vao "Da luu N tu" (khong dung
-     class saved-row), chi hien trong phien nay (GET /custom-words khong
-     tra link nen tai lai trang thi dong link bien mat — dung vi no khong
-     phai tu tu tao). ---- */
+     class saved-row). Dong link ben qua dong custom word_id cua nguoi
+     them nen GET /custom-words luc tai lai dung lai duoc (Chu tich bao
+     14/12 link bien mat sau reload). ---- */
   /* Dong link: chi doc, khong sua, nhung LUON co nut xoa link (Chu tich
-     14/12). customId (id dong custom co word_id, phuong an (A)) co thi
-     xoa mem dong custom do; khong co (link (a1) cung bai / link chung
-     admin, khong co dong custom rieng) thi chi go dong link tren may.
+     14/12). Server luon tra customId (dong custom word_id ben cua nguoi
+     them) nen xoa link la xoa mem dong do, reload khong hien lai.
      Khong truong hop nao xoa tu Kho/occurrence chung/tien do. */
   function makeLinkRow(word, occurrence, customId) {
     var row = document.createElement('div');
@@ -1737,12 +1735,8 @@
     var isLink = row.classList.contains('linked-row');
     closeDeleteModal();
     if (isLink && !customId) {
-      /* Link (a1) cung bai / link chung admin: khong co dong custom
-         rieng cua nguoi dung de xoa o server — chi go dong link tren
-         may, KHONG goi API, khong dung tu Kho/occurrence chung/tien do.
-         Tai lai trang dong nay von khong hien lai (GET /custom-words
-         khong tra link chung); them lai cung cap thi server tra linked
-         nhu cu, khong ban sao. */
+      /* Du phong dong link cu khong customId (ban truoc 14/12): chi go
+         tren may, khong goi API. Dong link moi luon co customId. */
       var linkSpans = row.querySelectorAll('span');
       var linkLabel = linkSpans[0] ? linkSpans[0].textContent : '';
       row.remove();
@@ -1959,7 +1953,7 @@
          (khong theo cap moi vi dong cu van mang chu/doc cu) roi reset trang
          thai sua, khong goi onDone. */
       var w = res.word || {};
-      var occ = res.occurrence || null;
+      var occ = res.occurrence || (res.custom_word && res.custom_word.lesson_id ? { lesson_id: res.custom_word.lesson_id } : null);
       var lessonName = '';
       if (occ && occ.lesson_id && lessonsById[occ.lesson_id]) {
         var lsn = lessonsById[occ.lesson_id];
