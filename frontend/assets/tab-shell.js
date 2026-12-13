@@ -15,7 +15,8 @@
  * 3. Quay lại tab đã mở: gắn lại node đã cache (giữ trạng thái,
  *    không chạy lại script), chỉ phát marubatsu:view-shown.
  * 4. URL/title đổi bằng pushState ngay khi bấm; Back/Forward chuyển
- *    tab theo URL. Fetch lỗi/quá 15s: điều hướng thường, không kẹt.
+ *    tab theo URL. Fetch lỗi thật: điều hướng thường; fetch còn chạy
+ *    thì không tự fallback theo timeout (tránh cancelled mạng chậm).
  * Cache: content-only HTML no-cache + SW precache/manifest như trang
  * thường, asset hash immutable giữ nguyên.
  */
@@ -379,20 +380,28 @@
 
     pendingView = path;
     showLoading();
-    /* Timeout 15s thay 5s: mang cham body content van dang tai sau
-       5s, fallback location.assign luc do lam trinh duyet huy request
-       (failed/cancelled trong Network) du server tra 200. Chi fallback
-       khi fetch loi that hoac treo qua 15s. */
-    var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error('timeout')); }, 15000);
-    });
-    Promise.race([
-      fetchContentHtml(path),
-      timeout
-    ]).then(function (html) {
-      if (seq !== goSeq) return;
+    /* Khong fallback theo timeout khi fetch con chay: bat ky moc nao
+       (5s cu, 15s sau rollback #547) cung lam location.assign huy
+       body dang tai tren mang cham hon moc do -> failed/cancelled
+       du server tra 200. Sau 15s chi doi nhan bao mang cham, van cho
+       dung fetch do; chi fallback khi fetch loi that. Hover/prefetch
+       dang chay thi dung chung promise, khong fetch lan hai. */
+    setTimeout(function () {
+      if (seq === goSeq && pendingView === path && loadingEl) {
+        loadingEl.lastChild.textContent = 'Mạng chậm, vẫn đang tải…';
+      }
+    }, 15000);
+    fetchContentHtml(path).then(function (html) {
       var tpl = document.createElement('template');
       tpl.innerHTML = html;
+      if (seq !== goSeq) {
+        /* Chuyen tab nhanh khi fetch dang chay: giu DOM dung san de
+           lan bam lai khong fetch lai cung content. */
+        if (!cache[path] && !prebuilt[path] && path !== shownView) {
+          prebuilt[path] = tpl.content;
+        }
+        return;
+      }
       return activate(path, tpl.content, seq);
     }).catch(function () {
       if (seq !== goSeq) return;
