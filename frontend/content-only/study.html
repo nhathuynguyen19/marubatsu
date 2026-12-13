@@ -915,6 +915,13 @@
    * (đã tải hết khi chọn bài qua getLessonCharacters); chưa có thì tải
    * mạng như cũ rồi lưu lại vào kho để lần sau dedupe. Không throw. */
   function fetchStroke(ch) {
+    /* Chỉ kanji/kana mới có nét; số fullwidth/latin/dấu câu bỏ qua,
+       không GET /catalog/characters/{ch} -> 404 (log live 13/12). */
+    var code = ch && ch.length === 1 ? ch.charCodeAt(0) : 0;
+    var hasStroke = (code >= 0x3040 && code <= 0x30FF) || (code >= 0x3400 && code <= 0x4DBF) ||
+      (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0xF900 && code <= 0xFAFF) ||
+      code === 0x3005 || code === 0x3007;
+    if (!hasStroke) { strokeCache[ch] = null; return Promise.resolve(null); }
     if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
     if (window.MarubatsuCache && window.MarubatsuCache.getCharacter) {
       return window.MarubatsuCache.getCharacter(ch).then(function (entry) {

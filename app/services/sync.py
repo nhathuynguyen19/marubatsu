@@ -56,6 +56,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -177,6 +178,8 @@ class StatePushItem:
     grammar_course_id: UUID | None = None
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
+    guide_seen: bool | None = None
+    selected_lesson_ids: list | None = None
     checkpoint: dict | None = None
     write_mode: str | None = None
     sound_on: bool | None = None
@@ -407,8 +410,39 @@ class DefaultSyncService(ServiceBase):
 
     # -- Đẩy tiến độ theo lô (POST /sync/push) -------------------------
 
-    @atomic
     async def push(
+        self,
+        *,
+        user_id: UUID,
+        progress: list[ProgressPushItem],
+        states: list[StatePushItem],
+        mode: str = "newer_wins",
+        custom_words: list[CustomWordPushItem] | None = None,
+    ) -> FullCatalog:
+        # Đua ghi đồng thời (chấm POST grade / push khác chèn cùng
+        # dòng progress/state/custom giữa lúc push đọc bản cũ và
+        # flush) làm unique violation -> 500 cả lô (log live 13/12
+        # 21:35: uq_learning_progress_user_word). Transaction đã
+        # rollback bởi @atomic; thử lại nguyên lô: lần sau đọc thấy
+        # dòng vừa chèn và gộp newer-wins/merge như thường, không
+        # nhân đôi. Tối đa 3 lần, lỗi khác vẫn nổi lên ngay.
+        last_exc: IntegrityError | None = None
+        for _attempt in range(3):
+            try:
+                return await self._push_once(
+                    user_id=user_id,
+                    progress=progress,
+                    states=states,
+                    mode=mode,
+                    custom_words=custom_words,
+                )
+            except IntegrityError as exc:
+                last_exc = exc
+        assert last_exc is not None
+        raise last_exc
+
+    @atomic
+    async def _push_once(
         self,
         *,
         user_id: UUID,
@@ -709,6 +743,10 @@ class DefaultSyncService(ServiceBase):
     async def _push_state(
         self, user_id: UUID, item: StatePushItem
     ) -> None:
+        if item.guide_seen is not None:
+            merged = dict(item.checkpoint or {})
+            merged["guide_seen"] = bool(item.guide_seen)
+            item.checkpoint = merged
         # Client cũ chỉ gửi checkpoint: suy khóa/bài đang học V15.
         if isinstance(item.checkpoint, dict):
             for field, key in (
