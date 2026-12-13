@@ -752,7 +752,7 @@
             <p class="stat-due-num text-[13px] font-medium mt-1">Đến hạn ôn</p>
           </div>
           <div>
-            <p id="statTotal" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
+            <p id="statTotal" data-count="words" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
             <p class="stat-total-num text-[13px] font-medium mt-1">Tổng số từ</p>
           </div>
         </div>
@@ -771,7 +771,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ tổng</p>
-              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng … từ</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng <span data-count="words">…</span> từ</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -1885,6 +1885,14 @@
         var savedStats = JSON.parse(localStorage.getItem("marubatsu-sidebar-stats") || "null");
         if (savedStats && typeof savedStats.total === "number") knownTotal = savedStats.total;
       } catch (e) {}
+      /* So du phong server dien san trong DOM (data-count, tu counts
+       * DB) cung la tong da biet: khong ghi de bang "…" khi catalog
+       * chua tai du (Marketing 14/12). */
+      if (knownTotal === null) {
+        var fbEl = document.getElementById("statTotal");
+        var fbNum = fbEl ? parseInt(String(fbEl.textContent).replace(/[^0-9]/g, ""), 10) : NaN;
+        if (isFinite(fbNum) && fbNum > 0) knownTotal = fbNum;
+      }
       if (knownTotal !== null) {
         setText("statTotal", String(knownTotal));
         setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + String(knownTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " từ");
