@@ -47,6 +47,12 @@ const catalog = {
       reading: "こんにちは", meaning: "Xin chào (ban ngày)." },
     { id: "w11", lesson_id: "l1", written_form: "おはようございます",
       reading: "おはようございます", meaning: "Chào buổi sáng." },
+    { id: "w13", lesson_id: "l1", written_form: "あいさつ",
+      reading: "あいさつ", meaning: "chào hỏi" },
+    { id: "w14", lesson_id: "l1", written_form: "こんばんは",
+      reading: "こんばんは", meaning: "Chào buổi tối." },
+    { id: "w15", lesson_id: "l1", written_form: "ほっ",
+      reading: "ほっ", meaning: "phủ; ngạc nhiên khi hỏi" },
     { id: "w12", lesson_id: "l1", written_form: "出来ます",
       reading: "できます", meaning: "có thể nói được (ngôn ngữ)" },
     { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
@@ -282,6 +288,13 @@ console.log(JSON.stringify({
       ["cho mình hỏi chút được không", "greeting", false, "kind:permission", ""],
       ["bạn giúp mình được không", "greeting", false, "kind:permission", ""],
       ["bạn khỏe không", "greeting", false, "kind:wellbeing", ""],
+      ["hỏi gì", "greeting", false, "kind:what-to-ask", ""],
+      ["nên hỏi gì", "greeting", false, "kind:what-to-ask", ""],
+      ["bạn làm được gì", "greeting", false, "kind:what-to-ask", ""],
+      ["có thể hỏi gì", "greeting", false, "kind:what-to-ask", ""],
+      ["cách để chào buổi sáng", "translation", true, "ctx:おはようございます", ""],
+      ["cách chào buổi tối", "translation", true, "ctx:こんばんは", ""],
+      ["chào buổi sáng tiếng Nhật nói thế nào", "translation", true, "ctx:おはようございます", ""],
       ["cách để chào hỏi", "translation", true, "ctx:こんにちは", ""],
       ["làm thế nào để chào hỏi", "translation", true, "ctx:こんにちは", ""],
       ["cách cảm ơn", "translation", true, "ctx:ありがとうございます", ""],
@@ -407,6 +420,28 @@ console.log(JSON.stringify({
         greetHits, greetQ),
       modelUsable: c.validateAnswer(
         "こんにちは。[1]\n(Chào bạn — ban ngày.)", greetHits, greetQ),
+      morning: askHow("cách để chào buổi sáng"),
+      evening: askHow("cách chào buổi tối"),
+      whatToAsk: askHow("hỏi gì"),
+      modelWhatToAskBad: c.validateAnswer("ほっ — phủ.", [], "hỏi gì"),
+      modelWhatToAskOk: c.validateAnswer(
+        "Bạn cứ hỏi mình về từ vựng, ngữ pháp, kanji hoặc cách nói một câu bằng tiếng Nhật nhé.",
+        [], "hỏi gì"),
+      modelMorningOk: c.validateAnswer(
+        "おはようございます。[1]\n(Chào buổi sáng.)",
+        c.searchWithContext(idx, "cách để chào buổi sáng", 12),
+        "cách để chào buổi sáng"),
+      modelMorningWrongTime: c.validateAnswer(
+        "こんにちは。[1]\n(Chào buổi sáng.)",
+        c.searchWithContext(idx, "cách để chào buổi sáng", 12),
+        "cách để chào buổi sáng"),
+      modelEveningWrongTime: c.validateAnswer(
+        "おはようございます。[1]\n(Chào buổi tối.)",
+        c.searchWithContext(idx, "cách chào buổi tối", 12),
+        "cách chào buổi tối"),
+      whatToAskReq: JSON.parse(c.providerRequest(
+        { baseUrl: "https://x.example/v1", model: "m", apiKey: "K" },
+        "hỏi gì", []).options.body),
       modelGreetingRepeat: c.validateAnswer(
         "Chào bạn. Hỏi mình một từ, mẫu ngữ pháp, chữ kanji hoặc cách viết một câu bằng tiếng Nhật nhé.",
         [], "hello")
@@ -958,6 +993,29 @@ def test_conversation_and_howto_speech_acts(result):
         assert "かぞくは [số]にんです" in fam["context"]
         assert any("かぞくは [số]にんです" in c["label"]
                    for c in fam["cites"]), fam["cites"]
+    # Live 14/12: "hoi gi" tra tu ngau nhien ほっ; "cach de chao
+    # buoi sang" bi an vi model khong khop du lieu.
+    wta = how["whatToAsk"]
+    assert wta["cls"]["category"] == "greeting"
+    assert wta["relevant"] is False and wta["ids"] == []
+    assert wta["template"] == "" and wta["cites"] == []
+    assert how["modelWhatToAskBad"] == "what-to-ask-offtopic"
+    assert how["modelWhatToAskOk"] is None
+    assert "gợi ý ngắn các chủ đề" in \
+        how["whatToAskReq"]["messages"][-1]["content"]
+    morning = how["morning"]
+    assert morning["analysis"]["howTo"] is True
+    assert morning["analysis"]["speechAct"] == "greeting"
+    assert morning["analysis"]["target"] == "chào buổi sáng"
+    assert morning["relevant"] is True and morning["template"] == ""
+    assert "おはようございます" in morning["context"]
+    assert "word:w11" in morning["ids"], morning["ids"]
+    assert any("おはようございます" in c["label"]
+               for c in morning["cites"]), morning["cites"]
+    assert how["modelMorningOk"] is None
+    assert how["modelMorningWrongTime"] == "greeting-time-mismatch"
+    assert how["modelEveningWrongTime"] == "greeting-time-mismatch"
+    assert "word:w14" in how["evening"]["ids"]
     assert how["modelNoUsable"] == "howto-no-usable-result"
     assert how["modelUsable"] is None
     assert how["modelHowtoLead"] == "howto-result-not-first"
