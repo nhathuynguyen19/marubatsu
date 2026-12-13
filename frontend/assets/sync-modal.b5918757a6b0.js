@@ -35,6 +35,7 @@
    * dong bo; Dang xuat giu dau de dang nhap lai hien ngay. */
   var SYNC_PENDING_KEY_PREFIX = "marubatsu-sync-pending-v1:";
   var STUDY_SCOPE = "study";
+  var LAST_SYNC_KEY = "marubatsu-last-sync-at"; // auth.js doc de hien dropdown
 
   var els = null;          // {banner, bannerDesc, overlay, card, toast}
   var checkPromise = null; // check() dang chay (chong mo trung)
@@ -65,6 +66,14 @@
       else { ev = document.createEvent("Event"); ev.initEvent(name, false, false); ev.detail = detail || {}; }
       window.dispatchEvent(ev);
     } catch (e) {}
+  }
+  /* Moi duong dong bo THANH CONG (tu dong nen/may tin cay/modal/thu
+   * cong) deu ghi moc + phat su kien de dropdown profile cap nhat ngay,
+   * khong can reload (Chu tich 09:25 13/12). */
+  function markLastSync() {
+    var at = Date.now();
+    lsSet(LAST_SYNC_KEY, String(at));
+    emit("marubatsu:last-sync", { at: at });
   }
   function apiBase() {
     return window.location && window.location.port === "3000"
@@ -642,6 +651,7 @@
       setFlag(p.uid, "synced");
       syncInFlight = false;
       clearPendingChoice(p.uid);
+      markLastSync();
       showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
       closeChoices("synced", merged);
     }).catch(function (err) {
@@ -705,6 +715,7 @@
       if (merged) applyFullToLocal(merged, true, uid);
       setFlag(uid, "synced");
       clearPendingChoice(uid);
+      markLastSync();
       return { shown: false, reason: reason, full: merged || null };
     }).catch(function (err) {
       syncInFlight = false;
@@ -810,6 +821,7 @@
       }
       var built = buildPushBody(null, gradeCache, studyState);
       if (!built.body.progress.length && !built.body.states.length) {
+        markLastSync();
         if (opts.notify) showToast("Đã đồng bộ");
         return { pushed: 0, skipped422: 0, loggedIn: true };
       }
@@ -830,6 +842,7 @@
           writeCaches(gradeCache, studyState, uid);
         }
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
+        markLastSync();
         if (opts.notify) showToast("Đã đồng bộ");
         emit("marubatsu:sync-now-done", { pushed: pushedN });
         return { pushed: pushedN, skipped422: 0, loggedIn: true };
