@@ -19,6 +19,7 @@ from starlette.middleware.gzip import GZipMiddleware
 # mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
 logging.basicConfig(level=logging.INFO)
 
+from app.audit_context import AuditContextMiddleware
 from app.config import settings
 from app.db import AsyncSessionLocal
 from app.abuse_trace import AbuseTraceMiddleware, save_alert_to_db
@@ -146,6 +147,9 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(PayloadGuardMiddleware)
+# Audit V32: context actor/request cho trigger db_audit_log
+# (chỉ request ghi; xem app.audit_context).
+app.add_middleware(AuditContextMiddleware)
 
 # Truy vết tải dữ liệu bất thường (chống crawl 13/12: chỉ điều khoản +
 # truy vết, không DRM/chặn thêm). Chỉ quan sát GET hàng loạt trong RAM,

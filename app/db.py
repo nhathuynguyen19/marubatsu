@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from .audit_context import install_audit_context_listener
 from .config import settings
 
 engine = create_async_engine(
@@ -32,6 +33,10 @@ engine = create_async_engine(
 AsyncSessionLocal = async_sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False
 )
+
+# Audit V32: transaction ghi qua API tự đặt app.audit_* context
+# (actor/source/request_id) cho trigger db_audit_log.
+install_audit_context_listener(AsyncSessionLocal)
 
 
 async def get_session():
