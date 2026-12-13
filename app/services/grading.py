@@ -22,6 +22,7 @@ vật lý dòng (không có dòng nghĩa là "chưa đánh dấu").
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Protocol
 from uuid import UUID
@@ -43,6 +44,8 @@ from .errors import (
     NotFoundError,
     ValidationError,
 )
+
+_log = logging.getLogger("marubatsu.grading")
 
 
 class GradingService(Protocol):
@@ -266,21 +269,25 @@ class DefaultGradingService(ServiceBase):
                 row = await self._progress.update(existing)
             # Ranking: chỉ từ Kho đang hiện, cùng transaction.
             # Custom 0 điểm; sync không đi qua đây nên không sinh điểm.
-            if (
-                self._ranking is not None
-                and word_id is not None
-                and not word_deleted
-            ):
-                await self._ranking.record_grade(
-                    user_id=user_id,
-                    word_id=word_id,
-                    grade=grade,
-                    existing_mastery=prev_mastery,
-                    ever_known=prev_ever,
-                    last_marked_at=prev_marked,
-                    now=marked_at,
-                    client_event_id=client_event_id,
-                )
+            if word_id is not None and not word_deleted:
+                if self._ranking is None:
+                    # Cảnh báo mất điểm âm thầm như đường sync:
+                    # đủ điều kiện mà recorder thiếu (wiring lỗi).
+                    _log.error(
+                        "ranking_alert grade eligible=1 "
+                        "recorder_missing=1 points_not_recorded=1"
+                    )
+                else:
+                    await self._ranking.record_grade(
+                        user_id=user_id,
+                        word_id=word_id,
+                        grade=grade,
+                        existing_mastery=prev_mastery,
+                        ever_known=prev_ever,
+                        last_marked_at=prev_marked,
+                        now=marked_at,
+                        client_event_id=client_event_id,
+                    )
             await self._commit()
             invalidate_ranking_cache()
             return row
