@@ -20,8 +20,10 @@ def test_dom_prebuilt_idle_without_running_script_or_data_get():
     assert "saveData" in SHELL and "2g" in SHELL
     prefetch = SHELL.split("function prefetchView", 1)[1].split(
         "function schedulePrefetch", 1)[0]
-    # Dựng DOM chỉ fetch/parse HTML tĩnh.
-    assert "/content-only/" in prefetch
+    # Dựng DOM chỉ đọc HTML tĩnh qua fetchContentHtml (Cache API trước,
+    # dedupe hover/click); URL content-only nằm trong hàm dùng chung.
+    assert "fetchContentHtml(path)" in prefetch
+    assert "/content-only/" in SHELL
     assert "executeScripts" not in prefetch
     assert "/ranking/data" not in prefetch
     # Bấm tab dùng fragment dựng sẵn, lúc đó mới chạy script (activate).
