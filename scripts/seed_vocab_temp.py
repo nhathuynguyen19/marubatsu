@@ -62,6 +62,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
+from app.services.origin_lesson import earliest_lesson_id
 from app.models import (
     Course,
     Lesson,
@@ -106,7 +107,15 @@ async def main() -> None:
         id_to_kept: dict[str, uuid.UUID] = {}
         appearances: list[tuple[str, str, str, str]] = []  # (course, lesson, kind, word_id)
         for course in sorted(vocab["courses"], key=lambda c: COURSE_ORDER.index(c["code"])):
-            for lesson in course["lessons"]:
+            # Bài gốc = occurrence sớm nhất: duyệt bài theo số bài,
+            # Katsudoo trước Rikai, không tin thứ tự file.
+            for lesson in sorted(
+                course["lessons"],
+                key=lambda l: (
+                    int(LESSON_RE.fullmatch(l["name"]).group(1)),
+                    0 if LESSON_RE.fullmatch(l["name"]).group(2) == "Katsudoo" else 1,
+                ),
+            ):
                 for w in lesson["words"]:
                     if "ref" in w:
                         appearances.append((course["code"], lesson["name"], "ref", w["ref"]))
@@ -181,13 +190,26 @@ async def main() -> None:
         # conflict. Trùng bản đang hiện (kể cả khác reading) thì liên
         # kết occurrence vào bản hiện đó, không tạo bản thứ hai.
         existing_by_form: dict[str, Word] = {}
+        existing_by_pair: dict[tuple[str, str], Word] = {}
         for row in (await s.execute(select(Word))).scalars().all():
             prev = existing_by_form.get(row.written_form)
             if prev is None or (prev.is_deleted and not row.is_deleted):
                 existing_by_form[row.written_form] = row
+            # Đa reading: khớp đúng cặp (form, reading) trước, để
+            # occurrence không liên kết nhầm bản reading khác.
+            prev_pair = existing_by_pair.get((row.written_form, row.reading))
+            if prev_pair is None or (prev_pair.is_deleted and not row.is_deleted):
+                existing_by_pair[(row.written_form, row.reading)] = row
         # lesson đầu tiên của mỗi từ chính (để gán words.lesson_id)
         first_lesson: dict[uuid.UUID, uuid.UUID] = {}
-        for course_code, lesson_name, _kind, wid in appearances:
+        for course_code, lesson_name, _kind, wid in sorted(
+            appearances,
+            key=lambda a: (
+                COURSE_ORDER.index(a[0]),
+                int(LESSON_RE.fullmatch(a[1]).group(1)),
+                0 if LESSON_RE.fullmatch(a[1]).group(2) == "Katsudoo" else 1,
+            ),
+        ):
             kept_id = id_to_kept[wid]
             lid = lesson_ids[(course_code, lesson_name)]
             first_lesson.setdefault(kept_id, lid)
@@ -196,7 +218,7 @@ async def main() -> None:
         conflicts_deleted_form: list[str] = []
         for key, w in kept.items():
             seed_id = uuid.UUID(w["id"])
-            existing = existing_by_form.get(w["word"])
+            existing = existing_by_pair.get((w["word"], w["reading"])) or existing_by_form.get(w["word"])
             if existing is not None and existing.is_deleted:
                 target_id[seed_id] = None
                 conflicts_deleted_form.append(w["word"])
@@ -277,6 +299,47 @@ async def main() -> None:
                 s.add(WordCharacter(word_id=wid, character_id=cid, position_in_word=pos))
                 existing_links.add((wid, cid, pos))
                 stats["word_characters_inserted"] += 1
+
+        # ---- Bài gốc theo occurrence sớm nhất (13/12) ----
+        # Từ đã có sẵn được liên kết occurrence ở bài sớm hơn thì
+        # tính lại words.lesson_id trong cùng transaction; chỉ đổi
+        # lesson_id + edited_at, progress/custom/state giữ nguyên.
+        # Conflict xóa mềm (target None) không đụng, không khôi phục.
+        await s.flush()
+        target_ids = {tid for tid in target_id.values() if tid is not None}
+        if target_ids:
+            lesson_rows = {
+                row.id: row
+                for row in (await s.execute(select(Lesson))).scalars().all()
+            }
+            course_rows = {
+                row.id: row
+                for row in (await s.execute(select(Course))).scalars().all()
+            }
+            occ_rows: dict[uuid.UUID, list] = {}
+            for row in (await s.execute(select(WordOccurrence))).scalars().all():
+                if row.word_id in target_ids:
+                    occ_rows.setdefault(row.word_id, []).append(row)
+            for row in (await s.execute(select(Word))).scalars().all():
+                if row.id not in target_ids or row.is_deleted:
+                    continue
+                rows = []
+                for occ in occ_rows.get(row.id, []):
+                    lesson = lesson_rows.get(occ.lesson_id)
+                    if lesson is None:
+                        continue
+                    course = course_rows.get(lesson.course_id)
+                    if course is None:
+                        continue
+                    rows.append(
+                        (course.code, lesson.lesson_number,
+                         lesson.book_type, lesson.id)
+                    )
+                earliest = earliest_lesson_id(rows)
+                if earliest is not None and earliest != row.lesson_id:
+                    row.lesson_id = earliest
+                    row.edited_at = now
+                    stats["words_origin_recomputed"] += 1
 
         await s.commit()
 
