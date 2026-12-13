@@ -9,6 +9,9 @@ serve.py local, roi chay 2 test doi chieu trong
 - OLD_ROUTES + /index + /home: 301 ve route tieng Anh moi.
 - URL .html cu: 301 ve route sach (FILE_TO_ROUTE); .html khong co trong
   ROUTES thi phuc vu file neu co tren dia.
+- URL trang co gach cheo cuoi (/study/): 301 mot buoc ve canonical
+  khong gach, giu query string; asset/API/content-only/sw.js co gach
+  cheo cuoi khong phuc vu file, khong 301 trang (404).
 - /__version: text/plain max_mtime (repr float), no-store.
 - /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
 - /sw.js: ten CACHE tu dong theo noi dung ban build (content-addressed,
@@ -363,22 +366,46 @@ def _not_found_page(root: Path) -> Response:
     raise HTTPException(status_code=404, detail="Not Found")
 
 
+def _canonical_target(urlpath: str) -> str | None:
+    """Canonical cua 1 duong dan trang (da bo gach cheo cuoi), None neu
+    khong phai trang: route sach tu tham chieu, route cu/.html/index/
+    home ve thang route moi (301 mot buoc, khong chuoi chuyen huong)."""
+    if urlpath in ROUTES and urlpath != "/":
+        return urlpath
+    if urlpath in OLD_ROUTES:
+        return OLD_ROUTES[urlpath]
+    if urlpath == "/index":
+        return "/study"
+    if urlpath == "/home":
+        return "/"
+    if urlpath.endswith(".html"):
+        return FILE_TO_ROUTE.get(urlpath[1:])
+    return None
+
+
+def _redirect_301(target: str, query: str = "") -> RedirectResponse:
+    return RedirectResponse(
+        url=target + ("?" + query if query else ""), status_code=301
+    )
+
+
 def _resolve(
     root: Path, urlpath: str, request: Request | None = None
 ) -> Response:
     """Giai quyet 1 duong dan nhu serve.py (da bo dau '/' cuoi, tru '/')."""
     if urlpath in ROUTES:
         return _serve_html(root, ROUTES[urlpath], route=urlpath, request=request)
+    query = request.url.query if request is not None else ""
     if urlpath in OLD_ROUTES:
-        return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
+        return _redirect_301(OLD_ROUTES[urlpath], query)
     if urlpath == "/index":
-        return RedirectResponse(url="/study", status_code=301)
+        return _redirect_301("/study", query)
     if urlpath == "/home":
-        return RedirectResponse(url="/", status_code=301)
+        return _redirect_301("/", query)
     if urlpath.endswith(".html"):
         target = FILE_TO_ROUTE.get(urlpath[1:])
         if target is not None:
-            return RedirectResponse(url=target, status_code=301)
+            return _redirect_301(target, query)
     if urlpath == "/sw.js" and (root / "sw.js").is_file():
         # CACHE tu dong theo ban build: thay placeholder luc phuc vu,
         # khong sua file tren dia (xem build_cache_name).
@@ -442,13 +469,25 @@ def create_frontend_router(root: Path) -> APIRouter:
     async def catch_all(path: str, request: Request):
         urlpath = "/" + path
         if len(urlpath) > 1 and urlpath.endswith("/"):
-            urlpath = urlpath.rstrip("/")
+            # Gach cheo cuoi: trang 301 mot buoc ve canonical khong
+            # gach, giu query; khong phai trang (asset/API/content-
+            # only/sw.js/la) thi 404 — khong phuc vu file qua ban co
+            # gach cheo, khong 301 trang. API that dang ky truoc
+            # frontend nen khong toi day; chi GET moi vao catch-all,
+            # POST khong bi 301 trang.
+            stripped_path = urlpath.rstrip("/") or "/"
+            target = _canonical_target(stripped_path)
+            if target is not None:
+                return _redirect_301(target, request.url.query)
+            if stripped_path.lstrip("/").startswith(API_PREFIXES):
+                raise HTTPException(status_code=404, detail="Not Found")
+            return _not_found_page(root)
         if urlpath in ROUTES or urlpath in OLD_ROUTES:
             return _resolve(root, urlpath, request)
         # Duong dan API la ma (vd /study/xyz): tra 404 JSON nhu FastAPI.
         stripped = urlpath.lstrip("/")
         if stripped.startswith(API_PREFIXES):
             raise HTTPException(status_code=404, detail="Not Found")
-        return _resolve(root, urlpath)
+        return _resolve(root, urlpath, request)
 
     return router
