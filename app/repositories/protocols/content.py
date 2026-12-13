@@ -117,6 +117,21 @@ class WordRepository(EntityRepository[Word]):
         là trùng Kho."""
         ...
 
+    async def list_by_written_form(
+        self,
+        written_form: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[Word]:
+        """Mọi từ Kho cùng written_form (luật trùng chỉ theo mặt chữ,
+        gồm bản xóa mềm khi include_deleted) — có thể >1 dòng ở dữ
+        liệu cũ đa reading, bên gọi không được giả định duy nhất."""
+        ...
+
     async def list_by_lesson(
         self,
         lesson_id: UUID,

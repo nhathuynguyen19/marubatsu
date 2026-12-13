@@ -239,6 +239,30 @@ class PostgresCustomWordRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def list_by_word_id(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.word_id == word_id)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def list_by_lesson(
         self,
         lesson_id: UUID,
@@ -387,6 +411,22 @@ class PostgresLearningProgressRepository(
             .where(LearningProgress.custom_word_id == custom_word_id)
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_word(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[LearningProgress]:
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.word_id == word_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_user_targets(
         self,

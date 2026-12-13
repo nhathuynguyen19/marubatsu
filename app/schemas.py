@@ -415,6 +415,19 @@ class CustomWordResultOut(BaseModel):
     duplicate: CustomWordDuplicateOut | None = None
 
 
+class HardDeleteWordImpactOut(BaseModel):
+    word_id: UUID
+    written_form: str
+    custom_links: int
+    study_states: int
+    checkpoint_states: int
+    word_kanji: int
+    word_characters: int
+    occurrences: int
+    progress_rows: int
+    progress_users: int
+
+
 class ElectionResultOut(BaseModel):
     kind: str
     word_id: UUID

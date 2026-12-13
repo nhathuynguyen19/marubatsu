@@ -117,6 +117,19 @@ class CustomWordRepository(EntityRepository[CustomWord]):
         """Mọi từ tự tạo của một user."""
         ...
 
+    async def list_by_word_id(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        """Mọi custom đang link tới từ Kho này (kể cả đã xóa mềm khi
+        include_deleted) — đếm/unlink trước hard-delete từ Kho."""
+        ...
+
     async def list_by_lesson(
         self,
         lesson_id: UUID,
@@ -201,6 +214,17 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
     ) -> LearningProgress | None:
         """Tiến độ của user trên một từ tự tạo
         (UNIQUE(user_id, custom_word_id))."""
+        ...
+
+    async def list_by_word(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[LearningProgress]:
+        """Mọi tiến độ trên một từ Kho (mọi user) — đếm trước
+        hard-delete, phá hủy progress phải xác nhận riêng."""
         ...
 
     async def list_by_user_targets(
