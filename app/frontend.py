@@ -225,6 +225,31 @@ def _counts_from_request(request: Request | None) -> dict | None:
     }
 
 
+_COUNT_FALLBACK_RE = re.compile(
+    r'(data-count="(courses|lessons|words|occurrences|grammar_points|'
+    r'kanji|foundations|written_characters)">)…(<)'
+)
+
+
+def _fill_count_fallbacks(data: bytes, counts: dict | None) -> bytes:
+    """Dien so du phong vao than trang /gioi-thieu cho crawler khong JS.
+
+    Nguon counts la cache backend (database, tai kiem tra 60s/dirty),
+    cung nguon meta/OG/JSON-LD — khong ghi cung so trong HTML/source,
+    khong so cu khi cache chua san (giu placeholder "…"). JS client
+    van ghi de bang counts dong tuoi qua /sync/version khi mo trang."""
+    if not counts:
+        return data
+
+    def repl(m: re.Match) -> str:
+        value = counts.get(m.group(2))
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            return m.group(0)
+        return m.group(1) + f"{value:,}".replace(",", ".") + m.group(3)
+
+    return _COUNT_FALLBACK_RE.sub(repl, data.decode("utf-8")).encode("utf-8")
+
+
 def _serve_html(
     root: Path,
     rel_file: str,
@@ -241,10 +266,13 @@ def _serve_html(
     # (seo import ROUTES tu file nay).
     from app.seo import seo_head_tags
 
+    counts = _counts_from_request(request)
+    if route == "/gioi-thieu":
+        data = _fill_count_fallbacks(data, counts)
     head_marker = b"</head>"
     head_idx = data.lower().find(head_marker)
     if head_idx >= 0:
-        data = data[:head_idx] + seo_head_tags(route, request, _counts_from_request(request)) + data[head_idx:]
+        data = data[:head_idx] + seo_head_tags(route, request, counts) + data[head_idx:]
     marker = b"</body>"
     idx = data.lower().rfind(marker)
     if idx >= 0:
