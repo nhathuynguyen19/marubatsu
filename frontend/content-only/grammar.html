@@ -6,6 +6,11 @@
   .dark mark { background: rgba(245, 197, 66, 0.45); }
   .grammar-toggle svg { transition: transform .2s ease; }
   .grammar-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  /* Du lieu that co URL/token dai khong ngat duoc trong nghia/cong thuc
+     (vd A2-1 L7: link marugoto-online.jp dai 255px > cot tablet 198px)
+     gay tran ngang 16px o 768px. Cho phep ngat token dai trong the +
+     modal, khong cat noi dung. overflow-wrap ke thua xuong con. */
+  .grammar-card, #grammarModalBody { overflow-wrap: anywhere; }
 </style>
 <!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
