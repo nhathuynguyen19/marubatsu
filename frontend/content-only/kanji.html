@@ -88,25 +88,45 @@
       </section>
       <p id="kanjiFootnote" class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Chạm vào một chữ để xem chi tiết.</p>
     </main>
-<!-- Modal xem chi tiết kanji -->
-<div id="kanjiModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
+     partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
+     trang Kanji (bam chu trong danh sach); logic o
+     assets/kanji-modal.54bb561a9a5d.js (window.MarubatsuKanjiModal). Khong dung
+     ban modal rieng o tung trang. z-index inline 80: tren
+     the/header/bottomnav, duoi feedback (90)/tour (95); class
+     Tailwind z-[80] khong chac co trong app.css da build. -->
+<div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-label="Giải nghĩa chữ Kanji">
   <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
-    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
     <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
-    <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2" style="white-space:pre-line"></p>
-    <p id="kanjiModalMeaning" class="text-[15px] mt-3" style="white-space:pre-line"></p>
-    <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
+    <p id="kanjiModalContext" class="hidden text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+    <p id="kanjiModalHanViet" class="text-[15px] mt-3"></p>
+    <p id="kanjiModalMeaning" class="text-[15px] mt-1"></p>
+    <p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1"></p>
+    <p id="kanjiModalOn" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
+    <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
-      <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
-      <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
-      <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+      <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
+        <span>Thứ tự nét viết</span>
+        <span class="inline-flex items-center gap-1 text-gray-400 dark:text-gray-500">
+          <span id="kanjiStrokeToggleLabel">Mở rộng</span>
+          <svg id="kanjiStrokeChevron" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div id="kanjiStrokePanel" class="hidden pt-3">
+        <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
+        <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+      </div>
     </div>
+    <div id="kanjiModalSiblings" class="hidden mt-4 flex flex-wrap gap-2"></div>
   </div>
 </div>
 <script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/kanji-modal.54bb561a9a5d.js" defer></script>
 <script src="assets/auth.b59fec8f504e.js" defer></script>
 <script>
 (function(){
@@ -292,7 +312,7 @@
     li.querySelector('.kanji-reading').textContent = readingLines(k).join(' · ');
     li.querySelector('.kanji-meaning').textContent = meaningLines(k).join(' · ');
     li.querySelector('.kanji-meta').textContent = k.strokes + ' nét' + (k.lessonName ? ' · ' + k.lessonName : '');
-    li.addEventListener('click', function () { openModal(k); });
+    li.addEventListener('click', function () { openModal(k, li); });
     return li;
   }
   function filtered() {
@@ -467,56 +487,22 @@
     render();
   });
   if (retryButton) retryButton.addEventListener('click', loadKanjiFromApi);
-  /* ---- Modal chi tiet ---- */
-  var modal = document.getElementById('kanjiModal');
-  function openModal(k) {
-    document.getElementById('kanjiModalChar').textContent = k.kanji;
-    document.getElementById('kanjiModalReading').textContent = readingLines(k).join('\n');
-    document.getElementById('kanjiModalMeaning').textContent = meaningLines(k).join('\n');
-    var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
+  /* ---- Modal chi tiet: dung chung mot ban voi the hoc
+   * (partials/kanji-modal.html + assets/kanji-modal.54bb561a9a5d.js). Trang Kanji
+   * chi truyen du lieu san + ngu canh khoa/bai, khong siblings. ---- */
+  function openModal(k, rowEl) {
+    var meta = (k.course ? k.course : '') + (k.lessonName ? (k.course ? ' · ' : '') + k.lessonName : '');
     if (k.lessonNames && k.lessonNames.length > 1) {
-      meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');
+      meta += (meta ? ' · ' : '') + 'Xuất hiện ở: ' + k.lessonNames.join(', ');
     }
-    document.getElementById('kanjiModalMeta').textContent = meta;
-    loadStrokeOrder(k);
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
-  /* Lấy thứ tự nét đúng chữ và vẽ SVG; chưa có nét thì ẩn hộp. */
-  function loadStrokeOrder(k) {
-    var box = document.getElementById('kanjiStrokeBox');
-    var holder = document.getElementById('kanjiStrokeSvg');
-    var note = document.getElementById('kanjiStrokeNote');
-    if (!box || !holder) return;
-    box.classList.add('hidden');
-    holder.innerHTML = '';
-    function draw(paths) {
-      if (!paths || !paths.length) return;
-      var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + k.kanji + '">';
-      paths.forEach(function (dAttr, i) {
-        svg += '<path d="' + dAttr + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="' + (0.35 + 0.65 * (i + 1) / paths.length) + '"/>';
+    if (window.MarubatsuKanjiModal) {
+      window.MarubatsuKanjiModal.open(k.kanji, {
+        data: k,
+        context: meta,
+        returnFocusTo: rowEl || null
       });
-      svg += '</svg>';
-      holder.innerHTML = svg;
-      if (note) note.textContent = paths.length + ' nét · nét đậm dần theo thứ tự viết';
-      box.classList.remove('hidden');
     }
-    /* Dùng nét đã có trong dữ liệu; nếu chưa có thì tải riêng theo chữ. */
-    if (k.strokePaths && k.strokePaths.length) { draw(k.strokePaths); return; }
-    fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(k.kanji), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) {
-        var sd = d && d.stroke_data;
-        draw(sd && Array.isArray(sd.p) ? sd.p : null);
-      }).catch(function () {});
   }
-  function closeModal() {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-  document.getElementById('kanjiModalClose').addEventListener('click', closeModal);
-  document.getElementById('kanjiModalBackdrop').addEventListener('click', closeModal);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
   render();
   loadKanjiFromApi();
 })();

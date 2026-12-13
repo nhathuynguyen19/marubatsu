@@ -1,0 +1,37 @@
+<!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
+     partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
+     trang Kanji (bam chu trong danh sach); logic o
+     assets/kanji-modal.js (window.MarubatsuKanjiModal). Khong dung
+     ban modal rieng o tung trang. z-index inline 80: tren
+     the/header/bottomnav, duoi feedback (90)/tour (95); class
+     Tailwind z-[80] khong chac co trong app.css da build. -->
+<div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-label="Giải nghĩa chữ Kanji">
+  <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
+    <p id="kanjiModalContext" class="hidden text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+    <p id="kanjiModalHanViet" class="text-[15px] mt-3"></p>
+    <p id="kanjiModalMeaning" class="text-[15px] mt-1"></p>
+    <p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1"></p>
+    <p id="kanjiModalOn" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
+    <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+    <div id="kanjiStrokeBox" class="mt-4 hidden">
+      <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
+        <span>Thứ tự nét viết</span>
+        <span class="inline-flex items-center gap-1 text-gray-400 dark:text-gray-500">
+          <span id="kanjiStrokeToggleLabel">Mở rộng</span>
+          <svg id="kanjiStrokeChevron" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div id="kanjiStrokePanel" class="hidden pt-3">
+        <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
+        <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+      </div>
+    </div>
+    <div id="kanjiModalSiblings" class="hidden mt-4 flex flex-wrap gap-2"></div>
+  </div>
+</div>
