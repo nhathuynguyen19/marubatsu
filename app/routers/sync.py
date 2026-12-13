@@ -152,6 +152,8 @@ async def push_progress(
                 difficulty=item.difficulty,
                 stability=item.stability,
                 ever_known=item.ever_known,
+                grade=item.grade,
+                client_event_id=item.client_event_id,
             )
             for item in body.progress
         ],
@@ -185,8 +187,8 @@ async def push_progress(
             for item in body.custom_words
         ],
     )
-    # Progress gộp có thể đổi bảng trọn đời; tuần/tháng không
-    # sinh điểm từ sync nên giữ cache kỳ.
-    invalidate_ranking_cache(("lifetime",))
+    # Hàng đợi chấm local tính điểm kỳ lúc sync nên invalidate
+    # mọi kỳ (trước đây sync không sinh điểm, chỉ trọn đời).
+    invalidate_ranking_cache()
     background.add_task(record_last_sync_background, user.id)
     return result

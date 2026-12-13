@@ -597,6 +597,11 @@ class SyncPushProgressIn(BaseModel):
     difficulty: float | None = None
     stability: float | None = None
     ever_known: bool = False
+    # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
+    # server tính điểm ranking đúng một lần khi sync; thiếu thì
+    # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
+    grade: str | None = None
+    client_event_id: str | None = None
 
 
 class SyncPushStateIn(BaseModel):
@@ -710,6 +715,11 @@ class SyncPushProgressIn(BaseModel):
     difficulty: float | None = None
     stability: float | None = None
     ever_known: bool = False
+    # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
+    # server tính điểm ranking đúng một lần khi sync; thiếu thì
+    # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
+    grade: str | None = None
+    client_event_id: str | None = None
 
 
 class SyncPushStateIn(BaseModel):

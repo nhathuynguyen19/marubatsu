@@ -124,3 +124,35 @@ def test_stroke_fetch_skips_non_kanji_kana():
         or 0xF900 <= code <= 0xFAFF
         or code in (0x3005, 0x3007)
     )
+
+
+def test_push_queued_grade_awards_ranking_once():
+    w = seed_basic()
+    calls = []
+
+    class StubRecorder:
+        async def record_grade(self, **kw):
+            calls.append(kw)
+            return 10
+
+    w.sync._ranking = StubRecorder()
+    item = ProgressPushItem(
+        word_id=w.w_akarui.id, mastery_level="known",
+        last_marked_at=utc(2026, 12, 13), reps=1, ever_known=True,
+        grade="good", client_event_id="evt-queue-1",
+    )
+    run(w.sync.push(user_id=USER1, progress=[item], states=[]))
+    assert len(calls) == 1
+    assert calls[0]["grade"] == "good"
+    assert calls[0]["client_event_id"] == "evt-queue-1"
+    assert calls[0]["existing_mastery"] is None
+    # Đẩy lại cùng mốc (không mới hơn): không tính điểm lần nữa.
+    run(w.sync.push(user_id=USER1, progress=[item], states=[]))
+    assert len(calls) == 1
+    # Sync thường không grade/event: 0 điểm.
+    plain = ProgressPushItem(
+        word_id=w.w_takai.id, mastery_level="known",
+        last_marked_at=utc(2026, 12, 13), reps=1, ever_known=True,
+    )
+    run(w.sync.push(user_id=USER1, progress=[plain], states=[]))
+    assert len(calls) == 1

@@ -1,9 +1,9 @@
-"""Regression gop dong bo ngam giam request (Chu tich duyet 13/12).
+"""Regression hang doi dong bo duy nhat (Chu tich chot 13/12 21:37).
 
-PUT vi tri debounce 3s/max-wait 5s + flush an tab/roi view/pagehide/
-online; version mot moc throttle chung (offline-data + lookup) +
-Cache-Control max-age=30; auth /__version truoc mutation throttle 60s.
-POST grade giu ngay, khong debounce.
+Thao tac hoc chi local + pending; chỉ nút Đồng bộ / timer 5 phut
+moi sync (1 push gom progress+state, diem ranking luc do).
+Khong version/PUT/grade moi thao tac, khong sync khi mo trang/
+online/chuyen tab.
 """
 
 from pathlib import Path
@@ -20,41 +20,34 @@ LOOKUP = (ROOT / "frontend/src/content/lookup/index.html").read_text(
 AUTH = (ROOT / "frontend/assets/auth.js").read_text(encoding="utf-8")
 
 
-def test_put_debounce_trailing_max_wait_flush():
-    assert "PUT_DEBOUNCE_MS = 3000" in STUDY
-    assert "PUT_MAX_WAIT_MS = 5000" in STUDY
-    # putStudyState chi hen lich, khong PUT thang nhu truoc.
-    sched = STUDY.split("function putStudyState()", 1)[1].split(
-        "/* Flush snapshot", 1)[0]
-    assert "setTimeout" in sched and "flushPutStudyState(false)" in sched
-    assert "authedApi" not in sched
-    # Flush dung cac diem roi trang.
-    assert 'document.addEventListener("visibilitychange"' in STUDY
-    assert 'window.addEventListener("pagehide"' in STUDY
-    assert 'window.addEventListener("online"' in STUDY
-    assert 'view !== "/study"' in STUDY
-    assert "opts.keepalive = true" in STUDY
+def test_study_actions_local_queue_only():
+    # Cham: local + client_event_id + pending, khong POST grade.
+    post = STUDY.split("function postGrade(w, gradeLabel)", 1)[1].split(
+        "function selectedLessonsLoaded()", 1)[0]
+    assert "client_event_id" in post and "markPendingSync()" in post
+    assert "authedApi" not in post and "isLoggedIn" not in post
+    # PUT state: chi local + pending, khong PUT/flush/debounce.
+    put = STUDY.split("function putStudyState()", 1)[1].split(
+        "/* Chuẩn hóa", 1)[0]
+    assert "markPendingSync()" in put and "authedApi" not in put
+    assert "PUT_DEBOUNCE" not in STUDY and "flushPutStudyState" not in STUDY
+    # Mo trang khong sync; timer 5 phut + nut sync la hai duong duy nhat.
+    assert "AUTO_SYNC_MS = 300000" in STUDY
+    assert "chỉ nút Đồng bộ / timer" in STUDY
+    assert "hasPendingSync()" in STUDY.split("function autoSyncTick()",1)[1].split("function pushBeforeRestore",1)[0]
 
 
-def test_put_cross_account_and_sync_push_drop():
-    # Pending gan chu; doi tai khoan thi bo, khong day state nguoi truoc.
-    assert "pendingPutOwner = putOwnerKey()" in STUDY
-    assert "putOwnerKey() !== pendingPutOwner" in STUDY
-    # Sync push da mang state: bo pending, khong PUT trung.
-    assert "state da di kem /sync/push" in STUDY
-    # Grade giu ngay: postGrade van goi API thang, khong qua debounce.
-    assert "grade-word" in STUDY
-
-
-def test_version_shared_throttle_lookup():
-    # Lookup dung chung moc marubatsu-version-checked-at, bo cache-buster.
-    assert "marubatsu-version-checked-at" in LOOKUP
-    assert "checkStalenessAndReload(now - versionAt < 60000)" in LOOKUP
-    assert "/sync/version?_t=" not in LOOKUP
-    # Auth: /__version truoc mutation throttle 60s + keepalive passthrough.
-    assert "__marubatsuFreshCheckedAt" in AUTH
-    assert "opts.skipFreshCheck" in AUTH
-    assert "keepalive: !!opts.keepalive" in AUTH
+def test_version_only_on_sync():
+    # Lookup chuyen tab khong goi version.
+    assert "checkStalenessAndReload(now" not in LOOKUP
+    assert "chuyen tab khong goi version" in LOOKUP
+    # Auth: /__version chi khi opts.syncVersionCheck (duong sync).
+    assert "if (!opts.syncVersionCheck) return Promise.resolve();" in AUTH
+    assert "__marubatsuFreshCheckedAt" not in AUTH
+    sync_modal = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
+    assert sync_modal.count("syncVersionCheck: true") == 3
+    assert 'addEventListener("online", retryOnOnline)' not in sync_modal
+    assert "client_event_id: e.client_event_id" in sync_modal
 
 
 def test_sync_version_cache_control_max_age_30():

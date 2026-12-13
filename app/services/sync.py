@@ -156,6 +156,8 @@ class ProgressPushItem:
     difficulty: float | None = None
     stability: float | None = None
     ever_known: bool = False
+    grade: str | None = None
+    client_event_id: str | None = None
 
 
 @dataclass
@@ -241,6 +243,7 @@ class DefaultSyncService(ServiceBase):
         study_states: UserStudyStateRepository,
         word_characters: WordCharacterRepository | None = None,
         cache: CatalogCache | None = None,
+        ranking=None,
     ) -> None:
         super().__init__(session)
         self._courses = courses
@@ -260,6 +263,9 @@ class DefaultSyncService(ServiceBase):
         # cache=None = chưa có RAM cache, đọc DB như cũ.
         self._word_characters = word_characters
         self._cache = cache
+        # Hàng đợi chấm local: điểm ranking tính lúc sync từ sự kiện
+        # grade có client_event_id (dedupe), cùng transaction push.
+        self._ranking = ranking
 
     async def _use_cache(self) -> bool:
         """Cache dùng được cho lần đọc này không — chờ preload nếu
@@ -606,23 +612,23 @@ class DefaultSyncService(ServiceBase):
         )
 
         existing_word_ids: set[UUID] = set()
+        word_by_id: dict[UUID, Word] = {}
         if word_ids:
             cache_words: dict[UUID, Word] = {}
             if await self._use_cache() and self._cache is not None:
                 cache_words = self._cache.words
-            existing_word_ids = {
-                wid for wid in word_ids if wid in cache_words
+            word_by_id = {
+                wid: cache_words[wid]
+                for wid in word_ids if wid in cache_words
             }
+            existing_word_ids = set(word_by_id)
             miss_ids = [
                 wid for wid in word_ids if wid not in existing_word_ids
             ]
             if miss_ids:
-                existing_word_ids.update(
-                    word.id
-                    for word in await self._words.get_many_by_ids(
-                        miss_ids
-                    )
-                )
+                for word in await self._words.get_many_by_ids(miss_ids):
+                    word_by_id[word.id] = word
+                    existing_word_ids.add(word.id)
         custom_by_id: dict[UUID, CustomWord] = {}
         if custom_ids:
             custom_by_id = {
@@ -652,6 +658,7 @@ class DefaultSyncService(ServiceBase):
             ):
                 by_target[(row.word_id, row.custom_word_id)] = row
 
+        awards: list[tuple] = []
         new_rows: list[LearningProgress] = []
         changed_rows: list[LearningProgress] = []
         new_keys: set[tuple[UUID | None, UUID | None]] = set()
@@ -673,6 +680,29 @@ class DefaultSyncService(ServiceBase):
                     continue
             key = (item.word_id, item.custom_word_id)
             existing = by_target.get(key)
+            # Sự kiện chấm hàng đợi local: chỉ tính điểm khi bản
+            # client mới hơn bản server (hoặc dòng mới), từ Kho đang
+            # hiện, có client_event_id để dedupe gửi lại. Sync
+            # thường không grade/event -> 0 điểm như cũ; custom 0.
+            if (
+                self._ranking is not None
+                and item.word_id is not None
+                and item.grade in ("again", "hard", "good")
+                and item.client_event_id
+                and not getattr(word_by_id.get(item.word_id),
+                                "is_deleted", False)
+                and (
+                    existing is None
+                    or item.last_marked_at > existing.last_marked_at
+                )
+            ):
+                awards.append((
+                    item.word_id, item.grade,
+                    existing.mastery_level if existing else None,
+                    existing.ever_known if existing else False,
+                    existing.last_marked_at if existing else None,
+                    item.last_marked_at, item.client_event_id,
+                ))
             if existing is None:
                 row = LearningProgress(
                     user_id=user_id,
@@ -739,6 +769,14 @@ class DefaultSyncService(ServiceBase):
             await self._progress.add_range(new_rows)
         if changed_rows:
             await self._progress.update_range(changed_rows)
+        for (wid, grade, prev_mastery, prev_ever, prev_marked,
+             marked, event_id) in awards:
+            await self._ranking.record_grade(
+                user_id=user_id, word_id=wid, grade=grade,
+                existing_mastery=prev_mastery, ever_known=prev_ever,
+                last_marked_at=prev_marked, now=marked,
+                client_event_id=event_id,
+            )
 
     async def _push_state(
         self, user_id: UUID, item: StatePushItem

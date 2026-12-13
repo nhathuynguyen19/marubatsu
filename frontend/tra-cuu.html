@@ -1334,16 +1334,8 @@
     if (view && view !== '/lookup') return;
     if (!dataLoaded) { loadData(); return; } // chua co du lieu: tai lai (fix goc)
     refreshStatusesFromGradeCache();          // cham o Hoc xong sang day thay ngay (ke ca khach)
-    /* Khach cung kiem version Kho (hotfix 12/12: tu かのじょ da sua
-     * thanh 彼女 tren server nhung Tra cuu khach giu cache cu vi
-     * truoc day return truoc buoc kiem). Throttle 60 giay tranh
-     * ban request moi lan chuyen tab. */
-    var now = Date.now();
-    if (now - (window.__lookupStaleCheckAt || 0) < 60000) return;
-    window.__lookupStaleCheckAt = now;
-    var versionAt = 0;
-    try { versionAt = Number(localStorage.getItem('marubatsu-version-checked-at') || 0); } catch(e){}
-    checkStalenessAndReload(now - versionAt < 60000); // version vua kiem o load: chi kiem custom-words
+    /* Chot 13/12: chuyen tab khong goi version/dong bo; catalog
+       tuoi lai o lan nap document / sync nut-5phut. */
   });
   /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
    * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
@@ -1356,7 +1348,7 @@
 })();
 </script>
 
-<script src="assets/auth.9ac04841090c.js" defer></script>
+<script src="assets/auth.290bd13c5365.js" defer></script>
 <script src="assets/tab-shell.87b1dfe8b030.js" defer></script>
 </body>
 </html>
