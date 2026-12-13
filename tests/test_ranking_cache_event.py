@@ -191,7 +191,8 @@ def test_grading_and_sync_invalidate_hooks():
     assert "await self._commit()\n            invalidate_ranking_cache()" \
         in grading
     sync_router = (root / "app/routers/sync.py").read_text()
-    assert 'invalidate_ranking_cache(("lifetime",))' in sync_router
+    # Hàng đợi chấm local tính điểm kỳ lúc sync: invalidate mọi kỳ.
+    assert "invalidate_ranking_cache()" in sync_router
     ranking_router = (root / "app/routers/ranking.py").read_text()
     assert "RANKING_CACHE.get_or_load" in ranking_router
     # me_extra không vào cache công khai.

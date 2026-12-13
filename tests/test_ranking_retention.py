@@ -71,10 +71,13 @@ def test_week_month_keys_vietnam_time():
 
 
 def test_sync_and_custom_do_not_create_points():
+    # Chot 13/12 hang doi local: sync chi tinh diem cho su kien cham
+    # co grade + client_event_id (dedupe); sync thuong/custom 0 diem.
     root = Path(__file__).resolve().parents[1]
     sync_src = (root / "app/services/sync.py").read_text()
-    assert "RankingRecorder" not in sync_src
-    assert "ranking_events" not in sync_src
+    assert "item.client_event_id" in sync_src
+    assert 'item.grade in ("again", "hard", "good")' in sync_src
+    assert "item.word_id is not None" in sync_src
     grading_src = (root / "app/services/grading.py").read_text()
     # Chỉ ghi điểm khi word_id của Kho và từ đang hiện; custom
     # đi đường custom_word_id nên không bao giờ vào nhánh này.

@@ -953,7 +953,7 @@
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
-<script src="assets/offline-data.9bc50f5d5884.js" defer></script>
+<script src="assets/offline-data.6ea9a830949a.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 <script src="assets/chatbot.63d553f7e58d.js" defer></script>
 <script>
@@ -1089,6 +1089,13 @@
    * (đã tải hết khi chọn bài qua getLessonCharacters); chưa có thì tải
    * mạng như cũ rồi lưu lại vào kho để lần sau dedupe. Không throw. */
   function fetchStroke(ch) {
+    /* Chỉ kanji/kana mới có nét; số fullwidth/latin/dấu câu bỏ qua,
+       không GET /catalog/characters/{ch} -> 404 (log live 13/12). */
+    var code = ch && ch.length === 1 ? ch.charCodeAt(0) : 0;
+    var hasStroke = (code >= 0x3040 && code <= 0x30FF) || (code >= 0x3400 && code <= 0x4DBF) ||
+      (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0xF900 && code <= 0xFAFF) ||
+      code === 0x3005 || code === 0x3007;
+    if (!hasStroke) { strokeCache[ch] = null; return Promise.resolve(null); }
     if (Object.prototype.hasOwnProperty.call(strokeCache, ch)) return Promise.resolve(strokeCache[ch]);
     if (window.MarubatsuCache && window.MarubatsuCache.getCharacter) {
       return window.MarubatsuCache.getCharacter(ch).then(function (entry) {
@@ -1257,6 +1264,15 @@
   // POST lại đúng mức khi mục chưa đẩy; pushed: true khi server đã nhận
   // (dòng server trả về / gộp từ server), false khi chỉ mới ở cache.
   var lastPutStateJson = ""; // dedup PUT state: chỉ PUT khi payload đổi
+  /* Hang doi dong bo duy nhat (Chu tich chot 13/12 21:37): thao tac
+   * hoc chi ghi local + danh dau pending; KHONG goi version/PUT/
+   * grade moi thao tac. Chi nut Dong bo hoac timer 5 phut moi sync
+   * (1 POST /sync/push gom progress+state, diem ranking tinh luc do
+   * theo grade/client_event_id). */
+  var PENDING_SYNC_KEY = "marubatsu-pending-sync";
+  function markPendingSync() { lsSet(PENDING_SYNC_KEY, "1"); }
+  function hasPendingSync() { return lsGet(PENDING_SYNC_KEY) === "1"; }
+  function clearPendingSync() { lsRemove(PENDING_SYNC_KEY); }
   var suppressStateSave = false; // true trong lúc loadCourses khôi phục vị trí (không ghi đè state bằng bài/từ mặc định)
   function lsGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
   function lsSet(key, val) { try { window.localStorage.setItem(key, val); } catch (e) {} }
@@ -1492,44 +1508,13 @@
       custom_word_id: kind.kind === "custom" ? kind.id : null,
       mastery_level: calc.mastery, last_marked_at: nowIso,
       reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
-      ever_known: calc.everKnown, grade: calc.grade, pushed: false
+      ever_known: calc.everKnown, grade: calc.grade, pushed: false,
+      client_event_id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
     };
     persistLocalCaches(); // lưu cache TRƯỚC (anh 12:35)
-    return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn) return null;
-      var path = kind.kind === "custom" ? "/study/grade-custom-word" : "/study/grade-word";
-      var body = kind.kind === "custom"
-        ? { custom_word_id: kind.id, grade: calc.grade, difficulty: fsrs.difficulty, stability: fsrs.stability }
-        : { word_id: kind.id, grade: calc.grade, difficulty: fsrs.difficulty, stability: fsrs.stability };
-      return authedApi(path, { method: "POST", body: body }).then(function (row) {
-        // Server trả LearningProgressOut (chuẩn xác nhất): thay cache bằng dòng server trả.
-        if (row) {
-          gradeCache[key] = {
-            word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
-            mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
-            reps: row.reps, difficulty: row.difficulty, stability: row.stability,
-            ever_known: !!row.ever_known || row.mastery_level === "known" || row.mastery_level === "forgotten", grade: calc.grade, pushed: true
-          };
-          persistLocalCaches();
-        }
-        renderTodayStats(); // dòng server thay cache -> vẽ lại thẻ (lỗi 15:20)
-        return row;
-      }).catch(function (err) {
-        if (err && err.status === 422) {
-          // §3.4: server từ chối nhưng cache GIỮ NGUYÊN (local-first) — không xóa, không lỗi UI.
-          console.warn("[write] server từ chối chấm (luật §3.4) — giữ cache như thường:", err);
-          return null;
-        }
-        if (err && err.status === 401) {
-          console.warn("[write] chấm: chưa đăng nhập, chỉ lưu cache");
-          showLoadNotice("Chưa lưu được tiến độ lên tài khoản, đã giữ trên máy và sẽ thử lại khi đồng bộ.", false);
-          return null;
-        }
-        console.warn("[write] chấm: không gửi được lên server, giữ cache để Sync sau:", err);
-        showLoadNotice("Chưa lưu được tiến độ lên tài khoản, đã giữ trên máy và sẽ thử lại khi đồng bộ.", false);
-        return null;
-      });
-    });
+    markPendingSync(); // hàng đợi: sync nút/5 phút mới gửi
+    renderTodayStats();
+    return Promise.resolve(null);
   }
   function selectedLessonsLoaded() {
     return selectedLessonIds.every(function (lid) { return !!wordsByLesson[lid]; });
@@ -1659,21 +1644,12 @@
     };
   }
   function putStudyState() {
+    /* Chỉ local + hàng đợi: state đi kèm /sync/push khi bấm nút
+       Đồng bộ hoặc timer 5 phút; không PUT mỗi thao tác. */
     if (!studyState) return Promise.resolve(null);
-    var body = statePutBody();
-    var key = JSON.stringify(body);
-    if (key === lastPutStateJson) return Promise.resolve(null); // không đổi -> không PUT lại
-    return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn) return null;
-      return authedApi("/study/states/" + STUDY_SCOPE, { method: "PUT", body: body }).then(function (row) {
-        lastPutStateJson = key;
-        return row;
-      }).catch(function (err) {
-        if (err && err.status === 401) return null; // guest -> chỉ cache
-        console.warn("[write] PUT state thất bại (giữ cache):", err);
-        return null;
-      });
-    });
+    persistLocalCaches();
+    markPendingSync();
+    return Promise.resolve(null);
   }
   /* Chuẩn hóa 1 dòng trạng thái (hàng server UserStudyStateOut hoặc cache
    * cục bộ) về dạng chung {course_id, lesson_id, word_id, word_index,
@@ -1974,7 +1950,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.e01c5f4afdf9.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.fbc8d9f89eea.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -2159,6 +2135,7 @@
     if (!m) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
     persistLocalCaches();
     return m.syncNow({ skipCheck: true, notify: false }).then(function (res) {
+      if (res && res.loggedIn && !res.skipped) clearPendingSync();
       reloadCachesFromLocal();
       if (res && res.loggedIn && res.pushed === 0 && res.skipped422) {
         showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
@@ -2184,30 +2161,16 @@
   }
   function autoSyncTick() {
     if (syncInFlightNow()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
-    if (!hasUnpushedProgress()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
+    if (!hasUnpushedProgress() && !hasPendingSync()) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
     return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return { pushed: 0, skipped422: 0, loggedIn: !!loggedIn, skipped: true };
+      if (!loggedIn || (!hasUnpushedProgress() && !hasPendingSync()) || syncInFlightNow()) return { pushed: 0, skipped422: 0, loggedIn: !!loggedIn, skipped: true };
       return syncNow();
     });
   }
   function pushBeforeRestore() {
-    if (syncChoiceUnknown && hasUnpushedProgress()) {
-      // /sync/full loi nen chua biet co can hoi chon dong bo hay khong:
-      // khong push truoc khi chon; render/restore van chay, check lai o
-      // lan mo tab/tai lai sau (modal hien den khi chon).
-      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
-      return Promise.resolve(false);
-    }
-    if (syncInFlightNow() || !hasUnpushedProgress()) return Promise.resolve(false);
-    return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn || !hasUnpushedProgress() || syncInFlightNow()) return false;
-      var done = false;
-      var timeout = new Promise(function (resolve) { setTimeout(function () {
-        if (!done) { showLoadNotice("Đang đồng bộ nền…", false); resolve(false); }
-      }, AUTO_SYNC_OPEN_TIMEOUT_MS); });
-      var push = syncNow().then(function () { done = true; return true; }).catch(function () { done = true; return false; });
-      return Promise.race([push, timeout]);
-    }).catch(function () { return false; });
+    /* Chốt 13/12: mở trang không sync; chỉ nút Đồng bộ / timer
+       5 phút. Hàng đợi local giữ nguyên tới lúc đó. */
+    return Promise.resolve(false);
   }
   window.MarubatsuStudySync = { pushNow: syncNow };
 
@@ -6504,8 +6467,8 @@
   });
 })();
 </script>
-<script src="assets/sync-modal.e01c5f4afdf9.js" defer></script>
-<script src="assets/auth.1cb37d98734e.js" defer></script>
+<script src="assets/sync-modal.fbc8d9f89eea.js" defer></script>
+<script src="assets/auth.290bd13c5365.js" defer></script>
 <script src="assets/tab-shell.87b1dfe8b030.js" defer></script>
 </body>
 </html>

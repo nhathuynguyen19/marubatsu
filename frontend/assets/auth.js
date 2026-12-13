@@ -448,7 +448,10 @@
      * thay doi tu ban cu. Chi ap dung cho POST/PATCH/PUT/DELETE, khong
      * ap dung cho GET (doc du lieu). */
     function ensureFresh() {
-      if (method === 'GET') return Promise.resolve();
+      /* Chot 13/12 21:37: thao tac thuong KHONG goi version; chi
+       * duong dong bo (nut Dong bo / timer 5 phut, opts.syncVersionCheck)
+       * moi kiem /__version truoc khi push. */
+      if (!opts.syncVersionCheck) return Promise.resolve();
       var baseline = window.__marubatsuVersion;
       /* Neu o trong iframe an (tab-shell): ban cua iframe khong tu goi
        * /__version (INJECT trong serve.py chi goi o tai lieu chinh) —
@@ -472,6 +475,7 @@
         method: method,
         headers: headers,
         cache: opts.cache || 'default',
+        keepalive: !!opts.keepalive,
         body: opts.body ? (isForm ? opts.body : JSON.stringify(opts.body)) : undefined
       }).then(function (res) {
         if (res.status === 204) return null;

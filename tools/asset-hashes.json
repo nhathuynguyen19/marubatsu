@@ -1,7 +1,7 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
   "app.css": "app.740a8428faf5.css",
-  "auth.js": "auth.1cb37d98734e.js",
+  "auth.js": "auth.290bd13c5365.js",
   "chatbot.js": "chatbot.63d553f7e58d.js",
   "feedback-context.js": "feedback-context.b23d20d53a16.js",
   "fonts.css": "fonts.ea87b5a9a9a8.css",
@@ -140,11 +140,11 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
   "layout.js": "layout.b3e7add4f30c.js",
-  "offline-data.js": "offline-data.9bc50f5d5884.js",
+  "offline-data.js": "offline-data.6ea9a830949a.js",
   "search.js": "search.3a690858a5c7.js",
   "sha256.js": "sha256.3135bfe27309.js",
   "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.016b3b23e19d.js",
-  "sync-modal.js": "sync-modal.e01c5f4afdf9.js",
+  "sync-modal.js": "sync-modal.fbc8d9f89eea.js",
   "tab-shell.js": "tab-shell.87b1dfe8b030.js"
 }

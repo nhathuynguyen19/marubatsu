@@ -229,7 +229,9 @@
       reps: (typeof e.reps === "number" && e.reps >= 0) ? e.reps : 0,
       difficulty: (typeof e.difficulty === "number" && e.difficulty >= 0 && e.difficulty <= 10) ? e.difficulty : null,
       stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
-      ever_known: !!e.ever_known
+      ever_known: !!e.ever_known,
+      grade: e.grade || null,
+      client_event_id: e.client_event_id || null
     };
     if (!item.word_id && !item.custom_word_id) return null;
     return item;
@@ -380,7 +382,7 @@
     syncInFlight = true;
     setBusy(true, "Đang đồng bộ…");
     var built = buildPushBody("merge", readGradeCache(), readStudyState());
-    authedApi("/sync/push", { method: "POST", body: built.body }).then(function (merged) {
+    authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
       applyFullToLocal(merged, true, p.uid);
       if (els && els.trustBox) setTrustedDevice(p.uid, !!els.trustBox.checked);
@@ -484,7 +486,7 @@
         if (syncInFlight) return { shown: false, reason: "syncing" };
         syncInFlight = true;
         var builtTrusted = buildPushBody("merge", gradeCache, studyState);
-        return authedApi("/sync/push", { method: "POST", body: builtTrusted.body }).then(function (merged) {
+        return authedApi("/sync/push", { method: "POST", body: builtTrusted.body, syncVersionCheck: true }).then(function (merged) {
           syncInFlight = false;
           if (merged) applyFullToLocal(merged, true, uid);
           setFlag(uid, "synced"); clearPendingMark(uid);
@@ -551,7 +553,7 @@
         if (opts.notify) showToast("Đã đồng bộ");
         return { pushed: 0, skipped422: 0, loggedIn: true };
       }
-      return authedApi("/sync/push", { method: "POST", body: built.body }).then(function (full) {
+      return authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
         if (full) {
           mergeServerProgress(gradeCache, full.progress);
           var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
@@ -628,7 +630,7 @@
       }).catch(function () {});
     }, 300);
   }
-  try { window.addEventListener("online", retryOnOnline); } catch (e) {}
+  /* Chot 13/12: co mang lai khong tu sync; chi nut Dong bo / 5 phut. */
 
   window.MarubatsuSyncModal = {
     __real: true,

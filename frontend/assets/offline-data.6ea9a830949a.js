@@ -101,8 +101,20 @@
 
   /* Lay du lieu net viet 1 ky tu ({p, m} | null) — dung cho trang Hoc.
    * Tra null khi offline ma khong co du lieu (giong hanh vi cu cua fetchStroke). */
+  /* Chi kanji/kana moi co du lieu net (written_characters 3 loai
+   * kanji/hiragana/katakana). Ky tu khac (so fullwidth, latin,
+   * dau cau) khong fetch: truoc day moi lan hien tu chua so
+   * fullwidth lai GET /catalog/characters/<so> -> 404 (13/12). */
+  function hasStrokeData(ch) {
+    if (!ch || ch.length !== 1) return false;
+    var c = ch.charCodeAt(0);
+    return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x4DBF) ||
+      (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) ||
+      c === 0x3005 || c === 0x3007;
+  }
   var strokeMem = {};
   function fetchStroke(ch) {
+    if (!hasStrokeData(ch)) return Promise.resolve(null);
     if (Object.prototype.hasOwnProperty.call(strokeMem, ch)) {
       return Promise.resolve(strokeMem[ch]);
     }
@@ -990,6 +1002,7 @@
    * (404/offline) thi tra null nhu cu, khong throw. */
   var charFetching = {};
   function fetchCharacterCompensation(ch) {
+    if (!hasStrokeData(ch)) return Promise.resolve(null);
     if (Object.prototype.hasOwnProperty.call(charFetching, ch)) return charFetching[ch];
     var p = fetchNoStore('/catalog/characters/' + encodeURIComponent(ch)).then(function (d) {
       if (!d) return null;

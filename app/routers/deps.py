@@ -315,6 +315,7 @@ def get_catalog_service(
         # Bước 2: RAM cache dữ liệu chung — service tự fallback về
         # DB khi cache chưa sẵn/lỗi (xem DefaultCatalogService).
         cache=request.app.state.catalog_cache,
+        ranking=RankingRecorder(session),
     )
 
 
