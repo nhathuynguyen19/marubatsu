@@ -178,10 +178,8 @@
   .dark #multiSelectGuide.is-first { background-color: #172554; border-color: #1D4ED8; color: #93C5FD; }
   #multiSelectHintClose { margin-left: auto; flex: none; font-weight: 700; padding: 0 4px; }
   #multiSelectBarSlot { box-sizing: border-box; min-height: 60px; margin-top: 8px; }
-  #shelfHint { min-height: 20px; }
   @media (max-width: 767px) {
     #multiSelectBarSlot { min-height: 104px; }
-    #shelfHint { min-height: 40px; }
   }
   .book .book-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px;
     border-radius: 9999px; background-color: #9FE3BD; color: #17352A; border: 1px solid #3F8F6B; font-size: 13px;
@@ -696,7 +694,6 @@
             <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
           </div>
         </div>
-        <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-2">Bấm vào một quyển sách để mở ra học.</p>
       </section>
 
       <!-- Thẻ tiến độ (Chủ tịch 11/12: giữa kệ sách và thẻ học; khôi phục 10/12 theo đính chính của anh: chỉ bỏ tiêu đề,
@@ -4190,7 +4187,7 @@
   }
   function renderMultiSelectBar() {
     var bar = $("multiSelectBar"), sum = $("multiSelectSummary");
-    var toggle = $("multiSelectToggle"), hint = $("shelfHint");
+    var toggle = $("multiSelectToggle");
     if (toggle) {
       toggle.textContent = multiSelectMode ? "Đang chọn nhiều bài ✓" : "Chọn nhiều bài";
       toggle.setAttribute("aria-pressed", multiSelectMode ? "true" : "false");
@@ -4199,9 +4196,6 @@
       toggle.style.color = multiSelectMode ? "#fff" : "";
       toggle.style.borderColor = multiSelectMode ? "#16A34A" : "";
     }
-    if (hint) hint.textContent = multiSelectMode
-      ? "Chạm sách để chọn/bỏ chọn — hàng đợi cập nhật ngay, đổi khóa vẫn giữ các bài đã chọn."
-      : "Bấm vào một quyển sách để học ngay.";
     renderMultiHint();
     if (!bar) return;
     /* Thanh bai da chon + nut Hoc luon hien (ke ca 0 bai sau Bo chon
