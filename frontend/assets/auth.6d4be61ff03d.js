@@ -963,7 +963,9 @@
               } else if (res.fullFailed) {
                 syncStatus.textContent = 'Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.';
               } else if (res.modal) {
-                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.' : 'Đã xử lý đồng bộ trên máy này.';
+                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.'
+                  : res.choice === 'later' ? 'Đã để sau — xem lại việc chờ trong profile.'
+                  : 'Đã xử lý đồng bộ trên máy này.';
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
@@ -1015,6 +1017,14 @@
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();
+      /* Viec dong bo cho (banner/modal 2 buoc): gan cham vang avatar +
+         the viec cho tren cung dropdown neu module sync da biet pending. */
+      try {
+        if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real &&
+            typeof window.MarubatsuSyncModal.refreshPendingUI === 'function') {
+          window.MarubatsuSyncModal.refreshPendingUI();
+        }
+      } catch (e) {}
       return user;
     });
   }

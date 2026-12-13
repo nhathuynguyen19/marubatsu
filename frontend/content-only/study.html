@@ -315,7 +315,7 @@
   #studyMainGrid #wordFace { margin-top: 0; }
   /* The viet rieng ben duoi the hoc (Chu tich chon mock 12/12):
      giu id #writeCol + moi id con de JS viet/tour/Minimal khong doi
-     selector; vien trai cham manh + dong noi dut de nhan ra cung
+     selector; vien deu quanh the + dong noi dut de nhan ra cung
      mot tu voi the hoc o tren. */
   #writeLinkNote { display: flex; align-items: center; gap: 10px;
     margin: 12px 4px 0; color: #9CA3AF; font-size: 12px; font-weight: 600; }
@@ -325,9 +325,8 @@
   .dark #writeLinkNote::before, .dark #writeLinkNote::after { border-top-color: #333333; }
   #writeLinkNote.hidden { display: none; }
   #writeCol { min-width: 0; margin-top: 14px; background: #FCFCFC;
-    border-color: #E5E7EB; border-left: 3px solid #2F4B7C; box-shadow: none; }
-  .dark #writeCol { background: #1A1A1A; border-color: #2A2A2A;
-    border-left-color: #9DB8E8; }
+    border: 1px solid #E5E7EB; box-shadow: none; }
+  .dark #writeCol { background: #1A1A1A; border-color: #2A2A2A; }
   #writeCol.hidden { display: none; }
   #writeCardTitle { font-size: 17px; line-height: 1.3; font-weight: 800;
     color: #111827; }
@@ -1829,7 +1828,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.46140cfb8e7a.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.92aaa4773143.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -6323,6 +6322,6 @@
   });
 })();
 </script>
-<script src="assets/sync-modal.46140cfb8e7a.js" defer></script>
-<script src="assets/auth.6b1aff65640d.js" defer></script>
+<script src="assets/sync-modal.92aaa4773143.js" defer></script>
+<script src="assets/auth.6d4be61ff03d.js" defer></script>
 </div>
