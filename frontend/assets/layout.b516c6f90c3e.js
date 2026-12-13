@@ -147,6 +147,12 @@
     'left: -18px; }' +
     'body:not(.sidebar-collapsed) #sidebar #studyNavSub > a::after {' +
     'left: -18px; width: 14px; }' +
+    /* Man vua: an muc cap tren dang active (selector truc tiep nav > a,
+       vd Tra cuu nen #DCE4F0 rong 215px) theo yeu cau Chu tich 13/12.
+       Muc con nhom Hoc khong nam truc tiep duoi nav nen khong bi an;
+       desktop >=1024 ngoai media query van hien nhu cu. */
+    '#sidebar > nav > a.side-nav-item[aria-current="page"] {' +
+    'display: none !important; }' +
     '}' +
     /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
        vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
