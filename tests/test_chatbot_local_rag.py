@@ -47,6 +47,8 @@ const catalog = {
       reading: "こんにちは", meaning: "Xin chào (ban ngày)." },
     { id: "w11", lesson_id: "l1", written_form: "おはようございます",
       reading: "おはようございます", meaning: "Chào buổi sáng." },
+    { id: "w12", lesson_id: "l1", written_form: "出来ます",
+      reading: "できます", meaning: "có thể nói được (ngôn ngữ)" },
     { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
       meaning: "xóa", is_deleted: true }
   ],
