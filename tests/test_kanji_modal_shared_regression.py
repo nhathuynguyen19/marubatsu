@@ -33,7 +33,10 @@ def test_modal_content_and_z_index():
     for field in ("kanjiModalChar", "kanjiModalHanViet", "kanjiModalMeaning",
                   "kanjiModalOn", "kanjiModalKun", "kanjiModalMeta",
                   "kanjiModalContext", "kanjiModalSiblings",
-                  "kanjiStrokeBox", "kanjiModalClose"):
+                  "kanjiStrokeBox", "kanjiStrokeToggle",
+                  "kanjiStrokeToggleLabel", "kanjiStrokePanel",
+                  "kanjiStrokeSvg", "kanjiStrokeNote",
+                  "kanjiModalClose"):
         assert f'id="{field}"' in PARTIAL
     # Tren the/header/bottomnav, duoi feedback 90/tour 95, inline de
     # khong phu thuoc class Tailwind chua build.
@@ -78,3 +81,26 @@ def test_module_close_focus_and_missing_fields():
     assert "returnFocusTo" in MODULE
     assert 'value || "—"' in MODULE  # thieu truong hien —, khong bia
     assert "closeBtn.focus()" in MODULE
+
+
+def test_stroke_order_collapsed_by_default():
+    # Chu tich 11:00 13/12: tu dai lam modal dai -> thu tu net la
+    # nut mo rong, thu gon mac dinh, bam moi hien.
+    assert 'id="kanjiStrokeToggle" type="button"' in PARTIAL
+    assert 'aria-expanded="false"' in PARTIAL
+    assert 'aria-controls="kanjiStrokePanel"' in PARTIAL
+    assert 'id="kanjiStrokePanel" class="hidden pt-3"' in PARTIAL
+    assert 'id="kanjiStrokeToggleLabel">Mở rộng</span>' in PARTIAL
+    assert 'style="min-height:44px"' in PARTIAL
+    # Moi lan fill (mo modal/chuyen sibling) reset thu gon; dong modal
+    # cung reset. Chi tai/ve net sau khi bam mo rong.
+    assert "var strokeExpanded = false;" in MODULE
+    assert "function resetStroke(item)" in MODULE
+    assert "setStrokeExpanded(false);" in MODULE
+    assert "resetStroke(item);" in MODULE
+    assert "renderSiblings();\n    loadStrokes(item);" not in MODULE
+    assert "if (strokeExpanded) loadStrokes(currentItem);" in MODULE
+    assert 'label.textContent = strokeExpanded ? "Thu gọn" : "Mở rộng";' in MODULE
+    assert 'toggle.setAttribute("aria-expanded"' in MODULE
+    # Khong co thong tin net thi an ca nut, khong de nut chet.
+    assert "box.classList.toggle(\"hidden\", !hasStrokeInfo);" in MODULE
