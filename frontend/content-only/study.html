@@ -336,6 +336,26 @@
   #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
     overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
     text-align: center; }
+  /* Bam chu kanji mo modal dung chung (Chu tich 10:25-10:38 13/12):
+     moi chu kanji CO du lieu la mot button rieng gach cham ho phach,
+     vung cham >=44px; chu khong du lieu/kana giu chu thuong thuoc
+     vung lat the. Chip Han tu duoi nghia sau khi lat bam cung modal. */
+  .kanji-char-btn { font: inherit; color: inherit; background: none; border: none;
+    padding: 0; margin: 0; min-width: 44px; min-height: 44px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: underline dotted #D97706 2px; text-underline-offset: 5px;
+    -webkit-tap-highlight-color: transparent; }
+  .kanji-char-btn:focus-visible, .kanji-chip:focus-visible {
+    outline: 2px solid #D97706; outline-offset: 2px; border-radius: 8px; }
+  #kanjiChips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-top: 10px; }
+  #kanjiChips.hidden { display: none; }
+  .kanji-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 12px; cursor: pointer; background: transparent;
+    border: 1px solid #F59E0B; color: inherit; font: inherit; text-align: left;
+    -webkit-tap-highlight-color: transparent; }
+  .kanji-chip .kanji-chip-char { font-size: 22px; font-weight: 700; line-height: 1; }
+  .kanji-chip .kanji-chip-meta { font-size: 12.5px; line-height: 1.35; opacity: .85; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }
   #answerMeaning { overflow-wrap: anywhere; text-align: center; }
   /* Gat Minimal: bo thu tu net/viet tu do/Reset/Am viet/vung viet (Nghe/Copy bong bong goc the van hien)
@@ -686,6 +706,7 @@
               </div>
             </div>
           </div>
+          <div id="kanjiChips" class="hidden"></div>
           <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
           <p id="requeueNote" role="status" aria-live="polite"></p>
           <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
@@ -782,6 +803,35 @@
         </div>
       </div>
     </main>
+<!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
+     partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
+     trang Kanji (bam chu trong danh sach); logic o
+     assets/kanji-modal.9a6426c98bc3.js (window.MarubatsuKanjiModal). Khong dung
+     ban modal rieng o tung trang. z-index inline 80: tren
+     the/header/bottomnav, duoi feedback (90)/tour (95); class
+     Tailwind z-[80] khong chac co trong app.css da build. -->
+<div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-label="Giải nghĩa chữ Kanji">
+  <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
+    <p id="kanjiModalContext" class="hidden text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+    <p id="kanjiModalHanViet" class="text-[15px] mt-3"></p>
+    <p id="kanjiModalMeaning" class="text-[15px] mt-1"></p>
+    <p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1"></p>
+    <p id="kanjiModalOn" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
+    <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
+    <div id="kanjiStrokeBox" class="mt-4 hidden">
+      <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
+      <div id="kanjiStrokeSvg" class="w-40 h-40 mx-auto"></div>
+      <p id="kanjiStrokeNote" class="text-xs text-gray-400 text-center mt-1"></p>
+    </div>
+    <div id="kanjiModalSiblings" class="hidden mt-4 flex flex-wrap gap-2"></div>
+  </div>
+</div>
 <script>
 (function () {
   "use strict";
@@ -3115,6 +3165,8 @@
   function showCardFlipHint() {
     var h = $("cardFlipHint"); if (!h) return;
     h.classList.toggle("hidden", !curWord());
+    h.textContent = "Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án" +
+      (kanjiCharsOf(curWord()).length ? " · Bấm chữ Hán để xem giải nghĩa" : "");
   }
   function markCardFlipHintSeen() { showCardFlipHint(); }
   function revealMeaning() {
@@ -3184,6 +3236,112 @@
       copyFieldText(btn.dataset.copyField, labels[btn.dataset.copyField] || "nội dung");
     });
   }
+  /* ---------- Bam chu kanji mo modal dung chung (10:25-10:38) ----------
+   * Xac dinh kanji bang du lieu kanji (MarubatsuKanjiModal.has):
+   * chu co du lieu -> div/button rieng bam mo modal, khong lat the;
+   * chu khong du lieu/kana -> chu thuong, vung do van lat the; du
+   * lieu bo sung sau tu co div, khong sua code the. Giu/bam ngoai
+   * chu van lat nhu cu (handler cu chi bo qua BUTTON). */
+  function kanjiCharsOf(w) {
+    var KM = window.MarubatsuKanjiModal;
+    if (!KM || !w) return [];
+    var seen = {}, out = [];
+    Array.from(frontWrittenForm(w)).forEach(function (ch) {
+      if (!seen[ch] && KM.has(ch)) { seen[ch] = true; out.push(ch); }
+    });
+    return out;
+  }
+  function setWordFormText(text, clickable) {
+    var wf = $("wordForm");
+    if (!wf) return;
+    var KM = window.MarubatsuKanjiModal;
+    var chars = Array.from(String(text || ""));
+    if (!clickable || !KM || !chars.some(function (ch) { return KM.has(ch); })) {
+      wf.textContent = text;
+      return;
+    }
+    wf.textContent = "";
+    chars.forEach(function (ch) {
+      if (KM.has(ch)) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "kanji-char-btn";
+        b.dataset.kanji = ch;
+        b.textContent = ch;
+        b.setAttribute("aria-label", "Giải nghĩa chữ " + ch);
+        wf.appendChild(b);
+      } else {
+        wf.appendChild(document.createTextNode(ch));
+      }
+    });
+  }
+  function renderKanjiChips(w, shown) {
+    var box = $("kanjiChips");
+    if (!box) return;
+    var KM = window.MarubatsuKanjiModal;
+    var chars = (shown && w) ? kanjiCharsOf(w) : [];
+    box.innerHTML = "";
+    box.classList.toggle("hidden", !chars.length);
+    chars.forEach(function (ch) {
+      var item = KM.get(ch) || {};
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "kanji-chip";
+      b.dataset.kanji = ch;
+      b.setAttribute("aria-label", "Giải nghĩa chữ " + ch);
+      var c = document.createElement("span");
+      c.className = "kanji-chip-char font-jp";
+      c.textContent = ch;
+      var meta = document.createElement("span");
+      meta.className = "kanji-chip-meta";
+      meta.textContent = [item.hanViet, item.meaning].filter(Boolean).join(" · ") || "—";
+      b.appendChild(c); b.appendChild(meta);
+      box.appendChild(b);
+    });
+  }
+  function openKanjiFromCard(ch, el) {
+    var w = curWord();
+    var KM = window.MarubatsuKanjiModal;
+    if (!KM || !ch) return;
+    var context = "";
+    if (w) {
+      context = "Trong từ " + frontWrittenForm(w) +
+        (w.reading ? " " + w.reading : "") +
+        (w.meaning ? " · " + w.meaning : "");
+    }
+    KM.open(ch, {
+      context: context,
+      siblings: w ? kanjiCharsOf(w) : [ch],
+      returnFocusTo: el || null
+    });
+  }
+  function bindKanjiButtons() {
+    var face = $("wordFace");
+    if (!face || face._kanjiBound) return;
+    face._kanjiBound = true;
+    face.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest &&
+          e.target.closest(".kanji-char-btn, .kanji-chip")) e.stopPropagation();
+    }, true);
+    face.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest
+        ? e.target.closest(".kanji-char-btn, .kanji-chip") : null;
+      if (!btn) return;
+      e.preventDefault(); e.stopPropagation();
+      openKanjiFromCard(btn.dataset.kanji, btn);
+    });
+  }
+  var kanjiDatasetRequested = false;
+  function loadKanjiDataset() {
+    var KM = window.MarubatsuKanjiModal;
+    if (!KM || kanjiDatasetRequested) return;
+    kanjiDatasetRequested = true;
+    KM.ensureLoaded().then(function () {
+      /* Dataset ve sau render dau: dung lai mat chu/chip de chu co
+         du lieu thanh div bam duoc, khong doi trang thai lat. */
+      if (curWord()) renderReadingLine();
+    });
+  }
   function renderReadingLine() {
     var w = curWord(); if (!w) return;
     var panel = $("answerPanel");
@@ -3228,7 +3386,7 @@
     }
     var listenBtn0 = $("listenBtn");
     if (listenBtn0 && !listenBtn0.classList.contains("is-playing")) listenBtn0.disabled = false;
-    if (wf) wf.textContent = reading;
+    setWordFormText(reading, false);
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
     if (meanEl) meanEl.textContent = meaning;
@@ -3242,16 +3400,17 @@
          cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
-      if (wf) wf.textContent = frontWrittenForm(w);
+      setWordFormText(frontWrittenForm(w), true);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
-      if (wf) wf.textContent = formShown ? reading : frontWrittenForm(w);
+      setWordFormText(formShown ? reading : frontWrittenForm(w), !formShown);
     }
     if (formRow && formH) formRow.style.minHeight = formH + "px";
     if (romaRow && romaH) romaRow.style.minHeight = romaH + "px";
     if (meanRow && meanH) meanRow.style.minHeight = meanH + "px";
     /* Copy/Nghe giu nguyen hien o ca hai trang thai; chi doi truong
        copy theo mat truoc/dap an o tren. */
+    renderKanjiChips(w, shown);
     showCardFlipHint();
   }
   /* Bam/ban phim hien-an dap an ngay; khong lat the, khong doi diem. */
@@ -3336,7 +3495,7 @@
         }
         return;
       }
-      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) return;
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, .kanji-char-btn, .kanji-chip")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -3796,7 +3955,7 @@
       else if (curLesson && loadErrors[curLesson.id]) emptyMessage = "Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.";
       else emptyMessage = selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.";
       setStatus(queueDetermined ? emptyMessage : "Đang tải dữ liệu học…");
-      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "";
+      var wf0 = $("wordForm"); if (wf0) wf0.textContent = ""; renderKanjiChips(null, false);
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
@@ -3837,7 +3996,7 @@
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     updateWordCounter();
     var wf = $("wordForm");
-    if (wf) wf.textContent = frontWrittenForm(w);
+    setWordFormText(frontWrittenForm(w), true);
     /* Nhan loai tu duoi mat chu: chi tu tu tao; tu lien ket an han,
      * khong de khoang trong thua. */
     var kindTag = $("wordKindTag");
@@ -6274,6 +6433,8 @@
     applyMinimalMode();
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
     bindCopyButtons(); // mot nut sao chep cach doc sau khi hien, khong lat/chuyen trang thai
+    bindKanjiButtons(); // bam chu kanji co du lieu mo modal dung chung, khong lat the
+    loadKanjiDataset(); // dataset kanji: chu co du lieu tu thanh div bam duoc
     /* Chon nhieu bai hoc tron: bat/tat che do chon, hoc tron, xoa het. */
     var msToggle = $("multiSelectToggle");
     if (msToggle) msToggle.addEventListener("click", function () { loadUserInteracted = true; setMultiSelectMode(!multiSelectMode); });
@@ -6302,6 +6463,7 @@
   });
 })();
 </script>
+<script src="assets/kanji-modal.9a6426c98bc3.js" defer></script>
 <script src="assets/sync-modal.e01c5f4afdf9.js" defer></script>
 <script src="assets/auth.b59fec8f504e.js" defer></script>
 </div>
