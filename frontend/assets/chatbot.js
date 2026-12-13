@@ -1695,7 +1695,8 @@
     s.textContent =
       '#mbChatPanel{width:100%;height:min(680px,calc(100dvh - 250px));min-height:400px;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden}' +
       '#mbChatPanel[hidden]{display:none!important}' +
-      '@media(max-width:767px){#mbChatPanel{height:calc(100dvh - 355px);min-height:300px}}' +
+      '@media(max-width:767px){#mbChatPanel{height:100%;min-height:0;border:none;border-radius:0}}' +
+      '#mbChatPanel,#mbChatBubble{transition:none;animation:none}' +
       /* Chu tich chot 16:53 13/12: tablet/desktop bong bong goc duoi
        * bam mo panel noi; mobile nam trong tab /chatbot, khong bong bong. */
       '#mbChatBubble{display:none}' +
@@ -1704,14 +1705,27 @@
       '#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;flex:0 0 56px;aspect-ratio:1;border-radius:999px;border:none;background:#D97706;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(217,119,6,.45);z-index:80}' +
       '#mbChatBubble:hover{background:#B45309}' +
       '#mbChatBubble:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}' +
-      '#mbChatPanel.mb-chat-float{position:fixed;right:24px;bottom:92px;width:min(410px,calc(100vw - 48px));height:min(680px,calc(100dvh - 116px));min-height:400px;z-index:80;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.28)}' +
-      '#mbChatPanel.mb-chat-float .mb-chat-close{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px;aspect-ratio:1;border-radius:999px;border:1px solid #E5E7EB;background:transparent;color:inherit;cursor:pointer;font-size:18px;line-height:1}' +
-      '.dark #mbChatPanel.mb-chat-float .mb-chat-close{border-color:#2A2A2A}' +
+      '#mbChatPanel.mb-chat-float{position:fixed;right:24px;bottom:24px;width:min(410px,calc(100vw - 48px));height:min(680px,calc(100dvh - 48px));min-height:400px;z-index:80;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.28)}' +
+      '#mbChatPanel.mb-chat-float .mb-chat-close{display:grid;place-items:center}' +
+      '#mbChatBubble[hidden]{display:none!important}' +
       '}' +
       '.dark #mbChatPanel{border-color:#2A2A2A}' +
       '.dark #mbChatPanel{background:#141414;color:#F5F5F5}' +
       '.mb-chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E5E7EB;flex:0 0 auto}' +
       '.dark .mb-chat-head{border-color:#2A2A2A}' +
+      '.mb-chat-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:999px;background:#2F4B7C;color:#fff;display:grid;place-items:center;font-weight:800}' +
+      '.mb-chat-title{min-width:0}.mb-chat-title strong{display:block;font-size:16px;line-height:1.25}' +
+      '.mb-chat-title small{display:block;color:#6B7280;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.dark .mb-chat-title small{color:#9CA3AF}' +
+      /* Nut cai dat/dong: chi bieu tuong tron, khong chu, khong khung vuong (Chu tich 23:54 13/12). */
+      '.mb-icon-btn{width:40px;height:40px;flex:0 0 40px;aspect-ratio:1;border:none;border-radius:999px;background:transparent;color:#6B7280;display:grid;place-items:center;padding:0;cursor:pointer}' +
+      '.mb-icon-btn:hover{background:#F1F3F5;color:#1A1A1A}' +
+      '.mb-icon-btn:focus-visible{outline:2px solid #2F4B7C;outline-offset:1px}' +
+      '.mb-icon-btn[aria-expanded="true"]{background:#EEF2F8;color:#2F4B7C}' +
+      '.dark .mb-icon-btn{color:#9CA3AF}.dark .mb-icon-btn:hover{background:#262626;color:#F5F5F5}' +
+      '.dark .mb-icon-btn[aria-expanded="true"]{background:#26344D;color:#8AA6D6}' +
+      '.mb-icon-btn svg{width:21px;height:21px}' +
+      '.mb-chat-close.mb-icon-btn{display:none}' +
       /* Loi 17:43 13/12: mo Cai dat thi khoi chat flex:1 bi nen ve 0
        * nhung form Gui van tran ve de len cai dat. Cai dat thay the han
        * khoi chat/opt-in, chiem het chieu cao con lai va tu cuon. */
@@ -1750,9 +1764,14 @@
       '.dark .mb-cite-row:hover,.dark .mb-cite-row:focus-visible{background:#1F2A3F;outline-color:#8AA6D6}' +
       '.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:#EDF1F8;border:1px solid #B9C6DC;font-weight:700;font-size:11px}' +
       '.dark .mb-cite-row-num{background:#1F2A3F;border-color:#33415E}' +
-      '.mb-chat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E5E7EB;flex:0 0 auto}' +
+      '.mb-chat-form{display:flex;gap:9px;align-items:flex-end;padding:12px;border-top:1px solid #E5E7EB;flex:0 0 auto}' +
       '.dark .mb-chat-form{border-color:#2A2A2A}' +
-      '.mb-chat-input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit}' +
+      '.mb-chat-input{flex:1;min-width:0;resize:none;overflow-y:hidden;min-height:45px;max-height:128px;padding:11px 15px;border-radius:20px;border:1px solid #E5E7EB;font:inherit;font-size:15px;line-height:1.45;background:#F1F3F5;color:inherit}' +
+      '.mb-chat-input:focus{outline:2px solid #2F4B7C;outline-offset:1px;background:#fff}' +
+      '.dark .mb-chat-input{border-color:#2A2A2A;background:#262626}.dark .mb-chat-input:focus{background:#1C1C1E}' +
+      '.mb-send-btn{width:44px;height:44px;flex:0 0 44px;aspect-ratio:1;border:none;border-radius:999px;background:#2F4B7C;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}' +
+      '.mb-send-btn:hover{background:#243A61}.mb-send-btn:focus-visible{outline:2px solid #2F4B7C;outline-offset:2px}' +
+      '.mb-send-btn svg{width:19px;height:19px}' +
       '.mb-btn{padding:9px 14px;border-radius:12px;border:none;background:#2F4B7C;color:#fff;cursor:pointer;font-size:14px}' +
       '.mb-btn.ghost{background:transparent;color:#2F4B7C;border:1px solid #B9C6DC}' +
       '.dark .mb-btn.ghost{color:#B9C6DC}' +
@@ -1856,7 +1875,7 @@
       more.addEventListener('click', function () {
         var open = list.classList.toggle('open');
         more.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (els.msgs) els.msgs.scrollTop = els.msgs.scrollHeight;
+        scrollMsgsBottom();
       });
       wrap.appendChild(more);
       wrap.appendChild(list);
@@ -1864,11 +1883,27 @@
     return wrap;
   }
 
+  /* Tra loi xong (va moi lan them/doi noi dung tin nhan) tu keo
+   * danh sach ve cuoi; rAF de do sau khi DOM da ve xong. */
+  function scrollMsgsBottom() {
+    if (!els.msgs) return;
+    var go = function () { els.msgs.scrollTop = els.msgs.scrollHeight; };
+    go();
+    if (window.requestAnimationFrame) requestAnimationFrame(go);
+  }
+  function autoGrowInput() {
+    if (!els.input) return;
+    els.input.style.height = 'auto';
+    var h = Math.min(els.input.scrollHeight, 128);
+    els.input.style.height = h + 'px';
+    els.input.style.overflowY = els.input.scrollHeight > 128 ? 'auto' : 'hidden';
+  }
+
   function addMsg(kind, text, cites) {
     var m = el('div', 'mb-msg ' + kind, text);
     if (cites && cites.length) m.appendChild(buildCites(cites));
     els.msgs.appendChild(m);
-    els.msgs.scrollTop = els.msgs.scrollHeight;
+    scrollMsgsBottom();
     return m;
   }
 
@@ -1990,6 +2025,7 @@
         var cites = citations(hits, question);
         if (!relevant(hits, question, index)) {
           thinking.textContent = templateAnswer(hits, question, index);
+          scrollMsgsBottom();
           return null;
         }
         var s = currentSettings();
@@ -2021,10 +2057,12 @@
               }
               thinking.textContent = 'Câu trả lời của model không khớp dữ liệu Marubatsu nên mình đã ẩn. ' +
                 'Thử hỏi lại ngắn, đúng trọng tâm hơn nhé.';
+              scrollMsgsBottom();
               return;
             }
             renderAnswerWithCites(thinking, answer, cites);
             appendCites(thinking, cites, answer);
+            scrollMsgsBottom();
           }).catch(function (err) {
             clearTimeout(timer);
             var reason = fallbackReason(err, err && err.status);
@@ -2035,11 +2073,13 @@
               at: Date.now(), sig: state.keyTest.sig }).catch(function () {});
             thinking.textContent = 'Mình chưa trả lời được vì gọi model thất bại (' + reason + '). ' +
               'Mở Cài đặt kiểm tra lại key/model rồi bấm “Kiểm tra kết nối”.';
+            scrollMsgsBottom();
           });
         });
       }).catch(function () {
         thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
           'Kiểm tra mạng rồi thử lại; học vẫn bình thường.';
+        scrollMsgsBottom();
       });
     });
   }
@@ -2082,7 +2122,7 @@
     }
     if (!cites.length) return;
     msgEl.appendChild(buildCites(cites));
-    els.msgs.scrollTop = els.msgs.scrollHeight;
+    scrollMsgsBottom();
   }
 
   function renderSettings() {
@@ -2217,7 +2257,7 @@
       els.panel.classList.remove('mb-settings-open');
       if (els.settingsBtn) {
         els.settingsBtn.setAttribute('aria-expanded', 'false');
-        els.settingsBtn.textContent = 'Cài đặt';
+        els.settingsBtn.title = 'Cài đặt';
       }
       els.optin.style.display = 'block';
     });
@@ -2231,7 +2271,12 @@
     if (!els.panel) return;
     var floating = els.panel.classList.contains('mb-chat-float');
     els.panel.hidden = floating && !floatOpen;
-    if (els.bubble) els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
+    if (els.bubble) {
+      els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
+      /* Mo khung thi bong bong mat, dong thi hien lai (khong animation). */
+      els.bubble.hidden = floating && floatOpen;
+    }
+    if (floatOpen) { autoGrowInput(); scrollMsgsBottom(); }
     if (focus && floatOpen && els.input && els.main.style.display !== 'none') els.input.focus();
     if (focus && !floatOpen && els.bubble) els.bubble.focus();
   }
@@ -2260,8 +2305,31 @@
         els.panel.hidden = true;
         if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
       }
-      if (els.bubble) els.bubble.setAttribute('aria-expanded', 'false');
+      if (els.bubble) { els.bubble.setAttribute('aria-expanded', 'false'); els.bubble.hidden = false; }
+      autoGrowInput(); scrollMsgsBottom();
     }
+  }
+
+  function svgIcon(paths) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    paths.forEach(function (d) {
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d); svg.appendChild(path);
+    });
+    return svg;
+  }
+  var GEAR_PATHS = ['M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'];
+  function gearIcon() {
+    var svg = svgIcon(GEAR_PATHS);
+    var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', '12'); circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '3');
+    svg.insertBefore(circle, svg.firstChild);
+    return svg;
   }
 
   function buildUi() {
@@ -2272,15 +2340,25 @@
     panel.id = 'mbChatPanel';
     panel.setAttribute('aria-label', 'Hỏi Marubatsu');
     var head = el('div', 'mb-chat-head');
-    head.appendChild(el('strong', null, 'Hỏi Marubatsu'));
+    head.appendChild(el('div', 'mb-chat-avatar', 'ま'));
+    var titleBox = el('div', 'mb-chat-title');
+    titleBox.appendChild(el('strong', null, 'Hỏi Marubatsu'));
+    titleBox.appendChild(el('small', null, 'Nội dung Marubatsu trên máy bạn'));
+    head.appendChild(titleBox);
     var spacer = el('span'); spacer.style.flex = '1'; head.appendChild(spacer);
-    var settingsBtn = el('button', 'mb-btn ghost', 'Cài đặt');
+    /* Chi bieu tuong banh rang, khong chu, khong khung vuong. */
+    var settingsBtn = el('button', 'mb-icon-btn');
     settingsBtn.type = 'button';
     settingsBtn.setAttribute('aria-expanded', 'false');
+    settingsBtn.setAttribute('aria-label', 'Cài đặt chatbot');
+    settingsBtn.title = 'Cài đặt';
+    settingsBtn.appendChild(gearIcon());
     head.appendChild(settingsBtn);
-    var closeBtn = el('button', 'mb-chat-close', '×');
+    var closeBtn = el('button', 'mb-chat-close mb-icon-btn');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Đóng Hỏi Marubatsu');
+    closeBtn.title = 'Đóng';
+    closeBtn.appendChild(svgIcon(['M18 6 6 18', 'M6 6l12 12']));
     head.appendChild(closeBtn);
     panel.appendChild(head);
 
@@ -2306,13 +2384,16 @@
     var msgs = el('div', 'mb-chat-msgs');
     main.appendChild(msgs);
     var form = el('form', 'mb-chat-form');
-    var input = el('input', 'mb-chat-input');
-    input.type = 'text';
+    var input = el('textarea', 'mb-chat-input');
+    input.rows = 1;
     input.maxLength = 500;
     input.placeholder = 'Hỏi từ, ngữ pháp, kanji, bài học…';
     input.setAttribute('aria-label', 'Câu hỏi');
-    var send = el('button', 'mb-btn', 'Gửi');
+    var send = el('button', 'mb-send-btn');
     send.type = 'submit';
+    send.setAttribute('aria-label', 'Gửi');
+    send.title = 'Gửi';
+    send.appendChild(svgIcon(['m22 2-7 20-4-9-9-4z', 'M22 2 11 13']));
     form.appendChild(input); form.appendChild(send);
     main.appendChild(form);
     panel.appendChild(main);
@@ -2388,7 +2469,7 @@
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn };
     placePanel();
-    bubble.addEventListener('click', function () { setFloatOpen(!floatOpen, true); });
+    bubble.addEventListener('click', function () { setFloatOpen(true, true); });
     closeBtn.addEventListener('click', function () { setFloatOpen(false, true); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeCiteTips(null);
@@ -2398,6 +2479,13 @@
     document.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('.mb-cite-wrap')) {
         closeCiteTips(null);
+      }
+    });
+    /* Bam ra ngoai khung noi thi dong, bong bong hien lai. */
+    document.addEventListener('pointerdown', function (e) {
+      if (floatOpen && panel.classList.contains('mb-chat-float') &&
+          !panel.contains(e.target) && !bubble.contains(e.target)) {
+        setFloatOpen(false, false);
       }
     });
     if (floatMq) {
@@ -2412,7 +2500,8 @@
       var open = settings.classList.toggle('open');
       panel.classList.toggle('mb-settings-open', open);
       settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      settingsBtn.textContent = open ? 'Đóng cài đặt' : 'Cài đặt';
+      settingsBtn.title = open ? 'Đóng cài đặt' : 'Cài đặt';
+      settingsBtn.setAttribute('aria-label', open ? 'Đóng cài đặt chatbot' : 'Cài đặt chatbot');
       if (open) settings.scrollTop = 0;
       renderSettings();
     });
@@ -2442,12 +2531,25 @@
       });
     });
     disableBtn.addEventListener('click', disableChat);
+    input.addEventListener('input', autoGrowInput);
+    input.addEventListener('keydown', function (e) {
+      /* Enter gui, Shift+Enter xuong hang; dang go IME thi khong gui. */
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing &&
+          e.keyCode !== 229) {
+        e.preventDefault();
+        if (form.requestSubmit) form.requestSubmit();
+        else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var q = input.value;
       input.value = '';
+      autoGrowInput();
       ask(q);
+      scrollMsgsBottom();
     });
+    autoGrowInput();
   }
 
   /* Chu tich chot 16:48 + 16:53 13/12: mobile chatbot nam trong tab
