@@ -292,12 +292,13 @@ def _counts_from_request(request: Request | None) -> dict | None:
 
 _COUNT_FALLBACK_RE = re.compile(
     r'(data-count="(courses|lessons|words|occurrences|grammar_points|'
-    r'kanji|foundations|written_characters)">)…(<)'
+    r'kanji|foundations|written_characters)"[^>]*>)…(<)'
 )
 
 
 def _fill_count_fallbacks(data: bytes, counts: dict | None) -> bytes:
-    """Dien so du phong vao than trang /gioi-thieu cho crawler khong JS.
+    """Dien so du phong vao than moi trang HTML cho crawler khong JS
+    (sidebar moi trang app, Home, Study, /gioi-thieu).
 
     Nguon counts la cache backend (database, tai kiem tra 60s/dirty),
     cung nguon meta/OG/JSON-LD — khong ghi cung so trong HTML/source,
@@ -332,8 +333,9 @@ def _serve_html(
     from app.seo import seo_head_tags
 
     counts = _counts_from_request(request)
-    if route == "/gioi-thieu":
-        data = _fill_count_fallbacks(data, counts)
+    # Moi trang HTML (ke content-only/404): dien counts du phong tu
+    # cache backend; JS client ghi de counts dong khi mo trang.
+    data = _fill_count_fallbacks(data, counts)
     head_marker = b"</head>"
     head_idx = data.lower().find(head_marker)
     if head_idx >= 0:
