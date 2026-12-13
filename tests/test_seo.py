@@ -137,3 +137,49 @@ def test_gioi_thieu_full_prototype_no_placeholder():
     assert 'href="#"' not in text
     assert "sẽ được cập nhật từ dữ liệu production" not in text
     assert "mock-note" not in text and "chưa công bố" not in text
+
+
+def test_sitemap_no_misleading_lastmod_changefreq_priority():
+    """Regression muc 19 Marketing: 11 URL cung lastmod ngay deploy.
+
+    lastmod cu lay mtime file HTML generated (doi moi lan deploy nen
+    ca 11 trang cung mot ngay), changefreq weekly/priority ghi cung
+    khong co nguon that. Sitemap chi con <loc> canonical; robots va
+    danh sach 11 URL cong khai giu nguyen, khong URL tham so/rieng tu.
+    """
+    from app.seo import public_routes
+
+    with _client() as client:
+        r = client.get("/sitemap.xml")
+        robots = client.get("/robots.txt")
+    assert r.status_code == 200
+    assert "<lastmod>" not in r.text
+    assert "<changefreq>" not in r.text
+    assert "<priority>" not in r.text
+    root = ET.fromstring(r.text)
+    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    urls = root.findall("sm:url", ns)
+    locs = [u.find("sm:loc", ns).text for u in urls]
+    # Moi <url> chi co dung mot the con la <loc>.
+    for u in urls:
+        assert [child.tag.rsplit("}", 1)[-1] for child in u] == ["loc"]
+    paths = [loc.split("testserver", 1)[-1] or "/" for loc in locs]
+    assert paths == public_routes()
+    assert paths == [
+        "/", "/study", "/grammar", "/foundations", "/lookup", "/kana",
+        "/kanji", "/ranking", "/gioi-thieu", "/privacy-policy",
+        "/terms-of-use",
+    ]
+    assert all("?" not in loc and "#" not in loc for loc in locs)
+    # Canonical trong <head> tung trang khop nguyen van <loc>.
+    with _client() as client:
+        for route, loc in zip(paths, locs):
+            page = client.get(route)
+            assert page.status_code == 200, route
+            assert f'<link rel="canonical" href="{loc}">' in page.text, route
+            assert '<meta name="robots" content="index,follow">' in page.text
+    # robots.txt khong doi: van tro dung sitemap, chan khu rieng tu.
+    assert robots.status_code == 200
+    assert "Allow: /study$" in robots.text
+    assert "Disallow: /admin" in robots.text
+    assert robots.text.rstrip().endswith("/sitemap.xml")

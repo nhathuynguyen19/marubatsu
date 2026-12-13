@@ -15,84 +15,73 @@ xac minh Google/Bing, khoa IndexNow.
 
 from __future__ import annotations
 
-import os
 import re
-from datetime import datetime, timezone
 from html import escape as html_escape
-from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse, Response
 
 from app.config import settings
-from app.frontend import ROUTES, get_frontend_root
+from app.frontend import ROUTES
 
-# route -> (tieu de, mo ta, priority). Chi route nao co trong ROUTES
+# route -> (tieu de, mo ta). Chi route nao co trong ROUTES
 # moi vao sitemap (tu cap nhat khi route doi, vd /study -> /vocabulary).
-PUBLIC_PAGES: dict[str, tuple[str, str, float]] = {
+# Sitemap chi chua <loc>: khong co nguon ngay sua that tung trang o
+# runtime (mtime file generated doi moi lan deploy, noi dung con doi
+# tu database) nen khong phat lastmod/changefreq/priority gay hieu
+# lam la moi trang cung sua mot ngay / cap nhat hang tuan.
+PUBLIC_PAGES: dict[str, tuple[str, str]] = {
     "/": (
         "Marubatsu — Học tiếng Nhật mỗi ngày",
         "Học từ vựng và ngữ pháp tiếng Nhật Marugoto A1 + A2 với lặp lại ngắt quãng FSRS, luyện viết kanji và tra cứu nhanh.",
-        1.0,
     ),
     "/vocabulary": (
         "Học từ vựng tiếng Nhật Marugoto — Marubatsu",
         "Học từ vựng Marugoto A1 + A2 theo bài, viết thử từng chữ, nghe phát âm, ôn đúng hạn bằng FSRS.",
-        0.9,
     ),
     "/study": (
         "Học từ vựng tiếng Nhật Marugoto — Marubatsu",
         "Học từ vựng Marugoto A1 + A2 theo bài, viết thử từng chữ, nghe phát âm, ôn đúng hạn bằng FSRS.",
-        0.9,
     ),
     "/grammar": (
         "Ngữ pháp tiếng Nhật Marugoto — Marubatsu",
         "Điểm ngữ pháp Marugoto A1 + A2 gắn với bài học, ví dụ và ôn tập cùng tiến độ từ vựng.",
-        0.8,
     ),
     "/foundations": (
         "Kiến thức nền tiếng Nhật — Marubatsu",
         "Kiến thức nền tiếng Nhật cho người mới: phát âm, chữ viết và nền tảng trước khi học Marugoto.",
-        0.8,
     ),
     "/lookup": (
         "Tra cứu từ vựng tiếng Nhật — Marubatsu",
         "Tra cứu từ vựng tiếng Nhật Marugoto: nghĩa tiếng Việt, kanji, cách đọc và bài xuất hiện.",
-        0.8,
     ),
     "/kana": (
         "Bảng chữ cái Hiragana Katakana — Marubatsu",
         "Bảng chữ cái hiragana và katakana đầy đủ kèm romaji, bấm để nghe phát âm từng chữ.",
-        0.8,
     ),
     "/kanji": (
         "Học Kanji — Marubatsu",
         "Kanji trong Marugoto A1 + A2: nghĩa Hán-Việt, cách đọc, nét viết và luyện viết từng chữ.",
-        0.8,
     ),
     "/ranking": (
         "Xếp hạng học viên — Marubatsu",
         "Bảng xếp hạng tiến độ học từ vựng Marugoto của học viên Marubatsu.",
-        0.5,
     ),
     "/gioi-thieu": (
         "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto | Học từ vựng A1–A2 theo bài",
         # Counts dong tu database (cache backend): {lessons}/{words}/...
         # chi dien khi co counts; khong co thi bo cau so lieu (khong ghi cung).
         "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: {lessons} bài, {words} từ, {grammar_points} điểm ngữ pháp, {kanji} kanji, {written_characters} chữ luyện viết theo thứ tự nét, ôn cách quãng để nhớ lâu. Học thử miễn phí, không cần tài khoản.",
-        0.9,
     ),
     "/privacy-policy": (
         "Chính sách bảo mật — Marubatsu",
         "Chính sách bảo mật và xử lý dữ liệu cá nhân của Marubatsu.",
-        0.3,
     ),
     "/terms-of-use": (
         "Điều khoản sử dụng — Marubatsu",
         "Điều khoản sử dụng Marubatsu: quyền học tập cá nhân, cấm crawl, "
         "tải hàng loạt và tái xuất bản dữ liệu.",
-        0.3,
     ),
 }
 
@@ -194,7 +183,7 @@ def seo_head_tags(
     base = base_url(request)
     tags: list[str] = []
     if route in PUBLIC_PAGES:
-        title, description, _priority = PUBLIC_PAGES[route]
+        title, description = PUBLIC_PAGES[route]
         description = _fill_counts(description, counts)
         canonical = base + ("/" if route == "/" else route)
         tags.append(f'<meta name="description" content="{html_escape(description, quote=True)}">')
@@ -253,20 +242,6 @@ def seo_head_tags(
     return ("\n".join(tags) + "\n").encode("utf-8")
 
 
-def _lastmod(route: str) -> str | None:
-    root = get_frontend_root()
-    if root is None:
-        return None
-    rel = ROUTES.get(route)
-    if not rel:
-        return None
-    try:
-        mtime = os.path.getmtime(root / rel)
-    except OSError:
-        return None
-    return datetime.fromtimestamp(mtime, tz=timezone.utc).date().isoformat()
-
-
 def build_robots(request: Request) -> str:
     lines = ["User-agent: *", "Allow: /"]
     lines += [f"Allow: {path}" for path in ALLOW_PATHS]
@@ -283,15 +258,9 @@ def build_sitemap(request: Request) -> str:
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
     for route in public_routes():
-        _title, _desc, priority = PUBLIC_PAGES[route]
         loc = base + ("/" if route == "/" else route)
         out.append("  <url>")
         out.append(f"    <loc>{xml_escape(loc)}</loc>")
-        lastmod = _lastmod(route)
-        if lastmod:
-            out.append(f"    <lastmod>{lastmod}</lastmod>")
-        out.append("    <changefreq>weekly</changefreq>")
-        out.append(f"    <priority>{priority:.1f}</priority>")
         out.append("  </url>")
     out.append("</urlset>")
     return "\n".join(out) + "\n"
