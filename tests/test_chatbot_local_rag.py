@@ -743,15 +743,14 @@ def test_tab_shell_does_not_swallow_deep_link_query():
 
 
 def test_settings_replaces_chat_no_composer_overlap():
-    """Anh Chu tich 17:43 13/12: mo Cai dat, form Gui de len mo ta/o nhap.
-    Cai dat phai thay the han khoi chat/opt-in va tu cuon trong panel."""
+    """Mock kien truc moi: Cai dat la drawer phai min(400px,100vw),
+    mobile full-width, tu cuon; composer khong bi form de len."""
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    assert "#mbChatPanel.mb-settings-open .mb-chat-main" in src
-    assert "#mbChatPanel.mb-settings-open .mb-chat-optin{display:none!important}" in src
+    assert ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw)" in src
+    assert ".mb-settings{width:100vw}" in src
+    assert ".mb-settings-body{overflow-y:auto" in src
     assert "panel.classList.toggle('mb-settings-open', open)" in src
-    assert ".mb-settings{padding:12px;display:none;flex-direction:column;gap:9px;overflow-y:auto;flex:1 1 auto;min-height:0" in src
-    assert ".mb-settings>*{flex:0 0 auto}" in src
-    assert ".mb-chat-msgs{flex:1;min-height:0;overflow-y:auto" in src
+    assert ".mb-chat-scroll{flex:1;min-height:0;overflow-y:auto" in src
     assert "els.panel.classList.remove('mb-settings-open')" in src
 
 
@@ -824,9 +823,8 @@ def test_frequency_translation_result_first(result):
 
 
 def test_citation_numbered_hover_tap_ellipsis(result):
-    """Chu tich 13/12: dan chung khong hien het, chi so 1, 2, 3, ...;
-    hover/focus/tap lan dau hien mo ta noi, bam so mo dung nguon,
-    bam ... mo khung liet ke cac dong link dan chung."""
+    """Marker so hover/focus/tap hien mo ta; dan chung rieng duoi
+    cau tra loi theo mock kien truc moi."""
     src = CHATBOT_JS.read_text(encoding="utf-8")
     # Marker so + tooltip mo ta, khong con chip chu day du.
     assert "mb-cite-num" in src and "mb-cite-tip" in src
@@ -845,11 +843,10 @@ def test_citation_numbered_hover_tap_ellipsis(result):
     # tap lan hai moi mo nguon; desktop bam mo ngay.
     assert "matchMedia('(hover: none)')" in src
     assert "ev.preventDefault()" in src
-    # Nut ... mo khung danh sach dong link, aria-expanded/controls.
-    assert "mb-cite-more" in src and "mb-cite-list" in src
-    assert "mb-cite-row" in src
-    assert "aria-expanded" in src and "aria-controls" in src
-    assert "cites.slice(0, 3)" in src
+    # Kien truc moi: dan chung tach rieng duoi cau tra loi, dong link that.
+    assert "mb-citations" in src and "DẪN CHỨNG" in src
+    assert "mb-cite-row" in src and "mb-cite-row-num" in src
+    assert "c.label" in src and "c.href" in src
     # So marker khop so [n] trong CONTEXT/model ghi.
     assert "byN[c.n] = c" in src
     freq = result["freqNatural"]

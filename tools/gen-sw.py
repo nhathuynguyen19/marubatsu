@@ -49,12 +49,12 @@ shell_critical = [
     'content-only/lookup.html',
 ]
 shell_deferred = [
-    '/grammar', '/foundations', '/add-words', '/kana',
+    '/grammar', '/foundations', '/add-words', '/kana', '/chatbot',
     '/login', '/register', '/forgot-password', '/reset-password',
     '/profile', '/admin',
     'content-only/grammar.html', 'content-only/foundations.html',
     'content-only/kanji.html', 'content-only/ranking.html',
-    'content-only/add-words.html', 'content-only/kana.html',
+    'content-only/add-words.html', 'content-only/kana.html', 'content-only/chatbot.html',
     'content-only/admin.html',
 ] + data + fonts
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —

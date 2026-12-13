@@ -2482,7 +2482,8 @@
 
   var state = { index: null, meta: null, settings: null, building: false, abort: null,
     vecIndex: null, sessions: [], currentSessionId: null, personalCache: null,
-    contextLimit: 0,
+    contextLimit: 0, processing: false, newAnswer: false,
+    sidebarOpen: false, renamingId: null, deletingId: null,
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
   function arch() { return archSettings(state.settings || {}); }
   function currentSession() {
@@ -2513,69 +2514,177 @@
     }
     persistSessions(); renderSessionUi();
   }
+  function formatSessionTime(ts) {
+    var d = new Date(ts || Date.now());
+    return d.toLocaleDateString('vi-VN') + ' · ' +
+      d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  }
+  function syncOrbState() {
+    document.querySelectorAll('.mb-orb').forEach(function (node) {
+      node.classList.toggle('is-processing', !!state.processing);
+      node.classList.toggle('is-new', !!state.newAnswer && !state.processing);
+    });
+    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
+      tab.classList.toggle('is-processing', !!state.processing);
+      tab.classList.toggle('has-new', !!state.newAnswer);
+      var badge = tab.querySelector('.mb-tab-new-badge');
+      if (badge) badge.hidden = !state.newAnswer;
+    });
+    if (els.bubble) els.bubble.setAttribute('aria-label',
+      state.newAnswer ? 'Hỏi Marubatsu — có câu trả lời mới' : 'Hỏi Marubatsu');
+  }
+  function setProcessing(on) {
+    state.processing = !!on;
+    if (on) state.newAnswer = false;
+    syncOrbState();
+  }
+  function syncMinimal() {
+    var minimal = false;
+    try {
+      minimal = (document.body && document.body.classList.contains('study-minimal')) ||
+        localStorage.getItem('marubatsu-study-minimal-v1') === '1';
+    } catch (e) {}
+    [els.panel, els.bubble].forEach(function (node) {
+      if (node) node.classList.toggle('mb-minimal', minimal);
+    });
+    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
+      tab.classList.toggle('mb-minimal', minimal);
+    });
+  }
+  function setSidebarOpen(open) {
+    state.sidebarOpen = !!open;
+    if (!els.panel || !els.sessionDrawer) return;
+    var w = window.innerWidth || 0;
+    if (w >= 1024) {
+      els.panel.classList.toggle('mb-sidebar-collapsed', !open);
+      els.sessionDrawer.classList.remove('open');
+      if (els.scrim) els.scrim.classList.remove('on');
+    } else {
+      els.panel.classList.remove('mb-sidebar-collapsed');
+      els.sessionDrawer.classList.toggle('open', open);
+      if (els.scrim) els.scrim.classList.toggle('on', open && w >= 768);
+    }
+    if (els.sessionsBtn) els.sessionsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   function renderSessionUi() {
     if (!els.contextLabel) return;
     var cur = currentSession();
     var usage = contextUsage([{ content: SYSTEM_PROMPT }].concat(cur.messages),
       resolveContextLimit(state.settings || {}, state.contextLimit));
     els.contextLabel.textContent = usage.label;
-    els.contextLabel.title = usage.limit
-      ? 'Context đã dùng ' + usage.label + ' (' + usage.pct + '%)'
-      : 'Context đã dùng ' + usage.label + ' (chưa biết giới hạn model)';
-    if (els.sessionList) {
-      els.sessionList.textContent = '';
-      state.sessions.forEach(function (sess) {
-        var row = el('div', 'mb-session-row');
-        var btn = el('button', 'mb-session-item' + (sess.id === state.currentSessionId ? ' active' : ''),
-          sessionTitle(sess));
-        btn.type = 'button';
-        btn.title = new Date(sess.updatedAt || sess.createdAt).toLocaleString('vi-VN');
-        btn.addEventListener('click', function () { switchSession(sess.id); });
-        row.appendChild(btn);
-        var ren = el('button', 'mb-icon-btn', '✎'); ren.type = 'button';
-        ren.setAttribute('aria-label', 'Đổi tên phiên'); ren.title = 'Đổi tên phiên';
-        ren.addEventListener('click', function () {
-          var name = window.prompt('Tên phiên', sessionTitle(sess));
-          if (name != null) { sess.title = name.trim(); persistSessions(); renderSessionUi(); }
-        });
-        row.appendChild(ren);
-        var del = el('button', 'mb-icon-btn', '✕'); del.type = 'button';
-        del.setAttribute('aria-label', 'Xóa phiên'); del.title = 'Xóa phiên';
-        del.addEventListener('click', function () {
-          state.sessions = state.sessions.filter(function (x) { return x.id !== sess.id; });
-          if (state.currentSessionId === sess.id) {
-            state.currentSessionId = state.sessions.length ? state.sessions[0].id : null;
-            currentSession(); renderHistory();
-          }
-          persistSessions(); renderSessionUi();
-        });
-        row.appendChild(del);
-        if (sess.summary) {
-          var sum = el('button', 'mb-session-item', 'Xem tóm tắt'); sum.type = 'button';
-          sum.addEventListener('click', function () { window.alert(sess.summary); });
-          row.appendChild(sum);
-        }
-        els.sessionList.appendChild(row);
-      });
+    if (els.ctxPct) els.ctxPct.textContent = usage.limit ? usage.pct + '%' : '';
+    if (els.ctxRingFg) {
+      var c = 2 * Math.PI * 14;
+      var frac = usage.limit ? Math.min(1, usage.pct / 100) : 0;
+      els.ctxRingFg.style.strokeDasharray = c;
+      els.ctxRingFg.style.strokeDashoffset = c * (1 - frac);
     }
+    if (els.ctxPopBody) {
+      els.ctxPopBody.textContent = '';
+      els.ctxPopBody.appendChild(el('p', null, usage.limit
+        ? 'Đã dùng ' + usage.label + ' (' + usage.pct + '% giới hạn). Đạt ngưỡng cài đặt thì phần cũ tự tóm tắt.'
+        : 'Đã dùng ' + usage.label + '. Chưa biết giới hạn model nên chưa hiện phần trăm và chưa tự tóm tắt theo %.'));
+      var bar = el('div', 'mb-ctx-bar');
+      var fill = el('i'); fill.style.width = (usage.limit ? Math.min(100, usage.pct) : 0) + '%';
+      bar.appendChild(fill); els.ctxPopBody.appendChild(bar);
+      var rows = el('div', 'mb-ctx-rows');
+      rows.appendChild(el('span', null, 'Phiên: ' + sessionTitle(cur)));
+      rows.appendChild(el('span', null, 'Số tin trong phiên: ' + cur.messages.length));
+      rows.appendChild(el('span', null, 'Tóm tắt tự động: ' + arch().summaryThreshold + '%'));
+      els.ctxPopBody.appendChild(rows);
+    }
+    if (!els.sessionList) return;
+    els.sessionList.textContent = '';
+    state.sessions.forEach(function (sess) {
+      var row = el('div', 'mb-sess' + (sess.id === state.currentSessionId ? ' active' : ''));
+      if (state.renamingId === sess.id) {
+        var form = el('form', 'mb-sess-rename');
+        var input = el('input'); input.value = sessionTitle(sess);
+        input.setAttribute('aria-label', 'Tên phiên');
+        var save = el('button', 'mb-btn sm primary', 'Lưu'); save.type = 'submit';
+        var cancel = el('button', 'mb-btn sm', 'Hủy'); cancel.type = 'button';
+        cancel.addEventListener('click', function () { state.renamingId = null; renderSessionUi(); });
+        form.appendChild(input); form.appendChild(save); form.appendChild(cancel);
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          sess.title = input.value.trim();
+          state.renamingId = null; persistSessions(); renderSessionUi();
+        });
+        row.appendChild(form);
+        els.sessionList.appendChild(row);
+        setTimeout(function () { input.focus(); input.select(); }, 0);
+        return;
+      }
+      var mainBtn = el('button', 'mb-sess-main'); mainBtn.type = 'button';
+      mainBtn.appendChild(el('span', 'mb-sess-name', sessionTitle(sess)));
+      mainBtn.appendChild(el('span', 'mb-sess-meta',
+        formatSessionTime(sess.updatedAt || sess.createdAt) + ' · ' + sess.messages.length + ' tin'));
+      mainBtn.addEventListener('click', function () { switchSession(sess.id); });
+      row.appendChild(mainBtn);
+      var acts = el('div', 'mb-sess-acts');
+      var ren = el('button', null, '✎'); ren.type = 'button';
+      ren.setAttribute('aria-label', 'Đổi tên phiên'); ren.title = 'Đổi tên phiên';
+      ren.addEventListener('click', function () { state.renamingId = sess.id; renderSessionUi(); });
+      acts.appendChild(ren);
+      var del = el('button', null, '✕'); del.type = 'button';
+      del.setAttribute('aria-label', 'Xóa phiên'); del.title = 'Xóa phiên';
+      del.addEventListener('click', function () { openDeleteSession(sess); });
+      acts.appendChild(del);
+      row.appendChild(acts);
+      els.sessionList.appendChild(row);
+      if (sess.summary) {
+        var sumWrap = el('div', 'mb-summary');
+        var sumBtn = el('button', 'mb-summary-pill', 'Đã tóm tắt phần cũ · Xem');
+        sumBtn.type = 'button'; sumBtn.setAttribute('aria-expanded', 'false');
+        var sumBox = el('div', 'mb-summary-box', sess.summary);
+        sumBtn.addEventListener('click', function () {
+          var open = sumBox.classList.toggle('open');
+          sumBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        sumWrap.appendChild(sumBtn); sumWrap.appendChild(sumBox);
+        els.sessionList.appendChild(sumWrap);
+      }
+    });
+  }
+  function openDeleteSession(sess) {
+    state.deletingId = sess.id;
+    if (els.deleteModalText) els.deleteModalText.textContent =
+      'Xóa phiên “' + sessionTitle(sess) + '”? Lịch sử phiên này trên máy sẽ mất.';
+    if (els.deleteModal) els.deleteModal.classList.add('open');
+  }
+  function closeDeleteSession() {
+    state.deletingId = null;
+    if (els.deleteModal) els.deleteModal.classList.remove('open');
   }
   function renderHistory() {
     if (!els.msgs) return;
     els.msgs.textContent = '';
     var cur = currentSession();
-    if (cur.summary) addMsg('bot', 'Tóm tắt phần trước: ' + cur.summary.slice(0, 300));
+    if (cur.summary) {
+      var wrap = el('div', 'mb-summary');
+      var btn = el('button', 'mb-summary-pill', 'Đã tóm tắt phần cũ · Xem');
+      btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+      var box = el('div', 'mb-summary-box', cur.summary);
+      btn.addEventListener('click', function () {
+        var open = box.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      wrap.appendChild(btn); wrap.appendChild(box); els.msgs.appendChild(wrap);
+    }
     cur.messages.forEach(function (m) { addMsg(m.role === 'user' ? 'me' : 'bot', m.content); });
     scrollMsgsBottom();
   }
   function switchSession(id) {
     state.currentSessionId = id;
     persistSessions(); renderHistory(); renderSessionUi();
-    if (els.sessionDrawer) els.sessionDrawer.classList.remove('open');
+    if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
   }
   function startNewSession() {
     var s0 = newSession();
     state.sessions.unshift(s0); state.currentSessionId = s0.id;
     persistSessions(); renderHistory(); renderSessionUi();
+    if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
+    if (els.input) els.input.focus();
   }
   function loadPersonalDocs() {
     if (!arch().personalData) return Promise.resolve([]);
@@ -2689,135 +2798,286 @@
   }
 
   function injectStyle() {
+    if (document.getElementById('mbChatArchStyle')) return;
     var s = document.createElement('style');
-    s.textContent =
-      '#mbChatPanel{width:100%;height:min(680px,calc(100dvh - 250px));min-height:400px;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden}' +
-      '#mbChatPanel[hidden]{display:none!important}' +
-      '@media(max-width:767px){#mbChatPanel{height:100%;min-height:0;border:none;border-radius:0}}' +
-      '#mbChatPanel,#mbChatBubble{transition:none;animation:none}' +
-      /* Chu tich chot 16:53 13/12: tablet/desktop bong bong goc duoi
-       * bam mo panel noi; mobile nam trong tab /chatbot, khong bong bong. */
-      '#mbChatBubble{display:none}' +
-      '.mb-chat-close{display:none}' +
-      '@media(min-width:768px){' +
-      '#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;flex:0 0 56px;aspect-ratio:1;border-radius:999px;border:none;background:#D97706;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(217,119,6,.45);z-index:80}' +
-      '#mbChatBubble:hover{background:#B45309}' +
-      '#mbChatBubble:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}' +
-      '#mbChatPanel.mb-chat-float{position:fixed;right:24px;bottom:24px;width:min(410px,calc(100vw - 48px));height:min(680px,calc(100dvh - 48px));min-height:400px;z-index:80;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.28)}' +
-      '#mbChatPanel.mb-chat-float .mb-chat-close{display:grid;place-items:center}' +
-      '#mbChatBubble[hidden]{display:none!important}' +
-      '}' +
-      '.dark #mbChatPanel{border-color:#2A2A2A}' +
-      '.dark #mbChatPanel{background:#141414;color:#F5F5F5}' +
-      '.mb-chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E5E7EB;flex:0 0 auto}' +
-      '.dark .mb-chat-head{border-color:#2A2A2A}' +
-      '.mb-chat-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:999px;background:#2F4B7C;color:#fff;display:grid;place-items:center;font-weight:800}' +
-      '.mb-chat-title{min-width:0}.mb-chat-title strong{display:block;font-size:16px;line-height:1.25}' +
-      '.mb-chat-title small{display:block;color:#6B7280;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.dark .mb-chat-title small{color:#9CA3AF}' +
-      /* Nut cai dat/dong: chi bieu tuong tron, khong chu, khong khung vuong (Chu tich 23:54 13/12). */
-      '.mb-icon-btn{width:40px;height:40px;flex:0 0 40px;aspect-ratio:1;border:none;border-radius:999px;background:transparent;color:#6B7280;display:grid;place-items:center;padding:0;cursor:pointer}' +
-      '.mb-icon-btn:hover{background:#F1F3F5;color:#1A1A1A}' +
-      '.mb-icon-btn:focus-visible{outline:2px solid #2F4B7C;outline-offset:1px}' +
-      '.mb-icon-btn[aria-expanded="true"]{background:#EEF2F8;color:#2F4B7C}' +
-      '.dark .mb-icon-btn{color:#9CA3AF}.dark .mb-icon-btn:hover{background:#262626;color:#F5F5F5}' +
-      '.dark .mb-icon-btn[aria-expanded="true"]{background:#26344D;color:#8AA6D6}' +
-      '.mb-icon-btn svg{width:21px;height:21px}' +
-      '.mb-chat-close.mb-icon-btn{display:none}' +
-      /* Loi 17:43 13/12: mo Cai dat thi khoi chat flex:1 bi nen ve 0
-       * nhung form Gui van tran ve de len cai dat. Cai dat thay the han
-       * khoi chat/opt-in, chiem het chieu cao con lai va tu cuon. */
-      '#mbChatPanel.mb-settings-open .mb-chat-main,#mbChatPanel.mb-settings-open .mb-chat-optin{display:none!important}' +
-      '.mb-chat-msgs{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}' +
-      '.mb-msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}' +
-      '.mb-msg.me{align-self:flex-end;background:#2F4B7C;color:#fff}' +
-      '.mb-msg.bot{align-self:flex-start;background:#F1F3F5}' +
-      '.dark .mb-msg.bot{background:#262626}' +
-      /* Dan chung cuc nho (Chu tich 13/12: so 1, 2, 3 qua to):
-       * marker hien thi chi 18px, vung cham an mo rong bang ::after
-       * de van bam/tap duoc. Hover/focus/tap lan dau hien mo ta noi,
-       * bam so mo dung nguon, bam ... mo khung dong link dan chung. */ +
-      '.mb-cites{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}' +
-      '.mb-cites-label{font-size:11px;font-weight:600;color:#6B7280;margin-right:2px}' +
-      '.dark .mb-cites-label{color:#9CA3AF}' +
-      '.mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}' +
-      '.mb-cite-num{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;border:1px solid #B9C6DC;color:#2F4B7C;text-decoration:none;background:#EDF1F8;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer}' +
-      '.mb-cite-num::after{content:"";position:absolute;inset:-6px -2px}' +
-      '.mb-cite-num:hover,.mb-cite-num:focus-visible{background:#DCE4F0;outline:2px solid #2F4B7C;outline-offset:1px}' +
-      '.dark .mb-cite-num{background:#1F2A3F;color:#B9C6DC;border-color:#33415E}' +
-      '.dark .mb-cite-num:hover,.dark .mb-cite-num:focus-visible{background:#33415E;outline-color:#8AA6D6}' +
-      '.mb-cite-tip{position:absolute;left:0;bottom:calc(100% + 5px);z-index:40;width:max-content;max-width:min(260px,calc(100vw - 72px));padding:8px 10px;border-radius:10px;background:#111827;color:#fff;font-size:12.5px;font-weight:400;line-height:1.45;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}' +
-      '.dark .mb-cite-tip{background:#F5F5F5;color:#111827}' +
-      '.mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible}' +
-      '.mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid #B9C6DC;background:transparent;color:#2F4B7C;font-size:11px;font-weight:700;line-height:1;cursor:pointer}' +
-      '.mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}' +
-      '.mb-cite-more:hover,.mb-cite-more:focus-visible{background:#EDF1F8;outline:2px solid #2F4B7C;outline-offset:1px}' +
-      '.dark .mb-cite-more{color:#B9C6DC;border-color:#33415E}' +
-      '.dark .mb-cite-more:hover,.dark .mb-cite-more:focus-visible{background:#1F2A3F;outline-color:#8AA6D6}' +
-      '.mb-cite-list{display:none;flex-direction:column;gap:6px;width:100%;margin-top:4px}' +
-      '.mb-cite-list.open{display:flex}' +
-      '.mb-cite-row{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 10px;border:1px solid #D7DEEA;border-radius:11px;background:#fff;color:#2F4B7C;text-decoration:none;font-size:13px;line-height:1.4}' +
-      '.mb-cite-row:hover,.mb-cite-row:focus-visible{background:#EDF1F8;outline:2px solid #2F4B7C;outline-offset:1px}' +
-      '.dark .mb-cite-row{background:#1B1B1B;color:#B9C6DC;border-color:#33415E}' +
-      '.dark .mb-cite-row:hover,.dark .mb-cite-row:focus-visible{background:#1F2A3F;outline-color:#8AA6D6}' +
-      '.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:#EDF1F8;border:1px solid #B9C6DC;font-weight:700;font-size:11px}' +
-      '.dark .mb-cite-row-num{background:#1F2A3F;border-color:#33415E}' +
-      '.mb-chat-form{display:flex;gap:9px;align-items:flex-end;padding:12px;border-top:1px solid #E5E7EB;flex:0 0 auto}' +
-      '.dark .mb-chat-form{border-color:#2A2A2A}' +
-      '.mb-chat-input{flex:1;min-width:0;resize:none;overflow-y:hidden;min-height:45px;max-height:128px;padding:11px 15px;border-radius:20px;border:1px solid #E5E7EB;font:inherit;font-size:15px;line-height:1.45;background:#F1F3F5;color:inherit}' +
-      '.mb-chat-input:focus{outline:2px solid #2F4B7C;outline-offset:1px;background:#fff}' +
-      '.dark .mb-chat-input{border-color:#2A2A2A;background:#262626}.dark .mb-chat-input:focus{background:#1C1C1E}' +
-      '.mb-send-btn{width:44px;height:44px;flex:0 0 44px;aspect-ratio:1;border:none;border-radius:999px;background:#2F4B7C;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}' +
-      '.mb-send-btn:hover{background:#243A61}.mb-send-btn:focus-visible{outline:2px solid #2F4B7C;outline-offset:2px}' +
-      '.mb-send-btn svg{width:19px;height:19px}' +
-      '.mb-btn{padding:9px 14px;border-radius:12px;border:none;background:#2F4B7C;color:#fff;cursor:pointer;font-size:14px}' +
-      '.mb-btn.ghost{background:transparent;color:#2F4B7C;border:1px solid #B9C6DC}' +
-      '.dark .mb-btn.ghost{color:#B9C6DC}' +
-      '.mb-btn.danger{background:#B3261E}' +
-      '.mb-outside-label{margin-top:6px;font-size:11px;color:#92400E;background:#FEF3C7;border-radius:6px;padding:2px 7px;display:inline-block}' +
-      '.dark .mb-outside-label{color:#F0D48A;background:#2A2210}' +
-      '.mb-thinking{font-size:12px;color:#6B7280;margin:2px 0}' +
-      '.dark .mb-thinking{color:#9CA3AF}' +
-      '.mb-session-drawer{display:none;flex-direction:column;gap:4px;padding:8px 12px;border-bottom:1px solid #E5E7EB;max-height:40%;overflow-y:auto}' +
-      '.mb-session-drawer.open{display:flex}' +
-      '.mb-session-row{display:flex;gap:4px;align-items:center}' +
-      '.mb-session-item{flex:1;text-align:left;background:none;border:0;padding:7px 9px;border-radius:8px;cursor:pointer;color:inherit;font:inherit;font-size:13px}' +
-      '.mb-session-item.active{background:#EEF2F8;font-weight:600}' +
-      '.dark .mb-session-item.active{background:#26344D}' +
-      '.mb-context-label{font-size:11px;color:#6B7280;border:1px solid #E5E7EB;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
-      '.dark .mb-context-label{color:#9CA3AF;border-color:#2A2A2A}' +
-      '.mb-note{font-size:12.5px;line-height:1.55;color:#6B7280}' +
-      '.dark .mb-note{color:#9CA3AF}' +
-      '.mb-settings{padding:12px;display:none;flex-direction:column;gap:9px;overflow-y:auto;flex:1 1 auto;min-height:0;scrollbar-width:thin;scrollbar-gutter:stable}' +
-      '.mb-settings.open{display:flex}' +
-      '.mb-settings>*{flex:0 0 auto}' +
-      '.mb-field{display:flex;flex-direction:column;gap:4px;font-size:13px}' +
-      '.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit;min-width:0}' +
-      /* Dropdown Nha cung cap/Luu key: phai khai color-scheme + nen/chu
-       * option ro rang, khong thi dark mode popup native nen trang ma
-       * chu option thua ke trang nen khong doc duoc (kiem live 14/12).
-       * Selected (option:checked) noi bang nen brand-soft, hover/focus
-       * cua select doi vien + outline brand. */
-      '#mbChatPanel .mb-field select{background:#fff;color:#1A1A1A;color-scheme:light;cursor:pointer}' +
-      '#mbChatPanel .mb-field select:hover{border-color:#4A6FA5}' +
-      '#mbChatPanel .mb-field select:focus{outline:2px solid #2F4B7C;outline-offset:1px;border-color:#2F4B7C}' +
-      '.mb-field select option{background:#fff;color:#1A1A1A}' +
-      '.mb-field select option:hover{background:#EEF2F8}' +
-      '.mb-field select option:checked{background:#DCE4F0;color:#243A61;font-weight:600}' +
-      '.dark #mbChatPanel .mb-field select{background:#1C1C1E;color:#F5F5F5;border-color:#2A2A2A;color-scheme:dark}' +
-      '.dark #mbChatPanel .mb-field select:hover{border-color:#4A6FA5;background:#262626}' +
-      '.dark #mbChatPanel .mb-field select:focus{outline-color:#8AA6D6;border-color:#8AA6D6}' +
-      '.dark .mb-field select option{background:#1C1C1E;color:#F5F5F5}' +
-      '.dark .mb-field select option:hover{background:#26344D}' +
-      '.dark .mb-field select option:checked{background:#2F4B7C;color:#fff;font-weight:600}' +
-      '.mb-key-status{font-size:13px;line-height:1.55;padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;margin:0}' +
-      '.mb-key-status.ok{border-color:#86C79A;background:#EAF6EE;color:#14532D}' +
-      '.dark .mb-key-status.ok{border-color:#2F5D3E;background:#14251A;color:#A7E8BC}' +
-      '.mb-key-status.err{border-color:#E5A3A0;background:#FDECEC;color:#7A1F1A}' +
-      '.dark .mb-key-status.err{border-color:#6B2D2A;background:#2A1616;color:#F3B3B0}' +
-      '.mb-key-status.warn{border-color:#E8C87E;background:#FFF7E0;color:#6B4E00}' +
-      '.dark .mb-key-status.warn{border-color:#6B5518;background:#2A2210;color:#F0D48A}' +
-      '.mb-btn[disabled]{opacity:.55;cursor:wait}';
+    s.id = 'mbChatArchStyle';
+    s.textContent = `
+#mbChatPanel,#mbChatBubble,#mbChatModalScrim{
+--mb-bg:#F5F6F8;--mb-surface:#FFFFFF;--mb-surface2:#EEF0F4;--mb-surface3:#E0E3EA;
+--mb-ink:#1A1D26;--mb-ink2:#454B5C;--mb-ink3:#6E7484;--mb-line:#DDE0E8;--mb-line2:#C3C8D6;
+--mb-accent:#2F4B7C;--mb-accent2:#243A61;--mb-on:#FFFFFF;--mb-soft:#EEF2F8;--mb-softline:#B9C6DC;
+--mb-bubble:#2F4B7C;--mb-bubble-hover:#243A61;--mb-dot:#7FA3D8;--mb-danger:#B3261E;--mb-danger-soft:#FBE9E7;
+--mb-shadow:0 24px 60px rgba(15,23,42,.28);--mb-radius:14px;color-scheme:light}
+.dark #mbChatPanel,.dark #mbChatBubble,.dark #mbChatModalScrim{
+--mb-bg:#0F0F0F;--mb-surface:#141414;--mb-surface2:#1C1C1E;--mb-surface3:#262626;
+--mb-ink:#F5F5F5;--mb-ink2:#D1D5DB;--mb-ink3:#9CA3AF;--mb-line:#2A2A2A;--mb-line2:#3A3A3A;
+--mb-accent:#8AA6D6;--mb-accent2:#B9C6DC;--mb-on:#101827;--mb-soft:#26344D;--mb-softline:#33415E;
+--mb-bubble:#2F4B7C;--mb-bubble-hover:#4A6FA5;--mb-dot:#B9C6DC;--mb-danger:#F08079;--mb-danger-soft:#3D2226;
+--mb-shadow:0 24px 60px rgba(0,0,0,.55);color-scheme:dark}
+#mbChatPanel.mb-minimal,#mbChatBubble.mb-minimal{
+--mb-bg:#FAFAFA;--mb-surface:#FFFFFF;--mb-surface2:#F4F4F5;--mb-surface3:#E4E4E7;
+--mb-ink:#18181B;--mb-ink2:#3F3F46;--mb-ink3:#71717A;--mb-line:#E4E4E7;--mb-line2:#D4D4D8;
+--mb-accent:#3F3F46;--mb-accent2:#27272A;--mb-soft:#F4F4F5;--mb-softline:#D4D4D8;
+--mb-bubble:#3F3F46;--mb-bubble-hover:#27272A;--mb-dot:#71717A;--mb-shadow:0 4px 16px rgba(0,0,0,.08);--mb-radius:10px}
+.dark #mbChatPanel.mb-minimal,.dark #mbChatBubble.mb-minimal{
+--mb-bg:#0F0F0F;--mb-surface:#141414;--mb-surface2:#1C1C1E;--mb-surface3:#262626;
+--mb-ink:#F5F5F5;--mb-ink2:#D1D5DB;--mb-ink3:#9CA3AF;--mb-line:#2A2A2A;--mb-line2:#3A3A3A;
+--mb-accent:#D1D5DB;--mb-accent2:#F5F5F5;--mb-on:#111827;--mb-soft:#262626;--mb-softline:#3A3A3A;
+--mb-bubble:#3F3F46;--mb-bubble-hover:#52525B;--mb-dot:#D1D5DB}
+#mbChatPanel{position:relative;width:100%;height:100%;max-width:1440px;margin:0 auto;background:var(--mb-bg);color:var(--mb-ink);display:flex;overflow:hidden;font-size:15px;line-height:1.55}
+#mbChatPanel[hidden],#mbChatBubble[hidden],#mbChatModalScrim[hidden]{display:none!important}
+#mbChatPanel *{box-sizing:border-box}
+#mbChatPanel button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#mbChatPanel button:focus-visible,#mbChatPanel a:focus-visible,#mbChatPanel input:focus-visible,#mbChatPanel select:focus-visible,#mbChatPanel textarea:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
+#mbChatPanel svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mbChatPanel svg.ic.sm{width:16px;height:16px}
+.mb-sessions{width:300px;flex:none;background:var(--mb-surface);border-right:1px solid var(--mb-line);display:flex;flex-direction:column;z-index:50}
+@media(min-width:1024px){#mbChatPanel.mb-sidebar-collapsed .mb-sessions{display:none}}
+.mb-sessions-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px}
+.mb-sessions-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--mb-ink2)}
+.mb-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:6px 8px;border-radius:10px;color:var(--mb-ink2)}
+.mb-icon-btn:hover{background:var(--mb-surface2);color:var(--mb-ink)}
+.mb-icon-btn[aria-expanded="true"]{background:var(--mb-soft);color:var(--mb-accent)}
+.mb-sessions-new{padding:0 12px 10px}
+.mb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--mb-line2);background:var(--mb-surface);color:var(--mb-ink);min-height:36px}
+.mb-btn:hover{background:var(--mb-surface2)}
+.mb-btn.primary{background:var(--mb-bubble);border-color:var(--mb-bubble);color:#fff}
+.mb-btn.primary:hover{background:var(--mb-bubble-hover)}
+.mb-btn.danger{color:var(--mb-danger);border-color:var(--mb-danger)}
+.mb-btn.danger:hover{background:var(--mb-danger-soft)}
+.mb-btn.sm{padding:5px 11px;font-size:12.5px}
+.mb-btn[disabled]{opacity:.5;cursor:wait}
+.mb-sessions-list{overflow-y:auto;padding:2px 8px 12px;display:flex;flex-direction:column;gap:2px}
+.mb-sess{display:flex;align-items:flex-start;gap:6px;width:100%;text-align:left;padding:9px 10px;border-radius:11px;border:1px solid transparent}
+.mb-sess:hover{background:var(--mb-surface2)}
+.mb-sess.active{background:var(--mb-soft);border-color:var(--mb-softline)}
+.mb-sess-main{flex:1;min-width:0}
+.mb-sess-name{font-size:13.5px;font-weight:600;line-height:1.3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-sess-meta{font-size:11.5px;color:var(--mb-ink3);display:block;margin-top:1px}
+.mb-sess-acts{display:flex;gap:2px;flex:none}
+.mb-sess-acts button{min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--mb-ink3)}
+.mb-sess-acts button:hover{background:var(--mb-surface3);color:var(--mb-ink)}
+.mb-sess-rename{display:flex;gap:6px;width:100%}
+.mb-sess-rename input{flex:1;min-width:0;font:inherit;font-size:13.5px;padding:6px 9px;border:1px solid var(--mb-line2);border-radius:8px;background:var(--mb-surface);color:var(--mb-ink)}
+.mb-sessions-foot{padding:10px 12px;border-top:1px solid var(--mb-line);font-size:11.5px;color:var(--mb-ink3)}
+.mb-main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--mb-bg)}
+.mb-topbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--mb-surface);border-bottom:1px solid var(--mb-line);position:relative;z-index:30}
+.mb-brand{display:flex;align-items:center;gap:9px;min-width:0;margin-right:auto}
+.mb-brand-txt{min-width:0}
+.mb-brand-txt b{display:block;font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-brand-txt span{display:block;font-size:11.5px;color:var(--mb-ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-btn-new{display:inline-flex;align-items:center;gap:6px;background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);font-weight:600;font-size:13.5px;padding:7px 13px;border-radius:999px;min-height:40px}
+.mb-btn-new:hover{background:var(--mb-bubble-hover)}
+.mb-btn-new .lbl-short{display:none}
+.mb-ctx-btn{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;min-height:44px}
+.mb-ctx-btn:hover{background:var(--mb-surface2)}
+.mb-ctx-ring{position:relative;width:34px;height:34px;flex:none}
+.mb-ctx-ring svg{transform:rotate(-90deg);display:block}
+.mb-ctx-ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;font-family:ui-monospace,monospace}
+.mb-ctx-txt{text-align:left;line-height:1.15}
+.mb-ctx-txt b{font-size:12.5px;font-family:ui-monospace,monospace;font-weight:600;display:block}
+.mb-ctx-txt span{font-size:10.5px;color:var(--mb-ink3);display:block}
+.mb-ctx-pop{position:absolute;top:calc(100% + 8px);right:10px;width:min(330px,calc(100vw - 20px));background:var(--mb-surface);border:1px solid var(--mb-line);border-radius:var(--mb-radius);box-shadow:var(--mb-shadow);padding:14px;z-index:60;display:none}
+.mb-ctx-pop.open{display:block}
+.mb-ctx-pop h3{margin:0 0 4px;font-size:14px}
+.mb-ctx-pop p{margin:0 0 10px;font-size:12.5px;color:var(--mb-ink2)}
+.mb-ctx-bar{height:8px;border-radius:99px;background:var(--mb-surface3);overflow:hidden;margin:8px 0 4px}
+.mb-ctx-bar i{display:block;height:100%;background:var(--mb-accent);border-radius:99px}
+.mb-ctx-rows{font-size:12.5px;color:var(--mb-ink2);display:grid;gap:3px;margin-top:8px}
+.mb-chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.mb-chat-inner{max-width:780px;margin:0 auto;padding:18px 14px 10px;display:flex;flex-direction:column;gap:20px}
+.mb-consent{background:var(--mb-surface);border:1px solid var(--mb-line);border-radius:var(--mb-radius);padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.mb-consent h3{margin:0 0 3px;font-size:14px}
+.mb-consent p{margin:0;font-size:13px;color:var(--mb-ink2)}
+.mb-consent .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mb-msg{display:flex;flex-direction:column;gap:8px}
+.mb-msg.user{align-items:flex-end}
+.mb-bubble-user{background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:min(85%,560px);font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.mb-msg.assistant{align-items:flex-start;width:100%}
+.mb-a-body{width:100%;max-width:680px;display:flex;flex-direction:column;gap:8px}
+.mb-answer{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.mb-disclosure{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);overflow:hidden;width:100%}
+.mb-disclosure>button.d-head{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 12px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px}
+.mb-disclosure>button.d-head:hover{background:var(--mb-surface2)}
+.mb-disclosure .chev{margin-left:auto;color:var(--mb-ink3);display:inline-flex;transition:transform .2s}
+.mb-disclosure.open .chev{transform:rotate(180deg)}
+.mb-disclosure .pulse{width:8px;height:8px;border-radius:50%;background:var(--mb-dot);flex:none;animation:mbPulse 1s infinite}
+@keyframes mbPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.mb-d-body{display:none;border-top:1px solid var(--mb-line);padding:10px 12px}
+.mb-disclosure.open .mb-d-body{display:block}
+.mb-think-text{font-size:13px;color:var(--mb-ink2);white-space:pre-wrap;font-style:italic}
+.mb-tool-row{padding:8px 0;border-bottom:1px dashed var(--mb-line)}
+.mb-tool-row:last-child{border-bottom:0}
+.mb-tool-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mb-tool-top b{font-size:13.5px}
+.mb-tool-top .mono{font-size:11.5px;color:var(--mb-ink3);background:var(--mb-surface2);padding:2px 7px;border-radius:99px;font-family:ui-monospace,monospace}
+.mb-tool-top .cnt{margin-left:auto;font-size:12px;color:var(--mb-accent);font-weight:600}
+.mb-tool-q{font-size:12.5px;color:var(--mb-ink2);margin:5px 0 0}
+.mb-src-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.mb-src-chip{font-size:11px;font-family:ui-monospace,monospace;background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:99px;padding:2px 8px;color:var(--mb-ink2)}
+.mb-outside{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mb-ink2);background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:99px;padding:2.5px 9px;white-space:nowrap;align-self:flex-start}
+.mb-citations{border-top:1px solid var(--mb-line);padding-top:8px;width:100%;max-width:680px}
+.mb-citations h4{margin:0 0 6px;font-size:11.5px;font-weight:700;color:var(--mb-ink3);letter-spacing:.04em}
+.mb-cite{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0}
+.mb-cite .mono{font-size:11px;color:var(--mb-accent);background:var(--mb-soft);border-radius:6px;padding:1px 6px;flex:none;font-family:ui-monospace,monospace}
+.mb-cite a{color:var(--mb-accent);text-decoration:none;font-weight:500;word-break:break-word}
+.mb-cite a:hover{text-decoration:underline}
+.mb-summary{display:flex;flex-direction:column;align-items:center;width:100%}
+.mb-summary-pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--mb-ink2);background:var(--mb-surface);border:1px solid var(--mb-line);border-radius:999px;padding:7px 14px;min-height:40px}
+.mb-summary-box{display:none;margin-top:8px;max-width:640px;width:100%;background:var(--mb-surface);border:1px dashed var(--mb-line2);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mb-ink2);white-space:pre-wrap}
+.mb-summary-box.open{display:block}
+.mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:10px 12px}
+.mb-composer{max-width:780px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.mb-composer textarea{flex:1;min-width:0;font:inherit;font-size:14.5px;resize:none;overflow-y:hidden;max-height:120px;border:1px solid var(--mb-line2);border-radius:16px;padding:10px 14px;background:var(--mb-bg);color:var(--mb-ink)}
+.mb-composer textarea:focus{outline:2px solid var(--mb-accent);outline-offset:0;border-color:transparent}
+.mb-send{width:44px;height:44px;min-height:44px;border-radius:50%;flex:none;background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);display:flex;align-items:center;justify-content:center}
+.mb-send:hover{background:var(--mb-bubble-hover)}
+#mbChatPanel .mb-send,#mbChatPanel .mb-btn.primary,#mbChatPanel .mb-btn-new{color:#fff;background:var(--mb-bubble);border:1px solid var(--mb-bubble)}
+#mbChatPanel .mb-send:hover,#mbChatPanel .mb-btn.primary:hover,#mbChatPanel .mb-btn-new:hover{background:var(--mb-bubble-hover)}
+#mbChatPanel .mb-btn{background:var(--mb-surface);border:1px solid var(--mb-line2)}
+#mbChatPanel .mb-btn:hover{background:var(--mb-surface2)}
+#mbChatPanel .mb-btn.danger{background:var(--mb-surface);color:var(--mb-danger);border-color:var(--mb-danger)}
+#mbChatPanel .mb-btn.danger:hover{background:var(--mb-danger-soft)}
+#mbChatPanel .mb-icon-btn:hover,#mbChatPanel .mb-ctx-btn:hover,#mbChatPanel .mb-orb-btn:hover{background:var(--mb-surface2)}
+#mbChatPanel .mb-sess:hover{background:var(--mb-surface2)}
+#mbChatPanel .mb-sess.active{background:var(--mb-soft)}
+#mbChatPanel .mb-summary-pill{background:var(--mb-surface);border:1px solid var(--mb-line)}
+.mb-send svg{width:19px;height:19px}
+.mb-icon-btn svg{width:20px;height:20px}
+.mb-composer-note{max-width:780px;margin:6px auto 0;font-size:11px;color:var(--mb-ink3);text-align:center}
+.mb-orb{position:relative;flex:none;display:inline-block;width:38px;height:38px}
+.mb-orb-core{position:absolute;inset:4px;border-radius:50%;background:var(--mb-bubble,#2F4B7C);color:#fff;border:1px solid var(--mb-bubble,#2F4B7C);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;user-select:none;font-size:17px}
+.mb-orb-orbit{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.mb-orb-dot{position:absolute;top:0;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--mb-dot,#7FA3D8);box-shadow:0 0 0 2px var(--mb-surface,#fff)}
+.mb-orb.is-new .mb-orb-dot{width:11px;height:11px;margin-left:-5.5px;animation:mbOrbPulse 1.6s ease-in-out infinite}
+@keyframes mbOrbSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes mbOrbPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.mb-orb.is-processing .mb-orb-orbit,.mb-orb.is-new .mb-orb-orbit,button:hover>.mb-orb .mb-orb-orbit,button:focus-visible>.mb-orb .mb-orb-orbit,a:hover .mb-orb-orbit,a:focus-visible .mb-orb-orbit{animation:mbOrbSpin 2.4s linear infinite}
+.mb-orb-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.mb-orb-btn:hover{background:var(--mb-surface2)}
+.mb-scrim{position:absolute;inset:0;background:rgba(10,12,20,.45);z-index:45;display:none}
+.mb-scrim.on{display:block}
+.mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:55;background:var(--mb-surface);border-left:1px solid var(--mb-line);box-shadow:var(--mb-shadow);display:none;flex-direction:column}
+.mb-settings.open{display:flex}
+.mb-settings-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--mb-line)}
+.mb-settings-head h2{margin:0;font-size:16px}
+.mb-settings-body{overflow-y:auto;padding:6px 16px 20px}
+.mb-set-group{padding:14px 0;border-bottom:1px solid var(--mb-line)}
+.mb-set-group:last-child{border-bottom:0}
+.mb-set-group>h3{margin:0 0 4px;font-size:13.5px;font-weight:700}
+.mb-set-group>p.desc,.mb-note{margin:0 0 10px;font-size:12.5px;color:var(--mb-ink2);line-height:1.55}
+.mb-field{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:8px 0}
+.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid var(--mb-line2);font-size:14px;background:var(--mb-surface);color:var(--mb-ink);min-width:0;min-height:44px}
+#mbChatPanel .mb-field select{background:#fff;color:#1A1A1A;color-scheme:light;cursor:pointer}
+#mbChatPanel .mb-field select:hover{border-color:#4A6FA5}
+#mbChatPanel .mb-field select:focus{outline:2px solid #2F4B7C;outline-offset:1px;border-color:#2F4B7C}
+.mb-field select option{background:#fff;color:#1A1A1A}
+.mb-field select option:hover{background:#EEF2F8}
+.mb-field select option:checked{background:#DCE4F0;color:#243A61;font-weight:600}
+.dark #mbChatPanel .mb-field select{background:#1C1C1E;color:#F5F5F5;border-color:#2A2A2A;color-scheme:dark}
+.dark #mbChatPanel .mb-field select:hover{border-color:#4A6FA5;background:#262626}
+.dark #mbChatPanel .mb-field select:focus{outline-color:#8AA6D6;border-color:#8AA6D6}
+.dark .mb-field select option{background:#1C1C1E;color:#F5F5F5}
+.dark .mb-field select option:hover{background:#26344D}
+.dark .mb-field select option:checked{background:#2F4B7C;color:#fff;font-weight:600}
+.mb-key-status{font-size:13px;line-height:1.55;padding:9px 11px;border-radius:10px;border:1px solid var(--mb-line2);margin:8px 0}
+.mb-key-status.ok{border-color:#86C79A;background:#EAF6EE;color:#14532D}
+.dark .mb-key-status.ok{border-color:#2F5D3E;background:#14251A;color:#A7E8BC}
+.mb-key-status.err{border-color:#E5A3A0;background:#FDECEC;color:#7A1F1A}
+.dark .mb-key-status.err{border-color:#6B2D2A;background:#2A1616;color:#F3B3B0}
+.mb-key-status.warn{border-color:#E8C87E;background:#FFF7E0;color:#6B4E00}
+.dark .mb-key-status.warn{border-color:#6B5518;background:#2A2210;color:#F0D48A}
+.mb-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--mb-surface2);padding:4px;border-radius:12px}
+.mb-seg button{border-radius:9px;padding:8px 4px;font-size:13px;font-weight:600;color:var(--mb-ink2);min-height:44px}
+.mb-seg button.sel{background:var(--mb-surface);color:var(--mb-ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mb-seg button small{display:block;font-weight:400;font-size:10.5px;color:var(--mb-ink3)}
+.mb-kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;color:var(--mb-ink2)}
+.mb-kv b{color:var(--mb-ink);font-weight:600;text-align:right;word-break:break-word}
+.mb-prog{height:7px;background:var(--mb-surface3);border-radius:99px;overflow:hidden;margin:8px 0 4px;display:none}
+.mb-prog.on{display:block}
+.mb-prog i{display:block;height:100%;width:0;background:var(--mb-accent)}
+.mb-prog-note{font-size:12px;color:var(--mb-accent);min-height:1.2em;margin:2px 0 4px}
+.mb-btn-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.mb-field-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
+.mb-field-row label{font-size:13.5px;font-weight:500}
+.mb-field-row .hint{display:block;font-size:11.5px;color:var(--mb-ink3);font-weight:400;margin-top:1px;max-width:250px}
+.mb-field-row input[type="number"]{width:84px;font:inherit;font-size:14px;text-align:center;border:1px solid var(--mb-line2);border-radius:9px;padding:6px 8px;background:var(--mb-bg);color:var(--mb-ink);min-height:44px}
+.mb-switch{position:relative;width:48px;height:28px;flex:none;display:inline-block}
+.mb-switch input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;border-radius:99px;background:var(--mb-surface3);transition:background .2s}
+.mb-switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.mb-switch input:checked{background:var(--mb-accent)}
+.mb-switch input:checked::after{transform:translateX(20px)}
+.mb-scope{background:var(--mb-surface2);border-radius:11px;padding:10px 12px;font-size:12.5px;color:var(--mb-ink2);margin-top:6px}
+.mb-scope ul{margin:5px 0;padding-left:18px}
+.mb-modal-wrap{position:absolute;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,12,20,.5)}
+.mb-modal-wrap.open{display:flex}
+.mb-modal{background:var(--mb-surface);border-radius:16px;padding:20px;width:min(380px,100%);box-shadow:var(--mb-shadow)}
+.mb-modal h3{margin:0 0 6px;font-size:16px}
+.mb-modal p{margin:0 0 16px;font-size:13.5px;color:var(--mb-ink2)}
+.mb-modal .row{display:flex;gap:8px;justify-content:flex-end}
+.mb-empty{text-align:center;color:var(--mb-ink3);font-size:13px;padding:26px 10px}
+#mbChatBubble{display:none}
+.mb-chat-close{display:none}
+@media(min-width:768px){
+#mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:79}
+#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-bubble);background:var(--mb-bubble);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
+#mbChatBubble:hover{background:var(--mb-bubble-hover)}
+#mbChatBubble .mb-orb{width:48px;height:48px}
+#mbChatBubble .mb-orb-core{inset:5px;font-size:21px;background:transparent;border-color:transparent}
+#mbChatPanel.mb-chat-float{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
+#mbChatPanel.mb-chat-float .mb-chat-close{display:inline-flex}
+}
+@media(min-width:768px) and (max-width:1023px){
+.mb-sessions{position:absolute;top:0;left:0;bottom:0;width:min(360px,86vw);display:none;box-shadow:var(--mb-shadow)}
+.mb-sessions.open{display:flex}
+.mb-chat-inner{max-width:720px;padding:18px 20px 10px}
+}
+@media(max-width:767px){
+#mbChatPanel{height:100%;border:none;border-radius:0}
+.mb-sessions{position:fixed;inset:0;width:100vw;height:100dvh;border-right:0;display:none;box-shadow:none;z-index:90;padding-top:env(safe-area-inset-top,0px)}
+.mb-sessions.open{display:flex}
+.mb-sessions-head{padding:16px 14px 10px}
+.mb-sess{padding:12px 10px}
+.mb-chat-inner{max-width:none;padding:14px 12px 8px;gap:16px}
+.mb-bubble-user{max-width:92%}
+.mb-settings{width:100vw}
+.mb-composer-wrap{padding-bottom:10px}
+}
+@media(max-width:560px){
+.mb-brand-txt{display:none}
+.mb-ctx-txt span{display:none}
+.mb-btn-new .lbl-full{display:none}
+.mb-btn-new .lbl-short{display:inline}
+.mb-ctx-btn{padding-right:6px}
+}
+@media(prefers-reduced-motion:reduce){
+.mb-orb .mb-orb-orbit,.mb-orb.is-new .mb-orb-dot,.mb-disclosure .pulse{animation:none!important}
+.mb-disclosure .chev,.mb-switch input,.mb-switch input::after{transition:none}
+}
+.mb-chat-msgs{display:flex;flex-direction:column;gap:20px}
+.mb-msg.me{align-items:flex-end}.mb-msg.bot{align-items:flex-start}
+.mb-thinking{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);width:100%;max-width:680px;padding:0;overflow:hidden}
+.mb-thinking summary{cursor:pointer;padding:8px 12px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px;display:flex;align-items:center}
+.mb-tool-list{border-top:1px solid var(--mb-line);padding:6px 12px}
+.mb-tool-list .mb-note{margin:6px 0}
+.mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}
+.mb-cite-num{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);color:var(--mb-accent);text-decoration:none;background:var(--mb-soft);font-size:10.5px;font-weight:700;line-height:1;cursor:pointer}
+.mb-cite-num::after{content:"";position:absolute;inset:-6px -2px}
+.mb-cite-num:hover,.mb-cite-num:focus-visible{background:var(--mb-surface3);outline:2px solid var(--mb-accent);outline-offset:1px}
+.mb-cite-tip{position:absolute;left:0;bottom:calc(100% + 5px);z-index:40;width:max-content;max-width:min(260px,calc(100vw - 72px));padding:8px 10px;border-radius:10px;background:#111827;color:#fff;font-size:12.5px;line-height:1.45;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}
+.dark .mb-cite-tip{background:#F5F5F5;color:#111827}
+.mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible}
+.mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);background:transparent;color:var(--mb-accent);font-size:11px;font-weight:700;line-height:1;cursor:pointer}
+.mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}
+.mb-citations .mb-cite-row{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 10px;border:1px solid var(--mb-line);border-radius:11px;background:var(--mb-surface);color:var(--mb-accent);text-decoration:none;font-size:13px;line-height:1.4;margin-top:6px}
+.mb-citations .mb-cite-row:hover{background:var(--mb-soft)}
+.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:var(--mb-soft);border:1px solid var(--mb-softline);font-weight:700;font-size:11px}
+.mb-outside-label{display:inline-flex;margin-top:2px}
+.mb-chat-optin{width:100%}
+.mb-settings .mb-btn{width:100%;margin-top:8px}
+.mb-field input[type="checkbox"]{width:48px;height:28px;min-height:28px;accent-color:var(--mb-accent);justify-self:start}
+@media(max-width:767px){.mb-chat-msgs{gap:16px}}
+`;
     document.head.appendChild(s);
   }
 
@@ -2875,63 +3135,53 @@
     });
     return wrap;
   }
-  /* Hang dan chung gon: "Dẫn chứng 1 2 3 ..." — toi da 3 so dau,
-   * nut ... mo khung liet ke tat ca dong link (so + mo ta). */
   function buildCites(cites) {
-    var wrap = el('div', 'mb-cites');
-    wrap.appendChild(el('span', 'mb-cites-label', 'Dẫn chứng'));
-    cites.slice(0, 3).forEach(function (c) {
-      wrap.appendChild(citeMarker(c));
+    var wrap = el('div', 'mb-citations');
+    wrap.appendChild(el('h4', null, 'DẪN CHỨNG'));
+    cites.forEach(function (c) {
+      var row = el('a', 'mb-cite-row');
+      row.href = c.href;
+      row.appendChild(el('span', 'mb-cite-row-num', String(c.n)));
+      var txt = el('span', null, c.label + (c.desc ? ' — ' + c.desc : ''));
+      row.appendChild(txt);
+      wrap.appendChild(row);
     });
-    if (cites.length >= 3) {
-      var list = el('div', 'mb-cite-list');
-      list.id = 'mbCiteList' + (++citeTipSeq);
-      cites.forEach(function (c) {
-        var row = el('a', 'mb-cite-row');
-        row.href = c.href;
-        row.appendChild(el('span', 'mb-cite-row-num', String(c.n)));
-        row.appendChild(el('span', null, c.label));
-        list.appendChild(row);
-      });
-      var more = el('button', 'mb-cite-more', '...');
-      more.type = 'button';
-      more.setAttribute('aria-expanded', 'false');
-      more.setAttribute('aria-controls', list.id);
-      more.setAttribute('aria-label',
-        'Xem tất cả ' + cites.length + ' dẫn chứng');
-      more.addEventListener('click', function () {
-        var open = list.classList.toggle('open');
-        more.setAttribute('aria-expanded', open ? 'true' : 'false');
-        scrollMsgsBottom();
-      });
-      wrap.appendChild(more);
-      wrap.appendChild(list);
-    }
     return wrap;
   }
 
   /* Tra loi xong (va moi lan them/doi noi dung tin nhan) tu keo
    * danh sach ve cuoi; rAF de do sau khi DOM da ve xong. */
   function scrollMsgsBottom() {
-    if (!els.msgs) return;
-    var go = function () { els.msgs.scrollTop = els.msgs.scrollHeight; };
+    var box = els.scroll || els.msgs;
+    if (!box) return;
+    var go = function () { box.scrollTop = box.scrollHeight; };
     go();
     if (window.requestAnimationFrame) requestAnimationFrame(go);
   }
   function autoGrowInput() {
     if (!els.input) return;
     els.input.style.height = 'auto';
-    var h = Math.min(els.input.scrollHeight, 128);
+    var h = Math.min(els.input.scrollHeight, 120);
     els.input.style.height = h + 'px';
-    els.input.style.overflowY = els.input.scrollHeight > 128 ? 'auto' : 'hidden';
+    els.input.style.overflowY = els.input.scrollHeight > 120 ? 'auto' : 'hidden';
   }
 
   function addMsg(kind, text, cites) {
-    var m = el('div', 'mb-msg ' + kind, text);
-    if (cites && cites.length) m.appendChild(buildCites(cites));
-    els.msgs.appendChild(m);
+    var wrap = el('div', 'mb-msg ' + (kind === 'me' ? 'user me' : 'assistant bot'));
+    var body;
+    if (kind === 'me') {
+      body = el('div', 'mb-bubble-user', text);
+      wrap.appendChild(body);
+    } else {
+      var aBody = el('div', 'mb-a-body');
+      body = el('div', 'mb-answer', text);
+      aBody.appendChild(body);
+      wrap.appendChild(aBody);
+    }
+    if (cites && cites.length) body.appendChild(buildCites(cites));
+    els.msgs.appendChild(wrap);
     scrollMsgsBottom();
-    return m;
+    return body;
   }
 
   function currentSettings() {
@@ -3113,7 +3363,7 @@
         renderAnswerWithCites(thinking, answer, cites);
         appendCites(thinking, cites, answer);
         if (outside) {
-          var badge = el('div', 'mb-outside-label', 'Có kiến thức ngoài Marugoto');
+          var badge = el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto');
           thinking.appendChild(badge);
         }
         recordTurn('user', question);
@@ -3141,6 +3391,7 @@
     question = String(question || '').trim().slice(0, 500);
     if (!question) return;
     addMsg('me', question);
+    setProcessing(true);
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
      * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
     gateForAsk().then(function (gateMsg) {
@@ -3149,7 +3400,12 @@
         if (handled) return null;
         return askLegacy(question);
       }).catch(function (err) { return askLegacy(question); });
-    });
+    }).then(function () {
+      setProcessing(false);
+      var visible = els.panel && !els.panel.hidden &&
+        ((window.innerWidth || 0) < 768 ? !!document.getElementById('mbChatMount') : floatOpen);
+      if (!visible) { state.newAnswer = true; syncOrbState(); }
+    }).catch(function () { setProcessing(false); });
   }
 
   function askLegacy(question) {
@@ -3200,7 +3456,7 @@
               renderAnswerWithCites(thinking, answer, cites);
               appendCites(thinking, cites, answer);
               if (isOutsideAnswer(hits, question)) {
-                thinking.appendChild(el('div', 'mb-outside-label', 'Có kiến thức ngoài Marugoto'));
+                thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
               }
               recordTurn('user', question); recordTurn('assistant', answer);
               scrollMsgsBottom();
@@ -3424,7 +3680,7 @@
       navigator.storage.persist().catch(function () {});
     }
     els.optin.style.display = 'none';
-    els.main.style.display = 'flex';
+    els.main.style.display = 'block'; if (els.formWrap) els.formWrap.style.display = 'block';
     addMsg('bot', 'Đang dựng chỉ mục Marubatsu trên máy của bạn (chỉ lần đầu)…');
     ensureIndex().then(function () {
       addMsg('bot', 'Xong. Hỏi mình về từ vựng, ngữ pháp, kanji, bài học hoặc cách dùng trang nhé. ' +
@@ -3446,9 +3702,9 @@
     try { localStorage.removeItem(ENABLED_KEY); } catch (e) {}
     deleteDb().then(function () {
       els.msgs.textContent = '';
-      els.main.style.display = 'none';
+      els.main.style.display = 'none'; if (els.formWrap) els.formWrap.style.display = 'none';
       els.settings.classList.remove('open');
-      els.panel.classList.remove('mb-settings-open');
+      els.panel.classList.remove('mb-settings-open'); setSidebarOpen(false); closeDeleteSession();
       if (els.settingsBtn) {
         els.settingsBtn.setAttribute('aria-expanded', 'false');
         els.settingsBtn.title = 'Cài đặt';
@@ -3463,24 +3719,25 @@
   function setFloatOpen(open, focus) {
     floatOpen = !!open;
     if (!els.panel) return;
+    syncMinimal();
     var floating = els.panel.classList.contains('mb-chat-float');
     els.panel.hidden = floating && !floatOpen;
+    if (els.modalScrim) els.modalScrim.hidden = !(floating && floatOpen);
     if (els.bubble) {
       els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
-      /* Mo khung thi bong bong mat, dong thi hien lai (khong animation). */
       els.bubble.hidden = floating && floatOpen;
     }
-    if (floatOpen) { autoGrowInput(); scrollMsgsBottom(); }
-    if (focus && floatOpen && els.input && els.main.style.display !== 'none') els.input.focus();
+    if (floatOpen) {
+      state.newAnswer = false; syncOrbState();
+      autoGrowInput(); scrollMsgsBottom();
+    }
+    if (focus && floatOpen && els.input && els.formWrap && els.formWrap.style.display !== 'none') els.input.focus();
     if (focus && !floatOpen && els.bubble) els.bubble.focus();
   }
 
-  /* Mot panel duy nhat, doi cho theo co man hinh:
-   * <768px: inline trong tab /chatbot (mbChatMount), khong bong bong.
-   * >=768px: panel noi an mac dinh, bong bong goc duoi bam mo/dong;
-   * vao thang /chatbot thi mo san panel noi. */
   function placePanel() {
     if (!els.panel) return;
+    syncMinimal(); syncOrbState();
     var mount = document.getElementById('mbChatMount');
     if (floatMq && floatMq.matches) {
       els.panel.classList.add('mb-chat-float');
@@ -3492,9 +3749,11 @@
       setFloatOpen(floatOpen, false);
     } else {
       els.panel.classList.remove('mb-chat-float');
+      if (els.modalScrim) els.modalScrim.hidden = true;
       if (mount) {
         els.panel.hidden = false;
         if (els.panel.parentNode !== mount) mount.appendChild(els.panel);
+        state.newAnswer = false; syncOrbState();
       } else {
         els.panel.hidden = true;
         if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
@@ -3502,6 +3761,7 @@
       if (els.bubble) { els.bubble.setAttribute('aria-expanded', 'false'); els.bubble.hidden = false; }
       autoGrowInput(); scrollMsgsBottom();
     }
+    setSidebarOpen((window.innerWidth || 0) >= 1024 ? !els.panel.classList.contains('mb-sidebar-collapsed') : state.sidebarOpen);
   }
 
   function svgIcon(paths) {
@@ -3526,6 +3786,16 @@
     return svg;
   }
 
+  function orbNode() {
+    var orb = el('span', 'mb-orb');
+    orb.setAttribute('aria-hidden', 'true');
+    orb.appendChild(el('span', 'mb-orb-core', 'あ'));
+    var orbit = el('span', 'mb-orb-orbit');
+    orbit.appendChild(el('span', 'mb-orb-dot'));
+    orb.appendChild(orbit);
+    return orb;
+  }
+
   function buildUi() {
     if (els.panel) { placePanel(); return; }
     injectStyle();
@@ -3533,26 +3803,96 @@
     var panel = el('section');
     panel.id = 'mbChatPanel';
     panel.setAttribute('aria-label', 'Hỏi Marubatsu');
-    var head = el('div', 'mb-chat-head');
-    head.appendChild(el('div', 'mb-chat-avatar', 'ま'));
-    var titleBox = el('div', 'mb-chat-title');
-    titleBox.appendChild(el('strong', null, 'Hỏi Marubatsu'));
-    titleBox.appendChild(el('small', null, 'Nội dung Marubatsu trên máy bạn'));
-    head.appendChild(titleBox);
-    var spacer = el('span'); spacer.style.flex = '1'; head.appendChild(spacer);
-    var sessionsBtn = el('button', 'mb-icon-btn', '|||');
+
+    /* Sidebar phien: desktop 300px thu gon/mo, tablet drawer
+     * min(360px,86vw) + scrim, mobile toan man hinh (mock). */
+    var sessionDrawer = el('aside', 'mb-sessions');
+    sessionDrawer.setAttribute('aria-label', 'Danh sách phiên');
+    var sessHead = el('div', 'mb-sessions-head');
+    sessHead.appendChild(el('h2', null, 'Phiên trò chuyện'));
+    var sessClose = el('button', 'mb-icon-btn');
+    sessClose.type = 'button';
+    sessClose.setAttribute('aria-label', 'Đóng danh sách phiên');
+    sessClose.title = 'Đóng';
+    sessClose.appendChild(svgIcon(['M18 6 6 18', 'M6 6l12 12']));
+    sessHead.appendChild(sessClose);
+    sessionDrawer.appendChild(sessHead);
+    var sessNewWrap = el('div', 'mb-sessions-new');
+    var sessNewBtn = el('button', 'mb-btn primary', '+ Phiên mới');
+    sessNewBtn.type = 'button';
+    sessNewWrap.appendChild(sessNewBtn);
+    sessionDrawer.appendChild(sessNewWrap);
+    var sessionList = el('div', 'mb-sessions-list');
+    sessionDrawer.appendChild(sessionList);
+    sessionDrawer.appendChild(el('div', 'mb-sessions-foot',
+      'Lịch sử và nguồn đã nạp lưu trên máy này.'));
+    panel.appendChild(sessionDrawer);
+
+    var scrim = el('div', 'mb-scrim');
+    panel.appendChild(scrim);
+
+    var mainCol = el('div', 'mb-main');
+    var head = el('div', 'mb-topbar');
+    var sessionsBtn = el('button', 'mb-icon-btn');
     sessionsBtn.type = 'button';
     sessionsBtn.setAttribute('aria-label', 'Danh sách phiên');
+    sessionsBtn.setAttribute('aria-expanded', 'false');
     sessionsBtn.title = 'Phiên cũ';
+    sessionsBtn.appendChild(svgIcon(['M4 6h16', 'M4 12h16', 'M4 18h16']));
     head.appendChild(sessionsBtn);
-    var contextLabel = el('span', 'mb-context-label', '0k');
-    head.appendChild(contextLabel);
-    var newSessionBtn = el('button', 'mb-icon-btn', '+');
+    var brand = el('div', 'mb-brand');
+    brand.appendChild(orbNode());
+    var brandTxt = el('div', 'mb-brand-txt');
+    brandTxt.appendChild(el('b', null, 'Hỏi Marubatsu'));
+    brandTxt.appendChild(el('span', null, 'Nội dung Marubatsu trên máy bạn'));
+    brand.appendChild(brandTxt);
+    head.appendChild(brand);
+
+    var ctxBtn = el('button', 'mb-ctx-btn');
+    ctxBtn.type = 'button';
+    ctxBtn.setAttribute('aria-label', 'Mức đầy context');
+    ctxBtn.setAttribute('aria-expanded', 'false');
+    var ring = el('span', 'mb-ctx-ring');
+    var ringSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ringSvg.setAttribute('width', '34'); ringSvg.setAttribute('height', '34');
+    ringSvg.setAttribute('viewBox', '0 0 34 34');
+    ringSvg.setAttribute('aria-hidden', 'true');
+    var ringBg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ringBg.setAttribute('cx', '17'); ringBg.setAttribute('cy', '17');
+    ringBg.setAttribute('r', '14'); ringBg.setAttribute('fill', 'none');
+    ringBg.setAttribute('stroke', 'var(--mb-surface3)');
+    ringBg.setAttribute('stroke-width', '3.5');
+    var ringFg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ringFg.setAttribute('cx', '17'); ringFg.setAttribute('cy', '17');
+    ringFg.setAttribute('r', '14'); ringFg.setAttribute('fill', 'none');
+    ringFg.setAttribute('stroke', 'var(--mb-accent)');
+    ringFg.setAttribute('stroke-width', '3.5');
+    ringFg.setAttribute('stroke-linecap', 'round');
+    ringSvg.appendChild(ringBg); ringSvg.appendChild(ringFg);
+    ring.appendChild(ringSvg);
+    var ctxPct = el('span', 'pct', '');
+    ring.appendChild(ctxPct);
+    ctxBtn.appendChild(ring);
+    var ctxTxt = el('span', 'mb-ctx-txt');
+    var contextLabel = el('b', 'mb-context-label', '0k');
+    ctxTxt.appendChild(contextLabel);
+    ctxTxt.appendChild(el('span', null, 'context'));
+    ctxBtn.appendChild(ctxTxt);
+    head.appendChild(ctxBtn);
+    var ctxPop = el('div', 'mb-ctx-pop');
+    ctxPop.appendChild(el('h3', null, 'Context phiên này'));
+    var ctxPopBody = el('div');
+    ctxPop.appendChild(ctxPopBody);
+    head.appendChild(ctxPop);
+
+    var newSessionBtn = el('button', 'mb-btn-new');
     newSessionBtn.type = 'button';
     newSessionBtn.setAttribute('aria-label', 'Phiên mới');
     newSessionBtn.title = 'Phiên mới';
+    newSessionBtn.appendChild(el('span', 'lbl-full', '+ Phiên mới'));
+    newSessionBtn.appendChild(el('span', 'lbl-short', '+ Mới'));
     head.appendChild(newSessionBtn);
-    /* Chi bieu tuong banh rang, khong chu, khong khung vuong. */
+
     var settingsBtn = el('button', 'mb-icon-btn');
     settingsBtn.type = 'button';
     settingsBtn.setAttribute('aria-expanded', 'false');
@@ -3566,122 +3906,183 @@
     closeBtn.title = 'Đóng';
     closeBtn.appendChild(svgIcon(['M18 6 6 18', 'M6 6l12 12']));
     head.appendChild(closeBtn);
-    panel.appendChild(head);
-    var sessionDrawer = el('div', 'mb-session-drawer');
-    var sessionList = el('div');
-    sessionDrawer.appendChild(sessionList);
-    panel.appendChild(sessionDrawer);
+    mainCol.appendChild(head);
 
-    var optin = el('div', 'mb-chat-optin');
-    optin.style.padding = '16px';
-    optin.appendChild(el('p', null,
-      'Chatbot trả lời từ nội dung Marubatsu ngay trên máy của bạn, không tốn chi phí cho Marubatsu.'));
-    optin.appendChild(el('p', 'mb-note',
-      'Bật tính năng sẽ tạo chỉ mục nhỏ (khoảng 2–4 MB) trong trình duyệt từ dữ liệu bài học công khai. ' +
-      'Chatbot chỉ trả lời khi bạn nhập API key của riêng bạn và kiểm tra kết nối đạt; câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; ' +
-      'key chỉ lưu trên máy, không gửi về máy chủ Marubatsu. Tắt tính năng sẽ xóa chỉ mục và key.'));
-    var enableBtn = el('button', 'mb-btn', 'Bật Hỏi Marubatsu');
+    var scroll = el('div', 'mb-chat-scroll');
+    var chatInner = el('div', 'mb-chat-inner');
+    var optin = el('div', 'mb-chat-optin mb-consent');
+    var optinBody = el('div');
+    optinBody.appendChild(el('h3', null, 'Bật Hỏi Marubatsu trên máy này?'));
+    optinBody.appendChild(el('p', null,
+      'Đồng ý mới tải/dựng chỉ mục embedding local và dùng chatbot. ' +
+      'Chỉ mục nhỏ (khoảng 2–4 MB) dựng trong trình duyệt từ dữ liệu bài học công khai; ' +
+      'chatbot chỉ trả lời khi bạn nhập API key của riêng bạn và kiểm tra kết nối đạt. ' +
+      'Câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; key chỉ lưu trên máy, không gửi về máy chủ Marubatsu. ' +
+      'Tắt tính năng sẽ xóa chỉ mục và key.'));
+    var optinRow = el('div', 'row');
+    var enableBtn = el('button', 'mb-btn primary', 'Đồng ý, bật Hỏi Marubatsu');
     enableBtn.type = 'button';
-    enableBtn.style.marginTop = '12px';
-    optin.appendChild(enableBtn);
-    panel.appendChild(optin);
-
+    optinRow.appendChild(enableBtn);
+    optinBody.appendChild(optinRow);
+    optin.appendChild(optinBody);
+    chatInner.appendChild(optin);
     var main = el('div', 'mb-chat-main');
     main.style.display = 'none';
-    main.style.flexDirection = 'column';
-    main.style.flex = '1';
-    main.style.minHeight = '0';
     var msgs = el('div', 'mb-chat-msgs');
     main.appendChild(msgs);
-    var form = el('form', 'mb-chat-form');
+    chatInner.appendChild(main);
+    scroll.appendChild(chatInner);
+    mainCol.appendChild(scroll);
+
+    var formWrap = el('div', 'mb-composer-wrap');
+    formWrap.style.display = 'none';
+    var form = el('form', 'mb-composer');
     var input = el('textarea', 'mb-chat-input');
     input.rows = 1;
     input.maxLength = 500;
     input.placeholder = 'Hỏi từ, ngữ pháp, kanji, bài học…';
     input.setAttribute('aria-label', 'Câu hỏi');
-    var send = el('button', 'mb-send-btn');
+    var send = el('button', 'mb-send mb-send-btn');
     send.type = 'submit';
     send.setAttribute('aria-label', 'Gửi');
     send.title = 'Gửi';
     send.appendChild(svgIcon(['m22 2-7 20-4-9-9-4z', 'M22 2 11 13']));
     form.appendChild(input); form.appendChild(send);
-    main.appendChild(form);
-    panel.appendChild(main);
+    formWrap.appendChild(form);
+    formWrap.appendChild(el('p', 'mb-composer-note',
+      'Enter gửi · Shift+Enter xuống hàng · Dẫn chứng lấy từ dữ liệu Marubatsu thật'));
+    mainCol.appendChild(formWrap);
+    panel.appendChild(mainCol);
 
-    var settings = el('div', 'mb-settings');
-    settings.appendChild(el('strong', null, 'API key và model của bạn'));
-    settings.appendChild(el('p', 'mb-note',
+    /* Settings drawer phai min(400px,100vw), mobile full-width. */
+    var settings = el('aside', 'mb-settings');
+    settings.setAttribute('aria-label', 'Cài đặt chatbot');
+    var settingsHead = el('div', 'mb-settings-head');
+    settingsHead.appendChild(el('h2', null, 'Cài đặt'));
+    var settingsClose = el('button', 'mb-icon-btn');
+    settingsClose.type = 'button';
+    settingsClose.setAttribute('aria-label', 'Đóng cài đặt');
+    settingsClose.title = 'Đóng cài đặt';
+    settingsClose.appendChild(svgIcon(['M18 6 6 18', 'M6 6l12 12']));
+    settingsHead.appendChild(settingsClose);
+    settings.appendChild(settingsHead);
+    var settingsBody = el('div', 'mb-settings-body');
+    settings.appendChild(settingsBody);
+    function group(title, desc) {
+      var g = el('section', 'mb-set-group');
+      g.appendChild(el('h3', null, title));
+      if (desc) g.appendChild(el('p', 'desc', desc));
+      settingsBody.appendChild(g);
+      return g;
+    }
+    function field(parent, label, control) {
+      var f = el('label', 'mb-field', label);
+      f.appendChild(control);
+      parent.appendChild(f);
+      return control;
+    }
+    var gKey = group('API key và model của bạn',
       'Chatbot chỉ trả lời khi có API key và kiểm tra kết nối đạt. Câu hỏi + đoạn dữ liệu liên quan ' +
       'gửi thẳng từ trình duyệt tới nhà cung cấp bạn chọn bằng key của bạn; bạn tự chịu quota/chi phí với họ. ' +
       'Một số nhà cung cấp chặn gọi từ trình duyệt (CORS) — kiểm tra kết nối sẽ báo thất bại rõ lý do. ' +
-      'Máy dùng chung: chọn lưu chỉ phiên này.'));
-    function field(label, control) {
-      var f = el('label', 'mb-field', label);
-      f.appendChild(control);
-      settings.appendChild(f);
-      return control;
-    }
-    var provider = field('Nhà cung cấp', el('select'));
+      'Máy dùng chung: chọn lưu chỉ phiên này.');
+    var provider = field(gKey, 'Nhà cung cấp', el('select'));
     PROVIDERS.forEach(function (p) {
       var o = el('option', null, p.name); o.value = p.id; provider.appendChild(o);
     });
-    var baseUrl = field('Base URL (OpenAI-compatible)', el('input'));
+    var baseUrl = field(gKey, 'Base URL (OpenAI-compatible)', el('input'));
     baseUrl.type = 'url'; baseUrl.placeholder = 'https://openrouter.ai/api/v1';
-    var model = field('Model', el('input'));
+    var model = field(gKey, 'Model', el('input'));
     model.type = 'text'; model.placeholder = 'Tên model của nhà cung cấp';
-    var apiKey = field('API key của bạn', el('input'));
+    var apiKey = field(gKey, 'API key của bạn', el('input'));
     apiKey.type = 'password'; apiKey.autocomplete = 'off';
     apiKey.placeholder = 'Chỉ lưu trên máy này';
     var keyStatus = el('p', 'mb-key-status warn');
     keyStatus.setAttribute('aria-live', 'polite');
-    settings.appendChild(keyStatus);
-    var keyMode = field('Lưu key', el('select'));
+    gKey.appendChild(keyStatus);
+    var keyMode = field(gKey, 'Lưu key', el('select'));
     [['session', 'Chỉ phiên này (khuyên dùng)'],
      ['encrypted', 'Lưu mã hóa trên máy']].forEach(function (pair) {
       var o = el('option', null, pair[1]); o.value = pair[0]; keyMode.appendChild(o);
     });
-    settings.appendChild(el('strong', null, 'Kiến trúc tra cứu'));
-    var embedTierSel = field('Mức embedding trên máy', el('select'));
+    var saveBtn = el('button', 'mb-btn primary', 'Lưu cài đặt');
+    saveBtn.type = 'button'; gKey.appendChild(saveBtn);
+    var testBtn = el('button', 'mb-btn', 'Kiểm tra kết nối');
+    testBtn.type = 'button'; gKey.appendChild(testBtn);
+    var deleteKeyBtn = el('button', 'mb-btn', 'Xóa key ngay');
+    deleteKeyBtn.type = 'button'; gKey.appendChild(deleteKeyBtn);
+
+    var gArch = group('Kiến trúc tra cứu',
+      'Embedding chạy local trên trình duyệt, ba mức Nhẹ (mặc định) / Cân bằng / Chính xác, ' +
+      'mỗi mức một chỉ mục riêng; đổi mức không xóa mức khác. Dữ liệu đổi chỉ cập nhật item thay đổi.');
+    var embedTierSel = field(gArch, 'Mức embedding trên máy', el('select'));
     EMBED_TIERS.forEach(function (t) {
       var o = el('option', null, t.name + (t.id === 'light' ? ' (mặc định)' : ''));
       o.value = t.id; embedTierSel.appendChild(o);
     });
-    var personalToggle = field('Dữ liệu cá nhân (mặc định tắt)', el('input'));
-    personalToggle.type = 'checkbox';
-    settings.appendChild(el('p', 'mb-note',
-      'Bật thì chatbot được dùng từ tùy chỉnh, tiến độ học và bài đang học của bạn làm ngữ cảnh tra cứu. ' +
-      'Không gồm email, tên, API key hay thông tin tài khoản.'));
-    var toolRoundsIn = field('Giới hạn vòng công cụ (mặc định 6)', el('input'));
-    toolRoundsIn.type = 'number'; toolRoundsIn.min = '0'; toolRoundsIn.max = '12';
-    var toolLimitIn = field('Giới hạn kết quả mỗi công cụ (mặc định 4)', el('input'));
-    toolLimitIn.type = 'number'; toolLimitIn.min = '1'; toolLimitIn.max = '12';
-    var ragTopKIn = field('RAG tự động: số kết quả top_k (khi model không hỗ trợ công cụ)', el('input'));
-    ragTopKIn.type = 'number'; ragTopKIn.min = '1'; ragTopKIn.max = '24';
-    var summaryIn = field('Tự tóm tắt khi context đạt % (mặc định 80)', el('input'));
-    summaryIn.type = 'number'; summaryIn.min = '10'; summaryIn.max = '100';
-    var contextLimitIn = field('Giới hạn context tự nhập (token, 0 = tự lấy từ nhà cung cấp)', el('input'));
-    contextLimitIn.type = 'number'; contextLimitIn.min = '0';
-    var deleteIndexBtn = el('button', 'mb-btn ghost', 'Xóa chỉ mục embedding của mức đang chọn');
-    deleteIndexBtn.type = 'button';
-    var rebuildIndexBtn = el('button', 'mb-btn ghost', 'Dựng lại chỉ mục');
-    rebuildIndexBtn.type = 'button';
-    settings.appendChild(deleteIndexBtn);
-    settings.appendChild(rebuildIndexBtn);
+    var deleteIndexBtn = el('button', 'mb-btn', 'Xóa chỉ mục embedding của mức đang chọn');
+    deleteIndexBtn.type = 'button'; gArch.appendChild(deleteIndexBtn);
+    var rebuildIndexBtn = el('button', 'mb-btn', 'Dựng lại chỉ mục');
+    rebuildIndexBtn.type = 'button'; gArch.appendChild(rebuildIndexBtn);
     var metaLine = el('p', 'mb-note');
-    settings.appendChild(metaLine);
-    var saveBtn = el('button', 'mb-btn', 'Lưu cài đặt');
-    saveBtn.type = 'button';
-    var testBtn = el('button', 'mb-btn ghost', 'Kiểm tra kết nối');
-    testBtn.type = 'button';
-    var deleteKeyBtn = el('button', 'mb-btn ghost', 'Xóa key ngay');
-    deleteKeyBtn.type = 'button';
+    gArch.appendChild(metaLine);
+
+    var gPersonal = group('Dữ liệu cá nhân',
+      'Mặc định tắt. Bật thì chatbot được dùng từ tùy chỉnh, tiến độ học và bài đang học của bạn làm ngữ cảnh tra cứu. ' +
+      'Không gồm email, tên, API key hay thông tin tài khoản.');
+    var personalToggle = field(gPersonal, 'Dữ liệu cá nhân (mặc định tắt)', el('input'));
+    personalToggle.type = 'checkbox';
+    var scope = el('div', 'mb-scope');
+    scope.appendChild(el('b', null, 'Phạm vi khi bật'));
+    var scopeList = el('ul');
+    ['Từ tùy chỉnh: từ tự thêm, nghĩa, ghi chú, bài liên kết',
+     'Tiến độ học: đã thuộc/chưa thuộc/50-50/quên, số lần ôn, thời điểm đến hạn',
+     'Bài đang học: khóa/bài đã chọn, vị trí học hiện tại'].forEach(function (t) {
+      scopeList.appendChild(el('li', null, t));
+    });
+    scope.appendChild(scopeList);
+    scope.appendChild(el('span', null,
+      'Không gồm: email, tên, API key và thông tin tài khoản khác.'));
+    gPersonal.appendChild(scope);
+
+    var gTool = group('Công cụ và context',
+      'Model tự gọi công cụ tra cứu, tự đặt query/top_k trong giới hạn dưới đây. ' +
+      'Model không hỗ trợ công cụ thì tự rơi về RAG tự động.');
+    var toolRoundsIn = field(gTool, 'Giới hạn vòng công cụ (mặc định 6)', el('input'));
+    toolRoundsIn.type = 'number'; toolRoundsIn.min = '0'; toolRoundsIn.max = '12';
+    var toolLimitIn = field(gTool, 'Giới hạn kết quả mỗi công cụ (mặc định 4)', el('input'));
+    toolLimitIn.type = 'number'; toolLimitIn.min = '1'; toolLimitIn.max = '12';
+    var ragTopKIn = field(gTool, 'RAG tự động: số kết quả top_k (khi model không hỗ trợ công cụ)', el('input'));
+    ragTopKIn.type = 'number'; ragTopKIn.min = '1'; ragTopKIn.max = '24';
+    var summaryIn = field(gTool, 'Tự tóm tắt khi context đạt % (mặc định 80)', el('input'));
+    summaryIn.type = 'number'; summaryIn.min = '10'; summaryIn.max = '100';
+    var contextLimitIn = field(gTool, 'Giới hạn context tự nhập (token, 0 = tự lấy từ nhà cung cấp)', el('input'));
+    contextLimitIn.type = 'number'; contextLimitIn.min = '0';
+
+    var gDanger = group('Tắt chatbot');
     var disableBtn = el('button', 'mb-btn danger', 'Tắt chatbot, xóa chỉ mục + key');
-    disableBtn.type = 'button';
-    settings.appendChild(saveBtn);
-    settings.appendChild(testBtn);
-    settings.appendChild(deleteKeyBtn);
-    settings.appendChild(disableBtn);
+    disableBtn.type = 'button'; gDanger.appendChild(disableBtn);
     panel.appendChild(settings);
+
+    var deleteModal = el('div', 'mb-modal-wrap');
+    var deleteBox = el('div', 'mb-modal');
+    deleteBox.setAttribute('role', 'dialog');
+    deleteBox.setAttribute('aria-modal', 'true');
+    deleteBox.appendChild(el('h3', null, 'Xóa phiên?'));
+    var deleteModalText = el('p', null, '');
+    deleteBox.appendChild(deleteModalText);
+    var deleteRow = el('div', 'row');
+    var deleteCancel = el('button', 'mb-btn', 'Hủy'); deleteCancel.type = 'button';
+    var deleteConfirm = el('button', 'mb-btn danger', 'Xóa phiên'); deleteConfirm.type = 'button';
+    deleteRow.appendChild(deleteCancel); deleteRow.appendChild(deleteConfirm);
+    deleteBox.appendChild(deleteRow);
+    deleteModal.appendChild(deleteBox);
+    panel.appendChild(deleteModal);
+
+    var modalScrim = el('div');
+    modalScrim.id = 'mbChatModalScrim';
+    modalScrim.hidden = true;
+    document.body.appendChild(modalScrim);
 
     var bubble = el('button');
     bubble.id = 'mbChatBubble';
@@ -3689,68 +4090,112 @@
     bubble.setAttribute('aria-label', 'Hỏi Marubatsu');
     bubble.setAttribute('aria-expanded', 'false');
     bubble.setAttribute('aria-controls', 'mbChatPanel');
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '26'); svg.setAttribute('height', '26');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z');
-    svg.appendChild(path);
-    bubble.appendChild(svg);
+    bubble.appendChild(orbNode());
     document.body.appendChild(bubble);
 
-    els = { panel: panel, bubble: bubble, optin: optin, main: main, msgs: msgs, settingsBtn: settingsBtn,
+    els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
+      optin: optin, main: main, msgs: msgs, scroll: scroll,
+      chatInner: chatInner, formWrap: formWrap, settingsBtn: settingsBtn,
       input: input, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn,
       sessionsBtn: sessionsBtn, contextLabel: contextLabel,
+      ctxBtn: ctxBtn, ctxPop: ctxPop, ctxPopBody: ctxPopBody,
+      ctxPct: ctxPct, ctxRingFg: ringFg,
       newSessionBtn: newSessionBtn, sessionDrawer: sessionDrawer,
-      sessionList: sessionList, embedTier: embedTierSel,
+      sessionList: sessionList, scrim: scrim,
+      deleteModal: deleteModal, deleteModalText: deleteModalText,
+      embedTier: embedTierSel,
       personalToggle: personalToggle, toolRounds: toolRoundsIn,
       toolLimit: toolLimitIn, ragTopK: ragTopKIn, summaryThreshold: summaryIn,
       contextLimit: contextLimitIn };
     placePanel();
+    syncMinimal(); syncOrbState();
+    if (window.MutationObserver && document.body && !buildUi._minimalObs) {
+      buildUi._minimalObs = new MutationObserver(function () { syncMinimal(); });
+      buildUi._minimalObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      buildUi._minimalObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
     bubble.addEventListener('click', function () { setFloatOpen(true, true); });
+    modalScrim.addEventListener('click', function () { setFloatOpen(false, true); });
     closeBtn.addEventListener('click', function () { setFloatOpen(false, true); });
+    scrim.addEventListener('click', function () { setSidebarOpen(false); });
+    sessClose.addEventListener('click', function () { setSidebarOpen(false); });
+    sessNewBtn.addEventListener('click', startNewSession);
+    deleteCancel.addEventListener('click', closeDeleteSession);
+    deleteModal.addEventListener('click', function (e) {
+      if (e.target === deleteModal) closeDeleteSession();
+    });
+    deleteConfirm.addEventListener('click', function () {
+      var id = state.deletingId;
+      closeDeleteSession();
+      if (!id) return;
+      state.sessions = state.sessions.filter(function (x) { return x.id !== id; });
+      if (state.currentSessionId === id) {
+        state.currentSessionId = state.sessions.length ? state.sessions[0].id : null;
+        currentSession(); renderHistory();
+      }
+      persistSessions(); renderSessionUi();
+    });
+    ctxBtn.addEventListener('click', function () {
+      var open = ctxPop.classList.toggle('open');
+      ctxBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) renderSessionUi();
+    });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeCiteTips(null);
-      if (e.key === 'Escape' && floatOpen &&
-          panel.classList.contains('mb-chat-float')) setFloatOpen(false, true);
+      if (e.key !== 'Escape') return;
+      closeCiteTips(null);
+      if (deleteModal.classList.contains('open')) { closeDeleteSession(); return; }
+      if (ctxPop.classList.contains('open')) {
+        ctxPop.classList.remove('open');
+        ctxBtn.setAttribute('aria-expanded', 'false'); return;
+      }
+      if (settings.classList.contains('open')) { toggleSettings(false); return; }
+      if (state.sidebarOpen && (window.innerWidth || 0) < 1024) {
+        setSidebarOpen(false); return;
+      }
+      if (floatOpen && panel.classList.contains('mb-chat-float')) {
+        setFloatOpen(false, true);
+      }
     });
     document.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('.mb-cite-wrap')) {
         closeCiteTips(null);
       }
-    });
-    /* Bam ra ngoai khung noi thi dong, bong bong hien lai. */
-    document.addEventListener('pointerdown', function (e) {
-      if (floatOpen && panel.classList.contains('mb-chat-float') &&
-          !panel.contains(e.target) && !bubble.contains(e.target)) {
-        setFloatOpen(false, false);
+      if (ctxPop.classList.contains('open') &&
+          !ctxPop.contains(e.target) && !ctxBtn.contains(e.target)) {
+        ctxPop.classList.remove('open');
+        ctxBtn.setAttribute('aria-expanded', 'false');
       }
     });
     if (floatMq) {
       if (floatMq.addEventListener) floatMq.addEventListener('change', placePanel);
       else if (floatMq.addListener) floatMq.addListener(placePanel);
     }
+    window.addEventListener('resize', function () { placePanel(); });
 
     var enabled = false;
     try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
     if (enabled && !state.index) enableChat();
-    settingsBtn.addEventListener('click', function () {
-      var open = settings.classList.toggle('open');
+    function toggleSettings(force) {
+      var open = typeof force === 'boolean' ? force : !settings.classList.contains('open');
+      settings.classList.toggle('open', open);
       panel.classList.toggle('mb-settings-open', open);
       settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       settingsBtn.title = open ? 'Đóng cài đặt' : 'Cài đặt';
       settingsBtn.setAttribute('aria-label', open ? 'Đóng cài đặt chatbot' : 'Cài đặt chatbot');
-      if (open) settings.scrollTop = 0;
-      renderSettings();
-    });
+      if (open) { settingsBody.scrollTop = 0; renderSettings(); }
+    }
+    settingsBtn.addEventListener('click', function () { toggleSettings(); });
+    settingsClose.addEventListener('click', function () { toggleSettings(false); });
     enableBtn.addEventListener('click', enableChat);
     sessionsBtn.addEventListener('click', function () {
-      sessionDrawer.classList.toggle('open'); renderSessionUi();
+      var w = window.innerWidth || 0;
+      var open = w >= 1024
+        ? panel.classList.contains('mb-sidebar-collapsed')
+        : !sessionDrawer.classList.contains('open');
+      setSidebarOpen(open);
+      renderSessionUi();
     });
     newSessionBtn.addEventListener('click', startNewSession);
     deleteIndexBtn.addEventListener('click', function () {
@@ -3811,6 +4256,7 @@
       scrollMsgsBottom();
     });
     autoGrowInput();
+    renderSessionUi();
   }
 
   /* Chu tich chot 16:48 + 16:53 13/12: mobile chatbot nam trong tab
@@ -3822,5 +4268,5 @@
   } else buildUi();
   window.addEventListener('marubatsu:view-shown', buildUi);
 
-  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi };
+  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi, state: state, setFloatOpen: setFloatOpen };
 })();
