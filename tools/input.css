@@ -25,3 +25,17 @@
     display: none;
   }
 }
+
+/* Moi the tieu de h1-h6 dung chung Fraunces 600 (Chu tich chot 13/12/2026).
+   Dat ngoai @layer + !important de thang utility font-jp/font-sans va CSS
+   rieng tung trang; glyph tieng Nhat khong co trong Fraunces se fallback
+   Shippori Mincho/Noto Serif JP, khong doi font tieng Nhat. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Fraunces', 'Shippori Mincho B1', 'Noto Serif JP', serif !important;
+  font-weight: 600 !important;
+}

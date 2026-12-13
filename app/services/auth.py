@@ -790,6 +790,13 @@ class AuthService(Protocol):
         """Đổi username duy nhất, regex chữ thường, chặn dưới 1 ngày."""
         ...
 
+    async def change_display_name(
+        self, *, user_id: UUID, name: str | None
+    ) -> User:
+        """Đổi tên hiển thị: không duy nhất, không cooldown,
+        tối đa 100 ký tự, rỗng = xóa về NULL."""
+        ...
+
     async def set_tour_seen(
         self, *, user_id: UUID, tour_seen: bool
     ) -> User:
@@ -1518,6 +1525,34 @@ class DefaultAuthService(ServiceBase):
             raise UsernameTakenError(
                 "Tên đăng nhập này đã được sử dụng."
             ) from exc
+        user_cache.invalidate(user_id)
+        return user
+
+    @atomic
+    async def change_display_name(
+        self, *, user_id: UUID, name: str | None
+    ) -> User:
+        """Đổi tên hiển thị (user.name).
+
+        Khác username: không duy nhất, không cooldown, đổi bất cứ
+        lúc nào. Chuẩn hóa khoảng trắng, rỗng -> NULL (xóa tên
+        hiển thị, xếp hạng chỉ còn @username), tối đa 100 ký tự
+        theo cột DB, chặn ký tự điều khiển.
+        """
+        cleaned = " ".join((name or "").split())
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+            raise ValidationError(
+                "Tên hiển thị không chứa ký tự điều khiển."
+            )
+        if len(cleaned) > 100:
+            raise ValidationError(
+                "Tên hiển thị tối đa 100 ký tự."
+            )
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("không có tài khoản")
+        user.name = cleaned or None
+        await self._users.update(user)
         user_cache.invalidate(user_id)
         return user
 
