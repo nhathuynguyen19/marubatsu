@@ -2070,6 +2070,23 @@
       '.mb-settings>*{flex:0 0 auto}' +
       '.mb-field{display:flex;flex-direction:column;gap:4px;font-size:13px}' +
       '.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit;min-width:0}' +
+      /* Dropdown Nha cung cap/Luu key: phai khai color-scheme + nen/chu
+       * option ro rang, khong thi dark mode popup native nen trang ma
+       * chu option thua ke trang nen khong doc duoc (kiem live 14/12).
+       * Selected (option:checked) noi bang nen brand-soft, hover/focus
+       * cua select doi vien + outline brand. */
+      '#mbChatPanel .mb-field select{background:#fff;color:#1A1A1A;color-scheme:light;cursor:pointer}' +
+      '#mbChatPanel .mb-field select:hover{border-color:#4A6FA5}' +
+      '#mbChatPanel .mb-field select:focus{outline:2px solid #2F4B7C;outline-offset:1px;border-color:#2F4B7C}' +
+      '.mb-field select option{background:#fff;color:#1A1A1A}' +
+      '.mb-field select option:hover{background:#EEF2F8}' +
+      '.mb-field select option:checked{background:#DCE4F0;color:#243A61;font-weight:600}' +
+      '.dark #mbChatPanel .mb-field select{background:#1C1C1E;color:#F5F5F5;border-color:#2A2A2A;color-scheme:dark}' +
+      '.dark #mbChatPanel .mb-field select:hover{border-color:#4A6FA5;background:#262626}' +
+      '.dark #mbChatPanel .mb-field select:focus{outline-color:#8AA6D6;border-color:#8AA6D6}' +
+      '.dark .mb-field select option{background:#1C1C1E;color:#F5F5F5}' +
+      '.dark .mb-field select option:hover{background:#26344D}' +
+      '.dark .mb-field select option:checked{background:#2F4B7C;color:#fff;font-weight:600}' +
       '.mb-key-status{font-size:13px;line-height:1.55;padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;margin:0}' +
       '.mb-key-status.ok{border-color:#86C79A;background:#EAF6EE;color:#14532D}' +
       '.dark .mb-key-status.ok{border-color:#2F5D3E;background:#14251A;color:#A7E8BC}' +
