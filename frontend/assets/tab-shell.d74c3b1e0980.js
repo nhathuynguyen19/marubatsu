@@ -15,7 +15,7 @@
  * 3. Quay lại tab đã mở: gắn lại node đã cache (giữ trạng thái,
  *    không chạy lại script), chỉ phát marubatsu:view-shown.
  * 4. URL/title đổi bằng pushState ngay khi bấm; Back/Forward chuyển
- *    tab theo URL. Fetch lỗi/quá 5s: điều hướng thường, không kẹt.
+ *    tab theo URL. Fetch lỗi/quá 15s: điều hướng thường, không kẹt.
  * Cache: content-only HTML no-cache + SW precache/manifest như trang
  * thường, asset hash immutable giữ nguyên.
  */
@@ -286,13 +286,9 @@
     });
   }
 
-  /* Moi content-only (gom Home) nam trong cache HTML lau dai cua SW;
-     checkManifest khi dieu huong da cap nhat dung file SHA doi truoc
-     do. Doc thang tu Cache API, TUYET DOI khong goi fetch khi cache
-     con ban hien hanh — ke ca fetch tra tu SW cung la request thua.
-     Chi cache miss (SW chua nap xong / khong co SW) moi fetch mot lan.
-     Dung san DOM luc ranh chi parse HTML tinh ranking+lookup, KHONG
-     chay script trang, KHONG GET du lieu truoc khi vao view do. */
+  /* Dung san DOM luc ranh (Chu tich chot 13/12): chi fetch/parse HTML
+     tinh ranking+lookup, KHONG chay script trang, KHONG GET du lieu
+     truoc khi nguoi dung vao view do. Bam tab la gan ngay. */
   function canPrefetch() {
     try {
       var c = navigator.connection;
@@ -300,30 +296,43 @@
     } catch (e) {}
     return true;
   }
-  function fetchContentHtml(url) {
+  /* Mot fetch content duy nhat cho hover/prefetch + click go(): truoc
+     day hover va click cung fetch study.html/home.html hai lan song
+     song, mang cham thi timeout go() chuyen trang day du va trinh
+     duyet huy (cancelled) ca hai body dang tai. Doc Cache API truoc,
+     chi cache miss moi fetch, va chia se promise dang chay. */
+  var contentInflight = {};
+  function fetchContentHtml(path) {
+    if (contentInflight[path]) return contentInflight[path];
+    var url = '/content-only/' + SLUGS[path] + '.html';
     var fromCache = ('caches' in window)
       ? caches.match(url).catch(function () { return null; })
       : Promise.resolve(null);
-    return fromCache.then(function (hit) {
+    var promise = fromCache.then(function (hit) {
       if (hit && hit.ok) return hit.text();
       return fetch(url, { credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         return r.text();
       });
     });
+    contentInflight[path] = promise;
+    var clear = function () {
+      if (contentInflight[path] === promise) delete contentInflight[path];
+    };
+    promise.then(clear, clear);
+    return promise;
   }
   function prefetchView(path) {
     if (path === shownView || cache[path] || prebuilt[path] ||
         prefetching[path] || !canPrefetch()) return;
     prefetching[path] = true;
-    var url = '/content-only/' + SLUGS[path] + '.html';
-    fetchContentHtml(url).then(function (html) {
-      var tpl = document.createElement('template');
-      tpl.innerHTML = html;
-      if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
-    }).catch(function () {}).then(function () {
-      delete prefetching[path];
-    });
+    fetchContentHtml(path).then(function (html) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
+      }).catch(function () {}).then(function () {
+        delete prefetching[path];
+      });
   }
   function schedulePrefetch() {
     var run = function () {
@@ -370,12 +379,15 @@
 
     pendingView = path;
     showLoading();
-    var url = '/content-only/' + SLUGS[path] + '.html';
+    /* Timeout 15s thay 5s: mang cham body content van dang tai sau
+       5s, fallback location.assign luc do lam trinh duyet huy request
+       (failed/cancelled trong Network) du server tra 200. Chi fallback
+       khi fetch loi that hoac treo qua 15s. */
     var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error('timeout')); }, 5000);
+      setTimeout(function () { reject(new Error('timeout')); }, 15000);
     });
     Promise.race([
-      fetchContentHtml(url),
+      fetchContentHtml(path),
       timeout
     ]).then(function (html) {
       if (seq !== goSeq) return;
@@ -405,7 +417,7 @@
       var target = e.target && e.target.closest
         ? e.target.closest('a[href]') : null;
       var path = isTabLink(target);
-      if (path) prefetchView(path);
+      if (path === '/ranking' || path === '/lookup') prefetchView(path);
     }, { passive: true });
   });
 
