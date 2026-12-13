@@ -49,21 +49,23 @@ def test_data_driven_clickable_chars():
     assert 'b.dataset.kanji = ch' in STUDY
     assert "ensureLoaded" in MODULE and "/catalog/kanji?limit=1000" in MODULE
     assert "/catalog/characters/" in MODULE  # net viet
-    # Chip Han tu sau khi lat bam cung modal.
-    assert 'id="kanjiChips"' in STUDY
-    assert "renderKanjiChips(w, shown)" in STUDY
+    # Mat lat KHONG con chip nghia kanji (loai bo truc tiep 11:05 13/12);
+    # chi bam chu o mat truoc mo modal.
+    assert 'id="kanjiChips"' not in STUDY
+    assert "kanji-chip" not in STUDY
+    assert "renderKanjiChips" not in STUDY
     # Ngu canh + siblings chuyen chu trong tu.
     assert "Trong từ " in STUDY
     assert "siblings: w ? kanjiCharsOf(w) : [ch]" in STUDY
 
 
 def test_click_kanji_does_not_flip_card():
-    # pointerdown tren chu/chip bi chan truoc cu chi lat; click mo
+    # pointerdown tren chu bi chan truoc cu chi lat; click mo
     # modal + stopPropagation; ban phim Enter/Space tren chu khong
     # bi handler lat the nuot.
-    assert 'e.target.closest(".kanji-char-btn, .kanji-chip")) e.stopPropagation()' in STUDY
+    assert 'e.target.closest(".kanji-char-btn")) e.stopPropagation()' in STUDY
     assert "openKanjiFromCard(btn.dataset.kanji, btn)" in STUDY
-    assert '".copy-btn, #listenBtn, .kanji-char-btn, .kanji-chip"' in STUDY
+    assert '".copy-btn, #listenBtn, .kanji-char-btn"' in STUDY
     # Giu/bam ngoai chu van lat: handler cu chi bo qua BUTTON.
     assert "bindCardFlipGesture" in STUDY
     # Vung cham >= 44px + gach cham ho phach.
