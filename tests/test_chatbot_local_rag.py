@@ -46,6 +46,10 @@ const catalog = {
       examples_list: [{ sentence_jp: "入ってもいいですか",
         reading: "はいってもいいですか",
         meaning_vi: "Tôi vào được không?" }] },
+    { id: "g3", lesson_id: "l1", title: "よく V ます",
+      pattern: "よく + V ます", meaning_vi: "thường xuyên làm",
+      usage: "Tần suất: よく = thường xuyên",
+      examples: ["よく映画を見ます。 よくえいがをみます Tôi thường xem phim."] },
     { id: "g2", lesson_id: "l1", title: "V-たいです",
       pattern: "V bỏ ます + たいです", meaning_vi: "muốn làm",
       formula: "V-たいです", usage: "Mong muốn làm gì",
@@ -125,6 +129,19 @@ console.log(JSON.stringify({
       context: c.contextText(hits),
       template: c.templateAnswer(hits, q),
       cites: c.citations(hits)
+    };
+  })(),
+  freqNatural: (() => {
+    const q = "Tôi thường xem phim. trong tiếng Nhật viết thế nào";
+    const hits = c.searchWithContext(idx, q, 12);
+    return {
+      analysis: c.analyzeQuestion(q),
+      relevant: c.relevant(hits, q, idx),
+      types: hits.map(h => h.doc.type),
+      ids: hits.map(h => h.doc.id),
+      template: c.templateAnswer(hits, q),
+      cites: c.citations(hits, q),
+      composedOk: c.validateAnswer("よく映画を見ます [1].\n(Tôi thường xem phim.)", hits)
     };
   })(),
   permissionNatural: c.searchWithContext(idx,
@@ -256,15 +273,15 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V2_SHA256 = (
-    "53409b6474378bb7b7d85d218e58674fee4c2f1146c4b25b2e2ad7ac2798f528"
+SYSTEM_PROMPT_V3_SHA256 = (
+    "78c014d4f137ab45065ac4ec53d0227e04eef724c14ef0b0d570902b308c04bd"
 )
 
 
-def test_system_prompt_v2_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v2"
+def test_system_prompt_v3_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v3"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V2_SHA256
+    assert digest == SYSTEM_PROMPT_V3_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
@@ -273,6 +290,8 @@ def test_system_prompt_v2_locked_by_hash(result):
     for needle in ("Chỉ dùng thông tin trong khối CONTEXT", "Không bịa",
                    "Hỏi cách viết/nói một câu bằng tiếng Nhật",
                    "nói rõ phần còn thiếu",
+                   "dòng đầu tiên chỉ là câu tiếng Nhật kết quả",
+                   "không liệt kê mẫu không liên quan, không hỏi lại",
                    "giao diện tự biến [n] thành link",
                    "tiết lộ khóa API", "tiếng Việt có dấu"):
         assert needle in result["systemPrompt"]
@@ -351,7 +370,7 @@ def test_natural_translation_question_context(result):
     assert "foundation:f2" in natural["ids"]
     assert "映画" in natural["context"]
     assert "たい" in natural["context"]
-    assert "mẫu ngữ pháp, kiến thức nền và từ" in natural["template"]
+    assert "mẫu và từ gần nhất" in natural["template"]
     assert any(c["href"].startswith("/grammar") for c in natural["cites"])
     assert any(c["href"].startswith("/foundations") for c in natural["cites"])
     assert "grammar:g1" in result["permissionNatural"]
@@ -361,8 +380,57 @@ def test_natural_translation_question_context(result):
 
 def test_index_version_forces_rebuild_and_counts():
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    assert "INDEX_VERSION = 2" in src
+    assert "INDEX_VERSION = 3" in src
     assert "state.meta.indexVersion !== INDEX_VERSION" in src
     assert "counts: counts" in src
     assert "catalog thieu grammar/foundation" in src
     assert "searchWithContext(index, question, 12)" in src
+
+
+def test_frequency_translation_result_first(result):
+    """Anh Chu tich 18:5x 13/12: 'Toi thuong xem phim. trong tieng
+    Nhat viet the nao' phai tra ket qua truoc, giai thich ngan sau,
+    citation dung; khong mau so sanh/hoi thong tin khong lien quan."""
+    freq = result["freqNatural"]
+    assert freq["analysis"]["translation"] is True
+    assert freq["analysis"]["target"] == "Tôi thường xem phim"
+    assert freq["relevant"] is True
+    assert freq["ids"][0] == "grammar:g3"
+    assert "kanji" not in freq["types"]
+    lines = freq["template"].splitlines()
+    assert lines[0] == "よく映画を見ます。"
+    assert lines[1] == "(Tôi thường xem phim.)"
+    assert lines[2].startswith("Mẫu dùng:")
+    assert "よく" in lines[2]
+    assert any(c["href"].startswith("/grammar") for c in freq["cites"])
+    assert len(freq["cites"]) <= 3
+    assert freq["composedOk"] is None
+
+
+def test_citation_numbered_hover_tap_ellipsis(result):
+    """Chu tich 13/12: dan chung khong hien het, chi so 1, 2, 3, ...;
+    hover/focus/tap lan dau hien mo ta noi, bam so mo dung nguon,
+    bam ... mo khung liet ke cac dong link dan chung."""
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    # Marker so + tooltip mo ta, khong con chip chu day du.
+    assert "mb-cite-num" in src and "mb-cite-tip" in src
+    assert "'mb-cite'" not in src
+    assert ".mb-cite-wrap:hover .mb-cite-tip" in src
+    assert ".mb-cite-wrap:focus-within .mb-cite-tip" in src
+    assert ".mb-cite-wrap.tip-open .mb-cite-tip" in src
+    assert "role', 'tooltip'" in src
+    # Mobile tap lan dau = hover (chan dieu huong, mo mo ta),
+    # tap lan hai moi mo nguon; desktop bam mo ngay.
+    assert "matchMedia('(hover: none)')" in src
+    assert "ev.preventDefault()" in src
+    # Nut ... mo khung danh sach dong link, aria-expanded/controls.
+    assert "mb-cite-more" in src and "mb-cite-list" in src
+    assert "mb-cite-row" in src
+    assert "aria-expanded" in src and "aria-controls" in src
+    assert "cites.slice(0, 3)" in src
+    # So marker khop so [n] trong CONTEXT/model ghi.
+    assert "byN[c.n] = c" in src
+    freq = result["freqNatural"]
+    assert all("n" in c and "desc" in c and c["desc"] for c in freq["cites"])
+    assert [c["n"] for c in freq["cites"]] == sorted(
+        c["n"] for c in freq["cites"])
