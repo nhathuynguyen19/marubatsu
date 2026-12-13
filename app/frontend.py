@@ -11,6 +11,10 @@ serve.py local, roi chay 2 test doi chieu trong
   ROUTES thi phuc vu file neu co tren dia.
 - /__version: text/plain max_mtime (repr float), no-store.
 - /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
+- /sw.js: ten CACHE tu dong theo noi dung ban build (content-addressed,
+  xem build_cache_name) — khong bump tay so version, hai release song
+  song khac noi dung khong trung CACHE, rollback ve dung CACHE cua ban
+  cu. File sw.js tren dia chi chua placeholder marubatsu-__BUILD__.
 - Tep tinh: Content-Type theo mimetypes; Cache-Control nhu serve.py
   (sw.js no-cache; .html no-cache + stale-if-error 1 ngay; tai san co
   bam noi dung trong ten immutable 1 nam; tai san khac public, max-age
@@ -156,14 +160,18 @@ def max_mtime(root: Path) -> float:
     return m
 
 
-_manifest_cache: dict = {"mtime": None, "data": None}
+_manifest_cache: dict = {"key": None, "data": None}
 
 
 def build_manifest(root: Path) -> dict:
     """Manifest SHA-256 cua toan bo file trang web (de client so sanh voi
-    ban da cache). Chi tinh lai khi co file doi (theo max_mtime)."""
+    ban da cache). Chi tinh lai khi co file doi (theo max_mtime).
+    Khoa cache gom ca root: hai cay frontend khac nhau (vd release moi
+    va ban rollback) cung max_mtime van khong duoc tra nham manifest
+    cua nhau."""
     m = max_mtime(root)
-    if _manifest_cache["mtime"] == m and _manifest_cache["data"] is not None:
+    key = (str(root), m)
+    if _manifest_cache["key"] == key and _manifest_cache["data"] is not None:
         return _manifest_cache["data"]
     files: dict[str, str] = {}
     for dirpath, _dirnames, filenames in os.walk(root):
@@ -184,9 +192,58 @@ def build_manifest(root: Path) -> dict:
             files[rel] = h.hexdigest()
     version = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     data = {"version": version, "files": files}
-    _manifest_cache["mtime"] = m
+    _manifest_cache["key"] = key
     _manifest_cache["data"] = data
     return data
+
+
+# CACHE cua Service Worker tu dong theo ban build (Chu tich chot
+# 14/12/2026): khong bump tay so version o gen-sw.py/sw.js nua — hai
+# release song song tung trung so, sot mot cho la trinh duyet ket ban
+# cu. Ten CACHE = bam noi dung toan bo frontend (manifest version,
+# gom ca sw.js placeholder) tron them ma build neu moi truong cap
+# (MARUBATSU_BUILD_ID / GIT_SHA / KOYEB_DEPLOYMENT_ID — chi tron vao
+# bam, khong lo nguyen van ra ten cache). He qua:
+# - Noi dung doi (release moi) -> CACHE moi, SW moi cai, cache cu bi
+#   xoa luc activate nhu truoc.
+# - Hai release song song khac noi dung -> hai CACHE khac nhau, khong
+#   trung, khong can phoi hop so.
+# - Deploy lai dung noi dung cu (rollback/redeploy) -> dung CACHE cua
+#   ban do; sw.js khac ban dang chay nen trinh duyet van cai lai va
+#   precache shell cua ban rollback.
+# - Backend-only deploy khong doi frontend va khong co ma build ->
+#   CACHE giu nguyen (khong can bust: shell khong doi, manifest check
+#   van cap nhat file neu co).
+SW_CACHE_PLACEHOLDER = "marubatsu-__BUILD__"
+_BUILD_ID_ENV = ("MARUBATSU_BUILD_ID", "GIT_SHA", "KOYEB_DEPLOYMENT_ID")
+_SW_CACHE_RE = re.compile(r"(var CACHE = ')marubatsu-[^']+(';)")
+
+
+def build_cache_name(root: Path) -> str:
+    """Ten CACHE duy nhat theo noi dung ban build (+ ma build neu co)."""
+    seed = build_manifest(root)["version"]
+    for env_name in _BUILD_ID_ENV:
+        build_id = os.environ.get(env_name, "").strip()
+        if build_id:
+            seed += ":" + build_id
+            break
+    return "marubatsu-" + hashlib.sha256(seed.encode()).hexdigest()[:16]
+
+
+def render_sw_js(root: Path) -> bytes:
+    """Noi dung /sw.js phuc vu ra ngoai: thay placeholder (hoac so
+    version ghi tay con sot tu ban cu) bang CACHE tu dong cua ban
+    build hien tai. File tren dia khong bi sua."""
+    data = (root / "sw.js").read_bytes()
+    cache_name = build_cache_name(root)
+    rendered, count = _SW_CACHE_RE.subn(
+        r"\g<1>" + cache_name + r"\g<2>", data.decode("utf-8"), count=1
+    )
+    if count == 0:
+        # sw.js khong con dong var CACHE: tra nguyen ban thay vi hong
+        # ca Service Worker; regression khoa placeholder se bat loi nay.
+        return data
+    return rendered.encode("utf-8")
 
 
 # Ten tep co doan bam noi dung 12 ky tu hex truoc duoi tep
@@ -321,6 +378,14 @@ def _resolve(
         target = FILE_TO_ROUTE.get(urlpath[1:])
         if target is not None:
             return RedirectResponse(url=target, status_code=301)
+    if urlpath == "/sw.js" and (root / "sw.js").is_file():
+        # CACHE tu dong theo ban build: thay placeholder luc phuc vu,
+        # khong sua file tren dia (xem build_cache_name).
+        return Response(
+            content=render_sw_js(root),
+            media_type="application/javascript; charset=utf-8",
+            headers={"Cache-Control": cache_control("sw.js")},
+        )
     # Tep tinh tren dia: chi whitelist (trang ROUTES, sw.js, assets/).
     if not _is_allowed_rel(urlpath.lstrip("/")):
         return _not_found_page(root)
