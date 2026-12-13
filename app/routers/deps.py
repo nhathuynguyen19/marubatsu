@@ -315,7 +315,6 @@ def get_catalog_service(
         # Bước 2: RAM cache dữ liệu chung — service tự fallback về
         # DB khi cache chưa sẵn/lỗi (xem DefaultCatalogService).
         cache=request.app.state.catalog_cache,
-        ranking=RankingRecorder(session),
     )
 
 
@@ -414,6 +413,9 @@ def get_sync_service(
         # Bước 2: RAM cache dữ liệu chung — service tự fallback về
         # DB khi cache chưa sẵn/lỗi (xem DefaultSyncService).
         cache=request.app.state.catalog_cache,
+        # Hàng đợi chấm local: điểm ranking ghi lúc sync (PR #502).
+        # Gắn nhầm sang get_catalog_service từng làm /catalog/* 500.
+        ranking=RankingRecorder(session),
     )
 
 
