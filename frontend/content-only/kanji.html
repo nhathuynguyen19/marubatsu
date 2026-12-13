@@ -220,6 +220,54 @@
     if (loadingState) loadingState.classList.toggle('hidden', !dataLoading);
     if (errorState && dataLoading) errorState.classList.add('hidden');
   }
+  function applyKanjiItems(items, resetFilters) {
+    KANJI_DATA = items.map(mapKanjiOut).filter(function (k) { return k.kanji; });
+    dataLoaded = true;
+    if (resetFilters) {
+      currentCourse = 'all';
+      currentLesson = 'all';
+      currentStroke = 'all';
+      currentPage = 1;
+      document.getElementById('courseLabel').textContent = 'Khóa';
+      document.getElementById('lessonLabel').textContent = 'Bài';
+      document.getElementById('strokeLabel').textContent = 'Số nét';
+    }
+    buildCourseMenu();
+    buildLessonMenu();
+    buildStrokeMenu();
+    if (errorState) errorState.classList.add('hidden');
+    render();
+    if (deepKanjiQ) {
+      var deepK = KANJI_DATA.filter(function (k) { return k.kanji === deepKanjiQ; })[0];
+      if (deepK) openModal(deepK);
+    }
+  }
+  /* Cache-first dai han (Chu tich duyet 13/12): co cache IndexedDB thi
+   * hien ngay 0 GET ke ca offline; chi cold (chua co cache) hoac bam
+   * Thu lai (force) moi GET /catalog/kanji. Version doi thi sync cap
+   * nhat cache + su kien lazy-group-updated, vao trang khong tu GET. */
+  function loadKanji(force) {
+    if (dataLoading) return;
+    if (dataLoaded && !force) return;
+    var cache = window.MarubatsuCache;
+    if (!cache || !cache.loadLazyGroup) { loadKanjiFromApi(); return; }
+    dataLoading = true;
+    setLoadingState();
+    cache.loadLazyGroup('kanji', { force: !!force }).then(function (res) {
+      applyKanjiItems(res.items || [], !dataLoaded);
+    }).catch(function () {
+      if (!dataLoaded) {
+        KANJI_DATA = [];
+        if (errorState) errorState.classList.remove('hidden');
+        subtitle.textContent = 'Học chữ Hán';
+      }
+      /* Da co du lieu cu ma tai lai loi: giu nguyen danh sach. */
+    }).then(function () {
+      dataLoading = false;
+      setLoadingState();
+      render();
+    });
+  }
   function loadKanjiFromApi() {
     if (dataLoading) return;
     dataLoading = true;
@@ -250,31 +298,17 @@
         });
     }
     fetchPage(0, 0).then(function (items) {
-      KANJI_DATA = items.map(mapKanjiOut).filter(function (k) { return k.kanji; });
-      dataLoaded = true;
-      currentCourse = 'all';
-      currentLesson = 'all';
-      currentStroke = 'all';
-      currentPage = 1;
-      document.getElementById('courseLabel').textContent = 'Khóa';
-      document.getElementById('lessonLabel').textContent = 'Bài';
-      document.getElementById('strokeLabel').textContent = 'Số nét';
-      buildCourseMenu();
-      buildLessonMenu();
-      buildStrokeMenu();
+      applyKanjiItems(items, true);
     }).catch(function () {
-      dataLoaded = false;
-      KANJI_DATA = [];
-      if (errorState) errorState.classList.remove('hidden');
-      subtitle.textContent = 'Học chữ Hán';
+      if (!dataLoaded) {
+        KANJI_DATA = [];
+        if (errorState) errorState.classList.remove('hidden');
+        subtitle.textContent = 'Học chữ Hán';
+      }
     }).then(function () {
       dataLoading = false;
       setLoadingState();
       render();
-      if (deepKanjiQ) {
-        var deepK = KANJI_DATA.filter(function (k) { return k.kanji === deepKanjiQ; })[0];
-        if (deepK) openModal(deepK);
-      }
     });
   }
   function readingOf(k) {
@@ -493,12 +527,23 @@
     currentPage = 1;
     render();
   });
+<<<<<<< HEAD
   if (retryButton) retryButton.addEventListener('click', loadKanjiFromApi);
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
    * (partials/kanji-modal.html + assets/kanji-modal.54bb561a9a5d.js). Trang Kanji
    * chi truyen du lieu san + ngu canh khoa/bai, khong siblings. ---- */
   function openModal(k, rowEl) {
     var meta = (k.course ? k.course : '') + (k.lessonName ? (k.course ? ' · ' : '') + k.lessonName : '');
+=======
+  if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
+  /* ---- Modal chi tiet ---- */
+  var modal = document.getElementById('kanjiModal');
+  function openModal(k) {
+    document.getElementById('kanjiModalChar').textContent = k.kanji;
+    document.getElementById('kanjiModalReading').textContent = readingLines(k).join('\n');
+    document.getElementById('kanjiModalMeaning').textContent = meaningLines(k).join('\n');
+    var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
+>>>>>>> 0d5360a (Cache Kanji/Kien thuc nen dai han: cache-first, cap nhat khi sync/version doi (#509))
     if (k.lessonNames && k.lessonNames.length > 1) {
       meta += (meta ? ' · ' : '') + 'Xuất hiện ở: ' + k.lessonNames.join(', ');
     }
@@ -509,9 +554,36 @@
         returnFocusTo: rowEl || null
       });
     }
+<<<<<<< HEAD
+=======
+    /* Dùng nét đã có trong dữ liệu; thiếu thì kho character dung chung
+     * cache-first (co cache 0 GET, miss moi tai 1 chu roi luu). */
+    if (k.strokePaths && k.strokePaths.length) { draw(k.strokePaths); return; }
+    var cache = window.MarubatsuCache;
+    var load = (cache && cache.getCharacter)
+      ? cache.getCharacter(k.kanji)
+      : fetch(apiBase() + '/catalog/characters/' + encodeURIComponent(k.kanji), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    load.then(function (d) {
+      var sd = d && d.stroke_data;
+      draw(sd && Array.isArray(sd.p) ? sd.p : null);
+    }).catch(function () {});
+>>>>>>> 0d5360a (Cache Kanji/Kien thuc nen dai han: cache-first, cap nhat khi sync/version doi (#509))
   }
   render();
-  loadKanjiFromApi();
+  /* offline-data.js nap defer: doi DOMContentLoaded (tab-shell phat
+   * tong hop khi vao view) moi doc cache; view-shown chi tai neu chua
+   * co du lieu, quay lai tab khong GET. Sync cap nhat cache thi nghe
+   * su kien de render lai tai cho, khong tu GET. */
+  document.addEventListener('DOMContentLoaded', function () { loadKanji(false); });
+  window.addEventListener('marubatsu:view-shown', function (ev) {
+    if (ev && ev.detail && ev.detail.view === '/kanji' && !dataLoaded) loadKanji(false);
+  });
+  window.addEventListener('marubatsu:lazy-group-updated', function (ev) {
+    if (ev && ev.detail && ev.detail.group === 'kanji' && Array.isArray(ev.detail.items)) {
+      applyKanjiItems(ev.detail.items, false);
+    }
+  });
 })();
 </script>
 </div>

@@ -795,6 +795,18 @@
     return checkPromise;
   }
 
+  /* Nhom luoi kanji/foundations chi cap nhat tren duong sync (nut
+   * Dong bo/timer 5 phut): kiem /sync/version, version nhom lech moi
+   * tai lai dung nhom do. Chay nen, loi giu cache cu, khong chan sync
+   * tien do. Guest khong qua day (sync can dang nhap) — ban cache van
+   * dung duoc, cap nhat khi checkVersion cua Kho chay. */
+  function refreshLazyCatalog() {
+    try {
+      var c = window.MarubatsuCache;
+      if (c && c.refreshLazyGroups) c.refreshLazyGroups().catch(function () {});
+    } catch (e) {}
+  }
+
   function pushNow(opts) {
     if (isOpen()) {
       showToast("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.");
@@ -824,6 +836,7 @@
       var built = buildPushBody(null, gradeCache, studyState);
       if (!built.body.progress.length && !built.body.states.length) {
         markLastSync();
+        refreshLazyCatalog();
         if (opts.notify) showToast("Đã đồng bộ");
         return { pushed: 0, skipped422: 0, loggedIn: true };
       }
@@ -845,6 +858,7 @@
         }
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
         markLastSync();
+        refreshLazyCatalog();
         if (opts.notify) showToast("Đã đồng bộ");
         emit("marubatsu:sync-now-done", { pushed: pushedN });
         return { pushed: pushedN, skipped422: 0, loggedIn: true };

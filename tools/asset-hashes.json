@@ -140,11 +140,11 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
   "kanji-modal.js": "kanji-modal.54bb561a9a5d.js",
   "layout.js": "layout.a8d9da172b23.js",
-  "offline-data.js": "offline-data.14d10e69dd0a.js",
+  "offline-data.js": "offline-data.477494e598d6.js",
   "search.js": "search.3a690858a5c7.js",
   "sha256.js": "sha256.3135bfe27309.js",
   "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.8491fdd1753a.js",
-  "sync-modal.js": "sync-modal.273a10bee634.js",
+  "sync-modal.js": "sync-modal.f9c85b77b8dc.js",
   "tab-shell.js": "tab-shell.0dddb776cace.js"
 }
