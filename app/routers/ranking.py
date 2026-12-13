@@ -11,8 +11,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
 from app.repositories.protocols.users import UserRepository
-from app.schemas import RankingEntryOut, RankingOut
+from app.schemas import RankingEntryOut, RankingMeExtraOut, RankingOut
+from app.services.ranking import period_ranking
 
 from .deps import get_optional_user_id, get_user_repository
 
@@ -22,9 +26,32 @@ router = APIRouter(tags=["ranking"])
 @router.get("/ranking/data", response_model=RankingOut)
 async def get_ranking(
     limit: int = 100,
+    period: str = "week",
     me_id: UUID | None = Depends(get_optional_user_id),
     users: UserRepository = Depends(get_user_repository),
+    session: AsyncSession = Depends(get_session),
 ):
+    if period in ("week", "month"):
+        data = await period_ranking(
+            session, period=period, me_id=me_id, limit=limit
+        )
+        return RankingOut(
+            period=period,
+            entries=[
+                RankingEntryOut(**{k: v for k, v in e.items()
+                                   if k != "user_id"})
+                for e in data["entries"]
+            ],
+            me=(
+                RankingEntryOut(**{k: v for k, v in data["me"].items()
+                                   if k != "user_id"})
+                if data["me"] else None
+            ),
+            me_extra=(
+                RankingMeExtraOut(**data["me_extra"])
+                if data.get("me_extra") else None
+            ),
+        )
     # Guest không token: me null. Có token sai/hết hạn: 401 để
     # frontend refresh rồi gọi lại, không âm thầm coi như guest
     # làm is_me false và me null (Giám đốc báo 11/12).
@@ -48,4 +75,4 @@ async def get_ranking(
             me = entry
         if idx < limit:
             entries.append(entry)
-    return RankingOut(entries=entries, me=me)
+    return RankingOut(period="lifetime", entries=entries, me=me)

@@ -49,6 +49,7 @@ async def grade_word(
         grade=body.grade,
         difficulty=body.difficulty,
         stability=body.stability,
+        client_event_id=body.client_event_id,
     )
 
 
