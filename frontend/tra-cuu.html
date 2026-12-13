@@ -282,7 +282,7 @@
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
 <script src="assets/offline-data.9bc50f5d5884.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
-<script src="assets/chatbot.9850d33b6c26.js" defer></script>
+<script src="assets/chatbot.5e8647625073.js" defer></script>
 <!-- Modal xem chi tiết từ -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="wordModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -316,6 +316,12 @@
   // ---- Top search filters this page too ----
   var topSearch = document.getElementById('topSearch');
   var pageSearch = document.getElementById('pageSearch');
+  /* Deep link trich dan chatbot: /lookup?q=<tu>&word=<id> dien san tim
+   * kiem, to sang + cuon toi dung dong tu do. */
+  var deepParams = new URLSearchParams(window.location.search);
+  var deepWordId = deepParams.get('word') || '';
+  var deepWordDone = false;
+  if (deepParams.get('q')) pageSearch.value = deepParams.get('q');
 
   // ---- Lookup: du lieu that, tai 1 lan roi loc trong bo nho ----
   // Chua dang nhap: GET /catalog/full (khong can token).
@@ -526,6 +532,16 @@
       highlightRow(row, q);
     });
     highlightedRows = q ? slice : [];
+    if (deepWordId && !deepWordDone) {
+      var deepRow = null;
+      slice.forEach(function(row){ if (row.dataset.wordId === deepWordId) deepRow = row; });
+      if (deepRow) {
+        deepWordDone = true;
+        deepRow.style.outline = '2px solid #2F4B7C';
+        deepRow.style.outlineOffset = '-2px';
+        deepRow.scrollIntoView({ block: 'center' });
+      }
+    }
     emptyState.classList.toggle('hidden', rows.length !== 0);
     var filtering = !!q || currentFilter !== 'all' || currentCourse !== 'all' || currentLesson !== 'all';
     var total = list.querySelectorAll('.word-row').length;

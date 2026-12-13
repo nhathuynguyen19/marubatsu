@@ -97,6 +97,11 @@
   var currentCourse = 'all';
   var currentLesson = 'all';
   var currentQuery = '';
+  /* Deep link trich dan chatbot: /grammar?q=<title>&id=<id> */
+  var deepParams = new URLSearchParams(window.location.search);
+  var deepGrammarId = deepParams.get('id') || '';
+  var deepGrammarDone = false;
+  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -418,6 +423,14 @@
       grammarEmpty.classList.toggle('hidden', shown.length > 0 || loading);
     }
     updateSubtitle(shown.length);
+    if (deepGrammarId && !deepGrammarDone && points.length) {
+      var deepPoint = points.filter(function (pt) { return String(pt.id) === deepGrammarId; })[0];
+      if (deepPoint) {
+        deepGrammarDone = true;
+        expandedIds[deepPoint.id] = true;
+        openGrammarModal(deepPoint, null);
+      }
+    }
   }
 
   function buildCourseMenu(){
@@ -503,6 +516,7 @@
    * ket hop AND voi loc khoa/bai. Doi tu khoa thi xoa trang thai mo rong
    * thu cong de the trung trong chi tiet tu mo rong theo tu khoa moi. */
   if (searchInput) {
+    if (searchInput.value) currentQuery = normalizeText(searchInput.value).trim();
     searchInput.addEventListener('input', function(){
       currentQuery = normalizeText(searchInput.value || '').trim();
       expandedIds = {};

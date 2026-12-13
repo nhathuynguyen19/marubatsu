@@ -223,7 +223,7 @@
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
 <script src="assets/offline-data.9bc50f5d5884.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
-<script src="assets/chatbot.9850d33b6c26.js" defer></script>
+<script src="assets/chatbot.5e8647625073.js" defer></script>
   <div id="foundationModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="foundationModalTitle">
     <div id="foundationModalBackdrop" class="absolute inset-0 bg-black/50"></div>
     <div style="max-width:min(42rem,100%);max-height:88vh" class="relative w-full overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 md:p-6 shadow-xl">
@@ -275,6 +275,11 @@
   var modal = document.getElementById('foundationModal');
   var modalOpener = null;
   var detailCache = {};
+  /* Deep link trich dan chatbot: /foundations?q=<topic>&id=<id> */
+  var deepParams = new URLSearchParams(window.location.search);
+  var deepFoundationId = deepParams.get('id') || '';
+  var deepFoundationDone = false;
+  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -442,6 +447,10 @@
         '</button>';
     }).join('');
     emptyEl.classList.toggle('hidden', shown.length > 0);
+    if (deepFoundationId && !deepFoundationDone && items.length) {
+      var deepItem = items.filter(function (it) { return String(it.id) === deepFoundationId; })[0];
+      if (deepItem) { deepFoundationDone = true; openModal(deepItem, null); }
+    }
     var subtitle = document.getElementById('foundationsSubtitle');
     if (subtitle) {
       subtitle.textContent = 'Hiển thị ' + shown.length + ' / ' + items.length + ' nhóm kiến thức nền' + (usingApi ? '' : ' mẫu');

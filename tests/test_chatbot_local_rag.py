@@ -41,7 +41,7 @@ const catalog = {
 };
 const kanji = [{ character: "誌", on_reading: "シ", kun_reading: "",
   meaning: "ghi chép", han_viet: "Chí", stroke_count: 14 }];
-const docs = c.buildDocs(catalog, kanji, []);
+const docs = c.buildDocs(catalog, kanji, [{ id: "f1", topic: "Nhóm động từ", summary: "chia thể" }]);
 const idx = c.buildIndex(docs);
 const ask = (q) => c.search(idx, q, 3);
 const hitsWord = ask("雑誌 nghĩa là gì");
@@ -71,6 +71,8 @@ console.log(JSON.stringify({
   fb401: c.fallbackReason(null, 401),
   fb429: c.fallbackReason(null, 429),
   fbCors: c.fallbackReason(new TypeError("Failed to fetch"), 0),
+  hrefs: Object.fromEntries(docs.map(d => [d.type, d.href])),
+  faqHrefs: docs.filter(d => d.type === "faq").map(d => d.href),
   providers: c.PROVIDERS.map(p => p.id)
 }));
 """
@@ -142,7 +144,8 @@ def test_static_safety_invariants():
     assert "sessionStorage" not in src
     # Render noi dung bang textContent; innerHTML chi icon tinh cua FAB.
     assert src.count(".innerHTML") == 1
-    assert "textContent = answer" in src
+    assert "renderAnswerWithCites(thinking, answer, cites)" in src
+    assert "createTextNode(part)" in src
     # Opt-in: chi muc chi dung khi bat; tat xoa DB + key phien.
     assert "enableChat" in src and "deleteDb" in src
     assert "sessionKey = ''" in src
@@ -151,3 +154,31 @@ def test_static_safety_invariants():
     # Layout nap chatbot tren trang chinh.
     layout = (ROOT / "frontend/src/layout.html").read_text(encoding="utf-8")
     assert "assets/chatbot.js" in layout
+
+
+def test_citation_deep_links_each_type(result):
+    """Chip trich dan click toi dung vi tri: route + query/id tung loai."""
+    hrefs = result["hrefs"]
+    assert hrefs["word"] == "/lookup?q=%E9%9B%91%E8%AA%8C&word=w1"
+    assert hrefs["grammar"].startswith("/grammar?q=") and hrefs["grammar"].endswith("&id=g1")
+    assert hrefs["kanji"] == "/kanji?q=%E8%AA%8C"
+    assert hrefs["foundation"].startswith("/foundations?q=") and hrefs["foundation"].endswith("&id=f1")
+    # Bai hoc dung deep link study san co (tu dau bai + focus the hoc)
+    assert hrefs["lesson"] == "/study?word=w1&lesson=l1&course=c1&type=word&focus=studyCard"
+    assert "/login" in result["faqHrefs"] and "/ranking" in result["faqHrefs"]
+
+
+def test_target_pages_accept_deep_link_params():
+    """Trang dich doc q/id, mo modal/to sang dung muc; fallback search san."""
+    content = ROOT / "frontend/src/content"
+    lookup = (content / "lookup/index.html").read_text(encoding="utf-8")
+    grammar = (content / "grammar/index.html").read_text(encoding="utf-8")
+    kanji = (content / "kanji/index.html").read_text(encoding="utf-8")
+    foundations = (content / "foundations/index.html").read_text(encoding="utf-8")
+    assert "deepParams.get('q')" in lookup and "deepWordId" in lookup
+    assert "deepGrammarId" in grammar and "openGrammarModal(deepPoint" in grammar
+    assert "deepKanjiQ" in kanji and "openModal(deepK)" in kanji
+    assert "deepFoundationId" in foundations and "openModal(deepItem" in foundations
+    js = CHATBOT_JS.read_text(encoding="utf-8")
+    # Model chi ghi [n]; client gan link that, khong innerHTML noi dung model
+    assert "renderAnswerWithCites" in js

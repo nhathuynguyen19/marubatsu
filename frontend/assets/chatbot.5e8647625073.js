@@ -62,17 +62,17 @@
 
   var FAQ = [
     { q: 'dang nhap dang ky tai khoan xac minh email mat khau',
-      a: 'Bạn đăng ký bằng username, email và mật khẩu, rồi bấm link xác minh trong email. Đã đăng nhập mà vào trang đăng nhập/đăng ký sẽ tự về trang chủ.' },
+      a: 'Bạn đăng ký bằng username, email và mật khẩu, rồi bấm link xác minh trong email. Đã đăng nhập mà vào trang đăng nhập/đăng ký sẽ tự về trang chủ.', href: '/login' },
     { q: 'hoc cham the thuoc chua thuoc quen 50-50 tu tiep theo hang doi',
-      a: 'Ở trang Học, chọn bài rồi chấm Thuộc / Thuộc 50-50 / Chưa thuộc (từ đã từng thuộc chỉ hiện Quên / Thuộc). Nút Từ tiếp theo luôn bấm được. Hàng đợi Ngẫu nhiên là mặc định, có Tuần tự, Chưa học, Chưa thuộc, Đến hạn.' },
+      a: 'Ở trang Học, chọn bài rồi chấm Thuộc / Thuộc 50-50 / Chưa thuộc (từ đã từng thuộc chỉ hiện Quên / Thuộc). Nút Từ tiếp theo luôn bấm được. Hàng đợi Ngẫu nhiên là mặc định, có Tuần tự, Chưa học, Chưa thuộc, Đến hạn.', href: '/study' },
     { q: 'dong bo tien do may tin cay offline mat mang',
-      a: 'Tiến độ lưu trên máy và đồng bộ lên tài khoản khi có mạng. Máy tin cậy cùng tài khoản tự đồng bộ nền; máy chưa rõ chủ sẽ hỏi trước khi gộp. Mất mạng vẫn học phần đã cache, có mạng lại tự đồng bộ.' },
+      a: 'Tiến độ lưu trên máy và đồng bộ lên tài khoản khi có mạng. Máy tin cậy cùng tài khoản tự đồng bộ nền; máy chưa rõ chủ sẽ hỏi trước khi gộp. Mất mạng vẫn học phần đã cache, có mạng lại tự đồng bộ.', href: '/profile' },
     { q: 'xep hang diem league tuan thang tron doi',
-      a: 'Xếp hạng chính theo tuần: điểm từ học thật do máy chủ ghi, ôn lại cách tối thiểu 20 giờ được cộng điểm, từ tự tạo không tính điểm kỳ. Bảng tháng và trọn đời là phụ.' },
+      a: 'Xếp hạng chính theo tuần: điểm từ học thật do máy chủ ghi, ôn lại cách tối thiểu 20 giờ được cộng điểm, từ tự tạo không tính điểm kỳ. Bảng tháng và trọn đời là phụ.', href: '/ranking' },
     { q: 'gop y bao loi feedback',
-      a: 'Bấm nút Góp ý / Báo lỗi trên trang, mô tả lỗi kèm trang đang mở; đội sẽ đọc và xử lý.' },
+      a: 'Bấm nút Góp ý / Báo lỗi trên trang, mô tả lỗi kèm trang đang mở; đội sẽ đọc và xử lý.', href: '/' },
     { q: 'chatbot hoi marubatsu api key chi phi',
-      a: 'Chatbot chạy trên máy của bạn từ dữ liệu Marubatsu đã cache, không tốn chi phí cho Marubatsu. Nếu nhập API key của riêng bạn, câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; key chỉ lưu trên máy, không gửi về máy chủ Marubatsu.' }
+      a: 'Chatbot chạy trên máy của bạn từ dữ liệu Marubatsu đã cache, không tốn chi phí cho Marubatsu. Nếu nhập API key của riêng bạn, câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; key chỉ lưu trên máy, không gửi về máy chủ Marubatsu.', href: '/' }
   ];
 
   /* Dung danh sach tai lieu truy xuat tu catalog cong khai.
@@ -104,7 +104,7 @@
           (w.meaning ? ' — ' + w.meaning : '') +
           (labels.length ? '. Xuất hiện ở: ' + labels.join(', ') + '.' : '.'),
         cite: 'Từ: ' + w.written_form + (labels[0] ? ' · ' + labels[0] : ''),
-        href: '/lookup?q=' + encodeURIComponent(w.written_form)
+        href: '/lookup?q=' + encodeURIComponent(w.written_form) + '&word=' + encodeURIComponent(w.id)
       });
     });
     (catalog.grammar_points || []).forEach(function (g) {
@@ -127,7 +127,7 @@
           (examples ? '. Ví dụ: ' + examples : '') +
           (lab ? ' (' + lab + ')' : ''),
         cite: 'Ngữ pháp: ' + g.title + (lab ? ' · ' + lab : ''),
-        href: '/grammar'
+        href: '/grammar?q=' + encodeURIComponent(g.title) + '&id=' + encodeURIComponent(g.id)
       });
     });
     (kanjiList || []).forEach(function (k) {
@@ -147,7 +147,7 @@
           (k.han_viet_meaning ? ' · Nghĩa Hán-Việt: ' + k.han_viet_meaning : '') +
           (k.stroke_count ? ' · ' + k.stroke_count + ' nét' : '') + '.',
         cite: 'Kanji: ' + k.character + (k.han_viet ? ' · Hán-Việt: ' + k.han_viet : ''),
-        href: '/kanji'
+        href: '/kanji?q=' + encodeURIComponent(k.character)
       });
     });
     (foundations || []).forEach(function (f) {
@@ -161,11 +161,27 @@
         body: f.topic + (f.summary ? ' — ' + f.summary : '') +
           (f.content ? '. ' + String(f.content).slice(0, 600) : ''),
         cite: 'Kiến thức nền: ' + f.topic,
-        href: '/foundations'
+        href: '/foundations?q=' + encodeURIComponent(f.topic) + '&id=' + encodeURIComponent(f.id)
       });
+    });
+    var firstWordByLesson = {};
+    (catalog.occurrences || []).forEach(function (o) {
+      if (!firstWordByLesson[o.lesson_id]) firstWordByLesson[o.lesson_id] = o.word_id;
+    });
+    (catalog.words || []).forEach(function (w) {
+      if (!w.is_deleted && w.lesson_id && !firstWordByLesson[w.lesson_id]) {
+        firstWordByLesson[w.lesson_id] = w.id;
+      }
     });
     (catalog.lessons || []).forEach(function (l) {
       var lab = lessonLabel(l, courseById);
+      var firstWord = firstWordByLesson[l.id];
+      var lessonHref = firstWord
+        ? '/study?word=' + encodeURIComponent(firstWord) +
+          '&lesson=' + encodeURIComponent(l.id) +
+          '&course=' + encodeURIComponent(l.course_id) +
+          '&type=word&focus=studyCard'
+        : '/study';
       docs.push({
         id: 'lesson:' + l.id, type: 'lesson',
         title: lab + (l.name ? ' · ' + l.name : ''),
@@ -174,14 +190,14 @@
         body: 'Bài ' + lab + (l.name ? ' — ' + l.name : '') +
           '. Mở trang Học và chọn bài này để học từ vựng của bài.',
         cite: 'Bài: ' + lab,
-        href: '/study'
+        href: lessonHref
       });
     });
     FAQ.forEach(function (f, i) {
       docs.push({
         id: 'faq:' + i, type: 'faq', title: 'Cách dùng Marubatsu',
         exact: [], text: f.q + ' ' + f.a, body: f.a,
-        cite: 'Cách dùng Marubatsu', href: '/'
+        cite: 'Cách dùng Marubatsu', href: f.href || '/'
       });
     });
     return docs;
@@ -607,7 +623,7 @@
             thinking.textContent = templateAnswer(hits) +
               '\n\n(Câu trả lời của model không khớp dữ liệu Marubatsu nên đã ẩn.)';
           } else {
-            thinking.textContent = answer;
+            renderAnswerWithCites(thinking, answer, cites);
           }
           appendCites(thinking, cites);
         }).catch(function (err) {
@@ -621,6 +637,25 @@
     }).catch(function () {
       thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
         'Kiểm tra mạng rồi thử lại; học vẫn bình thường.';
+    });
+  }
+
+  /* [n] trong cau tra loi model -> link chip client gan tu ban ghi that
+   * (model chi ghi so, khong tu viet link). [n] ngoai khoang giu text. */
+  function renderAnswerWithCites(msgEl, answer, cites) {
+    msgEl.textContent = '';
+    var parts = String(answer || '').split(/(\[\d+\])/g);
+    parts.forEach(function (part) {
+      var m = /^\[(\d+)\]$/.exec(part);
+      var cite = m ? cites[Number(m[1]) - 1] : null;
+      if (cite && cite.href) {
+        var a = el('a', 'mb-cite', part);
+        a.href = cite.href;
+        a.title = cite.label;
+        msgEl.appendChild(a);
+      } else {
+        msgEl.appendChild(document.createTextNode(part));
+      }
     });
   }
   function appendCites(msgEl, cites) {
