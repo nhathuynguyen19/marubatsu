@@ -19,6 +19,7 @@ from starlette.middleware.gzip import GZipMiddleware
 # mac dinh root logger o WARNING nen INFO bi nuot — bat INFO de thay.
 logging.basicConfig(level=logging.INFO)
 
+from app.audit_context import AuditContextMiddleware
 from app.config import settings
 from app.db import AsyncSessionLocal
 from app.payload_guard import PayloadGuardMiddleware
@@ -145,6 +146,9 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(PayloadGuardMiddleware)
+# Audit V32: context actor/request cho trigger db_audit_log
+# (chỉ request ghi; xem app.audit_context).
+app.add_middleware(AuditContextMiddleware)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 from fastapi import HTTPException as _HTTPException

@@ -221,9 +221,12 @@ async def main(dry_run: bool) -> int:
     from sqlalchemy import select
 
     from app.db import AsyncSessionLocal
+    from app.audit_context import set_audit_context  # noqa: E402
     from app.models import Word, WordCharacter, WrittenCharacter
 
     async with AsyncSessionLocal() as session:
+        # Audit V32: ghi source script vào db_audit_log.
+        await set_audit_context(session, source='script:seed_kanji_strokes_kanjivg')
         words = (
             await session.execute(
                 select(Word).where(Word.is_deleted.is_(False))
