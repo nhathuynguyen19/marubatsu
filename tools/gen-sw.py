@@ -88,7 +88,11 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   khi manifest SHA doi, net kana chi pull khi version
  *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
  *   Warm deferred bo qua muc kana da co trong cache lau dai (0 GET).
- * - Tai san cung origin (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
+ * - content-only/*.html: cache-first THUAN, khong fetch nen (Chu tich chot
+ *   13/12: chua doi thi khong lay lai; ban moi do checkManifest khi dieu
+ *   huong tai dung file SHA doi + CACHE tu dong theo build lo). Chi fetch
+ *   khi cache chua co.
+ * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
  * - Chu y: Service Worker chi dang ky duoc tren secure context (localhost / HTTPS).
@@ -340,6 +344,31 @@ self.addEventListener('fetch', function (event) {
           return caches.match(req).then(function (hit) {
             return hit || caches.match('/');
           });
+        });
+      })
+    );
+    return;
+  }
+
+  // content-only/*.html: cache-first THUAN (Chu tich chot 13/12).
+  // Prefetch tab-shell (ranking/lookup) va go() khi bam tab deu qua day:
+  // da co trong precache thi tra ngay, TUYET DOI khong fetch nen lay lai
+  // ban chua doi. Ban moi: reload dieu huong kiem /__manifest mot lan,
+  // checkManifest chi tai dung file SHA doi; CACHE tu dong theo build
+  // cai SW moi moi release. Chi fetch khi cache chua co (lan dau SW
+  // chua precache xong / file moi), roi luu vao cache.
+  if (url.origin === self.location.origin &&
+      url.pathname.indexOf('/content-only/') === 0 &&
+      url.pathname.slice(-5) === '.html') {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
+          return res;
         });
       })
     );

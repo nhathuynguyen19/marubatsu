@@ -45,3 +45,4 @@ jobs:
           tests/test_delete_account_r2_ranking.py
           tests/test_kana_long_cache_regression.py
           tests/test_trailing_slash_redirect.py
+          tests/test_cache_html_lookup_ranking_safe.py

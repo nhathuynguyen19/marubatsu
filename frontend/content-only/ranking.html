@@ -149,8 +149,9 @@
      Chi nut Tai lai moi lay du lieu moi, cooldown chong spam. */
   var CACHE = null, LOADING = false, LAST_LOAD_AT = 0;
   /* Du lieu cu hien ngay (Chu tich chot 13/12): snapshot period=all
-     trong sessionStorage khoa theo tai khoan; chi GET khi load trang
-     Ranking lan dau va khi bam Tai lai, khong GET ngam/view-shown. */
+     trong sessionStorage khoa theo tai khoan. Co snapshot thi KHONG
+     GET lai khi mo/tai lai trang — chi nut Tai lai moi lay du lieu
+     moi. Chua co snapshot moi GET lan dau. Khong GET ngam/view-shown. */
   var SNAP_KEY = 'marubatsu-ranking-snapshot-v1';
   function snapshotOwner() {
     try {
@@ -487,12 +488,19 @@
   if (reloadEl) reloadEl.addEventListener('click', function () { loadAll(); });
   var snap0 = readSnapshot();
   if (snap0) {
+    /* Co snapshot: hien du lieu cu, KHONG GET lai (Chu tich chot
+       13/12: chua doi thi khong lay lai). Chi nut Tai lai moi GET
+       du lieu moi; cooldown tinh tu luc snapshot duoc luu. */
     CACHE = snap0.data;
+    LAST_LOAD_AT = snap0.at || 0;
     if (updatedEl) updatedEl.textContent = 'Đã cập nhật lúc ' +
       new Date(snap0.at).toLocaleTimeString('vi-VN');
     applyPeriod(PERIOD);
-  } else renderSkeleton();
-  loadAll();
+    armCooldown();
+  } else {
+    renderSkeleton();
+    loadAll();
+  }
 })();
 </script>
 </div>

@@ -15,7 +15,7 @@
  * 3. Quay lại tab đã mở: gắn lại node đã cache (giữ trạng thái,
  *    không chạy lại script), chỉ phát marubatsu:view-shown.
  * 4. URL/title đổi bằng pushState ngay khi bấm; Back/Forward chuyển
- *    tab theo URL. Fetch lỗi/quá 5s: điều hướng thường, không kẹt.
+ *    tab theo URL. Fetch lỗi/quá 15s: điều hướng thường, không kẹt.
  * Cache: content-only HTML no-cache + SW precache/manifest như trang
  * thường, asset hash immutable giữ nguyên.
  */
@@ -283,15 +283,39 @@
     } catch (e) {}
     return true;
   }
+  /* Mot fetch content duy nhat cho hover/prefetch + click go(): truoc
+     day hover va click cung fetch study.html/home.html hai lan song
+     song, mang cham thi timeout go() chuyen trang day du va trinh
+     duyet huy (cancelled) ca hai body dang tai (#529/#547). Doc
+     Cache API truoc (HTML Lookup/Ranking cache-first thuan, version
+     doi do checkManifest khi dieu huong cap nhat), chi cache miss
+     moi fetch, va chia se promise dang chay. */
+  var contentInflight = {};
+  function fetchContentHtml(path) {
+    if (contentInflight[path]) return contentInflight[path];
+    var url = '/content-only/' + SLUGS[path] + '.html';
+    var fromCache = ('caches' in window)
+      ? caches.match(url).catch(function () { return null; })
+      : Promise.resolve(null);
+    var promise = fromCache.then(function (hit) {
+      if (hit && hit.ok) return hit.text();
+      return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      });
+    });
+    contentInflight[path] = promise;
+    var clear = function () {
+      if (contentInflight[path] === promise) delete contentInflight[path];
+    };
+    promise.then(clear, clear);
+    return promise;
+  }
   function prefetchView(path) {
     if (path === shownView || cache[path] || prebuilt[path] ||
         prefetching[path] || !canPrefetch()) return;
     prefetching[path] = true;
-    fetch('/content-only/' + SLUGS[path] + '.html',
-      { credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.text();
-      }).then(function (html) {
+    fetchContentHtml(path).then(function (html) {
         var tpl = document.createElement('template');
         tpl.innerHTML = html;
         if (!cache[path] && path !== shownView) prebuilt[path] = tpl.content;
@@ -344,15 +368,16 @@
 
     pendingView = path;
     showLoading();
-    var url = '/content-only/' + SLUGS[path] + '.html';
+    /* Timeout 15s thay 5s: mang cham body content van dang tai sau
+       5s, fallback location.assign luc do lam trinh duyet huy request
+       (failed/cancelled trong Network) du server tra 200. Chi fallback
+       khi fetch loi that hoac treo qua 15s. Hover/prefetch dang chay
+       thi dung chung promise, khong fetch lan hai. */
     var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error('timeout')); }, 5000);
+      setTimeout(function () { reject(new Error('timeout')); }, 15000);
     });
     Promise.race([
-      fetch(url, { credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.text();
-      }),
+      fetchContentHtml(path),
       timeout
     ]).then(function (html) {
       if (seq !== goSeq) return;
