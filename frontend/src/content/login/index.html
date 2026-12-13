@@ -135,11 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearFieldErr('passwordError');
   });
   function nextUrl() {
-    try {
-      var q = new URLSearchParams(window.location.search).get('next');
-      if (q && q.startsWith('/') && !q.startsWith('//')) return q;
-    } catch (e) {}
-    return '/study';
+    return window.MarubatsuAuth.safeNextUrl('/study');
   }
 
   form.addEventListener('submit', function (e) {

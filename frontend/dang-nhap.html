@@ -22,11 +22,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
   });
-  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+  var _authPage = /\/(login|register)\/?$/.test(location.pathname);
+  setTimeout(function () { root.classList.remove('auth-gate'); }, _authPage ? 8000 : 5000);
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.8e27feb2ef1b.js" defer></script>
+<script src="assets/layout.b3e7add4f30c.js" defer></script>
 <title>Đăng nhập · Marubatsu</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -234,7 +235,7 @@
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 <script async defer src="assets/altcha.min.292546cf3685.js" type="module"></script>
 <script src="assets/sha256.3135bfe27309.js" defer></script>
-<script src="assets/auth.b59fec8f504e.js" defer></script>
+<script src="assets/auth.ebcd2c3160e7.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('loginForm');
@@ -309,11 +310,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearFieldErr('passwordError');
   });
   function nextUrl() {
-    try {
-      var q = new URLSearchParams(window.location.search).get('next');
-      if (q && q.startsWith('/') && !q.startsWith('//')) return q;
-    } catch (e) {}
-    return '/study';
+    return window.MarubatsuAuth.safeNextUrl('/study');
   }
 
   form.addEventListener('submit', function (e) {

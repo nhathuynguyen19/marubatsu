@@ -44,7 +44,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.MarubatsuAuth) releaseAuthGate();
   });
-  setTimeout(releaseAuthGate, 5000);
+  setTimeout(releaseAuthGate, /\/(login|register)\/?$/.test(location.pathname) ? 8000 : 5000);
 
   /* ---- 2. CSS thu gon sidebar (1 nguon duy nhat) ---- */
   var collapseCss =
