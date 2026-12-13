@@ -26,6 +26,7 @@ from .content import (
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
+from .ranking import RankingEvent, RankingLeagueMember
 from .links import (
     FoundationGrammarPoint,
     LessonKanji,
@@ -60,6 +61,8 @@ __all__ = [
     "LearningProgress",
     "Lesson",
     "LessonKanji",
+    "RankingEvent",
+    "RankingLeagueMember",
     "RefreshToken",
     "User",
     "UserConsent",

@@ -58,9 +58,12 @@ def test_trigger_coverage_static():
     spec.loader.exec_module(mod)
     assert mod.down_revision == "e31a2b3c4d5e"
     tables = set(Base.metadata.tables)
-    assert len(tables) == 26  # 25 cũ + db_audit_log
+    assert len(tables) == 28  # 25 cũ + db_audit_log + 2 bảng ranking V33
+    # V33 gắn trigger audit cho ranking_events/league trong migration
+    # của nó, nên AUDIT_TABLES của V32 thiếu đúng 2 bảng đó.
     assert set(mod.AUDIT_TABLES) == tables - {
-        "admin_audit_log", "db_audit_log"}
+        "admin_audit_log", "db_audit_log",
+        "ranking_events", "ranking_league_members"}
     for table, pk_cols in mod.AUDIT_TABLES.items():
         real_pk = [c.name for c in
                    Base.metadata.tables[table].primary_key.columns]

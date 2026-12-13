@@ -229,16 +229,29 @@ class RankingEntryOut(BaseModel):
     rank: int
     username: str
     name: str | None = None
-    words: int
-    times: int
+    words: int = 0
+    times: int = 0
+    points: int = 0
+    study_days: int = 0
     updated_at: datetime | None = None
     avatar_url: str | None = None
     is_me: bool = False
 
 
+class RankingMeExtraOut(BaseModel):
+    league: int = 0
+    league_name: str = "Đồng"
+    goal_done: int = 0
+    goal_target: int = 20
+    goal_points: int = 15
+    points_to_next_rank: int = 0
+
+
 class RankingOut(BaseModel):
+    period: str = "week"
     entries: list[RankingEntryOut] = []
     me: RankingEntryOut | None = None
+    me_extra: RankingMeExtraOut | None = None
 
 
 class FoundationIn(BaseModel):
@@ -489,6 +502,8 @@ class GradeWordIn(BaseModel):
     grade: str
     difficulty: float
     stability: float
+    # Offline queue tự sinh; gửi lại cùng id không cộng điểm trùng.
+    client_event_id: str | None = None
 
 
 class GradeCustomWordIn(BaseModel):
