@@ -29,11 +29,16 @@ def test_guest_footer_only_entry():
     assert '@limiter.limit("5/hour")' in read('app/routers/feedback.py')
 def test_context_chip_payload():
     l = read('frontend/assets/layout.js'); s = read('frontend/src/partials/sidebar.html')
-    assert 'feedbackContextChip' in s and 'feedbackContextClear' in s and 'z-[90]' in s
+    assert 'feedbackContextChip' in s and 'feedbackContextClear' in s
+    # Modal phai tren ke sach/header (z-20)/sidebar (z-30)/bottomnav (z-50):
+    # z-index inline vi class z-[90] khong ton tai trong app.css da build.
+    assert 'id="feedbackModal" style="z-index:90"' in s
+    assert 'inset-0 z-[90]' not in s
     assert 'snapshotContext' in l and 'study_word' in l and "type: 'page'" in l
     assert 'payload.context_type = fbContext.type' in l
     assert 'fb-ctx-btn' not in l and 'feedback-context.js' not in l
 def test_built():
     t = read('frontend/index.html')
     assert 'feedbackContextChip' in t and 'feedbackFooterBtn' in t
+    assert 'id="feedbackModal" style="z-index:90"' in t
     assert 'id="feedbackFab"' not in t and 'id="feedbackBtn"' not in t
