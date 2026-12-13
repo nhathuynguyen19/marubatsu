@@ -197,6 +197,7 @@
         <p id="grammarShownInfo" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite"></p>
         <button id="grammarLoadMore" type="button" class="rounded-full bg-brand text-white text-sm font-semibold hover:brightness-110" style="min-height:44px;padding:10px 24px">Xem thêm</button>
       </div>
+      <p id="grammarMoreLoading" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">Đang tải dữ liệu ngữ pháp…</p>
       <p id="grammarEmpty" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]">Không có điểm ngữ pháp nào cho lựa chọn này.</p>
 
     </main>
@@ -283,6 +284,7 @@
   var lessonMenu = document.getElementById('lessonMenu');
   var lessonLabel = document.getElementById('lessonLabel');
   var searchInput = document.getElementById('grammarSearch');
+  var moreLoading = document.getElementById('grammarMoreLoading');
   var loadMoreWrap = document.getElementById('grammarLoadMoreWrap');
   var loadMoreBtn = document.getElementById('grammarLoadMore');
   var shownInfo = document.getElementById('grammarShownInfo');
@@ -293,7 +295,17 @@
 
   var courses = [];
   var lessonsByCourse = {};
-  var points = [];
+  var points = []; // diem da hydrate vao RAM (tien to theo thu tu sap xep)
+  /* Nap ngam (Chu tich 13/12, nhu Tra cuu): chi hydrate du 20 the khop
+   * bo loc hien tai de ve ngay, phan con lai nap ngam vao RAM theo lo;
+   * tim/loc luc chua xong hien 'Dang tai du lieu ngu phap...' ben duoi,
+   * ket qua cap nhat khi lo moi den, khong bao thieu som. */
+  var rawPoints = []; // descriptor da sap xep, chua hydrate truong chi tiet
+  var hydratedCount = 0;
+  var grammarDataReady = false;
+  var hydrateTimer = null;
+  var totalPoints = 0;
+  var courseCounts = {};
   var currentCourse = 'all';
   var currentLesson = 'all';
   var currentQuery = '';
@@ -333,32 +345,21 @@
           return Promise.all(lessonsByCourse[c.code].map(function (l) {
             return api('/catalog/lessons/' + l.id + '/grammar?limit=100').then(function (ps) {
               return ps.map(function (p) {
-                return Object.assign({ id: p.id, course: c.code, lessonId: l.id, lessonName: l.name,
-                  lesson_number: l.lesson_number, book_type: l.book_type }, pointFields(p));
+                return { raw: p, id: p.id, course: c.code, lessonId: l.id, lessonName: l.name,
+                  lesson_number: l.lesson_number, book_type: l.book_type, sortOrder: p.sort_order || 0 };
               });
             }).catch(function () { return []; });
           }));
         }).catch(function () { lessonsByCourse[c.code] = []; return []; });
       }));
     }).then(function (nested) {
-      points = [];
+      var descriptors = [];
       nested.forEach(function (perCourse) {
         perCourse.forEach(function (perLesson) {
-          perLesson.forEach(function (p) { points.push(p); });
+          perLesson.forEach(function (p) { descriptors.push(p); });
         });
       });
-      points.sort(function (a, b) {
-        return a.course.localeCompare(b.course)
-          || (a.lesson_number - b.lesson_number)
-          || (bookOrder(a.book_type) - bookOrder(b.book_type))
-          || ((a.sortOrder || 0) - (b.sortOrder || 0));
-      });
-      grammarLoading.classList.add('hidden');
-      buildCourseMenu();
-      buildLessonMenu();
-      renderCards();
-      dataLoaded = true;
-      dataLoading = false;
+      startProgressive(descriptors);
     }).catch(function () {
       dataLoading = false;
       grammarLoading.classList.add('hidden');
@@ -422,25 +423,80 @@
         return (a.lesson_number - b.lesson_number) || (bookOrder(a.book_type) - bookOrder(b.book_type));
       });
     });
-    points = (groups.grammar_points || []).map(function (p) {
+    var descriptors = (groups.grammar_points || []).map(function (p) {
       var l = lessonsById[p.lesson_id] || {};
       /* course_id truc tiep tu backend (da co 11/12), noi bai du phong. */
       var c = coursesById[p.course_id] || coursesById[l.course_id] || {};
-      return Object.assign({ id: p.id, course: c.code || '', lessonId: p.lesson_id, lessonName: l.name || '',
-        lesson_number: l.lesson_number, book_type: l.book_type }, pointFields(p));
+      return { raw: p, id: p.id, course: c.code || '', lessonId: p.lesson_id, lessonName: l.name || '',
+        lesson_number: l.lesson_number, book_type: l.book_type, sortOrder: p.sort_order || 0 };
     });
-    points.sort(function (a, b) {
+    startProgressive(descriptors);
+  }
+
+  function sortDescriptors(list){
+    list.sort(function (a, b) {
       return a.course.localeCompare(b.course)
-        || (a.lesson_number - b.lesson_number)
+        || ((a.lesson_number || 0) - (b.lesson_number || 0))
         || (bookOrder(a.book_type) - bookOrder(b.book_type))
         || ((a.sortOrder || 0) - (b.sortOrder || 0));
     });
+    return list;
+  }
+  function matchesFilter(p){
+    return (currentCourse === 'all' || p.course === currentCourse)
+      && (currentLesson === 'all' || p.lessonId === currentLesson)
+      && matchesQuery(p);
+  }
+  function hydrateBatch(n){
+    var end = Math.min(rawPoints.length, hydratedCount + n);
+    for (; hydratedCount < end; hydratedCount++) {
+      var d = rawPoints[hydratedCount];
+      var p = Object.assign({ id: d.id, course: d.course, lessonId: d.lessonId,
+        lessonName: d.lessonName, lesson_number: d.lesson_number,
+        book_type: d.book_type }, pointFields(d.raw));
+      p._searchFields = [p.title || '', p.pattern || '', p.usage || '', shortMeaningOf(p),
+        formulaOf(p), p.label || '', (p.tags || []).join(' '), p.searchKeywords || '',
+        p.notes || '', p.commonErrors || '', (p.examples || []).map(exampleText).join(' '),
+        p.lessonName || '', p.course || ''];
+      points.push(p);
+    }
+    if (hydratedCount >= rawPoints.length) grammarDataReady = true;
+  }
+  function scheduleHydrate(){
+    if (grammarDataReady) { renderCards(); return; }
+    hydrateTimer = setTimeout(function () {
+      hydrateBatch(40);
+      renderCards();
+      scheduleHydrate();
+    }, 16);
+  }
+  /* Ve ngay 20 the dau khop bo loc hien tai (ngan sach ~14ms), phan con
+   * lai nap ngam vao RAM; moi lo xong ve lai lat cat nen ket qua
+   * tim/loc cap nhat khi du lieu den. */
+  function startProgressive(descriptors){
+    if (hydrateTimer) { clearTimeout(hydrateTimer); hydrateTimer = null; }
+    rawPoints = sortDescriptors(descriptors);
+    totalPoints = rawPoints.length;
+    courseCounts = {};
+    rawPoints.forEach(function (d) { if (d.course) courseCounts[d.course] = (courseCounts[d.course] || 0) + 1; });
+    points = [];
+    hydratedCount = 0;
+    grammarDataReady = rawPoints.length === 0;
     grammarLoading.classList.add('hidden');
     buildCourseMenu();
     buildLessonMenu();
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    while (!grammarDataReady) {
+      hydrateBatch(10);
+      var matched = points.filter(matchesFilter).length;
+      if (matched >= visibleCount) break;
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - t0 > 14) break;
+    }
     renderCards();
     dataLoaded = true;
     dataLoading = false;
+    scheduleHydrate();
   }
 
   /* Tai qua MarubatsuCache: 1 lan loadCatalog (cold: /catalog/full;
@@ -450,6 +506,8 @@
   function loadGrammar(){
     if (dataLoading) return;
     dataLoading = true;
+    if (hydrateTimer) { clearTimeout(hydrateTimer); hydrateTimer = null; }
+    points = []; rawPoints = []; hydratedCount = 0; grammarDataReady = false;
     grammarLoading.classList.remove('hidden');
     grammarError.classList.add('hidden');
     grid.innerHTML = '';
@@ -499,13 +557,12 @@
   function updateSubtitle(shownCount){
     if (!subtitle) return;
     if (currentQuery) {
-      subtitle.textContent = 'Tìm thấy ' + (shownCount || 0) + ' điểm ngữ pháp';
+      subtitle.textContent = 'Tìm thấy ' + (shownCount || 0) + ' điểm ngữ pháp'
+        + (grammarDataReady ? '' : ' · đang tải dữ liệu ngữ pháp…');
       return;
     }
-    var per = {};
-    points.forEach(function (p) { per[p.course] = (per[p.course] || 0) + 1; });
-    var parts = Object.keys(per).sort().map(function (c) { return c + ': ' + per[c]; });
-    subtitle.textContent = points.length + ' điểm ngữ pháp' + (parts.length ? ' · ' + parts.join(' · ') : '');
+    var parts = Object.keys(courseCounts).sort().map(function (c) { return c + ': ' + courseCounts[c]; });
+    subtitle.textContent = totalPoints + ' điểm ngữ pháp' + (parts.length ? ' · ' + parts.join(' · ') : '');
   }
 
   /* Tim kiem ngu phap: dung chung module MarubatsuSearch (assets/search.3a690858a5c7.js)
@@ -525,10 +582,7 @@
   function matchesQuery(p){
     if (!currentQuery) return true;
     if (window.MarubatsuSearch && window.MarubatsuSearch.matchesFields) {
-      return window.MarubatsuSearch.matchesFields(currentQuery,
-        [p.title || '', p.pattern || '', p.usage || '', shortMeaningOf(p), formulaOf(p),
-         p.label || '', (p.tags || []).join(' '), p.searchKeywords || '', p.notes || '', p.commonErrors || '',
-         (p.examples || []).map(exampleText).join(' '), p.lessonName || '', p.course || '']);
+      return window.MarubatsuSearch.matchesFields(currentQuery, p._searchFields || [p.title || '']);
     }
     return normalizeText([p.title || '', p.pattern || '', p.usage || '', shortMeaningOf(p), formulaOf(p),
       p.label || '', (p.tags || []).join(' '), p.searchKeywords || '', p.notes || '',
@@ -598,11 +652,7 @@
   }
 
   function renderCards(){
-    var shown = points.filter(function (p) {
-      return (currentCourse === 'all' || p.course === currentCourse)
-        && (currentLesson === 'all' || p.lessonId === currentLesson)
-        && matchesQuery(p);
-    });
+    var shown = points.filter(matchesFilter);
     if (deepGrammarId && !deepGrammarDone) {
       var deepIdx = -1;
       shown.forEach(function (p, i) { if (String(p.id) === deepGrammarId) deepIdx = i; });
@@ -622,7 +672,8 @@
       grid.innerHTML = '<div class="grammar-col flex flex-col gap-4 flex-1 min-w-0 w-full">'
         + shown.map(cardHtml).join('') + '</div>';
     }
-    var loading = !grammarLoading.classList.contains('hidden');
+    var loading = !grammarLoading.classList.contains('hidden') || !grammarDataReady;
+    if (moreLoading) moreLoading.classList.toggle('hidden', grammarDataReady);
     if (grammarEmpty) {
       grammarEmpty.textContent = currentQuery
         ? 'Không tìm thấy điểm ngữ pháp nào khớp với tìm kiếm.'
@@ -662,7 +713,7 @@
   function buildLessonMenu(){
     var lessons = currentCourse === 'all' ? [] : (lessonsByCourse[currentCourse] || []);
     var withPoints = lessons.filter(function (l) {
-      return points.some(function (p) { return p.lessonId === l.id; });
+      return rawPoints.some(function (p) { return p.lessonId === l.id; });
     });
     lessonMenu.querySelectorAll('.lesson-opt').forEach(function (el) { el.remove(); });
     var allBtn = document.createElement('button');
