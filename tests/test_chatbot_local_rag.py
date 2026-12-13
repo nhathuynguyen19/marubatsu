@@ -671,15 +671,15 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V9_SHA256 = (
-    "86cb1767b3176f13e6d72551833c55eb38b8e57777f5a0ffb7f238df06c6976a"
+SYSTEM_PROMPT_V10_SHA256 = (
+    "9b38c10f6271adb6aceb5cf6c509d799ea74730524a5f98bb61bdee5c4856f73"
 )
 
 
-def test_system_prompt_v9_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v9"
+def test_system_prompt_v10_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v10"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V9_SHA256
+    assert digest == SYSTEM_PROMPT_V10_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
@@ -800,7 +800,7 @@ def test_index_version_forces_rebuild_and_counts():
     assert "state.meta.indexVersion !== INDEX_VERSION" in src
     assert "counts: counts" in src
     assert "catalog thieu grammar/foundation" in src
-    assert "searchWithContext(index, question, 12)" in src
+    assert "searchWithContext(index, question, arch().ragTopK)" in src
 
 
 def test_frequency_translation_result_first(result):
