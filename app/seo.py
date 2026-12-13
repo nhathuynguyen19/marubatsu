@@ -86,6 +86,12 @@ PUBLIC_PAGES: dict[str, tuple[str, str, float]] = {
         "Chính sách bảo mật và xử lý dữ liệu cá nhân của Marubatsu.",
         0.3,
     ),
+    "/terms-of-use": (
+        "Điều khoản sử dụng — Marubatsu",
+        "Điều khoản sử dụng Marubatsu: quyền học tập cá nhân, cấm crawl, "
+        "tải hàng loạt và tái xuất bản dữ liệu.",
+        0.3,
+    ),
 }
 
 NOINDEX_ROUTES = {

@@ -23,6 +23,7 @@ from .content import (
     WordOccurrence,
     WrittenCharacter,
 )
+from .abuse import AbuseAlert
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
@@ -43,6 +44,7 @@ from .users import (
 )
 
 __all__ = [
+    "AbuseAlert",
     "AdminAuditLog",
     "DbAuditLog",
     "Base",
