@@ -100,6 +100,11 @@
   var modal = document.getElementById('foundationModal');
   var modalOpener = null;
   var detailCache = {};
+  /* Deep link trich dan chatbot: /foundations?q=<topic>&id=<id> */
+  var deepParams = new URLSearchParams(window.location.search);
+  var deepFoundationId = deepParams.get('id') || '';
+  var deepFoundationDone = false;
+  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -267,6 +272,10 @@
         '</button>';
     }).join('');
     emptyEl.classList.toggle('hidden', shown.length > 0);
+    if (deepFoundationId && !deepFoundationDone && items.length) {
+      var deepItem = items.filter(function (it) { return String(it.id) === deepFoundationId; })[0];
+      if (deepItem) { deepFoundationDone = true; openModal(deepItem, null); }
+    }
     var subtitle = document.getElementById('foundationsSubtitle');
     if (subtitle) {
       subtitle.textContent = 'Hiển thị ' + shown.length + ' / ' + items.length + ' nhóm kiến thức nền' + (usingApi ? '' : ' mẫu');
