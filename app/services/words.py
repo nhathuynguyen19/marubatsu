@@ -434,26 +434,37 @@ class DefaultWordService(ServiceBase):
                     lesson_id, kho.id
                 )
                 # Đã có từ tự tạo trùng cặp thì chuyển nó thành link
-                # luôn — không để vừa custom vừa link (đường link cũ
-                # của admin). Từ đang sửa (existing) ở cùng bài nên
-                # occurrence đã có sẵn, không chèn mới; từ ở bài khác
-                # (nếu có) thì chuyển thành link ở bài của nó qua
-                # _convert_custom_to_link (cần occurrence ở bài đó).
+                # luôn — không để vừa custom vừa link. Link PHẢI có
+                # dòng custom `word_id` bền của chính người thêm:
+                # danh sách /add-words tải lại chỉ đọc custom-words,
+                # không có dòng này thì link biến mất sau reload
+                # (Chủ tịch báo 14/12). Admin có từ cũ ở bài khác
+                # thì occurrence chung ở bài đó vẫn chèn như cũ.
                 target = existing
                 if target is None:
                     target = await self._custom_words.get_by_user_pair(
                         user_id, written_form, reading
                     )
-                if target is not None:
-                    await self._convert_custom_to_link(
-                        user_id, target, kho
-                    )
+                if target is not None and target.lesson_id != lesson_id:
+                    await self._ensure_occurrence(target.lesson_id, kho)
+                custom = await self._ensure_persistent_link_row(
+                    user_id=user_id,
+                    lesson_id=lesson_id,
+                    written_form=written_form,
+                    reading=reading,
+                    meaning=meaning,
+                    kho=kho,
+                    target=target,
+                )
                 # Bài gốc theo occurrence sớm nhất (13/12): occurrence
                 # chung đã có ở bài này, bài gốc lệch muộn hơn thì
                 # tính lại về sớm nhất.
                 await self._recompute_origin_lesson(kho)
                 return CustomWordResult(
-                    kind="linked", word=kho, occurrence=occ
+                    kind="linked",
+                    custom_word=custom,
+                    word=kho,
+                    occurrence=occ,
                 )
             # (b) Trùng Kho bài khác → thêm link (Đ16).
             # Admin: link chung qua occurrence, nghĩa tự tạo bỏ (Đ17).
@@ -522,45 +533,29 @@ class DefaultWordService(ServiceBase):
                     kind="linked", custom_word=row, word=kho
                 )
             # Admin: link CHUNG như cũ — chèn occurrence (ai cũng thấy).
-            # Nếu user đã có từ tự tạo trùng cặp thì chuyển nó thành
-            # link luôn (gộp tiến độ Đ4-a) — không để vừa custom vừa
-            # link. Từ được thêm vào bài đang tạo nên cũng thêm link
-            # ở bài đó khi khác bài của từ tự tạo cũ.
-            if target is not None:
-                occ = await self._convert_custom_to_link(
-                    user_id, target, kho
-                )
-                if target.lesson_id != lesson_id:
-                    occ_here = await self._occurrences.get_by_lesson_and_word(
-                        lesson_id, kho.id
-                    )
-                    if occ_here is None:
-                        # Cache-delta V5: occurrence mới đóng dấu now()
-                        # để version nhóm occurrences nhích.
-                        occ_here = await self._occurrences.add(
-                            WordOccurrence(
-                                lesson_id=lesson_id,
-                                word_id=kho.id,
-                                edited_at=now,
-                            )
-                        )
-                    occ = occ_here
-            else:
-                occ = await self._occurrences.get_by_lesson_and_word(
-                    lesson_id, kho.id
-                )
-                if occ is None:
-                    occ = await self._occurrences.add(
-                        WordOccurrence(
-                            lesson_id=lesson_id,
-                            word_id=kho.id,
-                            edited_at=now,
-                        )
-                    )
+            # Nếu Admin đã có từ tự tạo trùng cặp thì occurrence chung
+            # ở cả bài của từ cũ lẫn bài đang tạo, gộp tiến độ Đ4-a.
+            # Dòng custom KHÔNG xóa nữa mà thành dòng link bền
+            # (`word_id`) của Admin để /add-words reload còn thấy;
+            # xóa link chỉ xóa mềm dòng này, occurrence chung giữ.
+            if target is not None and target.lesson_id != lesson_id:
+                await self._ensure_occurrence(target.lesson_id, kho)
+            occ = await self._ensure_occurrence(lesson_id, kho)
+            custom = await self._ensure_persistent_link_row(
+                user_id=user_id,
+                lesson_id=lesson_id,
+                written_form=written_form,
+                reading=reading,
+                meaning=meaning,
+                kho=kho,
+                target=target,
+            )
             # Link chung ở bài sớm hơn → bài gốc chuyển về sớm nhất;
             # progress/custom/state theo word ID giữ nguyên.
             await self._recompute_origin_lesson(kho)
-            return CustomWordResult(kind="linked", word=kho, occurrence=occ)
+            return CustomWordResult(
+                kind="linked", custom_word=custom, word=kho, occurrence=occ
+            )
 
         # Business xóa mềm (13/12): Admin tạo mới trùng written_form
         # với bản Kho đã xóa mềm thì CHẶN + báo khôi phục bản cũ,
@@ -1129,6 +1124,72 @@ class DefaultWordService(ServiceBase):
                 changed = True
             if changed:
                 await self._study_states.update(state)
+
+    async def _ensure_occurrence(
+        self, lesson_id: UUID, kho_word: Word
+    ) -> WordOccurrence:
+        """Occurrence chung (lesson, word) — có rồi thì lấy lại,
+        chưa có thì chèn đóng dấu now() để delta/version nhích."""
+        occ = await self._occurrences.get_by_lesson_and_word(
+            lesson_id, kho_word.id
+        )
+        if occ is None:
+            occ = await self._occurrences.add(
+                WordOccurrence(
+                    lesson_id=lesson_id,
+                    word_id=kho_word.id,
+                    edited_at=datetime.now(timezone.utc),
+                )
+            )
+        return occ
+
+    async def _ensure_persistent_link_row(
+        self,
+        *,
+        user_id: UUID,
+        lesson_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None,
+        kho: Word,
+        target: CustomWord | None,
+    ) -> CustomWord:
+        """Dòng link bền của người thêm trong /add-words.
+
+        Mọi link tạo từ luồng Bổ sung từ đều có dòng custom
+        `word_id` của chính người thêm (kể cả link cùng bài a1 và
+        link chung Admin): GET /custom-words lúc reload dựng lại
+        dòng link từ đây; xóa link = xóa mềm dòng này (Đ23), thêm
+        lại khôi phục đúng dòng cũ, không bản sao. Từ Kho,
+        occurrence và tiến độ không đổi ngoài gộp Đ4-a khi có từ
+        tự tạo cũ. Bài của dòng cũ giữ nguyên; dòng mới/khôi phục
+        gắn bài đang thêm."""
+        if target is not None:
+            target.written_form = written_form
+            target.reading = reading
+            target.meaning = meaning
+            return await self._link_custom_to_kho(user_id, target, kho)
+        deleted = await self._custom_words.get_by_user_pair(
+            user_id, written_form, reading, include_deleted=True
+        )
+        if deleted is not None and deleted.is_deleted:
+            deleted.lesson_id = lesson_id
+            deleted.word_id = kho.id
+            deleted.meaning = meaning
+            deleted.edited_at = datetime.now(timezone.utc)
+            await self._custom_words.restore(deleted)
+            await self._merge_progress_on_link(user_id, deleted, kho)
+            await self._repoint_study_states(user_id, deleted.id, kho.id)
+            return deleted
+        row = CustomWord(
+            user_id=user_id,
+            lesson_id=lesson_id,
+            written_form=written_form,
+            reading=reading,
+            meaning=meaning,
+            word_id=kho.id,
+        )
+        return await self._custom_words.add(row)
 
     async def _link_custom_to_kho(
         self, user_id: UUID, custom: CustomWord, kho_word: Word
