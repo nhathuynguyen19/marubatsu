@@ -710,6 +710,53 @@
       });
     }).catch(function () { return { refreshed: [] }; });
   }
+  /* Net kana (Bang chu cai, Chu tich chot 13/12): du lieu ky tu khong
+   * doi nen cache lau dai IndexedDB; net viet la du lieu chung nen van
+   * pull/cap nhat khi version nhom written_characters doi. Version khop
+   * thi 0 GET file net; version doi (hoac chua co cache) moi fetch dung
+   * 1 lan kem ?v=<version> (SW bypass duong nay, no-store) roi dong dau
+   * version moi. Offline/khong kiem duoc version thi dung cache cu. */
+  var KANA_STROKES_KEY = 'catalog:kana-strokes';
+  var kanaStrokesLoading = null;
+  function writtenCharsVersion(versions) {
+    if (!versions || typeof versions !== 'object') return null;
+    var groups = normalizeVersions(versions).groups || {};
+    return (groups.written_characters && groups.written_characters.version) || null;
+  }
+  function getKanaStrokes() {
+    if (kanaStrokesLoading) return kanaStrokesLoading;
+    var p = Promise.all([cacheGet(KANA_STROKES_KEY), getVersions()])
+      .then(function (pair) {
+        var entry = pair[0];
+        var storedVersion = writtenCharsVersion(pair[1]);
+        var hasCache = entry && typeof entry === 'object' && entry.data &&
+          typeof entry.data === 'object';
+        return remoteVersion(false).catch(function () { return null; })
+          .then(function (remote) {
+            var remoteVersionValue = writtenCharsVersion(remote);
+            var version = remoteVersionValue || storedVersion;
+            if (hasCache && (!version || entry.version === version)) {
+              return entry.data;
+            }
+            var url = 'assets/data/kana-strokes.json' +
+              (version ? '?v=' + encodeURIComponent(version) : '');
+            return fetchWithTimeout(url, { cache: 'no-store' }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            }).then(function (data) {
+              return cachePut(KANA_STROKES_KEY,
+                { data: data, version: version }).then(function () { return data; });
+            }).catch(function () {
+              return hasCache ? entry.data : null;
+            });
+          });
+      }).catch(function () { return null; });
+    kanaStrokesLoading = p;
+    var cleanup = function () { kanaStrokesLoading = null; };
+    p.then(cleanup, cleanup);
+    return p;
+  }
+
   /* Chi tiet Kiến thuc nen cache-first: khoa rieng theo id, mo modal
    * lan sau 0 GET; version nhom doi (refreshLazyGroups) thi trang xoa
    * detailCache phien, ban IndexedDB duoc ghi de khi tai lai chi tiet
@@ -1303,6 +1350,7 @@
     getGroup: getGroup,
     putGroup: putGroup,
     loadLazyGroup: loadLazyGroup,
+    getKanaStrokes: getKanaStrokes,
     refreshLazyGroups: refreshLazyGroups,
     getFoundationDetail: getFoundationDetail,
     lazyGroupNames: LAZY_GROUP_NAMES.slice(),
