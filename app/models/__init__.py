@@ -23,6 +23,7 @@ from .content import (
     WordOccurrence,
     WrittenCharacter,
 )
+from .abuse import AbuseAlert
 from .admin_audit import AdminAuditLog
 from .feedback import Feedback
 from .ranking import RankingEvent, RankingLeagueMember
@@ -42,6 +43,7 @@ from .users import (
 )
 
 __all__ = [
+    "AbuseAlert",
     "AdminAuditLog",
     "Base",
     "Course",

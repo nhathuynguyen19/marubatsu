@@ -21,6 +21,7 @@ logging.basicConfig(level=logging.INFO)
 
 from app.config import settings
 from app.db import AsyncSessionLocal
+from app.abuse_trace import AbuseTraceMiddleware, save_alert_to_db
 from app.payload_guard import PayloadGuardMiddleware
 from app.rate_limit import (
     StaticExemptSlowAPIMiddleware,
@@ -145,6 +146,15 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(PayloadGuardMiddleware)
+
+# Truy vết tải dữ liệu bất thường (chống crawl 13/12: chỉ điều khoản +
+# truy vết, không DRM/chặn thêm). Chỉ quan sát GET hàng loạt trong RAM,
+# vượt ngưỡng mới ghi cảnh báo Admin ở task nền — không đệm/chậm response.
+app.add_middleware(
+    AbuseTraceMiddleware,
+    secret=settings.secret_key,
+    sink=save_alert_to_db,
+)
 
 app.add_exception_handler(ServiceError, service_error_handler)
 from fastapi import HTTPException as _HTTPException
