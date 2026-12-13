@@ -799,6 +799,19 @@
     } catch (e) {}
     return '';
   }
+  /* Cap nhat dong "Dong bo lan cuoi" trong dropdown ngay khi dong bo
+   * xong (su kien tu sync-modal), khong can reload/mo lai menu. */
+  function refreshSyncStatus() {
+    var el = document.getElementById('syncStatus');
+    if (el && lastSyncText()) {
+      el.textContent = lastSyncText();
+      el.classList.remove('hidden');
+    }
+  }
+  if (!window.__marubatsuLastSyncListener) {
+    window.__marubatsuLastSyncListener = true;
+    window.addEventListener('marubatsu:last-sync', refreshSyncStatus);
+  }
   function initialOf(user) {
     var name = (user && user.name) || (user && user.email) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
@@ -850,6 +863,7 @@
         }
       }
       function openMenu() {
+        refreshSyncStatus();
         menu.classList.remove('hidden');
         btn.setAttribute('aria-expanded', 'true');
         closeOnIframeClick();
