@@ -26,7 +26,7 @@ var SHELL_CRITICAL = [
     'assets/tab-shell.87b1dfe8b030.js',
     'assets/offline-data.9bc50f5d5884.js',
     'assets/layout.b3e7add4f30c.js',
-    'assets/auth.1cb37d98734e.js',
+    'assets/auth.9ac04841090c.js',
     'assets/sync-modal.e01c5f4afdf9.js',
     'assets/search.3a690858a5c7.js',
     'assets/speak.e8d84129ee9a.js',

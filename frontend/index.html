@@ -1257,6 +1257,14 @@
   // POST lại đúng mức khi mục chưa đẩy; pushed: true khi server đã nhận
   // (dòng server trả về / gộp từ server), false khi chỉ mới ở cache.
   var lastPutStateJson = ""; // dedup PUT state: chỉ PUT khi payload đổi
+  /* Gop dong bo ngam (Chu tich duyet 13/12): PUT vi tri debounce 3s
+   * trailing, toi da 1 PUT/5s khi thao tac lien tuc; flush khi an tab/
+   * roi view/pagehide/online. Local cache van ghi ngay moi thao tac
+   * (persistLocalCaches) nen cung may reload dung cho; may khac cham
+   * toi da vai giay. POST grade giu ngay, khong debounce. */
+  var PUT_DEBOUNCE_MS = 3000, PUT_MAX_WAIT_MS = 5000;
+  var pendingPutBody = null, pendingPutKey = "", pendingPutOwner = null;
+  var pendingPutTimer = null, pendingPutSince = 0, putFlushInFlight = false;
   var suppressStateSave = false; // true trong lúc loadCourses khôi phục vị trí (không ghi đè state bằng bài/từ mặc định)
   function lsGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
   function lsSet(key, val) { try { window.localStorage.setItem(key, val); } catch (e) {} }
@@ -1658,23 +1666,55 @@
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
   }
+  function putOwnerKey() { return lsGet(GRADE_CACHE_OWNER_KEY) || "guest"; }
+  function clearPendingPut() {
+    pendingPutBody = null; pendingPutKey = ""; pendingPutOwner = null; pendingPutSince = 0;
+    if (pendingPutTimer) { clearTimeout(pendingPutTimer); pendingPutTimer = null; }
+  }
+  function flushPutStudyState(keepalive) {
+    if (!pendingPutBody || putFlushInFlight) return Promise.resolve(null);
+    if (putOwnerKey() !== pendingPutOwner) { clearPendingPut(); return Promise.resolve(null); } // doi tai khoan: khong day state cu
+    var body = pendingPutBody, key = pendingPutKey;
+    if (pendingPutTimer) { clearTimeout(pendingPutTimer); pendingPutTimer = null; }
+    putFlushInFlight = true;
+    return isLoggedIn().then(function (loggedIn) {
+      if (!loggedIn) { clearPendingPut(); return null; } // guest -> chi cache local
+      var opts = { method: "PUT", body: body };
+      if (keepalive) { opts.keepalive = true; opts.skipFreshCheck = true; }
+      return authedApi("/study/states/" + STUDY_SCOPE, opts).then(function (row) {
+        lastPutStateJson = key;
+        if (pendingPutKey === key) clearPendingPut();
+        return row;
+      }).catch(function (err) {
+        if (err && err.status === 401) { clearPendingPut(); return null; }
+        console.warn("[write] PUT state that bai (giu pending, flush lai khi online/an tab):", err);
+        return null; // giu pendingPutBody de flush lai, khong mat
+      });
+    }).then(function (row) { putFlushInFlight = false; return row; },
+            function () { putFlushInFlight = false; return null; });
+  }
   function putStudyState() {
     if (!studyState) return Promise.resolve(null);
     var body = statePutBody();
     var key = JSON.stringify(body);
-    if (key === lastPutStateJson) return Promise.resolve(null); // không đổi -> không PUT lại
-    return isLoggedIn().then(function (loggedIn) {
-      if (!loggedIn) return null;
-      return authedApi("/study/states/" + STUDY_SCOPE, { method: "PUT", body: body }).then(function (row) {
-        lastPutStateJson = key;
-        return row;
-      }).catch(function (err) {
-        if (err && err.status === 401) return null; // guest -> chỉ cache
-        console.warn("[write] PUT state thất bại (giữ cache):", err);
-        return null;
-      });
-    });
+    if (key === lastPutStateJson && !pendingPutBody) return Promise.resolve(null);
+    if (!pendingPutBody) pendingPutSince = Date.now();
+    pendingPutBody = body; pendingPutKey = key; pendingPutOwner = putOwnerKey();
+    if (pendingPutTimer) clearTimeout(pendingPutTimer);
+    var wait = Math.min(PUT_DEBOUNCE_MS, Math.max(0, PUT_MAX_WAIT_MS - (Date.now() - pendingPutSince)));
+    pendingPutTimer = setTimeout(function () { flushPutStudyState(false); }, wait);
+    return Promise.resolve(null);
   }
+  /* Flush snapshot cuoi khi roi trang/an tab/co mang lai: dung 1 PUT. */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") flushPutStudyState(true);
+  });
+  window.addEventListener("pagehide", function () { flushPutStudyState(true); });
+  window.addEventListener("online", function () { flushPutStudyState(false); });
+  window.addEventListener("marubatsu:view-shown", function (ev) {
+    var view = ev && ev.detail ? ev.detail.view : "";
+    if (view && view !== "/study") flushPutStudyState(false); // roi view Hoc
+  });
   /* Chuẩn hóa 1 dòng trạng thái (hàng server UserStudyStateOut hoặc cache
    * cục bộ) về dạng chung {course_id, lesson_id, word_id, word_index,
    * write_mode, updated_at}. */
@@ -2159,6 +2199,9 @@
     if (!m) return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: false, skipped: true });
     persistLocalCaches();
     return m.syncNow({ skipCheck: true, notify: false }).then(function (res) {
+      if (res && res.loggedIn && !res.skipped && pendingPutBody) {
+        lastPutStateJson = pendingPutKey; clearPendingPut(); // state da di kem /sync/push
+      }
       reloadCachesFromLocal();
       if (res && res.loggedIn && res.pushed === 0 && res.skipped422) {
         showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
@@ -6505,7 +6548,7 @@
 })();
 </script>
 <script src="assets/sync-modal.e01c5f4afdf9.js" defer></script>
-<script src="assets/auth.1cb37d98734e.js" defer></script>
+<script src="assets/auth.9ac04841090c.js" defer></script>
 <script src="assets/tab-shell.87b1dfe8b030.js" defer></script>
 </body>
 </html>

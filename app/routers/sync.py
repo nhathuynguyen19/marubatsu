@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from app.models import User
 from app.heavy_queue import heavy_api_slot
@@ -62,11 +62,17 @@ def _group_out(group: GroupVersion) -> GroupVersionOut:
 
 @router.get("/version", response_model=SyncVersionOut)
 async def get_version(
+    response: Response,
     service: SyncService = Depends(get_sync_service),
 ):
     """Version nhẹ của Kho (công khai — dữ liệu Kho công khai):
     client kiểm tra trước khi lấy delta. `now` chỉ để tham khảo;
     mốc đồng bộ cho lần sau là `catalog_version`, không phải `now`."""
+    # Du lieu cong khai (version+counts): HTTP cache 30s gop request
+    # version lap (gop dong bo ngam 13/12); catalog doi cham toi da
+    # 30s + revalidate RAM 60s nhu truoc. Middleware khong ghi de
+    # khi response da co Cache-Control.
+    response.headers["Cache-Control"] = "public, max-age=30"
     versions = await service.get_versions()
     return SyncVersionOut(
         now=datetime.now(timezone.utc),

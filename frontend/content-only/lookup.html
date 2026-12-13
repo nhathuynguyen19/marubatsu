@@ -1071,11 +1071,16 @@
    * Ca 2 goi qua client cua top doc (iframe khong goi duoc API co xac
    * thuc). Loi kiem tra thi giu du lieu cu, khong bao loi. Version
    * check kem cache-buster de khoi dinh SW cache cu cua /sync/*. */
-  function checkStalenessAndReload(){
+  function checkStalenessAndReload(skipVersion){
     if (stalenessChecking) return;
     stalenessChecking = true;
     var client = syncClient();
-    var verP = fetch(API_BASE + '/sync/version?_t=' + Date.now(), { cache: 'no-store' })
+    /* Throttle version dung chung moc offline-data (gop dong bo ngam
+     * 13/12): mo app -> Tra cuu trong 60s chi 1 GET /sync/version;
+     * bo cache-buster, backend Cache-Control max-age=30 gop tiep. */
+    var verP = skipVersion ? Promise.resolve(null)
+      : fetch(API_BASE + '/sync/version')
+      .then(function(res){ try { localStorage.setItem('marubatsu-version-checked-at', String(Date.now())); } catch(e){} return res; })
       .then(function(res){ if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
       .then(function(v){ return (v && v.catalog_version) || null; })
       .catch(function(){ return null; });
@@ -1162,7 +1167,9 @@
     var now = Date.now();
     if (now - (window.__lookupStaleCheckAt || 0) < 60000) return;
     window.__lookupStaleCheckAt = now;
-    checkStalenessAndReload();                // kiem tra nhe roi chi tai lai khi doi
+    var versionAt = 0;
+    try { versionAt = Number(localStorage.getItem('marubatsu-version-checked-at') || 0); } catch(e){}
+    checkStalenessAndReload(now - versionAt < 60000); // version vua kiem o load: chi kiem custom-words
   });
   /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
    * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
@@ -1175,5 +1182,5 @@
 })();
 </script>
 
-<script src="assets/auth.1cb37d98734e.js" defer></script>
+<script src="assets/auth.9ac04841090c.js" defer></script>
 </div>

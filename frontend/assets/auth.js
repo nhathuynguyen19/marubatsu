@@ -448,7 +448,11 @@
      * thay doi tu ban cu. Chi ap dung cho POST/PATCH/PUT/DELETE, khong
      * ap dung cho GET (doc du lieu). */
     function ensureFresh() {
-      if (method === 'GET') return Promise.resolve();
+      if (method === 'GET' || opts.skipFreshCheck) return Promise.resolve();
+      /* Throttle /__version 60s (gop dong bo ngam 13/12): truoc day moi
+       * mutation (cham/PUT) deu GET /__version truoc. Ban moi deploy
+       * trong 60s thi mutation ke tiep sau moc moi tai lai trang. */
+      if (Date.now() - (window.__marubatsuFreshCheckedAt || 0) < 60000) return Promise.resolve();
       var baseline = window.__marubatsuVersion;
       /* Neu o trong iframe an (tab-shell): ban cua iframe khong tu goi
        * /__version (INJECT trong serve.py chi goi o tai lieu chinh) —
@@ -457,6 +461,7 @@
         try { baseline = window.top.__marubatsuVersion; } catch (e) {}
       }
       if (!baseline) return Promise.resolve();
+      window.__marubatsuFreshCheckedAt = Date.now();
       return fetch('/__version', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
         if (t !== baseline) {
           location.reload();
@@ -472,6 +477,7 @@
         method: method,
         headers: headers,
         cache: opts.cache || 'default',
+        keepalive: !!opts.keepalive,
         body: opts.body ? (isForm ? opts.body : JSON.stringify(opts.body)) : undefined
       }).then(function (res) {
         if (res.status === 204) return null;
