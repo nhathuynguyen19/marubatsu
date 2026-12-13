@@ -5,7 +5,7 @@
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-8 mt-1">
         <h1 class="font-fraunces font-semibold text-[26px] md:text-[32px] leading-tight">Chính sách bảo mật</h1>
-        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phiên bản 1.0 · Cập nhật lần cuối: 11/12/2026 · Marubatsu — Học tiếng Nhật mỗi ngày</p>
+        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phiên bản 1.1 · Cập nhật lần cuối: 14/12/2026 · Marubatsu — Học tiếng Nhật mỗi ngày</p>
         <p class="text-base text-[#374151] dark:text-[#D1D5DB] mt-4">Chính sách này giải thích Marubatsu thu thập dữ liệu gì của bạn, dùng để làm gì, lưu ở đâu, và bạn có những quyền gì với dữ liệu của mình.</p>
       </section>
 
@@ -18,9 +18,13 @@
           <li><strong>Mật khẩu</strong> — chúng tôi chỉ lưu mật khẩu dưới dạng <strong>mã băm (hash)</strong>, không lưu mật khẩu gốc của bạn và không thể đọc được mật khẩu gốc từ mã băm.</li>
           <li><strong>Tiến độ học</strong> của bạn: từ đã học, kết quả chấm (chưa thuộc / thuộc 50-50 / đã thuộc), từ tự tạo, vị trí học trong bài — để lưu lại quá trình học của bạn trên tài khoản.</li>
           <li><strong>Dữ liệu phản hồi</strong> bạn gửi qua biểu mẫu góp ý: loại góp ý, nội dung, trang bạn đang xem khi gửi, và tài khoản của bạn nếu bạn đang đăng nhập.</li>
+          <li><strong>Ảnh đại diện</strong> nếu bạn tự tải lên — hiển thị trên hồ sơ và bảng xếp hạng của bạn.</li>
+          <li><strong>Điểm xếp hạng</strong>: điểm học theo tuần/tháng/trọn đời và hạng giải đấu, tính từ kết quả chấm từ của bạn. Tên hiển thị, ảnh đại diện và điểm của bạn hiện <strong>công khai</strong> trên bảng xếp hạng; email và tiến độ từng từ không hiện công khai.</li>
+          <li><strong>Nhật ký vận hành và chống lạm dụng</strong>: nhật ký thay đổi dữ liệu (ai sửa gì, khi nào — không ghi mật khẩu hay khóa bí mật) và cảnh báo lạm dụng dạng rút gọn (không lưu địa chỉ IP gốc, chỉ lưu bản băm và IP đã che một phần).</li>
           <li><strong>Phiên đăng nhập và địa chỉ IP</strong>: mã phiên đăng nhập (token) lưu trên trình duyệt của bạn và bản băm của mã làm mới phiên trên máy chủ; địa chỉ IP được xử lý tạm thời để giới hạn tần suất yêu cầu và chống lạm dụng.</li>
         </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Chúng tôi không thu thập địa chỉ, số điện thoại, thông tin thanh toán hay vị trí của bạn. Bạn có thể dùng Marubatsu mà không cần đăng nhập — khi đó tiến độ học chỉ lưu trên máy của bạn, không gửi lên máy chủ.</p>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Tiến độ học của bạn là dữ liệu cá nhân nhạy cảm; chúng tôi chỉ dùng để lưu/đồng bộ tiến độ và tính điểm xếp hạng, không phân tích hành vi, không quảng cáo, không công bố tiến độ từng từ.</p>
       </section>
 
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
@@ -29,6 +33,8 @@
         <ul class="list-disc pl-5 mt-2 space-y-1.5 text-sm text-[#374151] dark:text-[#D1D5DB]">
           <li><strong>Tạo tài khoản</strong> cho bạn (tên + email + mật khẩu đã băm).</li>
           <li><strong>Lưu tiến độ học</strong> của bạn trên tài khoản, để bạn học tiếp được trên máy khác.</li>
+          <li><strong>Hiển thị bảng xếp hạng</strong> (tên hiển thị, ảnh đại diện, điểm) để tạo động lực học; chỉ các thông tin này mới công khai.</li>
+          <li><strong>Vận hành an toàn</strong>: nhật ký thay đổi dữ liệu và cảnh báo chống lạm dụng để truy vết sự cố và bảo vệ hệ thống.</li>
         </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Chúng tôi không bán, không chia sẻ dữ liệu của bạn cho bên thứ ba vì mục đích quảng cáo. Chúng tôi không dùng dữ liệu của bạn để quảng cáo.</p>
       </section>
@@ -43,6 +49,8 @@
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để vận hành các tính năng cụ thể, chúng tôi dùng thêm:</p>
         <ul class="list-disc pl-5 mt-2 space-y-1.5 text-sm text-[#374151] dark:text-[#D1D5DB]">
           <li><strong>Gmail SMTP (Google)</strong> — gửi email xác minh tài khoản và khôi phục mật khẩu tới địa chỉ email của bạn.</li>
+          <li><strong>Cloudflare R2</strong> — lưu ảnh đại diện bạn tải lên (kho ảnh công khai theo đường dẫn ảnh; xóa avatar hoặc xóa tài khoản sẽ xóa ảnh khỏi kho này).</li>
+          <li><strong>Trợ lý học tập (chatbot)</strong> — tính năng tùy chọn: khóa API do chính bạn nhập được gửi thẳng từ trình duyệt của bạn tới nhà cung cấp AI do bạn chọn, <strong>không qua và không lưu trên máy chủ Marubatsu</strong>. Dữ liệu cá nhân (từ tự tạo, tiến độ học) mặc định <strong>không</strong> được dùng trong chatbot; chỉ khi bạn tự bật, dữ liệu đó mới được gửi kèm câu hỏi tới nhà cung cấp bạn chọn.</li>
           <li><strong>Google Translate TTS</strong> — khi bạn bấm nghe phát âm, đoạn chữ tiếng Nhật cần đọc được gửi tới dịch vụ đọc của Google để tạo âm thanh; không kèm thông tin tài khoản của bạn.</li>
         </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Ngoài ra, một phần dữ liệu học (từ vựng, bài học, tiến độ trên máy) được lưu ngay trên trình duyệt của bạn (localStorage / IndexedDB) để bạn học được cả khi mất mạng.</p>
@@ -54,14 +62,14 @@
         <ul class="list-disc pl-5 mt-2 space-y-1.5 text-sm text-[#374151] dark:text-[#D1D5DB]">
           <li><strong>Xem</strong> dữ liệu của bạn — xem hồ sơ và tiến độ học trong trang Hồ sơ của bạn.</li>
           <li><strong>Sửa</strong> dữ liệu của bạn — đổi tên hiển thị và mật khẩu trong trang Hồ sơ.</li>
-          <li><strong>Xóa</strong> dữ liệu của bạn — xóa tài khoản trong trang Hồ sơ (mục "Xóa tài khoản"). Khi bạn xóa tài khoản, dữ liệu tài khoản và tiến độ học của bạn trên máy chủ sẽ bị xóa.</li>
+          <li><strong>Xóa</strong> dữ liệu của bạn — xóa tài khoản trong trang Hồ sơ (mục "Xóa tài khoản"). Khi bạn xóa tài khoản, dữ liệu tài khoản, tiến độ học, điểm xếp hạng và ảnh đại diện của bạn trên máy chủ/kho ảnh sẽ bị xóa.</li>
         </ul>
         <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để thực hiện các quyền trên (bao gồm yêu cầu xem, sửa hoặc xóa dữ liệu), bạn có thể liên hệ với chúng tôi qua email: <a href="mailto:huythcsthuyphuong73@gmail.com" class="text-brand dark:text-[#8AA6D6] underline">huythcsthuyphuong73@gmail.com</a>. Chúng tôi sẽ trả lời yêu cầu của bạn trong thời gian hợp lý.</p>
       </section>
 
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
         <h2 class="text-lg font-bold">5. Thời gian lưu trữ</h2>
-        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Dữ liệu tài khoản và tiến độ học được lưu trong suốt thời gian bạn còn sử dụng tài khoản. Khi bạn xóa tài khoản, dữ liệu tài khoản và tiến độ học trên máy chủ sẽ bị xóa. Mã làm mới phiên đăng nhập hết hạn sau 7 ngày và bị thu hồi khi bạn đăng xuất. Dữ liệu phản hồi được lưu tới khi xử lý xong góp ý của bạn.</p>
+        <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Dữ liệu tài khoản và tiến độ học được lưu trong suốt thời gian bạn còn sử dụng tài khoản. Khi bạn xóa tài khoản, dữ liệu tài khoản, tiến độ học, điểm xếp hạng và ảnh đại diện trên máy chủ/kho ảnh sẽ bị xóa. Cảnh báo chống lạm dụng tự xóa sau 90 ngày. Mã làm mới phiên đăng nhập hết hạn sau 7 ngày và bị thu hồi khi bạn đăng xuất. Dữ liệu phản hồi được lưu tới khi xử lý xong góp ý của bạn.</p>
       </section>
 
       <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">

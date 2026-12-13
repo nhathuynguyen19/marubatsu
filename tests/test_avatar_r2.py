@@ -43,7 +43,8 @@ def test_is_own_avatar_key_true():
 
 def test_is_own_avatar_key_false():
     assert not is_own_avatar_key(123, "avatars/124/1.webp")
-    assert not is_own_avatar_key(123, "avatars/123/1.png")
+    assert is_own_avatar_key(123, "avatars/123/1.png")
+    assert is_own_avatar_key(123, "avatars/123/1.jpg")
     assert not is_own_avatar_key(123, "avatars/1234/1.webp")
     assert not is_own_avatar_key(1, "avatars/12/1.webp")
     assert not is_own_avatar_key(123, "avatars/123/1.webp.bak")
@@ -76,7 +77,7 @@ def test_r2_put_signature_headers(monkeypatch):
         async def __aexit__(self, *args):
             return False
 
-        async def put(self, url, content, headers):
+        async def request(self, method, url, content=None, headers=None):
             captured.update(url=url, headers=headers)
             return FakeResponse()
 
@@ -282,3 +283,117 @@ def test_avatar_frontend_hien_message_server():
 
     src = Path("frontend/src/content/profile/index.html").read_text()
     assert "err && err.message" in src
+
+
+def test_r2_put_400_log_xml_code_message_khong_secret(monkeypatch):
+    """Hồi quy sau PR371: R2 vẫn 400, log phải có XML Code đã lọc."""
+    import asyncio
+    from types import SimpleNamespace
+
+    import httpx
+
+    from app import avatar_r2
+
+    class FakeResponse:
+        status_code = 400
+        content = (
+            b'<?xml version="1.0" encoding="UTF-8"?>'
+            b"<Error><Code>InvalidAccessKeyId</Code>"
+            b"<Message>The access key test-secret does not exist.\n</Message>"
+            b"</Error>"
+        )
+        text = content.decode()
+
+    class FakeClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def request(self, method, url, content=None, headers=None):
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    settings = SimpleNamespace(
+        r2_endpoint=" https://acct.r2.cloudflarestorage.com/marubatsu-avatars ",
+        r2_bucket=" marubatsu-avatars ",
+        r2_access_key_id=" test-access ",
+        r2_secret_access_key=" test-secret ",
+    )
+    with pytest.raises(avatar_r2.R2Error) as err:
+        asyncio.run(avatar_r2.r2_put(settings, "avatars/u/1.png", b"x", "image/png"))
+    assert err.value.code == "r2_status_400:InvalidAccessKeyId"
+    assert err.value.xml_code == "InvalidAccessKeyId"
+    assert "test-secret" not in err.value.r2_message
+    assert "[redacted]" in err.value.r2_message
+    assert "\n" not in err.value.r2_message
+
+
+def test_r2_env_thua_khoang_trang_van_ky_dung(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    import httpx
+
+    from app import avatar_r2
+
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+        content = b""
+        text = ""
+
+    class FakeClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def request(self, method, url, content=None, headers=None):
+            captured.update(url=url, headers=headers)
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    settings = SimpleNamespace(
+        r2_endpoint=" https://acct.r2.cloudflarestorage.com/ ",
+        r2_bucket=" marubatsu-avatars ",
+        r2_access_key_id=" test-access ",
+        r2_secret_access_key=" test-secret ",
+    )
+    asyncio.run(avatar_r2.r2_put(settings, "avatars/u/1.png", b"x", "image/png"))
+    assert captured["url"] == (
+        "https://acct.r2.cloudflarestorage.com/marubatsu-avatars/avatars/u/1.png"
+    )
+    assert "Credential=test-access/" in captured["headers"]["Authorization"]
+    assert " test-access " not in captured["headers"]["Authorization"]
+
+
+def test_parse_r2_error_body_hong_va_config_strip():
+    from app.avatar_r2 import parse_r2_error
+    from app.config import Settings
+
+    assert parse_r2_error(b"not xml") == ("", "")
+    assert parse_r2_error(
+        b"<Error><Code>NoSuchBucket</Code><Message>no bucket</Message></Error>"
+    ) == ("NoSuchBucket", "no bucket")
+    s = Settings(
+        r2_endpoint=" https://acct.example ",
+        r2_bucket=" bucket ",
+        r2_access_key_id=" key ",
+        r2_secret_access_key=" secret ",
+        r2_public_url=" https://pub.example ",
+    )
+    assert s.r2_endpoint == "https://acct.example"
+    assert s.r2_bucket == "bucket"
+    assert s.r2_access_key_id == "key"
+    assert s.r2_secret_access_key == "secret"
+    assert s.r2_public_url == "https://pub.example"

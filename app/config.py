@@ -39,6 +39,21 @@ class Settings(BaseSettings):
     r2_endpoint: str = ""
     r2_public_url: str = ""
     r2_avatar_quota_bytes: int = 9 * 1024 * 1024 * 1024
+
+    @field_validator(
+        "r2_account_id",
+        "r2_access_key_id",
+        "r2_secret_access_key",
+        "r2_bucket",
+        "r2_public_base_url",
+        "r2_endpoint",
+        "r2_public_url",
+        mode="before",
+    )
+    @classmethod
+    def _strip_r2_env(cls, v):
+        """Env R2 thừa khoảng trắng làm SigV4/URL sai -> R2 400."""
+        return v.strip() if isinstance(v, str) else v
     # URL gốc để tạo link đặt lại mật khẩu trong email.
     app_base_url: str = "http://localhost:8000"
     # URL gốc của trang web (frontend) — link trong email tro ve day
