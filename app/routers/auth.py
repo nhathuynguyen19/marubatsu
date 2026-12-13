@@ -18,7 +18,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
-from app.avatar_r2 import avatar_key, detect_avatar, r2_put
+from app.avatar_r2 import (
+    avatar_key,
+    delete_user_avatar_objects,
+    detect_avatar,
+    r2_put,
+)
 from app.captcha import AltchaCaptcha
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -328,6 +333,22 @@ async def upload_avatar(
             )
             await session.commit()
         user_cache.invalidate(user.id)
+        # Đổi avatar: xóa object cũ thật trên R2 (DPIA 14/12) —
+        # best-effort sau khi ảnh mới đã lên + DB đã trỏ sang ảnh
+        # mới; lỗi chỉ ghi log, lần đổi/xóa sau liệt kê prefix sẽ
+        # dọn nốt object sót.
+        try:
+            await delete_user_avatar_objects(
+                settings, user.id, keep_key=key
+            )
+        except Exception as exc:
+            import logging
+
+            logging.getLogger("app.avatar").warning(
+                "avatar_r2_old_delete_failed type=%s code=%s",
+                type(exc).__name__,
+                getattr(exc, "code", "unknown"),
+            )
         return {"avatar_url": url, "key": key}
     except Exception as exc:
         import logging
@@ -352,12 +373,37 @@ async def upload_avatar(
 
 @router.delete("/me/avatar")
 async def delete_avatar(user: User = Depends(get_current_user)):
-    """Xóa avatar: gỡ avatar_url khỏi hồ sơ."""
+    """Xóa avatar: xóa object thật trên R2 rồi gỡ avatar_url.
+
+    Lỗi R2 -> 503 và giữ nguyên avatar_url để thử lại (không để
+    ảnh còn truy cập được trên bucket công khai mà hồ sơ đã gỡ).
+    """
     from sqlalchemy import update
 
     from app.db import AsyncSessionLocal
     from app.services.auth import user_cache
 
+    try:
+        await delete_user_avatar_objects(
+            settings, user.id, avatar_url=user.avatar_url
+        )
+    except Exception as exc:
+        import logging
+
+        logging.getLogger("app.avatar").warning(
+            "avatar_r2_delete_failed type=%s code=%s",
+            type(exc).__name__,
+            getattr(exc, "code", "unknown"),
+        )
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "service_error",
+                "message": "Kho avatar đang bận, thử lại sau.",
+            },
+        )
     async with AsyncSessionLocal() as session:
         await session.execute(
             update(User)
@@ -393,7 +439,33 @@ async def delete_own_account(
     """User tự xóa cứng tài khoản của chính mình (audit pháp lý, mục
     2): bắt buộc nhập mật khẩu hiện tại; thành công → 204, không
     body. Chỉ xóa được chính mình (không có user_id trên path)."""
-    await auth.delete_own_account(user_id=user.id, password=body.password)
+    async def _avatar_cleanup(db_user) -> None:
+        # Chạy trong service sau khi mật khẩu đã đúng: xóa mọi
+        # object avatar trên R2; lỗi -> lỗi nghiệp vụ, tài khoản
+        # còn nguyên để thử lại.
+        try:
+            await delete_user_avatar_objects(
+                settings, db_user.id, avatar_url=db_user.avatar_url
+            )
+        except Exception as exc:
+            import logging
+
+            logging.getLogger("app.avatar").warning(
+                "avatar_r2_account_delete_failed type=%s code=%s",
+                type(exc).__name__,
+                getattr(exc, "code", "unknown"),
+            )
+            from app.services.errors import ServiceError
+
+            raise ServiceError(
+                "Kho avatar đang bận, thử lại sau."
+            ) from exc
+
+    await auth.delete_own_account(
+        user_id=user.id,
+        password=body.password,
+        avatar_cleanup=_avatar_cleanup,
+    )
     return Response(status_code=204)
 
 

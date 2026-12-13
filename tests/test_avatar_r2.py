@@ -43,7 +43,8 @@ def test_is_own_avatar_key_true():
 
 def test_is_own_avatar_key_false():
     assert not is_own_avatar_key(123, "avatars/124/1.webp")
-    assert not is_own_avatar_key(123, "avatars/123/1.png")
+    assert is_own_avatar_key(123, "avatars/123/1.png")
+    assert is_own_avatar_key(123, "avatars/123/1.jpg")
     assert not is_own_avatar_key(123, "avatars/1234/1.webp")
     assert not is_own_avatar_key(1, "avatars/12/1.webp")
     assert not is_own_avatar_key(123, "avatars/123/1.webp.bak")
@@ -76,7 +77,7 @@ def test_r2_put_signature_headers(monkeypatch):
         async def __aexit__(self, *args):
             return False
 
-        async def put(self, url, content, headers):
+        async def request(self, method, url, content=None, headers=None):
             captured.update(url=url, headers=headers)
             return FakeResponse()
 
@@ -313,7 +314,7 @@ def test_r2_put_400_log_xml_code_message_khong_secret(monkeypatch):
         async def __aexit__(self, *args):
             return False
 
-        async def put(self, url, content, headers):
+        async def request(self, method, url, content=None, headers=None):
             return FakeResponse()
 
     monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
@@ -357,7 +358,7 @@ def test_r2_env_thua_khoang_trang_van_ky_dung(monkeypatch):
         async def __aexit__(self, *args):
             return False
 
-        async def put(self, url, content, headers):
+        async def request(self, method, url, content=None, headers=None):
             captured.update(url=url, headers=headers)
             return FakeResponse()
 
