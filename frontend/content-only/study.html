@@ -449,6 +449,21 @@
   .card-bubble-btn:disabled .bubble-face { opacity: .45; }
   .dark .card-bubble-btn .bubble-face { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
   .dark .card-bubble-btn:hover .bubble-face { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
+  /* Phuong an A (Chu tich chon 13/12): Nghe tron dac brand la nut
+     chinh, Copy vuong bo 7px giu lop xam la nut phu. Chi doi hinh/lop
+     thi giac cua hai .bubble-face; vi tri, vung cham 44px, mat 28px,
+     gap 2px va hanh vi giu nguyen. Rule dang phat xanh o duoi thang
+     mau brand khi dang nghe. */
+  #listenBtn .bubble-face { border-radius: 999px; background: #2F4B7C;
+    border-color: #24405F; color: #FFFFFF; }
+  #listenBtn:hover .bubble-face { background: #3A5C94;
+    border-color: #2F4B7C; color: #FFFFFF; }
+  .dark #listenBtn .bubble-face { background: #2F4B7C;
+    border-color: #5B7CA8; color: #FFFFFF; }
+  .dark #listenBtn:hover .bubble-face { background: #3A5C94;
+    border-color: #7FA3D8; color: #FFFFFF; }
+  #copyWordBtn .bubble-face { border-radius: 7px; }
+  #copyWordBtn:focus-visible { border-radius: 10px; }
   /* Dang phat ro rang: bong xanh + song am nhap nhay + aria-pressed,
      kich thuoc co dinh nen khong xe dich chu/hang cham. */
   #listenBtn.is-playing .bubble-face { background: #16A34A; border-color: #15803D; color: #FFFFFF; opacity: 1; }
