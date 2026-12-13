@@ -1,7 +1,7 @@
 """Regression Home theo ngon ngu /gioi-thieu (Chu tich chon mock 12/12).
 
-Khoa: thong diep 2 dong + CTA khach, counts chot sau Lo 2
-(74/2.998/151/891/1.039/15, khong con so cu 66/2.368/113), hero 3 trang thai
+Khoa: thong diep 2 dong + CTA khach, counts DONG tu database
+(span[data-count], khong ghi cung so dich), hero 3 trang thai
 that tu cache local (buoi do Hoc tiep / den han On / khach Hoc thu),
 guard cache tai khoan khac, icon mot mau (khong emoji nhieu mau),
 6 khoa, khoi tai khoan an khi da dang nhap.
@@ -22,8 +22,11 @@ def _texts():
 
 def test_home_counts_and_message_no_stale_numbers():
     for path, text in _texts():
-        for count in ("74", "2.998", "151", "891", "1.039", "15"):
-            assert count in text, (path, count)
+        for key in ("courses", "lessons", "words", "grammar_points",
+                    "kanji", "written_characters", "foundations"):
+            assert f'data-count="{key}"' in text, (path, key)
+        for stale in ("2.998", "2.991", "2.984", "2.368"):
+            assert stale not in text, (path, stale)
         assert "2.426" not in text, path
         assert ">982<" not in text, path
         assert "Tiếng Nhật khó" in text, path
