@@ -49,3 +49,4 @@ jobs:
           tests/test_cache_html_lookup_ranking_safe.py
           tests/test_cache_kanojo_guest_delta.py
           tests/test_seo.py
+          tests/test_lookup_progressive_regression.py
