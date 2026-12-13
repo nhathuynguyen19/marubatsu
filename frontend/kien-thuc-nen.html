@@ -243,7 +243,7 @@
       <div id="foundationModalBody" class="md-body text-[15px] mt-3"></div>
     </div>
   </div>
-<script src="assets/search.3a690858a5c7.js"></script>
+<script src="assets/search.6e4edc983b38.js"></script>
 <script src="assets/auth.7c6f85b10d27.js" defer></script>
 <script src="assets/tab-shell.148738782338.js" defer></script>
 <script>
@@ -367,7 +367,7 @@
     return window.location.port === '3000' ? 'http://' + window.location.hostname + ':8000' : '';
   }
   function normalize(q) {
-    return window.MarubatsuSearch ? MarubatsuSearch.normalize(q) : String(q || '').toLowerCase();
+    return window.MarubatsuSearch ? MarubatsuSearch.normalize(q) : String(q || '').normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   }
   function inferGroup(rawGroup, title) {
     var raw = normalize(rawGroup).trim();

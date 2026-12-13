@@ -79,7 +79,7 @@
       <div id="grammarModalBody" class="text-[15px] mt-3"></div>
     </div>
   </div>
-<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/search.6e4edc983b38.js" defer></script>
 <script>
 (function () {
   // ---- Ngữ pháp: dữ liệu thật từ API catalog (không còn mock seed) ----
@@ -384,7 +384,7 @@
     subtitle.textContent = totalPoints + ' điểm ngữ pháp' + (parts.length ? ' · ' + parts.join(' · ') : '');
   }
 
-  /* Tim kiem ngu phap: dung chung module MarubatsuSearch (assets/search.3a690858a5c7.js)
+  /* Tim kiem ngu phap: dung chung module MarubatsuSearch (assets/search.6e4edc983b38.js)
    * — normalize bo dau tieng Viet + katakana->hiragana, khop chuoi con.
    * Chi muc tim cua 1 diem: title + pattern + usage + examples + ten bai
    * + khoa (mau ngu phap / tieng Nhat / tieng Viet nhu du lieu hien co),
@@ -394,7 +394,7 @@
     if (window.MarubatsuSearch && window.MarubatsuSearch.normalize) {
       return window.MarubatsuSearch.normalize(s);
     }
-    return s.toLowerCase();
+    return String(s).normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   }
   /* Loc theo tu khoa bang module search dung chung matchesFields
    * (title/pattern/usage/examples/ten bai/khoa), trong bo nho, khong API. */

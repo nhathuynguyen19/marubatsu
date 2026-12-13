@@ -731,7 +731,7 @@
   </div>
 </div>
 <script src="assets/auth.7c6f85b10d27.js" defer></script>
-<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/search.6e4edc983b38.js" defer></script>
 <script src="assets/tab-shell.148738782338.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -1348,7 +1348,7 @@ document.addEventListener('DOMContentLoaded', function () {
     box.classList.remove('hidden');
   }
   function usersFiltered() {
-    var q = ($('searchInput').value || '').trim().toLowerCase();
+    var q = ($('searchInput').value || '').trim();
     var role = $('roleFilter') ? $('roleFilter').value : 'all';
     var act = $('activatedFilter') ? $('activatedFilter').value : 'all';
     return users.filter(function (u) {
@@ -1356,8 +1356,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (act === 'open' && u.is_activated === false) return false;
       if (act === 'locked' && u.is_activated !== false) return false;
       if (!q) return true;
-      return (u.email || '').toLowerCase().indexOf(q) !== -1 ||
-        (u.name || '').toLowerCase().indexOf(q) !== -1;
+      return window.MarubatsuSearch
+        ? window.MarubatsuSearch.matchesFields(q, [u.email || '', u.name || ''])
+        : ((u.email || '').toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
+          (u.name || '').toLowerCase().indexOf(q.toLowerCase()) !== -1);
     });
   }
   function renderRows() {
@@ -1595,12 +1597,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   function grammarFiltered() {
-    var q = ($('grammarSearchInput').value || '').trim().toLowerCase();
+    var q = ($('grammarSearchInput').value || '').trim();
     if (!q) return grammarPoints.slice();
     return grammarPoints.filter(function (g) {
-      return (g.title || '').toLowerCase().indexOf(q) !== -1 ||
-        (g.pattern || '').toLowerCase().indexOf(q) !== -1 ||
-        (g.usage || '').toLowerCase().indexOf(q) !== -1;
+      return window.MarubatsuSearch
+        ? window.MarubatsuSearch.matchesFields(q, [
+            g.title || '', g.pattern || '', g.usage || '',
+            g.meaning_vi || '', g.formula || '', g.notes || '',
+            g.search_keywords || ''
+          ])
+        : ((g.title || '').toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
+          (g.pattern || '').toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
+          (g.usage || '').toLowerCase().indexOf(q.toLowerCase()) !== -1);
     });
   }
   function renderGrammar() {

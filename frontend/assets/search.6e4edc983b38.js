@@ -54,17 +54,59 @@
     return out;
   }
 
-  /* Chuan hoa de tim khong phan biet dau tieng Viet + katakana/hiragana:
-     "thien" tim duoc "Thiên", "mon" tim duoc "Môn", "もん" (hiragana)
-     tim duoc "モン" (katakana on'yomi). Ap dung cho ca chuoi tim kiem
-     va query. Kanji/kana khong doi; romaji da viet thuong san. */
-  var VI_DIACRITICS = { 'à':'a','á':'a','ả':'a','ã':'a','ạ':'a','ă':'a','ắ':'a','ằ':'a','ẳ':'a','ẵ':'a','ặ':'a','â':'a','ấ':'a','ầ':'a','ẩ':'a','ẫ':'a','ậ':'a','đ':'d','è':'e','é':'e','ẻ':'e','ẽ':'e','ẹ':'e','ê':'e','ế':'e','ề':'e','ể':'e','ễ':'e','ệ':'e','ì':'i','í':'i','ỉ':'i','ĩ':'i','ị':'i','ò':'o','ó':'o','ỏ':'o','õ':'o','ọ':'o','ô':'o','ố':'o','ồ':'o','ổ':'o','ỗ':'o','ộ':'o','ơ':'o','ớ':'o','ờ':'o','ở':'o','ỡ':'o','ợ':'o','ù':'u','ú':'u','ủ':'u','ũ':'u','ụ':'u','ư':'u','ứ':'u','ừ':'u','ử':'u','ữ':'u','ự':'u','ỳ':'y','ý':'y','ỷ':'y','ỹ':'y','ỵ':'y' };
+  /* Chuan hoa tong quat de tim khong phan biet hoa/thuong, dau tieng
+     Viet/Latin va dang Unicode dung san (NFC) hay tach dau ket hop
+     (NFD): "chao", "chào", "CHÀO" va "cha\u0300o" deu thanh "chao";
+     "đ/ư/ơ" thanh "d/u/o". Ap dung cho ca du lieu va query o moi
+     duong tim kiem dung module nay. Chi bo dau ket hop Latin
+     U+0300-U+036F sau khi tach NFD, khong bo dakuten tieng Nhat
+     (U+3099/U+309A) de khong tron か/が. Katakana -> hiragana. */
+  var LATIN_SPECIAL = {
+    'đ': 'd', 'ø': 'o', 'ł': 'l', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss'
+  };
+  function normalizeChar(c) {
+    var t = String(c || '').toLowerCase();
+    if (LATIN_SPECIAL[t]) return LATIN_SPECIAL[t];
+    /* NFC truoc de gom cum, roi NFD de tach dau: dau Latin ket hop
+       bi bo, dakuten tieng Nhat duoc giu va dung lai o NFC cuoi. */
+    var decomposed = t.normalize('NFC').normalize('NFD');
+    var code = decomposed.charCodeAt(0);
+    if (code >= 0x30A1 && code <= 0x30F6) {
+      return (String.fromCharCode(code - 0x60)
+        + decomposed.slice(1)).normalize('NFC');
+    }
+    return decomposed
+      .replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+  }
+  function normalizeWithMap(s) {
+    var raw = String(s == null ? '' : s);
+    var text = '', starts = [], ends = [];
+    for (var i = 0; i < raw.length;) {
+      /* Gom ky tu goc + dau ket hop theo sau thanh mot cum truoc khi
+         chuan hoa: "a + dau huyen" -> "a", "か + dakuten" -> "が". */
+      var end = i + 1;
+      while (end < raw.length) {
+        var code = raw.charCodeAt(end);
+        if (!((code >= 0x0300 && code <= 0x036f)
+          || code === 0x3099 || code === 0x309a)) break;
+        end++;
+      }
+      var part = normalizeChar(raw.slice(i, end));
+      if (!part) {
+        if (ends.length) ends[ends.length - 1] = end;
+      } else {
+        for (var j = 0; j < part.length; j++) {
+          starts.push(i);
+          ends.push(end);
+        }
+        text += part;
+      }
+      i = end;
+    }
+    return { text: text, starts: starts, ends: ends };
+  }
   function normalize(s) {
-    var t = String(s || '').toLowerCase();
-    t = t.replace(/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/g, function (c) { return VI_DIACRITICS[c] || c; });
-    /* Katakana -> hiragana (0x30A1-0x30F6 tru 0x60) de tim hiragana ra katakana. */
-    t = t.replace(/[\u30A1-\u30F6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
-    return t;
+    return normalizeWithMap(s).text;
   }
 
   /* Lay cac truong cua 1 tu, chap nhan ca 2 cach dat ten:
@@ -105,9 +147,10 @@
   }
 
   /* To sang phan trung tim kiem (Chu tich giao 11/12): tra HTML da
-   * escape, cho trung boc <mark>. normalize giu nguyen do dai chuoi
-   * (thuong/dau/katakana deu 1-1) nen chi so khop thang chuoi goc.
-   * Dung chung Ngu phap/Tra cuu/Admin/Kho. */
+   * escape, cho trung boc <mark>. normalizeWithMap giu anh xa chi so
+   * chuoi chuan hoa -> chuoi goc vi NFC/NFD khac do dai (vd "chào"
+   * dung san 4 ky tu, tach dau 5 ky tu) va mot so chu Latin mo rong
+   * thanh 2 ky tu. Dung chung Ngu phap/Tra cuu/Admin/Kho. */
   function highlight(text, query) {
     var raw = String(text == null ? '' : text);
     function esc(t) {
@@ -117,13 +160,17 @@
     }
     var q = normalize(query).trim();
     if (!q) return esc(raw);
-    var hay = normalize(raw);
-    var out = '', pos = 0, idx;
-    while ((idx = hay.indexOf(q, pos)) !== -1) {
-      out += esc(raw.slice(pos, idx)) + '<mark>' + esc(raw.slice(idx, idx + q.length)) + '</mark>';
+    var mapped = normalizeWithMap(raw);
+    var out = '', pos = 0, rawPos = 0, idx;
+    while ((idx = mapped.text.indexOf(q, pos)) !== -1) {
+      var start = mapped.starts[idx];
+      var end = mapped.ends[idx + q.length - 1];
+      out += esc(raw.slice(rawPos, start))
+        + '<mark>' + esc(raw.slice(start, end)) + '</mark>';
       pos = idx + q.length;
+      rawPos = end;
     }
-    return out + esc(raw.slice(pos));
+    return out + esc(raw.slice(rawPos));
   }
 
   window.MarubatsuSearch = {
