@@ -41,6 +41,7 @@
           <button type="button" data-tab="grammar" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
           <button type="button" data-tab="foundations" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
           <button type="button" data-tab="feedback" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
+          <button type="button" data-tab="audit" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
         </div>
 
         <!-- Tab: Tu vung (chinh sua Kho) -->
@@ -243,6 +244,7 @@
             </div>
           </div>
 
+          <div id="grammarUndoBox" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-200 text-sm px-3.5 py-2.5 flex items-center gap-3 flex-wrap"><span id="grammarUndoText"></span><button id="grammarUndoBtn" type="button" class="h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Khôi phục</button></div>
           <div id="grammarErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
           <p id="grammarCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem điểm ngữ pháp.</p>
 
@@ -318,6 +320,7 @@
 
           <!-- Danh sach kien thuc nen tu API -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div id="foundationUndoBox" class="hidden m-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-200 text-sm px-3.5 py-2.5 flex items-center gap-3 flex-wrap"><span id="foundationUndoText"></span><button id="foundationUndoBtn" type="button" class="h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Khôi phục</button></div>
             <div id="foundationsList" class="divide-y divide-[#EDEDED] dark:divide-[#262626]"></div>
             <p id="foundationsEmptyText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có mục kiến thức nền nào.</p>
             <p id="foundationsCountText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] px-4 py-2">Đang tải kiến thức nền…</p>
@@ -375,8 +378,35 @@
           <div id="feedbackErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
           <div id="feedbackList" class="space-y-3"></div>
         </section>
+        <!-- Tab: Nhat ky quan tri (GET /admin/audit-log, chi admin) -->
+        <section id="tab-audit" class="hidden space-y-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <p id="auditCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải nhật ký…</p>
+            <button id="auditReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
+            <div class="ml-auto flex items-center gap-2">
+              <button id="auditPrevBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm disabled:opacity-40">Trước</button>
+              <button id="auditNextBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm disabled:opacity-40">Tiếp</button>
+            </div>
+          </div>
+          <div id="auditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+          <div id="auditList" class="space-y-3"></div>
+        </section>
       </div>
     </main>
+<!-- Modal xac nhan xoa mem trong trang (thay window.confirm: hop thoai
+     native bi trinh duyet tu dong huy trong mot so moi truong, bam Xoa
+     khong hien gi va khong xoa duoc — loi QA live 12/12) -->
+<div id="adminConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50" data-close-admin-confirm></div>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmText">
+    <h2 class="font-bold text-lg">Xác nhận xóa mềm</h2>
+    <p id="adminConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
+    <div class="flex gap-2.5 justify-end">
+      <button type="button" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="adminConfirmOkBtn" class="h-11 px-4 rounded-xl bg-red-600 text-white font-semibold hover:opacity-90">Xóa mềm</button>
+    </div>
+  </div>
+</div>
 <!-- Modal sua tu vung (Kho) -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
@@ -518,7 +548,7 @@
     </form>
   </div>
 </div>
-<script src="assets/auth.6b1aff65640d.js" defer></script>
+<script src="assets/auth.6d4be61ff03d.js" defer></script>
 <script src="assets/search.3a690858a5c7.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -642,7 +672,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* ---- Tab ---- */
-  var TABS = ['vocab', 'accounts', 'grammar', 'foundations', 'feedback'];
+  var TABS = ['vocab', 'accounts', 'grammar', 'foundations', 'feedback', 'audit'];
   function showTab(name) {
     TABS.forEach(function (t) {
       var sec = $('tab-' + t);
@@ -661,8 +691,68 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   document.querySelectorAll('[data-tab]').forEach(function (btn) {
-    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); });
+    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); if (btn.dataset.tab === 'audit') loadAudit(); });
   });
+
+  /* ---- Xac nhan xoa mem trong trang (thay window.confirm) ---- */
+  var adminConfirmResolve = null;
+  function confirmAdminDelete(message) {
+    return new Promise(function (resolve) {
+      adminConfirmResolve = resolve;
+      $('adminConfirmText').textContent = message;
+      $('adminConfirmModal').classList.remove('hidden');
+      $('adminConfirmOkBtn').focus();
+    });
+  }
+  function closeAdminConfirm(ok) {
+    $('adminConfirmModal').classList.add('hidden');
+    if (adminConfirmResolve) { var r = adminConfirmResolve; adminConfirmResolve = null; r(ok); }
+  }
+  $('adminConfirmOkBtn').addEventListener('click', function () { closeAdminConfirm(true); });
+  document.querySelectorAll('[data-close-admin-confirm]').forEach(function (el) {
+    el.addEventListener('click', function () { closeAdminConfirm(false); });
+  });
+
+  /* ---- Tab Nhat ky: GET /admin/audit-log (chi admin, phan trang) ---- */
+  var auditOffset = 0, auditTotal = 0, auditLoaded = false;
+  var AUDIT_LIMIT = 50;
+  function loadAudit(force) {
+    if (auditLoaded && !force) return;
+    var list = $('auditList'), count = $('auditCountText'), errBox = $('auditErrorBox');
+    if (count) count.textContent = 'Đang tải nhật ký…';
+    if (errBox) errBox.classList.add('hidden');
+    MarubatsuAuth.api('/admin/audit-log?limit=' + AUDIT_LIMIT + '&offset=' + auditOffset).then(function (data) {
+      auditLoaded = true;
+      var items = (data && data.items) || [];
+      auditTotal = (data && data.total) || 0;
+      if (count) count.textContent = auditTotal + ' dòng nhật ký' + (auditTotal ? ' · hiển thị ' + (auditOffset + 1) + '–' + (auditOffset + items.length) : '');
+      $('auditPrevBtn').disabled = auditOffset <= 0;
+      $('auditNextBtn').disabled = auditOffset + items.length >= auditTotal;
+      if (!items.length) {
+        list.innerHTML = '<p class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chưa có thao tác quản trị nào được ghi.</p>';
+        return;
+      }
+      list.innerHTML = items.map(function (it) {
+        var when = it.created_at ? new Date(it.created_at).toLocaleString('vi-VN') : '';
+        var summary = it.summary ? JSON.stringify(it.summary) : '';
+        return '<div class="rounded-2xl border border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#1C1C1E] p-4 space-y-1">' +
+          '<div class="flex items-center gap-2 flex-wrap text-xs text-[#6B7280] dark:text-[#9CA3AF]">' +
+          '<span class="font-semibold">' + escFb(it.action || '') + '</span>' +
+          '<span>' + escFb(it.target_type || '') + '</span><span>' + escFb(when) + '</span></div>' +
+          (summary ? '<p class="text-sm break-words">' + escFb(summary) + '</p>' : '') +
+          '</div>';
+      }).join('');
+    }).catch(function (e) {
+      if (count) count.textContent = '';
+      if (errBox) {
+        errBox.textContent = 'Chưa tải được nhật ký quản trị (' + (e && e.status ? e.status : 'lỗi mạng') + ').';
+        errBox.classList.remove('hidden');
+      }
+    });
+  }
+  $('auditReloadBtn').addEventListener('click', function () { loadAudit(true); });
+  $('auditPrevBtn').addEventListener('click', function () { auditOffset = Math.max(0, auditOffset - AUDIT_LIMIT); loadAudit(true); });
+  $('auditNextBtn').addEventListener('click', function () { auditOffset += AUDIT_LIMIT; loadAudit(true); });
 
   /* ---- Tab Gop y: GET /admin/feedback, danh dau da xu ly
    * PATCH /admin/feedback/{id} {is_resolved:true}. Truong phong thu:
@@ -1384,6 +1474,24 @@ document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[data-close-grammar-modal]').forEach(function (el) {
     el.addEventListener('click', closeGrammarModal);
   });
+  var lastDeletedGrammar = null;
+  function showGrammarUndo(g) {
+    lastDeletedGrammar = g;
+    $('grammarUndoText').textContent = 'Đã xóa mềm điểm ngữ pháp "' + (g.title || '') + '".';
+    $('grammarUndoBox').classList.remove('hidden');
+  }
+  $('grammarUndoBtn').addEventListener('click', function () {
+    if (!lastDeletedGrammar) return;
+    var g = lastDeletedGrammar;
+    A.adminUpdateGrammar(g.id, { is_deleted: false }).then(function (u) {
+      if (!grammarPoints.some(function (x) { return String(x.id) === String(g.id); })) grammarPoints.push(u || g);
+      lastDeletedGrammar = null;
+      $('grammarUndoBox').classList.add('hidden');
+      renderGrammar();
+    }).catch(function (err) {
+      showBox('grammarErrorBox', (err && err.message) || 'Khôi phục điểm ngữ pháp thất bại.');
+    });
+  });
   $('grammarList').addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
     if (!el) return;
@@ -1403,10 +1511,13 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (el.dataset.action === 'delete-grammar') {
       /* DELETE /catalog/kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
-      if (!window.confirm('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)')) return;
-      A.adminDeleteGrammar(id).then(function () {
-        grammarPoints = grammarPoints.filter(function (x) { return String(x.id) !== String(id); });
-        renderGrammar();
+      confirmAdminDelete('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)').then(function (ok) {
+        if (!ok) return;
+        return A.adminDeleteGrammar(id).then(function () {
+          grammarPoints = grammarPoints.filter(function (x) { return String(x.id) !== String(id); });
+          renderGrammar();
+          showGrammarUndo(g);
+        });
       }).catch(function (err) {
         showBox('grammarErrorBox', (err && err.message) || 'Xóa điểm ngữ pháp thất bại.');
       });
@@ -1445,11 +1556,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!g) return;
     /* Nut nay ten "HardDelete" nhung API DELETE /catalog/kho/grammar la XOA MEM
        (giam doc nhan 10/12 ~22:06) — xoa mem, khoi phuc qua PATCH. */
-    if (!window.confirm('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)')) return;
-    A.adminDeleteGrammar(editingGrammarId).then(function () {
-      grammarPoints = grammarPoints.filter(function (x) { return String(x.id) !== String(editingGrammarId); });
-      renderGrammar();
-      closeGrammarModal();
+    var deleteId = editingGrammarId;
+    confirmAdminDelete('Xóa điểm ngữ pháp "' + (g.title || '') + '"? (Xóa mềm — khôi phục được.)').then(function (ok) {
+      if (!ok) return;
+      return A.adminDeleteGrammar(deleteId).then(function () {
+        grammarPoints = grammarPoints.filter(function (x) { return String(x.id) !== String(deleteId); });
+        renderGrammar();
+        closeGrammarModal();
+        showGrammarUndo(g);
+      });
     }).catch(function (err) {
       showBox('grammarEditErrorBox', (err && err.message) || 'Xóa điểm ngữ pháp thất bại.');
     });
@@ -1528,6 +1643,24 @@ document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[data-close-foundation-modal]').forEach(function (el) {
     el.addEventListener('click', closeFoundationModal);
   });
+  var lastDeletedFoundation = null;
+  function showFoundationUndo(f) {
+    lastDeletedFoundation = f;
+    $('foundationUndoText').textContent = 'Đã xóa mềm mục kiến thức nền "' + (f.topic || '') + '".';
+    $('foundationUndoBox').classList.remove('hidden');
+  }
+  $('foundationUndoBtn').addEventListener('click', function () {
+    if (!lastDeletedFoundation) return;
+    var f = lastDeletedFoundation;
+    A.adminUpdateFoundation(f.id, { is_deleted: false }).then(function (u) {
+      if (!foundations.some(function (x) { return String(x.id) === String(f.id); })) foundations.push(u || f);
+      lastDeletedFoundation = null;
+      $('foundationUndoBox').classList.add('hidden');
+      renderFoundations();
+    }).catch(function (err) {
+      showBox('foundationAddErrorBox', (err && err.message) || 'Khôi phục kiến thức nền thất bại.');
+    });
+  });
   $('foundationsList').addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
     if (!el) return;
@@ -1545,10 +1678,13 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (el.dataset.action === 'delete-foundation') {
       /* DELETE /kho/foundations/{id} — XOA MEM (tra FoundationOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
-      if (!window.confirm('Xóa mục kiến thức nền "' + (f.topic || '') + '"? (Xóa mềm — khôi phục được.)')) return;
-      A.adminDeleteFoundation(id).then(function () {
-        foundations = foundations.filter(function (x) { return String(x.id) !== String(id); });
-        renderFoundations();
+      confirmAdminDelete('Xóa mục kiến thức nền "' + (f.topic || '') + '"? (Xóa mềm — khôi phục được.)').then(function (ok) {
+        if (!ok) return;
+        return A.adminDeleteFoundation(id).then(function () {
+          foundations = foundations.filter(function (x) { return String(x.id) !== String(id); });
+          renderFoundations();
+          showFoundationUndo(f);
+        });
       }).catch(function (err) {
         showBox('foundationAddErrorBox', (err && err.message) || 'Xóa kiến thức nền thất bại.');
       });
@@ -1583,11 +1719,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!editingFoundationId) return;
     var f = foundations.find(function (x) { return String(x.id) === String(editingFoundationId); });
     if (!f) return;
-    if (!window.confirm('Xóa mục kiến thức nền "' + (f.topic || '') + '"? (Xóa mềm — khôi phục được.)')) return;
-    A.adminDeleteFoundation(editingFoundationId).then(function () {
-      foundations = foundations.filter(function (x) { return String(x.id) !== String(editingFoundationId); });
-      renderFoundations();
-      closeFoundationModal();
+    var deleteId = editingFoundationId;
+    confirmAdminDelete('Xóa mục kiến thức nền "' + (f.topic || '') + '"? (Xóa mềm — khôi phục được.)').then(function (ok) {
+      if (!ok) return;
+      return A.adminDeleteFoundation(deleteId).then(function () {
+        foundations = foundations.filter(function (x) { return String(x.id) !== String(deleteId); });
+        renderFoundations();
+        closeFoundationModal();
+        showFoundationUndo(f);
+      });
     }).catch(function (err) {
       showBox('foundationEditErrorBox', (err && err.message) || 'Xóa kiến thức nền thất bại.');
     });

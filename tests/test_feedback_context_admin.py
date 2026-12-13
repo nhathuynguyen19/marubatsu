@@ -1,7 +1,8 @@
 """Regression rollback UI nut gop y theo ngu canh (Chu tich yeu cau).
 
-Khoa: khong con icon/banner/payload context phia nguoi dung; giu
-migration/API V29 va Admin loc/hien context_type/context_id/page.
+Khoa: khong con icon/banner context da rollback; payload context chi
+con qua Gop y profile/footer (#387 da duyet/deploy); giu migration/API
+V29 va Admin loc/hien context_type/context_id/page.
 """
 from pathlib import Path
 
@@ -15,8 +16,7 @@ def test_context_ui_rolled_back():
     assert not (ROOT / "frontend/assets/feedback-context.js").exists()
     assert "feedback-context.js" not in LAYOUT
     assert "feedbackContextBanner" not in LAYOUT_JS
-    assert "payload.context_type" not in LAYOUT_JS
-    assert "payload.context_id" not in LAYOUT_JS
+    assert "fb-ctx-btn" not in LAYOUT_JS
     assert "[Ngữ cảnh: " not in LAYOUT_JS
 
 
