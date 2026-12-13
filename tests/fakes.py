@@ -558,6 +558,65 @@ class FakeWordOccurrenceRepository(FakeEntityRepository[WordOccurrence]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, WordOccurrence)
 
+    def _word_visible(self, occ, *, only_public=False) -> bool:
+        word = self._store.table(Word).get(occ.word_id)
+        if word is None:
+            return False
+        return _visible(
+            word,
+            include_deleted=False,
+            include_inactive=False,
+            only_public=only_public,
+        )
+
+    async def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+        include_deleted_word: bool = False,
+    ) -> list[WordOccurrence]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if _visible(
+                r,
+                include_deleted=include_deleted,
+                include_inactive=include_inactive,
+                only_public=only_public,
+            )
+            and (
+                include_deleted_word
+                or self._word_visible(r, only_public=only_public)
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
+    async def version_stats(
+        self, *, only_public: bool = False
+    ) -> tuple[datetime | None, int]:
+        stamps = []
+        count = 0
+        for occ in self._rows():
+            if only_public and getattr(occ, "is_public", True) is False:
+                continue
+            word = self._store.table(Word).get(occ.word_id)
+            if word is not None and not (
+                only_public
+                and getattr(word, "is_public", True) is False
+            ):
+                stamp = word.edited_at or word.created_at
+                if stamp is not None:
+                    stamps.append(stamp)
+            if occ.edited_at is not None:
+                stamps.append(occ.edited_at)
+            if self._word_visible(occ, only_public=only_public):
+                count += 1
+        return (max(stamps) if stamps else None, count)
+
     def _check_unique(self, entity: WordOccurrence, exclude: Any) -> None:
         for row in self._rows():
             if row is exclude or row.id == entity.id:
@@ -583,12 +642,14 @@ class FakeWordOccurrenceRepository(FakeEntityRepository[WordOccurrence]):
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
         rows = [
             r
             for r in self._sorted(self._rows())
             if r.lesson_id == lesson_id
             and _visible(r, include_deleted=True, include_inactive=True, only_public=only_public)
+            and (include_deleted_word or self._word_visible(r, only_public=only_public))
         ]
         return _page(rows, offset=offset, limit=limit)
 
@@ -599,12 +660,14 @@ class FakeWordOccurrenceRepository(FakeEntityRepository[WordOccurrence]):
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
         rows = [
             r
             for r in self._sorted(self._rows())
             if r.word_id == word_id
             and _visible(r, include_deleted=True, include_inactive=True, only_public=only_public)
+            and (include_deleted_word or self._word_visible(r, only_public=only_public))
         ]
         return _page(rows, offset=offset, limit=limit)
 
@@ -1242,7 +1305,19 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 or (user.email or "").endswith("@marubatsu.local")
             ):
                 continue
-            mine = [r for r in progress if r.user_id == user.id]
+            words_table = self._store.table(Word)
+            mine = [
+                r
+                for r in progress
+                if r.user_id == user.id
+                and (
+                    r.word_id is None
+                    or (
+                        words_table.get(r.word_id) is not None
+                        and not words_table[r.word_id].is_deleted
+                    )
+                )
+            ]
             rows.append(
                 {
                     "user_id": user.id,

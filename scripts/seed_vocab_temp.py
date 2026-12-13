@@ -175,24 +175,45 @@ async def main() -> None:
                 stats["lessons_inserted"] += 1
 
         # ---- Words (từ chính, id giữ nguyên trong vocab.json) ----
-        existing_words = {
-            (row.written_form, row.reading): row
-            for row in (await s.execute(select(Word))).scalars().all()
-        }
+        # Business xóa mềm (13/12): trùng chỉ theo written_form, gồm
+        # cả bản xóa mềm. Seed tự động KHÔNG khôi phục/tạo lại bản đã
+        # xóa mềm và không chèn occurrence trỏ vào nó — chỉ báo
+        # conflict. Trùng bản đang hiện (kể cả khác reading) thì liên
+        # kết occurrence vào bản hiện đó, không tạo bản thứ hai.
+        existing_by_form: dict[str, Word] = {}
+        for row in (await s.execute(select(Word))).scalars().all():
+            prev = existing_by_form.get(row.written_form)
+            if prev is None or (prev.is_deleted and not row.is_deleted):
+                existing_by_form[row.written_form] = row
         # lesson đầu tiên của mỗi từ chính (để gán words.lesson_id)
         first_lesson: dict[uuid.UUID, uuid.UUID] = {}
         for course_code, lesson_name, _kind, wid in appearances:
             kept_id = id_to_kept[wid]
             lid = lesson_ids[(course_code, lesson_name)]
             first_lesson.setdefault(kept_id, lid)
+        # id seed -> id đích trong DB (None = conflict xóa mềm, bỏ qua)
+        target_id: dict[uuid.UUID, uuid.UUID | None] = {}
+        conflicts_deleted_form: list[str] = []
         for key, w in kept.items():
-            if key in existing_words:
+            seed_id = uuid.UUID(w["id"])
+            existing = existing_by_form.get(w["word"])
+            if existing is not None and existing.is_deleted:
+                target_id[seed_id] = None
+                conflicts_deleted_form.append(w["word"])
+                stats["words_conflict_deleted_form"] += 1
+                continue
+            if existing is not None:
+                target_id[seed_id] = existing.id
                 stats["words_skipped"] += 1
                 continue
             meaning = w.get("meaning") or None
-            s.add(Word(id=uuid.UUID(w["id"]), lesson_id=first_lesson[uuid.UUID(w["id"])],
+            s.add(Word(id=seed_id, lesson_id=first_lesson[seed_id],
                        written_form=w["word"], reading=w["reading"], meaning=meaning))
+            target_id[seed_id] = seed_id
             stats["words_inserted"] += 1
+        if conflicts_deleted_form:
+            print("CONFLICT written_form đã xóa mềm (không khôi phục/tạo lại):",
+                  ", ".join(sorted(conflicts_deleted_form)))
 
         # ---- WordOccurrences: 1 dòng / lần xuất hiện ----
         existing_occs = {
@@ -201,7 +222,10 @@ async def main() -> None:
         }
         for course_code, lesson_name, _kind, wid in appearances:
             lid = lesson_ids[(course_code, lesson_name)]
-            kept_id = id_to_kept[wid]
+            kept_id = target_id.get(id_to_kept[wid])
+            if kept_id is None:
+                stats["occurrences_conflict_deleted_form"] += 1
+                continue
             if (lid, kept_id) in existing_occs:
                 stats["occurrences_skipped"] += 1
                 continue
@@ -239,7 +263,9 @@ async def main() -> None:
             for row in (await s.execute(select(WordCharacter))).scalars().all()
         }
         for key, w in kept.items():
-            wid = uuid.UUID(w["id"])
+            wid = target_id.get(uuid.UUID(w["id"]))
+            if wid is None:
+                continue
             for pos, ch in enumerate(w["word"]):
                 cid = char_ids.get(ch)
                 if cid is None:
