@@ -323,8 +323,14 @@
   // Tải lười file nét (24KB): lỗi thì trả null, modal vẫn hiện chữ tĩnh, không crash
   function loadStrokeData(){
     if (strokeDataPromise) return strokeDataPromise;
-    strokeDataPromise = fetch('assets/data/kana-strokes.json')
-      .then(function(r){ return r.ok ? r.json() : null; })
+    // Net kana cache lau dai IndexedDB qua MarubatsuCache: version
+    // written_characters chua doi thi 0 GET, doi moi pull 1 lan.
+    // Module chua san sang (hiem) thi fetch thang nhu cu.
+    var load = (window.MarubatsuCache && window.MarubatsuCache.getKanaStrokes)
+      ? window.MarubatsuCache.getKanaStrokes()
+      : fetch('assets/data/kana-strokes.json')
+          .then(function(r){ return r.ok ? r.json() : null; });
+    strokeDataPromise = load
       .then(function(d){ strokeData = d; return d; })
       .catch(function(){ return null; });
     return strokeDataPromise;

@@ -5,7 +5,7 @@ Bump CACHE moi lan noi dung doi de trinh duyet cai SW moi (ghi de so version o d
 import glob, os, json, re
 
 FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
-CACHE = 'marubatsu-v86'
+CACHE = 'marubatsu-v87'
 
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): SHELL precache
 # dung ten file co hash (assets/<ten>.<hash12>.<ext>) theo manifest do
@@ -65,6 +65,11 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  * - content-only/*.html: cache-first THUAN, khong fetch nen (Chu tich chot
  *   13/12: chua doi thi khong lay lai; ban moi do checkManifest khi dieu
  *   huong + bump CACHE moi release lo). Chi fetch khi cache chua co.
+ * - Bang chu cai (/kana, content-only/kana.html, kana-strokes.json):
+ *   cache lau dai rieng marubatsu-kana-long-v1, khong xoa khi bump CACHE,
+ *   cache-first thuan khong fetch nen; HTML chi tai lai khi manifest SHA
+ *   doi, net kana chi pull khi version written_characters doi (trang
+ *   fetch kem ?v=<version>, SW bypass duong do).
  * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
@@ -73,6 +78,9 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
 var CACHE = '%s';
+var LONG_CACHE = 'marubatsu-kana-long-v1';
+var KANA_LONG_PATHS = ['/kana', '/bang-chu-cai.html',
+  '/content-only/kana.html', '/assets/data/kana-strokes.json'];
 var SHELL = [
     %s
 ];
@@ -88,6 +96,17 @@ self.addEventListener('install', function (event) {
           return c.put('__manifest', new Response(JSON.stringify(m)));
         });
       });
+    }).then(function () {
+      // Chep san Bang chu cai vao cache lau dai (khong GET them: lay tu
+      // ban precache vua tai) de cac release sau khong tai lai khi chua doi.
+      return Promise.all([caches.open(CACHE), caches.open(LONG_CACHE)])
+        .then(function (pair) {
+          return Promise.all(KANA_LONG_PATHS.map(function (path) {
+            return pair[0].match(path).then(function (hit) {
+              return hit ? pair[1].put(path, hit) : null;
+            });
+          }));
+        });
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -95,7 +114,7 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -139,10 +158,28 @@ function checkManifest() {
           return fetch(f, { cache: 'reload' }).then(function (r) {
             /* Luu theo URL cuoi cung sau redirect (vd 'tra-cuu.html' -> '/lookup')
              * de khoa cache luon la route sach va khong lech URL phan hoi. */
-            if (r && r.status === 200) return c.put(new URL(r.url).pathname, r);
+            if (r && r.status === 200) {
+              var path = new URL(r.url).pathname;
+              var jobs2 = [c.put(path, r.clone())];
+              // HTML/net Bang chu cai doi that (SHA manifest doi) thi cap
+              // nhat ca cache lau dai; chua doi thi khong cham vao do.
+              if (KANA_LONG_PATHS.indexOf(path) !== -1) {
+                jobs2.push(caches.open(LONG_CACHE).then(function (lc) {
+                  return lc.put(path, r);
+                }));
+              }
+              return Promise.all(jobs2);
+            }
           }).catch(function () {});
         });
-        removed.forEach(function (f) { jobs.push(c.delete(f)); });
+        removed.forEach(function (f) {
+          jobs.push(c.delete(f));
+          if (KANA_LONG_PATHS.indexOf(f) !== -1) {
+            jobs.push(caches.open(LONG_CACHE).then(function (lc) {
+              return lc.delete(f);
+            }));
+          }
+        });
         return Promise.all(jobs).then(function () {
           return c.put('__manifest', new Response(JSON.stringify(manifest)));
         }).then(function () { return changed.length > 0 || removed.length > 0; });
@@ -202,6 +239,40 @@ self.addEventListener('fetch', function (event) {
   if (url.hostname === 'translate.google.com' ||
       url.pathname.indexOf('translate_tts') !== -1) return;
   if (url.pathname === '/catalog/delta') return;
+
+  // Bang chu cai: cache lau dai, cache-first thuan, khong fetch nen.
+  // ?v=<version> la duong pull net khi version written_characters doi
+  // (trang tu luu IndexedDB) — bypass SW + no-store phia trang.
+  if (url.origin === self.location.origin &&
+      KANA_LONG_PATHS.indexOf(url.pathname) !== -1) {
+    if (url.searchParams.has('v')) return;
+    var kanaPath = url.pathname;
+    var serveKanaLong = function () {
+      return caches.open(LONG_CACHE).then(function (lc) {
+        return lc.match(kanaPath).then(function (hit) {
+          if (hit) return hit;
+          return caches.match(kanaPath).then(function (shellHit) {
+            if (shellHit) {
+              lc.put(kanaPath, shellHit.clone());
+              return shellHit;
+            }
+            return fetch(req).then(function (res) {
+              if (res && res.status === 200) lc.put(kanaPath, res.clone());
+              return res;
+            });
+          });
+        });
+      });
+    };
+    if (req.mode === 'navigate') {
+      // HTML chi tai lai khi manifest SHA doi (checkManifest cap nhat
+      // cache lau dai); chua doi thi tra cache, 0 GET HTML.
+      event.respondWith(checkManifest().then(serveKanaLong).catch(serveKanaLong));
+    } else {
+      event.respondWith(serveKanaLong());
+    }
+    return;
+  }
 
   // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,
   // khong co thi ve trang Hoc.

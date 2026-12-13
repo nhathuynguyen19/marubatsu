@@ -408,7 +408,7 @@
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
-<script src="assets/offline-data.873c2c635b0b.js" defer></script>
+<script src="assets/offline-data.c87ad372ed63.js" defer></script>
 <script src="assets/chatbot.5fb65b691c57.js" defer></script>
 <!-- ============ MODAL CHI TIẾT CHỮ ============ -->
 <div id="kanaModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-5">
@@ -504,8 +504,14 @@
   // Tải lười file nét (24KB): lỗi thì trả null, modal vẫn hiện chữ tĩnh, không crash
   function loadStrokeData(){
     if (strokeDataPromise) return strokeDataPromise;
-    strokeDataPromise = fetch('assets/data/kana-strokes.json')
-      .then(function(r){ return r.ok ? r.json() : null; })
+    // Net kana cache lau dai IndexedDB qua MarubatsuCache: version
+    // written_characters chua doi thi 0 GET, doi moi pull 1 lan.
+    // Module chua san sang (hiem) thi fetch thang nhu cu.
+    var load = (window.MarubatsuCache && window.MarubatsuCache.getKanaStrokes)
+      ? window.MarubatsuCache.getKanaStrokes()
+      : fetch('assets/data/kana-strokes.json')
+          .then(function(r){ return r.ok ? r.json() : null; });
+    strokeDataPromise = load
       .then(function(d){ strokeData = d; return d; })
       .catch(function(){ return null; });
     return strokeDataPromise;
