@@ -163,6 +163,8 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
     """Lần xuất hiện (từ liên kết) — KHÔNG có cột position, KHÔNG cờ.
 
     Gỡ lần xuất hiện là xóa vật lý dòng; lập lại được từ dữ liệu gốc.
+    Occurrence của từ đã xóa mềm giữ trong DB nhưng loại khỏi đọc
+    hiện hành/counts/delta (``include_deleted_word=True`` mới lấy).
     """
 
     async def get_by_lesson_and_word(
@@ -179,6 +181,7 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
         """Mọi lần xuất hiện trong một bài (từ nào xuất hiện ở bài này).
 
@@ -193,6 +196,7 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
         offset: int = 0,
         limit: int = 100,
         only_public: bool = False,
+        include_deleted_word: bool = False,
     ) -> list[WordOccurrence]:
         """Mọi lần xuất hiện của một từ (từ này ở những bài nào).
 
@@ -205,7 +209,7 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
     ) -> tuple[datetime | None, int]:
         """(timestamp thay đổi mới nhất, số dòng) — COUNT + MAX tổng
         hợp cho GET /sync/version (cache-delta, V5: MAX(edited_at));
-        occurrences không có cờ xóa mềm nên count là toàn bộ dòng;
+        count chỉ tính occurrence của từ đang hiện;
         None khi chưa có timestamp nào. Q2 cache server (V10): ``only_public=True`` thì
         MAX + COUNT chỉ tính trên dòng công khai."""
         ...

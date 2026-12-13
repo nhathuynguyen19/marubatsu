@@ -768,6 +768,29 @@ class CatalogCache:
                 max(self.versions.words.version, _word_effective(word)),
                 len(self.words),
             )
+            # Business xóa mềm (13/12): occurrence của từ đã xóa/nháp
+            # loại khỏi RAM/counts/delta (DB vẫn giữ để khôi phục);
+            # khôi phục thì occurrence không còn trong RAM nên đánh
+            # dirty để tái kiểm tra ngay sau ghi reload từ DB.
+            if not public_visible:
+                occ_ids = self.by_word.pop(word.id, [])
+                for occ_id in occ_ids:
+                    self.occurrences.pop(occ_id, None)
+                    self.occurrences_json.pop(occ_id, None)
+                if occ_ids or was_visible:
+                    self.versions = _bump_versions(
+                        self.versions,
+                        "occurrences",
+                        max(
+                            self.versions.occurrences.version,
+                            _word_effective(word),
+                        ),
+                        len(self.occurrences),
+                    )
+                    self.dirty.add("written_characters")
+            elif was_deleted:
+                self.dirty.add("occurrences")
+                self.dirty.add("written_characters")
 
     async def apply_word_hard_deleted(self, word_id: UUID) -> None:
         """Write-through xóa hẳn 1 từ (§5.5): gỡ từ khỏi `words` /

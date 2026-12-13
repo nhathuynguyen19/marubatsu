@@ -1719,6 +1719,10 @@
       if (!ctx.isEdit && ctx.onDone) ctx.onDone(w);
       return;
     }
+    if (kind === 'blocked_deleted_kho') {
+      handleSaveFailure(ctx, 'Từ này đã bị xóa mềm trong Kho — hãy khôi phục bản cũ ở Quản trị thay vì tạo mới.');
+      return;
+    }
     if (kind === 'blocked') {
       /* Du phong: trung Kho cung bai tra `linked` (ca user lan admin)
          theo luat (a1) lam lai (anh duyet 11/12 ~07:03) — khong con
