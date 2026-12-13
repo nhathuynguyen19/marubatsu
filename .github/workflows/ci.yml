@@ -51,3 +51,4 @@ jobs:
           tests/test_seo.py
           tests/test_lookup_progressive_regression.py
           tests/test_grammar_progressive_regression.py
+          tests/test_search_unicode_regression.py

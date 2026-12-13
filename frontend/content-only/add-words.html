@@ -1122,8 +1122,13 @@
     if (window.MarubatsuSearch && window.MarubatsuSearch.matches) {
       return window.MarubatsuSearch.matches(w, q);
     }
-    var needle = String(q).toLowerCase();
-    return (w.written_form + ' ' + w.reading + ' ' + w.meaning).toLowerCase().indexOf(needle) !== -1;
+    var fold = function (s) {
+      return String(s || '').normalize('NFC').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toLowerCase();
+    };
+    return fold(w.written_form + ' ' + w.reading + ' ' + w.meaning)
+      .indexOf(fold(q)) !== -1;
   }
   /* Cac dong khop bo loc hien tai (khoa/bai/search), theo thu tu trong DOM.
      Phan trang cat lat tu danh sach nay (loc truoc, phan trang sau). */
@@ -2224,6 +2229,6 @@
   }
 })();
 </script>
-<script src="assets/search.3a690858a5c7.js" defer></script>
+<script src="assets/search.6e4edc983b38.js" defer></script>
 <script src="assets/auth.8293d095475a.js" defer></script>
 </div>
