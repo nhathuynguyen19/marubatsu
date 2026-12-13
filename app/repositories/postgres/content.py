@@ -26,6 +26,7 @@ from app.models import (
     WordOccurrence,
     WrittenCharacter,
 )
+from app.search_text import normalize_search_text, search_text_matches
 from app.repositories.protocols.content import (
     CourseRepository,
     GrammarFoundationRepository,
@@ -488,48 +489,47 @@ class PostgresGrammarPointRepository(
             stmt = stmt.where(GrammarPoint.course_id == course_id)
         if lesson_id is not None:
             stmt = stmt.where(GrammarPoint.lesson_id == lesson_id)
-        if query:
-            like = f"%{query}%"
-            stmt = stmt.where(
-                or_(
-                    GrammarPoint.title.ilike(like),
-                    GrammarPoint.pattern.ilike(like),
-                    GrammarPoint.meaning_vi.ilike(like),
-                    GrammarPoint.formula.ilike(like),
-                    GrammarPoint.search_keywords.ilike(like),
-                    GrammarPoint.id.in_(
-                        select(GrammarExample.grammar_point_id).where(
-                            or_(
-                                GrammarExample.sentence_jp.ilike(like),
-                                GrammarExample.meaning_vi.ilike(like),
-                            )
-                        )
-                    ),
-                )
-            )
-        if tag:
-            stmt = stmt.where(
-                GrammarPoint.id.in_(
-                    select(GrammarPointTag.grammar_point_id)
-                    .join(
-                        GrammarTag,
-                        GrammarTag.id
-                        == GrammarPointTag.grammar_tag_id,
-                    )
-                    .where(
-                        or_(
-                            GrammarTag.name.ilike(tag),
-                            GrammarTag.slug.ilike(tag),
-                        )
-                    )
-                )
-            )
-        stmt = (
-            stmt.order_by(GrammarPoint.sort_order, *self._pk_order())
-            .offset(offset)
-            .limit(limit)
+        stmt = stmt.order_by(
+            GrammarPoint.sort_order, *self._pk_order()
         )
+        if not query and not tag:
+            stmt = stmt.offset(offset).limit(limit)
         rows = list((await self._session.execute(stmt)).scalars().all())
+        if query or tag:
+            # SQL ILIKE phan biet NFC/NFD va dau tieng Viet. Loc bang
+            # chuan hoa dung chung tren tap ung vien khoa/bai (320
+            # diem) roi moi phan trang, de query/data o dang nao cung
+            # khop nhu frontend.
+            tag_norm = normalize_search_text(tag).strip()
+            filtered = []
+            for point in rows:
+                if query and not search_text_matches(
+                    query,
+                    point.title,
+                    point.pattern,
+                    point.usage,
+                    point.meaning_vi,
+                    point.formula,
+                    point.notes,
+                    point.search_keywords,
+                    " ".join(
+                        f"{example.get('sentence_jp', '')} "
+                        f"{example.get('meaning_vi') or ''}"
+                        for example in point.examples_list
+                    ),
+                ):
+                    continue
+                if tag_norm:
+                    tag_values = {
+                        normalize_search_text(value).strip()
+                        for link in point.tag_links
+                        if link.tag is not None
+                        for value in (link.tag.name, link.tag.slug)
+                    }
+                    if tag_norm not in tag_values:
+                        continue
+                filtered.append(point)
+            rows = filtered[offset : offset + limit]
         await self._attach_foundations(rows)
         return rows
 

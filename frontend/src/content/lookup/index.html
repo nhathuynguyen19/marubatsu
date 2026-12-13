@@ -278,7 +278,7 @@
      * nhung tim khong ra. */
     return window.MarubatsuSearch && window.MarubatsuSearch.normalize
       ? window.MarubatsuSearch.normalize(pageSearch.value || '').trim()
-      : (pageSearch.value || '').trim().toLowerCase();
+      : String(pageSearch.value || '').normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
   }
 
   function wordMatches(w, q){
