@@ -205,8 +205,34 @@ def cache_control(path: str) -> str:
     return "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800"
 
 
+def _counts_from_request(request: Request | None) -> dict | None:
+    """Counts tu cache backend (RAM, nguon database) cho SEO dong.
+
+    Cache chua san -> None (seo bo so lieu, khong ghi cung so cu).
+    Khong query DB o duong phuc vu HTML: versions da duoc preload +
+    tai kiem tra 60s/dirty boi CatalogCache."""
+    if request is None:
+        return None
+    cache = getattr(request.app.state, "catalog_cache", None)
+    versions = getattr(cache, "versions", None) if cache else None
+    if versions is None or not getattr(cache, "available", False):
+        return None
+    return {
+        name: getattr(versions, name).count
+        for name in (
+            "courses", "lessons", "words", "occurrences",
+            "grammar_points", "kanji", "foundations",
+            "written_characters",
+        )
+    }
+
+
 def _serve_html(
-    root: Path, rel_file: str, status: int = 200, route: str | None = None
+    root: Path,
+    rel_file: str,
+    status: int = 200,
+    route: str | None = None,
+    request: Request | None = None,
 ) -> Response:
     """Doc 1 file .html, chen SEO meta/canonical truoc </head> va
     INJECT (luu version vao window.__marubatsuVersion) truoc </body>
@@ -220,7 +246,7 @@ def _serve_html(
     head_marker = b"</head>"
     head_idx = data.lower().find(head_marker)
     if head_idx >= 0:
-        data = data[:head_idx] + seo_head_tags(route) + data[head_idx:]
+        data = data[:head_idx] + seo_head_tags(route, request, _counts_from_request(request)) + data[head_idx:]
     marker = b"</body>"
     idx = data.lower().rfind(marker)
     if idx >= 0:
@@ -250,10 +276,12 @@ def _not_found_page(root: Path) -> Response:
     raise HTTPException(status_code=404, detail="Not Found")
 
 
-def _resolve(root: Path, urlpath: str) -> Response:
+def _resolve(
+    root: Path, urlpath: str, request: Request | None = None
+) -> Response:
     """Giai quyet 1 duong dan nhu serve.py (da bo dau '/' cuoi, tru '/')."""
     if urlpath in ROUTES:
-        return _serve_html(root, ROUTES[urlpath], route=urlpath)
+        return _serve_html(root, ROUTES[urlpath], route=urlpath, request=request)
     if urlpath in OLD_ROUTES:
         return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
     if urlpath == "/index":
@@ -276,7 +304,7 @@ def _resolve(root: Path, urlpath: str) -> Response:
         candidate = candidate / "index.html"
     if candidate.is_file():
         if candidate.suffix == ".html":
-            return _serve_html(root, str(candidate.relative_to(root)))
+            return _serve_html(root, str(candidate.relative_to(root)), request=request)
         return _serve_file(root, candidate)
     return _not_found_page(root)
 
@@ -303,8 +331,8 @@ def create_frontend_router(root: Path) -> APIRouter:
     for clean_path in ROUTES:
 
         def _make_handler(rel_file: str, route: str):
-            async def _handler():
-                return _serve_html(root, rel_file, route=route)
+            async def _handler(request: Request):
+                return _serve_html(root, rel_file, route=route, request=request)
 
             return _handler
 
@@ -321,7 +349,7 @@ def create_frontend_router(root: Path) -> APIRouter:
         if len(urlpath) > 1 and urlpath.endswith("/"):
             urlpath = urlpath.rstrip("/")
         if urlpath in ROUTES or urlpath in OLD_ROUTES:
-            return _resolve(root, urlpath)
+            return _resolve(root, urlpath, request)
         # Duong dan API la ma (vd /study/xyz): tra 404 JSON nhu FastAPI.
         stripped = urlpath.lstrip("/")
         if stripped.startswith(API_PREFIXES):

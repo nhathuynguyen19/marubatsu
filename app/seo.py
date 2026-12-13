@@ -78,7 +78,9 @@ PUBLIC_PAGES: dict[str, tuple[str, str, float]] = {
     ),
     "/gioi-thieu": (
         "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto | Học từ vựng A1–A2 theo bài",
-        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: 66 bài, 2.368 từ, 113 điểm ngữ pháp, 891 kanji, 1.039 chữ luyện viết theo thứ tự nét, ôn cách quãng để nhớ lâu. Học thử miễn phí, không cần tài khoản.",
+        # Counts dong tu database (cache backend): {lessons}/{words}/...
+        # chi dien khi co counts; khong co thi bo cau so lieu (khong ghi cung).
+        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: {lessons} bài, {words} từ, {grammar_points} điểm ngữ pháp, {kanji} kanji, {written_characters} chữ luyện viết theo thứ tự nét, ôn cách quãng để nhớ lâu. Học thử miễn phí, không cần tài khoản.",
         0.9,
     ),
     "/privacy-policy": (
@@ -146,12 +148,48 @@ def public_routes() -> list[str]:
     return [route for route in PUBLIC_PAGES if route in ROUTES]
 
 
-def seo_head_tags(route: str | None, request: Request | None = None) -> bytes:
-    """Meta description/canonical/OG/robots + verify, chen truoc </head>."""
+_COUNT_KEYS = (
+    "courses", "lessons", "words", "occurrences", "grammar_points",
+    "kanji", "foundations", "written_characters",
+)
+
+
+def _fmt_count(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def _fill_counts(template: str, counts: dict | None) -> str:
+    """Dien counts dong vao mo ta SEO. Thieu counts (cache backend chua
+    san) thi bo phan so lieu thay vi ghi cung so cu co the sai."""
+    if "{" not in template:
+        return template
+    if counts and all(isinstance(counts.get(k), int) for k in _COUNT_KEYS):
+        return template.format(
+            **{k: _fmt_count(counts[k]) for k in _COUNT_KEYS}
+        )
+    return (
+        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. "
+        "Học từ vựng Marugoto A1–A2 theo bài, viết tay từng chữ theo "
+        "thứ tự nét, ôn cách quãng để nhớ lâu. "
+        "Học thử miễn phí, không cần tài khoản."
+    )
+
+
+def seo_head_tags(
+    route: str | None,
+    request: Request | None = None,
+    counts: dict | None = None,
+) -> bytes:
+    """Meta description/canonical/OG/Twitter/JSON-LD + verify.
+
+    `counts` lay tu cache backend (CatalogCache.versions, nguon
+    database, tai kiem tra 60s/dirty) de crawler thay so dung ma
+    khong ghi cung trong source."""
     base = base_url(request)
     tags: list[str] = []
     if route in PUBLIC_PAGES:
         title, description, _priority = PUBLIC_PAGES[route]
+        description = _fill_counts(description, counts)
         canonical = base + ("/" if route == "/" else route)
         tags.append(f'<meta name="description" content="{html_escape(description, quote=True)}">')
         tags.append('<meta name="robots" content="index,follow">')
@@ -165,8 +203,19 @@ def seo_head_tags(route: str | None, request: Request | None = None) -> bytes:
             tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/og-gioi-thieu-1200x630.png", quote=True)}">')
             tags.append('<meta property="og:image:width" content="1200">')
             tags.append('<meta property="og:image:height" content="630">')
-            tags.append('<meta property="og:image:alt" content="Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: 66 bài, 2.368 từ, 113 ngữ pháp, 891 kanji, 1.039 chữ luyện viết theo thứ tự nét">')
+            og_alt = _fill_counts(
+                "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. "
+                "Học từ vựng Marugoto A1–A2 theo bài: {lessons} bài, "
+                "{words} từ, {grammar_points} ngữ pháp, {kanji} kanji, "
+                "{written_characters} chữ luyện viết theo thứ tự nét",
+                counts,
+            )
+            tags.append(f'<meta property="og:image:alt" content="{html_escape(og_alt, quote=True)}">')
             tags.append('<meta name="twitter:card" content="summary_large_image">')
+            tags.append(f'<meta name="twitter:title" content="{html_escape(title, quote=True)}">')
+            tags.append(f'<meta name="twitter:description" content="{html_escape(description, quote=True)}">')
+            tags.append(f'<meta name="twitter:image" content="{html_escape(base + "/assets/img/og-gioi-thieu-1200x630.png", quote=True)}">')
+            tags.append(f'<meta name="twitter:image:alt" content="{html_escape(og_alt, quote=True)}">')
         else:
             tags.append(f'<meta property="og:image" content="{html_escape(base + "/assets/img/icon-marubatsu-128.png", quote=True)}">')
             tags.append('<meta name="twitter:card" content="summary">')
