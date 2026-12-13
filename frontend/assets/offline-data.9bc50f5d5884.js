@@ -142,6 +142,7 @@
   var KEY_VERSIONS = 'catalog:versions';
   var KEY_SCHEMA = 'catalog:schema';
   var GROUP_NAMES = ['courses', 'lessons', 'words', 'grammar_points', 'occurrences'];
+  var VERSION_GROUP_NAMES = GROUP_NAMES.concat(['kanji', 'foundations', 'written_characters']);
   var memStore = {}; // fallback bộ nhớ khi IndexedDB không dùng được
 
   function groupKey(group) { return 'catalog:groups:' + group; }
@@ -283,7 +284,7 @@
     if (!versions || typeof versions !== 'object') return null;
     var groups = {};
     var src = versions.groups && typeof versions.groups === 'object' ? versions.groups : versions;
-    GROUP_NAMES.forEach(function (g) {
+    VERSION_GROUP_NAMES.forEach(function (g) {
       if (src[g] && typeof src[g] === 'object' && src[g].version) groups[g] = { version: src[g].version, count: src[g].count };
     });
     return {
@@ -315,7 +316,80 @@
    * marubatsu-sidebar-stats (giu due da luu) roi phat su kien de
    * layout/Study render lai. Tong that khi catalog tai du se ghi de
    * (catalogTotalWords) nhu cu. */
+  /* Counts dong tu database (Chu tich chot 13/12): mot nguon chung
+   * /sync/version (backend cache truoc DB, tai kiem tra 60s/dirty).
+   * Client render cache may truoc, load moi kiem version 1 lan
+   * (throttle 60s chong bao request); version/counts doi moi cap
+   * nhat cache + moi [data-count], khong doi thi giu nguyen, offline
+   * giu cache. Khong ghi cung so nao trong HTML/source. */
+  var COUNT_KEYS = ['courses', 'lessons', 'words', 'occurrences',
+    'grammar_points', 'kanji', 'foundations', 'written_characters'];
+  var COUNTS_KEY = 'marubatsu-catalog-counts-v1';
+  function formatCount(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function countsFromRemote(remote) {
+    if (!remote || !remote.catalog_version) return null;
+    var counts = {};
+    for (var i = 0; i < COUNT_KEYS.length; i++) {
+      var g = remote[COUNT_KEYS[i]];
+      if (!g || typeof g.count !== 'number') return null;
+      counts[COUNT_KEYS[i]] = g.count;
+    }
+    return { catalog_version: remote.catalog_version, counts: counts };
+  }
+  function cachedCounts() {
+    try {
+      var d = JSON.parse(localStorage.getItem(COUNTS_KEY) || 'null');
+      if (!d || !d.counts) return null;
+      for (var i = 0; i < COUNT_KEYS.length; i++) {
+        if (typeof d.counts[COUNT_KEYS[i]] !== 'number') return null;
+      }
+      return d;
+    } catch (e) { return null; }
+  }
+  function renderCounts(data) {
+    data = data || cachedCounts();
+    if (!data) return false;
+    var els = document.querySelectorAll('[data-count]');
+    for (var i = 0; i < els.length; i++) {
+      var key = els[i].getAttribute('data-count');
+      if (typeof data.counts[key] === 'number') {
+        var text = formatCount(data.counts[key]);
+        if (els[i].textContent !== text) els[i].textContent = text;
+      }
+    }
+    return true;
+  }
+  function applyCounts(remote) {
+    var next = countsFromRemote(remote);
+    if (!next) return false;
+    var prev = cachedCounts();
+    var changed = !prev || prev.catalog_version !== next.catalog_version ||
+      COUNT_KEYS.some(function (k) { return prev.counts[k] !== next.counts[k]; });
+    if (!changed) { renderCounts(prev); return false; }
+    try { localStorage.setItem(COUNTS_KEY, JSON.stringify(next)); } catch (e) {}
+    renderCounts(next);
+    try {
+      window.dispatchEvent(new CustomEvent('marubatsu:counts', { detail: next }));
+    } catch (e) {}
+    return true;
+  }
+  window.MarubatsuCounts = {
+    get: cachedCounts,
+    render: renderCounts,
+    apply: applyCounts,
+    format: formatCount,
+    keys: COUNT_KEYS.slice()
+  };
+  /* Render cache ngay khi module nap (defer: DOM da parse) + khi
+   * tab-shell thay #content / DOMContentLoaded ban lai. */
+  renderCounts();
+  document.addEventListener('DOMContentLoaded', function () { renderCounts(); });
+  window.addEventListener('marubatsu:view-shown', function () { renderCounts(); });
+
   function seedTotalFromVersion(remote) {
+    applyCounts(remote);
     try {
       var count = remote && remote.words && remote.words.count;
       if (typeof count !== 'number' || !(count > 0)) return;

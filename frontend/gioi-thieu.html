@@ -33,8 +33,8 @@
 <link rel="stylesheet" href="assets/app.740a8428faf5.css">
 <style>
 /* Trang gioi thieu (prototype Haru) — CSS scope duoi .gt de khong dung layout app.
-   Thong diep 2 dong + CTA that + so lieu production sau Lo2: 66 bai / 2.368 tu /
-   113 ngu phap / 891 kanji / 1.039 chu net. */
+   Thong diep 2 dong + CTA that + so lieu DONG tu database qua
+   /sync/version (data-count, cache may + kiem version luc load). */
 .gt{
     --brand:#2F4B7C; --brand-soft:#DCE4F0; --brand-tint:#E8EDF5;
     --bg:#F8F9FA; --card:#FFFFFF; --border:#EDEDED; --border-2:#E5E7EB;
@@ -165,18 +165,18 @@
     <span class="hero-kicker"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Học tiếng Nhật theo giáo trình Marugoto</span>
     <h1>Tiếng Nhật khó,<br><span class="hl">có Marubatsu</span></h1>
     <p class="hero-tagline">Bí kíp học Marugoto</p>
-    <p class="sub">Học từ vựng Marugoto A1–A2 theo bài: 66 bài, 2.368 từ, 113 điểm ngữ pháp, 891 kanji và 1.039 chữ luyện viết theo thứ tự nét. Học từ, viết tay từng chữ, nghe phát âm, ôn lại đúng lúc sắp quên để nhớ lâu.</p>
+    <p class="sub">Học từ vựng Marugoto A1–A2 theo bài: <span data-count="lessons">…</span> bài, <span data-count="words">…</span> từ, <span data-count="grammar_points">…</span> điểm ngữ pháp, <span data-count="kanji">…</span> kanji và <span data-count="written_characters">…</span> chữ luyện viết theo thứ tự nét. Học từ, viết tay từng chữ, nghe phát âm, ôn lại đúng lúc sắp quên để nhớ lâu.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/study">Học thử ngay · Miễn phí<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
       <a class="btn btn-ghost" href="/register">Đăng ký tài khoản</a>
     </div>
     <p class="hero-note">Học thử miễn phí, không cần tài khoản · Đăng ký để đồng bộ tiến độ · Mất mạng vẫn học tiếp</p>
     <div class="hero-stats">
-      <div class="stat"><p class="n">2.368</p><p class="l">từ vựng</p></div>
-      <div class="stat"><p class="n">66</p><p class="l">bài học · A1–A2</p></div>
-      <div class="stat"><p class="n">113</p><p class="l">điểm ngữ pháp</p></div>
-      <div class="stat"><p class="n">891</p><p class="l">kanji</p></div>
-      <div class="stat"><p class="n">1.039</p><p class="l">chữ có thứ tự nét</p></div>
+      <div class="stat"><p class="n" data-count="words">…</p><p class="l">từ vựng</p></div>
+      <div class="stat"><p class="n" data-count="lessons">…</p><p class="l">bài học · A1–A2</p></div>
+      <div class="stat"><p class="n" data-count="grammar_points">…</p><p class="l">điểm ngữ pháp</p></div>
+      <div class="stat"><p class="n" data-count="kanji">…</p><p class="l">kanji</p></div>
+      <div class="stat"><p class="n" data-count="written_characters">…</p><p class="l">chữ có thứ tự nét</p></div>
     </div>
 
     <!-- Illustration động nhẹ: một vòng học -->
@@ -271,12 +271,12 @@
       <div class="card benefit">
         <span class="benefit-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg></span>
         <h3>Theo giáo trình Marugoto</h3>
-        <p>66 bài A1–A2 xếp sẵn thành kệ sách, học tới đâu mở tới đó, không lo lạc lộ trình.</p>
+        <p><span data-count="lessons">…</span> bài A1–A2 xếp sẵn thành kệ sách, học tới đâu mở tới đó, không lo lạc lộ trình.</p>
       </div>
       <div class="card benefit">
         <span class="benefit-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
         <h3>Viết tay từng chữ</h3>
-        <p>891 kanji trong tổng 1.039 chữ có thứ tự nét: viết trong ô ly theo nét mẫu hoặc viết tự do, tay nhớ thì đầu nhớ lâu.</p>
+        <p><span data-count="kanji">…</span> kanji trong tổng <span data-count="written_characters">…</span> chữ có thứ tự nét: viết trong ô ly theo nét mẫu hoặc viết tự do, tay nhớ thì đầu nhớ lâu.</p>
       </div>
       <div class="card benefit">
         <span class="benefit-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
@@ -327,7 +327,7 @@
   <section class="block" id="khoa-hoc">
     <div class="block-head">
       <h2>Giáo trình Marugoto A1–A2</h2>
-      <p>Sáu khóa, 66 bài, đi từ những câu chào đầu tiên tới giao tiếp hằng ngày ở trình độ sơ cấp.</p>
+      <p><span data-count="courses">…</span> khóa, <span data-count="lessons">…</span> bài, đi từ những câu chào đầu tiên tới giao tiếp hằng ngày ở trình độ sơ cấp.</p>
     </div>
     <div class="courses">
       <div class="card course">
@@ -447,7 +447,7 @@
   <section class="block" id="ngu-phap">
     <div class="block-head">
       <h2>Ngữ pháp và kiến thức nền</h2>
-      <p>113 điểm ngữ pháp Marugoto A1–A2 kèm phần kiến thức nền, giải thích ngắn gọn bằng tiếng Việt ngay trong bài học.</p>
+      <p><span data-count="grammar_points">…</span> điểm ngữ pháp Marugoto A1–A2 kèm phần kiến thức nền, giải thích ngắn gọn bằng tiếng Việt ngay trong bài học.</p>
     </div>
     <div class="grammar-grid">
       <div class="card grammar-card">
@@ -471,7 +471,7 @@
           <div class="foundation-item"><b>Số đếm và giờ giấc</b><p>Đếm số, nói giờ, ngày tháng, thứ trong tuần.</p></div>
           <div class="foundation-item"><b>Trợ từ nền</b><p>は・が・を・に・へ và cách chúng đổi nghĩa câu.</p></div>
           <div class="foundation-item"><b>Thể lịch sự</b><p>です・ます dùng trong giao tiếp hằng ngày.</p></div>
-          <div class="foundation-item"><b>Kanji theo bài</b><p>891 kanji học dần theo từng bài Marugoto, trong tổng 1.039 chữ có thứ tự nét.</p></div>
+          <div class="foundation-item"><b>Kanji theo bài</b><p><span data-count="kanji">…</span> kanji học dần theo từng bài Marugoto, trong tổng <span data-count="written_characters">…</span> chữ có thứ tự nét.</p></div>
         </div>
       </div>
     </div>
@@ -502,7 +502,7 @@
       </details>
       <details class="qa">
         <summary>Marubatsu sử dụng giáo trình nào?<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <p>Marubatsu học theo giáo trình Marugoto trình độ A1–A2 với 66 bài, gồm 2.368 từ vựng, 113 điểm ngữ pháp và 891 kanji xếp theo một lộ trình rõ ràng.</p>
+        <p>Marubatsu học theo giáo trình Marugoto trình độ A1–A2 với <span data-count="lessons">…</span> bài, gồm <span data-count="words">…</span> từ vựng, <span data-count="grammar_points">…</span> điểm ngữ pháp và <span data-count="kanji">…</span> kanji xếp theo một lộ trình rõ ràng.</p>
       </details>
       <details class="qa">
         <summary>FSRS giúp ôn tập thế nào?<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -572,7 +572,7 @@
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
-<script src="assets/offline-data.2535eca24c12.js" defer></script>
+<script src="assets/offline-data.9bc50f5d5884.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 
 </body>

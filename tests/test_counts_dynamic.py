@@ -1,0 +1,138 @@
+"""Regression counts dong tu database (Chu tich chot 13/12/2026).
+
+Exact-sequence client: cache cu + version cu giu so cache; version
+moi doi counts cap nhat moi [data-count]; offline (khong apply) giu
+cache. SEO server: counts tu cache backend dien meta/OG/Twitter/
+JSON-LD, thieu counts thi bo so lieu (khong ghi cung so cu).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COUNTS = {
+    "courses": 6, "lessons": 74, "words": 2984, "occurrences": 4711,
+    "grammar_points": 151, "kanji": 891, "foundations": 15,
+    "written_characters": 1039,
+}
+STALE = ["2.368", "2.426", "2.998", "2.991", "2.990", "982"]
+
+
+def test_no_hardcoded_counts_in_source_and_generated():
+    files = [
+        "app/seo.py",
+        "frontend/src/content/gioi-thieu/index.html",
+        "frontend/src/content/home/index.html",
+        "frontend/gioi-thieu.html",
+        "frontend/home.html",
+        "frontend/content-only/home.html",
+    ]
+    for rel in files:
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for stale in STALE:
+            assert stale not in text, f"{rel} con so cung {stale}"
+        assert "891 kanji" not in text, rel
+    gioi = (ROOT / "frontend/src/content/gioi-thieu/index.html").read_text()
+    for key in ("courses", "lessons", "words", "grammar_points",
+                "kanji", "written_characters"):
+        assert f'data-count="{key}"' in gioi
+    home = (ROOT / "frontend/src/content/home/index.html").read_text()
+    for key in ("words", "lessons", "grammar_points", "written_characters"):
+        assert f'data-count="{key}"' in home
+
+
+def test_seo_counts_dynamic_and_fallback_no_stale():
+    from app.seo import seo_head_tags
+
+    tags = seo_head_tags("/gioi-thieu", counts=COUNTS).decode()
+    for token in ("74 bài", "2.984 từ", "151 điểm ngữ pháp",
+                  "891 kanji", "1.039 chữ"):
+        assert token in tags, token
+    assert 'name="twitter:description"' in tags
+    assert "2.984" in tags.split("twitter:description")[1].split(">")[0]
+    ld = re.search(r'application/ld\+json">(.*?)</script>', tags).group(1)
+    assert "2.984" in json.loads(ld)["description"]
+    # Cache backend chua san: bo so lieu, khong phat so cu.
+    fallback = seo_head_tags("/gioi-thieu").decode()
+    for stale in STALE + ["74 bài", "891 kanji"]:
+        assert stale not in fallback
+
+
+def test_client_counts_exact_sequence():
+    """Chay offline-data.js trong node voi DOM/localStorage gia lap:
+    (1) cache cu render truoc, (2) version cu khong doi, (3) version
+    moi cap nhat moi vi tri, (4) offline giu cache moi."""
+    script = r"""
+const fs = require('fs');
+const store = {};
+const els = ['words','lessons','grammar_points','kanji','written_characters','courses']
+  .map(k => ({ _k:k, textContent:'…',
+               getAttribute(n){ return n==='data-count' ? this._k : null; } }));
+global.window = global;
+global.document = {
+  querySelectorAll: () => els,
+  addEventListener: () => {},
+};
+global.localStorage = {
+  getItem: k => (k in store ? store[k] : null),
+  setItem: (k,v) => { store[k]=String(v); },
+};
+global.CustomEvent = class { constructor(n,o){ this.type=n; this.detail=o&&o.detail; } };
+global.dispatchEvent = () => true;
+window.dispatchEvent = global.dispatchEvent;
+window.addEventListener = () => {};
+global.navigator = {};
+global.location = { port:'', hostname:'localhost' };
+window.location = global.location;
+global.fetch = () => Promise.reject(new Error('offline'));
+// Cache cu tu lan load truoc
+store['marubatsu-catalog-counts-v1'] = JSON.stringify({
+  catalog_version:'v1',
+  counts:{courses:6,lessons:66,words:2368,occurrences:3470,grammar_points:113,kanji:891,foundations:15,written_characters:1039}});
+eval(fs.readFileSync(process.argv[1],'utf8'));
+const byKey = () => Object.fromEntries(els.map(e=>[e._k,e.textContent]));
+// (1) render cache truoc khi co mang
+let now = byKey();
+if (now.words !== '2.368' || now.lessons !== '66') throw new Error('cache render '+JSON.stringify(now));
+// (2) version cu: khong doi
+const remote = (v,words,lessons) => ({catalog_version:v,
+  courses:{count:6},lessons:{count:lessons},words:{count:words},
+  occurrences:{count:words===2368?3470:4711},grammar_points:{count:words===2368?113:151},kanji:{count:891},
+  foundations:{count:15},written_characters:{count:1039}});
+if (MarubatsuCounts.apply(remote('v1',2368,66)) !== false) throw new Error('v cu phai khong doi');
+// (3) version moi: cap nhat moi vi tri + cache
+if (MarubatsuCounts.apply(remote('v2',2984,74)) !== true) throw new Error('v moi phai doi');
+now = byKey();
+if (now.words !== '2.984' || now.lessons !== '74' || now.grammar_points !== '151')
+  throw new Error('v moi render '+JSON.stringify(now));
+if (JSON.parse(store['marubatsu-catalog-counts-v1']).counts.words !== 2984)
+  throw new Error('cache chua cap nhat');
+// (4) offline: khong apply, render lai van giu cache moi
+MarubatsuCounts.render();
+if (byKey().words !== '2.984') throw new Error('offline mat cache');
+console.log('counts-sequence-ok');
+"""
+    r = subprocess.run(
+        ["node", "-e", script, str(ROOT / "frontend/assets/offline-data.js")],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert r.returncode == 0, r.stderr
+    assert "counts-sequence-ok" in r.stdout
+
+
+def test_backend_counts_source_is_catalog_cache():
+    """Nguon counts SEO/client la CatalogCache.versions (cache truoc
+    DB, tai kiem tra 60s/dirty) + /sync/version tra count 8 nhom."""
+    frontend = (ROOT / "app/frontend.py").read_text()
+    assert "_counts_from_request" in frontend
+    assert "catalog_cache" in frontend
+    schemas = (ROOT / "app/schemas.py").read_text()
+    version_out = schemas.split("class SyncVersionOut")[1].split("class ")[0]
+    for key in COUNTS:
+        assert key in version_out
+    cache = (ROOT / "app/services/catalog_cache.py").read_text()
+    assert "REVALIDATE_INTERVAL_SECONDS" in cache
