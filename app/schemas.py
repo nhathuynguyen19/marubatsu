@@ -633,14 +633,14 @@ class SyncPushStateIn(BaseModel):
     updated_at: datetime
 
 
-class GroupVersionOut(BaseModel):
+class GroupVersionOut(_Out):
     """Version + số lượng của một nhóm Kho (cache-delta, V5)."""
 
     version: datetime
     count: int
 
 
-class CatalogVersionsOut(BaseModel):
+class CatalogVersionsOut(_Out):
     """Version 8 nhóm Kho + mốc chung `catalog_version` — client lấy
     mốc này làm `last_sync` cho lần delta sau, KHÔNG dùng `now`.
 
@@ -778,6 +778,17 @@ class SyncPushIn(BaseModel):
         default=[], max_length=1000
     )
     mode: Literal["newer_wins", "merge"] = "newer_wins"
+
+
+class SyncPushSlimOut(BaseModel):
+    """Response gọn POST /sync/push?slim=1 (chốt 13/12): chỉ phần
+    đã gộp/thay đổi, KHÔNG catalog Kho. Client sync thường xin slim;
+    client cũ không xin vẫn nhận FullCatalogOut như cũ."""
+
+    progress: list[LearningProgressOut] = []
+    study_states: list[UserStudyStateOut] = []
+    custom_words: list[CustomWordOut] = []
+    versions: CatalogVersionsOut | None = None
 
 
 class PublicCatalogOut(BaseModel):
