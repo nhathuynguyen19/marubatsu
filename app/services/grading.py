@@ -35,6 +35,7 @@ from app.repositories.protocols import (
     WordRepository,
 )
 from .common import GRADES, Grade, MasteryLevel, ServiceBase
+from .ranking import RankingRecorder
 from .errors import (
     ForbiddenError,
     GradingRejectedError,
@@ -55,6 +56,7 @@ class GradingService(Protocol):
         difficulty: float,
         stability: float,
         now: datetime | None = None,
+        client_event_id: str | None = None,
     ) -> LearningProgress:
         """Chấm một từ Kho. `difficulty`/`stability` là số trình duyệt
         đã tính theo FSRS (§2.5); service kiểm tra khoảng rồi lưu."""
@@ -106,11 +108,13 @@ class DefaultGradingService(ServiceBase):
         progress: LearningProgressRepository,
         words: WordRepository,
         custom_words: CustomWordRepository,
+        ranking: RankingRecorder | None = None,
     ) -> None:
         super().__init__(session)
         self._progress = progress
         self._words = words
         self._custom_words = custom_words
+        self._ranking = ranking
 
     # -- API ----------------------------------------------------------
 
@@ -123,6 +127,7 @@ class DefaultGradingService(ServiceBase):
         difficulty: float,
         stability: float,
         now: datetime | None = None,
+        client_event_id: str | None = None,
     ) -> LearningProgress:
         word = await self._words.get_by_id(word_id)
         if word is None:
@@ -136,6 +141,8 @@ class DefaultGradingService(ServiceBase):
             stability=stability,
             now=now,
             word_id=word_id,
+            word_deleted=bool(getattr(word, "is_deleted", False)),
+            client_event_id=client_event_id,
         )
 
     async def grade_custom_word(
@@ -215,6 +222,8 @@ class DefaultGradingService(ServiceBase):
         now: datetime | None,
         word_id: UUID | None = None,
         custom_word_id: UUID | None = None,
+        word_deleted: bool = False,
+        client_event_id: str | None = None,
     ) -> LearningProgress:
         marked_at = now or datetime.now(timezone.utc)
         try:
@@ -225,6 +234,9 @@ class DefaultGradingService(ServiceBase):
                 raise GradingRejectedError(
                     "từ đã từng thuộc không chấm được 50-50"
                 )
+            prev_mastery = existing.mastery_level if existing else None
+            prev_ever = existing.ever_known if existing else False
+            prev_marked = existing.last_marked_at if existing else None
             mastery, reps, ever_known = self._transition(
                 existing=existing, grade=grade
             )
@@ -249,6 +261,23 @@ class DefaultGradingService(ServiceBase):
                 existing.stability = stability
                 existing.ever_known = ever_known
                 row = await self._progress.update(existing)
+            # Ranking: chỉ từ Kho đang hiện, cùng transaction.
+            # Custom 0 điểm; sync không đi qua đây nên không sinh điểm.
+            if (
+                self._ranking is not None
+                and word_id is not None
+                and not word_deleted
+            ):
+                await self._ranking.record_grade(
+                    user_id=user_id,
+                    word_id=word_id,
+                    grade=grade,
+                    existing_mastery=prev_mastery,
+                    ever_known=prev_ever,
+                    last_marked_at=prev_marked,
+                    now=marked_at,
+                    client_event_id=client_event_id,
+                )
             await self._commit()
             return row
         except Exception:
