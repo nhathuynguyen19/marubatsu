@@ -31,7 +31,109 @@
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
 <link rel="stylesheet" href="assets/app.740a8428faf5.css">
+<style>
+/* Home theo ngon ngu thi giac /gioi-thieu (Chu tich chon mock
+   mock-home-gioi-thieu 12/12/2026): Fraunces + Be Vietnam Pro, cham
+   #2F4B7C, nhan ho phach, kicker pill, the bo 16px, watermark maru.
+   CSS scope duoi .hm de khong dung layout app. Hero la nhiem vu Home:
+   khach = Hoc thu, buoi do = Hoc tiep, den han = On den han; so lieu
+   tien do/den han doc tu cache local that (grade-cache + study-state),
+   khong so gia. Counts sach 13/12/2026: 74 bai / 2.998 tu / 151 ngu
+   phap / 891 kanji / 1.039 chu net / 15 kien thuc nen. */
+.hm{--brand:#2F4B7C;--brand-soft:#DCE4F0;--brand-tint:#E8EDF5;--bg:#F8F9FA;--card:#FFFFFF;
+--border:#EDEDED;--border-2:#E5E7EB;--text:#1A1A1A;--text-2:#374151;--muted:#6B7280;
+--accent:#D97706;--ok:#1D7A5F;--shadow:0 1px 2px rgba(26,26,26,.04),0 8px 24px rgba(47,75,124,.06)}
+html.dark .hm{--brand:#8AA6D6;--brand-soft:#33415E;--brand-tint:#26314A;--bg:#0F0F0F;--card:#1C1C1E;
+--border:#262626;--border-2:#2A2A2A;--text:#F5F5F5;--text-2:#D1D5DB;--muted:#9CA3AF;
+--accent:#F59E0B;--ok:#4CC9A4;--shadow:none}
+.hm{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text)}
+.hm a{color:inherit;text-decoration:none}
+.hm a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:8px}
+.hm svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.hm .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media(min-width:768px){.hm .wrap{padding:0 20px}}
+.hm .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.hm .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:12px;font-weight:600;font-size:15.5px}
+.hm .btn-primary{background:var(--brand);color:#fff}
+html.dark .hm .btn-primary{background:#3E5C94}
+.hm .btn-primary:hover{opacity:.92}
+.hm .sub-link{color:var(--muted);font-weight:600;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+.hm .sub-link:hover{text-decoration:underline}
+/* hero Hoc tiep */
+.hm .hero{padding:26px 0 0}
+@media(min-width:768px){.hm .hero{padding:44px 0 0}}
+.hm .hero-grid{display:grid;gap:20px}
+@media(min-width:900px){.hm .hero-grid{grid-template-columns:1.55fr 1fr;align-items:stretch}}
+.hm .main-card{padding:28px 24px;position:relative;overflow:hidden;background:linear-gradient(120deg,var(--brand-tint),var(--card) 72%)}
+@media(min-width:768px){.hm .main-card{padding:36px 34px}}
+.hm .watermark{position:absolute;right:-8px;bottom:-56px;font-size:170px;font-weight:700;color:var(--brand);opacity:.07;line-height:1;pointer-events:none;font-family:'Shippori Mincho B1','Noto Serif JP',serif}
+.hm .kicker{display:inline-flex;align-items:center;gap:7px;background:var(--brand-tint);color:var(--brand);font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px;position:relative}
+html.dark .hm .kicker{color:#B9CBE8;background:var(--brand-soft)}
+.hm h1{font-family:'Fraunces',serif;font-weight:600;font-size:34px;line-height:1.18;margin-top:18px;position:relative}
+@media(min-width:768px){.hm h1{font-size:46px}}
+.hm h1 .hl{color:var(--brand)}
+html.dark .hm h1 .hl{color:#B9CBE8}
+.hm .tagline{display:flex;align-items:center;gap:14px;font-family:'Fraunces',serif;font-weight:600;font-size:20px;color:var(--accent);margin-top:14px;position:relative}
+.hm .tagline::after{content:"";height:1px;flex:0 0 44px;background:var(--border-2)}
+.hm .lede{font-size:16px;color:var(--text-2);line-height:1.65;margin-top:14px;max-width:36rem;position:relative}
+.hm .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:relative}
+.hm .chips:empty{display:none}
+.hm .chip{background:var(--card);border:1px solid var(--border-2);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600;color:var(--text-2)}
+.hm .progress{height:10px;border-radius:999px;background:var(--brand-soft);overflow:hidden;margin-top:18px;position:relative}
+.hm .progress i{display:block;height:100%;background:var(--ok);border-radius:999px}
+.hm .progress-note{color:var(--muted);font-size:14px;margin-top:8px;position:relative}
+.hm .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:24px;position:relative}
+@media(max-width:560px){.hm .btn-primary{width:100%}}
+.hm .side{display:grid;gap:14px}
+@media(min-width:560px) and (max-width:899px){.hm .side{grid-template-columns:1fr 1fr}}
+.hm .stat{padding:20px}
+.hm .stat .n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.hm .stat .n.due{color:var(--accent)}
+.hm .stat .l{font-size:13px;color:var(--muted);margin-top:3px}
+.hm .shot{overflow:hidden;padding:0;display:none;margin:0}
+@media(min-width:900px){.hm .shot{display:block}}
+.hm .shot img{display:block;width:100%;height:100%;min-height:150px;object-fit:cover}
+/* counts nhu hero-stats /gioi-thieu */
+.hm .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
 
+@media(min-width:768px){.hm .counts{grid-template-columns:repeat(6,1fr)}}
+.hm .count{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 10px;box-shadow:var(--shadow);text-align:center}
+.hm .count .n{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.hm .count .l{font-size:12.5px;color:var(--muted);margin-top:2px}
+.hm section.block{padding:48px 0 0}
+.hm .block-head{text-align:center;max-width:680px;margin:0 auto}
+.hm .block-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:28px;line-height:1.25}
+@media(min-width:768px){.hm .block-head h2{font-size:34px}}
+.hm .block-head p{color:var(--text-2);font-size:15.5px;line-height:1.65;margin-top:12px}
+/* loi tat kieu benefit /gioi-thieu, icon mot mau thuong hieu */
+.hm .shortcuts{display:grid;gap:14px;margin-top:30px}
+@media(min-width:640px){.hm .shortcuts{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.hm .shortcuts{grid-template-columns:repeat(3,1fr)}}
+.hm .shortcut{padding:22px;display:block}
+.hm .shortcut:hover{border-color:var(--brand)}
+.hm .shortcut-icon{width:44px;height:44px;border-radius:13px;background:var(--brand-tint);color:var(--brand);display:flex;align-items:center;justify-content:center}
+html.dark .hm .shortcut-icon{color:#B9CBE8}
+.hm .shortcut-icon svg{width:22px;height:22px}
+.hm .shortcut h3{font-size:16.5px;font-weight:700;margin-top:14px}
+.hm .shortcut p{font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px}
+/* khoa kieu course /gioi-thieu, khong thanh tien do gia */
+.hm .courses{display:grid;gap:14px;margin-top:30px}
+@media(min-width:640px){.hm .courses{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.hm .courses{grid-template-columns:repeat(3,1fr)}}
+.hm .course{padding:20px;display:block}
+.hm .course:hover{border-color:var(--brand)}
+.hm .course-top{display:flex;align-items:center;gap:12px}
+.hm .course-badge{width:46px;height:46px;border-radius:13px;background:var(--brand-tint);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+html.dark .hm .course-badge{color:#B9CBE8}
+.hm .course-name{font-weight:700;font-size:16px;line-height:1.3}
+.hm .course-meta{font-size:12.5px;color:var(--muted)}
+.hm .course p.desc{font-size:14px;color:var(--muted);line-height:1.6;margin-top:12px}
+.hm .account{margin:48px 0 8px;padding:28px 24px;position:relative;overflow:hidden;background:linear-gradient(120deg,var(--brand-tint),var(--card) 72%)}
+.hm .account h2{font-family:'Fraunces',serif;font-weight:600;font-size:24px;position:relative}
+.hm .account p{color:var(--text-2);font-size:15px;line-height:1.65;margin-top:10px;max-width:44rem;position:relative}
+.hm .account .cta-row{margin-top:18px}
+@media (prefers-reduced-motion: reduce){.hm *{animation:none !important;transition:none !important}}
+</style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
 <div class="flex min-h-screen">
@@ -126,117 +228,108 @@
   </div>
 </header>
 <section id="content" style="display:contents">
-<!-- Nội dung chính -->
-    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+<main class="hm flex-1 w-full pb-24 md:pb-8">
+<div class="wrap">
 
-      <!-- Hero -->
-      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-8 mt-1">
-        <div class="flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
-          <img src="assets/img/icon-marubatsu-128.png" alt="Marubatsu" class="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full">
-          <div class="min-w-0">
-            <h1 class="font-fraunces font-semibold text-[30px] md:text-[36px] leading-tight">Marubatsu <span class="font-mincho font-bold">まるばつ</span></h1>
-            <p class="text-base md:text-lg text-[#374151] dark:text-[#D1D5DB] mt-1">Học tiếng Nhật mỗi ngày — từ vựng, ngữ pháp và chữ viết, theo đúng giáo trình Marugoto.</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">Học theo bài, viết thử từng chữ, ôn lại đúng lúc đến hạn. Dữ liệu lưu trên máy của bạn, mất mạng vẫn học được.</p>
-            <div class="flex flex-wrap gap-2.5 mt-4">
-              <!-- Partial nut chinh (link, xanh dam, h-11 px-5).
-     Tham so: BTN_HREF — duong dan; BTN_LABEL — chu tren nut.
-     BTN_ID_ATTR tuy chon (vd 'id="homeRegisterCta"'). -->
-<a  href="/study" class="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Bắt đầu học</a>
-
-              <!-- Partial nut phu (link, vien, nen trang, h-11 px-5).
-     Tham so: BTN_HREF — duong dan; BTN_LABEL — chu tren nut.
-     BTN_ID_ATTR tuy chon (vd 'id="homeRegisterCta"'). -->
-<a id="homeRegisterCta" href="/register" class="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng ký miễn phí</a>
-
-              <a id="homeLoginLink" href="/login" class="inline-flex items-center justify-center h-11 px-3 rounded-xl text-sm font-medium text-[#374151] dark:text-[#D1D5DB] hover:underline">Đã có tài khoản? Đăng nhập</a>
-            </div>
-          </div>
+  <!-- Hero: nhiem vu Home (khach / buoi do / den han), JS dien tu cache local -->
+  <section class="hero">
+    <div class="hero-grid">
+      <article class="card main-card" aria-labelledby="homeHeroTitle">
+        <span class="watermark" aria-hidden="true">まる</span>
+        <span class="kicker" id="homeKicker">Học tiếng Nhật theo giáo trình Marugoto</span>
+        <h1 id="homeHeroTitle">Tiếng Nhật khó,<br><span class="hl">có Marubatsu</span></h1>
+        <p class="tagline" id="homeTagline">Bí kíp học Marugoto</p>
+        <p class="lede" id="homeLede">Học từ vựng Marugoto A1–A2 theo bài: học từ, viết tay từng chữ, nghe phát âm, ôn lại đúng lúc sắp quên để nhớ lâu.</p>
+        <div class="chips" id="homeChips"></div>
+        <div id="homeProgressBlock" hidden>
+          <div class="progress" role="progressbar" aria-label="Tiến độ buổi học" aria-valuemin="0" aria-valuemax="100" id="homeProgressBar"><i id="homeProgressFill" style="width:0%"></i></div>
+          <p class="progress-note" id="homeProgressNote"></p>
         </div>
-        <!-- Số liệu -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
-            <p class="text-xl font-bold">2.426</p>
-            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">từ vựng</p>
-          </div>
-          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
-            <p class="text-xl font-bold">66</p>
-            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">bài học · A1–A2</p>
-          </div>
-          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
-            <p class="text-xl font-bold">113</p>
-            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">điểm ngữ pháp</p>
-          </div>
-          <div class="rounded-xl bg-[#F8F9FA] dark:bg-[#0F0F0F] border border-[#EDEDED] dark:border-[#262626] px-4 py-3 text-center">
-            <p class="text-xl font-bold">982</p>
-            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">chữ có thứ tự nét</p>
-          </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="homePrimaryCta" href="/study">Học thử ngay · Miễn phí</a>
+          <a class="sub-link" id="homeSubLink" href="/register">Đăng ký tài khoản</a>
         </div>
-      </section>
+      </article>
 
-      <!-- Tính năng -->
-      <section>
-        <h2 class="text-lg font-bold pt-1">Có gì trong Marubatsu</h2>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
-          <a href="/study" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">📖 Học từ vựng</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Học theo từng bài Marugoto, viết thử từng chữ trên ô ly, nghe phát âm.</p>
-          </a>
-          <a href="/grammar" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">✍️ Ngữ pháp</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Các điểm ngữ pháp A2 kèm ví dụ, tra nhanh khi cần.</p>
-          </a>
-          <a href="/foundations" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">🧱 Kiến thức nền</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Nhóm động từ, thể từ điển, cách chia — những thứ cần nắm trước khi học sâu.</p>
-          </a>
-          <a href="/lookup" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">🔍 Tra cứu</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tìm từ theo chữ viết, cách đọc hoặc nghĩa, lọc theo khóa, bài và mức thuộc.</p>
-          </a>
-          <a href="/add-words" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">➕ Ghi chép từ vựng</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thêm từ của riêng bạn vào sổ tay, học chung với từ trong giáo trình.</p>
-          </a>
-          <a href="/kana" class="block rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
-            <p class="text-base font-semibold">🔤 Bảng chữ cái</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiragana và katakana, bấm để nghe, xem thứ tự nét từng chữ.</p>
-          </a>
-        </div>
-      </section>
+      <div class="side">
+        <div class="card stat"><p class="n due" id="homeStatDue">74</p><p class="l" id="homeStatDueLabel">bài Marugoto để bắt đầu</p></div>
+        <div class="card stat"><p class="n" id="homeStatKnown">2.998</p><p class="l" id="homeStatKnownLabel">từ vựng trong Kho</p></div>
+        <figure class="card shot">
+          <img src="assets/img/gioi-thieu-the-hoc.png" alt="Thẻ học từ vựng Marubatsu" loading="lazy">
+        </figure>
+      </div>
+    </div>
 
-      <!-- Cách học -->
-      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-        <h2 class="text-lg font-bold">Học như thế nào</h2>
-        <ol class="grid md:grid-cols-3 gap-4 mt-3">
-          <li>
-            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">1</span>Chọn bài</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Mở kệ sách, chọn khóa và bài muốn học. Từ nào đến hạn ôn sẽ hiện trước.</p>
-          </li>
-          <li>
-            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">2</span>Học và viết</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Nhìn nghĩa nhớ cách viết, viết theo thứ tự nét hoặc viết tự do, chấm điểm ngay.</p>
-          </li>
-          <li>
-            <p class="font-semibold"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand text-white text-xs mr-1.5">3</span>Ôn đúng lúc</p>
-            <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Từ đã thuộc sẽ quay lại đúng lúc sắp quên, theo lịch ôn cách quãng.</p>
-          </li>
-        </ol>
-      </section>
+    <div class="counts" aria-label="Quy mô nội dung Marubatsu">
+      <div class="count"><p class="n">74</p><p class="l">bài · A1–A2</p></div>
+      <div class="count"><p class="n">2.998</p><p class="l">từ vựng</p></div>
+      <div class="count"><p class="n">151</p><p class="l">điểm ngữ pháp</p></div>
+      <div class="count"><p class="n">891</p><p class="l">kanji theo bài</p></div>
+      <div class="count"><p class="n">1.039</p><p class="l">chữ có thứ tự nét</p></div>
+      <div class="count"><p class="n">15</p><p class="l">kiến thức nền</p></div>
+    </div>
+  </section>
 
-      <!-- Ghi chú tài khoản -->
-      <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-        <h2 class="text-lg font-bold">Tài khoản</h2>
-        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Không đăng nhập vẫn học được — tiến độ lưu trên máy của bạn. Đăng ký tài khoản để đồng bộ tiến độ và dùng trên nhiều máy (đang phát triển). Đăng nhập bằng email, không dùng mạng xã hội.</p>
-        <div class="flex flex-wrap gap-2.5 mt-3">
-          <a href="/login" class="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng nhập</a>
-          <!-- Partial nut chinh co nho (link, xanh dam, h-10 px-4, text-sm).
-     Tham so: BTN_HREF — duong dan; BTN_LABEL — chu tren nut. -->
-<a href="/register" class="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Đăng ký</a>
+  <section class="block" aria-labelledby="homeShortTitle">
+    <div class="block-head">
+      <h2 id="homeShortTitle">Học tiếp theo cách của bạn</h2>
+      <p>Mọi thứ xoay quanh một việc: giúp bạn thuộc bài và giữ được thói quen học mỗi ngày.</p>
+    </div>
+    <div class="shortcuts">
+      <a class="card shortcut" href="/study">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg></span>
+        <h3>Học từ vựng</h3><p>Chọn bài Marugoto, học từ, viết chữ và ôn lại đúng lúc.</p>
+      </a>
+      <a class="card shortcut" href="/grammar">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg></span>
+        <h3>Ngữ pháp</h3><p>151 điểm ngữ pháp theo bài, giải thích ngắn gọn bằng tiếng Việt.</p>
+      </a>
+      <a class="card shortcut" href="/foundations">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg></span>
+        <h3>Kiến thức nền</h3><p>15 nhóm kiến thức nền: nhóm động từ, thể từ điển, cách chia — những thứ cần nắm trước khi học sâu.</p>
+      </a>
+      <a class="card shortcut" href="/lookup">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+        <h3>Tra cứu</h3><p>Tìm nhanh từ trong Kho, nghe phát âm, xem trạng thái thuộc.</p>
+      </a>
+      <a class="card shortcut" href="/add-words">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        <h3>Ghi chép từ vựng</h3><p>Thêm từ của riêng bạn vào sổ tay, học chung với từ trong giáo trình.</p>
+      </a>
+      <a class="card shortcut" href="/kana">
+        <span class="shortcut-icon"><svg class="ic" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
+        <h3>Bảng chữ cái</h3><p>Hiragana và katakana, bấm để nghe, xem thứ tự nét từng chữ.</p>
+      </a>
+    </div>
+  </section>
 
-        </div>
-      </section>
+  <section class="block" aria-labelledby="homeCoursesTitle">
+    <div class="block-head">
+      <h2 id="homeCoursesTitle">Giáo trình Marugoto A1–A2</h2>
+      <p>Sáu khóa, 74 bài, đi từ những câu chào đầu tiên tới giao tiếp hằng ngày ở trình độ sơ cấp.</p>
+    </div>
+    <div class="courses">
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A1-1</span><div><p class="course-name">Marugoto A1-1</p><p class="course-meta">10 bài · Katsudoo &amp; Rikai · nhập môn</p></div></div><p class="desc">Chào hỏi, giới thiệu bản thân, số đếm và những mẫu câu đầu tiên.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A1-2</span><div><p class="course-name">Marugoto A1-2</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Sinh hoạt hằng ngày: ăn uống, mua sắm, đi lại và hẹn hò đơn giản.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-1</span><div><p class="course-name">Marugoto A2-1</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Nói về gia đình, sở thích và những việc quen thuộc quanh bạn.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-2</span><div><p class="course-name">Marugoto A2-2</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Mua sắm, ăn uống ngoài hàng và hỏi đường khi đi lại.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-3</span><div><p class="course-name">Marugoto A2-3</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">So sánh, lựa chọn, nói về sức khỏe và kế hoạch sắp tới.</p></a>
+      <a class="card course" href="/study"><div class="course-top"><span class="course-badge">A2-4</span><div><p class="course-name">Marugoto A2-4</p><p class="course-meta">Sơ cấp</p></div></div><p class="desc">Kể chuyện đã qua, nói mong muốn và dự định trong tương lai.</p></a>
+    </div>
+  </section>
 
-    </main>
+  <section class="card account" id="homeAccount" aria-labelledby="homeAccountTitle">
+    <span class="watermark" aria-hidden="true">まる</span>
+    <h2 id="homeAccountTitle">Tài khoản</h2>
+    <p>Không đăng nhập vẫn học được — tiến độ lưu trên máy của bạn, mất mạng vẫn học tiếp. Đăng ký tài khoản để đồng bộ tiến độ và dùng trên nhiều máy. Đăng nhập bằng email, không dùng mạng xã hội.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="/register" id="homeRegisterCta">Đăng ký miễn phí</a>
+      <a class="sub-link" href="/login" id="homeLoginLink">Đã có tài khoản? Đăng nhập</a>
+    </div>
+  </section>
+
+</div>
+</main>
 </section>
 <footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
   <div class="max-w-[1100px] mx-auto flex flex-wrap items-center justify-center md:justify-between gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
@@ -286,17 +379,136 @@
 <script src="assets/auth.6ff8f958ce33.js" defer></script>
 <script src="assets/tab-shell.19fc086b08d0.js" defer></script>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  /* Da dang nhap thi an nut dang ky, doi nut chinh thanh "Tiep tuc hoc". */
-  if (!window.MarubatsuAuth) return;
-  window.MarubatsuAuth.currentUser().then(function (user) {
-    if (!user) return;
-    var reg = document.getElementById('homeRegisterCta');
-    if (reg) reg.style.display = 'none';
-    var login = document.getElementById('homeLoginLink');
-    if (login) login.style.display = 'none';
+(function () {
+  /* Hero Home theo mock /gioi-thieu: trang thai that tu cache local.
+     - Buoi do: study-state co deck_order chua het + vi tri tu.
+     - Den han: dem grade-cache cung dinh nghia the tien do trang Hoc
+       (known den han / unknown / forgotten; half tach rieng khong dem).
+     - Da thuoc: known chua den han. Khach co tien do local van Hoc tiep
+       tren may nay, khong ep dang nhap. Cache thuoc tai khoan khac
+       (may chung) thi khong hien tien do cua nguoi truoc. */
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsJson(k) { try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; } }
+  function identity() {
+    if (!lsGet("marubatsu-refresh-token")) return "guest";
+    var me = lsJson("marubatsu-me");
+    return (me && me.id) ? ("user:" + me.id) : null;
+  }
+  var owner = lsGet("marubatsu-grade-cache-owner-v1");
+  var me = identity();
+  var foreign = !!(owner && owner.indexOf("user:") === 0 && me && owner !== me);
+  var grade = foreign ? {} : (lsJson("marubatsu-grade-cache-v1") || {});
+  var state = foreign ? null : lsJson("marubatsu-study-state-v1");
+  var cp = (state && state.checkpoint) || {};
+
+  function intervalDays(stability) {
+    var s = parseFloat(stability);
+    if (!(s > 0)) return 1;
+    return Math.min(36500, Math.max(1, Math.round(s)));
+  }
+  function entryDue(e) {
+    if (!e || !e.last_marked_at) return true;
+    var t = Date.parse(e.last_marked_at);
+    if (!t) return true;
+    return Date.now() >= t + intervalDays(e.stability) * 86400000;
+  }
+  var due = 0, known = 0;
+  Object.keys(grade).forEach(function (k) {
+    if (k.charAt(0) !== "w") return; /* chi tu Kho, tu tu tao khong tinh */
+    var e = grade[k];
+    if (!e || e.custom_word_id) return;
+    if (e.mastery_level === "half") return;
+    if (e.mastery_level === "known") { if (entryDue(e)) due++; else known++; }
+    else due++; /* unknown / forgotten / la -> den han */
   });
-});
+
+  var deck = (state && Array.isArray(state.deck_order)) ? state.deck_order
+    : (Array.isArray(cp.deck_order) ? cp.deck_order : null);
+  var total = deck ? deck.length
+    : (typeof (state && state.queue_word_count) === "number" ? state.queue_word_count
+      : (typeof cp.queue_word_count === "number" ? cp.queue_word_count : 0));
+  var idx = (state && typeof state.word_index === "number") ? state.word_index
+    : (typeof cp.word_index === "number" ? cp.word_index : 0);
+  var queueEmpty = !!(state && (state.queue_empty === true || cp.queue_empty === true));
+  var hasSession = !queueEmpty && total > 0 && idx >= 0 && idx < total &&
+    !!((state && (state.lesson_id || state.current_lesson_id)) || cp.lesson_id ||
+       ((state && state.selected_lesson_ids) || cp.selected_lesson_ids || []).length);
+  var filter = (state && (state.deck_filter || state.filter)) || cp.deck_filter || cp.filter || "all";
+  var filterLabel = { all: "Ngẫu nhiên", default: "Tuần tự", unlearned: "Chưa học", unknown: "Chưa thuộc", due: "Đến hạn" }[filter] || "Ngẫu nhiên";
+  var selected = ((state && state.selected_lesson_ids) || cp.selected_lesson_ids || []).length;
+  var loggedIn = !!(me && me.indexOf("user:") === 0);
+
+  function set(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  function chips(list) {
+    var box = document.getElementById("homeChips");
+    if (!box) return;
+    box.innerHTML = "";
+    list.forEach(function (c) {
+      var s = document.createElement("span"); s.className = "chip"; s.textContent = c; box.appendChild(s);
+    });
+  }
+  function cta(label, href, subLabel, subHref) {
+    var a = document.getElementById("homePrimaryCta");
+    if (a) { a.textContent = label; a.setAttribute("href", href); }
+    var b = document.getElementById("homeSubLink");
+    if (b) { b.textContent = subLabel; b.setAttribute("href", subHref); }
+  }
+  function stats() {
+    set("homeStatDue", String(due));
+    set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
+    set("homeStatKnown", String(known));
+    set("homeStatKnownLabel", "từ đã thuộc");
+  }
+
+  if (hasSession) {
+    var pct = Math.round(((idx + 1) / total) * 100);
+    set("homeKicker", loggedIn ? "Chào bạn, hôm nay học tiếp nhé" : "Tiến độ trên máy này");
+    document.getElementById("homeHeroTitle").innerHTML = "Buổi học đang dở<br><span class=\"hl\">của bạn</span>";
+    set("homeLede", "Bạn đang học dở một buổi. Bấm một lần để quay lại đúng bài, đúng hàng đợi và đúng từ đang học.");
+    var list = [];
+    if (selected > 1) list.push("Đã chọn " + selected + " bài");
+    list.push("Hàng đợi: " + filterLabel);
+    list.push("Từ " + (idx + 1) + "/" + total);
+    chips(list);
+    var block = document.getElementById("homeProgressBlock");
+    if (block) {
+      block.hidden = false;
+      document.getElementById("homeProgressFill").style.width = pct + "%";
+      document.getElementById("homeProgressBar").setAttribute("aria-valuenow", String(pct));
+      set("homeProgressNote", "Đang ở từ " + (idx + 1) + "/" + total + " trong buổi này · còn " + (total - idx - 1) + " từ");
+    }
+    cta(loggedIn ? "Học tiếp" : "Học tiếp trên máy này", "/study", "Đổi bài", "/study");
+    stats();
+  } else if (due > 0) {
+    set("homeKicker", loggedIn ? "Chào bạn, tới giờ ôn rồi" : "Tiến độ trên máy này");
+    document.getElementById("homeHeroTitle").innerHTML = due + " từ đang chờ<br><span class=\"hl\">bạn ôn</span>";
+    set("homeTagline", "Ôn đúng lúc sắp quên");
+    set("homeLede", "Không có buổi học dở. Ôn các từ đến hạn trước để giữ nhịp nhớ, rồi học bài mới sau.");
+    chips(["Hàng đợi: Đến hạn"]);
+    cta("Ôn " + due + " từ đến hạn", "/study", "Chọn bài để học", "/study");
+    stats();
+  } else if (loggedIn || known > 0) {
+    set("homeKicker", "Chào bạn, hôm nay học gì tiếp?");
+    document.getElementById("homeHeroTitle").innerHTML = "Chọn bài<br><span class=\"hl\">để học tiếp</span>";
+    set("homeLede", "Không có từ nào đến hạn lúc này. Chọn một bài Marugoto và học tiếp theo nhịp của bạn.");
+    chips(["6 khóa A1–A2", "74 bài"]);
+    cta("Chọn bài để học", "/study", "Tra cứu từ vựng", "/lookup");
+    stats();
+  } else {
+    chips(["6 khóa A1–A2", "Học thử không cần tài khoản"]);
+  }
+
+  /* Da dang nhap thi an khoi tai khoan (khong ep dang ky lai). */
+  function hideAccount() {
+    var acc = document.getElementById("homeAccount");
+    if (acc) acc.style.display = "none";
+  }
+  if (loggedIn) hideAccount();
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.MarubatsuAuth) return;
+    window.MarubatsuAuth.currentUser().then(function (user) { if (user) hideAccount(); }).catch(function () {});
+  });
+})();
 </script>
 </body>
 </html>
