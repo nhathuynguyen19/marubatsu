@@ -77,6 +77,10 @@
     var url;
     try { url = new URL(href, window.location.href); } catch (e) { return null; }
     if (url.origin !== window.location.origin) return null;
+    /* Deep link co query/hash (vd citation chatbot /lookup?q=..&word=..,
+     * /grammar?id=..): KHONG chan thanh chuyen tab, de dieu huong day du
+     * giu nguyen query cho trang dich doc va mo dung muc. */
+    if (url.search || url.hash) return null;
     var path = normalize(url.pathname);
     return VIEWS.indexOf(path) !== -1 ? path : null;
   }
