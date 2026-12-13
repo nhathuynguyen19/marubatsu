@@ -118,6 +118,7 @@ class PostgresUserRepository(
                 User.id,
                 User.username,
                 User.name,
+                User.avatar_url,
                 words.label("words"),
                 times.label("times"),
                 updated_at.label("updated_at"),
@@ -140,7 +141,7 @@ class PostgresUserRepository(
                     ),
                 ),
             )
-            .group_by(User.id, User.username, User.name)
+            .group_by(User.id, User.username, User.name, User.avatar_url)
             .order_by(
                 words.desc(),
                 times.desc(),
@@ -155,6 +156,7 @@ class PostgresUserRepository(
                 "user_id": row.id,
                 "username": row.username,
                 "name": row.name,
+                "avatar_url": row.avatar_url,
                 "words": int(row.words or 0),
                 "times": int(row.times or 0),
                 "updated_at": row.updated_at,
