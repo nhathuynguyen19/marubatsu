@@ -31,6 +31,7 @@ var SHELL_CRITICAL = [
     'assets/search.3a690858a5c7.js',
     'assets/speak.e8d84129ee9a.js',
     'assets/sw-register.016b3b23e19d.js',
+    'assets/chatbot.9850d33b6c26.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'content-only/home.html',
