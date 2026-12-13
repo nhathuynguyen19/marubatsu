@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RankingEvent, RankingLeagueMember, User, Word
 from app.models.ranking import LEAGUES
+from app.services.ranking_cache import RANKING_CACHE
 
 TZ = timezone(timedelta(hours=7))  # Asia/Saigon, không DST
 REVIEW_GAP = timedelta(hours=20)
@@ -356,25 +357,26 @@ async def _rollover_league(
     return prev.league
 
 
-async def period_ranking(
-    session: AsyncSession,
-    *,
-    period: str,
-    me_id: UUID | None,
-    limit: int = 100,
-    now: datetime | None = None,
-) -> dict:
-    """Bảng tuần/tháng từ ranking_events; trọn đời giữ words/times cũ.
+def _public_user_filter():
+    """Ẩn tài khoản QA/kiểm thử khỏi bảng công khai (cache dùng chung)."""
+    return sa.and_(
+        ~User.username.like("qa_%"),
+        ~User.username.like("kiemthu%"),
+        ~User.username.like("testuser%"),
+        ~User.email.like("%@marubatsu.local"),
+    )
 
-    Trả entries + me (kèm league, mục tiêu hôm nay, chuỗi, khoảng
-    cách lên hạng) cho UI Thiết kế dựng.
+
+async def _period_rows(session, *, period, day, me_id=None):
+    """Dòng xếp hạng tuần/tháng đã sắp + đồng hạng 1,2,2,4.
+
+    me_id=None: bảng công khai (vào cache). me_id có giá trị: chỉ
+    dòng của chính user đó (kể cả tài khoản QA bị ẩn khỏi bảng),
+    không vào cache công khai.
     """
-    now = now or datetime.now(timezone.utc)
-    day = local_date(now)
     if period == "month":
         cond = RankingEvent.month_key == month_key(day)
     else:
-        period = "week"
         cond = RankingEvent.week_key == week_key(day)
     points = sa.func.coalesce(sa.func.sum(RankingEvent.points), 0)
     study_days = sa.func.count(
@@ -398,15 +400,8 @@ async def period_ranking(
         .where(
             User.is_deleted.is_(False),
             User.is_activated.is_not(False),
-            sa.or_(
-                User.id == me_id,
-                sa.and_(
-                    ~User.username.like("qa_%"),
-                    ~User.username.like("kiemthu%"),
-                    ~User.username.like("testuser%"),
-                    ~User.email.like("%@marubatsu.local"),
-                ),
-            ),
+            User.id == me_id if me_id is not None
+            else _public_user_filter(),
         )
         .group_by(User.id, User.username, User.name, User.avatar_url)
         .order_by(
@@ -417,27 +412,73 @@ async def period_ranking(
         )
     )
     rows = (await session.execute(stmt)).all()
-    entries, me = [], None
-    prev_key, rank = None, 0
+    result, prev_key, rank = [], None, 0
     for idx, row in enumerate(rows):
-        key = (row.points, row.study_days)
+        key = (int(row.points or 0), int(row.study_days or 0))
         if key != prev_key:
             rank = idx + 1  # đồng hạng 1,2,2,4
             prev_key = key
-        entry = {
+        result.append({
             "rank": rank,
             "user_id": row.id,
             "username": row.username,
             "name": row.name,
             "avatar_url": row.avatar_url,
-            "points": int(row.points or 0),
-            "study_days": int(row.study_days or 0),
-            "is_me": me_id is not None and row.id == me_id,
-        }
+            "points": key[0],
+            "study_days": key[1],
+            "is_me": False,
+        })
+    return result
+
+
+async def period_ranking(
+    session: AsyncSession,
+    *,
+    period: str,
+    me_id: UUID | None,
+    limit: int = 100,
+    now: datetime | None = None,
+) -> dict:
+    """Bảng tuần/tháng từ ranking_events; trọn đời giữ words/times cũ.
+
+    Entries công khai lấy từ cache sự kiện (TTL 20s, invalidate
+    ngay khi chấm điểm commit) nên chuyển tab qua lại không query
+    DB lặp. me/me_extra riêng user luôn tính tươi, không vào cache
+    công khai.
+    """
+    now = now or datetime.now(timezone.utc)
+    day = local_date(now)
+    period = "month" if period == "month" else "week"
+    period_key = month_key(day) if period == "month" else week_key(day)
+    rows = await RANKING_CACHE.get_or_load(
+        f"{period}:{period_key}",
+        lambda: _period_rows(session, period=period, day=day),
+    )
+    entries = []
+    me = None
+    for idx, row in enumerate(rows):
+        entry = dict(row)
+        entry["is_me"] = me_id is not None and row["user_id"] == me_id
         if entry["is_me"]:
             me = entry
         if idx < limit:
             entries.append(entry)
+    if me_id is not None and me is None:
+        # Tài khoản QA/kiểm thử (ẩn khỏi bảng) hoặc ngoài dữ liệu
+        # công khai: tính dòng của chính mình tươi, hạng so với
+        # bảng công khai (đồng hạng theo points/study_days).
+        own = await _period_rows(
+            session, period=period, day=day, me_id=me_id
+        )
+        if own:
+            me = dict(own[0])
+            me["is_me"] = True
+            greater = sum(
+                1 for r in rows
+                if (r["points"], r["study_days"])
+                > (me["points"], me["study_days"])
+            )
+            me["rank"] = greater + 1
     result = {"period": period, "entries": entries, "me": me}
     if me_id is not None:
         member = await ensure_league_member(session, me_id, now)
@@ -457,8 +498,9 @@ async def period_ranking(
             or 0
         )
         my_points = me["points"] if me else 0
+        # Toàn bảng công khai, không chỉ entries đã cắt limit.
         above = [
-            e["points"] for e in entries if e["points"] > my_points
+            r["points"] for r in rows if r["points"] > my_points
         ]
         result["me_extra"] = {
             "league": member.league,
