@@ -1020,9 +1020,13 @@
           })[0];
           return titleVerb + (verbHead[head] ? 1 : 0);
         }
-        return exactMeaningScore(b, info.target) -
+        // Danh tu/noi dung thang dong tu chuc nang truoc do dai cum:
+        // "tieng Phap" (フランス語) phai thang "co the noi duoc"
+        // (出来ます) du cum sau dai hon, khong thi tu vat bi day
+        // khoi context va cau dung bi hau kiem an (QA live 14/12).
+        return verbPenalty(a) - verbPenalty(b) ||
+          exactMeaningScore(b, info.target) -
           exactMeaningScore(a, info.target) ||
-          verbPenalty(a) - verbPenalty(b) ||
           norm(a.meaningVi || '').length - norm(b.meaningVi || '').length ||
           (/[\u3400-\u9fff]/.test(b.title || '') ? 1 : 0) -
           (/[\u3400-\u9fff]/.test(a.title || '') ? 1 : 0) ||
