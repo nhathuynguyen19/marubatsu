@@ -246,18 +246,17 @@
      hang chinh (khong ca hai), romaji/nghia o duoi. Hang cham ngay
      duoi the doc, tren vung viet (desktop/mobile, Minimal van hien). */
   /* Hang co dinh (ban Hoc cuoi 11/12): panel dap an luon chiem cho —
-     hang chu/doc, romaji, nhan NGHIA, vung nghia co chieu cao toi
+     hang chu/doc, romaji, vung nghia co chieu cao toi
      thieu co dinh; chua hien thi romaji/nghia la … mo + duong manh,
      giu/bam/cham ngoai Da thuoc khong xe dich nut cham/vung viet. */
   /* Can giua panel dap an moi che do (Chu tich 12/12: chua thay can
-     giua o #answerPanel) — romaji/nhan NGHIA/nghia/placeholder …
+     giua o #answerPanel) — romaji/nghia/placeholder …
      deu dung tam the, sang/toi, desktop/mobile, Minimal hay khong;
      hang co dinh giu nguyen nen khong nhay khi hien/an. */
   #answerPanel { display: grid; grid-template-columns: minmax(0,1fr);
     gap: 6px; margin-top: 10px; align-items: start;
     text-align: center; justify-items: center; }
   .word-form-row { min-height: 58px; }
-  .answer-label { min-height: 16px; }
   .answer-romaji-row { min-height: 24px; }
   .answer-meaning-row { min-height: 64px; align-items: flex-start; }
   /* Chua hien: romaji/nghia chi la … mo + duong manh tren vung nghia
@@ -271,10 +270,6 @@
   .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
   .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
   .dark .answer-meaning-col { border-top-color: #2A2A2A; }
-  .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
-    text-transform: uppercase; color: #6B7280; margin-bottom: 2px;
-    text-align: center; }
-  .dark .answer-label { color: #9CA3AF; }
   .answer-romaji-row, .answer-meaning-row {
     display: flex; align-items: center; justify-content: center;
     gap: 8px; min-width: 0; width: 100%; text-align: center; }
@@ -287,8 +282,6 @@
     border-radius: 0; display: flex; flex-direction: column;
     justify-content: flex-start; align-items: center;
     min-width: 0; width: 100%; text-align: center; }
-  .answer-meaning-col .answer-label { color: #6B7280; }
-  .dark .answer-meaning-col .answer-label { color: #9CA3AF; }
   #answerMeaning { font-size: 24px; font-weight: 800; line-height: 1.3; color: #1F2937; }
   .dark #answerMeaning { color: #F3F4F6; }
   @media (max-width: 767px) {
@@ -661,7 +654,6 @@
               <span id="answerRomaji" class="min-w-0">…</span>
             </div>
             <div class="answer-meaning-col">
-              <p class="answer-label">Nghĩa</p>
               <div class="answer-meaning-row" id="answerMeaningRow">
                 <span id="answerMeaning" class="min-w-0">…</span>
               </div>
