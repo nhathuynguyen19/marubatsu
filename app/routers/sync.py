@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from app.models import User
 from app.heavy_queue import heavy_api_slot
@@ -62,11 +62,17 @@ def _group_out(group: GroupVersion) -> GroupVersionOut:
 
 @router.get("/version", response_model=SyncVersionOut)
 async def get_version(
+    response: Response,
     service: SyncService = Depends(get_sync_service),
 ):
     """Version nhẹ của Kho (công khai — dữ liệu Kho công khai):
     client kiểm tra trước khi lấy delta. `now` chỉ để tham khảo;
     mốc đồng bộ cho lần sau là `catalog_version`, không phải `now`."""
+    # Du lieu cong khai (version+counts): HTTP cache 30s gop request
+    # version lap (gop dong bo ngam 13/12); catalog doi cham toi da
+    # 30s + revalidate RAM 60s nhu truoc. Middleware khong ghi de
+    # khi response da co Cache-Control.
+    response.headers["Cache-Control"] = "public, max-age=30"
     versions = await service.get_versions()
     return SyncVersionOut(
         now=datetime.now(timezone.utc),
@@ -146,6 +152,8 @@ async def push_progress(
                 difficulty=item.difficulty,
                 stability=item.stability,
                 ever_known=item.ever_known,
+                grade=item.grade,
+                client_event_id=item.client_event_id,
             )
             for item in body.progress
         ],
@@ -158,6 +166,8 @@ async def push_progress(
                 grammar_course_id=item.grammar_course_id,
                 grammar_lesson_id=item.grammar_lesson_id,
                 sidebar_is_collapsed=item.sidebar_is_collapsed,
+                guide_seen=item.guide_seen,
+                selected_lesson_ids=item.selected_lesson_ids,
                 checkpoint=item.checkpoint,
                 write_mode=item.write_mode,
                 sound_on=item.sound_on,
@@ -177,8 +187,8 @@ async def push_progress(
             for item in body.custom_words
         ],
     )
-    # Progress gộp có thể đổi bảng trọn đời; tuần/tháng không
-    # sinh điểm từ sync nên giữ cache kỳ.
-    invalidate_ranking_cache(("lifetime",))
+    # Hàng đợi chấm local tính điểm kỳ lúc sync nên invalidate
+    # mọi kỳ (trước đây sync không sinh điểm, chỉ trọn đời).
+    invalidate_ranking_cache()
     background.add_task(record_last_sync_background, user.id)
     return result

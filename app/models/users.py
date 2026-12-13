@@ -428,3 +428,14 @@ class UserStudyState(Base):
     )
 
     user: Mapped["User"] = relationship("User", back_populates="study_states")
+
+    @property
+    def guide_seen(self) -> bool | None:
+        """Đã xem hướng dẫn Học — lưu trong checkpoint JSON (không cột
+        riêng); property để schema Out đọc được guide_seen thật thay vì
+        mặc định None. Client gửi guide_seen ở cấp trên của PUT state:
+        service gộp vào checkpoint (lỗi 500 13/12 do schema có trường
+        này mà service không nhận)."""
+        if isinstance(self.checkpoint, dict) and "guide_seen" in self.checkpoint:
+            return bool(self.checkpoint["guide_seen"])
+        return None

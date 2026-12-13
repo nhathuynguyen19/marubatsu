@@ -51,6 +51,7 @@ class StudyStateService(Protocol):
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
         sidebar_is_collapsed: bool | None | object = _UNSET,
+        guide_seen: bool | None | object = _UNSET,
         selected_lesson_ids: list | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
@@ -99,6 +100,7 @@ class DefaultStudyStateService(ServiceBase):
         grammar_course_id: UUID | None | object = _UNSET,
         grammar_lesson_id: UUID | None | object = _UNSET,
         sidebar_is_collapsed: bool | None | object = _UNSET,
+        guide_seen: bool | None | object = _UNSET,
         selected_lesson_ids: list | None | object = _UNSET,
         checkpoint: dict | None | object = _UNSET,
         write_mode: str | None | object = _UNSET,
@@ -139,6 +141,16 @@ class DefaultStudyStateService(ServiceBase):
                         current_course_id = parsed
                     else:
                         current_lesson_id = parsed
+        if (
+            guide_seen is not _UNSET
+            and guide_seen is not None
+            and isinstance(checkpoint, dict)
+        ):
+            # guide_seen không có cột riêng: gộp vào checkpoint JSON
+            # (client cũng gửi bản trong checkpoint; cấp trên thắng).
+            # Không gửi checkpoint thì để nhánh dưới gộp vào bản cũ,
+            # tránh ghi đè mất checkpoint đang lưu.
+            checkpoint = {**checkpoint, "guide_seen": bool(guide_seen)}
         existing = await self._study_states.get_by_user_scope(
             user_id, scope_key
         )
@@ -184,7 +196,14 @@ class DefaultStudyStateService(ServiceBase):
                     else None
                 ),
                 checkpoint=(
-                    checkpoint if checkpoint is not _UNSET else None
+                    checkpoint
+                    if checkpoint is not _UNSET
+                    else (
+                        {"guide_seen": bool(guide_seen)}
+                        if guide_seen is not _UNSET
+                        and guide_seen is not None
+                        else None
+                    )
                 ),
                 write_mode=(
                     write_mode if write_mode is not _UNSET else None
@@ -216,6 +235,10 @@ class DefaultStudyStateService(ServiceBase):
                 )
             if checkpoint is not _UNSET:
                 state.checkpoint = checkpoint
+            elif guide_seen is not _UNSET and guide_seen is not None:
+                merged = dict(state.checkpoint or {})
+                merged["guide_seen"] = bool(guide_seen)
+                state.checkpoint = merged
             if write_mode is not _UNSET:
                 state.write_mode = write_mode
             if sound_on is not _UNSET:

@@ -288,7 +288,7 @@
   <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
-<script src="assets/offline-data.a4a7e87729c6.js" defer></script>
+<script src="assets/offline-data.14d10e69dd0a.js" defer></script>
 <script src="assets/chatbot.278fb9e0f3a3.js" defer></script>
 <!-- Modal xem chi tiết từ -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
@@ -1252,11 +1252,16 @@
    * Ca 2 goi qua client cua top doc (iframe khong goi duoc API co xac
    * thuc). Loi kiem tra thi giu du lieu cu, khong bao loi. Version
    * check kem cache-buster de khoi dinh SW cache cu cua /sync/*. */
-  function checkStalenessAndReload(){
+  function checkStalenessAndReload(skipVersion){
     if (stalenessChecking) return;
     stalenessChecking = true;
     var client = syncClient();
-    var verP = fetch(API_BASE + '/sync/version?_t=' + Date.now(), { cache: 'no-store' })
+    /* Throttle version dung chung moc offline-data (gop dong bo ngam
+     * 13/12): mo app -> Tra cuu trong 60s chi 1 GET /sync/version;
+     * bo cache-buster, backend Cache-Control max-age=30 gop tiep. */
+    var verP = skipVersion ? Promise.resolve(null)
+      : fetch(API_BASE + '/sync/version')
+      .then(function(res){ try { localStorage.setItem('marubatsu-version-checked-at', String(Date.now())); } catch(e){} return res; })
       .then(function(res){ if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
       .then(function(v){ return (v && v.catalog_version) || null; })
       .catch(function(){ return null; });
@@ -1336,14 +1341,8 @@
     if (view && view !== '/lookup') return;
     if (!dataLoaded) { loadData(); return; } // chua co du lieu: tai lai (fix goc)
     refreshStatusesFromGradeCache();          // cham o Hoc xong sang day thay ngay (ke ca khach)
-    /* Khach cung kiem version Kho (hotfix 12/12: tu かのじょ da sua
-     * thanh 彼女 tren server nhung Tra cuu khach giu cache cu vi
-     * truoc day return truoc buoc kiem). Throttle 60 giay tranh
-     * ban request moi lan chuyen tab. */
-    var now = Date.now();
-    if (now - (window.__lookupStaleCheckAt || 0) < 60000) return;
-    window.__lookupStaleCheckAt = now;
-    checkStalenessAndReload();                // kiem tra nhe roi chi tai lai khi doi
+    /* Chot 13/12: chuyen tab khong goi version/dong bo; catalog
+       tuoi lai o lan nap document / sync nut-5phut. */
   });
   /* Tai ngay khi mo thang (top-level); trong iframe an (preload) thi
    * DOI su kien marubatsu:view-shown roi moi tai — iframe an khong goi
@@ -1356,7 +1355,7 @@
 })();
 </script>
 
-<script src="assets/auth.16221b9cbe3e.js" defer></script>
+<script src="assets/auth.7c6f85b10d27.js" defer></script>
 <script src="assets/tab-shell.0dddb776cace.js" defer></script>
 </body>
 </html>
