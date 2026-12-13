@@ -80,9 +80,11 @@
   /* Ô nhập thêm từ bị khóa khi chưa chọn đủ khóa + bài (việc 15): mờ đi, không bấm được */
   .paper-lines input:disabled { opacity: .45; cursor: not-allowed; }
   /* Dòng link tới từ Kho (việc 15): chỉ đọc, không sửa; biểu tượng link + nhãn riêng.
-     Link rieng (D16 diem 5 / phuong an (A)) la dong custom co word_id — XOA
-     DUOC (xoa mem, tu Kho khong bi dung), nut xoa chi hien khi dong co
-     data-custom-id; link (a1) khong tao dong custom nen khong co nut xoa. */
+     Moi dong link deu co nut XOA LINK (Chu tich 14/12): link rieng (D16
+     diem 5 / phuong an (A), dong custom co word_id) xoa mem dong custom;
+     link (a1) cung bai / link chung admin khong co dong custom rieng nen
+     chi go dong link cua nguoi dung tren may. Ca hai truong hop KHONG xoa
+     tu Kho, occurrence chung va tien do hoc. */
   .linked-row { position: relative; }
   .linked-row .link-badge {
     display: inline-flex; align-items: center; gap: 4px;
@@ -404,8 +406,9 @@
 <div id="deleteModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
-    <h2 class="text-lg font-bold pr-8">Xoá từ này?</h2>
+    <h2 id="deleteModalTitle" class="text-lg font-bold pr-8">Xoá từ này?</h2>
     <p id="deleteWordLabel" class="text-[15px] text-gray-500 dark:text-gray-400 mt-2"></p>
+    <p id="deleteModalNote" class="hidden text-[15px] text-gray-500 dark:text-gray-400 mt-2"></p>
     <div class="flex gap-2 mt-5">
       <button id="deleteConfirm" type="button" class="btn-danger flex-1 rounded-full px-4 py-2.5 text-sm font-semibold">Có, xoá</button>
       <button id="deleteCancel" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Không</button>
@@ -1461,19 +1464,22 @@
   /* ---- Dong link toi tu Kho (viec 15): khi backend tra `linked` (trung
      tu Kho o bai KHAC) thi hien ro tu nay la LINK — bieu tuong link +
      nhan "Link tới từ Kho", nghia lay tu Kho theo D17 (KHONG hien nghia
-     tu tao vua go). Dong link chi doc (khong sua/xoa — day la tu Kho,
-     khong phai tu tu tao), khong tinh vao "Da luu N tu" (khong dung
+     tu tao vua go). Dong link chi doc (khong sua; co nut xoa LINK chi
+     go link cua nguoi dung, khong xoa tu Kho), khong tinh vao "Da luu N tu" (khong dung
      class saved-row), chi hien trong phien nay (GET /custom-words khong
      tra link nen tai lai trang thi dong link bien mat — dung vi no khong
      phai tu tu tao). ---- */
-  /* Dong link: chi doc, khong sua. customId (id dong custom co word_id,
-     phuong an (A)) co thi them nut xoa (xoa mem, tu Kho khong bi dung);
-     khong co (link (a1) khong tao dong custom) thi khong co nut xoa. */
+  /* Dong link: chi doc, khong sua, nhung LUON co nut xoa link (Chu tich
+     14/12). customId (id dong custom co word_id, phuong an (A)) co thi
+     xoa mem dong custom do; khong co (link (a1) cung bai / link chung
+     admin, khong co dong custom rieng) thi chi go dong link tren may.
+     Khong truong hop nao xoa tu Kho/occurrence chung/tien do. */
   function makeLinkRow(word, occurrence, customId) {
     var row = document.createElement('div');
     row.className = 'linked-row cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16';
     row.dataset.lessonId = occurrence && occurrence.lesson_id ? occurrence.lesson_id : '';
     if (customId) row.dataset.customId = customId;
+    else row.dataset.linkOnly = '1';
     var w = document.createElement('span');
     w.className = 'font-jp text-lg md:text-xl font-semibold truncate';
     w.textContent = word.written_form || '';
@@ -1504,7 +1510,7 @@
     row.appendChild(w);
     row.appendChild(r);
     row.appendChild(wrap);
-    if (customId) makeDeleteButton(row);
+    makeDeleteButton(row, true);
     return row;
   }
 
@@ -1549,12 +1555,12 @@
     row.appendChild(btn);
     return btn;
   }
-  function makeDeleteButton(row){
+  function makeDeleteButton(row, isLink){
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'row-del';
-    btn.title = 'Xoá';
-    btn.setAttribute('aria-label', 'Xoá từ này');
+    btn.className = isLink ? 'row-del row-unlink' : 'row-del';
+    btn.title = isLink ? 'Xóa link tới từ Kho' : 'Xoá';
+    btn.setAttribute('aria-label', isLink ? 'Xóa link tới từ Kho' : 'Xoá từ này');
     btn.innerHTML = TRASH_SVG;
     btn.addEventListener('click', function(){ openDeleteModal(row); });
     row.appendChild(btn);
@@ -1704,6 +1710,18 @@
     var spans = row.querySelectorAll('span');
     document.getElementById('deleteWordLabel').textContent =
       (spans[0] ? spans[0].textContent : '') + ' · ' + (spans[1] ? spans[1].textContent : '') + ' · ' + (spans[2] ? spans[2].textContent : '');
+    /* Dong link: noi ro chi go link cua nguoi dung, tu Kho + tien do
+       giu nguyen (Chu tich 14/12). Dong tu thuong giu nguyen cau hoi cu. */
+    var isLink = row.classList.contains('linked-row');
+    document.getElementById('deleteModalTitle').textContent =
+      isLink ? 'Xóa link này?' : 'Xoá từ này?';
+    var note = document.getElementById('deleteModalNote');
+    note.textContent = isLink
+      ? 'Chỉ gỡ link của bạn tới từ Kho — từ Kho và tiến độ học giữ nguyên.'
+      : '';
+    note.classList.toggle('hidden', !isLink);
+    document.getElementById('deleteConfirm').textContent =
+      isLink ? 'Có, xóa link' : 'Có, xoá';
     deleteModal.classList.remove('hidden');
     deleteModal.classList.add('flex');
   }
@@ -1716,7 +1734,24 @@
     if (!deleteRow) { closeDeleteModal(); return; }
     var row = deleteRow;
     var customId = row.dataset.customId;
+    var isLink = row.classList.contains('linked-row');
     closeDeleteModal();
+    if (isLink && !customId) {
+      /* Link (a1) cung bai / link chung admin: khong co dong custom
+         rieng cua nguoi dung de xoa o server — chi go dong link tren
+         may, KHONG goi API, khong dung tu Kho/occurrence chung/tien do.
+         Tai lai trang dong nay von khong hien lai (GET /custom-words
+         khong tra link chung); them lai cung cap thi server tra linked
+         nhu cu, khong ban sao. */
+      var linkSpans = row.querySelectorAll('span');
+      var linkLabel = linkSpans[0] ? linkSpans[0].textContent : '';
+      row.remove();
+      updateCount();
+      applyFilters();
+      setStatus('Đã xóa link tới từ Kho' + (linkLabel ? ' ' + linkLabel : '') +
+        ' — từ Kho và tiến độ học giữ nguyên.');
+      return;
+    }
     /* Xoa lac quan (Chu tich 11/12): xac nhan xong la thao tu khoi danh
        sach NGAY, khong tai lai trang, khong doi backend; cache cua tu do
        cung xoa luon. Viec xoa (mem o database) chay ngam o backend; that
@@ -1735,7 +1770,10 @@
     persistCustomCache();
     updateCount();
     applyFilters();
-    setStatus('Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
+    setStatus(isLink
+      ? 'Đã xóa link tới từ Kho' + (wordLabel ? ' ' + wordLabel : '') +
+        ' — từ Kho và tiến độ học giữ nguyên.'
+      : 'Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
     if (cacheEntry && cacheEntry._queued) {
       persistQueue(); updateSavingGuard();
       return; /* chua dong bo: xoa khoi hang cho la xong, khong goi backend */
@@ -1929,10 +1967,10 @@
       }
       setStatus('Từ này đã có trong Kho — đã thêm link tới từ Kho' + lessonName + ' (nghĩa lấy từ Kho: ' + (w.meaning || '') + ').');
       /* Link rieng (phuong an (A)): res.custom_word co thi dong custom
-         duoc giu lai/tao moi dang link (co word_id) — dong link co nut
-         xoa (customId), cache cap nhat theo; khong co (link (a1) khong
-         tao dong custom) thi dong link khong co nut xoa, dong cu bi xoa
-         thi go khoi cache. */
+         duoc giu lai/tao moi dang link (co word_id) — nut xoa link xoa
+         mem dong custom do, cache cap nhat theo; khong co (link (a1)
+         khong tao dong custom) thi nut xoa link chi go dong tren may,
+         dong cu bi xoa thi go khoi cache. */
       var linkCustomId = res.custom_word && res.custom_word.id ? res.custom_word.id : null;
       if (ctx.isEdit) {
         var editRow = savedList.querySelector('[data-custom-id="' + ctx.customWordId + '"]');
