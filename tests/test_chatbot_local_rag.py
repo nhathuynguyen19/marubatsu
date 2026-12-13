@@ -255,6 +255,30 @@ console.log(JSON.stringify({
       wordOk: c.validateAnswer("雑誌（ざっし）— tạp chí [1].", hits, "雑誌 nghĩa là gì")
     };
   })(),
+  keyGate: (() => {
+    const masked = c.maskApiKey("sk-or-v1-abcdefgh1234");
+    const req = c.testConnectionRequest({ baseUrl: "https://openrouter.ai/api/v1/",
+      model: "m1", apiKey: "sk-test-1234" });
+    return {
+      masked, maskedShort: c.maskApiKey("abc"), maskedEmpty: c.maskApiKey(""),
+      testUrl: req.url, testMethod: req.options.method,
+      testAuth: req.options.headers.Authorization,
+      okListed: c.interpretTestResponse(200, { data: [{ id: "m1" }] }, "m1"),
+      okNoList: c.interpretTestResponse(200, {}, "m1"),
+      modelMissing: c.interpretTestResponse(200, { data: [{ id: "other" }] }, "m1"),
+      badKey: c.interpretTestResponse(401, {}, "m1"),
+      quota: c.interpretTestResponse(429, {}, "m1"),
+      gateNoKey: c.keyGateMessage({ hasKey: false }),
+      gateNoModel: c.keyGateMessage({ hasKey: true, baseUrl: "https://x", model: "",
+        testState: "unknown", masked }),
+      gateUntested: c.keyGateMessage({ hasKey: true, baseUrl: "https://x", model: "m1",
+        testState: "unknown", masked }),
+      gateFailed: c.keyGateMessage({ hasKey: true, baseUrl: "https://x", model: "m1",
+        testState: "failed", masked, detail: "key không đúng" }),
+      gateOk: c.keyGateMessage({ hasKey: true, baseUrl: "https://x", model: "m1",
+        testState: "ok", masked })
+    };
+  })(),
   golden: {
     word: ask("雑誌 nghĩa là gì")[0].doc.id,
     unknownRelevant: c.relevant(c.searchWithContext(idx, "xyzqq không tồn tại", 12), "xyzqq không tồn tại", idx),
@@ -612,3 +636,46 @@ def test_postcheck_format_and_scope(result):
     assert pc["notResultFirst"] == "not-result-first"
     assert pc["translationLead"] == "translation-not-result-first"
     assert pc["wordOk"] is None
+
+
+def test_api_key_state_gate_and_connection_check(result):
+    """Chu tich 20:58 13/12: key luu xong bi an, khong biet da luu/
+    dung chua; chat van tra kieu chua API. Chuan moi: key hien che
+    mot phan, kiem tra ket noi ro thanh cong/that bai, chua key/
+    kiem tra chua dat thi khong tra loi noi dung, chi nhac nhap/
+    kiem tra key (khong fallback template tren may)."""
+    kg = result["keyGate"]
+    # Che mot phan: thay duoc da luu key nao, khong lo phan giua.
+    assert kg["masked"] == "sk-••••••••1234"
+    assert "abcdefgh" not in kg["masked"]
+    assert kg["maskedShort"] == "••••••••" and kg["maskedEmpty"] == ""
+    # Kiem tra ket noi bang GET /models, key chi o Authorization.
+    assert kg["testUrl"] == "https://openrouter.ai/api/v1/models"
+    assert kg["testMethod"] == "GET"
+    assert kg["testAuth"] == "Bearer sk-test-1234"
+    assert kg["okListed"] == {"ok": True, "reason": ""}
+    assert kg["okNoList"]["ok"] is True
+    assert kg["modelMissing"]["ok"] is False
+    assert "không thấy model" in kg["modelMissing"]["reason"]
+    assert kg["badKey"]["ok"] is False and "key không đúng" in kg["badKey"]["reason"]
+    assert kg["quota"]["ok"] is False and "quota" in kg["quota"]["reason"]
+    # Cong tra loi: chi dat moi duoc tra loi (None), con lai chi nhac.
+    assert "chưa nhập API key" in kg["gateNoKey"]
+    assert "Kiểm tra kết nối" in kg["gateNoKey"]
+    assert "thiếu tên model" in kg["gateNoModel"]
+    assert "chưa được kiểm tra kết nối" in kg["gateUntested"]
+    assert kg["masked"] in kg["gateUntested"]
+    assert "kiểm tra kết nối chưa đạt" in kg["gateFailed"]
+    assert "key không đúng" in kg["gateFailed"]
+    assert kg["gateOk"] is None
+    # UI: trang thai key + nut kiem tra + cong truoc truy xuat,
+    # khong con duong fallback template khi chua key/provider loi.
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    assert "mb-key-status" in src and "Kiểm tra kết nối" in src
+    assert "gateForAsk" in src and "keyGateMessage" in src
+    assert "Đã lưu: ' + t.masked" in src
+    assert "Không nhập API key vẫn" not in src
+    assert "đã trả lời bằng dữ liệu Marubatsu trên máy" not in src
+    ask_body = src.split("function ask(question)")[1].split("function renderAnswerWithCites")[0]
+    assert ask_body.index("gateForAsk") < ask_body.index("ensureIndex")
+    assert "templateAnswer(hits, question, index) +" not in ask_body

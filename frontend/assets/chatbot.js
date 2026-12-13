@@ -7,8 +7,9 @@
  *   gio gui toi may chu Marubatsu, khong log, khong sync. Mac dinh chi
  *   giu trong phien (bo nho); tuy chon luu ma hoa AES-GCM khoa
  *   non-extractable trong IndexedDB tren may.
- * - Khong key / key sai / CORS / het quota / timeout / offline: tu roi
- *   ve tra loi truy xuat/template local kem trich dan.
+ * - Chua key / kiem tra ket noi chua dat: KHONG tra loi noi dung,
+ *   chi nhac nhap/kiem tra key (Chu tich chot 20:58 13/12/2026).
+ *   Key da luu hien che mot phan; kiem tra bang GET /models.
  * - Chong bia: duoi nguong lien quan khong goi model; chip trich dan do
  *   client dinh tu ban ghi that; hau kiem kana/kanji la ngoai context
  *   thi an cau tra loi model, hien the truy xuat.
@@ -123,7 +124,7 @@
     { q: 'gop y bao loi feedback',
       a: 'Bấm nút Góp ý / Báo lỗi trên trang, mô tả lỗi kèm trang đang mở; đội sẽ đọc và xử lý.', href: '/' },
     { q: 'chatbot hoi marubatsu api key chi phi',
-      a: 'Chatbot chạy trên máy của bạn từ dữ liệu Marubatsu đã cache, không tốn chi phí cho Marubatsu. Nếu nhập API key của riêng bạn, câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; key chỉ lưu trên máy, không gửi về máy chủ Marubatsu.', href: '/' }
+      a: 'Chatbot trả lời từ nội dung Marubatsu bằng API key của riêng bạn: nhập key trong Cài đặt, kiểm tra kết nối đạt thì hỏi được, không tốn chi phí cho Marubatsu (bạn tự chịu quota/chi phí với nhà cung cấp). Câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; key chỉ lưu trên máy, không gửi về máy chủ Marubatsu.', href: '/' }
   ];
 
   /* Dung danh sach tai lieu truy xuat tu catalog cong khai.
@@ -1197,6 +1198,79 @@
     return 'không gọi được nhà cung cấp (có thể bị chặn CORS hoặc mất mạng)';
   }
 
+  /* Chu tich chot 20:58 13/12/2026: chua co API key hoac kiem tra
+   * ket noi chua dat thi chatbot KHONG tra loi noi dung (ke ca
+   * template tren may), chi nhac nhap/kiem tra key. Key da luu phai
+   * hien che mot phan de biet da luu; nut kiem tra ket noi ro thanh
+   * cong/that bai. Kiem tra bang GET /models (khong ton quota chat),
+   * doi chieu model trong danh sach neu provider co liet ke. */
+  function maskApiKey(apiKey) {
+    var k = String(apiKey || '');
+    if (!k) return '';
+    if (k.length <= 8) return '••••••••';
+    return k.slice(0, 3) + '••••••••' + k.slice(-4);
+  }
+
+  function testConnectionRequest(settings) {
+    var base = String(settings.baseUrl || '').replace(/\/+$/, '');
+    return {
+      url: base + '/models',
+      options: {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + settings.apiKey }
+      }
+    };
+  }
+
+  function interpretTestResponse(status, json, model) {
+    if (status === 401 || status === 403) {
+      return { ok: false, reason: 'key không đúng hoặc không có quyền (lỗi ' + status + ')' };
+    }
+    if (status === 429) {
+      return { ok: false, reason: 'hết quota/giới hạn tốc độ của nhà cung cấp (lỗi 429)' };
+    }
+    if (!status || status < 200 || status >= 300) {
+      return { ok: false, reason: 'nhà cung cấp trả lỗi ' + (status || 'không rõ') };
+    }
+    var list = json && Array.isArray(json.data) ? json.data : null;
+    if (list && list.length && model) {
+      var found = list.some(function (m) { return m && m.id === model; });
+      if (!found) {
+        return { ok: false, reason: 'key dùng được nhưng không thấy model “' + model +
+          '” trong danh sách của nhà cung cấp — kiểm tra lại tên model' };
+      }
+    }
+    return { ok: true, reason: '' };
+  }
+
+  /* Cong tra loi: chi khi co key + base URL + model va kiem tra ket
+   * noi dat cho dung bo cai dat do. Tra null khi duoc tra loi, con
+   * lai tra cau nhac duy nhat (khong noi dung, khong dan chung). */
+  function keyGateMessage(gate) {
+    gate = gate || {};
+    if (!gate.hasKey) {
+      return 'Mình chưa trả lời được vì bạn chưa nhập API key. ' +
+        'Mở Cài đặt, nhập API key của bạn rồi bấm “Kiểm tra kết nối” — đạt thì mình trả lời ngay.';
+    }
+    if (!gate.baseUrl || !gate.model) {
+      return 'Mình chưa trả lời được vì cài đặt còn thiếu ' +
+        (!gate.baseUrl ? 'Base URL' : 'tên model') +
+        '. Mở Cài đặt bổ sung rồi bấm “Kiểm tra kết nối”.';
+    }
+    if (gate.testState === 'failed') {
+      return 'Mình chưa trả lời được vì kiểm tra kết nối chưa đạt' +
+        (gate.detail ? ' (' + gate.detail + ')' : '') +
+        '. Key đã lưu: ' + (gate.masked || '••••••••') +
+        '. Sửa key/model trong Cài đặt rồi bấm “Kiểm tra kết nối” lại nhé.';
+    }
+    if (gate.testState !== 'ok') {
+      return 'Mình chưa trả lời được vì key đã lưu (' +
+        (gate.masked || '••••••••') +
+        ') chưa được kiểm tra kết nối. Mở Cài đặt bấm “Kiểm tra kết nối” — đạt thì mình trả lời ngay.';
+    }
+    return null;
+  }
+
   var core = {
     tokenize: tokenize, kanaToRomaji: kanaToRomaji, buildDocs: buildDocs, buildIndex: buildIndex,
     search: search, analyzeQuestion: analyzeQuestion,
@@ -1210,7 +1284,10 @@
     SYSTEM_PROMPT: SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION: SYSTEM_PROMPT_VERSION,
     PROVIDERS: PROVIDERS,
     providerRequest: providerRequest, parseProviderResponse: parseProviderResponse,
-    fallbackReason: fallbackReason, MIN_SCORE: MIN_SCORE, FAQ: FAQ
+    fallbackReason: fallbackReason, maskApiKey: maskApiKey,
+    testConnectionRequest: testConnectionRequest,
+    interpretTestResponse: interpretTestResponse,
+    keyGateMessage: keyGateMessage, MIN_SCORE: MIN_SCORE, FAQ: FAQ
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof window === 'undefined') return;
@@ -1309,7 +1386,8 @@
     });
   }
 
-  var state = { index: null, meta: null, settings: null, building: false, abort: null };
+  var state = { index: null, meta: null, settings: null, building: false, abort: null,
+    keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
 
   function buildAndStore() {
     if (state.building) return Promise.resolve(state.index);
@@ -1444,7 +1522,15 @@
       '.mb-settings.open{display:flex}' +
       '.mb-settings>*{flex:0 0 auto}' +
       '.mb-field{display:flex;flex-direction:column;gap:4px;font-size:13px}' +
-      '.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit;min-width:0}';
+      '.mb-field input,.mb-field select{padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;font-size:14px;background:transparent;color:inherit;min-width:0}' +
+      '.mb-key-status{font-size:13px;line-height:1.55;padding:9px 11px;border-radius:10px;border:1px solid #D1D5DB;margin:0}' +
+      '.mb-key-status.ok{border-color:#86C79A;background:#EAF6EE;color:#14532D}' +
+      '.dark .mb-key-status.ok{border-color:#2F5D3E;background:#14251A;color:#A7E8BC}' +
+      '.mb-key-status.err{border-color:#E5A3A0;background:#FDECEC;color:#7A1F1A}' +
+      '.dark .mb-key-status.err{border-color:#6B2D2A;background:#2A1616;color:#F3B3B0}' +
+      '.mb-key-status.warn{border-color:#E8C87E;background:#FFF7E0;color:#6B4E00}' +
+      '.dark .mb-key-status.warn{border-color:#6B5518;background:#2A2210;color:#F0D48A}' +
+      '.mb-btn[disabled]{opacity:.55;cursor:wait}';
     document.head.appendChild(s);
   }
 
@@ -1554,56 +1640,147 @@
     return Promise.resolve(sessionKey);
   }
 
+  /* Chu ky bo cai dat + key (hash, khong luu key tho): ket qua kiem
+   * tra chi con hieu luc cho dung provider/baseUrl/model/key do.
+   * Doi bat ky phan nao la phai kiem tra lai truoc khi tra loi. */
+  function settingsSig(s, apiKey) {
+    var raw = [s.provider, s.baseUrl, s.model, apiKey].join('|');
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) {
+      return Promise.resolve('len' + raw.length);
+    }
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+      .then(function (buf) {
+        return Array.from(new Uint8Array(buf)).slice(0, 8)
+          .map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }).catch(function () { return 'len' + raw.length; });
+  }
+
+  function renderKeyStatus() {
+    if (!els.keyStatus) return;
+    var s = currentSettings();
+    var t = state.keyTest;
+    var text, cls = 'mb-key-status';
+    if (!t.masked) {
+      text = 'Chưa có API key. Chatbot sẽ không trả lời nội dung cho tới khi bạn nhập key và kiểm tra kết nối đạt.';
+      cls += ' warn';
+    } else if (t.state === 'testing') {
+      text = 'Đang kiểm tra kết nối với key đã lưu ' + t.masked + '…';
+    } else if (t.state === 'ok') {
+      text = '✓ Kết nối đạt với model “' + s.model + '”. Key đã lưu trên máy: ' + t.masked +
+        (s.keyMode === 'encrypted' ? ' (lưu mã hóa).' : ' (chỉ phiên này).');
+      cls += ' ok';
+    } else if (t.state === 'failed') {
+      text = '✗ Kiểm tra kết nối thất bại: ' + (t.detail || 'không rõ lý do') +
+        '. Key đã lưu: ' + t.masked + '. Chatbot chưa trả lời nội dung.';
+      cls += ' err';
+    } else {
+      text = 'Đã lưu key trên máy: ' + t.masked +
+        (s.keyMode === 'encrypted' ? ' (lưu mã hóa)' : ' (chỉ phiên này)') +
+        '. Chưa kiểm tra kết nối — bấm “Kiểm tra kết nối”, đạt thì chatbot mới trả lời.';
+      cls += ' warn';
+    }
+    els.keyStatus.textContent = text;
+    els.keyStatus.className = cls;
+    if (els.apiKey) {
+      els.apiKey.placeholder = t.masked
+        ? 'Đã lưu: ' + t.masked + ' — nhập key mới để thay'
+        : 'Chỉ lưu trên máy này';
+    }
+  }
+
+  /* Doc key hien co + ket qua kiem tra da luu, doi chieu chu ky. */
+  function refreshKeyStatus() {
+    var s = currentSettings();
+    return Promise.all([currentKey(), kvGet('keyTest').catch(function () { return null; })])
+      .then(function (r) {
+        var apiKey = r[0] || '';
+        var saved = r[1];
+        if (!apiKey) {
+          state.keyTest = { state: 'unknown', masked: '', detail: '', at: null, sig: '' };
+          renderKeyStatus();
+          return state.keyTest;
+        }
+        return settingsSig(s, apiKey).then(function (sig) {
+          if (saved && saved.sig === sig &&
+              (saved.state === 'ok' || saved.state === 'failed')) {
+            state.keyTest = { state: saved.state, masked: maskApiKey(apiKey),
+              detail: saved.detail || '', at: saved.at || null, sig: sig };
+          } else if (state.keyTest.sig === sig && state.keyTest.state !== 'unknown') {
+            state.keyTest.masked = maskApiKey(apiKey);
+          } else {
+            state.keyTest = { state: 'unknown', masked: maskApiKey(apiKey),
+              detail: '', at: null, sig: sig };
+          }
+          renderKeyStatus();
+          return state.keyTest;
+        });
+      }).catch(function () { renderKeyStatus(); return state.keyTest; });
+  }
+
+  function gateForAsk() {
+    var s = currentSettings();
+    return refreshKeyStatus().then(function (t) {
+      return keyGateMessage({
+        hasKey: !!t.masked, baseUrl: s.baseUrl, model: s.model,
+        testState: t.state, masked: t.masked, detail: t.detail
+      });
+    });
+  }
+
   function ask(question) {
     question = String(question || '').trim().slice(0, 500);
     if (!question) return;
     addMsg('me', question);
-    var thinking = addMsg('bot', 'Đang tìm trong Marubatsu…');
-    ensureIndex().then(function (index) {
-      var hits = searchWithContext(index, question, 12);
-      var cites = citations(hits, question);
-      if (!relevant(hits, question, index)) {
-        thinking.textContent = templateAnswer(hits, question, index);
-        return;
-      }
-      var s = currentSettings();
-      return currentKey().then(function (apiKey) {
-        if (!apiKey || !s.baseUrl || !s.model) {
+    /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
+     * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
+    gateForAsk().then(function (gateMsg) {
+      if (gateMsg) { addMsg('bot', gateMsg); return null; }
+      var thinking = addMsg('bot', 'Đang tìm trong Marubatsu…');
+      return ensureIndex().then(function (index) {
+        var hits = searchWithContext(index, question, 12);
+        var cites = citations(hits, question);
+        if (!relevant(hits, question, index)) {
           thinking.textContent = templateAnswer(hits, question, index);
-          appendCites(thinking, cites);
-          return;
+          return null;
         }
-        if (state.abort) state.abort.abort();
-        var ctrl = new AbortController();
-        state.abort = ctrl;
-        var timer = setTimeout(function () { ctrl.abort(); }, 20000);
-        var req = providerRequest(
-          { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey }, question, hits);
-        req.options.signal = ctrl.signal;
-        return fetch(req.url, req.options).then(function (r) {
-          clearTimeout(timer);
-          if (!r.ok) throw { status: r.status };
-          return r.json();
-        }).then(function (json) {
-          var answer = parseProviderResponse(json);
-          if (!answer || validateAnswer(answer, hits, question)) {
-            thinking.textContent = templateAnswer(hits, question, index) +
-              '\n\n(Câu trả lời của model không khớp dữ liệu Marubatsu nên đã ẩn.)';
-          } else {
+        var s = currentSettings();
+        return currentKey().then(function (apiKey) {
+          if (state.abort) state.abort.abort();
+          var ctrl = new AbortController();
+          state.abort = ctrl;
+          var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+          var req = providerRequest(
+            { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey }, question, hits);
+          req.options.signal = ctrl.signal;
+          return fetch(req.url, req.options).then(function (r) {
+            clearTimeout(timer);
+            if (!r.ok) throw { status: r.status };
+            return r.json();
+          }).then(function (json) {
+            var answer = parseProviderResponse(json);
+            if (!answer || validateAnswer(answer, hits, question)) {
+              thinking.textContent = 'Câu trả lời của model không khớp dữ liệu Marubatsu nên mình đã ẩn. ' +
+                'Thử hỏi lại ngắn, đúng trọng tâm hơn nhé.';
+              return;
+            }
             renderAnswerWithCites(thinking, answer, cites);
-          }
-          appendCites(thinking, cites, answer);
-        }).catch(function (err) {
-          clearTimeout(timer);
-          thinking.textContent = templateAnswer(hits, question, index) +
-            '\n\n(Model không dùng được: ' + fallbackReason(err, err && err.status) +
-            ' — đã trả lời bằng dữ liệu Marubatsu trên máy.)';
-          appendCites(thinking, cites);
+            appendCites(thinking, cites, answer);
+          }).catch(function (err) {
+            clearTimeout(timer);
+            var reason = fallbackReason(err, err && err.status);
+            state.keyTest.state = 'failed';
+            state.keyTest.detail = reason;
+            renderKeyStatus();
+            kvPut('keyTest', { state: 'failed', detail: reason,
+              at: Date.now(), sig: state.keyTest.sig }).catch(function () {});
+            thinking.textContent = 'Mình chưa trả lời được vì gọi model thất bại (' + reason + '). ' +
+              'Mở Cài đặt kiểm tra lại key/model rồi bấm “Kiểm tra kết nối”.';
+          });
         });
+      }).catch(function () {
+        thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
+          'Kiểm tra mạng rồi thử lại; học vẫn bình thường.';
       });
-    }).catch(function () {
-      thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
-        'Kiểm tra mạng rồi thử lại; học vẫn bình thường.';
     });
   }
 
@@ -1664,8 +1841,12 @@
         ', khoảng ' +
         Math.max(1, Math.round(state.meta.bytes / 1048576 * 10) / 10) + ' MB.'
       : 'Chưa có chỉ mục trên máy.';
+    refreshKeyStatus();
   }
 
+  /* Luu cai dat + key (o nhap xoa trang nhung trang thai hien key che
+   * mot phan), roi tu kiem tra ket noi ngay de biet dung/sai. Nut
+   * "Kiem tra ket noi" dung chung duong nay voi form hien tai. */
   function saveSettings() {
     var s = {
       provider: els.provider.value,
@@ -1673,16 +1854,73 @@
       model: els.model.value.trim(),
       keyMode: els.keyMode.value
     };
-    state.settings = s;
-    var key = els.apiKey.value.trim();
+    var typedKey = els.apiKey.value.trim();
     els.apiKey.value = '';
-    var jobs = [kvPut('settings', s)];
-    if (key) {
-      if (s.keyMode === 'encrypted') jobs.push(saveEncryptedKey(key));
-      else sessionKey = key;
-    }
-    return Promise.all(jobs).then(function () {
-      addMsg('bot', 'Đã lưu cài đặt trên máy này. Key không gửi về máy chủ Marubatsu.');
+    var prevMode = currentSettings().keyMode;
+    state.settings = s;
+    var resolveKey = typedKey ? Promise.resolve(typedKey)
+      : (prevMode === 'encrypted' ? loadEncryptedKey()
+         : Promise.resolve(sessionKey));
+    return resolveKey.then(function (apiKey) {
+      var jobs = [kvPut('settings', s)];
+      if (apiKey) {
+        if (s.keyMode === 'encrypted') jobs.push(saveEncryptedKey(apiKey));
+        else sessionKey = apiKey;
+      }
+      return Promise.all(jobs).then(function () { return apiKey; });
+    }).then(function (apiKey) {
+      state.keyTest = { state: 'unknown', masked: maskApiKey(apiKey),
+        detail: '', at: null, sig: '' };
+      renderKeyStatus();
+      if (!apiKey || !s.baseUrl || !s.model) {
+        addMsg('bot', 'Đã lưu cài đặt trên máy này. ' +
+          (keyGateMessage({ hasKey: !!apiKey, baseUrl: s.baseUrl, model: s.model,
+            testState: 'unknown', masked: maskApiKey(apiKey) }) || ''));
+        return null;
+      }
+      return testConnection(s, apiKey);
+    }).catch(function () {
+      addMsg('bot', 'Chưa lưu được cài đặt trên máy này. Thử lại nhé.');
+    });
+  }
+
+  function testConnection(s, apiKey) {
+    state.keyTest.state = 'testing';
+    state.keyTest.masked = maskApiKey(apiKey);
+    renderKeyStatus();
+    if (els.testBtn) els.testBtn.disabled = true;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 15000);
+    var req = testConnectionRequest(
+      { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey });
+    req.options.signal = ctrl.signal;
+    return settingsSig(s, apiKey).then(function (sig) {
+      return fetch(req.url, req.options).then(function (r) {
+        clearTimeout(timer);
+        return r.json().catch(function () { return null; })
+          .then(function (json) { return interpretTestResponse(r.status, json, s.model); });
+      }).catch(function (err) {
+        clearTimeout(timer);
+        return { ok: false, reason: fallbackReason(err, err && err.status) };
+      }).then(function (res) {
+        state.keyTest = { state: res.ok ? 'ok' : 'failed',
+          masked: maskApiKey(apiKey), detail: res.reason,
+          at: Date.now(), sig: sig };
+        renderKeyStatus();
+        if (els.testBtn) els.testBtn.disabled = false;
+        return kvPut('keyTest', { state: state.keyTest.state,
+          detail: res.reason, at: state.keyTest.at, sig: sig })
+          .catch(function () {})
+          .then(function () {
+            addMsg('bot', res.ok
+              ? '✓ Kiểm tra kết nối đạt với model “' + s.model + '”. Key đã lưu: ' +
+                maskApiKey(apiKey) + '. Hỏi mình được rồi nhé.'
+              : '✗ Kiểm tra kết nối thất bại: ' + res.reason +
+                '. Key đã lưu: ' + maskApiKey(apiKey) +
+                '. Sửa key/model rồi kiểm tra lại — đạt thì mình mới trả lời.');
+            return res;
+          });
+      });
     });
   }
 
@@ -1696,7 +1934,7 @@
     addMsg('bot', 'Đang dựng chỉ mục Marubatsu trên máy của bạn (chỉ lần đầu)…');
     ensureIndex().then(function () {
       addMsg('bot', 'Xong. Hỏi mình về từ vựng, ngữ pháp, kanji, bài học hoặc cách dùng trang nhé. ' +
-        'Không nhập API key vẫn trả lời được từ dữ liệu trên máy.');
+        'API key đã kiểm tra kết nối đạt thì hỏi ngay; chưa có key thì mở Cài đặt nhập key và kiểm tra kết nối trước nhé.');
       renderSettings();
     }).catch(function () {
       addMsg('bot', 'Chưa tải được dữ liệu để dựng chỉ mục. Kiểm tra mạng rồi mở lại nhé.');
@@ -1710,6 +1948,7 @@
     if (!window.confirm('Tắt chatbot và xóa chỉ mục + API key đã lưu trên máy này?')) return;
     sessionKey = '';
     state.index = null; state.meta = null; state.settings = null;
+    state.keyTest = { state: 'unknown', masked: '', detail: '', at: null, sig: '' };
     try { localStorage.removeItem(ENABLED_KEY); } catch (e) {}
     deleteDb().then(function () {
       els.msgs.textContent = '';
@@ -1791,7 +2030,7 @@
       'Chatbot trả lời từ nội dung Marubatsu ngay trên máy của bạn, không tốn chi phí cho Marubatsu.'));
     optin.appendChild(el('p', 'mb-note',
       'Bật tính năng sẽ tạo chỉ mục nhỏ (khoảng 2–4 MB) trong trình duyệt từ dữ liệu bài học công khai. ' +
-      'Không nhập API key vẫn hỏi được. Nếu nhập key của riêng bạn, câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; ' +
+      'Chatbot chỉ trả lời khi bạn nhập API key của riêng bạn và kiểm tra kết nối đạt; câu hỏi gửi thẳng tới nhà cung cấp bạn chọn; ' +
       'key chỉ lưu trên máy, không gửi về máy chủ Marubatsu. Tắt tính năng sẽ xóa chỉ mục và key.'));
     var enableBtn = el('button', 'mb-btn', 'Bật Hỏi Marubatsu');
     enableBtn.type = 'button';
@@ -1819,11 +2058,11 @@
     panel.appendChild(main);
 
     var settings = el('div', 'mb-settings');
-    settings.appendChild(el('strong', null, 'Model của bạn (tùy chọn)'));
+    settings.appendChild(el('strong', null, 'API key và model của bạn'));
     settings.appendChild(el('p', 'mb-note',
-      'Để trống key thì chatbot trả lời bằng dữ liệu trên máy. Có key, câu hỏi + đoạn dữ liệu liên quan ' +
+      'Chatbot chỉ trả lời khi có API key và kiểm tra kết nối đạt. Câu hỏi + đoạn dữ liệu liên quan ' +
       'gửi thẳng từ trình duyệt tới nhà cung cấp bạn chọn bằng key của bạn; bạn tự chịu quota/chi phí với họ. ' +
-      'Một số nhà cung cấp chặn gọi từ trình duyệt (CORS) — khi đó chatbot tự quay về trả lời trên máy. ' +
+      'Một số nhà cung cấp chặn gọi từ trình duyệt (CORS) — kiểm tra kết nối sẽ báo thất bại rõ lý do. ' +
       'Máy dùng chung: chọn lưu chỉ phiên này.'));
     function field(label, control) {
       var f = el('label', 'mb-field', label);
@@ -1842,6 +2081,9 @@
     var apiKey = field('API key của bạn', el('input'));
     apiKey.type = 'password'; apiKey.autocomplete = 'off';
     apiKey.placeholder = 'Chỉ lưu trên máy này';
+    var keyStatus = el('p', 'mb-key-status warn');
+    keyStatus.setAttribute('aria-live', 'polite');
+    settings.appendChild(keyStatus);
     var keyMode = field('Lưu key', el('select'));
     [['session', 'Chỉ phiên này (khuyên dùng)'],
      ['encrypted', 'Lưu mã hóa trên máy']].forEach(function (pair) {
@@ -1851,11 +2093,14 @@
     settings.appendChild(metaLine);
     var saveBtn = el('button', 'mb-btn', 'Lưu cài đặt');
     saveBtn.type = 'button';
+    var testBtn = el('button', 'mb-btn ghost', 'Kiểm tra kết nối');
+    testBtn.type = 'button';
     var deleteKeyBtn = el('button', 'mb-btn ghost', 'Xóa key ngay');
     deleteKeyBtn.type = 'button';
     var disableBtn = el('button', 'mb-btn danger', 'Tắt chatbot, xóa chỉ mục + key');
     disableBtn.type = 'button';
     settings.appendChild(saveBtn);
+    settings.appendChild(testBtn);
     settings.appendChild(deleteKeyBtn);
     settings.appendChild(disableBtn);
     panel.appendChild(settings);
@@ -1880,7 +2125,8 @@
 
     els = { panel: panel, bubble: bubble, optin: optin, main: main, msgs: msgs, settingsBtn: settingsBtn,
       input: input, settings: settings, provider: provider, baseUrl: baseUrl,
-      model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine };
+      model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
+      keyStatus: keyStatus, testBtn: testBtn };
     placePanel();
     bubble.addEventListener('click', function () { setFloatOpen(!floatOpen, true); });
     closeBtn.addEventListener('click', function () { setFloatOpen(false, true); });
@@ -1916,10 +2162,23 @@
       if (p && p.baseUrl) baseUrl.value = p.baseUrl;
     });
     saveBtn.addEventListener('click', saveSettings);
+    testBtn.addEventListener('click', saveSettings);
+    [provider, baseUrl, model, keyMode].forEach(function (c) {
+      c.addEventListener('change', function () {
+        if (state.keyTest.state === 'ok') {
+          state.keyTest.state = 'unknown';
+          state.keyTest.detail = '';
+          renderKeyStatus();
+        }
+      });
+    });
     deleteKeyBtn.addEventListener('click', function () {
       sessionKey = '';
-      Promise.all([kvDelete('apiKeyEnc'), kvDelete('cryptoKey')]).then(function () {
-        addMsg('bot', 'Đã xóa API key khỏi máy này.');
+      state.keyTest = { state: 'unknown', masked: '', detail: '', at: null, sig: '' };
+      renderKeyStatus();
+      Promise.all([kvDelete('apiKeyEnc'), kvDelete('cryptoKey'),
+        kvDelete('keyTest')]).then(function () {
+        addMsg('bot', 'Đã xóa API key khỏi máy này. Chatbot sẽ không trả lời cho tới khi bạn nhập key mới và kiểm tra kết nối đạt.');
       });
     });
     disableBtn.addEventListener('click', disableChat);
