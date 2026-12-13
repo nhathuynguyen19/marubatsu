@@ -1,7 +1,8 @@
 """Cache HTML Lookup/Ranking an toan sau rollback #529/#547.
 
 Khoa dung trinh tu loi Home/Study failed/cancelled: hover/prefetch va
-click khong fetch content hai lan, timeout fallback 15s, SW
+click khong fetch content hai lan, khong timeout fallback khi fetch
+con chay (mang cham hon 15s van khong cancelled), SW
 content-only cache-first thuan khong fetch nen, Ranking co snapshot
 khong GET lai (chi nut Tai lai). Khong dung cache HTML lau dai #529.
 """
@@ -34,7 +35,7 @@ def test_sw_content_only_cache_first_no_background_fetch():
     assert "oldFiles[f] !== manifest.files[f]" in gen
 
 
-def test_tab_shell_shared_inflight_cache_first_timeout_15s():
+def test_tab_shell_shared_inflight_cache_first_no_timeout_fallback():
     src = read("frontend/assets/tab-shell.js")
     assert "var contentInflight = {};" in src
     assert "function fetchContentHtml(path)" in src
@@ -46,10 +47,21 @@ def test_tab_shell_shared_inflight_cache_first_timeout_15s():
     # Prefetch va go() dung chung mot duong, khong fetch truc tiep.
     assert "fetchContentHtml(path).then(function (html)" in src
     assert src.count("fetch('/content-only/'") == 0
-    assert "fetchContentHtml(path),\n      timeout" in src
-    # Timeout fallback 15s, khong con 5s gay cancelled.
-    assert "setTimeout(function () { reject(new Error('timeout')); }, 15000)" in src
-    assert "}, 5000)" not in src
+    # Khong Promise.race/timeout fallback: fetch con chay thi cho tiep,
+    # sau 15s chi doi nhan bao mang cham. Fallback location.assign chi
+    # nam trong catch loi that.
+    assert "Promise.race" not in src
+    assert "reject(new Error('timeout'))" not in src
+    assert "Mạng chậm, vẫn đang tải…" in src
+    go = src[src.index("pendingView = path;"):src.index(
+        "document.addEventListener('click'")]
+    assert go.index("fetchContentHtml(path).then") < go.index(
+        "window.location.assign(path)")
+    assert "}).catch(function () {" in go
+    # Chuyen tab nhanh: fetch cu xong thi giu prebuilt, bam lai khong
+    # fetch lai cung content.
+    assert "if (seq !== goSeq) {" in go
+    assert "prebuilt[path] = tpl.content;" in go
 
 
 def test_ranking_snapshot_no_get_only_reload():
