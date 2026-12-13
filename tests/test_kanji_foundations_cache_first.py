@@ -134,7 +134,11 @@ def test_pages_and_sync_wiring_cache_first():
     assert "cache.loadLazyGroup('kanji'" in kanji
     assert "loadKanji(true)" in kanji  # Thu lai thu cong moi force
     assert "render();\n  loadKanjiFromApi();" not in kanji
-    assert "cache.getCharacter(k.kanji)" in kanji  # net qua kho character
+    # Net qua kho character cache-first: logic nam o modal dung chung
+    # (kanji-modal.js), trang Kanji chi truyen du lieu san vao modal.
+    modal_js = (ROOT / "frontend/assets/kanji-modal.js").read_text(encoding="utf-8")
+    assert "cache.getCharacter(ch)" in modal_js
+    assert "MarubatsuKanjiModal.open" in kanji
     assert "cache.loadLazyGroup('foundations')" in foundations
     assert "cache.getFoundationDetail(item.id)" in foundations
     for text in (kanji, foundations):
