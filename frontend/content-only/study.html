@@ -405,17 +405,25 @@
   #writeCol #studyToolbarRow2 { margin-top: 10px; }
   #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
     overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
-    text-align: center; }
+    text-align: center; text-wrap: balance; }
   /* Bam chu kanji mo modal dung chung (Chu tich 10:25-10:38 13/12):
      moi chu kanji CO du lieu la mot button rieng gach cham ho phach,
      vung cham >=44px; chu khong du lieu/kana giu chu thuong thuoc
      vung lat the. Mat lat KHONG hien chip nghia kanji nua
      (Chu tich loai bo truc tiep 11:05 13/12). */
+  /* Gach chan ve bang ::after border-bottom (Chu tich 12:13 13/12):
+     text-decoration tren inline-flex button khong ve tren iOS/touch
+     (gach bien mat o mobile du desktop thay), border cua pseudo-
+     element thi ve nhat quan moi trinh duyet/theme/Minimal. */
   .kanji-char-btn { font: inherit; color: inherit; background: none; border: none;
-    padding: 0; margin: 0; min-width: 44px; min-height: 44px; cursor: pointer;
+    padding: 0; margin: 0; min-width: max(44px, 1em); min-height: 44px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    text-decoration: underline dotted #D97706 2px; text-underline-offset: 5px;
+    position: relative; text-decoration: none;
     -webkit-tap-highlight-color: transparent; }
+  .kanji-char-btn::after { content: ""; position: absolute; left: 50%;
+    transform: translateX(-50%); bottom: calc(50% - .62em); width: .92em;
+    border-bottom: 3px dotted #D97706; pointer-events: none; }
+  .dark .kanji-char-btn::after { border-bottom-color: #F59E0B; }
   .kanji-char-btn:focus-visible {
     outline: 2px solid #D97706; outline-offset: 2px; border-radius: 8px; }
   #answerRomaji { overflow-wrap: anywhere; min-width: 0; text-align: center; }
@@ -493,14 +501,16 @@
      hang; vung bam 44x44, bong hien thi 28px (Chu tich 13/12). Copy luon hien ke ca
      mat truoc (copy cach viet, hien dap an moi copy cach doc) va
      Minimal (cum nam trong the, khong nam o hang viet bi an).
-     Chu tich 13/12: cum luon flex mot hang ngang o moi co man hinh
-     (khong xep doc mobile/tablet), nowrap + con khong co de hai nut
-     Nghe/Copy khong meo/tran; du phong doi xung 96px de tu dai
-     xuong hang, khong chui duoi cum nut, tam dung giua the. */
-  .word-form-row { padding-left: 110px; padding-right: 110px; box-sizing: border-box; }
-  @media (min-width: 1024px) {
-    .word-form-row { padding-left: 96px; padding-right: 96px; }
-  }
+     Cum luon flex mot hang ngang moi co (Chu tich 13/12, #410);
+     desktop du phong doi xung 96px, man hep/vua hang tu xuong
+     duoi cum de tu dai khong chui duoi nut, tam dung giua the. */
+  /* Tu dung toi da be rong the that (Chu tich 12:13 13/12, anh
+     申し込みます tha 3 dong o mobile): khong du phong doi xung
+     110px hai ben o man hep/vua nua — hang tu xuong duoi cum
+     Nghe/Copy (padding-top 48px) roi dung gan het be ngang,
+     JS fitWordForm tu co font vua mot dong. Desktop the rong,
+     cum nut nam cung hang nen giu du phong doi xung 96px. */
+  .word-form-row { padding: 48px 12px 0; box-sizing: border-box; }
   #cardCornerActions { position: absolute; top: 0; right: 0; z-index: 3;
     display: flex; flex-direction: row; flex-wrap: nowrap;
     align-items: center; gap: 2px; max-width: 100%; }
@@ -544,6 +554,14 @@
   }
   .sr-only-label { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Cum Nghe/Copy luon mot hang ngang moi co (da live main #410),
+     cao 44px nen hang tu padding-top 48px o man hep/vua la du
+     khong chui duoi cum nut. */
+  #cardCornerActions { flex-direction: row; flex-wrap: nowrap; }
+  #cardCornerActions > * { flex: 0 0 auto; }
+  @media (min-width: 1024px) {
+    .word-form-row { padding: 0 96px; }
+  }
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
@@ -3360,13 +3378,61 @@
     });
     return out;
   }
+  /* Tu co font vua MOT dong theo be rong hang that (12:13 13/12):
+     do noi dung nowrap, thu nho dan (nut kanji min 44px khong co
+     theo font nen do lai toi 3 vong). Chi khi font vua mot dong
+     phai nho hon 22px (khong con doc duoc) moi cho xuong dong can
+     doi o 22px. Chay moi lan setWordFormText + khi doi be rong. */
+  function fitWordForm() {
+    var wf = $("wordForm");
+    if (!wf) return;
+    var row = wf.closest ? wf.closest(".word-form-row") : null;
+    if (!row || !row.clientWidth) return;
+    wf.style.fontSize = "";
+    wf.style.whiteSpace = "nowrap";
+    var cs = getComputedStyle(row);
+    var avail = row.clientWidth -
+      (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    if (avail <= 0) { wf.style.whiteSpace = ""; return; }
+    var base = parseFloat(getComputedStyle(wf).fontSize) || 32;
+    var size = base;
+    for (var i = 0; i < 3; i++) {
+      var w = wf.scrollWidth;
+      if (!w || w <= avail) break;
+      size = Math.floor(size * avail / w);
+      if (size < 22) break;
+      wf.style.fontSize = size + "px";
+    }
+    if (size < 22) {
+      /* Tu that dai: giu 22px doc duoc, xuong dong can doi. */
+      wf.style.fontSize = "22px";
+      wf.style.whiteSpace = "";
+    } else if (wf.scrollWidth > avail + 1) {
+      wf.style.whiteSpace = "";
+    }
+  }
+  var fitWordFormResizeBound = false;
+  function bindFitWordFormResize() {
+    if (fitWordFormResizeBound) return;
+    fitWordFormResizeBound = true;
+    var t = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(t);
+      t = setTimeout(fitWordForm, 80);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { fitWordForm(); });
+    }
+  }
   function setWordFormText(text, clickable) {
     var wf = $("wordForm");
     if (!wf) return;
+    bindFitWordFormResize();
     var KM = window.MarubatsuKanjiModal;
     var chars = Array.from(String(text || ""));
     if (!clickable || !KM || !chars.some(function (ch) { return KM.has(ch); })) {
       wf.textContent = text;
+      fitWordForm();
       return;
     }
     wf.textContent = "";
@@ -3383,6 +3449,7 @@
         wf.appendChild(document.createTextNode(ch));
       }
     });
+    fitWordForm();
   }
   function openKanjiFromCard(ch, el) {
     var w = curWord();
