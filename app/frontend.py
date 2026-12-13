@@ -134,7 +134,7 @@ _ALLOWED_ASSET_SUFFIXES = {
 
 
 def _is_allowed_rel(rel: str) -> bool:
-    if rel == "sw.js" or rel == "404.html" or rel in ROUTES.values():
+    if rel in {"sw.js", "404.html", "favicon.ico"} or rel in ROUTES.values():
         return True
     if rel.startswith("content-only/") and rel.endswith(".html"):
         return "/" not in rel[len("content-only/"):]
