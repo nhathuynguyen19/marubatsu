@@ -7,14 +7,17 @@
  *   Mat mang hoac server khong tra manifest thi bo qua buoc nay, dung cache nhu cu.
  * - /__manifest va /__version khong qua SW (di thang mang) de luon lay so tuoi.
  * - Dieu huong (mo trang): mang truoc, mat mang thi lay ban trong cache.
- * - Tai san cung origin (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
+ * - content-only/*.html: cache-first THUAN, khong fetch nen (Chu tich chot
+ *   13/12: chua doi thi khong lay lai; ban moi do checkManifest khi dieu
+ *   huong + bump CACHE moi release lo). Chi fetch khi cache chua co.
+ * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
  * - Chu y: Service Worker chi dang ky duoc tren secure context (localhost / HTTPS).
  *   Tren dien thoai qua LAN IP (http://192.168.1.61:3000) trinh duyet khong cho dang ky SW;
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
-var CACHE = 'marubatsu-v85';
+var CACHE = 'marubatsu-v86';
 var SHELL = [
     '/',
     '/study',
@@ -329,6 +332,30 @@ self.addEventListener('fetch', function (event) {
           return caches.match(req).then(function (hit) {
             return hit || caches.match('/');
           });
+        });
+      })
+    );
+    return;
+  }
+
+  // content-only/*.html: cache-first THUAN (Chu tich chot 13/12).
+  // Prefetch tab-shell (ranking/lookup) va go() khi bam tab deu qua day:
+  // da co trong precache thi tra ngay, TUYET DOI khong fetch nen lay lai
+  // ban chua doi. Ban moi: checkManifest khi dieu huong tai file doi +
+  // bump CACHE moi release cai SW moi. Chi fetch khi cache chua co
+  // (lan dau SW chua precache xong / file moi), roi luu vao cache.
+  if (url.origin === self.location.origin &&
+      url.pathname.indexOf('/content-only/') === 0 &&
+      url.pathname.slice(-5) === '.html') {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
+          return res;
         });
       })
     );
