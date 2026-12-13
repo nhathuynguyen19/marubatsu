@@ -1,11 +1,15 @@
 """Sinh ~/workspace/marubatsu/frontend/sw.js tu file hien co.
 Chay lai moi khi them/bot asset (vd font moi): python3 ~/workspace/marubatsu/tools/gen-sw.py
-Bump CACHE moi lan noi dung doi de trinh duyet cai SW moi (ghi de so version o duoi).
+CACHE KHONG bump tay nua (Chu tich chot 14/12/2026): file sinh ra chi
+chua placeholder marubatsu-__BUILD__, server (app/frontend.py
+build_cache_name) thay bang ten duy nhat theo noi dung ban build luc
+phuc vu /sw.js. Hai release song song khong trung CACHE, rollback ve
+dung CACHE cua ban cu, khong sot cho nao phai sua tay.
 """
 import glob, os, json, re
 
 FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
-CACHE = 'marubatsu-v37'
+CACHE = 'marubatsu-__BUILD__'
 
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): SHELL precache
 # dung ten file co hash (assets/<ten>.<hash12>.<ext>) theo manifest do

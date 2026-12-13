@@ -47,8 +47,9 @@ def test_deferred_chua_font_data_route_phu():
 
 
 def test_install_chi_critical_allsettled_warm_sau_claim():
-    assert "CACHE = 'marubatsu-v27'" in GEN_SW
-    assert "var CACHE = 'marubatsu-v27';" in SW
+    # CACHE tu dong theo ban build: chi placeholder, khong bump tay.
+    assert "CACHE = 'marubatsu-__BUILD__'" in GEN_SW
+    assert "var CACHE = 'marubatsu-__BUILD__';" in SW
     assert "c.addAll(SHELL)" not in SW
     install = SW[SW.index("addEventListener('install'"):SW.index("function warmDeferred")]
     assert "SHELL_CRITICAL.map" in install
