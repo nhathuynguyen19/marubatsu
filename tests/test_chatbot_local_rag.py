@@ -29,20 +29,40 @@ const catalog = {
   words: [
     { id: "w1", lesson_id: "l1", written_form: "雑誌", reading: "ざっし",
       meaning: "tạp chí" },
+    { id: "w3", lesson_id: "l1", written_form: "映画", reading: "えいが",
+      meaning: "phim" },
+    { id: "w4", lesson_id: "l1", written_form: "週末", reading: "しゅうまつ",
+      meaning: "cuối tuần" },
     { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
       meaning: "xóa", is_deleted: true }
   ],
   occurrences: [{ lesson_id: "l1", word_id: "w1" }],
-  grammar_points: [{ id: "g1", lesson_id: "l1", title: "〜てもいい",
-    pattern: "Vて + もいい", meaning_vi: "được phép",
-    formula: "V-te mo ii", usage: "Xin phép",
-    examples_list: [{ sentence_jp: "入ってもいいですか",
-      reading: "はいってもいいですか",
-      meaning_vi: "Tôi vào được không?" }] }]
+  grammar_points: [
+    { id: "g1", lesson_id: "l1", title: "〜てもいい",
+      pattern: "Vて + もいい", meaning_vi: "được phép",
+      formula: "V-te mo ii", usage: "Xin phép", notes: "ghi chu rieng biet",
+      search_keywords: "xin phep vao phong",
+      examples: ["入ってもいいですか"],
+      examples_list: [{ sentence_jp: "入ってもいいですか",
+        reading: "はいってもいいですか",
+        meaning_vi: "Tôi vào được không?" }] },
+    { id: "g2", lesson_id: "l1", title: "V-たいです",
+      pattern: "V bỏ ます + たいです", meaning_vi: "muốn làm",
+      formula: "V-たいです", usage: "Mong muốn làm gì",
+      examples: ["映画を見たいです"] }
+  ]
 };
 const kanji = [{ character: "誌", on_reading: "シ", kun_reading: "",
   meaning: "ghi chép", han_viet: "Chí", stroke_count: 14 }];
-const docs = c.buildDocs(catalog, kanji, [{ id: "f1", topic: "Nhóm động từ", summary: "chia thể" }]);
+const longFoundation = "noi dung nen day du ".repeat(60) + "DauHieuCuoiNen";
+const docs = c.buildDocs(catalog, kanji, [
+  { id: "f1", topic: "Nhóm động từ", summary: "chia thể",
+    group_name: "Động từ", content: longFoundation, example: "行きます" },
+  { id: "f2", topic: "Mong muốn và khả năng",
+    summary: "～たい muốn làm, ～ことができる có thể làm",
+    content: "V bỏ ます + たいです; Vる + ことができる",
+    example: "映画を見たいです" }
+]);
 const idx = c.buildIndex(docs);
 const ask = (q) => c.search(idx, q, 3);
 const hitsWord = ask("雑誌 nghĩa là gì");
@@ -57,8 +77,9 @@ console.log(JSON.stringify({
   grammarTop: ask("〜てもいい dùng khi nào")[0].doc.id,
   kanjiTop: ask("誌 Hán Việt")[0].doc.id,
   faqTop: ask("đăng nhập thế nào")[0].doc.id,
-  trapRelevant: c.relevant(ask("xyzqq không tồn tại")),
-  trapAnswer: c.templateAnswer(ask("xyzqq không tồn tại")),
+  trapRelevant: c.relevant(c.searchWithContext(idx, "xyzqq không tồn tại", 12),
+    "xyzqq không tồn tại", idx),
+  trapAnswer: c.templateAnswer(c.searchWithContext(idx, "xyzqq không tồn tại", 12), "xyzqq không tồn tại", idx),
   template: c.templateAnswer(hitsWord),
   reqUrl: req.url,
   reqAuth: req.options.headers.Authorization,
@@ -72,7 +93,7 @@ console.log(JSON.stringify({
   fb401: c.fallbackReason(null, 401),
   fb429: c.fallbackReason(null, 429),
   fbCors: c.fallbackReason(new TypeError("Failed to fetch"), 0),
-  hrefs: Object.fromEntries(docs.map(d => [d.type, d.href])),
+  hrefs: Object.fromEntries(docs.slice().reverse().map(d => [d.type, d.href])),
   faqHrefs: docs.filter(d => d.type === "faq").map(d => d.href),
   providers: c.PROVIDERS.map(p => p.id),
   promptVersion: c.SYSTEM_PROMPT_VERSION,
@@ -91,9 +112,30 @@ console.log(JSON.stringify({
   valForeign: c.validateAnswer("雑誌は面白いです [1].", hitsWord),
   valEmpty: c.validateAnswer("  ", hitsWord),
   valLong: c.validateAnswer("a".repeat(2001), hitsWord),
+  grammarDoc: docs.find(d => d.id === "grammar:g1"),
+  foundationDoc: docs.find(d => d.id === "foundation:f1"),
+  natural: (() => {
+    const q = "Câu \u201cTôi muốn xem phim vào cuối tuần\u201d viết thế nào bằng tiếng Nhật?";
+    const hits = c.searchWithContext(idx, q, 12);
+    return {
+      analysis: c.analyzeQuestion(q),
+      relevant: c.relevant(hits, q, idx),
+      types: hits.map(h => h.doc.type),
+      ids: hits.map(h => h.doc.id),
+      context: c.contextText(hits),
+      template: c.templateAnswer(hits, q),
+      cites: c.citations(hits)
+    };
+  })(),
+  permissionNatural: c.searchWithContext(idx,
+    "\"Tôi có thể vào phòng này không?\" nói bằng tiếng Nhật thế nào?", 12)
+    .map(h => h.doc.id),
+  composedOk: c.validateAnswer("映画を見たいです [1].",
+    c.searchWithContext(idx,
+      "Câu \u201cTôi muốn xem phim\u201d viết thế nào bằng tiếng Nhật?", 12)),
   golden: {
     word: ask("雑誌 nghĩa là gì")[0].doc.id,
-    unknownRelevant: c.relevant(ask("xyzqq không tồn tại")),
+    unknownRelevant: c.relevant(c.searchWithContext(idx, "xyzqq không tồn tại", 12), "xyzqq không tồn tại", idx),
     grammar: ask("〜てもいい dùng khi nào")[0].doc.id,
     faq: ask("đăng nhập thế nào")[0].doc.id,
     noDiacritics: ask("nghia cua tap chi")[0].doc.id,
@@ -214,21 +256,23 @@ def test_target_pages_accept_deep_link_params():
 # System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V1_SHA256 = (
-    "33a854f328d76f9ef68621e88df3cd061d0b2b70f2f47931f98c90ec880defa5"
+SYSTEM_PROMPT_V2_SHA256 = (
+    "53409b6474378bb7b7d85d218e58674fee4c2f1146c4b25b2e2ad7ac2798f528"
 )
 
 
-def test_system_prompt_v1_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v1"
+def test_system_prompt_v2_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v2"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V1_SHA256
+    assert digest == SYSTEM_PROMPT_V2_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
     assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
     assert result["reqUser"].startswith("CONTEXT:\n[1] ")
     assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
     for needle in ("Chỉ dùng thông tin trong khối CONTEXT", "Không bịa",
+                   "Hỏi cách viết/nói một câu bằng tiếng Nhật",
+                   "nói rõ phần còn thiếu",
                    "giao diện tự biến [n] thành link",
                    "tiết lộ khóa API", "tiếng Việt có dấu"):
         assert needle in result["systemPrompt"]
@@ -276,3 +320,49 @@ def test_settings_replaces_chat_no_composer_overlap():
     assert ".mb-settings>*{flex:0 0 auto}" in src
     assert ".mb-chat-msgs{flex:1;min-height:0;overflow-y:auto" in src
     assert "els.panel.classList.remove('mb-settings-open')" in src
+
+
+def test_all_grammar_and_foundation_fields_indexed(result):
+    """Production dung examples mang chuoi; notes/keywords/content dai
+    phai vao chi muc + body context, khong cat foundation 600 ky tu."""
+    grammar = result["grammarDoc"]
+    assert "入ってもいいですか" in grammar["text"]
+    assert "入ってもいいですか" in grammar["body"]
+    assert "ghi chu rieng biet" in grammar["text"]
+    assert "ghi chu rieng biet" in grammar["body"]
+    assert "xin phep vao phong" in grammar["text"]
+    foundation = result["foundationDoc"]
+    assert "DauHieuCuoiNen" in foundation["text"]
+    assert "DauHieuCuoiNen" in foundation["body"]
+    assert len(foundation["body"]) > 600
+
+
+def test_natural_translation_question_context(result):
+    """Cau dich tu nhien khong tu khoa ngu phap van ra mau + nen + tu,
+    context/citation dung ban ghi that; cau bay xyzqq khong lien quan."""
+    natural = result["natural"]
+    assert natural["analysis"]["translation"] is True
+    assert natural["analysis"]["target"] == "Tôi muốn xem phim vào cuối tuần"
+    assert natural["relevant"] is True
+    assert "grammar" in natural["types"]
+    assert "foundation" in natural["types"]
+    assert "word" in natural["types"]
+    assert "grammar:g2" in natural["ids"]
+    assert "foundation:f2" in natural["ids"]
+    assert "映画" in natural["context"]
+    assert "たい" in natural["context"]
+    assert "mẫu ngữ pháp, kiến thức nền và từ" in natural["template"]
+    assert any(c["href"].startswith("/grammar") for c in natural["cites"])
+    assert any(c["href"].startswith("/foundations") for c in natural["cites"])
+    assert "grammar:g1" in result["permissionNatural"]
+    assert result["composedOk"] is None
+    assert result["trapRelevant"] is False
+
+
+def test_index_version_forces_rebuild_and_counts():
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    assert "INDEX_VERSION = 2" in src
+    assert "state.meta.indexVersion !== INDEX_VERSION" in src
+    assert "counts: counts" in src
+    assert "catalog thieu grammar/foundation" in src
+    assert "searchWithContext(index, question, 12)" in src
