@@ -405,3 +405,32 @@ def test_frequency_translation_result_first(result):
     assert any(c["href"].startswith("/grammar") for c in freq["cites"])
     assert len(freq["cites"]) <= 3
     assert freq["composedOk"] is None
+
+
+def test_citation_numbered_hover_tap_ellipsis(result):
+    """Chu tich 13/12: dan chung khong hien het, chi so 1, 2, 3, ...;
+    hover/focus/tap lan dau hien mo ta noi, bam so mo dung nguon,
+    bam ... mo khung liet ke cac dong link dan chung."""
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    # Marker so + tooltip mo ta, khong con chip chu day du.
+    assert "mb-cite-num" in src and "mb-cite-tip" in src
+    assert "'mb-cite'" not in src
+    assert ".mb-cite-wrap:hover .mb-cite-tip" in src
+    assert ".mb-cite-wrap:focus-within .mb-cite-tip" in src
+    assert ".mb-cite-wrap.tip-open .mb-cite-tip" in src
+    assert "role', 'tooltip'" in src
+    # Mobile tap lan dau = hover (chan dieu huong, mo mo ta),
+    # tap lan hai moi mo nguon; desktop bam mo ngay.
+    assert "matchMedia('(hover: none)')" in src
+    assert "ev.preventDefault()" in src
+    # Nut ... mo khung danh sach dong link, aria-expanded/controls.
+    assert "mb-cite-more" in src and "mb-cite-list" in src
+    assert "mb-cite-row" in src
+    assert "aria-expanded" in src and "aria-controls" in src
+    assert "cites.slice(0, 3)" in src
+    # So marker khop so [n] trong CONTEXT/model ghi.
+    assert "byN[c.n] = c" in src
+    freq = result["freqNatural"]
+    assert all("n" in c and "desc" in c and c["desc"] for c in freq["cites"])
+    assert [c["n"] for c in freq["cites"]] == sorted(
+        c["n"] for c in freq["cites"])
