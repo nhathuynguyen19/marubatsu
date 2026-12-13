@@ -13,6 +13,7 @@ from app.models import (
     User,
     UserConsent,
     UserStudyState,
+    Word,
 )
 from app.repositories.protocols.users import (
     CustomWordRepository,
@@ -103,16 +104,25 @@ class PostgresUserRepository(
     async def ranking(
         self, limit: int = 100, include_user_id=None
     ) -> list[dict]:
-        words = func.count(LearningProgress.id).filter(
-            LearningProgress.mastery_level == "known"
+        # Business xóa mềm (13/12): progress giữ trong DB để khôi
+        # phục, nhưng ranking hiện hành chỉ tính từ Kho đang hiện
+        # (custom_word giữ nguyên như cũ).
+        visible_progress = (
+            (LearningProgress.word_id.is_(None))
+            | (Word.is_deleted.is_(False))
         )
+        known_visible = (
+            (LearningProgress.mastery_level == "known")
+            & visible_progress
+        )
+        words = func.count(LearningProgress.id).filter(known_visible)
         times = func.coalesce(
-            func.sum(LearningProgress.reps).filter(
-                LearningProgress.mastery_level == "known"
-            ),
+            func.sum(LearningProgress.reps).filter(known_visible),
             0,
         )
-        updated_at = func.max(LearningProgress.last_marked_at)
+        updated_at = func.max(
+            LearningProgress.last_marked_at
+        ).filter(visible_progress)
         stmt = (
             select(
                 User.id,
@@ -126,6 +136,7 @@ class PostgresUserRepository(
             .outerjoin(
                 LearningProgress, LearningProgress.user_id == User.id
             )
+            .outerjoin(Word, Word.id == LearningProgress.word_id)
             .where(
                 User.is_deleted.is_(False),
                 User.is_activated.is_not(False),
@@ -216,6 +227,30 @@ class PostgresCustomWordRepository(
         stmt = (
             select(CustomWord)
             .where(CustomWord.user_id == user_id)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def list_by_word_id(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+    ) -> list[CustomWord]:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.word_id == word_id)
             .where(
                 *self._visibility_filters(
                     include_deleted=include_deleted,
@@ -376,6 +411,22 @@ class PostgresLearningProgressRepository(
             .where(LearningProgress.custom_word_id == custom_word_id)
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_by_word(
+        self,
+        word_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[LearningProgress]:
+        stmt = (
+            select(LearningProgress)
+            .where(LearningProgress.word_id == word_id)
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
 
     async def list_by_user_targets(
         self,

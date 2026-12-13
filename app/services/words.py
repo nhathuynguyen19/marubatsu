@@ -111,6 +111,9 @@ class CustomWordResult:
       cập nhật dòng cũ (bài giữ nguyên bài cũ).
     - "updated": sửa từ tự tạo thành công (không trùng gì).
     - "restored": khôi phục từ tự tạo đã xóa mềm thành công.
+    - "blocked_deleted_kho": Admin tạo/sửa trùng written_form với
+      từ Kho đã xóa mềm — không lưu, Admin chọn khôi phục bản cũ
+      ở Quản trị (business xóa mềm 13/12, không tạo bản thứ hai).
     """
 
     kind: str
@@ -138,6 +141,25 @@ class ElectionResult:
     new_lesson_id: UUID | None = None
     word: Word | None = None
     deleted_occurrence_id: UUID | None = None
+
+
+@dataclass
+class HardDeleteWordImpact:
+    """Đếm toàn bộ quan hệ trước hard-delete từ Kho (ma trận quan
+    hệ CRUD 13/12): custom link sẽ unlink (giữ dòng custom),
+    state gỡ current/checkpoint, kanji/characters/occurrence xóa
+    theo, progress mất thật nên phải xác nhận phá hủy riêng."""
+
+    word_id: UUID
+    written_form: str
+    custom_links: int
+    study_states: int
+    checkpoint_states: int
+    word_kanji: int
+    word_characters: int
+    occurrences: int
+    progress_rows: int
+    progress_users: int
 
 
 def course_order_key(code: str) -> tuple[int, int, str]:
@@ -248,16 +270,33 @@ class WordService(Protocol):
         ...
 
     async def remove_origin_occurrence(
-        self, *, word_id: UUID, is_admin: bool = False
+        self,
+        *,
+        word_id: UUID,
+        is_admin: bool = False,
+        confirm_progress_destruction: bool = False,
     ) -> ElectionResult:
         """Gỡ từ khỏi bài gốc — bầu cử nếu còn link, xóa hẳn nếu hết
-        link (Đ5). Chỉ admin / pipeline."""
+        link (Đ5). Chỉ admin / pipeline. Hết link mà còn progress
+        thì cần confirm_progress_destruction riêng."""
+        ...
+
+    async def preview_hard_delete_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> HardDeleteWordImpact:
+        """Đếm quan hệ sẽ bị ảnh hưởng, không ghi gì."""
         ...
 
     async def delete_word_from_kho(
-        self, *, word_id: UUID, is_admin: bool = False
-    ) -> None:
-        """Xóa hẳn từ khỏi Kho hoàn toàn — KHÔNG bầu cử (Đ5)."""
+        self,
+        *,
+        word_id: UUID,
+        is_admin: bool = False,
+        confirm_progress_destruction: bool = False,
+    ) -> HardDeleteWordImpact:
+        """Xóa hẳn từ khỏi Kho hoàn toàn — KHÔNG bầu cử (Đ5).
+        Còn progress mà chưa xác nhận phá hủy riêng thì chặn bằng
+        lỗi nghiệp vụ kèm số đếm, không xóa gì."""
         ...
 
     async def convert_custom_words_matching_kho_word(
@@ -526,6 +565,23 @@ class DefaultWordService(ServiceBase):
                     )
             return CustomWordResult(kind="linked", word=kho, occurrence=occ)
 
+        # Business xóa mềm (13/12): Admin tạo mới trùng written_form
+        # với bản Kho đã xóa mềm thì CHẶN + báo khôi phục bản cũ,
+        # không tạo bản hiện thứ hai (tiến độ/occurrence tách đôi).
+        # User thường tạo custom riêng vẫn được (khôi phục Kho sau
+        # này Đ18 tự chuyển thành link).
+        if is_admin and existing is None:
+            deleted_kho = await self._words.get_by_pair(
+                written_form,
+                reading,
+                include_deleted=True,
+                only_public=True,
+            )
+            if deleted_kho is not None and deleted_kho.is_deleted:
+                return CustomWordResult(
+                    kind="blocked_deleted_kho", word=deleted_kho
+                )
+
         # Không trùng Kho → kiểm trùng từ tự tạo của chính user (a2).
         other = await self._custom_words.get_by_user_pair(
             user_id, written_form, reading
@@ -720,10 +776,26 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(
                 "Không có từ Kho này.", reason="word_not_found"
             )
-        other = await self._words.get_by_pair(written_form, reading)
-        if other is not None and other.id != word.id:
+        others = [
+            r
+            for r in await self._words.list_by_written_form(
+                written_form,
+                offset=0,
+                limit=500,
+                include_deleted=True,
+            )
+            if r.id != word.id
+        ]
+        other = others[0] if others else None
+        if other is not None:
             raise ValidationError(
-                "Cặp mặt chữ và cách đọc này đã có từ Kho khác.",
+                "Mặt chữ này đã có từ Kho khác"
+                + (
+                    " đang xóa mềm — hãy khôi phục bản cũ thay vì "
+                    "sửa thành trùng."
+                    if other.is_deleted
+                    else "."
+                ),
                 reason="word_duplicate_kho",
             )
         word.written_form = written_form
@@ -765,14 +837,135 @@ class DefaultWordService(ServiceBase):
         word = await self._words.get_by_id(word_id, include_deleted=True)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
+        # Ma trận quan hệ: khôi phục khi đã có bản HIỆN cùng
+        # written_form thì chặn + chọn bản, không tạo hai bản hiện
+        # trùng mặt chữ (trừ nhóm đa reading cũ đã hiện sẵn cả hai:
+        # lúc đó word đang hiện, restore là no-op giữ nguyên).
+        if word.is_deleted:
+            others = [
+                r
+                for r in await self._words.list_by_written_form(
+                    word.written_form, offset=0, limit=500
+                )
+                if r.id != word.id
+            ]
+            if others:
+                raise ValidationError(
+                    "Mặt chữ này đã có từ Kho đang hiện — hãy gộp/"
+                    "xóa bản hiện trước khi khôi phục bản cũ.",
+                    reason="word_restore_conflict",
+                )
         word.edited_at = datetime.now(timezone.utc)
         await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
         await self._convert_matching(word)  # Đ18.
         return word
 
+    async def _all_pages(self, fetch) -> list:
+        """Quét toàn bộ theo trang 500, KHÔNG giới hạn tổng số dòng
+        (bỏ trần 500 cũ ở hard-delete: >500 state/link vẫn xử lý hết)."""
+        rows: list = []
+        offset = 0
+        while True:
+            batch = await fetch(offset, 500)
+            if not batch:
+                break
+            rows.extend(batch)
+            offset += len(batch)
+            if len(batch) < 500:
+                break
+        return rows
+
+    async def _hard_delete_impact(
+        self, word: Word
+    ) -> HardDeleteWordImpact:
+        custom = await self._all_pages(
+            lambda o, l: self._custom_words.list_by_word_id(
+                word.id,
+                offset=o,
+                limit=l,
+                include_deleted=True,
+                include_inactive=True,
+            )
+        )
+        states = await self._all_pages(
+            lambda o, l: self._study_states.list(offset=o, limit=l)
+        )
+        progress = await self._all_pages(
+            lambda o, l: self._progress.list_by_word(
+                word.id, offset=o, limit=l
+            )
+        )
+        occurrences = await self._all_pages(
+            lambda o, l: self._occurrences.list_by_word(
+                word.id,
+                offset=o,
+                limit=l,
+                include_deleted_word=True,
+            )
+        )
+        kanji = await self._all_pages(
+            lambda o, l: self._word_kanji.list_by_word(
+                word.id, offset=o, limit=l
+            )
+        )
+        characters = await self._all_pages(
+            lambda o, l: self._word_characters.list_by_word(
+                word.id, offset=o, limit=l
+            )
+        )
+        wid = str(word.id)
+        return HardDeleteWordImpact(
+            word_id=word.id,
+            written_form=word.written_form,
+            custom_links=len(custom),
+            study_states=sum(
+                1 for st in states if st.current_word_id == word.id
+            ),
+            checkpoint_states=sum(
+                1
+                for st in states
+                if isinstance(st.checkpoint, dict)
+                and str(st.checkpoint.get("id")) == wid
+            ),
+            word_kanji=len(kanji),
+            word_characters=len(characters),
+            occurrences=len(occurrences),
+            progress_rows=len(progress),
+            progress_users=len({r.user_id for r in progress}),
+        )
+
+    def _require_progress_confirmation(
+        self, impact: HardDeleteWordImpact, confirmed: bool
+    ) -> None:
+        if impact.progress_rows and not confirmed:
+            raise ValidationError(
+                "Xóa hẳn sẽ mất thật "
+                f"{impact.progress_rows} dòng tiến độ của "
+                f"{impact.progress_users} người học (kèm "
+                f"{impact.occurrences} occurrence, "
+                f"{impact.custom_links} link từ tự tạo sẽ được gỡ "
+                "link giữ dòng). Hãy xác nhận phá hủy tiến độ riêng "
+                "rồi gọi lại.",
+                reason="hard_delete_progress_confirm_required",
+            )
+
+    async def preview_hard_delete_word(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> HardDeleteWordImpact:
+        if not is_admin:
+            raise ForbiddenError("chỉ admin mới xem được ảnh hưởng xóa hẳn")
+        word = await self._words.get_by_id(word_id, include_deleted=True)
+        if word is None:
+            raise NotFoundError(f"không có từ Kho {word_id}")
+        return await self._hard_delete_impact(word)
+
     @atomic
     async def remove_origin_occurrence(
-        self, *, word_id: UUID, is_admin: bool = False
+        self,
+        *,
+        word_id: UUID,
+        is_admin: bool = False,
+        confirm_progress_destruction: bool = False,
     ) -> ElectionResult:
         if not is_admin:
             raise ForbiddenError("chỉ admin / pipeline mới gỡ từ gốc")
@@ -781,8 +974,10 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(f"không có từ Kho {word_id}")
         origin = None
         remaining: list[WordOccurrence] = []
-        for occ in await self._occurrences.list_by_word(
-            word_id, offset=0, limit=500
+        for occ in await self._all_pages(
+            lambda o, l: self._occurrences.list_by_word(
+                word_id, offset=o, limit=l
+            )
         ):
             if occ.lesson_id == word.lesson_id and origin is None:
                 origin = occ
@@ -792,19 +987,21 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(
                 f"từ {word_id} không còn occurrence gốc để gỡ"
             )
+        if not remaining:
+            # Hết link -> hard-delete: kiểm xác nhận progress TRƯỚC
+            # khi xóa bất cứ dòng nào (kể cả occurrence gốc).
+            impact = await self._hard_delete_impact(word)
+            self._require_progress_confirmation(
+                impact, confirm_progress_destruction
+            )
         await self._occurrences.hard_delete(origin)
         if not remaining:
-            # Luật 3 (Đ5): hết link → xóa hẳn từ + tiến độ.
             await self._hard_delete_word_rows(word)
             return ElectionResult(
                 kind="deleted",
                 word_id=word.id,
                 deleted_occurrence_id=origin.id,
             )
-        # Luật 1–2 (Đ5): link sớm nhất theo L2 thành gốc mới, giữ id.
-        # Cache-delta V5: occurrence gốc vừa bị XÓA VẬT LÝ (không để
-        # lại tombstone) nên bump edited_at của từ chủ — delta bắt
-        # được từ này và trả đủ occurrences để client merge đúng.
         new_lesson_id = await self._earliest_lesson_id(remaining)
         word.lesson_id = new_lesson_id
         word.edited_at = datetime.now(timezone.utc)
@@ -819,14 +1016,23 @@ class DefaultWordService(ServiceBase):
 
     @atomic
     async def delete_word_from_kho(
-        self, *, word_id: UUID, is_admin: bool = False
-    ) -> None:
+        self,
+        *,
+        word_id: UUID,
+        is_admin: bool = False,
+        confirm_progress_destruction: bool = False,
+    ) -> HardDeleteWordImpact:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xóa hẳn từ khỏi Kho")
         word = await self._words.get_by_id(word_id, include_deleted=True)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
+        impact = await self._hard_delete_impact(word)
+        self._require_progress_confirmation(
+            impact, confirm_progress_destruction
+        )
         await self._hard_delete_word_rows(word)
+        return impact
 
     # -- Đ18: chuyển trùng tiềm ẩn thành link --------------------------
 
@@ -1020,51 +1226,66 @@ class DefaultWordService(ServiceBase):
         return best[3]
 
     async def _hard_delete_word_rows(self, word: Word) -> None:
-        """Xóa hẳn từ Kho: occurrences + tiến độ + ký tự + kanji + từ.
-        KHÔNG bầu cử. Phương án (b) — điểm lưu ý 2/4 (duyệt 09/12):
-        gỡ trước `current_word_id` của mọi trạng thái học đang trỏ
-        tới từ này (đặt NULL, giữ nguyên dòng state) để FK
-        `user_study_state.current_word_id` không chặn lệnh xóa;
-        follow-up Đ25 (duyệt 09/12 ~14:48): gỡ luôn `checkpoint["id"]`
-        của các state đó — giữ `course`/`lesson`, checkpoint NULL thì
-        để yên. User mở lại thì học từ đầu deck (luật resume §4.6/§4.4)."""
-        # Gỡ vị trí đang học TRƯỚC khi xóa từ (giới hạn 500 như các
-        # truy vấn khác trong hàm này).
-        for state in await self._study_states.list_by_current_word(
-            word.id, offset=0, limit=500
+        """Xóa hẳn từ Kho theo ma trận quan hệ (13/12): đếm/unlink
+        tường minh mọi quan hệ, quét trang không trần 500.
+
+        - custom link (kể cả custom đã xóa mềm): UNLINK word_id=NULL,
+          giữ dòng custom + nghĩa riêng + progress custom — FK
+          NO ACTION không còn chặn/500, user không mất từ tự tạo.
+        - study state: gỡ current_word_id + checkpoint["id"] ở MỌI
+          state (kể cả checkpoint trỏ từ mà current trỏ từ khác).
+        - word_kanji: xóa tay từng link theo trang.
+        - occurrence/progress/word_characters: cascade delete-orphan
+          trên Word (progress đã được xác nhận phá hủy riêng ở
+          đường gọi khi còn dòng).
+        - tombstone RAM ghi sau khi DB xóa thành công (Q3)."""
+        now = datetime.now(timezone.utc)
+        # Unlink custom: mỗi vòng lấy trang đầu vì word_id vừa NULL
+        # nên dòng rời khỏi tập lọc — hết trang rỗng là xong, không
+        # trần tổng số.
+        while True:
+            batch = await self._custom_words.list_by_word_id(
+                word.id,
+                offset=0,
+                limit=500,
+                include_deleted=True,
+                include_inactive=True,
+            )
+            if not batch:
+                break
+            for custom in batch:
+                custom.word_id = None
+                custom.edited_at = now
+                await self._custom_words.update(custom)
+        # State: quét toàn bộ theo trang (checkpoint JSON không FK
+        # nên không lọc theo current_word_id được).
+        wid = str(word.id)
+        for state in await self._all_pages(
+            lambda o, l: self._study_states.list(offset=o, limit=l)
         ):
-            state.current_word_id = None
-            if isinstance(state.checkpoint, dict) and "id" in state.checkpoint:
-                # Gán dict mới (không sửa tại chỗ) để SQLAlchemy nhận
-                # ra JSONB đã đổi — checkpoint là JSONB thường, không
-                # dùng MutableDict.
+            changed = False
+            if state.current_word_id == word.id:
+                state.current_word_id = None
+                changed = True
+            if (
+                isinstance(state.checkpoint, dict)
+                and str(state.checkpoint.get("id")) == wid
+            ):
                 state.checkpoint = {
                     key: value
                     for key, value in state.checkpoint.items()
                     if key != "id"
                 }
-            await self._study_states.update(state)
-        # word_kanji không có quan hệ ngược trên Word nên cascade
-        # không tới được — vẫn xóa tay từng link.
-        for link in await self._word_kanji.list_by_word(
-            word.id, offset=0, limit=500
-        ):
-            await self._word_kanji.hard_delete(link)
-        # Các dòng con do từ sở hữu (occurrences / tiến độ / ký tự)
-        # được xóa theo cascade "all, delete-orphan" trên Word khi
-        # xóa từ — KHÔNG xóa tay từng dòng nữa: xóa tay rồi cascade
-        # xóa lại gây DELETE thừa (0 dòng khớp → SAWarning) và,
-        # trước khi có cascade, chính việc xóa tay để lại link đã
-        # xóa trong collection làm SQLAlchemy thử blank FK `word_id`
-        # (là PK của word_characters) → AssertionError 500.
+                changed = True
+            if changed:
+                await self._study_states.update(state)
+        while True:
+            batch = await self._word_kanji.list_by_word(
+                word.id, offset=0, limit=500
+            )
+            if not batch:
+                break
+            for link in batch:
+                await self._word_kanji.hard_delete(link)
         await self._words.hard_delete(word)
-        # Q3 (anh duyệt 11/12): xóa hẳn không để lại dòng trong DB nên
-        # delta không thấy — ghi id + thời điểm xóa vào tombstone RAM
-        # để delta trả id trong `deleted_word_ids` như xóa mềm (xem
-        # `hard_delete_tombstones`). Chỉ ghi SAU KHI DB xóa thành
-        # công. Hàm này chạy trong method `@atomic` của 2 đường gọi
-        # (`delete_word_from_kho`, `remove_origin_occurrence`) và cả 2
-        # đều không làm gì có thể lỗi sau bước này, nên commit sau đó
-        # gần như chắc chắn thành công; nếu commit lỗi (hiếm) thì
-        # tombstone thừa sẽ tự lành nhờ hướng (a) đối chiếu `count`.
         record_hard_deleted(word.id)

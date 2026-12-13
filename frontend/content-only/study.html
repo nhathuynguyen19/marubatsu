@@ -2114,11 +2114,30 @@
     if (target.word_id) {
       for (var i = 0; i < words.length; i++) { if (words[i].id === target.word_id) { idx = i; found = true; break; } }
     }
+    /* Business xoa mem (13/12): tu da luu khong con trong deck (vd
+     * Admin xoa mem dung tu dang hoc) thi nhay toi tu KE TIEP con
+     * hien trong deck_order da luu, het thi dau deck; ghi state moi
+     * mot lan. Khong co deck_order chua tu do thi giu hanh vi cu:
+     * dau deck, khong ghi de state. */
+    var jumpedNext = false;
+    if (target.word_id && !found && Array.isArray(target.deck_order)) {
+      var pos = -1;
+      for (var j = 0; j < target.deck_order.length; j++) {
+        if (String(target.deck_order[j]) === String(target.word_id)) { pos = j; break; }
+      }
+      if (pos >= 0) {
+        var byId2 = {};
+        words.forEach(function (w, wi) { byId2[String(w.id)] = wi; });
+        for (var k = pos + 1; k < target.deck_order.length; k++) {
+          var ni = byId2[String(target.deck_order[k])];
+          if (ni != null) { idx = ni; jumpedNext = true; break; }
+        }
+        if (!jumpedNext) { idx = 0; jumpedNext = true; }
+      }
+    }
     curIdx = idx;
     renderWord();
-    /* Tu da luu khong con trong deck: giu nguyen state cu (khong ghi de
-     * bang tu dau deck) de lan tai sau du lieu du van khoi phuc duoc. */
-    if (!target.word_id || found) persistRestoredPositionLocal(target);
+    if (!target.word_id || found || jumpedNext) persistRestoredPositionLocal(target);
     return true;
   }
   /* Nút Sync (Code UI làm UI trong dropdown avatar ở layout/header): trang
@@ -5078,7 +5097,12 @@
     if (!cw) return null;
     if (cw.word_id) {
       var kho = findKhoWordById(cw.word_id);
-      if (!kho) return null;
+      /* Business xoa mem (13/12): tu Kho dich da xoa mem/khong con
+       * trong cache thi fallback noi dung rieng cua dong custom
+       * (giu link trong DB, khoi phuc Kho tu noi lai), khong bo
+       * mat the hoc cua user. */
+      if (!kho) return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
+        written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
       return { id: kho.id, lesson_id: kho.lesson_id || cw.lesson_id,
         written_form: kho.written_form, reading: kho.reading, meaning: kho.meaning || "" };
     }

@@ -1282,7 +1282,9 @@ def test_election_no_links_left_deletes_word_and_progress():
     w.progress_row(USER1, word=w.w_takai, mastery_level="known")
     result = run(
         w.words_svc.remove_origin_occurrence(
-            word_id=w.w_takai.id, is_admin=True
+            word_id=w.w_takai.id,
+            is_admin=True,
+            confirm_progress_destruction=True,
         )
     )
     assert result.kind == "deleted"
@@ -1364,9 +1366,12 @@ def test_restore_word_returns_as_before_and_converts_latent():
 def test_delete_word_from_kho_no_election():
     w = seed_basic()
     w.progress_row(USER1, word=w.w_akarui, mastery_level="known")
+    # Ma trận quan hệ: còn progress phải xác nhận phá hủy riêng.
     run(
         w.words_svc.delete_word_from_kho(
-            word_id=w.w_akarui.id, is_admin=True
+            word_id=w.w_akarui.id,
+            is_admin=True,
+            confirm_progress_destruction=True,
         )
     )
     assert run(w.words.get_by_id(w.w_akarui.id, include_deleted=True)) is None
