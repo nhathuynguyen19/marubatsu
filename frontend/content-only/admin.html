@@ -19,7 +19,7 @@
     <main class="flex-1 min-w-0 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
-  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Quản trị</h1>
+  <h1 class="font-fraunces text-[26px] md:text-[28px] leading-tight font-semibold">Quản trị</h1>
   <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này.</p>
 </div>
 
@@ -182,7 +182,7 @@
 
           <!-- Form tao tai khoan (backend CO API: POST /auth/admin/users) -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-bold text-base">Tạo tài khoản mới</h2>
+            <h2 class="font-fraunces font-semibold text-base">Tạo tài khoản mới</h2>
             <form id="userAddForm" class="space-y-4">
               <div>
                 <label for="uName" class="block text-sm font-medium mb-1.5">Tên</label>
@@ -270,7 +270,7 @@
           </section>
 
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-bold text-base">Thêm điểm ngữ pháp</h2>
+            <h2 class="font-fraunces font-semibold text-base">Thêm điểm ngữ pháp</h2>
             <form id="grammarAddForm" class="space-y-4">
               <div>
                 <label for="gTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -313,7 +313,7 @@
         <!-- Tab: Kien thuc nen (API /kho/foundations) -->
         <section id="tab-foundations" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
-            <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
+            <h2 class="font-fraunces font-semibold text-base">Quản lý kiến thức nền</h2>
             <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
             <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Nội dung sửa ở đây hiển thị tại trang Kiến thức nền (/foundations) qua API.</p>
           </section>
@@ -328,7 +328,7 @@
 
           <!-- Form them kien thuc nen (da noi API that POST /kho/foundations) -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-bold text-base">Thêm kiến thức nền</h2>
+            <h2 class="font-fraunces font-semibold text-base">Thêm kiến thức nền</h2>
             <form id="foundationAddForm" class="space-y-4">
               <div>
                 <label for="fTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -399,7 +399,7 @@
 <div id="adminConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-admin-confirm></div>
   <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmText">
-    <h2 class="font-bold text-lg">Xác nhận xóa mềm</h2>
+    <h2 class="font-fraunces font-semibold text-lg">Xác nhận xóa mềm</h2>
     <p id="adminConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
     <div class="flex gap-2.5 justify-end">
       <button type="button" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
@@ -411,7 +411,7 @@
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
   <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa từ vựng</h2>
+    <h2 class="font-fraunces font-semibold text-lg">Sửa từ vựng</h2>
     <form id="wordEditForm" class="space-y-4">
       <div>
         <label for="editWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -441,7 +441,7 @@
 <div id="wordAddModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-add-modal></div>
   <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Thêm từ vựng vào Kho</h2>
+    <h2 class="font-fraunces font-semibold text-lg">Thêm từ vựng vào Kho</h2>
     <form id="wordAddForm" class="space-y-4">
       <div>
         <label for="addWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -471,7 +471,7 @@
 <div id="grammarEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-grammar-modal></div>
   <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa điểm ngữ pháp</h2>
+    <h2 class="font-fraunces font-semibold text-lg">Sửa điểm ngữ pháp</h2>
     <form id="grammarEditForm" class="space-y-4">
       <div>
         <label for="editGTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -516,7 +516,7 @@
 <div id="foundationEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-foundation-modal></div>
   <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa kiến thức nền</h2>
+    <h2 class="font-fraunces font-semibold text-lg">Sửa kiến thức nền</h2>
     <form id="foundationEditForm" class="space-y-4">
       <div>
         <label for="editFTopic" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
