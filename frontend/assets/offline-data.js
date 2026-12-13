@@ -302,7 +302,7 @@
     if (!versions || typeof versions !== 'object') return null;
     var groups = {};
     var src = versions.groups && typeof versions.groups === 'object' ? versions.groups : versions;
-    GROUP_NAMES.forEach(function (g) {
+    VERSION_GROUP_NAMES.forEach(function (g) {
       if (src[g] && typeof src[g] === 'object' && src[g].version) groups[g] = { version: src[g].version, count: src[g].count };
     });
     return {
