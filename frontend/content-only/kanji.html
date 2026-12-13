@@ -96,8 +96,8 @@
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
     <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
-    <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
-    <p id="kanjiModalMeaning" class="text-[15px] mt-3"></p>
+    <p id="kanjiModalReading" class="text-sm text-gray-500 dark:text-gray-400 mt-2" style="white-space:pre-line"></p>
+    <p id="kanjiModalMeaning" class="text-[15px] mt-3" style="white-space:pre-line"></p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <p class="text-[13px] font-medium mb-2">Thứ tự nét viết</p>
@@ -184,6 +184,7 @@
       kunyomi: normalizeReading(item.kun_reading),
       romaji: '',
       hanviet: item.han_viet && item.han_viet !== 'None' ? item.han_viet : '',
+      hanVietMeaning: item.han_viet_meaning || '',
       meaning: item.meaning || '',
       course: item.course || '',
       lesson: lessonNum,
@@ -252,16 +253,26 @@
   function readingOf(k) {
     return [k.onyomi, k.kunyomi].filter(function (s) { return s; }).join(' · ');
   }
-  function romajiOf(k) {
-    if (k.romaji) return k.romaji;
-    var S = window.MarubatsuSearch;
-    return S ? S.kanaToRomaji(readingOf(k).replace(/ · /g, ' ')) : '';
+  /* Chủ tịch chốt 13/12/2026: On/Kun chỉ kana, bỏ romaji hiển thị;
+     tách nhãn On/Kun, Nghĩa thường và Hán-Việt (âm + nghĩa riêng). */
+  function readingLines(k) {
+    var lines = [];
+    if (k.onyomi) lines.push('On: ' + k.onyomi);
+    if (k.kunyomi) lines.push('Kun: ' + k.kunyomi);
+    return lines;
+  }
+  function meaningLines(k) {
+    var lines = [];
+    if (k.meaning) lines.push('Nghĩa: ' + k.meaning);
+    if (k.hanviet) lines.push('Hán-Việt: ' + k.hanviet);
+    if (k.hanVietMeaning) lines.push('Nghĩa Hán-Việt: ' + k.hanVietMeaning);
+    return lines;
   }
   /* Tìm theo chữ, cách đọc, romaji, nghĩa và Hán-Việt. */
   function matchesSearch(k, q) {
     var S = window.MarubatsuSearch;
     if (!S) return true;
-    return S.matches({ written_form: k.kanji, reading: readingOf(k), meaning: k.meaning, hanviet: k.hanviet }, q);
+    return S.matches({ written_form: k.kanji, reading: readingOf(k), meaning: k.meaning + ' ' + (k.hanVietMeaning || ''), hanviet: k.hanviet }, q);
   }
   function makeRow(k) {
     var li = document.createElement('li');
@@ -269,7 +280,6 @@
     li.dataset.course = k.course;
     li.dataset.lesson = String(k.lesson);
     li.dataset.strokes = String(k.strokes);
-    var romaji = romajiOf(k);
     /* Cột gọn trên màn hẹp; cách đọc/nghĩa cắt một dòng. */
     li.innerHTML =
       '<span class="kanji-char font-jp text-[28px] md:text-4xl leading-none font-bold w-10 md:w-12 shrink-0 text-center"></span>' +
@@ -279,8 +289,8 @@
       '</span>' +
       '<span class="kanji-meta shrink-0 whitespace-nowrap text-right text-[13px] md:text-sm text-gray-500 dark:text-gray-400"></span>';
     li.querySelector('.kanji-char').textContent = k.kanji;
-    li.querySelector('.kanji-reading').textContent = readingOf(k) + (romaji ? ' · ' + romaji : '');
-    li.querySelector('.kanji-meaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : '');
+    li.querySelector('.kanji-reading').textContent = readingLines(k).join(' · ');
+    li.querySelector('.kanji-meaning').textContent = meaningLines(k).join(' · ');
     li.querySelector('.kanji-meta').textContent = k.strokes + ' nét' + (k.lessonName ? ' · ' + k.lessonName : '');
     li.addEventListener('click', function () { openModal(k); });
     return li;
@@ -461,8 +471,8 @@
   var modal = document.getElementById('kanjiModal');
   function openModal(k) {
     document.getElementById('kanjiModalChar').textContent = k.kanji;
-    document.getElementById('kanjiModalReading').textContent = readingOf(k) + (romajiOf(k) ? ' · ' + romajiOf(k) : '');
-    document.getElementById('kanjiModalMeaning').textContent = k.meaning + (k.hanviet ? ' · ' + k.hanviet : '');
+    document.getElementById('kanjiModalReading').textContent = readingLines(k).join('\n');
+    document.getElementById('kanjiModalMeaning').textContent = meaningLines(k).join('\n');
     var meta = k.strokes + ' nét' + (k.course ? ' · ' + k.course : '') + (k.lessonName ? ' · ' + k.lessonName : '');
     if (k.lessonNames && k.lessonNames.length > 1) {
       meta += ' · Xuất hiện ở: ' + k.lessonNames.join(', ');

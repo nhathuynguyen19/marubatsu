@@ -1187,6 +1187,7 @@ class DefaultCatalogService(ServiceBase):
                     "kun_reading": row.kun_reading,
                     "meaning": row.meaning,
                     "han_viet": row.han_viet,
+                    "han_viet_meaning": getattr(row, "han_viet_meaning", None),
                     "stroke_data": row.stroke_data,
                     "stroke_count_value": len(strokes),
                     "course": (course.code or course.name) if course else None,
