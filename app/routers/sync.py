@@ -37,6 +37,7 @@ from app.schemas import (
     SyncVersionOut,
 )
 from app.services.catalog_versions import GroupVersion
+from app.services.ranking_cache import invalidate_ranking_cache
 from app.services.sync import (
     CustomWordPushItem,
     ProgressPushItem,
@@ -176,5 +177,8 @@ async def push_progress(
             for item in body.custom_words
         ],
     )
+    # Progress gộp có thể đổi bảng trọn đời; tuần/tháng không
+    # sinh điểm từ sync nên giữ cache kỳ.
+    invalidate_ranking_cache(("lifetime",))
     background.add_task(record_last_sync_background, user.id)
     return result

@@ -36,6 +36,7 @@ from app.repositories.protocols import (
 )
 from .common import GRADES, Grade, MasteryLevel, ServiceBase
 from .ranking import RankingRecorder
+from .ranking_cache import invalidate_ranking_cache
 from .errors import (
     ForbiddenError,
     GradingRejectedError,
@@ -191,6 +192,7 @@ class DefaultGradingService(ServiceBase):
             if row is not None:
                 await self._progress.hard_delete(row)
             await self._commit()
+            invalidate_ranking_cache()
         except Exception:
             await self._rollback()
             raise
@@ -205,6 +207,7 @@ class DefaultGradingService(ServiceBase):
             if row is not None:
                 await self._progress.hard_delete(row)
             await self._commit()
+            invalidate_ranking_cache()
         except Exception:
             await self._rollback()
             raise
@@ -279,6 +282,7 @@ class DefaultGradingService(ServiceBase):
                     client_event_id=client_event_id,
                 )
             await self._commit()
+            invalidate_ranking_cache()
             return row
         except Exception:
             await self._rollback()
