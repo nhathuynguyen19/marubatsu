@@ -82,6 +82,12 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   Mat mang hoac server khong tra manifest thi bo qua buoc nay, dung cache nhu cu.
  * - /__manifest va /__version khong qua SW (di thang mang) de luon lay so tuoi.
  * - Dieu huong (mo trang): mang truoc, mat mang thi lay ban trong cache.
+ * - Bang chu cai (/kana, content-only/kana.html, kana-strokes.json):
+ *   cache lau dai rieng marubatsu-kana-long-v1, khong xoa khi CACHE
+ *   release doi, cache-first thuan khong fetch nen; HTML chi tai lai
+ *   khi manifest SHA doi, net kana chi pull khi version
+ *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
+ *   Warm deferred bo qua muc kana da co trong cache lau dai (0 GET).
  * - Tai san cung origin (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
@@ -90,6 +96,9 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
 var CACHE = '%s';
+var LONG_CACHE = 'marubatsu-kana-long-v1';
+var KANA_LONG_PATHS = ['/kana', '/bang-chu-cai.html',
+  '/content-only/kana.html', '/assets/data/kana-strokes.json'];
 var SHELL_CRITICAL = [
     %s
 ];
@@ -125,8 +134,22 @@ function warmDeferred() {
     function worker() {
       var u = queue.shift();
       if (!u) return Promise.resolve();
-      return c.match(u).then(function (hit) {
-        return hit ? null : c.add(u);
+      var path = u.charAt(0) === '/' ? u : '/' + u;
+      var isKanaLong = KANA_LONG_PATHS.indexOf(path) !== -1;
+      var check = isKanaLong
+        ? caches.open(LONG_CACHE).then(function (lc) { return lc.match(path); })
+        : c.match(u);
+      return check.then(function (hit) {
+        if (hit) return null;
+        return c.add(u).then(function () {
+          if (!isKanaLong) return null;
+          return c.match(u).then(function (fresh) {
+            if (!fresh) return null;
+            return caches.open(LONG_CACHE).then(function (lc) {
+              return lc.put(path, fresh);
+            });
+          });
+        });
       }).catch(function () {}).then(worker);
     }
     var workers = [];
@@ -147,7 +170,7 @@ self.addEventListener('message', function (event) {
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
       .then(function () { return warmDeferred(); })
@@ -192,10 +215,26 @@ function checkManifest() {
           return fetch(f, { cache: 'reload' }).then(function (r) {
             /* Luu theo URL cuoi cung sau redirect (vd 'tra-cuu.html' -> '/lookup')
              * de khoa cache luon la route sach va khong lech URL phan hoi. */
-            if (r && r.status === 200) return c.put(new URL(r.url).pathname, r);
+            if (r && r.status === 200) {
+              var path = new URL(r.url).pathname;
+              var jobs2 = [c.put(path, r.clone())];
+              if (KANA_LONG_PATHS.indexOf(path) !== -1) {
+                jobs2.push(caches.open(LONG_CACHE).then(function (lc) {
+                  return lc.put(path, r);
+                }));
+              }
+              return Promise.all(jobs2);
+            }
           }).catch(function () {});
         });
-        removed.forEach(function (f) { jobs.push(c.delete(f)); });
+        removed.forEach(function (f) {
+          jobs.push(c.delete(f));
+          if (KANA_LONG_PATHS.indexOf(f) !== -1) {
+            jobs.push(caches.open(LONG_CACHE).then(function (lc) {
+              return lc.delete(f);
+            }));
+          }
+        });
         return Promise.all(jobs).then(function () {
           return c.put('__manifest', new Response(JSON.stringify(manifest)));
         }).then(function () { return changed.length > 0 || removed.length > 0; });
@@ -255,6 +294,38 @@ self.addEventListener('fetch', function (event) {
   if (url.hostname === 'translate.google.com' ||
       url.pathname.indexOf('translate_tts') !== -1) return;
   if (url.pathname === '/catalog/delta') return;
+
+  // Bang chu cai: cache lau dai, cache-first thuan, khong fetch nen.
+  // ?v=<version> la duong pull net khi version written_characters doi
+  // (trang tu luu IndexedDB) — bypass SW + no-store phia trang.
+  if (url.origin === self.location.origin &&
+      KANA_LONG_PATHS.indexOf(url.pathname) !== -1) {
+    if (url.searchParams.has('v')) return;
+    var kanaPath = url.pathname;
+    var serveKanaLong = function () {
+      return caches.open(LONG_CACHE).then(function (lc) {
+        return lc.match(kanaPath).then(function (hit) {
+          if (hit) return hit;
+          return caches.match(kanaPath).then(function (shellHit) {
+            if (shellHit) {
+              lc.put(kanaPath, shellHit.clone());
+              return shellHit;
+            }
+            return fetch(req).then(function (res) {
+              if (res && res.status === 200) lc.put(kanaPath, res.clone());
+              return res;
+            });
+          });
+        });
+      });
+    };
+    if (req.mode === 'navigate') {
+      event.respondWith(checkManifest().then(serveKanaLong).catch(serveKanaLong));
+    } else {
+      event.respondWith(serveKanaLong());
+    }
+    return;
+  }
 
   // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,
   // khong co thi ve trang Hoc.

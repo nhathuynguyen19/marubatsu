@@ -419,7 +419,7 @@
   <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 </button>
 <script src="assets/sw-register.016b3b23e19d.js" defer></script>
-<script src="assets/offline-data.067b72e72d87.js" defer></script>
+<script src="assets/offline-data.c418e4e4d5cf.js" defer></script>
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 <script src="assets/chatbot.ed75a12bf0f8.js" defer></script>
 <!-- ============ MODAL CHI TIẾT CHỮ ============ -->
@@ -513,11 +513,16 @@
   var modalStrokeCount = document.getElementById('modalStrokeCount');
   var strokeData = null, strokeDataPromise = null;
 
-  // Tải lười file nét (24KB): lỗi thì trả null, modal vẫn hiện chữ tĩnh, không crash
+  // Tải lười file nét: qua MarubatsuCache.getKanaStrokes (cache lâu dài
+  // IndexedDB, chỉ pull khi version written_characters đổi); module
+  // chưa sẵn sàng thì fetch thẳng. Lỗi trả null, modal hiện chữ tĩnh.
   function loadStrokeData(){
     if (strokeDataPromise) return strokeDataPromise;
-    strokeDataPromise = fetch('assets/data/kana-strokes.json')
-      .then(function(r){ return r.ok ? r.json() : null; })
+    var load = (window.MarubatsuCache && window.MarubatsuCache.getKanaStrokes)
+      ? window.MarubatsuCache.getKanaStrokes()
+      : fetch('assets/data/kana-strokes.json')
+          .then(function(r){ return r.ok ? r.json() : null; });
+    strokeDataPromise = load
       .then(function(d){ strokeData = d; return d; })
       .catch(function(){ return null; });
     return strokeDataPromise;
