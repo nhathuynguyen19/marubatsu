@@ -1064,6 +1064,53 @@
     });
   }
 
+  /* next/return hop le: chi duong dan cung origin, khong open redirect,
+   * khong quay lai /login|/register (tranh vong lap). */
+  function safeNextUrl(fallback) {
+    var fb = fallback || '/';
+    try {
+      var q = new URLSearchParams(window.location.search);
+      var raw = q.get('next') || q.get('return') || q.get('returnUrl') || q.get('redirect');
+      if (!raw) return fb;
+      raw = String(raw).trim();
+      if (!raw || raw.charAt(0) !== '/' || raw.charAt(1) === '/' ||
+          raw.charAt(1) === '\\' || /[\u0000-\u0020\\]/.test(raw)) return fb;
+      var u = new URL(raw, window.location.origin);
+      if (u.origin !== window.location.origin) return fb;
+      var p = u.pathname.replace(/\/+$/, '') || '/';
+      if (p === '/login' || p === '/register' ||
+          p === '/dang-nhap.html' || p === '/dang-ky.html') return fb;
+      return u.pathname + u.search + u.hash;
+    } catch (e) { return fb; }
+  }
+  function isAuthPage() {
+    var p = (window.location.pathname || '').replace(/\/+$/, '') || '/';
+    return p === '/login' || p === '/register' ||
+      p === '/dang-nhap.html' || p === '/dang-ky.html';
+  }
+  /* Xac minh phien that (khong tin cache me): het han -> null de hien form. */
+  function verifySession() {
+    if (!storedRefresh() && !accessToken) return Promise.resolve(null);
+    return getAccessToken().then(function (token) {
+      if (!token) return null;
+      return api('/auth/me', { auth: true, cache: 'no-store' });
+    }).then(function (u) {
+      if (u && u.id) { meCache = u; writeMeCache(u); return u; }
+      return null;
+    }).catch(function () { return null; });
+  }
+  var authRedirectPromise = null;
+  function redirectIfAuthenticated() {
+    if (!isAuthPage() || !isTop()) return Promise.resolve(false);
+    if (authRedirectPromise) return authRedirectPromise;
+    authRedirectPromise = verifySession().then(function (user) {
+      if (!user) return false;
+      window.location.replace(safeNextUrl('/'));
+      return true;
+    });
+    return authRedirectPromise;
+  }
+
   /* Chan trang can dang nhap: chua dang nhap -> ve /login?next=... */
   function requireAuth() {
     return currentUser().then(function (user) {
@@ -1099,6 +1146,17 @@
   }
   function autoInit() {
     var run = function () {
+      if (isAuthPage()) {
+        /* Giu auth-gate (an form) toi khi biet phien: da dang nhap thi
+         * replace ve trang chu/next, khach/het phien moi hien form. */
+        authReadyPromise = redirectIfAuthenticated().then(function (redirected) {
+          if (redirected) return null;
+          return updateAuthArea();
+        });
+        authReadyPromise.then(releaseAuthGate, releaseAuthGate);
+        setTimeout(releaseAuthGate, 8000);
+        return;
+      }
       authReadyPromise = updateAuthArea();
       if (authReadyPromise && authReadyPromise.then) {
         authReadyPromise.then(releaseAuthGate, releaseAuthGate);
@@ -1167,6 +1225,8 @@
     ready: ready,
     invalidateMe: invalidateMe,
     requireAuth: requireAuth,
+    safeNextUrl: safeNextUrl,
+    redirectIfAuthenticated: redirectIfAuthenticated,
     requireAdmin: requireAdmin,
     updateAuthArea: updateAuthArea,
     updateCachedUser: updateCachedUser,

@@ -21,7 +21,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
   });
-  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+  var _authPage = /\/(login|register)\/?$/.test(location.pathname);
+  setTimeout(function () { root.classList.remove('auth-gate'); }, _authPage ? 8000 : 5000);
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>

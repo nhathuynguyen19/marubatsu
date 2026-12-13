@@ -22,11 +22,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.MarubatsuAuth) root.classList.remove('auth-gate');
   });
-  setTimeout(function () { root.classList.remove('auth-gate'); }, 5000);
+  var _authPage = /\/(login|register)\/?$/.test(location.pathname);
+  setTimeout(function () { root.classList.remove('auth-gate'); }, _authPage ? 8000 : 5000);
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.6c0aef86044a.js" defer></script>
+<script src="assets/layout.e7e2b35f5cf2.js" defer></script>
 <title>Marubatsu — Học tiếng Nhật mỗi ngày</title>
 <link rel="icon" type="image/png" href="assets/img/icon-marubatsu-64.png">
 <link rel="stylesheet" href="assets/fonts.ea87b5a9a9a8.css">
@@ -381,7 +382,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
 </nav>
 <script src="assets/sw-register.8491fdd1753a.js" defer></script>
 <script src="assets/offline-data.a4a7e87729c6.js" defer></script>
-<script src="assets/auth.1ae1be3b3f22.js" defer></script>
+<script src="assets/auth.ab1e52ca0c49.js" defer></script>
 <script src="assets/tab-shell.1c2c5e8f468d.js" defer></script>
 <script>
 (function () {
