@@ -82,3 +82,16 @@ def test_book_states_selected_hover_focus():
         assert ".book.selected" in s and "book-check" in s, f
         assert "prefers-reduced-motion" in s, f
 
+
+def test_book_check_does_not_overlap_bookmark():
+    """Bookmark vang goc tren phai khong de dau tick xanh (13/12).
+
+    Ribbon: right 7px, rong 11px -> nam o [rong_sach-18, rong_sach-7].
+    Tick: left -7px, rong 22px -> nam o [-7, 15]. Sach hep nhat
+    56px nen hai khoang cach nhau it nhat 56-18-15 = 23px.
+    """
+    for f, s in _texts():
+        assert "right: 7px; top: 0; width: 11px; height: 30px;" in s, f
+        assert ".book .book-check { position: absolute; top: -7px; left: -7px;" in s, f
+        assert ".book .book-check { position: absolute; top: -7px; right: -7px;" not in s, f
+        assert "z-index: 4; width: 22px; height: 22px;" in s, f

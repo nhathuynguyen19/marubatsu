@@ -156,12 +156,53 @@
   /* Thanh bai chon bang mau 1: nen #17352A vien #3F8F6B chu #7DD3A7
      (7.44:1), nut Hoc #9FE3BD chu #17352A (8.99:1), nut Bo het phu
      #273449 vien #3F8F6B chu #E5E7EB; ca sang/toi. */
-  #multiSelectBar { background-color: #17352A; border-color: #3F8F6B; }
-  #multiSelectSummary { color: #7DD3A7; }
-  #multiSelectStart { background-color: #9FE3BD !important; color: #17352A; }
-  #multiSelectStart:disabled, #multiSelectClear:disabled { opacity: .45; cursor: not-allowed; }
-  #multiSelectClear { background-color: #273449; border-color: #3F8F6B; color: #E5E7EB; }
-  #multiSelectClear:hover { background-color: #374151; }
+  /* Thanh chon nhieu phuong an C phang (Chu tich chon 13/12): khong
+     hop, mot hang 49px moi co, nut cham 44px, Hoc vien thuoc. */
+  #multiSelectBar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+    box-sizing: border-box; height: 49px; padding: 2px; background: transparent;
+    border-top: 1px dashed #E5E7EB; }
+  .dark #multiSelectBar { border-top-color: #2A2A2A; }
+  #multiSelectBar > button { height: 44px; flex: 0 0 auto; white-space: nowrap;
+    font-size: 13.5px; cursor: pointer; }
+  #multiSelectToggle { display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 8px; border: 1.5px solid transparent; border-radius: 10px;
+    background: transparent; color: inherit; font-weight: 700; }
+  #multiSelectToggle .ms-box { width: 18px; height: 18px; border-radius: 5px;
+    border: 2px solid #9CA3AF; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 12px; color: #fff; flex: 0 0 auto; }
+  #multiSelectToggle[aria-pressed="true"] { color: #166534; }
+  .dark #multiSelectToggle[aria-pressed="true"] { color: #4ADE80; }
+  #multiSelectToggle[aria-pressed="true"] .ms-box { background: #16A34A; border-color: #16A34A; }
+  #multiSelectSummary { flex: 1 1 auto; min-width: 0; font-size: 13.5px;
+    font-weight: 600; color: #166534; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  .dark #multiSelectSummary { color: #4ADE80; }
+  #multiSelectSummary.is-empty { color: #6B7280; font-weight: 500; }
+  .dark #multiSelectSummary.is-empty { color: #9CA3AF; }
+  #multiSelectClear { padding: 0 12px; border: 1.5px solid transparent;
+    border-radius: 10px; background: transparent; color: #166534; font-weight: 600; }
+  .dark #multiSelectClear { color: #4ADE80; }
+  #multiSelectStart { padding: 0 16px; border: 0; border-radius: 999px;
+    background-color: #16A34A; color: #fff; font-size: 14px; font-weight: 800; }
+  #multiSelectStart:disabled, #multiSelectClear:disabled { opacity: .4; cursor: not-allowed; }
+  .ms-only-desktop { display: none; }
+  @media (min-width: 768px) {
+    .ms-only-desktop { display: inline; } .ms-only-mobile { display: none; }
+  }
+  @media (max-width: 767px) {
+    #multiSelectBar { gap: 6px; }
+    #multiSelectToggle { font-size: 13px; }
+    #multiSelectSummary { white-space: normal; line-height: 1.2; font-size: 12px;
+      text-align: center; min-width: 56px; }
+    #multiSelectClear { width: 44px; padding: 0; font-size: 16px; }
+    #multiSelectStart { padding: 0 12px; }
+  }
+  @media (max-width: 374px) {
+    #multiSelectBar { gap: 4px; }
+    #multiSelectToggle { padding: 0 4px; gap: 4px; font-size: 12.5px; }
+    #multiSelectSummary { min-width: 0; font-size: 11px; }
+    #multiSelectStart { padding: 0 10px; }
+  }
   .dark .book.selected { box-shadow: 0 0 0 3px #7DD3A7, 0 0 0 5px rgba(63,143,107,.4), 0 0 10px 2px rgba(63,143,107,.4); filter: brightness(1.05); }
   /* Sach dang hoc (active, chi gan khi chon <=1 bai) thang vien xanh
      chon-nhieu: vien ho phach nhu mock B ke ca khi cung selected. */
@@ -184,13 +225,14 @@
   #multiSelectGuide.is-first { background-color: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
   .dark #multiSelectGuide.is-first { background-color: #172554; border-color: #1D4ED8; color: #93C5FD; }
   #multiSelectHintClose { margin-left: auto; flex: none; font-weight: 700; padding: 0 4px; }
-  #multiSelectBarSlot { box-sizing: border-box; min-height: 60px; margin-top: 8px; }
+  #multiSelectBarSlot { box-sizing: border-box; min-height: 49px; margin-top: 8px; }
   #shelfHint { min-height: 20px; }
   @media (max-width: 767px) {
-    #multiSelectBarSlot { min-height: 104px; }
     #shelfHint { min-height: 40px; }
   }
-  .book .book-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px;
+  /* Dau tick chon nhieu o goc tren TRAI: bookmark ribbon giu goc
+     tren phai theo mock B, hai dau khong de nhau (Chu tich 13/12). */
+  .book .book-check { position: absolute; top: -7px; left: -7px; z-index: 4; width: 22px; height: 22px;
     border-radius: 9999px; background-color: #9FE3BD; color: #17352A; border: 1px solid #3F8F6B; font-size: 13px;
     font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   /* (anh 12:47) ten khoa: mobile chi hien ma gon (.course-code), desktop
@@ -208,7 +250,6 @@
   @media (max-width: 767px) {
     #modeStroke, #modeFree, #resetWrite, #soundToggle { display: none; }
     #shelfTitle .course-prefix-sep, #shelfTitle .course-code { display: none; }
-    #multiSelectToggle { padding: 6px 8px; font-size: 12.5px; }
     #bookshelfCard .dropdown-btn { min-width: 0; padding-left: 8px; padding-right: 8px; }
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
@@ -574,7 +615,6 @@
         <div class="flex items-center justify-between gap-3 mb-4">
           <!-- Tiêu đề kệ (anh yêu cầu hiện lại 10/12) -->
           <h2 class="text-lg font-bold min-w-0 truncate" id="shelfTitle">Kệ sách</h2>
-          <button type="button" id="multiSelectToggle" class="shrink-0 rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-1.5 text-sm font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-pressed="false">Chọn nhiều bài</button>
           <!-- Dropdown Khóa (gọn, cùng hàng với tiêu đề kệ, góc phải) -->
           <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabel" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Đang tải khóa học… | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
         </div>
@@ -591,10 +631,11 @@
           <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
         </p>
         <div id="multiSelectBarSlot">
-          <div id="multiSelectBar" class="flex flex-wrap items-center gap-2 rounded-xl bg-[#F0FDF4] dark:bg-[#052E16] border border-[#BBF7D0] dark:border-[#166534] px-3 py-2.5">
-            <span id="multiSelectSummary" class="text-sm font-semibold text-[#166534] dark:text-[#4ADE80]">Đã chọn 0 bài · 0 từ · còn 0 từ</span>
-            <button type="button" id="multiSelectStart" class="rounded-lg text-white px-3.5 py-1.5 text-sm font-bold hover:brightness-110 disabled:opacity-40" style="background-color:#16A34A" disabled>Học các bài đã chọn</button>
-            <button type="button" id="multiSelectClear" class="rounded-lg border border-[#16A34A] text-[#166534] dark:text-[#4ADE80] px-3 py-1.5 text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10">Bỏ chọn hết</button>
+          <div id="multiSelectBar">
+            <button type="button" id="multiSelectToggle" aria-pressed="false"><span class="ms-box" aria-hidden="true"></span><span>Chọn nhiều<span class="ms-only-desktop"> bài</span></span></button>
+            <span id="multiSelectSummary" class="is-empty"></span>
+            <button type="button" id="multiSelectClear" aria-label="Bỏ chọn hết" disabled><span class="ms-only-mobile" aria-hidden="true">✕</span><span class="ms-only-desktop">Bỏ chọn hết</span></button>
+            <button type="button" id="multiSelectStart" disabled>Học<span class="ms-only-desktop"> các bài đã chọn</span><span class="ms-only-mobile" aria-hidden="true"> →</span></button>
           </div>
         </div>
         <p id="shelfHint" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-2">Bấm vào một quyển sách để mở ra học.</p>
@@ -4053,12 +4094,9 @@
     var bar = $("multiSelectBar"), sum = $("multiSelectSummary");
     var toggle = $("multiSelectToggle"), hint = $("shelfHint");
     if (toggle) {
-      toggle.textContent = multiSelectMode ? "Đang chọn nhiều bài ✓" : "Chọn nhiều bài";
       toggle.setAttribute("aria-pressed", multiSelectMode ? "true" : "false");
-      toggle.classList.toggle("mode-btn", false);
-      toggle.style.backgroundColor = multiSelectMode ? "#16A34A" : "";
-      toggle.style.color = multiSelectMode ? "#fff" : "";
-      toggle.style.borderColor = multiSelectMode ? "#16A34A" : "";
+      var msBox = toggle.querySelector(".ms-box");
+      if (msBox) msBox.textContent = multiSelectMode ? "✓" : "";
     }
     if (hint) hint.textContent = multiSelectMode
       ? "Chạm sách để chọn/bỏ chọn — hàng đợi cập nhật ngay, đổi khóa vẫn giữ các bài đã chọn."
@@ -4074,7 +4112,11 @@
       : (queueDetermined && !queuePartial && words.length ? queueDenominator()
       : (typeof queueCountSnapshot === "number" ? queueCountSnapshot : "…"));
     if (sum) {
-      sum.textContent = "Đã chọn " + selectedLessonIds.length + " bài · " + selectedWordCount() + " từ · còn " + remain + " từ";
+      sum.classList.toggle("is-empty", !selectedLessonIds.length);
+      sum.innerHTML = '<span class="ms-only-desktop">Đã chọn ' + selectedLessonIds.length +
+        " bài · " + selectedWordCount() + " từ · còn " + remain + ' từ</span>' +
+        '<span class="ms-only-mobile">' + selectedLessonIds.length + " bài<br>" +
+        selectedWordCount() + " từ</span>";
     }
     var startBtn = $("multiSelectStart"), clearBtn = $("multiSelectClear");
     if (startBtn) startBtn.disabled = !selectedLessonIds.length || remain === 0 || remain === "…";
