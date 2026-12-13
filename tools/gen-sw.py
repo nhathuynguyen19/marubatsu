@@ -38,7 +38,7 @@ shell = [
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
     'assets/sync-modal.js',
-    'assets/sw-register.js',
+    'assets/sw-register.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
     'content-only/home.html', 'content-only/study.html',
     'content-only/grammar.html', 'content-only/foundations.html',
