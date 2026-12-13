@@ -14,7 +14,7 @@
  *   Tren dien thoai qua LAN IP (http://192.168.1.61:3000) trinh duyet khong cho dang ky SW;
  *   luc do tang du phong la cache HTTP (serve.py) + du lieu local (assets/offline-data.js).
  */
-var CACHE = 'marubatsu-v70';
+var CACHE = 'marubatsu-v71';
 var SHELL = [
     '/',
     '/study',
@@ -23,6 +23,7 @@ var SHELL = [
     '/lookup',
     '/add-words',
     '/kana',
+    '/chatbot',
     '/login',
     '/register',
     '/forgot-password',
@@ -31,12 +32,13 @@ var SHELL = [
     '/admin',
     'assets/app.ded9f1a8c7d2.css',
     'assets/fonts.ea87b5a9a9a8.css',
-    'assets/tab-shell.1c2c5e8f468d.js',
+    'assets/tab-shell.dcfdd6d6818c.js',
     'assets/offline-data.a4a7e87729c6.js',
-    'assets/layout.e7e2b35f5cf2.js',
+    'assets/layout.a8d9da172b23.js',
     'assets/auth.ab1e52ca0c49.js',
     'assets/sync-modal.18eaa9d1462d.js',
     'assets/sw-register.8491fdd1753a.js',
+    'assets/chatbot.b666c3c54fb1.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'content-only/home.html',
@@ -49,6 +51,7 @@ var SHELL = [
     'content-only/add-words.html',
     'content-only/kana.html',
     'content-only/admin.html',
+    'content-only/chatbot.html',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.102.cc20c986d54a.woff2',

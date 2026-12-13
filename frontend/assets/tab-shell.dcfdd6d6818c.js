@@ -24,13 +24,14 @@
 
   var VIEWS = [
     '/', '/study', '/grammar', '/foundations', '/kanji', '/ranking',
-    '/lookup', '/add-words', '/kana', '/admin'
+    '/lookup', '/add-words', '/kana', '/chatbot', '/admin'
   ];
   var SLUGS = {
     '/': 'home', '/study': 'study', '/grammar': 'grammar',
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
-    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+    '/add-words': 'add-words', '/kana': 'kana',
+    '/chatbot': 'chatbot', '/admin': 'admin'
   };
   var LEGACY = {
     '/home': '/', '/home.html': '/',
@@ -50,7 +51,8 @@
     '/ranking': 'Xếp hạng · Marubatsu',
     '/lookup': 'Tra cứu · Marubatsu',
     '/add-words': 'Ghi chép từ vựng · Marubatsu',
-    '/kana': 'Bảng chữ cái · Marubatsu',
+    '/kana': 'Học — Bảng chữ cái · Marubatsu',
+    '/chatbot': 'Chatbot · Marubatsu',
     '/admin': 'Quản trị · Marubatsu'
   };
   /* page_id theo data-nav trong sidebar/bottomnav (khop build-pages). */
@@ -58,9 +60,10 @@
     '/': 'home', '/study': 'vocab', '/grammar': 'grammar',
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
-    '/add-words': 'add-words', '/kana': 'kana', '/admin': 'admin'
+    '/add-words': 'add-words', '/kana': 'kana',
+    '/chatbot': 'chatbot', '/admin': 'admin'
   };
-  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'];
+  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'];
 
   function normalize(path) {
     var p = (path || '').split('?')[0].split('#')[0];
@@ -77,6 +80,10 @@
     var url;
     try { url = new URL(href, window.location.href); } catch (e) { return null; }
     if (url.origin !== window.location.origin) return null;
+    /* Deep link co query/hash (vd citation chatbot /lookup?q=..&word=..,
+     * /grammar?id=..): KHONG chan thanh chuyen tab, de dieu huong day du
+     * giu nguyen query cho trang dich doc va mo dung muc. */
+    if (url.search || url.hash) return null;
     var path = normalize(url.pathname);
     return VIEWS.indexOf(path) !== -1 ? path : null;
   }

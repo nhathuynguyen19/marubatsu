@@ -142,6 +142,12 @@
   // ---- Top search filters this page too ----
   var topSearch = document.getElementById('topSearch');
   var pageSearch = document.getElementById('pageSearch');
+  /* Deep link trich dan chatbot: /lookup?q=<tu>&word=<id> dien san tim
+   * kiem, to sang + cuon toi dung dong tu do. */
+  var deepParams = new URLSearchParams(window.location.search);
+  var deepWordId = deepParams.get('word') || '';
+  var deepWordDone = false;
+  if (deepParams.get('q')) pageSearch.value = deepParams.get('q');
 
   // ---- Lookup: du lieu that, tai 1 lan roi loc trong bo nho ----
   // Chua dang nhap: GET /catalog/full (khong can token).
@@ -352,6 +358,16 @@
       highlightRow(row, q);
     });
     highlightedRows = q ? slice : [];
+    if (deepWordId && !deepWordDone) {
+      var deepRow = null;
+      slice.forEach(function(row){ if (row.dataset.wordId === deepWordId) deepRow = row; });
+      if (deepRow) {
+        deepWordDone = true;
+        deepRow.style.outline = '2px solid #2F4B7C';
+        deepRow.style.outlineOffset = '-2px';
+        deepRow.scrollIntoView({ block: 'center' });
+      }
+    }
     emptyState.classList.toggle('hidden', rows.length !== 0);
     var filtering = !!q || currentFilter !== 'all' || currentCourse !== 'all' || currentLesson !== 'all';
     var total = list.querySelectorAll('.word-row').length;

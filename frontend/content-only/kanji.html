@@ -154,6 +154,9 @@
   var currentPage = 1;
   var perPage = 20;
   var KANJI_DATA = [];
+  /* Deep link trich dan chatbot: /kanji?q=<chu> dien san + mo modal. */
+  var deepKanjiQ = new URLSearchParams(window.location.search).get('q') || '';
+  if (deepKanjiQ && searchInput) searchInput.value = deepKanjiQ;
   var dataLoaded = false;
   var dataLoading = false;
 
@@ -268,6 +271,10 @@
       dataLoading = false;
       setLoadingState();
       render();
+      if (deepKanjiQ) {
+        var deepK = KANJI_DATA.filter(function (k) { return k.kanji === deepKanjiQ; })[0];
+        if (deepK) openModal(deepK);
+      }
     });
   }
   function readingOf(k) {

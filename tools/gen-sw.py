@@ -5,7 +5,7 @@ Bump CACHE moi lan noi dung doi de trinh duyet cai SW moi (ghi de so version o d
 import glob, os, json, re
 
 FE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
-CACHE = 'marubatsu-v70'
+CACHE = 'marubatsu-v71'
 
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): SHELL precache
 # dung ten file co hash (assets/<ten>.<hash12>.<ext>) theo manifest do
@@ -32,19 +32,19 @@ fonts = sorted('assets/fonts/' + os.path.basename(p) for p in glob.glob(FE + '/a
 data = sorted('assets/data/' + os.path.basename(p) for p in glob.glob(FE + '/assets/data/*.json'))
 shell = [
     '/', '/study', '/grammar', '/foundations',
-    '/lookup', '/add-words', '/kana',
+    '/lookup', '/add-words', '/kana', '/chatbot',
     '/login', '/register', '/forgot-password', '/reset-password',
     '/profile', '/admin',
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
     'assets/sync-modal.js',
-    'assets/sw-register.js',
+    'assets/sw-register.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
     'content-only/home.html', 'content-only/study.html',
     'content-only/grammar.html', 'content-only/foundations.html',
     'content-only/kanji.html', 'content-only/ranking.html',
     'content-only/lookup.html', 'content-only/add-words.html',
-    'content-only/kana.html', 'content-only/admin.html',
+    'content-only/kana.html', 'content-only/admin.html', 'content-only/chatbot.html',
 ] + fonts + data
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —
 # phai dam bao khong co trung lap.

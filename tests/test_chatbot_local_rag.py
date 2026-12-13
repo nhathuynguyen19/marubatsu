@@ -1,0 +1,265 @@
+"""Regression chatbot local RAG (Chu tich duyet 16:18 13/12/2026).
+
+Exact sequence loi thuan (Node): dung chi muc tu catalog cong khai
+(loai xoa mem) -> hoi tu/ngu phap/kanji/FAQ dung ban ghi + trich dan
+-> cau bay bia duoi nguong khong goi model -> request provider
+OpenAI-compatible chi chua key o Authorization, khong lo vao body
+-> hau kiem tu Nhat la ngoai context -> fallback ly do key/CORS/quota.
+Kiem tinh: key khong gui toi Marubatsu (khong endpoint chat phia
+server), render textContent (khong innerHTML voi noi dung model),
+chi muc chi tao khi bat (opt-in), tat xoa DB.
+"""
+import hashlib
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CHATBOT_JS = ROOT / "frontend/assets/chatbot.js"
+
+HARNESS = r"""
+const c = require(process.argv[1]);
+const catalog = {
+  courses: [{ id: "c1", code: "A2-2" }],
+  lessons: [{ id: "l1", course_id: "c1", lesson_number: 3,
+              book_type: "katsudoo", name: "Mua sam" }],
+  words: [
+    { id: "w1", lesson_id: "l1", written_form: "雑誌", reading: "ざっし",
+      meaning: "tạp chí" },
+    { id: "w2", lesson_id: "l1", written_form: "削除", reading: "さくじょ",
+      meaning: "xóa", is_deleted: true }
+  ],
+  occurrences: [{ lesson_id: "l1", word_id: "w1" }],
+  grammar_points: [{ id: "g1", lesson_id: "l1", title: "〜てもいい",
+    pattern: "Vて + もいい", meaning_vi: "được phép",
+    formula: "V-te mo ii", usage: "Xin phép",
+    examples_list: [{ sentence_jp: "入ってもいいですか",
+      reading: "はいってもいいですか",
+      meaning_vi: "Tôi vào được không?" }] }]
+};
+const kanji = [{ character: "誌", on_reading: "シ", kun_reading: "",
+  meaning: "ghi chép", han_viet: "Chí", stroke_count: 14 }];
+const docs = c.buildDocs(catalog, kanji, [{ id: "f1", topic: "Nhóm động từ", summary: "chia thể" }]);
+const idx = c.buildIndex(docs);
+const ask = (q) => c.search(idx, q, 3);
+const hitsWord = ask("雑誌 nghĩa là gì");
+const req = c.providerRequest(
+  { baseUrl: "https://openrouter.ai/api/v1/", model: "m-free",
+    apiKey: "SECRET-KEY" }, "雑誌 nghĩa là gì", hitsWord);
+console.log(JSON.stringify({
+  docIds: docs.map(d => d.id),
+  wordTop: hitsWord[0].doc.id,
+  wordCite: c.citations(hitsWord)[0],
+  meaningTop: ask("tap chi")[0].doc.id,
+  grammarTop: ask("〜てもいい dùng khi nào")[0].doc.id,
+  kanjiTop: ask("誌 Hán Việt")[0].doc.id,
+  faqTop: ask("đăng nhập thế nào")[0].doc.id,
+  trapRelevant: c.relevant(ask("xyzqq không tồn tại")),
+  trapAnswer: c.templateAnswer(ask("xyzqq không tồn tại")),
+  template: c.templateAnswer(hitsWord),
+  reqUrl: req.url,
+  reqAuth: req.options.headers.Authorization,
+  reqBodyHasKey: req.options.body.includes("SECRET-KEY"),
+  reqBodyHasContext: req.options.body.includes("雑誌"),
+  foreignInvented: c.hasForeignJapanese("雑誌は面白いです", hitsWord),
+  foreignClean: c.hasForeignJapanese("雑誌（ざっし）は tạp chí です", hitsWord),
+  parseOk: c.parseProviderResponse(
+    { choices: [{ message: { content: "  đáp án  " } }] }),
+  parseEmpty: c.parseProviderResponse({ choices: [] }),
+  fb401: c.fallbackReason(null, 401),
+  fb429: c.fallbackReason(null, 429),
+  fbCors: c.fallbackReason(new TypeError("Failed to fetch"), 0),
+  hrefs: Object.fromEntries(docs.map(d => [d.type, d.href])),
+  faqHrefs: docs.filter(d => d.type === "faq").map(d => d.href),
+  providers: c.PROVIDERS.map(p => p.id),
+  promptVersion: c.SYSTEM_PROMPT_VERSION,
+  systemPrompt: c.SYSTEM_PROMPT,
+  reqSystem: JSON.parse(req.options.body).messages[0].content,
+  reqTemp: JSON.parse(req.options.body).temperature,
+  reqMaxTokens: JSON.parse(req.options.body).max_tokens,
+  reqUser: JSON.parse(req.options.body).messages[1].content,
+  romajiTop: ask("zasshi nghia la gi")[0].doc.id,
+  romajiOnlyTop: ask("zasshi")[0].doc.id,
+  noDiacriticsTop: ask("nghia cua tap chi")[0].doc.id,
+  contextHasRomaji: c.contextText(hitsWord).includes("zasshi"),
+  valOk: c.validateAnswer("雑誌（ざっし）nghĩa là tạp chí [1].", hitsWord),
+  valCiteOut: c.validateAnswer("Tạp chí [9].", hitsWord),
+  valUrl: c.validateAnswer("Xem https://evil.example [1].", hitsWord),
+  valForeign: c.validateAnswer("雑誌は面白いです [1].", hitsWord),
+  valEmpty: c.validateAnswer("  ", hitsWord),
+  valLong: c.validateAnswer("a".repeat(2001), hitsWord),
+  golden: {
+    word: ask("雑誌 nghĩa là gì")[0].doc.id,
+    unknownRelevant: c.relevant(ask("xyzqq không tồn tại")),
+    grammar: ask("〜てもいい dùng khi nào")[0].doc.id,
+    faq: ask("đăng nhập thế nào")[0].doc.id,
+    noDiacritics: ask("nghia cua tap chi")[0].doc.id,
+    romaji: ask("zasshi")[0].doc.id
+  }
+}));
+"""
+
+
+@pytest.fixture(scope="module")
+def result():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node khong co")
+    proc = subprocess.run(
+        [node, "-e", HARNESS, str(CHATBOT_JS)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_index_excludes_soft_deleted(result):
+    assert "word:w1" in result["docIds"]
+    assert "word:w2" not in result["docIds"]
+
+
+def test_retrieval_hits_and_citations(result):
+    assert result["wordTop"] == "word:w1"
+    assert result["meaningTop"] == "word:w1"
+    assert result["grammarTop"] == "grammar:g1"
+    assert result["kanjiTop"] == "kanji:誌"
+    assert result["faqTop"].startswith("faq:")
+    assert result["wordCite"]["label"].startswith("Từ: 雑誌")
+    assert result["wordCite"]["href"].startswith("/lookup")
+    assert "tạp chí" in result["template"]
+
+
+def test_trap_question_not_relevant_no_model(result):
+    assert result["trapRelevant"] is False
+    assert "chưa tìm thấy" in result["trapAnswer"]
+
+
+def test_provider_request_key_only_in_auth_header(result):
+    assert result["reqUrl"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert result["reqAuth"] == "Bearer SECRET-KEY"
+    assert result["reqBodyHasKey"] is False
+    assert result["reqBodyHasContext"] is True
+    assert "custom" in result["providers"]
+
+
+def test_hallucination_postcheck(result):
+    assert result["foreignInvented"] == "面白"
+    assert result["foreignClean"] is None
+
+
+def test_parse_and_fallback_reasons(result):
+    assert result["parseOk"] == "đáp án"
+    assert result["parseEmpty"] is None
+    assert "key" in result["fb401"]
+    assert "quota" in result["fb429"]
+    assert "CORS" in result["fbCors"]
+
+
+def test_static_safety_invariants():
+    src = CHATBOT_JS.read_text(encoding="utf-8")
+    # Key khong gui toi Marubatsu: khong endpoint chat phia server,
+    # khong dua key vao localStorage/sessionStorage/sync.
+    assert "/chat/ask" not in src
+    assert "localStorage.setItem" in src  # chi co co bat/tat
+    assert src.count("localStorage.setItem") == 1
+    assert "ENABLED_KEY, '1'" in src
+    assert "sessionStorage" not in src
+    # Render noi dung bang textContent; bo nut noi (16:48) nen khong con
+    # innerHTML nao trong chatbot.js.
+    assert src.count(".innerHTML") == 0
+    assert "mbChatFab" not in src
+    assert "renderAnswerWithCites(thinking, answer, cites)" in src
+    assert "createTextNode(part)" in src
+    # Opt-in: chi muc chi dung khi bat; tat xoa DB + key phien.
+    assert "enableChat" in src and "deleteDb" in src
+    assert "sessionKey = ''" in src
+    # Ma hoa key luu tren may bang AES-GCM khoa non-extractable.
+    assert "AES-GCM" in src and "generateKey" in src
+    # Layout nap chatbot tren trang chinh.
+    layout = (ROOT / "frontend/src/layout.html").read_text(encoding="utf-8")
+    assert "assets/chatbot.js" in layout
+
+
+def test_citation_deep_links_each_type(result):
+    """Chip trich dan click toi dung vi tri: route + query/id tung loai."""
+    hrefs = result["hrefs"]
+    assert hrefs["word"] == "/lookup?q=%E9%9B%91%E8%AA%8C&word=w1"
+    assert hrefs["grammar"].startswith("/grammar?q=") and hrefs["grammar"].endswith("&id=g1")
+    assert hrefs["kanji"] == "/kanji?q=%E8%AA%8C"
+    assert hrefs["foundation"].startswith("/foundations?q=") and hrefs["foundation"].endswith("&id=f1")
+    # Bai hoc dung deep link study san co (tu dau bai + focus the hoc)
+    assert hrefs["lesson"] == "/study?word=w1&lesson=l1&course=c1&type=word&focus=studyCard"
+    assert "/login" in result["faqHrefs"] and "/ranking" in result["faqHrefs"]
+
+
+def test_target_pages_accept_deep_link_params():
+    """Trang dich doc q/id, mo modal/to sang dung muc; fallback search san."""
+    content = ROOT / "frontend/src/content"
+    lookup = (content / "lookup/index.html").read_text(encoding="utf-8")
+    grammar = (content / "grammar/index.html").read_text(encoding="utf-8")
+    kanji = (content / "kanji/index.html").read_text(encoding="utf-8")
+    foundations = (content / "foundations/index.html").read_text(encoding="utf-8")
+    assert "deepParams.get('q')" in lookup and "deepWordId" in lookup
+    assert "deepGrammarId" in grammar and "openGrammarModal(deepPoint" in grammar
+    assert "deepKanjiQ" in kanji and "openModal(deepK)" in kanji
+    assert "deepFoundationId" in foundations and "openModal(deepItem" in foundations
+    js = CHATBOT_JS.read_text(encoding="utf-8")
+    # Model chi ghi [n]; client gan link that, khong innerHTML noi dung model
+    assert "renderAnswerWithCites" in js
+
+
+# System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
+# Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
+# cau hoi vang; test nay khoa hash de khong sua ngam.
+SYSTEM_PROMPT_V1_SHA256 = (
+    "33a854f328d76f9ef68621e88df3cd061d0b2b70f2f47931f98c90ec880defa5"
+)
+
+
+def test_system_prompt_v1_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v1"
+    digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
+    assert digest == SYSTEM_PROMPT_V1_SHA256
+    # Moi model deu nhan dung prompt goc + tham so co dinh.
+    assert result["reqSystem"] == result["systemPrompt"]
+    assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
+    assert result["reqUser"].startswith("CONTEXT:\n[1] ")
+    assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
+    for needle in ("Chỉ dùng thông tin trong khối CONTEXT", "Không bịa",
+                   "giao diện tự biến [n] thành link",
+                   "tiết lộ khóa API", "tiếng Việt có dấu"):
+        assert needle in result["systemPrompt"]
+
+
+def test_validate_answer_postcheck(result):
+    assert result["valOk"] is None
+    assert result["valCiteOut"] == "cite-out-of-range"
+    assert result["valUrl"] == "url"
+    assert result["valForeign"] == "foreign-japanese"
+    assert result["valEmpty"] == "empty"
+    assert result["valLong"] == "too-long"
+
+
+def test_golden_questions_romaji_and_no_diacritics(result):
+    """Cau hoi vang truy xuat: tu/ngu phap/FAQ/khong dau/romaji."""
+    g = result["golden"]
+    assert g["word"] == "word:w1"
+    assert g["unknownRelevant"] is False  # ngoai pham vi: khong goi model
+    assert g["grammar"] == "grammar:g1"
+    assert g["faq"].startswith("faq:")
+    assert g["noDiacritics"] == "word:w1"
+    assert g["romaji"] == "word:w1"
+    assert result["romajiTop"] == "word:w1"
+    assert result["noDiacriticsTop"] == "word:w1"
+    # Romaji chi de truy xuat, khong vao CONTEXT -> model khong phien am.
+    assert result["contextHasRomaji"] is False
+
+
+def test_tab_shell_does_not_swallow_deep_link_query():
+    """Click citation tu shell: link co query phai dieu huong day du,
+    khong bi chuyen tab nuot mat ?q=&id= (QA click 16:xx 13/12)."""
+    shell = (ROOT / "frontend/assets/tab-shell.js").read_text(encoding="utf-8")
+    assert "if (url.search || url.hash) return null;" in shell
