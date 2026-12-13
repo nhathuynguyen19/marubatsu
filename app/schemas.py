@@ -248,6 +248,15 @@ class RankingOut(BaseModel):
     me_extra: RankingMeExtraOut | None = None
 
 
+class RankingAllOut(BaseModel):
+    """Cả ba kỳ trong một request (Chủ tịch chốt 13/12): trang xếp
+    hạng tải một lần khi mở, chuyển kỳ dùng dữ liệu đã tải."""
+
+    week: RankingOut
+    month: RankingOut
+    lifetime: RankingOut
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
