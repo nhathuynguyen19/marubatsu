@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import select  # noqa: E402
 
 from app.db import AsyncSessionLocal  # noqa: E402
+from app.audit_context import set_audit_context  # noqa: E402
 from app.models import GrammarFoundation  # noqa: E402
 from scripts.foundations_seed_data import FOUNDATION_SEED  # noqa: E402
 
@@ -68,6 +69,8 @@ async def main() -> None:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     async with AsyncSessionLocal() as session:
+        # Audit V32: ghi source script vào db_audit_log.
+        await set_audit_context(session, source='script:seed_foundations')
         result = await seed(session, force=args.force)
     print(result)
 
