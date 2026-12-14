@@ -131,6 +131,7 @@ class PostgresUserRepository(
                 User.username,
                 User.name,
                 User.avatar_url,
+                User.ranking_public,
                 words.label("words"),
                 times.label("times"),
                 updated_at.label("updated_at"),
@@ -150,7 +151,8 @@ class PostgresUserRepository(
                 or_(
                     User.id == include_user_id,
                     (
-                        ~User.username.like("qa_%")
+                        User.ranking_public.is_not(False)
+                        & ~User.username.like("qa_%")
                         & ~User.username.like("kiemthu%")
                         & ~User.username.like("testuser%")
                         & ~User.username.like("kanji14%")
@@ -158,7 +160,10 @@ class PostgresUserRepository(
                     ),
                 ),
             )
-            .group_by(User.id, User.username, User.name, User.avatar_url)
+            .group_by(
+                User.id, User.username, User.name, User.avatar_url,
+                User.ranking_public,
+            )
             .order_by(
                 words.desc(),
                 times.desc(),
@@ -174,6 +179,7 @@ class PostgresUserRepository(
                 "username": row.username,
                 "name": row.name,
                 "avatar_url": row.avatar_url,
+                "ranking_public": row.ranking_public,
                 "words": int(row.words or 0),
                 "times": int(row.times or 0),
                 "updated_at": row.updated_at,

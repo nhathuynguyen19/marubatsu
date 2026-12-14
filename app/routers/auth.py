@@ -48,6 +48,7 @@ from app.schemas import (
     LoginIn,
     MessageOut,
     RefreshIn,
+    RankingPublicIn,
     RegisterIn,
     ResendVerificationIn,
     ResetPasswordIn,
@@ -57,6 +58,7 @@ from app.schemas import (
     UserOut,
 )
 from app.services.auth import AccessClaims, AuthService, LoginResult
+from app.services.ranking_cache import invalidate_ranking_cache
 from app.services.errors import ValidationError
 from app.services.study_state import StudyStateService
 from .deps import (
@@ -426,6 +428,32 @@ async def set_tour_seen(
         user_id=user.id, tour_seen=bool(body.get("tour_seen", True))
     )
     return UserOut.model_validate(updated)
+
+
+@router.patch("/me/ranking-public", response_model=UserOut)
+async def set_ranking_public(
+    body: RankingPublicIn,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Bật/tắt hiện công khai trên bảng xếp hạng (14/12).
+
+    Ẩn chỉ gỡ tên/ảnh/điểm khỏi bảng + league công khai; tiến độ,
+    điểm riêng và hạng tham chiếu của chính mình vẫn giữ. Cache
+    ranking công khai invalidate ngay để lần tải kế tiếp đúng.
+    Audit trigger V32 ghi thay đổi users cùng transaction.
+    """
+    import sqlalchemy as sa
+
+    await session.execute(
+        sa.update(User)
+        .where(User.id == user.id)
+        .values(ranking_public=body.ranking_public)
+    )
+    await session.commit()
+    user.ranking_public = body.ranking_public
+    invalidate_ranking_cache()
+    return UserOut.model_validate(user)
 
 
 @router.delete("/me", status_code=204)

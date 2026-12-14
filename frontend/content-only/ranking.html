@@ -168,7 +168,7 @@
      (backend #468): week/month entries points/study_days dong hang,
      me + me_extra league/muc tieu/khoang cach; lifetime words/times. */
   var PERIOD = 'week';
-  var RANKING = [], MY_RANK = null, MY_EXTRA = null, LOAD_SEQ = 0;
+  var RANKING = [], MY_RANK = null, MY_EXTRA = null, MY_HIDDEN = false, LOAD_SEQ = 0;
   /* Tai mot lan khi mo trang (Chu tich chot 13/12): ca ba ky nam
      trong CACHE client, chuyen ky chi render lai, khong goi mang.
      Chi nut Tai lai moi lay du lieu moi, cooldown chong spam. */
@@ -321,7 +321,9 @@
     tabEls.forEach(function (b) {
       b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
     });
-    noteEl.textContent = periodNote();
+    noteEl.textContent = periodNote() + (MY_HIDDEN
+      ? ' Bạn đang ẩn khỏi bảng công khai — điểm và hạng tham chiếu của riêng bạn vẫn hiện ở mục của bạn.'
+      : '');
     legendEl.innerHTML = legendHtml();
     titleEl.textContent = PERIOD === 'week'
       ? ('League ' + (MY_EXTRA ? (MY_EXTRA.league_name || 'Đồng') : 'tuần này') + ' · ' + RANKING.length + ' người')
@@ -422,6 +424,7 @@
     RANKING = data.entries || [];
     MY_RANK = data.me || guestRank('Đăng nhập để xem hạng của bạn');
     MY_EXTRA = data.me_extra || null;
+    MY_HIDDEN = !!data.me_hidden;
     render();
   }
   function syncReloadBtn() {

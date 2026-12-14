@@ -36,6 +36,7 @@ jobs:
           tests/test_push_delta_slim.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
+          tests/test_ranking_hide.py
           tests/test_sync_push.py
           tests/test_chatbot_arch.py
           tests/test_chatbot_local_rag.py

@@ -45,18 +45,21 @@ async def _ranking_out(
             period=period,
             entries=[
                 RankingEntryOut(**{k: v for k, v in e.items()
-                                   if k != "user_id"})
+                                   if k not in ("user_id",
+                                                "ranking_public")})
                 for e in data["entries"]
             ],
             me=(
                 RankingEntryOut(**{k: v for k, v in data["me"].items()
-                                   if k != "user_id"})
+                                   if k not in ("user_id",
+                                                "ranking_public")})
                 if data["me"] else None
             ),
             me_extra=(
                 RankingMeExtraOut(**data["me_extra"])
                 if data.get("me_extra") else None
             ),
+            me_hidden=bool(data.get("me_hidden")),
         )
     # Guest không token: me null. Có token sai/hết hạn: 401 để
     # frontend refresh rồi gọi lại, không âm thầm coi như guest
@@ -65,6 +68,7 @@ async def _ranking_out(
     # invalidate khi chấm/sync/reset); me ngoài bảng công khai
     # (QA hoặc ngoài top đã cache) mới query riêng tươi.
     fetch_limit = max(limit, 1000)
+    me_hidden_row = None
     rows = await RANKING_CACHE.get_or_load(
         f"lifetime:{fetch_limit}",
         lambda: users.ranking(limit=fetch_limit, include_user_id=None),
@@ -74,7 +78,10 @@ async def _ranking_out(
             limit=fetch_limit, include_user_id=me_id
         )
         own = [r for r in fresh if r["user_id"] == me_id]
-        if own:
+        if own and own[0].get("ranking_public") is False:
+            # Đang ẩn: không chèn vào bảng công khai; me riêng ở dưới.
+            me_hidden_row = own[0]
+        elif own:
             # Hạng so với bảng công khai đã cache.
             greater = sum(
                 1 for r in rows
@@ -99,7 +106,26 @@ async def _ranking_out(
             me = entry
         if idx < limit:
             entries.append(entry)
-    return RankingOut(period="lifetime", entries=entries, me=me)
+    if me_hidden_row is not None:
+        greater = sum(
+            1 for r in rows
+            if (r["words"], r["times"])
+            > (me_hidden_row["words"], me_hidden_row["times"])
+        )
+        me = RankingEntryOut(
+            rank=greater + 1,
+            username=me_hidden_row["username"],
+            name=me_hidden_row["name"],
+            words=me_hidden_row["words"],
+            times=me_hidden_row["times"],
+            updated_at=me_hidden_row.get("updated_at"),
+            avatar_url=me_hidden_row.get("avatar_url"),
+            is_me=True,
+        )
+    return RankingOut(
+        period="lifetime", entries=entries, me=me,
+        me_hidden=me_hidden_row is not None,
+    )
 
 
 @router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
