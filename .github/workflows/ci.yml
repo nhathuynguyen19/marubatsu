@@ -60,7 +60,7 @@ jobs:
           tests/test_clear_selection_empty_queue_regression.py
           tests/test_lookup_escape_focus_none_regression.py
           tests/test_kanji_modal_copy_buttons_regression.py tests/test_kanji_modal_shared_regression.py
-          tests/test_grammar_front_regression.py tests/test_foundations_front_regression.py tests/test_foundations_sample_retry.py tests/test_kanji_foundations_cache_first.py tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
+          tests/test_grammar_front_regression.py tests/test_foundations_front_regression.py tests/test_grammar_foundations_modal_a11y.py tests/test_foundations_sample_retry.py tests/test_kanji_foundations_cache_first.py tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
           tests/test_kanjivg_stroke_seed.py
           tests/test_chatbot_local_rag.py
           tests/test_chatbot_mock_ui_regression.py
