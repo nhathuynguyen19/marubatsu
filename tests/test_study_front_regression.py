@@ -613,5 +613,5 @@ def test_known_due_grade_status_label():
         restore = restore[:restore.index("function resetGradeUI")]
         assert 'm === "known" ? (statsEntryDue(entry) ? "Đến hạn" : "Đã thuộc")' in restore, f
         assert ': m === "forgotten" ? "Quên"' in restore, f
-        assert ': m === "half" ? "Thuộc 50-50"' in restore, f
+        assert ': m === "half" ? (statsEntryDue(entry) ? "Thuộc 50-50 · Đến hạn" : "Thuộc 50-50")' in restore, f
         assert ': m === "unknown" ? (statsEntryDue(entry) ? "Chưa thuộc · Đến hạn" : "Chưa thuộc")' in restore, f
