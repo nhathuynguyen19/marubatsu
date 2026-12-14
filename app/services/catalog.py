@@ -13,6 +13,7 @@ không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -708,6 +709,25 @@ class DefaultCatalogService(ServiceBase):
                 fields[key] = str(fields[key]).strip() or None
         if fields.get("sort_order") is not None:
             fields["sort_order"] = int(fields["sort_order"])
+        if extras.get("tags") is not None:
+            # grammar_tags.slug unique: hai tag khác tên nhưng cùng
+            # slug ("A B"/"A-B", tag tiếng Việt mất dấu) là cùng một
+            # tag ở DB; giữ tên đầu tiên cho mỗi slug, không để
+            # repository add hai link cùng khóa chính thành 500.
+            seen_slugs: set[str] = set()
+            tags: list[str] = []
+            for raw in extras["tags"]:
+                name = str(raw).strip()
+                if not name:
+                    continue
+                slug = re.sub(
+                    r"[^a-z0-9]+", "-", name.lower()
+                ).strip("-") or name.lower()
+                if slug in seen_slugs:
+                    continue
+                seen_slugs.add(slug)
+                tags.append(name)
+            extras["tags"] = tags
         return extras
 
     async def _validate_grammar_links(
