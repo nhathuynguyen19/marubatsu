@@ -124,6 +124,9 @@ def test_lifetime_endpoint_frontend_migration_contract():
     ).read_text()
     assert "rankingPublicToggle" in profile
     assert "/auth/me/ranking-public" in profile
+    # Khoa snapshot phai khop trang xep hang, khong thi an xong
+    # van thay bang cu (QA live 14/12).
+    assert "marubatsu-ranking-snapshot-v1" in profile
     ranking_page = (
         ROOT / "frontend/src/content/ranking/index.html"
     ).read_text()
