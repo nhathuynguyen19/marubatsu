@@ -14,16 +14,17 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def test_study_bookshelf_skeleton_reserves_exact_grid_height():
+def test_study_bookshelf_rolled_back_no_skeleton_minheight():
+    # Chu tich 10:10 14/12 rollback #bookshelfCard ve ban tot nhat B 5:7:
+    # skeleton + min-height 344/352px + dropdown ep 74/92px cua CLS gay
+    # khoang trong lon va cat nhan khoa, da go khoi ke sach (CLS Ranking
+    # va anh/font ben duoi giu nguyen).
     s = read("frontend/src/content/study/index.html")
-    assert s.count('class="book-skeleton"') == 18
-    assert "#bookGrid { min-height: 344px; }" in s
-    assert "#bookGrid { min-height: 352px; }" in s
-    assert ".book-skeleton { height: 80px;" in s
-    assert ".book-skeleton { height: 112px; }" in s
-    assert "#bookshelfCard .dropdown { width: 74px; }" in s
-    assert "#bookshelfCard .dropdown { width: 92px; }" in s
-    assert 'grid.removeAttribute("aria-busy")' in s
+    assert "book-skeleton" not in s
+    assert "#bookGrid { min-height:" not in s
+    assert "#bookshelfCard .dropdown { width: 74px; }" not in s
+    assert "#bookshelfCard .dropdown { width: 92px; }" not in s
+    assert "aspect-ratio: 5 / 7;" in s
 
 
 def test_ranking_skeleton_reserves_podium_banner_list_height():
