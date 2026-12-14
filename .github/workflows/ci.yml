@@ -53,7 +53,7 @@ jobs:
           tests/test_chatbot_session_panel_no_scrim.py
           tests/test_chatbot_citation_compact_marker.py
           tests/test_cache_auto_build.py
-          tests/test_sw_precache.py
+          tests/test_sw_precache.py tests/test_sidebar_state.py
           tests/test_delete_account_r2_ranking.py
           tests/test_kana_long_cache_regression.py
           tests/test_trailing_slash_redirect.py
