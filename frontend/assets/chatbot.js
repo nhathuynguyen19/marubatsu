@@ -4096,37 +4096,52 @@
         var reader = resp.body.getReader();
         var decoder = new TextDecoder();
         var buf = '';
+        var streamDone = false;
         function handleLine(line) {
           line = line.trim();
           if (line.indexOf('data:') !== 0) return;
           var data = line.slice(5).trim();
-          if (!data || data === '[DONE]') return;
+          if (!data) return;
+          /* [DONE] la moc ket thuc chuan cua SSE: chot ngay, khong
+           * cho provider dong socket. Provider giu ket noi + gui
+           * keepalive sau khi tra loi xong lam nut Dung ket mai
+           * (Chu tich bao 18:14 14/12). */
+          if (data === '[DONE]') { streamDone = true; return; }
           var json;
           try { json = JSON.parse(data); } catch (e) { return; }
+          /* Chi du lieu that moi gia han timer idle; dong keepalive
+           * (": ping") khong tinh, tranh request ngam vo han. */
+          armTimer();
           mergeStreamDelta(acc, json);
           if (run && acc.content) {
             run.partial = acc.content;
             renderPartial(run);
           }
         }
+        function finishStream() {
+          done();
+          if (run && run.stopped) throw stoppedError();
+          return { choices: [{ message: {
+            content: acc.content,
+            tool_calls: acc.toolCalls.filter(Boolean).map(function (tc) {
+              return { id: tc.id, type: 'function',
+                function: { name: tc.name, arguments: tc.arguments } };
+            }) } }] };
+        }
         function pump() {
           return reader.read().then(function (r) {
             if (r.done) {
               if (buf) handleLine(buf);
-              done();
-              if (run && run.stopped) throw stoppedError();
-              return { choices: [{ message: {
-                content: acc.content,
-                tool_calls: acc.toolCalls.filter(Boolean).map(function (tc) {
-                  return { id: tc.id, type: 'function',
-                    function: { name: tc.name, arguments: tc.arguments } };
-                }) } }] };
+              return finishStream();
             }
-            armTimer();
             buf += decoder.decode(r.value, { stream: true });
             var lines = buf.split('\n');
             buf = lines.pop();
             lines.forEach(handleLine);
+            if (streamDone) {
+              try { reader.cancel(); } catch (e) {}
+              return finishStream();
+            }
             return pump();
           }, fail);
         }
@@ -4986,7 +5001,8 @@ body.mb-chat-modal-open{overflow:hidden}
     var hitDocs = {};
     if (run) {
       run.thinking = thinking; run.details = details;
-      run.summary = summary; run.usedTools = usedTools;
+      run.summary = summary; run.toolList = toolList;
+      run.usedTools = usedTools;
       run.hitDocs = hitDocs; run.started = started;
     }
     function finishTimer() {
@@ -5145,7 +5161,9 @@ body.mb-chat-modal-open{overflow:hidden}
         // Model khong ho tro tool calls: nho lai, RAG tu dong tu nay.
         state.settings = Object.assign({}, s, { supportsTools: false });
         kvPut('settings', state.settings).catch(function () {});
-        details.remove(); thinking.remove();
+        /* Giu panel suy nghi/cong cu, legacy dung tiep panel nay;
+         * chi bo bong "Dang tra cuu" de legacy tao bong moi. */
+        thinking.remove();
         return false;
       }
       if (err && (err.provider || err.status)) {
@@ -5225,6 +5243,38 @@ body.mb-chat-modal-open{overflow:hidden}
     return Promise.resolve().then(function () {
       if (run && run.stopped) return null;
       var clsAsk = classifyQuestion(question);
+      /* Duong legacy van co dong suy luan/cong cu nhu duong tool
+       * (Chu tich bao 18:14: khong thay dong suy luan/dung tool).
+       * Neu vua roi tu duong tool thi dung tiep panel da co. */
+      var legacyStarted = (run && run.started) || Date.now();
+      var legacyTools = 0;
+      var legacyTimer = null;
+      if (run && !run.details) {
+        var details = el('details', 'mb-thinking');
+        details.removeAttribute('open');
+        var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
+        details.appendChild(summary);
+        var toolList = el('div', 'mb-tool-list');
+        details.appendChild(toolList);
+        els.msgs.appendChild(details);
+        run.details = details; run.summary = summary;
+        run.toolList = toolList; run.started = legacyStarted;
+      }
+      if (run && run.summary) {
+        legacyTimer = setInterval(function () {
+          if (run.stopped) { clearInterval(legacyTimer); return; }
+          run.summary.textContent = 'Đang suy nghĩ · ' +
+            Math.round((Date.now() - legacyStarted) / 1000) + 's…';
+        }, 500);
+      }
+      function finishThinkingPanel() {
+        if (legacyTimer) clearInterval(legacyTimer);
+        if (!run || !run.summary || run.stopped) return;
+        run.summary.textContent = 'Đã suy nghĩ · ' +
+          Math.max(1, Math.round((Date.now() - legacyStarted) / 1000)) +
+          's' + (legacyTools
+            ? ' · Đã dùng ' + legacyTools + ' công cụ' : '');
+      }
       // Model luon tra loi ke ca ngoai trang: khong chan truoc.
       var thinking = addMsg('bot', clsAsk.category === 'greeting'
         ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…');
@@ -5240,6 +5290,13 @@ body.mb-chat-modal-open{overflow:hidden}
         // Khong lien quan/ngoai trang: bo context/dan chung, model
         // tra bang kien thuc chung kem nhan ngoai Marugoto.
         if (index && !relevant(hits, question, index)) hits = [];
+        if (index && run && run.toolList) {
+          legacyTools = 1;
+          run.usedTools = ['rag_search'];
+          run.toolList.appendChild(el('p', 'mb-note',
+            toolLabel('rag_search') + ' — “' + question + '” → ' +
+            hits.length + ' kết quả'));
+        }
         var cites = index && hits.length ? citations(hits, question) : [];
         var s = currentSettings();
         return currentKey().then(function (apiKey) {
@@ -5268,6 +5325,7 @@ body.mb-chat-modal-open{overflow:hidden}
             });
           }
           function showAnswer(answer, outside) {
+            finishThinkingPanel();
             if (run) run.finalRendered = true;
             if (outside) answer = ensureOutsideLabel(answer);
             if (index && hits.length) cites = citations(hits, question, answer);
@@ -5312,6 +5370,7 @@ body.mb-chat-modal-open{overflow:hidden}
                 { previous: '', reason: 'refused-always-answer' }, [])
                 .then(function (third) { return handle(third, 2, firstAnswer); });
             }
+            finishThinkingPanel();
             thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
               'Thử lại hoặc đổi model trong Cài đặt nhé.';
             scrollMsgsBottom();
@@ -5322,6 +5381,7 @@ body.mb-chat-modal-open{overflow:hidden}
           });
         });
       }).catch(function (err) {
+        finishThinkingPanel();
         if ((err && err.stopped) || (run && run.stopped)) {
           finalizeStopped(run);
           return;
@@ -5649,7 +5709,13 @@ body.mb-chat-modal-open{overflow:hidden}
       temperature: els.temperature && els.temperature.value !== '' ? Number(els.temperature.value) : null,
       maxTokens: els.maxTokens && els.maxTokens.value !== '' ? Number(els.maxTokens.value) : null,
       contextLimitOverride: els.contextLimit ? Number(els.contextLimit.value) || 0 : 0,
-      supportsTools: prevArch.supportsTools
+      /* supportsTools=false chi dung cho dung provider/model da
+       * thu; doi provider/baseUrl/model thi thu lai tool, khong
+       * dinh legacy mat dong suy luan/cong cu mai mai. */
+      supportsTools: (els.provider.value === currentSettings().provider &&
+        els.baseUrl.value.trim() === currentSettings().baseUrl &&
+        els.model.value.trim() === currentSettings().model)
+        ? prevArch.supportsTools : null
     };
     if (s.embedTier !== prevArch.embedTier) { state.vecIndex = null; state.index = state.index; }
     if (!s.personalData) state.personalCache = null;
