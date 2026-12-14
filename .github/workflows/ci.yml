@@ -66,3 +66,6 @@ jobs:
           tests/test_grammar_progressive_regression.py
           tests/test_search_unicode_regression.py
           tests/test_sync_full_cache_version.py
+      - name: Pytest release 624-636
+        run: >-
+          python -m pytest -q tests/test_age_consent_checkbox_regression.py tests/test_avatar_webp_client_regression.py tests/test_cache_html_lookup_ranking_safe.py tests/test_foundation_group_name_regression.py tests/test_integration_head_assert_regression.py tests/test_kana_long_cache_regression.py tests/test_kana_n_romaji_label_regression.py tests/test_lesson_label_l10_regression.py tests/test_no_email_fallback_identity_regression.py tests/test_password_one_error_regression.py tests/test_profile_display_name_regression.py tests/test_ranking_top3_podium_regression.py tests/test_sidebar_state.py tests/test_study_state_fk_set_null_v36.py tests/test_sync_banner_2step_regression.py tests/test_sync_modal_trusted_device.py tests/test_username_setup_banner_regression.py

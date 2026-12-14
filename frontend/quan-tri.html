@@ -752,7 +752,7 @@
     </form>
   </div>
 </div>
-<script src="assets/auth.48a40accffcd.js" defer></script>
+<script src="assets/auth.08a409882872.js" defer></script>
 <script src="assets/search.6e4edc983b38.js" defer></script>
 <script src="assets/tab-shell.1a2422c363bf.js" defer></script>
 <script>
@@ -1090,6 +1090,15 @@ document.addEventListener('DOMContentLoaded', function () {
       showBox('vocabErrorBox', (err && err.message) || 'Không tải được danh sách khóa học.');
     });
   }
+  /* Nhãn bài dạng "L10 Rikai" / "L10 Katsudou" (Chủ tịch chốt 11/12,
+     cùng chuẩn Ghi chép): tên vốn dạng đó thì giữ nguyên, tên khác thì
+     ghép L + lesson_number + tên để không mất phân biệt Rikai/Katsudou. */
+  function lessonShortLabel(l) {
+    if (!l) return '';
+    var name = String(l.name || '').trim().replace(/\s+/g, ' ');
+    if (/^L\d+(\s+\S+.*)?$/.test(name)) return name;
+    return 'L' + (l.lesson_number != null ? l.lesson_number : '') + (name ? ' ' + name : '');
+  }
   function loadVocabLessons(courseId) {
     vocabLessons = [];
     vocabWords = [];
@@ -1098,7 +1107,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return A.adminListLessons(courseId).then(function (list) {
       vocabLessons = Array.isArray(list) ? list : [];
       var menu = fillMenu('lessonMenuV', vocabLessons.map(function (l) {
-        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+        return { value: l.id, label: lessonShortLabel(l) };
       }));
       setLessonBtnV(true, 'Chọn bài');
       menu.querySelectorAll('.dropdown-item').forEach(function (b) {
@@ -1106,7 +1115,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var l = vocabLessons.find(function (x) { return x.id === b.dataset.value; });
           if (!l) return;
           selLessonV = l;
-          $('lessonLabelV').textContent = 'Bài ' + l.lesson_number;
+          $('lessonLabelV').textContent = lessonShortLabel(l);
           closeDropdown('lessonMenuV');
           loadVocabWords(l.id);
         });
@@ -1587,7 +1596,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return A.adminListLessons(courseId).then(function (list) {
       grammarLessons = Array.isArray(list) ? list : [];
       var menu = fillMenu('lessonMenuG', grammarLessons.map(function (l) {
-        return { value: l.id, label: 'Bài ' + l.lesson_number + ' · ' + l.name };
+        return { value: l.id, label: lessonShortLabel(l) };
       }));
       setLessonBtnG(true, 'Chọn bài');
       menu.querySelectorAll('.dropdown-item').forEach(function (b) {
@@ -1595,7 +1604,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var l = grammarLessons.find(function (x) { return x.id === b.dataset.value; });
           if (!l) return;
           selLessonG = l;
-          $('lessonLabelG').textContent = 'Bài ' + l.lesson_number;
+          $('lessonLabelG').textContent = lessonShortLabel(l);
           closeDropdown('lessonMenuG');
           loadGrammar(l.id);
         });
