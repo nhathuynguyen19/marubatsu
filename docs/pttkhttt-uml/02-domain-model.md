@@ -44,6 +44,17 @@ classDiagram
         +sentence: String
         +translation: String
     }
+    class GrammarSource {
+        +title: String
+        +url: String
+        +accessedAt: DateTime
+        +note: String
+    }
+    class GrammarTag {
+        +name: String
+        +slug: String
+        +sortOrder: int
+    }
     class GrammarFoundation {
         +topic: String
         +groupName: String
@@ -73,6 +84,10 @@ classDiagram
     Lesson "1" -- "*" CustomWord : contains custom words
     Lesson "1" -- "*" GrammarPoint : contains
     GrammarPoint "1" -- "*" GrammarExample : illustrated by
+    GrammarPoint "*" -- "0..1" GrammarSource : verified by
+    GrammarPoint "*" -- "*" GrammarTag : tagged with
+    GrammarPoint "*" -- "*" GrammarPoint : related to
+    GrammarPoint "*" -- "0..1" GrammarPoint : has canonical
     GrammarFoundation "*" -- "*" GrammarPoint : supports
     Lesson "*" -- "*" Kanji : teaches
     Word "*" -- "*" Kanji : contains kanji
@@ -89,6 +104,14 @@ Ghi chú:
   khi trùng từ Kho thì liên kết tới Word thay vì tạo bản sao.
 - `GrammarFoundation` có nhóm hiển thị (`groupName`, trống thì lấy `topic`), `slug` ổn định,
   `summary`, `tags`, `level` và `sortOrder` để nhóm/sắp xếp/lọc kiến thức nền.
+- `GrammarSource` là nguồn kiểm chứng của điểm ngữ pháp (tiêu đề duy nhất, có thể kèm
+  `url`, ngày truy cập và ghi chú); một điểm ngữ pháp có tối đa một nguồn, nguồn dùng chung
+  cho nhiều điểm. Điểm chưa kiểm chứng không có nguồn.
+- `GrammarTag` là thẻ phân loại điểm ngữ pháp (`name`/`slug` duy nhất, `sortOrder` để sắp xếp);
+  quan hệ điểm–thẻ là nhiều–nhiều.
+- Quan hệ `related to` giữa hai điểm ngữ pháp (lớp nối `GrammarPointRelation` ở tầng dữ liệu)
+  có nhãn quan hệ tùy chọn và không tự liên hệ với chính nó. Điểm biến thể trỏ tới điểm
+  chuẩn qua quan hệ `has canonical` (canonical), tối đa một điểm chuẩn.
 - `WrittenCharacter` là kho nét chữ dùng chung cho Kanji và kana; số đếm ký tự là truy vấn gộp,
   không có lớp "kho ký tự" riêng.
 
