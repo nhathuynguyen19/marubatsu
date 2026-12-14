@@ -44,6 +44,7 @@ jobs:
           tests/test_age_consent_checkbox_regression.py
           tests/test_lesson_label_l10_regression.py tests/test_username_setup_banner_regression.py
           tests/test_avatar_webp_client_regression.py
+          tests/test_foundation_group_name_regression.py
           tests/test_chatbot_local_rag.py
           tests/test_chatbot_mock_ui_regression.py
           tests/test_chatbot_embedding_delete.py
