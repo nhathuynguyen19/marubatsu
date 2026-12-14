@@ -93,6 +93,7 @@ from .catalog_versions import (
 )
 from .common import ServiceBase, atomic
 from .errors import ValidationError
+from .ranking import clean_client_event_id
 from .study_state import clean_scope_key
 
 _log = logging.getLogger("marubatsu.sync")
@@ -846,6 +847,12 @@ class DefaultSyncService(ServiceBase):
                     continue
             key = (item.word_id, item.custom_word_id)
             existing = by_target.get(key)
+            # Khóa dedupe chuẩn hóa như grading/ranking: thừa
+            # khoảng trắng hai đầu vẫn là cùng sự kiện, toàn
+            # khoảng trắng coi như sync thường (0 điểm).
+            item.client_event_id = clean_client_event_id(
+                item.client_event_id
+            )
             # Sự kiện chấm hàng đợi local: chỉ tính điểm khi bản
             # client mới hơn bản server (hoặc dòng mới), từ Kho đang
             # hiện, có client_event_id để dedupe gửi lại. Sync
