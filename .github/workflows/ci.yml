@@ -95,6 +95,7 @@ jobs:
           tests/test_deck_queue.py
           tests/test_feedback_profile_dropdown_regression.py
           tests/test_logout_multitab_regression.py
+          tests/test_logout_dropdown_feedback_regression.py
           tests/test_feedback_context_admin.py
           tests/test_admin_audit.py tests/test_admin_foundations.py
           tests/test_admin_grammar_delete.py
