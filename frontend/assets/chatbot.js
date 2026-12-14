@@ -1523,7 +1523,12 @@
   function foundationExcerpt(doc, question) {
     var body = String((doc && doc.body) || '');
     var qJp = String(question || '').match(/[\u3040-\u30ff\u3400-\u9fff]{1,}/g) || [];
-    var parts = body.split(/(?<=[。.!?])\s+/).filter(Boolean);
+    /* Khong dung regex lookbehind: Safari iOS 15.8 (iPhone 6s) chua
+     * co (tu 16.4 moi co), mot literal lookbehind lam SyntaxError ca
+     * file khi parse -> chatbot trang trang. Tach cau bang capture:
+     * giu dau cau o cuoi phan truoc nhu split lookbehind cu. */
+    var parts = body.replace(/([。.!?])\s+/g, '$1\u0001')
+      .split('\u0001').filter(Boolean);
     var qVn = tokenize(question).filter(function (t) {
       return t.indexOf('_') === -1 && /^[a-z0-9]{3,}$/.test(t);
     });
