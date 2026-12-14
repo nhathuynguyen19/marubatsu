@@ -2582,6 +2582,23 @@
     return !!(err && (err.status === 400 || err.status === 404 ||
       err.status === 422));
   }
+  /* Tool da chay xong mot phan roi provider loi 429/503 (quan sat
+   * 11:32 14/12: thanh tool bien mat khoi hieu): nhan thanh tool
+   * phai noi ro da tra cuu duoc gi va loi nam o nha cung cap, ket
+   * qua da tra van giu nguyen tren giao dien, khong bien mat. */
+  function toolErrorSummary(nTools, seconds, status) {
+    return 'Đã tra cứu · ' + Math.max(1, Math.round(seconds || 1)) +
+      's · Đã dùng ' + (nTools || 0) + ' công cụ · Nhà cung cấp lỗi' +
+      (status ? ' ' + status : '');
+  }
+  function keptToolResultsNote(nTools, nResults, status) {
+    if (!nTools) return '';
+    return 'Đã tra cứu được ' + (nResults || 0) +
+      ' kết quả trong Marubatsu trước khi nhà cung cấp lỗi' +
+      (status ? ' ' + status : '') +
+      ' — thanh công cụ và các kết quả này vẫn giữ ở trên, không mất. ' +
+      'Bấm “Thử lại” để model trả lời tiếp từ chính các kết quả đó.';
+  }
 
   /* Chu tich chot 20:58 13/12/2026: chua co API key hoac kiem tra
    * ket noi chua dat thi chatbot KHONG tra loi noi dung (ke ca
@@ -3377,6 +3394,8 @@
     providerErrorInfo: providerErrorInfo,
     providerErrorMessage: providerErrorMessage,
     shouldFallbackToLegacy: shouldFallbackToLegacy,
+    toolErrorSummary: toolErrorSummary,
+    keptToolResultsNote: keptToolResultsNote,
     formatWaitMs: formatWaitMs,
     testConnectionRequest: testConnectionRequest,
     interpretTestResponse: interpretTestResponse,
@@ -3870,6 +3889,31 @@
       providerErrorMessage(info));
     if (hasPartial) bubble.appendChild(note);
     else { bubble.textContent = ''; bubble.appendChild(note); }
+    /* Tool da xong mot phan roi 429/503: giu thanh tool + ket qua
+     * da tra, nhan ro loi nha cung cap thay vi de thanh tool bien
+     * mat khoi hieu (quan sat 11:32 14/12). Ket qua chua duoc dung
+     * de tra loi nen bo danh dau seen: bam Thu lai tra lai dung
+     * cac ket qua do, khong bi loai vi da 'seen' trong phien. */
+    var nTools = run && run.usedTools ? run.usedTools.length : 0;
+    if (nTools) {
+      var hits = run.hitDocs
+        ? Object.keys(run.hitDocs).map(function (k) { return run.hitDocs[k]; })
+        : [];
+      if (run.summary) {
+        run.summary.textContent = toolErrorSummary(nTools,
+          (Date.now() - (run.started || Date.now())) / 1000, info.status);
+      }
+      var sess = currentSession();
+      if (sess && sess.seen) {
+        Object.keys(run.hitDocs || {}).forEach(function (id) {
+          delete sess.seen[id];
+        });
+        persistSessions();
+      }
+      bubble.appendChild(el('div', 'mb-note mb-tool-kept',
+        keptToolResultsNote(nTools, hits.length, info.status)));
+      if (hits.length) appendCites(bubble, citations(hits, question), '');
+    }
     if (info.kind !== 'auth') {
       var btn = el('button', 'mb-btn sm mb-retry', 'Thử lại');
       btn.type = 'button';
