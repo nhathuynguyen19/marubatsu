@@ -70,7 +70,9 @@ def test_forced_final_request_has_no_tools():
         {extraMessages:[{role:'user',content:'cách chia thể nai'}],
          noTools:true});
       const body = JSON.parse(req.options.body);
-      return {tools: body.tools || null, max: body.max_tokens};
+      return {tools: body.tools || null, max: body.max_tokens || null,
+              temp: body.temperature ?? null};
     })()""")
     assert r["tools"] is None
-    assert r["max"] >= 1600
+    # Mac dinh nha cung cap: khong gui max_tokens/temperature.
+    assert r["max"] is None and r["temp"] is None
