@@ -37,6 +37,7 @@ jobs:
           tests/test_due_unknown_half_sync_prune.py tests/test_sync_resume_no_visible_toast_regression.py
           tests/test_sync_timestamp_clamp.py
           tests/test_state_fk_poison_pill.py
+          tests/test_sync_custom_ghost_lesson.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py

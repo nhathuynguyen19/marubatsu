@@ -535,6 +535,21 @@ class DefaultSyncService(ServiceBase):
         # Từ bổ sung local của khách: tạo hoặc khớp cặp đã có,
         # ánh xạ client_id sang id server cho tiến độ kèm theo.
         id_map: dict[UUID, UUID] = {}
+        # Bai da xoa HAN (cache may cu): custom moi tro lesson_id do
+        # thi FK NOT NULL violation lam hong ca lo atomic (poison
+        # pill nhu state #791). Bai con ke ca xoa mem/tat thi FK
+        # thoa, giu nguyen; cap da co san khong tao dong moi nen
+        # khong cham FK, van anh xa binh thuong o duoi.
+        lesson_ids = list(dict.fromkeys(
+            item.lesson_id for item in custom_words or []
+            if item.lesson_id
+        ))
+        alive_lesson_ids = {
+            row.id
+            for row in await self._lessons.get_many_by_ids(
+                lesson_ids, include_deleted=True, include_inactive=True
+            )
+        } if lesson_ids else set()
         for item in custom_words or []:
             written = item.written_form.strip()
             reading = item.reading.strip()
@@ -543,6 +558,11 @@ class DefaultSyncService(ServiceBase):
             existing = await self._custom_words.get_by_user_pair(
                 user_id, written, reading, include_deleted=True
             )
+            if existing is None and item.lesson_id not in alive_lesson_ids:
+                # Khong null duoc lesson_id (NOT NULL), khong bia
+                # bai: bo custom nay, progress tro client_id cua no
+                # bi bo nhu custom khong ton tai, lo con lai van ghi.
+                continue
             if existing is None:
                 existing = CustomWord(
                     user_id=user_id,
