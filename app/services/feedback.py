@@ -230,7 +230,13 @@ class DefaultFeedbackService(ServiceBase):
         if admin_reply is not _UNSET and admin_reply is not None:
             if not isinstance(admin_reply, str):
                 raise ValidationError("admin_reply phải là chuỗi")
-            if len(admin_reply) > MAX_CONTENT_LENGTH:
+            # Như content lúc tạo: cắt khoảng trắng hai đầu, toàn
+            # khoảng trắng là không có trả lời (xóa trả lời như
+            # admin_reply=None); bên trong giữ nguyên.
+            admin_reply = admin_reply.strip() or None
+            if admin_reply is not None and (
+                len(admin_reply) > MAX_CONTENT_LENGTH
+            ):
                 raise ValidationError(
                     "admin_reply tối đa 5000 ký tự, "
                     f"nhận {len(admin_reply)} ký tự"
