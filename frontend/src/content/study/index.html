@@ -463,7 +463,13 @@
   #studyMainGrid #wordFace { margin-top: 0; }
   #writeCol { min-width: 0; margin-top: 16px; }
   #writeCol #studyToolbarRow2 { margin-top: 0; }
-  #wordForm { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.25;
+  /* Cach viet/cach doc the hoc: Klee One 600 that (Chu tich chon E
+     01:20 15/12/2026, dang kyokasho gan sach giao khoa, de nho mat
+     chu); truoc day Noto Sans JP font-bold 700 nhung fonts.css chi
+     co weight 400 -> faux-bold lem net. Co mobile 32 -> 36px. */
+  #wordForm { font-family: 'Klee One', 'Noto Sans JP', sans-serif;
+    font-weight: 600; letter-spacing: .01em;
+    font-size: clamp(36px, 9vw, 46px); line-height: 1.3;
     overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
     text-align: center; }
   /* Bam chu kanji mo modal dung chung (Chu tich 10:25-10:38 13/12):
@@ -838,7 +844,7 @@
           </div>
           <span id="sessionReviewTag" class="hidden"></span>
           <div class="word-form-row">
-            <p id="wordForm" class="font-jp text-[34px] md:text-[40px] leading-tight font-bold min-w-0">…</p>
+            <p id="wordForm" class="font-jp text-[36px] md:text-[40px] leading-tight font-semibold min-w-0">…</p>
           </div>
           <!-- Nhãn loại từ dưới mặt chữ: chỉ "✎ Từ tự tạo" cho từ tự tạo. -->
           <p id="wordKindTag" class="hidden mt-1 text-xs md:text-[13px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]"></p>
