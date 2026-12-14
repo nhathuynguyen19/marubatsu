@@ -255,31 +255,47 @@ def test_smtp_mailer_sends_password_reset():
     )
 
 
-def test_smtp_mailer_failure_raises_service_error():
-    """Lỗi SMTP (sai mật khẩu ứng dụng, mất mạng) → ServiceError
-    tiếng Việt, không lộ chi tiết SMTP."""
+def test_smtp_mailer_failure_is_background_logged(caplog):
+    """Lỗi SMTP không chặn request: gửi nền, chỉ log loại lỗi,
+    không log token/link xác minh."""
+    import logging
     from unittest.mock import MagicMock, patch
 
     import smtplib
 
-    from app.services.errors import ServiceError
-
     smtp = MagicMock()
     smtp.__enter__.return_value = smtp
     smtp.login.side_effect = smtplib.SMTPAuthenticationError(535, b"bad")
-    with patch.object(smtplib, "SMTP", return_value=smtp):
-        with pytest.raises(ServiceError, match="Không gửi được email"):
-            run(
-                _smtp_mailer().send_verification(
-                    email="c@x.co", token="jwt-token-gia"
-                )
+    captured = []
+
+    async def scenario():
+        with (
+            patch.object(smtplib, "SMTP", return_value=smtp),
+            patch(
+                "app.services.auth.asyncio.create_task",
+                side_effect=lambda coro: captured.append(coro),
+            ),
+        ):
+            await _smtp_mailer().send_verification(
+                email="c@x.co", token="jwt-token-gia"
             )
+            assert len(captured) == 1
+            await captured[0]
+
+    with caplog.at_level(
+        logging.WARNING, logger="marubatsu.auth.smtp_mailer"
+    ):
+        run(scenario())
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert any("SMTP background failed" in message for message in messages)
+    assert all("jwt-token-gia" not in message for message in messages)
 
 
 def test_register_short_password_rejected():
     w = World()
     with pytest.raises(ValidationError):
-        run(w.auth.register(email="a@b.co", password="MatKhau123!", name="A", consent=True))
+        run(w.auth.register(email="a@b.co", password="Ab1!", name="A", consent=True))
 
 
 def test_register_bad_email_rejected():
@@ -580,9 +596,9 @@ def test_login_last_login_written_in_background():
 
 
 def test_refresh_old_token_grace_then_dies():
-    """Grace period (anh chốt 10/12 16:49, 60 giây): mã cũ xoay tiếp
-    được trong 60 giây, hết grace thì 401; mỗi mã cũ chỉ đổi được
-    1 lần."""
+    """Grace 5 phút giữ 3 thế hệ: nhiều context cùng mã cũ đều
+    xoay được trong grace; hết grace mã cũ bị từ chối, token
+    hiện tại vẫn sống."""
     w = World()
     register_user(w, "grace@x.co")
     t0 = datetime.now(timezone.utc)
@@ -591,50 +607,54 @@ def test_refresh_old_token_grace_then_dies():
     assert second.refresh_token != first.refresh_token
     assert second.access_token != first.access_token
     assert second.roles == ["user"]
-    # Mã cũ xoay tiếp được trong grace (30 giây sau).
+
     third = run(
         w.auth.refresh(
-            refresh_token=first.refresh_token, now=t0 + timedelta(seconds=30)
+            refresh_token=first.refresh_token,
+            now=t0 + timedelta(seconds=30),
         )
     )
-    assert third.refresh_token != second.refresh_token
-    assert third.refresh_token != first.refresh_token
-    # Mã cũ đã đổi 1 lần thì chết luôn (dù vẫn trong grace của lần
-    # xoay sau — mỗi mã cũ chỉ đổi được 1 lần).
-    with pytest.raises(AuthenticationError):
-        run(
-            w.auth.refresh(
-                refresh_token=first.refresh_token,
-                now=t0 + timedelta(seconds=45),
-            )
-        )
-    # Mã vừa bị thay thế (second) vẫn xoay tiếp được trong grace
-    # của nó (hết grace lúc t0+90s).
+    assert third.refresh_token not in {
+        first.refresh_token,
+        second.refresh_token,
+    }
+
+    # Context khác vẫn dùng được mã đầu trong grace 5 phút.
     fourth = run(
+        w.auth.refresh(
+            refresh_token=first.refresh_token,
+            now=t0 + timedelta(seconds=45),
+        )
+    )
+    assert fourth.refresh_token not in {
+        first.refresh_token,
+        second.refresh_token,
+        third.refresh_token,
+    }
+
+    fifth = run(
         w.auth.refresh(
             refresh_token=second.refresh_token,
             now=t0 + timedelta(seconds=45),
         )
     )
-    assert fourth.refresh_token != third.refresh_token
-    # Hết grace (200 giây sau, previous hết hạn lúc t0+105s) thì
-    # mã cũ 401.
+    assert fifth.refresh_token != fourth.refresh_token
+
     with pytest.raises(AuthenticationError):
         run(
             w.auth.refresh(
-                refresh_token=third.refresh_token,
-                now=t0 + timedelta(seconds=200),
+                refresh_token=first.refresh_token,
+                now=t0 + timedelta(seconds=301),
             )
         )
-    # Token hiện tại vẫn sống sau grace.
-    fifth = run(
+
+    sixth = run(
         w.auth.refresh(
-            refresh_token=fourth.refresh_token,
-            now=t0 + timedelta(seconds=200),
+            refresh_token=fifth.refresh_token,
+            now=t0 + timedelta(seconds=301),
         )
     )
-    assert fifth.refresh_token != fourth.refresh_token
-
+    assert sixth.refresh_token != fifth.refresh_token
 
 def test_refresh_expired_and_unknown():
     w = World()

@@ -79,9 +79,9 @@ def test_build_mailer_no_warning_with_real_domain(monkeypatch, caplog):
     assert not [r for r in caplog.records if r.levelname == "WARNING"]
 
 
-def test_build_mailer_devmailer_no_warning(monkeypatch, caplog):
-    """Chưa đặt SMTP (DevMailer, chỉ log) thì không cảnh báo dù URL
-    vẫn localhost — vì không gửi mail thật cho user."""
+def test_build_mailer_devmailer_warns_about_token_log(monkeypatch, caplog):
+    """Chưa đặt SMTP thì cảnh báo DevMailer ghi link chứa token vào
+    log; production phải đặt SMTP để tránh lộ token qua log."""
     deps_mod = _set_smtp(
         monkeypatch,
         user="",
@@ -92,7 +92,12 @@ def test_build_mailer_devmailer_no_warning(monkeypatch, caplog):
     with caplog.at_level(logging.WARNING, logger="marubatsu.mailer"):
         mailer = deps_mod._build_mailer()
     assert isinstance(mailer, DevMailer)
-    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    warnings = [
+        r.getMessage() for r in caplog.records if r.levelname == "WARNING"
+    ]
+    assert len(warnings) == 1
+    assert "SMTP_USER/SMTP_PASSWORD chua dat" in warnings[0]
+    assert "tranh lo token qua log" in warnings[0]
 
 
 def test_mail_links_come_from_config():
