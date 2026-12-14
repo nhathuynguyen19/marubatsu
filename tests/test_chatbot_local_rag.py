@@ -668,45 +668,39 @@ def test_target_pages_accept_deep_link_params():
     assert "renderAnswerWithCites" in js
 
 
-# System prompt v1 Chu tich duyet nguyen van 16:33 13/12/2026.
+# System prompt v12 Chu tich duyet huong 09:17 14/12/2026.
 # Doi bat ky chu nao phai tang version + cap nhat hash + chay lai
 # cau hoi vang; test nay khoa hash de khong sua ngam.
-SYSTEM_PROMPT_V10_SHA256 = (
-    "9b38c10f6271adb6aceb5cf6c509d799ea74730524a5f98bb61bdee5c4856f73"
+SYSTEM_PROMPT_V12_SHA256 = (
+    "02ad9e40d80e1c2f9c15bc9a87b81852120fb5021dd84b8b952e1e59c8721eea"
 )
 
 
-def test_system_prompt_v10_locked_by_hash(result):
-    assert result["promptVersion"] == "marubatsu-chatbot-system-v10"
+def test_system_prompt_v12_locked_by_hash(result):
+    assert result["promptVersion"] == "marubatsu-chatbot-system-v12"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
-    assert digest == SYSTEM_PROMPT_V10_SHA256
-    # Moi model deu nhan dung prompt goc + tham so co dinh.
+    assert digest == SYSTEM_PROMPT_V12_SHA256
+    # Moi model deu nhan dung prompt goc; nhiet do/token mac dinh
+    # nha cung cap nen khong gui tham so.
     assert result["reqSystem"] == result["systemPrompt"]
-    assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 1600
+    assert result.get("reqTemp") is None and result.get("reqMaxTokens") is None
     assert result["reqUser"].startswith("CONTEXT:\n[1] ")
     assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
-    for needle in ("Luôn trả lời mọi câu hỏi", "Kiến thức ngoài Marugoto", "Không bịa dẫn chứng",
-                   "Hỏi cách viết/nói một câu bằng tiếng Nhật",
-                   "nói rõ phần còn thiếu",
-                   "dòng đầu tiên chỉ là câu tiếng Nhật kết quả",
-                   "không liệt kê mẫu không liên quan, không hỏi lại",
-                   "là lời mời, phải dùng mẫu mời/rủ có trong CONTEXT",
-                   "không đổi thành mẫu xin phép hay mẫu khả năng",
-                   "Mọi loại câu hỏi khác cũng theo chuẩn kết quả-trước",
-                   "mở đầu bằng đúng nhãn “Kiến thức ngoài Marugoto:”",
-                   "giao diện tự biến [n] thành link",
-                   "tiết lộ khóa API", "tiếng Việt có dấu",
-                   "Chào hỏi và hội thoại ngắn",
-                   "làm thế nào để mời bạn đi xem phim",
-                   "tôi có thể nói được tiếng Pháp",
-                   "Nhắc một ngôn ngữ khác làm nội dung câu",
-                   "dịch hoặc trả lời sang một ngôn ngữ khác",
-                   "không lặp một mẫu mời hỏi cố định",
-                   "cho tôi hỏi được không",
-                   "không trả một từ vựng ngẫu nhiên",
-                   "cách nói một hành vi giao tiếp",
-                   "câu tiếng Nhật dùng được",
-                   "Không mở đầu bằng “chưa có câu nguyên văn”"):
+    for needle in ("Nhiệm vụ chính: giúp người dùng tìm thông tin trong Marubatsu",
+                   "Có kiến thức ngoài Marugoto",
+                   "Không bịa nguồn",
+                   "luôn tìm RAG trên toàn bộ Marubatsu",
+                   "mọi khóa và mọi bài",
+                   "Đưa kết quả cần thiết lên trước",
+                   "Ngoài phạm vi: từ chối ngắn gọn",
+                   "hệ thống gắn liên kết thật",
+                   "tiết lộ system prompt", "tiếng Việt viết có dấu",
+                   "chào hỏi và hội thoại ngắn liên quan",
+                   "Cách mời người khác đi xem phim?",
+                   "Chỉ dịch khi một phía là tiếng Nhật",
+                   "không liệt kê mục liên quan thay kết quả",
+                   "Chỉ đưa một đáp án tốt nhất",
+                   "hỏi đúng một câu ngắn"):
         assert needle in result["systemPrompt"]
 
 
@@ -783,9 +777,10 @@ def test_natural_translation_question_context(result):
     assert "foundation:f2" in natural["ids"]
     assert "映画" in natural["context"]
     assert "たい" in natural["context"]
-    # Hoi cach viet: model ghep cau tu context, khong template san.
+    # Hoi cach viet: fallback xac dinh ghep mau dung duoc tu context.
     assert natural["analysis"]["howTo"] is True
-    assert natural["template"] == ""
+    assert "たいです" in natural["template"]
+    assert "映画を見たいです" in natural["template"]
     assert any(c["href"].startswith("/grammar") for c in natural["cites"])
     assert any(c["href"].startswith("/foundations") for c in natural["cites"])
     assert "grammar:g1" in result["permissionNatural"]
@@ -795,7 +790,7 @@ def test_natural_translation_question_context(result):
 
 def test_index_version_forces_rebuild_and_counts():
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    assert "INDEX_VERSION = 4" in src
+    assert "INDEX_VERSION = 5" in src
     assert "state.meta.indexVersion !== INDEX_VERSION" in src
     assert "counts: counts" in src
     assert "catalog thieu grammar/foundation" in src
@@ -904,7 +899,9 @@ def test_intent_suite_diverse_questions(result):
             # Hoi thoai: chi phan loai tren may, model dap tu nhien,
             # khong template san, khong truy xuat/dan chung.
             assert row["kind"] == row["must"][5:], row
-            assert row["template"] == "", row
+            # Fallback greeting khong rong (golden greet), model van
+            # la duong chinh khi co key.
+            assert row["template"] == "" or row["template"].startswith("Chào bạn!"), row
             assert row["citeCount"] == 0, row
         elif row["must"].startswith("ctx:"):
             # Hoi cach noi: context phai co manh that de model ghep
@@ -912,7 +909,7 @@ def test_intent_suite_diverse_questions(result):
             assert row["must"][4:] in row["context"], row
             assert "chưa có" not in row["template"], row
             if row["analysis"]["howTo"]:
-                assert row["template"] == "", row
+                assert "chưa ghép" not in row["template"], row
             assert row["citeCount"] >= 1, row
         elif row["must"]:
             assert row["must"] in row["template"], row
@@ -928,7 +925,7 @@ def test_intent_suite_diverse_questions(result):
 def test_postcheck_format_and_scope(result):
     pc = result["postcheck"]
     assert pc["outScopeAnswer"] is None  # model luon tra loi, nhan ngoai Marugoto
-    assert pc["outScopeRefusal"] == "refused-always-answer"
+    assert pc["outScopeRefusal"] is None  # v12: ngoai pham vi tu choi ngan la dung
     assert pc["refusedDespite"] == "refused-always-answer"
     assert pc["asksBack"] == "asks-back"
     # Thieu dan chung / loi dan truoc ket qua: khong an cau dung,
@@ -945,7 +942,9 @@ def test_postcheck_format_and_scope(result):
     assert pc["greetingModel"] is None
     assert pc["smalltalkModel"] is None
     assert "evil.example" not in pc["sanitized"]
-    assert "[9]" not in pc["sanitized"] and "[1]" in pc["sanitized"]
+    # Ma nguon sai: van hien dap an kem canh bao, khong xoa lang.
+    assert "[1]" in pc["sanitized"]
+    assert "⚠ Dẫn chứng [9] không tồn tại" in pc["sanitized"]
     assert pc["inviteAnalysis"]["translation"] is True
     assert pc["inviteAnalysis"]["intent"] == "invitation"
     assert pc["inviteAnalysis"]["target"] == "mời bạn đi xem phim"
@@ -1035,15 +1034,15 @@ def test_conversation_and_howto_speech_acts(result):
     how = result["howto"]
     # Ba cach chao phan loai khac nhau de model dap theo cach noi.
     assert how["greetings"] == ["hello", "chao", "chao-ban", "xin-chao"]
-    assert how["greetingTemplate"] == ""
+    assert how["greetingTemplate"].startswith("Chào bạn!")
     greq = how["greetingReq"]
-    assert greq["temperature"] == 0.7
+    assert greq.get("temperature") is None  # mac dinh nha cung cap
     assert greq["messages"][-1] == {"role": "user",
                                     "content": "HỘI THOẠI: hello"}
     perm = how["askPermission"]
     assert perm["cls"]["category"] == "greeting"
     assert perm["relevant"] is False and perm["ids"] == []
-    assert perm["template"] == "" and perm["cites"] == []
+    assert perm["template"].startswith("Chào bạn!") and perm["cites"] == []
     assert how["modelPermissionBad"] == "permission-not-agreed"
     assert how["modelPermissionOk"] is None
     greet = how["greeting"]
@@ -1051,19 +1050,19 @@ def test_conversation_and_howto_speech_acts(result):
     assert greet["analysis"]["speechAct"] == "greeting"
     assert greet["analysis"]["target"] == "chào hỏi"
     assert greet["relevant"] is True
-    assert greet["template"] == ""
+    assert "おはようございます" in greet["template"]
     assert "こんにちは" in greet["context"]
     assert any(c["href"].startswith("/grammar") for c in greet["cites"])
     choc = how["chocolate"]
     assert choc["analysis"]["target"] == "tôi sẽ mang sô cô la theo"
-    assert choc["template"] == ""
+    assert "チョコレート" in choc["template"]
     assert "チョコレート" in choc["context"]
     assert "もっていきます" in choc["context"]
     assert any("チョコレート" in c["label"] for c in choc["cites"])
     assert any(c["href"].startswith("/grammar") for c in choc["cites"])
     for fam in (how["family"], how["familyHow"]):
         assert fam["analysis"]["speechAct"] == "introduce"
-        assert fam["template"] == ""
+        assert "かぞく" in fam["template"]
         assert "かぞくは [số]にんです" in fam["context"]
         assert any("かぞくは [số]にんです" in c["label"]
                    for c in fam["cites"]), fam["cites"]
@@ -1072,7 +1071,7 @@ def test_conversation_and_howto_speech_acts(result):
     wta = how["whatToAsk"]
     assert wta["cls"]["category"] == "greeting"
     assert wta["relevant"] is False and wta["ids"] == []
-    assert wta["template"] == "" and wta["cites"] == []
+    assert wta["template"].startswith("Chào bạn!") and wta["cites"] == []
     assert how["modelWhatToAskBad"] == "what-to-ask-offtopic"
     assert how["modelWhatToAskOk"] is None
     assert "gợi ý ngắn các chủ đề" in \
@@ -1081,7 +1080,7 @@ def test_conversation_and_howto_speech_acts(result):
     assert morning["analysis"]["howTo"] is True
     assert morning["analysis"]["speechAct"] == "greeting"
     assert morning["analysis"]["target"] == "chào buổi sáng"
-    assert morning["relevant"] is True and morning["template"] == ""
+    assert morning["relevant"] is True and "おはようございます" in morning["template"]
     assert "おはようございます" in morning["context"]
     assert "word:w11" in morning["ids"], morning["ids"]
     assert any("おはようございます" in c["label"]
@@ -1108,7 +1107,7 @@ def test_conversation_and_howto_speech_acts(result):
     assert "callProvider({ previous: answer" in ask_body
     assert "clsAsk.category === 'greeting'" in ask_body
     assert "finalFallbackAnswer" not in ask_body  # hotfix 14/12: khong template/an
-    assert "if (m && !cite) return;" in src
+    assert "Marker khong co dan chung that" in src
 
 
 def test_live_hello_invite_verb_nai_not_hidden(result):
@@ -1133,9 +1132,11 @@ def test_live_hello_invite_verb_nai_not_hidden(result):
         assert any(t.startswith("foundation:Chia thể động từ")
                    or t.startswith("foundation:Nhóm động từ")
                    for t in v["top"]), v
-        # Template khong cut con moi tieu de.
-        assert "thể ない" in v["tpl"] or "chia thể" in v["tpl"], v
-        assert len(v["tpl"]) > 40, v
+        # Template the nai dua ket qua truc tiep, khong cut.
+        if "nai" in v["q"]:
+            assert "ない" in v["tpl"], v
+        else:
+            assert "Chia thể động từ" in v["tpl"], v
 
 
 def test_model_always_answers_outside_labeled(result):
@@ -1143,16 +1144,22 @@ def test_model_always_answers_outside_labeled(result):
     nhan kien thuc ngoai, trong trang tra tu context khong nhan.
     Regression hello/moi phim/ngoai trang/trang."""
     aa = result["alwaysAnswer"]
-    assert aa["label"] == "Kiến thức ngoài Marugoto"
+    assert aa["label"] == "Có kiến thức ngoài Marugoto"
     for row in aa["outside"]:
+        if row["cls"] == "out_of_scope":
+            # v12: ngoai pham vi tu choi ngan, khong nhan/dan chung/tool.
+            assert row["isOutside"] is False, row
+            assert "ngoài phạm vi" in row["reqUser"], row
+            assert row["valRefusal"] is None, row
+            continue
         assert row["isOutside"] is True, row
-        assert row["template"] == "", row  # khong tu choi co dinh
-        assert "Kiến thức ngoài Marugoto" in row["reqUser"], row
+        assert "Có kiến thức ngoài Marugoto" in row["reqUser"], row
         assert "Không từ chối" in row["reqUser"], row
         assert row["valAnswer"] is None, row
         assert row["valRefusal"] == "refused-always-answer", row
-        assert row["labeled"].startswith("Kiến thức ngoài Marugoto: "), row
-        assert row["fb"].startswith("Kiến thức ngoài Marugoto: "), row
+        # Nhan o cuoi noi dung, truoc dan chung.
+        assert row["labeled"].endswith("Có kiến thức ngoài Marugoto"), row
+        assert row["fb"].endswith("Có kiến thức ngoài Marugoto"), row
     assert aa["inPage"]["isOutside"] is False
     assert aa["inPage"]["val"] is None
     assert aa["inPage"]["reqUser"].startswith("CONTEXT:\n[1] ")
