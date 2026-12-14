@@ -51,7 +51,7 @@
     '/ranking': 'Xếp hạng · Marubatsu',
     '/lookup': 'Tra cứu · Marubatsu',
     '/add-words': 'Ghi chép từ vựng · Marubatsu',
-    '/kana': 'Bảng chữ cái · Marubatsu',
+    '/kana': 'Học — Bảng chữ cái · Marubatsu',
     '/chatbot': 'Chatbot · Marubatsu',
     '/admin': 'Quản trị · Marubatsu'
   };
@@ -62,7 +62,7 @@
     '/ranking': 'ranking', '/lookup': 'lookup',
     '/add-words': 'add-words', '/kana': 'kana', '/chatbot': 'chatbot', '/admin': 'admin'
   };
-  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'ranking'];
+  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'];
 
   function normalize(path) {
     var p = (path || '').split('?')[0].split('#')[0];
@@ -174,6 +174,13 @@
     'dark:text-white', 'font-semibold', 'text-sm'];
   var NAV_PARENT = ['bg-brand-soft', 'dark:bg-[#2A3448]', 'text-brand',
     'dark:text-[#B9C8E2]', 'font-semibold', 'text-sm'];
+  /* Bottomnav mobile dung bo lop rieng BNAV_IDLE/BNAV_ACTIVE luc build
+     (tools/build-pages.py). Layout dung yen khi thay #content nen phai
+     tu go/gan lai ca hai bo, khong chi doi aria-current; neu khong
+     highlight ket o tab cua trang tai dau tien. */
+  var BNAV_IDLE = ['text-gray-500', 'dark:text-gray-400'];
+  var BNAV_ACTIVE = ['bg-[#E3E9F2]', 'dark:bg-[#2F4B7C]',
+    'text-[#2F4B7C]', 'dark:text-white', 'font-semibold'];
   function swapClasses(el, remove, add) {
     remove.forEach(function (c) { el.classList.remove(c); });
     add.forEach(function (c) { el.classList.add(c); });
@@ -184,8 +191,12 @@
       var nav = el.getAttribute('data-nav');
       var active = nav === pageId ||
         (nav === 'study-parent' && STUDY_GROUP.indexOf(pageId) !== -1);
-      if (el.classList.contains('side-nav-item') ||
-          nav === 'study-parent') {
+      if (el.classList.contains('bottom-nav-item')) {
+        swapClasses(el, BNAV_IDLE.concat(BNAV_ACTIVE),
+          active ? BNAV_ACTIVE : BNAV_IDLE);
+        var label = el.querySelector('span');
+        if (label) label.classList.toggle('font-medium', !active);
+      } else if (el.classList.contains('side-nav-item')) {
         swapClasses(el, NAV_IDLE.concat(NAV_ACTIVE, NAV_PARENT),
           active ? (nav === 'study-parent' ? NAV_PARENT : NAV_ACTIVE)
                  : NAV_IDLE);
@@ -424,6 +435,7 @@
     if (VIEWS.indexOf(path) !== -1 && path !== shownView) go(path, false);
   });
 
+  syncNav(current);
   setTitle(current);
   schedulePrefetch();
   window.__marubatsuShell = {
