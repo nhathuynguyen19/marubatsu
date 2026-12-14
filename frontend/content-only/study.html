@@ -2954,6 +2954,10 @@
   var _lastMoveT = 0, _lastMoveX = 0, _lastMoveY = 0, _brushSpeed = 0;
   function ensureAudioCtx() {
     try {
+      /* Khong tao AudioContext truoc user gesture (warning console
+       * + context suspended): chi tao sau tuong tac dau tien. */
+      if (!_audioCtx && navigator.userActivation &&
+          !navigator.userActivation.hasBeenActive) return null;
       if (!_audioCtx) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -2988,7 +2992,20 @@
       if (!_noiseFilter) _noiseFilter = null;
     } catch (e) { /* lặng */ }
   }
-  function preloadAudioData() { ensurePaper(); }
+  var _audioPreloadArmed = false;
+  function preloadAudioData() {
+    /* Hoan dung am thanh toi gesture dau tien thay vi tao ngay
+     * khi khoi tao luoi net viet. */
+    if (_audioCtx || _audioPreloadArmed) return;
+    _audioPreloadArmed = true;
+    var arm = function () {
+      document.removeEventListener("pointerdown", arm, true);
+      document.removeEventListener("keydown", arm, true);
+      ensurePaper();
+    };
+    document.addEventListener("pointerdown", arm, true);
+    document.addEventListener("keydown", arm, true);
+  }
   var _paperOffTimer = null;
   function paperOn(speedPx, nearDot) {
     /* Port đúng trang cũ: độ to + độ sáng bám tốc độ tay (norm = tốc độ /
