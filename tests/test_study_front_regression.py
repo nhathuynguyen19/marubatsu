@@ -649,3 +649,23 @@ def test_flip_hint_permanent_no_flip_button():
         assert '<p id="cardFlipHint">Giữ thẻ để xem nhanh' in s, f
         assert 'h.classList.toggle("hidden", !curWord());' in s, f
         assert "function markCardFlipHintSeen() { showCardFlipHint(); }" in s, f
+
+def test_hold_peek_quick_tap_flip_gesture():
+    """Giu the xem tam, tha sau giu lau ve mat nen; bam nhanh lat chot.
+
+    Khoa cu chi goc holdflip ban tien hoa: pointerdown bat cardPeeking,
+    pointerup <300ms dao meaningShown, giu lau khong dao, vuot >12px/
+    pointercancel/leave huy peek, doi tu giua cu chi khong lat tu moi.
+    """
+    for f, s in _texts():
+        gesture = s[s.index("function bindCardFlipGesture()"):]
+        gesture = gesture[:gesture.index("function setGradeStatus")]
+        assert 'face.addEventListener("pointerdown"' in gesture, f
+        assert "cardPeeking = true;" in gesture, f
+        assert "var quick = Date.now() - p.t < 300;" in gesture, f
+        assert "if (!p.cancelled && quick && curWord() === p.word)" in gesture, f
+        assert "meaningShown = !meaningShown;" in gesture, f
+        assert "dx * dx + dy * dy > 144" in gesture, f
+        assert 'face.addEventListener("pointercancel", cancelPress);' in gesture, f
+        assert 'face.addEventListener("pointerleave", cancelPress);' in gesture, f
+        assert "bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu" in s, f
