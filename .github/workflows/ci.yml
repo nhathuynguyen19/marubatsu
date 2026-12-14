@@ -48,6 +48,7 @@ jobs:
           tests/test_chatbot_stream_output.py
           tests/test_chatbot_stop_partial.py
           tests/test_chatbot_mobile_modal_regression.py
+          tests/test_chatbot_dynamic_suggestions.py
           tests/test_cache_auto_build.py
           tests/test_sw_precache.py
           tests/test_delete_account_r2_ranking.py
