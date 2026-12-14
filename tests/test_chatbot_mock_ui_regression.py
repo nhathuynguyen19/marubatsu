@@ -82,7 +82,7 @@ def test_orb_bubble_modal_sidebar_sessions_context():
         "Đồng ý, bật Hỏi Marubatsu",
         "Dữ liệu cá nhân (mặc định tắt)",
         "Không gồm email, tên, API key",
-        "DẪN CHỨNG",
+        "mb-cite-markers",
         "Có kiến thức ngoài Marugoto",
     ]:
         assert needle in JS, needle

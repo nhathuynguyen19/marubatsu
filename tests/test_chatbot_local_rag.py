@@ -842,10 +842,12 @@ def test_citation_numbered_hover_tap_ellipsis(result):
     # tap lan hai moi mo nguon; desktop bam mo ngay.
     assert "matchMedia('(hover: none)')" in src
     assert "ev.preventDefault()" in src
-    # Kien truc moi: dan chung tach rieng duoi cau tra loi, dong link that.
-    assert "mb-citations" in src and "DẪN CHỨNG" in src
-    assert "mb-cite-row" in src and "mb-cite-row-num" in src
-    assert "c.label" in src and "c.href" in src
+    # Chu tich 11:30 14/12: bo khoi dan chung chi tiet hien san,
+    # chi marker so nho; hover/tap hien chi tiet noi, bam mo dich.
+    assert "mb-citations" not in src and "DẪN CHỨNG" not in src
+    assert "mb-cite-row" not in src
+    assert "mb-cite-markers" in src and "buildCiteMarkers" in src
+    assert "cite.label" in src and "cite.href" in src
     # So marker khop so [n] trong CONTEXT/model ghi.
     assert "byN[c.n] = c" in src
     freq = result["freqNatural"]
