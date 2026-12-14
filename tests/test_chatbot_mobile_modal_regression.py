@@ -74,3 +74,22 @@ def test_shell_never_switches_to_blank_chatbot_view_on_mobile():
 def test_deep_link_mount_has_visible_fallback_not_white():
     assert 'id="mbChatFallback"' in CONTENT
     assert "Đang tải chatbot" in CONTENT
+
+
+def test_no_regex_lookbehind_breaks_safari_ios15():
+    # iPhone 6s / iOS 15.8 / Safari 15.8 (Chu tich kiem 18:13 14/12):
+    # regex lookbehind (?<=...) chi co tu Safari 16.4; mot literal
+    # lookbehind lam SyntaxError ca file chatbot.js khi parse, panel
+    # khong bao gio dung, bam Chatbot trang trang du guard #621.
+    # Khoa: khong lookbehind trong JS cua doi (tru vendor .min.js).
+    import re
+
+    offenders = []
+    for path in sorted((ROOT / "frontend/assets").glob("*.js")):
+        if path.name.endswith(".min.js"):
+            continue
+        if re.search(r"\.[0-9a-f]{12}\.js$", path.name):
+            continue  # ban generated hash, sinh lai tu source
+        if re.search(r"\(\?<[=!]", path.read_text(encoding="utf-8")):
+            offenders.append(path.name)
+    assert offenders == [], f"lookbehind pha Safari iOS 15: {offenders}"
