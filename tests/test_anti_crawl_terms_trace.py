@@ -162,8 +162,8 @@ def test_migration_v34_single_head():
     assert 'revision = "b34c5d6e7f8a"' in v34
     assert 'down_revision = "a33b4c5d6e7f"' in v34
     assert "abuse_alerts" in v34
-    # Không ai khác trỏ down_revision vào V34 (một head) và V34 không
-    # bị trùng revision.
+    # V34 là điểm rẽ hai nhánh V35 (audit prune + ranking_public),
+    # sau đó đã gộp lại ở V37; V34 không bị trùng revision.
     revisions = []
     downs = []
     for f in versions.glob("*.py"):
@@ -174,4 +174,4 @@ def test_migration_v34_single_head():
             if line.startswith("down_revision ="):
                 downs.append(line)
     assert revisions.count("b34c5d6e7f8a") == 1
-    assert not any('"b34c5d6e7f8a"' in d for d in downs)
+    assert sum('"b34c5d6e7f8a"' in d for d in downs) == 2

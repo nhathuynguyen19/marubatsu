@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.heavy_queue import heavy_api_slot
+from app.http_etag import if_none_match_matches
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
@@ -55,10 +56,10 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 @router.get("/foundations")
 async def public_foundations(
-    group_name: str | None = None,
-    level: str | None = None,
-    tag: str | None = None,
-    q: str | None = None,
+    group_name: str | None = Query(None, max_length=100),
+    level: str | None = Query(None, max_length=50),
+    tag: str | None = Query(None, max_length=100),
+    q: str | None = Query(None, max_length=200),
     light: bool = False,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -170,8 +171,8 @@ async def lookup_filters(
 
 @router.get("/courses", response_model=list[CourseOut])
 async def list_courses(
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_courses(offset=offset, limit=limit)
@@ -203,8 +204,8 @@ async def get_course(
 )
 async def list_lessons(
     course_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_lessons(
@@ -214,8 +215,8 @@ async def list_lessons(
 
 @router.get("/lessons", response_model=list[LessonOut])
 async def list_all_lessons(
-    offset: int = 0,
-    limit: int = 1000,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(1000, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Mọi bài công khai mọi khóa — frontend nạp lại cả nhóm
@@ -240,8 +241,8 @@ async def get_lesson(
 )
 async def list_words_in_lesson(
     lesson_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     has_kanji: bool | None = None,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -265,8 +266,8 @@ async def list_words_in_lesson(
 )
 async def list_grammar_in_lesson(
     lesson_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_grammar_in_lesson(
@@ -276,8 +277,8 @@ async def list_grammar_in_lesson(
 
 @router.get("/words/by-pair", response_model=WordOut)
 async def find_word_by_pair(
-    written_form: str = Query(...),
-    reading: str = Query(...),
+    written_form: str = Query(..., min_length=1, max_length=100),
+    reading: str = Query(..., min_length=1, max_length=100),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     word = await catalog.find_word_by_pair(written_form, reading)
@@ -305,8 +306,8 @@ async def get_word(
 )
 async def list_occurrences_of_word(
     word_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_occurrences_of_word(
@@ -320,8 +321,8 @@ async def list_occurrences_of_word(
 )
 async def list_characters_of_word(
     word_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_characters_of_word(
@@ -333,11 +334,11 @@ async def list_characters_of_word(
 async def list_grammar_by_course(
     course_id: UUID | None = None,
     lesson_id: UUID | None = None,
-    q: str | None = None,
-    tag: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    tag: str | None = Query(None, max_length=100),
     light: bool = False,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Lọc/tìm ngữ pháp khóa/bài/nhãn + q; light=true thẻ nhẹ V28.
@@ -482,9 +483,9 @@ async def get_grammar_point(
 @router.get("/kanji", response_model=list[KanjiOut])
 async def list_kanji(
     response: Response,
-    stroke_count: int | None = None,
-    min_strokes: int | None = None,
-    max_strokes: int | None = None,
+    stroke_count: int | None = Query(None, ge=0, le=100),
+    min_strokes: int | None = Query(None, ge=0, le=100),
+    max_strokes: int | None = Query(None, ge=0, le=100),
     include_stroke_data: bool = False,
     limit: int | None = Query(None, ge=1, le=2000),
     offset: int = Query(0, ge=0),
@@ -516,13 +517,13 @@ async def list_characters(
     type: str | None = Query(
         None, pattern="^(kanji|hiragana|katakana)$"
     ),
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Ký tự viết theo loại; không truyền `type` thì trả tất cả các
     loại. `limit` mặc định 100 như trước — muốn tải hết 1 lần thì
-    truyền `limit` lớn (vd 2000, không có trần chặn).
+    truyền `limit` lớn (tối đa 2000).
     """
     return await catalog.list_characters(
         type, offset=offset, limit=limit
@@ -580,9 +581,7 @@ async def list_characters_of_lesson(
     etag = _lesson_characters_etag(rows)
     response.headers["ETag"] = etag
     response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
-    inm = request.headers.get("if-none-match", "")
-    candidates = [part.strip() for part in inm.split(",") if part.strip()]
-    if etag in candidates or "*" in candidates:
+    if if_none_match_matches(request.headers.get("if-none-match"), etag):
         return Response(
             status_code=304,
             headers={

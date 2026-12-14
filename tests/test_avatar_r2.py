@@ -153,7 +153,7 @@ def test_auth_js_formdata_not_json_stringified():
 
     src = Path("frontend/assets/auth.js").read_text(encoding="utf-8")
     assert "opts.body instanceof FormData" in src
-    assert "isForm ? opts.body : JSON.stringify(opts.body)" in src
+    assert "(isForm || isBlob) ? opts.body : JSON.stringify(opts.body)" in src
     assert "isForm ? {} : { 'Content-Type': 'application/json' }" in src
 
 

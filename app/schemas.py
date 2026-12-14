@@ -8,11 +8,43 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
-from typing import Generic, Literal, TypeVar
+from typing import Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, computed_field, ConfigDict, Field, field_validator
+
+# Biên body Admin nội dung: khớp cột String trong models/content.py,
+# Text/JSONB/list kẹp trần hợp lý để payload khổng lồ trả 422 thay vì
+# lỗi cột 500 / dump JSONB (tiếp nối #734/#735/#739).
+_Tag = Annotated[str, Field(max_length=100)]
+_GrammarId = Annotated[str, Field(max_length=38)]
+_SortOrder = Annotated[int, Field(ge=-100000, le=100000)]
+
+
+def _check_examples_size(value):
+    if value is not None and len(json.dumps(value, ensure_ascii=False)) > 100000:
+        raise ValueError("examples quá lớn")
+    return value
+
+
+# Checkpoint trạng thái học thật chỉ vài KB (khóa/bài/từ/vị trí, bài
+# đã chọn, deck mode/filter, session requeue, guide/minimal flags).
+# Trần rộng 128k ký tự serialize: đường PUT lưu trạng thái không nằm
+# trong payload guard 2MB của /sync + /feedback nên dict khổng lồ
+# phải 422 ở schema thay vì đi thẳng xuống cột JSONB.
+_CHECKPOINT_MAX_CHARS = 131072
+
+
+def _check_checkpoint_size(value):
+    if (
+        value is not None
+        and len(json.dumps(value, ensure_ascii=False))
+        > _CHECKPOINT_MAX_CHARS
+    ):
+        raise ValueError("checkpoint quá lớn")
+    return value
 
 
 class _Out(BaseModel):
@@ -64,10 +96,10 @@ class WordOccurrenceOut(_Out):
 
 
 class GrammarExampleIn(BaseModel):
-    sentence_jp: str
-    reading: str | None = None
-    meaning_vi: str | None = None
-    sort_order: int = 0
+    sentence_jp: str = Field(max_length=2000)
+    reading: str | None = Field(default=None, max_length=2000)
+    meaning_vi: str | None = Field(default=None, max_length=2000)
+    sort_order: _SortOrder = 0
 
 
 class GrammarExampleOut(_Out):
@@ -135,23 +167,29 @@ class GrammarPointIn(BaseModel):
 
     lesson_id: UUID
     course_id: UUID | None = None
-    title: str
-    pattern: str
-    usage: str
+    title: str = Field(max_length=250)
+    pattern: str = Field(max_length=500)
+    usage: str = Field(max_length=20000)
     examples: dict | list
-    url: str | None = None
-    canonical_point_id: str | None = None
-    meaning_vi: str | None = None
-    formula: str | None = None
-    notes: str | None = None
-    sort_order: int = 0
-    search_keywords: str | None = None
-    source_title: str | None = None
-    source_url: str | None = None
-    tags: list[str] | None = None
-    examples_list: list[GrammarExampleIn] | None = None
-    relation_ids: list[str] | None = None
-    foundation_ids: list[UUID] | None = None
+    url: str | None = Field(default=None, max_length=2048)
+    canonical_point_id: str | None = Field(default=None, max_length=38)
+    meaning_vi: str | None = Field(default=None, max_length=10000)
+    formula: str | None = Field(default=None, max_length=10000)
+    notes: str | None = Field(default=None, max_length=10000)
+    sort_order: _SortOrder = 0
+    search_keywords: str | None = Field(default=None, max_length=10000)
+    source_title: str | None = Field(default=None, max_length=250)
+    source_url: str | None = Field(default=None, max_length=2048)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
+    examples_list: list[GrammarExampleIn] | None = Field(
+        default=None, max_length=100
+    )
+    relation_ids: list[_GrammarId] | None = Field(default=None, max_length=100)
+    foundation_ids: list[UUID] | None = Field(default=None, max_length=100)
+
+    _examples_size = field_validator("examples")(
+        classmethod(lambda cls, v: _check_examples_size(v))
+    )
 
 
 class GrammarPointPatch(BaseModel):
@@ -161,24 +199,30 @@ class GrammarPointPatch(BaseModel):
 
     lesson_id: UUID | None = None
     course_id: UUID | None = None
-    title: str | None = None
-    pattern: str | None = None
-    usage: str | None = None
+    title: str | None = Field(default=None, max_length=250)
+    pattern: str | None = Field(default=None, max_length=500)
+    usage: str | None = Field(default=None, max_length=20000)
     examples: dict | list | None = None
-    url: str | None = None
-    canonical_point_id: str | None = None
-    meaning_vi: str | None = None
-    formula: str | None = None
-    notes: str | None = None
-    sort_order: int | None = None
-    search_keywords: str | None = None
-    source_title: str | None = None
-    source_url: str | None = None
-    tags: list[str] | None = None
-    examples_list: list[GrammarExampleIn] | None = None
-    relation_ids: list[str] | None = None
-    foundation_ids: list[UUID] | None = None
+    url: str | None = Field(default=None, max_length=2048)
+    canonical_point_id: str | None = Field(default=None, max_length=38)
+    meaning_vi: str | None = Field(default=None, max_length=10000)
+    formula: str | None = Field(default=None, max_length=10000)
+    notes: str | None = Field(default=None, max_length=10000)
+    sort_order: _SortOrder | None = None
+    search_keywords: str | None = Field(default=None, max_length=10000)
+    source_title: str | None = Field(default=None, max_length=250)
+    source_url: str | None = Field(default=None, max_length=2048)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
+    examples_list: list[GrammarExampleIn] | None = Field(
+        default=None, max_length=100
+    )
+    relation_ids: list[_GrammarId] | None = Field(default=None, max_length=100)
+    foundation_ids: list[UUID] | None = Field(default=None, max_length=100)
     is_deleted: bool | None = None
+
+    _examples_size = field_validator("examples")(
+        classmethod(lambda cls, v: _check_examples_size(v))
+    )
 
 
 class GrammarTabStateIn(BaseModel):
@@ -198,13 +242,14 @@ class GrammarTabOut(BaseModel):
 
 
 class ChangeUsernameIn(BaseModel):
-    username: str
+    # Biên khớp cột DB username String(30).
+    username: str = Field(max_length=30)
 
 
 class ChangeDisplayNameIn(BaseModel):
     # Ten hien thi (user.name, toi da 100 ky tu o DB): khong duy
     # nhat, khong cooldown nhu username; rong/None = xoa ve NULL.
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=100)
 
 
 class SidebarStateIn(BaseModel):
@@ -274,16 +319,16 @@ class RankingAllOut(BaseModel):
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
-    topic: str
-    content: str
-    example: str | None = None
-    group_name: str | None = None
-    slug: str | None = None
-    summary: str | None = None
-    tags: list[str] = []
+    topic: str = Field(max_length=100)
+    content: str = Field(max_length=50000)
+    example: str | None = Field(default=None, max_length=10000)
+    group_name: str | None = Field(default=None, max_length=100)
+    slug: str | None = Field(default=None, max_length=120)
+    summary: str | None = Field(default=None, max_length=10000)
+    tags: list[_Tag] = Field(default=[], max_length=50)
     level: Literal["A1", "A2"] | None = None
-    sort_order: int = 0
-    search_keywords: str | None = None
+    sort_order: _SortOrder = 0
+    search_keywords: str | None = Field(default=None, max_length=10000)
 
 
 class FoundationUpdateIn(BaseModel):
@@ -291,16 +336,16 @@ class FoundationUpdateIn(BaseModel):
     lên — trường nào không gửi thì giữ nguyên). `is_deleted=False`
     để khôi phục mục đã xóa mềm; `example` rỗng thì xóa ví dụ."""
 
-    topic: str | None = None
-    content: str | None = None
-    example: str | None = None
-    group_name: str | None = None
-    slug: str | None = None
-    summary: str | None = None
-    tags: list[str] | None = None
+    topic: str | None = Field(default=None, max_length=100)
+    content: str | None = Field(default=None, max_length=50000)
+    example: str | None = Field(default=None, max_length=10000)
+    group_name: str | None = Field(default=None, max_length=100)
+    slug: str | None = Field(default=None, max_length=120)
+    summary: str | None = Field(default=None, max_length=10000)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
     level: Literal["A1", "A2"] | None = None
-    sort_order: int | None = None
-    search_keywords: str | None = None
+    sort_order: _SortOrder | None = None
+    search_keywords: str | None = Field(default=None, max_length=10000)
     is_deleted: bool | None = None
 
 
@@ -474,25 +519,31 @@ class ElectionResultOut(BaseModel):
 
 class CustomWordIn(BaseModel):
     lesson_id: UUID
-    written_form: str
-    reading: str
-    meaning: str | None = None
-    custom_duplicate_choice: str | None = None
-    meaning_choice: str = "new"
+    # Biên khớp cột DB String(50)/(50)/(200): dài hơn trả 422 ở
+    # schema thay vì lỗi cột 500 ở DB.
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+    custom_duplicate_choice: str | None = Field(
+        default=None, max_length=20
+    )
+    meaning_choice: str = Field(default="new", max_length=20)
 
 
 class CustomWordUpdateIn(BaseModel):
-    written_form: str
-    reading: str
-    meaning: str | None = None
-    custom_duplicate_choice: str | None = None
-    meaning_choice: str = "new"
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+    custom_duplicate_choice: str | None = Field(
+        default=None, max_length=20
+    )
+    meaning_choice: str = Field(default="new", max_length=20)
 
 
 class UpdateKhoWordIn(BaseModel):
-    written_form: str
-    reading: str
-    meaning: str | None = None
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
 
 
 # -- Study --------------------------------------------------------------
@@ -516,18 +567,18 @@ class LearningProgressOut(_Out):
 
 class GradeWordIn(BaseModel):
     word_id: UUID
-    grade: str
-    difficulty: float
-    stability: float
+    grade: Literal["again", "hard", "good"]
+    difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
+    stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
     # Offline queue tự sinh; gửi lại cùng id không cộng điểm trùng.
-    client_event_id: str | None = None
+    client_event_id: str | None = Field(default=None, max_length=100)
 
 
 class GradeCustomWordIn(BaseModel):
     custom_word_id: UUID
-    grade: str
-    difficulty: float
-    stability: float
+    grade: Literal["again", "hard", "good"]
+    difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
+    stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
 
 
 class UserStudyStateOut(_Out):
@@ -556,11 +607,19 @@ class SaveStateIn(BaseModel):
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
     guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
+    selected_lesson_ids: list[UUID] | None = Field(
+        default=None, max_length=500
+    )
     checkpoint: dict | None = None
-    write_mode: str | None = None
+    write_mode: Literal["guide", "free"] | None = None
     sound_on: bool | None = None
-    sound_volume: float | None = None
+    sound_volume: float | None = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False
+    )
+
+    _checkpoint_size = field_validator("checkpoint")(
+        classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
 
 
 # -- Sync ---------------------------------------------------------------
@@ -580,65 +639,7 @@ class DeltaOut(BaseModel):
     deleted_grammar_point_ids: list[str] = []
     occurrences: list[WordOccurrenceOut] = []
     versions: CatalogVersionsOut | None = None
-    versions: CatalogVersionsOut | None = None
     study_states: list[UserStudyStateOut] = []
-
-
-class FullCatalogOut(BaseModel):
-    courses: list[CourseOut] = []
-    lessons: list[LessonOut] = []
-    words: list[WordOut] = []
-    occurrences: list[WordOccurrenceOut] = []
-    grammar_points: list[GrammarPointOut] = []
-    custom_words: list[CustomWordOut] = []
-    progress: list[LearningProgressOut] = []
-    study_states: list[UserStudyStateOut] = []
-
-
-class SyncPushProgressIn(BaseModel):
-    """1 dòng tiến độ từ cache client đẩy lên (POST /sync/push).
-
-    Đúng một trong hai: word_id (từ Kho) hoặc custom_word_id (từ tự
-    tạo của chính user). last_marked_at là mốc gộp — bắt buộc vì
-    server giữ bản mới hơn theo mốc này.
-    """
-
-    word_id: UUID | None = None
-    custom_word_id: UUID | None = None
-    mastery_level: str
-    last_marked_at: datetime
-    reps: int = 0
-    difficulty: float | None = None
-    stability: float | None = None
-    ever_known: bool = False
-    # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
-    # server tính điểm ranking đúng một lần khi sync; thiếu thì
-    # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
-    grade: str | None = None
-    client_event_id: str | None = None
-
-
-class SyncPushStateIn(BaseModel):
-    """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
-
-    updated_at là mốc gộp — bắt buộc vì server giữ bản mới hơn theo
-    mốc này. Các trường khác theo đúng SaveStateIn.
-    """
-
-    scope_key: str
-    current_word_id: UUID | None = None
-    current_course_id: UUID | None = None
-    current_lesson_id: UUID | None = None
-    grammar_course_id: UUID | None = None
-    grammar_lesson_id: UUID | None = None
-    sidebar_is_collapsed: bool | None = None
-    guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
-    checkpoint: dict | None = None
-    write_mode: str | None = None
-    sound_on: bool | None = None
-    sound_volume: float | None = None
-    updated_at: datetime
 
 
 class GroupVersionOut(_Out):
@@ -723,17 +724,21 @@ class SyncPushProgressIn(BaseModel):
 
     word_id: UUID | None = None
     custom_word_id: UUID | None = None
-    mastery_level: str
+    mastery_level: Literal["known", "half", "unknown", "forgotten"]
     last_marked_at: datetime
-    reps: int = 0
-    difficulty: float | None = None
-    stability: float | None = None
+    reps: int = Field(default=0, ge=0, le=100000)
+    difficulty: float | None = Field(
+        default=None, ge=0, le=10, allow_inf_nan=False
+    )
+    stability: float | None = Field(
+        default=None, ge=0, le=36500, allow_inf_nan=False
+    )
     ever_known: bool = False
     # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
     # server tính điểm ranking đúng một lần khi sync; thiếu thì
     # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
-    grade: str | None = None
-    client_event_id: str | None = None
+    grade: Literal["again", "hard", "good"] | None = None
+    client_event_id: str | None = Field(default=None, max_length=100)
 
 
 class SyncPushStateIn(BaseModel):
@@ -743,7 +748,7 @@ class SyncPushStateIn(BaseModel):
     mốc này. Các trường khác theo đúng SaveStateIn.
     """
 
-    scope_key: str
+    scope_key: str = Field(max_length=100)
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
@@ -751,12 +756,20 @@ class SyncPushStateIn(BaseModel):
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
     guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
+    selected_lesson_ids: list[UUID] | None = Field(
+        default=None, max_length=500
+    )
     checkpoint: dict | None = None
-    write_mode: str | None = None
+    write_mode: Literal["guide", "free"] | None = None
     sound_on: bool | None = None
-    sound_volume: float | None = None
+    sound_volume: float | None = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False
+    )
     updated_at: datetime
+
+    _checkpoint_size = field_validator("checkpoint")(
+        classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
 
 
 class SyncPushCustomWordIn(BaseModel):
@@ -819,11 +832,13 @@ class PublicCatalogOut(BaseModel):
 class RegisterIn(BaseModel):
     # Chủ tịch giao 11/12: đăng ký nhập username + email + mật
     # khẩu; tên hiển thị không bắt buộc (name NULL, đổi sau).
-    username: str
-    email: str
-    password: str = Field(min_length=8)
-    name: str | None = None
-    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    # Biên khớp cột DB: username String(30), email String(254),
+    # name String(100); captcha là payload base64 ALTCHA.
+    username: str = Field(max_length=30)
+    email: str = Field(max_length=254)
+    password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
+    name: str | None = Field(default=None, max_length=100)
+    captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
     # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
     # hoặc False thì 422. policy_version là phiên bản chính sách mà
     # form đã hiển thị cho user; không gửi thì server dùng bản hiện
@@ -843,53 +858,59 @@ class RegisterIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
-    device_label: str | None = None
-    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    email: str = Field(max_length=254)
+    # Trần rộng chống payload khổng lồ vào bcrypt; mật khẩu cũ dài
+    # hơn luật mới vẫn đăng nhập được (login không kiểm luật mới).
+    password: str = Field(max_length=256)
+    # device_label khớp cột refresh_tokens String(100).
+    device_label: str | None = Field(default=None, max_length=100)
+    captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
 
 
 class RefreshIn(BaseModel):
-    refresh_token: str
+    # Token thật là hex 64 ký tự (TOKEN_BYTES=32); trần 128 còn dư.
+    refresh_token: str = Field(max_length=128)
 
 
 class ForgotPasswordIn(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
 
 
 class ResendVerificationIn(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
 
 
 class ResetPasswordIn(BaseModel):
-    token: str
-    new_password: str = Field(min_length=8)
+    token: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
 
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str = Field(min_length=8)
+    current_password: str = Field(max_length=256)  # trần rộng như LoginIn
+    new_password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
 
 
 class DeleteAccountIn(BaseModel):
     """Body cho DELETE /auth/me — bắt buộc nhập mật khẩu hiện tại
     để xác nhận (audit pháp lý, mục 2)."""
 
-    password: str
+    password: str = Field(max_length=256)  # trần rộng như LoginIn
 
 
 class CreateUserIn(BaseModel):
     """Admin tạo tài khoản (Đ15). Không cần CAPTCHA (chỉ admin gọi)."""
 
-    email: str
-    password: str = Field(min_length=8)
-    name: str | None = None
-    username: str | None = None
-    role: str = "user"
+    email: str = Field(max_length=254)
+    password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
+    name: str | None = Field(default=None, max_length=100)
+    username: str | None = Field(default=None, max_length=30)
+    # role khớp cột String(10); enum user/admin vẫn do service kiểm
+    # để giữ mã lỗi cũ.
+    role: str = Field(default="user", max_length=10)
 
 
 class SetRoleIn(BaseModel):
-    role: str
+    role: str = Field(max_length=10)
 
 
 class SetActivatedIn(BaseModel):
@@ -965,7 +986,8 @@ class MessageOut(BaseModel):
 
 
 class FeedbackCreateIn(BaseModel):
-    type: str
+    # type khớp cột String(20); enum vẫn do service kiểm.
+    type: str = Field(max_length=20)
     content: str = Field(min_length=1, max_length=5000)
     page: str | None = Field(default=None, max_length=255)
     context_type: str | None = Field(default=None, max_length=50)
@@ -973,8 +995,9 @@ class FeedbackCreateIn(BaseModel):
 
 
 class FeedbackUpdateIn(BaseModel):
-    status: str | None = None
-    admin_reply: str | None = None
+    # status khớp cột String(20); admin_reply Text trần như content.
+    status: str | None = Field(default=None, max_length=20)
+    admin_reply: str | None = Field(default=None, max_length=5000)
 
 
 class FeedbackOut(_Out):

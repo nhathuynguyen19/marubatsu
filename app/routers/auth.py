@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from app.avatar_r2 import (
     avatar_key,
@@ -136,7 +136,7 @@ async def register(
 
 @router.get("/verify-email", response_model=MessageOut)
 async def verify_email(
-    token: str,
+    token: str = Query(..., min_length=1, max_length=512),
     auth: AuthService = Depends(get_auth_service),
 ):
     """Bấm link trong email xác minh → kích hoạt tài khoản."""
@@ -517,8 +517,8 @@ async def delete_own_account(
 
 @router.get("/admin/users", response_model=list[UserOut])
 async def list_users(
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),
 ):

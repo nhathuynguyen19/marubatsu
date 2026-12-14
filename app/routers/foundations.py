@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
@@ -47,8 +47,8 @@ async def create_foundation(
 @router.get("", response_model=PageOut[FoundationOut])
 async def list_foundations(
     is_deleted: bool | None = None,
-    limit: int | None = None,
-    offset: int = 0,
+    limit: int | None = Query(None, ge=1, le=10000),
+    offset: int = Query(0, ge=0),
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
