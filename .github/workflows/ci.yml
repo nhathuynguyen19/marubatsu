@@ -80,3 +80,4 @@ jobs:
           tests/test_lesson_label_l10_regression.py
           tests/test_sync_banner_2step_regression.py
           tests/test_sync_modal_trusted_device.py
+          tests/test_integration_head_assert_regression.py
