@@ -100,6 +100,12 @@ jobs:
           tests/test_error_leak.py tests/test_word_error_code.py
           tests/test_payload_guard.py tests/test_heavy_queue.py
           tests/test_request_timing.py
+          tests/test_auth.py tests/test_password_rules.py
+          tests/test_rate_limit.py tests/test_refresh401_grace.py
+          tests/test_refresh_expire_env.py tests/test_token_out_user.py
+          tests/test_username_change.py tests/test_username_old_account.py
+          tests/test_bcrypt11.py tests/test_mailer_config.py
+          tests/test_ssl_db.py tests/test_routers_auth_401_log.py
           tests/test_catalog_full_grammar_examples.py
           tests/test_sync_full_cache_version.py
           tests/test_sync_banner_2step_regression.py
