@@ -91,7 +91,7 @@ jobs:
           tests/test_integration_head_assert_regression.py
           tests/test_delete_account_r2_ranking.py
           tests/test_kana_long_cache_regression.py
-          tests/test_kana_n_romaji_label_regression.py tests/test_kana_strokes_kanjivg_regression.py
+          tests/test_kana_n_romaji_label_regression.py tests/test_kana_strokes_kanjivg_regression.py tests/test_kana_cell_modal_a11y.py
           tests/test_trailing_slash_redirect.py
           tests/test_html_variant_redirect.py
           tests/test_cache_html_lookup_ranking_safe.py tests/test_html_long_cache_safe.py

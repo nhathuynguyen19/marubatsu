@@ -20,8 +20,8 @@ GENERATED = [
 
 CELL = re.compile(
     r'data-kana="(?P<kana>[^"]+)" data-romaji="(?P<romaji>[^"]+)" '
-    r'data-script="(?P<script>[^"]+)">'
-    r'<span class="block font-jp[^"]*">(?P<glyph>[^<]+)</span>'
+    r'data-script="(?P<script>[^"]+)"[^>]*>'
+    r'<span class="block font-jp[^"]*"[^>]*>(?P<glyph>[^<]+)</span>'
     r'<span class="block text-\[11px\] text-gray-400">(?P<label>[^<]+)</span>'
 )
 
