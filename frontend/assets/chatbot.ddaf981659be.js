@@ -1862,10 +1862,95 @@
   /* Lam sach thay vi an ca cau dung: bo URL model tu viet, bo so
    * dan chung ngoai CONTEXT, cat cau qua dai o ranh gioi cau.
    * Loi dinh dang khong duoc lam mat ket qua dung (13/12). */
+  /* Bo suy luan noi bo model lo vao content (<think>...</think>,
+   * dong "Reasoning:" dau cau tra loi): khong bao gio hien cho
+   * nguoi dung, ke ca trong panel thinking (14/12). */
+  function stripThink(text) {
+    return String(text || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/<thinking>[\s\S]*?<\/thinking>/gi, '')
+      .replace(/^\s*(reasoning|thinking|chain of thought)\s*:[^\n]*\n+/i, '')
+      .trim();
+  }
+
+  /* Model ghi ma nguon tho [grammar:g-...]/[word:...] thay vi [n]:
+   * he thong bien thanh marker so [n] theo dung thu tu hits de
+   * client gan trich dan nho bam duoc tu ban ghi that. Ma khong
+   * ton tai: bo marker tho, giu dap an, canh bao tieng Viet. */
+  function normalizeSourceMarkers(text, hits, badCites) {
+    var byId = {};
+    (hits || []).forEach(function (h, i) {
+      if (h && h.doc && h.doc.id) byId[h.doc.id] = i + 1;
+    });
+    return String(text || '').replace(
+      /\[\s*(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\s*\]/gi,
+      function (m, id) {
+        if (byId[id]) return '[' + byId[id] + ']';
+        if (badCites && badCites.indexOf(id) === -1) badCites.push(id);
+        return '';
+      });
+  }
+
+  /* Cau tieng Nhat thieu dong kana/romaji (prompt yeu cau nhung
+   * model hay bo): he thong bo sung tu cach doc ban ghi that trong
+   * hits, chi khi thay het kanji bang kana doc duoc; con kanji
+   * khong ro cach doc thi khong bia, giu nguyen dap an. */
+  function ensureKanaLine(text, hits) {
+    var lines = String(text || '').split('\n');
+    var jpRe = /[\u3040-\u30ff\u3400-\u9fff]/;
+    var kanjiRe = /[\u3400-\u9fff]/;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\[\d+\]/g, '').replace(/\*\*/g, '').trim();
+      if (!jpRe.test(line) || !kanjiRe.test(line)) continue;
+      // Dong kana/romaji da co ngay sau thi khong nhan doi.
+      var next = (lines[i + 1] || '').trim();
+      var next2 = (lines[i + 2] || '').trim();
+      var kanaOnly = /^[\u3040-\u30ff\s、。？！・ー〜~]+$/.test(next);
+      if (kanaOnly) return text;
+      var kana = line.replace(/^[#>\-\*\s]+/, '');
+      var words = (hits || []).map(function (h) { return h && h.doc; })
+        .filter(function (d) {
+          return d && d.type === 'word' && d.title && d.reading &&
+            kanjiRe.test(d.title);
+        }).sort(function (a, b) { return b.title.length - a.title.length; });
+      words.forEach(function (d) {
+        kana = kana.split(d.title).join(d.reading);
+        // Dang chia the: bo duoi kana cua tu goc (行く -> 行き/行か).
+        var stem = d.title.replace(/[\u3040-\u30ff]+$/, '');
+        var readStem = d.reading.replace(/[\u3040-\u30ff]$/, '');
+        if (stem && stem !== d.title && readStem) {
+          kana = kana.split(stem).join(readStem);
+        }
+      });
+      // Kanji don dung truoc kana (見に, 食べ...) doc theo am Kun
+      // pho bien; kanji trong tu ghep khong dung bang nay.
+      var KUN = { '見': 'み', '行': 'い', '来': 'き', '食': 'た',
+        '飲': 'の', '買': 'か', '会': 'あ', '聞': 'き', '読': 'よ',
+        '書': 'か', '話': 'はな', '思': 'おも', '知': 'し',
+        '出': 'で', '入': 'はい', '帰': 'かえ', '働': 'はたら',
+        '休': 'やす', '起': 'お', '寝': 'ね', '作': 'つく' };
+      kana = kana.replace(/[\u3400-\u9fff]/g, function (ch, off, str) {
+        var prev = str[off - 1] || '', nextCh = str[off + 1] || '';
+        if (kanjiRe.test(prev) || kanjiRe.test(nextCh)) return ch;
+        return KUN[ch] || ch;
+      });
+      if (kanjiRe.test(kana)) return text;
+      var romaji = kanaToRomaji(kana.replace(/[、。？！]/g, ''));
+      var insert = [kana];
+      if (romaji && !/^[a-z][a-z\s'.-]*[.!?]?$/i.test(next) &&
+          !/^[a-z][a-z\s'.-]*[.!?]?$/i.test(next2)) {
+        insert.push(romaji.charAt(0).toUpperCase() + romaji.slice(1) + '.');
+      }
+      lines.splice.apply(lines, [i + 1, 0].concat(insert));
+      return lines.join('\n');
+    }
+    return text;
+  }
+
   function sanitizeAnswer(answer, hits) {
     var n = Math.min((hits || []).length, 12);
     var badCites = [];
-    var text = String(answer || '').trim()
+    var text = normalizeSourceMarkers(stripThink(answer), hits, badCites)
       .replace(/https?:\/\/\S+/gi, '')
       .replace(/www\.\S+/gi, '')
       .replace(/\[(\d+)\]/g, function (m, num) {
@@ -1887,10 +1972,12 @@
     // (quyet dinh 09:02-09:11), khong xoa lang, khong an dap an.
     if (badCites.length && text) {
       text += '\n⚠ Dẫn chứng ' +
-        badCites.map(function (num) { return '[' + num + ']'; }).join(', ') +
+        badCites.map(function (num) {
+          return typeof num === 'number' ? '[' + num + ']' : 'mã nguồn';
+        }).join(', ') +
         ' không tồn tại trong Marubatsu nên đã bỏ marker; câu trả lời vẫn giữ nguyên.';
     }
-    return text;
+    return ensureKanaLine(text, hits);
   }
 
   /* Hau kiem cau tra loi model: chi chan loi noi dung that (ngoai
@@ -2548,7 +2635,7 @@
   }
   function toolLabel(name) {
     var t = TOOL_DEFS.filter(function (x) { return x.name === name; })[0];
-    return t ? t.label + ' · ' + name : name;
+    return t ? t.label : 'Đang tra cứu Marubatsu';
   }
   /* Thuc thi tool tren may: item da nap trong phien (seen) tra
    * already_in_context=true va khong lap noi dung. */
@@ -2777,7 +2864,9 @@
     templateAnswer: templateAnswer,
     citations: citations, contextText: contextText,
     hasForeignJapanese: hasForeignJapanese, validateAnswer: validateAnswer,
-    sanitizeAnswer: sanitizeAnswer, conversationKind: conversationKind,
+    sanitizeAnswer: sanitizeAnswer, stripThink: stripThink,
+    normalizeSourceMarkers: normalizeSourceMarkers,
+    ensureKanaLine: ensureKanaLine, conversationKind: conversationKind,
     finalFallbackAnswer: finalFallbackAnswer,
     OUTSIDE_LABEL: OUTSIDE_LABEL, isOutsideAnswer: isOutsideAnswer,
     ensureOutsideLabel: ensureOutsideLabel,
@@ -3361,6 +3450,10 @@
 .mb-msg.assistant{align-items:flex-start;width:100%}
 .mb-a-body{width:100%;max-width:680px;display:flex;flex-direction:column;gap:8px}
 .mb-answer{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.mb-answer .mb-md-h{display:block;font-weight:700;margin:8px 0 2px}
+.mb-answer .mb-md-list{margin:4px 0;padding-left:20px;white-space:normal}
+.mb-answer .mb-md-list li{margin:2px 0}
+.mb-answer .mb-md-code{font-family:ui-monospace,monospace;font-size:13px;background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:6px;padding:0 5px}
 .mb-disclosure{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);overflow:hidden;width:100%}
 .mb-disclosure>button.d-head{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 12px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px}
 .mb-disclosure>button.d-head:hover{background:var(--mb-surface2)}
@@ -3756,6 +3849,7 @@
     if (['greeting', 'out_of_scope'].indexOf(classifyQuestion(question).category) !== -1) return Promise.resolve(false);
     var started = Date.now();
     var details = el('details', 'mb-thinking');
+    details.removeAttribute('open'); // mac dinh dong
     var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
     details.appendChild(summary);
     var toolList = el('div', 'mb-tool-list');
@@ -3807,6 +3901,21 @@
        * KHONG tool de model tu tra loi tu ket qua tool + kien thuc
        * chung (gan nhan ngoai Marugoto neu can). Tuyet doi khong
        * thay bang template/an cau tra loi. */
+      /* Model trich ma nguon cua doc chua nam trong hitDocs (vd
+       * tu 映画 khi tool chi tra mau ngu phap): nap doc that tu
+       * chi muc vao hitDocs truoc sanitize de marker thanh chip
+       * trich dan + bo sung kana duoc, khong bao ma sai. */
+      function absorbCited(raw) {
+        var ids = String(raw || '').match(
+          /\[(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\]/gi) || [];
+        ids.forEach(function (m) {
+          var id = m.replace(/^\[(?:source\s*:\s*)?/i, '').replace(/\]$/, '');
+          if (hitDocs[id]) return;
+          var doc = ((index && index.docs) || []).concat(pDocs)
+            .filter(function (d) { return d.id === id; })[0];
+          if (doc) hitDocs[id] = { doc: doc, score: 1 };
+        });
+      }
       function forcedFinal(attempt) {
         extra.push({ role: 'user', content:
           'Hãy trả lời ngay câu hỏi trên bằng câu trả lời cuối cùng, không gọi thêm công cụ. ' +
@@ -3820,7 +3929,9 @@
             temperature: a.temperature, maxTokens: a.maxTokens },
           session, null, { extraMessages: extra, noTools: true });
         return fetchJson(req).then(function (json) {
-          var answer = sanitizeAnswer(parseProviderResponse(json),
+          var rawFinal = parseProviderResponse(json);
+          absorbCited(rawFinal);
+          var answer = sanitizeAnswer(rawFinal,
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (usableModelAnswer(answer)) return answer;
           if (attempt < 1) return forcedFinal(attempt + 1);
@@ -3835,8 +3946,8 @@
             temperature: a.temperature, maxTokens: a.maxTokens },
           session, null, { extraMessages: extra });
         return fetchJson(req).then(function (json) {
-          var think = parseThinking(json);
-          if (think) toolList.appendChild(el('p', 'mb-note', think.slice(0, 600)));
+          // Khong hien suy luan noi bo cua model (tieng Anh/prompt)
+          // trong panel: chi nhan cong cu tieng Viet o executeCalls.
           var calls = parseToolCalls(json);
           var msg = json.choices && json.choices[0] && json.choices[0].message;
           if (calls.length && n < a.toolRounds) {
@@ -3849,7 +3960,9 @@
             executeCalls(calls, msg);
             return forcedFinal(0);
           }
-          var answer = sanitizeAnswer(parseProviderResponse(json),
+          var rawAnswer = parseProviderResponse(json);
+          absorbCited(rawAnswer);
+          var answer = sanitizeAnswer(rawAnswer,
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (!usableModelAnswer(answer)) return forcedFinal(0);
           return answer;
@@ -3953,7 +4066,17 @@
               if (!r.ok) throw { status: r.status };
               return r.json();
             }).then(function (json) {
-              return sanitizeAnswer(parseProviderResponse(json), reqHits);
+              var rawLegacy = parseProviderResponse(json);
+              var ids = String(rawLegacy || '').match(
+                /\[(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\]/gi) || [];
+              ids.forEach(function (m) {
+                var id = m.replace(/^\[(?:source\s*:\s*)?/i, '').replace(/\]$/, '');
+                if (hits.some(function (h) { return h.doc.id === id; })) return;
+                var doc = ((index && index.docs) || [])
+                  .filter(function (d) { return d.id === id; })[0];
+                if (doc) hits.push({ doc: doc, score: 1 });
+              });
+              return sanitizeAnswer(rawLegacy, hits.length ? hits : reqHits);
             }).catch(function (err) {
               clearTimeout(timer);
               throw err;
@@ -3961,6 +4084,7 @@
           }
           function showAnswer(answer, outside) {
             if (outside) answer = ensureOutsideLabel(answer);
+            if (index && hits.length) cites = citations(hits, question);
             renderAnswerWithCites(thinking, answer, cites);
             appendCites(thinking, cites, answer);
             if ((outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
@@ -4030,25 +4154,60 @@
    * that (model chi ghi so, khong tu viet link). [n] khong co dan
    * chung tuong ung thi bo marker tho, dan chung that van gan o
    * dong Dẫn chứng ben duoi. */
+  /* Render markdown an toan: chi tao text node/element, khong
+   * innerHTML nen model khong chen duoc HTML/script. Ho tro
+   * heading, danh sach, **dam**, *nghieng*, `code` va marker
+   * trich dan [n] thanh chip nho bam duoc. */
+  function appendInline(parent, text, byN) {
+    var parts = String(text).split(
+      /(\[\d+\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g);
+    parts.forEach(function (part) {
+      if (!part) return;
+      var m = /^\[(\d+)\]$/.exec(part);
+      var cite = m ? byN[Number(m[1])] : null;
+      // Marker khong co dan chung that (vd canh bao [99]) giu
+      // nguyen dang chu o nhanh text ben duoi, khong xoa lang.
+      if (cite && cite.href) {
+        parent.appendChild(document.createTextNode(' '));
+        parent.appendChild(citeMarker(cite));
+      } else if (/^\*\*[^*]+\*\*$/.test(part)) {
+        parent.appendChild(el('strong', null, part.slice(2, -2)));
+      } else if (/^\*[^*\n]+\*$/.test(part)) {
+        parent.appendChild(el('em', null, part.slice(1, -1)));
+      } else if (/^`[^`\n]+`$/.test(part)) {
+        parent.appendChild(el('code', 'mb-md-code', part.slice(1, -1)));
+      } else {
+        parent.appendChild(document.createTextNode(part));
+      }
+    });
+  }
   function renderAnswerWithCites(msgEl, answer, cites) {
     msgEl.textContent = '';
     var byN = {};
     cites.forEach(function (c) { byN[c.n] = c; });
-    var parts = String(answer || '').split(/(\[\d+\])/g);
-    parts.forEach(function (part) {
-      var m = /^\[(\d+)\]$/.exec(part);
-      var cite = m ? byN[Number(m[1])] : null;
-      if (m && !cite) {
-        // Marker khong co dan chung that (vd canh bao ma nguon sai
-        // [99]) giu nguyen dang chu, khong xoa lang.
-        msgEl.appendChild(document.createTextNode(part));
+    var lines = String(answer || '').split('\n');
+    var list = null;
+    lines.forEach(function (line, idx) {
+      var bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+      var heading = /^\s*#{1,4}\s+(.*)$/.exec(line);
+      if (bullet) {
+        if (!list) {
+          list = el('ul', 'mb-md-list');
+          msgEl.appendChild(list);
+        }
+        var li = el('li');
+        appendInline(li, bullet[1], byN);
+        list.appendChild(li);
         return;
       }
-      if (cite && cite.href) {
-        msgEl.appendChild(document.createTextNode(' '));
-        msgEl.appendChild(citeMarker(cite));
+      list = null;
+      if (idx > 0) msgEl.appendChild(document.createTextNode('\n'));
+      if (heading) {
+        var h = el('span', 'mb-md-h');
+        appendInline(h, heading[1], byN);
+        msgEl.appendChild(h);
       } else {
-        msgEl.appendChild(document.createTextNode(part));
+        appendInline(msgEl, line, byN);
       }
     });
   }
