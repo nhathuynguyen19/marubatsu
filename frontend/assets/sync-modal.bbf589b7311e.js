@@ -450,6 +450,7 @@
 
     var overlay = el("div", "hidden"); overlay.id = "syncModal";
     overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "syncModalTitle");
     var backdrop = el("div"); backdrop.id = "syncModalBackdrop";
     var card = el("div"); card.id = "syncModalCard";
     overlay.appendChild(backdrop); overlay.appendChild(card);
@@ -566,11 +567,21 @@
       if (n) n.disabled = !!disabled;
     });
   }
+  function focusModalTitle() {
+    var t = document.getElementById ? document.getElementById("syncModalTitle") : null;
+    if (t && t.focus) { try { t.focus(); } catch (e) {} }
+  }
+  function modalTitle(text) {
+    var title = el("h2", null, text);
+    title.id = "syncModalTitle";
+    title.setAttribute("tabindex", "-1");
+    return title;
+  }
   function renderStep1() {
     modalStep = 1;
     var m = buildUI(), card = m.card;
     clearChildren(card);
-    card.appendChild(el("h2", null, "Tiến độ trên máy này là của bạn?"));
+    card.appendChild(modalTitle("Tiến độ trên máy này là của bạn?"));
     card.appendChild(el("p", "sm-muted",
       "Chọn một phương án. Chưa có dữ liệu nào thay đổi ở bước này."));
     var summary = el("div", "sm-summary");
@@ -605,7 +616,7 @@
       "Dùng dữ liệu tài khoản. Tiến độ local chưa đồng bộ sẽ bị loại bỏ."));
     var cont = el("button", "sm-continue", "Tiếp tục");
     cont.id = "syncModalContinue"; cont.setAttribute("type", "button");
-    cont.addEventListener("click", function () { renderStep2(); });
+    cont.addEventListener("click", function () { renderStep2(); focusModalTitle(); });
     card.appendChild(cont);
     var later = el("button", "sm-link", "Để sau, chưa thay đổi dữ liệu");
     later.id = "syncModalLater"; later.setAttribute("type", "button");
@@ -615,15 +626,15 @@
     logout.id = "syncModalLogout"; logout.setAttribute("type", "button");
     logout.addEventListener("click", function () { chooseLogout(); });
     card.appendChild(logout);
-    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; card.appendChild(busy);
-    var err = el("p", "hidden"); err.id = "syncModalError"; card.appendChild(err);
+    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; busy.setAttribute("aria-live", "polite"); card.appendChild(busy);
+    var err = el("p", "hidden"); err.id = "syncModalError"; err.setAttribute("role", "alert"); card.appendChild(err);
   }
   function renderStep2() {
     modalStep = 2;
     var m = buildUI(), card = m.card;
     clearChildren(card);
     if (modalSelected === "merge") {
-      card.appendChild(el("h2", null,
+      card.appendChild(modalTitle(
         pendingChoice && pendingChoice.count > 0
           ? "Gộp " + pendingChoice.count + " từ vào tài khoản?"
           : "Gộp tiến độ trên máy vào tài khoản?"));
@@ -642,7 +653,7 @@
       trustLabel.appendChild(trustBox); trustLabel.appendChild(trustBody);
       card.appendChild(trustLabel);
     } else {
-      card.appendChild(el("h2", null, "Không dùng tiến độ trên máy?"));
+      card.appendChild(modalTitle("Không dùng tiến độ trên máy?"));
       var danger = el("div", "sm-danger",
         "Cảnh báo: " + countText() + " chưa gắn tài khoản sẽ bị loại bỏ khỏi máy này " +
         "và thay bằng dữ liệu trên tài khoản. Việc này không khôi phục lại được.");
@@ -652,7 +663,7 @@
     var row = el("div", "sm-row");
     var back = el("button", "sm-back", "Quay lại");
     back.id = "syncModalBack"; back.setAttribute("type", "button");
-    back.addEventListener("click", function () { renderStep1(); });
+    back.addEventListener("click", function () { renderStep1(); focusModalTitle(); });
     var confirm = el("button", "sm-confirm" + (modalSelected === "discard" ? " danger" : ""),
       modalSelected === "merge" ? "Gộp tiến độ" : "Loại bỏ tiến độ trên máy");
     confirm.id = "syncModalConfirm"; confirm.setAttribute("type", "button");
@@ -665,8 +676,8 @@
     later.id = "syncModalLater"; later.setAttribute("type", "button");
     later.addEventListener("click", function () { closeChoices("later"); });
     card.appendChild(later);
-    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; card.appendChild(busy);
-    var err = el("p", "hidden"); err.id = "syncModalError"; card.appendChild(err);
+    var busy = el("p", "hidden"); busy.id = "syncModalBusy"; busy.setAttribute("aria-live", "polite"); card.appendChild(busy);
+    var err = el("p", "hidden"); err.id = "syncModalError"; err.setAttribute("role", "alert"); card.appendChild(err);
   }
   function openChoices() {
     if (!pendingChoice) return Promise.resolve({ shown: false, reason: "no-pending" });
@@ -674,6 +685,7 @@
     modalSelected = "merge";
     renderStep1();
     m.overlay.classList.remove("hidden");
+    focusModalTitle();
     m.banner.classList.add("hidden");
     m.toast.classList.add("hidden");
     return new Promise(function (resolve) {
