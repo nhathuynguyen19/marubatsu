@@ -142,6 +142,11 @@ CONTENT_ONLY_DIR = os.path.join(FE, 'content-only')
 # phong khi can, khong dung trong build).
 AUTH_PAGES = {'login', 'register', 'forgot-password', 'reset-password',
               'verify-email', '404'}
+
+# Trang landing doc lap (Chu tich duyet mock A 14:57 13/12): /gioi-thieu
+# dung layout-landing.html (header landing gon + footer + modal Gop y),
+# KHONG sidebar/tabbar mobile/header app. Counts dong/SEO/OG giu nguyen.
+STANDALONE_PAGES = {'gioi-thieu'}
 # (Admin da ve layout chung tu 10/12 — giam doc giao: huy quyet dinh doc lap
 # 12:00 rieng cho Admin; Admin dung layout chung nhu trang chinh, khong con
 # lop body page-auth nua. Login/register/forgot/reset/404 van doc lap.)
@@ -273,8 +278,16 @@ def build_one(slug, layout, partials):
     html = html.replace('@@BODY_CLASS@@', ' page-auth' if is_auth else '')
     html = html.replace('@@SIDEBAR@@', partials['sidebar'])
     html = html.replace('@@HEADER@@', partials['header'])
-    html = html.replace('@@FOOTER@@', partials['footer'])
+    html = html.replace('@@HEADER_LANDING@@', partials['header-landing'])
+    footer = partials['footer']
+    if slug in STANDALONE_PAGES:
+        # Landing khong tabbar: bo dem pb-24; khong trung link Gioi thieu
+        # trong footer cua chinh trang gioi thieu.
+        footer = footer.replace('pt-5 pb-24 md:pb-8', 'pt-5 pb-8')
+        footer = re.sub(r'\s*<a id="footerGioiThieuLink"[^>]*>.*?</a>', '', footer)
+    html = html.replace('@@FOOTER@@', footer)
     html = html.replace('@@BOTTOMNAV@@', partials['bottomnav'])
+    html = html.replace('@@FEEDBACK_MODAL@@', partials['feedback-modal'])
     html = html.replace('@@CONTENT@@', content)
     html = html.replace('@@SCRIPTS@@',
                         (modals + '\n' + scripts).strip('\n') if (modals or scripts)
@@ -315,15 +328,22 @@ def build_content_only(slug):
 
 def main():
     layout = read(os.path.join(SRC, 'layout.html'))
+    layout_landing = read(os.path.join(SRC, 'layout-landing.html'))
     partials = {}
-    for name in ('sidebar', 'header', 'bottomnav', 'footer'):
+    for name in ('sidebar', 'header', 'header-landing', 'bottomnav',
+                 'footer', 'feedback-modal'):
         partials[name] = read(os.path.join(PARTIALS, name + '.html')).strip('\n')
+    # Modal Gop y tach partial rieng: trang app gan sau sidebar (vi tri cu),
+    # landing gan qua slot @@FEEDBACK_MODAL@@ trong layout-landing.
+    partials['sidebar'] = partials['sidebar'] + '\n\n' + partials['feedback-modal']
     for slug in sorted(PAGES):
         out_name, _ = PAGES[slug]
-        html = build_one(slug, layout, partials)
+        html = build_one(slug, layout_landing if slug in STANDALONE_PAGES
+                         else layout, partials)
         with open(os.path.join(FE, out_name), 'w', encoding='utf-8') as fh:
             fh.write(html)
-        tag = 'auth   ' if slug in AUTH_PAGES else 'chung  '
+        tag = ('landing' if slug in STANDALONE_PAGES else
+               'auth   ' if slug in AUTH_PAGES else 'chung  ')
         print('%-24s <- src/content/%s/index.html [%s] (%d byte)' % (out_name, slug, tag, len(html)))
     os.makedirs(CONTENT_ONLY_DIR, exist_ok=True)
     for slug in CONTENT_ONLY_SLUGS:

@@ -89,7 +89,7 @@ jobs:
           tests/test_cache_html_lookup_ranking_safe.py
           tests/test_cache_kanojo_guest_delta.py
           tests/test_lesson_index_cache_regression.py
-          tests/test_seo.py
+          tests/test_seo.py tests/test_gioi_thieu_standalone_regression.py
           tests/test_pttkhttt_api_catalog.py
           tests/test_pttkhttt_database_catalog.py
           tests/test_pttkhttt_account_ranking_catalog.py
