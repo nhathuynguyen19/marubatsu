@@ -40,9 +40,12 @@ _COLS = (
 
 
 def _drop_fk_on_column(column: str) -> None:
+    # asyncpg khong nhan bind param trong DO $$ (server expects 0
+    # arguments) nen inline ten cot da kiem duyet tu _COLS.
+    assert column in {c for c, _ in _COLS}
     op.execute(
         sa.text(
-            """
+            f"""
             DO $$
             DECLARE r record;
             BEGIN
@@ -55,7 +58,7 @@ def _drop_fk_on_column(column: str) -> None:
                  AND att.attnum = ANY (con.conkey)
                 WHERE rel.relname = 'user_study_state'
                   AND con.contype = 'f'
-                  AND att.attname = :column
+                  AND att.attname = '{column}'
               LOOP
                 EXECUTE format(
                   'ALTER TABLE user_study_state DROP CONSTRAINT %I',
@@ -64,7 +67,7 @@ def _drop_fk_on_column(column: str) -> None:
               END LOOP;
             END $$;
             """
-        ).bindparams(column=column)
+        )
     )
 
 
