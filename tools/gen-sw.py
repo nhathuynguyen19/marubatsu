@@ -46,6 +46,7 @@ shell = [
     'content-only/kanji.html', 'content-only/ranking.html',
     'content-only/lookup.html', 'content-only/add-words.html',
     'content-only/kana.html', 'content-only/admin.html', 'content-only/chatbot.html',
+    'content-only/profile.html',
 ] + fonts + data
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —
 # phai dam bao khong co trung lap.
