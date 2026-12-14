@@ -83,7 +83,10 @@ def test_admin_api_ui_and_client_wiring_static():
     assert "/chatbot/prompt" in chatbot
     assert "If-None-Match" in chatbot
     assert "resetActiveSystemPrompt" in chatbot
-    assert chatbot.count("activeSystemPrompt + SUGGESTION") == 2
+    # Toggle goi y (01:31 15/12): khoi goi y chi kem khi bat,
+    # ca duong tool lan legacy.
+    assert chatbot.count("SUGGESTION_ANSWER_INSTRUCTION : '')") == 2
+    assert chatbot.count("suggestionsEnabled !== false") >= 2
     assert "(?<=" not in chatbot and "(?<!" not in chatbot
 
 
