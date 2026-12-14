@@ -1,9 +1,9 @@
 """V35: lựa chọn ẩn khỏi bảng xếp hạng (Chủ tịch duyệt 14/12).
 
-ranking_public NULL = chưa chốt mặc định (quyết riêng); hành vi
-hiện hành công khai giữ nguyên cho tới khi người dùng tự tắt.
-False = ẩn tên/ảnh/điểm khỏi bảng + league công khai, điểm riêng
-vẫn giữ. Không backfill vì mặc định chưa chốt.
+ranking_public NULL = mặc định hiện công khai (Chủ tịch chốt
+14/12/2026); tài khoản cũ/mới đều hiện cho tới khi người dùng tự
+tắt trong Hồ sơ. False = ẩn tên/ảnh/điểm khỏi bảng + league công
+khai, điểm riêng vẫn giữ. Không backfill: NULL đã là mặc định hiện.
 """
 
 import sqlalchemy as sa
