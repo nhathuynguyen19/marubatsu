@@ -99,4 +99,4 @@ jobs:
           tests/test_query_param_bounds.py tests/test_body_bounds.py
           tests/test_admin_content_body_bounds.py tests/test_auth_feedback_body_bounds.py
           tests/test_password_bounds.py tests/test_payload_guard.py
-          tests/test_checkpoint_size_bound.py
+          tests/test_checkpoint_size_bound.py tests/test_path_param_bounds.py
