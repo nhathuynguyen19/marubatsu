@@ -2413,6 +2413,19 @@
    * provider de giu phan da tra loi do khi nguoi dung bam Stop.
    * mergeStreamDelta gop delta content + tool_calls (theo index)
    * vao acc {content, toolCalls:[{id,name,arguments}]}. */
+  /* Khoi goi y cuoi la moc final that: system prompt yeu cau moi
+   * cau tra loi cuoi gui kem dung mot khoi
+   * <<<MARUBATSU_SUGGESTIONS>>>...<<<END_MARUBATSU_SUGGESTIONS>>>.
+   * Da thay END + phan dap an truoc do thi cau tra loi da hoan
+   * chinh du provider chua gui [DONE]/finish_reason/chua dong
+   * socket (Chu tich bao 01:07 15/12: final + Nguon + goi y da
+   * hien ma van "Dang suy nghi", sau do bi thay cau tra loi khac). */
+  function isFinalAnswerText(raw) {
+    var text = String(raw || '');
+    var m = /<<<MARUBATSU_SUGGESTIONS>>>[\s\S]*?<<<END_MARUBATSU_SUGGESTIONS>>>/
+      .exec(text);
+    return !!(m && text.slice(0, m.index).trim());
+  }
   function mergeStreamDelta(acc, json) {
     acc = acc || { content: '', toolCalls: [] };
     var choice = json && json.choices && json.choices[0];
@@ -2430,6 +2443,9 @@
       }).join('');
     }
     if (typeof content === 'string') acc.content += content;
+    if (acc.content && isFinalAnswerText(acc.content)) {
+      acc.finalAnswer = true;
+    }
     (delta.tool_calls || []).forEach(function (tc) {
       var idx = tc.index != null ? tc.index : acc.toolCalls.length;
       var cur = acc.toolCalls[idx] ||
@@ -3425,7 +3441,8 @@
     getActiveSystemPromptVersion: getActiveSystemPromptVersion,
     PROVIDERS: PROVIDERS,
     providerRequest: providerRequest, parseProviderResponse: parseProviderResponse,
-    mergeStreamDelta: mergeStreamDelta, visiblePartialText: visiblePartialText,
+    mergeStreamDelta: mergeStreamDelta, isFinalAnswerText: isFinalAnswerText,
+    visiblePartialText: visiblePartialText,
     partialAnswerText: partialAnswerText,
     contextMessage: contextMessage,
     usableModelAnswer: usableModelAnswer,
@@ -3801,9 +3818,15 @@
     }
     return refreshSuggestions('session');
   }
-  function captureAnswerSuggestions(raw) {
+  function captureAnswerSuggestions(raw, run) {
     var parsed = extractAnswerSuggestions(raw || '');
     if (parsed.suggestions.length) state.pendingSuggestions = parsed.suggestions;
+    /* Final da khoa: mot cau hoi chi mot final answer bat bien,
+     * tool/retry/error den muon khong ghi de (01:07 15/12). */
+    if (run && isFinalAnswerText(raw)) {
+      run.finalLocked = true;
+      if (!run.finalPartial) run.finalPartial = String(raw || '');
+    }
     return parsed.answer;
   }
   function installLocalHistoryCapture() {
@@ -3931,7 +3954,8 @@
     var run = { question: question, partial: '', stopped: false,
       controllers: [], thinking: null, details: null, summary: null,
       usedTools: null, hitDocs: null, index: null, hits: null,
-      recorded: false, started: Date.now() };
+      recorded: false, started: Date.now(),
+      finalLocked: false, finalPartial: '' };
     state.askRun = run;
     return run;
   }
@@ -3967,6 +3991,9 @@
    * cooldown moi bam duoc). Khong fallback legacy, khong retry tu
    * dong, khong danh dau key hong khi loi tam thoi. */
   function showAskError(run, question, err, existingEl) {
+    /* Loi den sau final da render/ghi: giu nguyen final, citation,
+     * goi y va context, khong gan note loi/thay cau tra loi. */
+    if (run && run.finalRendered) return true;
     state.askOutcome = 'error';
     var info = noteProviderError(err);
     recordUserOnce(run, question);
@@ -4186,6 +4213,10 @@
         var buf = '';
         var streamDone = false;
         function handleLine(line) {
+          /* Da chot terminal ([DONE]/finish_reason/final): chunk,
+           * tool hay loi den muon trong cung buffer bi bo qua,
+           * khong ghi de final da hien. */
+          if (streamDone) return;
           line = line.trim();
           if (line.indexOf('data:') !== 0) return;
           var data = line.slice(5).trim();
@@ -4197,12 +4228,28 @@
           if (data === '[DONE]') { streamDone = true; return; }
           var json;
           try { json = JSON.parse(data); } catch (e) { return; }
-          /* Chi du lieu that moi gia han timer idle; dong keepalive
-           * (": ping") khong tinh, tranh request ngam vo han. */
-          armTimer();
+          /* Chi delta that (content/tool_calls/finish_reason) moi
+           * gia han timer idle; keepalive/usage-only/rong khong
+           * tinh, tranh final da hien ma request ngam vo han. */
+          var choice0 = json && json.choices && json.choices[0];
+          var delta0 = choice0 && (choice0.delta || choice0.message);
+          var hasRealDelta = !!(choice0 && (choice0.finish_reason ||
+            (delta0 && (delta0.content ||
+              (delta0.tool_calls && delta0.tool_calls.length)))));
+          if (hasRealDelta) armTimer();
           mergeStreamDelta(acc, json);
           if (acc.finishReason) streamDone = true;
-          if (run && acc.content) {
+          if (acc.finalAnswer) {
+            /* Final hoan chinh: chot ngay, huy reader o pump(),
+             * khong cho [DONE]/finish_reason/socket dong. */
+            streamDone = true;
+            if (run && !run.finalPartial) {
+              run.finalLocked = true;
+              run.finalPartial = acc.content;
+            }
+          }
+          if (run && acc.content &&
+              !(run.finalPartial && run.finalPartial !== acc.content)) {
             run.partial = acc.content;
             renderPartial(run);
           }
@@ -4232,7 +4279,17 @@
               return finishStream();
             }
             return pump();
-          }, fail);
+          }, function (err) {
+            /* Provider khong [DONE]/finish_reason va im lang qua
+             * han idle sau khi da gui noi dung dung duoc: chot
+             * phan da hien lam final, khong bao loi/thay cau tra
+             * loi. Tool call do dang (chua final) van la loi. */
+            if (timedOut && acc.content && !acc.toolCalls.length &&
+                visiblePartialText(acc.content)) {
+              return finishStream();
+            }
+            return fail(err);
+          });
         }
         return pump();
       }, fail);
@@ -5210,10 +5267,17 @@ body.mb-chat-modal-open{overflow:hidden}
             toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: false,
             temperature: a.temperature, maxTokens: a.maxTokens },
           session, null, { extraMessages: extra, noTools: true });
+        if (run && run.finalLocked && run.finalPartial) {
+          var locked = sanitizeAnswer(
+            captureAnswerSuggestions(run.finalPartial, run),
+            Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
+          if (usableModelAnswer(locked)) return Promise.resolve(locked);
+          run.finalLocked = false; run.finalPartial = '';
+        }
         return fetchJson(req).then(function (json) {
           var rawFinal = parseProviderResponse(json);
           absorbCited(rawFinal);
-          var answer = sanitizeAnswer(captureAnswerSuggestions(rawFinal),
+          var answer = sanitizeAnswer(captureAnswerSuggestions(rawFinal, run),
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (usableModelAnswer(answer)) return answer;
           if (attempt < 1) return forcedFinal(attempt + 1);
@@ -5232,6 +5296,20 @@ body.mb-chat-modal-open{overflow:hidden}
           // trong panel: chi nhan cong cu tieng Viet o executeCalls.
           var calls = parseToolCalls(json);
           var msg = json.choices && json.choices[0] && json.choices[0].message;
+          var rawFirst = parseProviderResponse(json);
+          if (calls.length && rawFirst && isFinalAnswerText(rawFirst)) {
+            /* Vong tool tra ca final lan tool_calls den muon: giu
+             * final bat bien, khong chay tool/vong sau ghi de. */
+            /* Chay not tool den muon de hitDocs/citation that,
+             * nhung khong goi vong provider sau ghi de final. */
+            executeCalls(calls, msg);
+            absorbCited(rawFirst);
+            var finalAnswer = sanitizeAnswer(
+              captureAnswerSuggestions(rawFirst, run),
+              Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
+            if (usableModelAnswer(finalAnswer)) return finalAnswer;
+            if (run) { run.finalLocked = false; run.finalPartial = ''; }
+          }
           if (calls.length && n < a.toolRounds) {
             executeCalls(calls, msg);
             return round(n + 1);
@@ -5244,7 +5322,7 @@ body.mb-chat-modal-open{overflow:hidden}
           }
           var rawAnswer = parseProviderResponse(json);
           absorbCited(rawAnswer);
-          var answer = sanitizeAnswer(captureAnswerSuggestions(rawAnswer),
+          var answer = sanitizeAnswer(captureAnswerSuggestions(rawAnswer, run),
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (!usableModelAnswer(answer)) return forcedFinal(0);
           return answer;
@@ -5293,6 +5371,7 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     }).catch(function (err) {
       finishTimer();
+      if (run && run.finalRendered) return true;
       if ((err && err.stopped) || (run && run.stopped)) {
         /* Da dung: giu bong chat phan do + panel tool da xong,
          * khong roi ve legacy, khong xoa gi. */
@@ -5471,7 +5550,7 @@ body.mb-chat-modal-open{overflow:hidden}
                   .filter(function (d) { return d.id === id; })[0];
                 if (doc) hits.push({ doc: doc, score: 1 });
               });
-              return sanitizeAnswer(captureAnswerSuggestions(rawLegacy), hits.length ? hits : reqHits);
+              return sanitizeAnswer(captureAnswerSuggestions(rawLegacy, run), hits.length ? hits : reqHits);
             });
           }
           function showAnswer(answer, outside) {
@@ -5498,6 +5577,16 @@ body.mb-chat-modal-open{overflow:hidden}
             var reason = !answer ? 'empty'
               : validateAnswer(answer, hits, question);
             if (!reason) return showAnswer(answer, isOutsideAnswer(hits, question));
+            if (run && run.finalLocked && usableModelAnswer(answer)) {
+              /* Final da hien hoan chinh: hau kiem con danh dau
+               * thi gan nhan ngoai Marugoto, khong retry tra loi
+               * lai ghi de final/citation/goi y. */
+              return showAnswer(answer, isOutsideAnswer(hits, question) ||
+                reason === 'foreign-japanese');
+            }
+            if (run && run.finalLocked) {
+              run.finalLocked = false; run.finalPartial = '';
+            }
             // Hau kiem khong dat: goi lai model mot lan kem yeu cau
             // sua cu the; khong thay bang template san.
             if (!retried) {
@@ -5532,6 +5621,7 @@ body.mb-chat-modal-open{overflow:hidden}
         });
       }).catch(function (err) {
         finishThinkingPanel();
+        if (run && run.finalRendered) return;
         if ((err && err.stopped) || (run && run.stopped)) {
           finalizeStopped(run);
           return;
