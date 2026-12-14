@@ -27,7 +27,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', '"Noto Sans JP"', 'sans-serif'],
-        jp: ['"Noto Sans JP"', '"Be Vietnam Pro"', 'sans-serif'],
+        jp: ['"Klee One"', '"Noto Sans JP"', '"Be Vietnam Pro"', 'sans-serif'],
         fraunces: ['Fraunces', 'serif'],
         mincho: ['"Shippori Mincho B1"', 'serif'],
         shippori: ['"Shippori Mincho B1"', 'serif'],

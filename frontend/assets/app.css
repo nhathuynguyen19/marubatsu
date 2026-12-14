@@ -1938,7 +1938,7 @@ html,
 }
 
 .font-jp {
-  font-family: "Noto Sans JP", "Be Vietnam Pro", sans-serif;
+  font-family: "Klee One", "Noto Sans JP", "Be Vietnam Pro", sans-serif;
 }
 
 .font-mincho {
@@ -3211,4 +3211,11 @@ h5,
 h6 {
   font-family: 'Fraunces', 'Shippori Mincho B1', 'Noto Serif JP', serif !important;
   font-weight: 600 !important;
+}
+
+/* Chu Nhat doc/hoc (.font-jp) Klee One 600 that, khoa weight tranh
+   faux-bold (nguon: tools/input.css). */
+.font-jp {
+  font-weight: 600;
+  font-synthesis: none;
 }

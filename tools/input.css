@@ -39,3 +39,14 @@ h6 {
   font-family: 'Fraunces', 'Shippori Mincho B1', 'Noto Serif JP', serif !important;
   font-weight: 600 !important;
 }
+
+/* Chu Nhat doc/hoc (.font-jp: modal Kanji, tra cuu, ngu phap, kana,
+   danh sach Kanji, them tu) dung Klee One 600 that nhu the hoc
+   (Chu tich chon E 01:20 + bo sung modal Kanji 01:42 15/12/2026).
+   Khoa weight 600 ngoai @layer: utility font-bold/extrabold tren
+   face 600 duy nhat gay faux-bold lem net; tieng Viet/tieu de
+   h1-h6 khong doi (glyph Viet fallback Be Vietnam Pro trong stack). */
+.font-jp {
+  font-weight: 600;
+  font-synthesis: none;
+}

@@ -106,7 +106,7 @@
 
   function el(id) { return document.getElementById(id); }
 
-  function setRow(id, label, value) {
+  function setRow(id, label, value, jpValue) {
     var row = el(id);
     if (!row) return;
     row.textContent = "";
@@ -115,7 +115,14 @@
     lab.className = "text-gray-400 dark:text-gray-500";
     lab.textContent = label + ": ";
     row.appendChild(lab);
-    row.appendChild(document.createTextNode(value || "—"));
+    if (jpValue) {
+      var val = document.createElement("span");
+      val.className = "font-jp";
+      val.textContent = value || "—";
+      row.appendChild(val);
+    } else {
+      row.appendChild(document.createTextNode(value || "—"));
+    }
   }
 
   var copyToastTimer = null;
@@ -244,7 +251,7 @@
       if (ch === current.char) b.setAttribute("aria-current", "true");
       b.style.cssText = "min-width:44px;min-height:44px;padding:6px 10px;border-radius:10px;" +
         "border:1px solid " + (ch === current.char ? "#D97706" : "rgba(128,128,128,.35)") + ";" +
-        "font-size:20px;font-weight:700;background:" +
+        "font-size:20px;font-weight:600;background:" +
         (ch === current.char ? "rgba(217,119,6,.12)" : "transparent") + ";cursor:pointer";
       b.addEventListener("click", function () {
         open(ch, {
@@ -270,8 +277,8 @@
       hvRow.classList.toggle("hidden", !item.hanVietMeaning);
       setRow("kanjiModalHanVietMeaning", "Nghĩa Hán-Việt", item.hanVietMeaning || "");
     }
-    setRow("kanjiModalOn", "Âm On", item.on);
-    setRow("kanjiModalKun", "Âm Kun", item.kun);
+    setRow("kanjiModalOn", "Âm On", item.on, true);
+    setRow("kanjiModalKun", "Âm Kun", item.kun, true);
     var meta = el("kanjiModalMeta");
     if (meta) meta.textContent = item.strokes ? item.strokes + " nét" : "";
     var ctx = el("kanjiModalContext");
