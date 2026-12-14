@@ -166,7 +166,7 @@
         <div class="relative flex-1 min-w-0 sm:flex-none">
           <button id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
             <span id="courseLabel" class="truncate min-w-0">Khóa</span>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div id="courseMenu" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg overflow-hidden z-40">
             <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
@@ -629,6 +629,7 @@
     });
     var meta = (p.course ? p.course + ' · ' : '') + (p.lessonName || '');
     var meaning = shortMeaningOf(p);
+    var detailId = 'grammar-detail-' + encodeURIComponent(String(p.id == null ? '' : p.id)).replace(/%/g, '_');
     return '<article class="grammar-card rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5" data-id="' + esc(p.id) + '">'
       + '<div class="flex items-center gap-2 flex-wrap">'
       + '<span class="inline-block rounded-full bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-xs font-semibold px-3 py-1">' + hl(meta) + '</span>'
@@ -638,12 +639,12 @@
       + (meaning ? '<p class="text-[15px] mt-1">' + hl(meaning) + '</p>' : '')
       + '<p class="font-jp rounded-lg bg-brand-soft dark:bg-brand-softdark text-brand dark:text-[#B9C8E2] text-[15px] px-3.5 py-2.5 mt-3">' + hl(formulaOf(p)) + '</p>'
       + '<div class="flex items-center justify-between gap-2 mt-3">'
-      + '<button type="button" class="grammar-open flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" aria-label="Mở chi tiết điểm ngữ pháp">Xem chi tiết</button>'
-      + '<button type="button" class="grammar-toggle flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="Mở rộng điểm ngữ pháp">'
+      + '<button type="button" class="grammar-open flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" aria-label="Xem chi tiết điểm ngữ pháp: ' + esc(p.title) + '">Xem chi tiết</button>'
+      + '<button type="button" class="grammar-toggle flex items-center gap-1 text-sm font-medium text-brand dark:text-brand-bright" data-title="' + esc(p.title) + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-controls="' + detailId + '" aria-label="' + (expanded ? 'Thu gọn ' : 'Mở rộng ') + esc(p.title) + '">'
       + '<span>' + (expanded ? 'Thu gọn' : 'Mở rộng') + '</span>'
       + '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
       + '</button></div>'
-      + '<div class="grammar-detail' + (expanded ? '' : ' hidden') + '">'
+      + '<div id="' + detailId + '" class="grammar-detail' + (expanded ? '' : ' hidden') + '">'
       + '<hr class="border-[#EDEDED] dark:border-[#262626] my-3">'
       + (p.usage ? '<p class="text-[15px]">' + hl(p.usage) + '</p>' : '')
       + (exHtml ? '<div class="mt-2">' + exHtml + '</div>' : '')
@@ -848,10 +849,22 @@
     if (grammarModalOpener && document.contains(grammarModalOpener)) grammarModalOpener.focus();
     grammarModalOpener = null;
   }
+  function trapGrammarModalTab(e){
+    var focusable = Array.prototype.slice.call(grammarModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !grammarModal.contains(document.activeElement))) {
+      e.preventDefault(); focusable[focusable.length - 1].focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !grammarModal.contains(document.activeElement))) {
+      e.preventDefault(); focusable[0].focus();
+    }
+  }
   document.getElementById('grammarModalClose').addEventListener('click', closeGrammarModal);
   document.getElementById('grammarModalBackdrop').addEventListener('click', closeGrammarModal);
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && grammarModal && !grammarModal.classList.contains('hidden')) closeGrammarModal();
+    if (e.key === 'Tab' && grammarModal && !grammarModal.classList.contains('hidden')) trapGrammarModalTab(e);
   });
 
   grid.addEventListener('click', function(e){
@@ -871,6 +884,7 @@
     var nowExpanded = detail.classList.contains('hidden');
     detail.classList.toggle('hidden', !nowExpanded);
     btn.setAttribute('aria-expanded', String(nowExpanded));
+    btn.setAttribute('aria-label', (nowExpanded ? 'Thu gọn ' : 'Mở rộng ') + (btn.dataset.title || 'điểm ngữ pháp'));
     var label = btn.querySelector('span');
     if (label) label.textContent = nowExpanded ? 'Thu gọn' : 'Mở rộng';
     expandedIds[card.dataset.id] = nowExpanded;

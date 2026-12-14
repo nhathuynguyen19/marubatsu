@@ -331,9 +331,21 @@
     var item = items.filter(function (it) { return String(it.id) === card.dataset.id; })[0];
     if (item) openModal(item, card);
   });
+  function trapFoundationModalTab(e) {
+    var focusable = Array.prototype.slice.call(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+      e.preventDefault(); focusable[focusable.length - 1].focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+      e.preventDefault(); focusable[0].focus();
+    }
+  }
   document.getElementById('foundationModalClose').addEventListener('click', closeModal);
   document.getElementById('foundationModalBackdrop').addEventListener('click', closeModal);
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !modal.classList.contains('hidden')) { trapFoundationModalTab(e); return; }
     if (e.key !== 'Escape') return;
     if (!modal.classList.contains('hidden')) { closeModal(); return; }
     if (!groupMenu.classList.contains('hidden')) {
