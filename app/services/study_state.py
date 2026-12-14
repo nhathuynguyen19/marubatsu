@@ -29,6 +29,20 @@ from .errors import NotFoundError, ValidationError
 _UNSET: object = object()
 
 
+def clean_scope_key(scope_key: str) -> str:
+    """Chuẩn hóa scope_key: cắt khoảng trắng hai đầu, chặn trống.
+
+    PK là (user_id, scope_key) nên " study " và "study" là hai
+    dòng riêng, hai máy lệch vị trí học/checkpoint; scope_key
+    toàn khoảng trắng truthy nên lọt thành dòng rác. Khoảng
+    trắng bên trong giữ nguyên (vẫn là scope khác).
+    """
+    cleaned = (scope_key or "").strip()
+    if not cleaned:
+        raise ValidationError("mỗi trạng thái phải có scope_key")
+    return cleaned
+
+
 class StudyStateService(Protocol):
     """Vị trí đang học + tùy chọn, đồng bộ theo tài khoản (§4.6)."""
 
@@ -110,7 +124,9 @@ class DefaultStudyStateService(ServiceBase):
     async def get_state(
         self, user_id: UUID, scope_key: str
     ) -> UserStudyState | None:
-        return await self._study_states.get_by_user_scope(user_id, scope_key)
+        return await self._study_states.get_by_user_scope(
+            user_id, clean_scope_key(scope_key)
+        )
 
     async def list_states(
         self, user_id: UUID, *, offset: int = 0, limit: int = 100
@@ -138,6 +154,7 @@ class DefaultStudyStateService(ServiceBase):
         sound_on: bool | None | object = _UNSET,
         sound_volume: float | None | object = _UNSET,
     ) -> UserStudyState:
+        scope_key = clean_scope_key(scope_key)
         if write_mode is not _UNSET and write_mode not in (
             None,
             "guide",
@@ -293,6 +310,7 @@ class DefaultStudyStateService(ServiceBase):
 
     @atomic
     async def reset_state(self, user_id: UUID, scope_key: str) -> None:
+        scope_key = clean_scope_key(scope_key)
         state = await self._study_states.get_by_user_scope(
             user_id, scope_key
         )

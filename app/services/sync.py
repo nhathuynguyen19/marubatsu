@@ -93,6 +93,7 @@ from .catalog_versions import (
 )
 from .common import ServiceBase, atomic
 from .errors import ValidationError
+from .study_state import clean_scope_key
 
 _log = logging.getLogger("marubatsu.sync")
 
@@ -705,8 +706,10 @@ class DefaultSyncService(ServiceBase):
 
     @staticmethod
     def _validate_state_item(item: StatePushItem) -> None:
-        if not item.scope_key:
-            raise ValidationError("mỗi trạng thái phải có scope_key")
+        # " study " va "study" la hai dong PK khac nhau neu ghi
+        # nguyen van; chuan hoa nhu save_state, toan khoang trang
+        # bi chan thay vi thanh dong rac.
+        item.scope_key = clean_scope_key(item.scope_key)
         if len(item.scope_key) > 100:
             raise ValidationError(
                 "scope_key tối đa 100 ký tự, "
