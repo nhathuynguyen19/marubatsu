@@ -28,7 +28,7 @@ def test_guest_footer_only_entry():
     # Chong spam giu nguyen: rate limit 5/hour o API feedback.
     assert '@limiter.limit("5/hour")' in read('app/routers/feedback.py')
 def test_context_chip_payload():
-    l = read('frontend/assets/layout.js'); s = read('frontend/src/partials/sidebar.html')
+    l = read('frontend/assets/layout.js'); s = read('frontend/src/partials/feedback-modal.html')
     assert 'feedbackContextChip' in s and 'feedbackContextClear' in s
     # Modal phai tren ke sach/header (z-20)/sidebar (z-30)/bottomnav (z-50):
     # z-index inline vi class z-[90] khong ton tai trong app.css da build.
