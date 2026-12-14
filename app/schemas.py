@@ -810,7 +810,7 @@ class RegisterIn(BaseModel):
     # name String(100); captcha là payload base64 ALTCHA.
     username: str = Field(max_length=30)
     email: str = Field(max_length=254)
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
     name: str | None = Field(default=None, max_length=100)
     captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
     # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
@@ -833,7 +833,9 @@ class RegisterIn(BaseModel):
 
 class LoginIn(BaseModel):
     email: str = Field(max_length=254)
-    password: str
+    # Trần rộng chống payload khổng lồ vào bcrypt; mật khẩu cũ dài
+    # hơn luật mới vẫn đăng nhập được (login không kiểm luật mới).
+    password: str = Field(max_length=256)
     # device_label khớp cột refresh_tokens String(100).
     device_label: str | None = Field(default=None, max_length=100)
     captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
@@ -854,26 +856,26 @@ class ResendVerificationIn(BaseModel):
 
 class ResetPasswordIn(BaseModel):
     token: str = Field(max_length=128)
-    new_password: str = Field(min_length=8)
+    new_password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
 
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str = Field(min_length=8)
+    current_password: str = Field(max_length=256)  # trần rộng như LoginIn
+    new_password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
 
 
 class DeleteAccountIn(BaseModel):
     """Body cho DELETE /auth/me — bắt buộc nhập mật khẩu hiện tại
     để xác nhận (audit pháp lý, mục 2)."""
 
-    password: str
+    password: str = Field(max_length=256)  # trần rộng như LoginIn
 
 
 class CreateUserIn(BaseModel):
     """Admin tạo tài khoản (Đ15). Không cần CAPTCHA (chỉ admin gọi)."""
 
     email: str = Field(max_length=254)
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=72)  # luật service: tối đa 72 byte
     name: str | None = Field(default=None, max_length=100)
     username: str | None = Field(default=None, max_length=30)
     # role khớp cột String(10); enum user/admin vẫn do service kiểm
