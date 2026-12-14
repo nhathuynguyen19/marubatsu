@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.models import User
 from app.schemas import (
@@ -155,8 +155,8 @@ async def save_sidebar(
 
 @router.get("/states", response_model=list[UserStudyStateOut])
 async def list_states(
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),
 ):

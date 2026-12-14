@@ -171,8 +171,8 @@ async def lookup_filters(
 
 @router.get("/courses", response_model=list[CourseOut])
 async def list_courses(
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_courses(offset=offset, limit=limit)
@@ -204,8 +204,8 @@ async def get_course(
 )
 async def list_lessons(
     course_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_lessons(
@@ -215,8 +215,8 @@ async def list_lessons(
 
 @router.get("/lessons", response_model=list[LessonOut])
 async def list_all_lessons(
-    offset: int = 0,
-    limit: int = 1000,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(1000, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Mọi bài công khai mọi khóa — frontend nạp lại cả nhóm
@@ -241,8 +241,8 @@ async def get_lesson(
 )
 async def list_words_in_lesson(
     lesson_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     has_kanji: bool | None = None,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -266,8 +266,8 @@ async def list_words_in_lesson(
 )
 async def list_grammar_in_lesson(
     lesson_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_grammar_in_lesson(
@@ -306,8 +306,8 @@ async def get_word(
 )
 async def list_occurrences_of_word(
     word_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_occurrences_of_word(
@@ -321,8 +321,8 @@ async def list_occurrences_of_word(
 )
 async def list_characters_of_word(
     word_id: UUID,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     return await catalog.list_characters_of_word(
@@ -337,8 +337,8 @@ async def list_grammar_by_course(
     q: str | None = None,
     tag: str | None = None,
     light: bool = False,
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Lọc/tìm ngữ pháp khóa/bài/nhãn + q; light=true thẻ nhẹ V28.
@@ -517,13 +517,13 @@ async def list_characters(
     type: str | None = Query(
         None, pattern="^(kanji|hiragana|katakana)$"
     ),
-    offset: int = 0,
-    limit: int = 100,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Ký tự viết theo loại; không truyền `type` thì trả tất cả các
     loại. `limit` mặc định 100 như trước — muốn tải hết 1 lần thì
-    truyền `limit` lớn (vd 2000, không có trần chặn).
+    truyền `limit` lớn (tối đa 2000).
     """
     return await catalog.list_characters(
         type, offset=offset, limit=limit
