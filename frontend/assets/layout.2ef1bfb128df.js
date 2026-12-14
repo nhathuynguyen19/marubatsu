@@ -74,7 +74,7 @@
     'body.sidebar-collapsed .side-logo-text { display: none; }' +
     'body.sidebar-collapsed .side-theme-pill { justify-content: center; padding-left: 0; padding-right: 0; }' +
     /* Nhom Hoc: div (1) #studyNavGroup chua button Hoc + div (2)
-     * #studyNavSub chua 6 sub-tab. Div (2) an/hien theo
+     * #studyNavSub chua 5 sub-tab. Div (2) an/hien theo
      * data-expanded cua div (1) (Chu tich chot cau truc 12/12);
      * hover/focus div (1) khi dang dong thi expanded=true tam thoi,
      * bam button thi doi trang thai co dinh (layout.js muc 4). */
@@ -85,8 +85,7 @@
     'body.study-collapsed #sidebar [data-nav="grammar"],' +
     'body.study-collapsed #sidebar [data-nav="foundations"],' +
     'body.study-collapsed #sidebar [data-nav="kanji"],' +
-    'body.study-collapsed #sidebar [data-nav="kana"],' +
-    'body.study-collapsed #sidebar [data-nav="ranking"] { display: none !important; }' +
+    'body.study-collapsed #sidebar [data-nav="kana"] { display: none !important; }' +
     /* Thu gon sidebar: muc con bo margin trai de icon khong bi day ra
        ngoai (Xep hang khong vao duoc khi thu gon — Chu tich bao 11/12). */
     'body.sidebar-collapsed #sidebar .side-nav-item { margin-left: 0 !important; }' +
@@ -104,24 +103,21 @@
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"],' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"],' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"],' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"] {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"] {' +
     'position: relative; margin-left: 28px !important; }' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before {' +
     'content: ""; position: absolute; left: -16px; top: -4px; bottom: -4px;' +
     'border-left: 1px solid #E5E7EB; }' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before { bottom: 50%; }' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
     'body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after,' +
-    'body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after {' +
     'content: ""; position: absolute; left: -16px; top: 50%; width: 12px;' +
     'border-top: 1px solid #E5E7EB; }' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::before,' +
@@ -129,13 +125,11 @@
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::before,' +
-    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::before,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="vocab"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="grammar"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="foundations"]::after,' +
     'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kanji"]::after,' +
-    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after,' +
-    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="ranking"]::after {' +
+    'html.dark body:not(.sidebar-collapsed) #sidebar [data-nav="kana"]::after {' +
     'border-color: #333333; }' +
     '}' +
     /* Tablet 768-1023: nav padding nho hon desktop 4px va muc con
@@ -151,30 +145,27 @@
     '}' +
     /* Thu gon sidebar (Chu tich duyet them hinh 11/12): chi con icon,
        vien doc VAN GIU o nhom subtab Hoc, icon subtab thut vao mot
-       chut, gach ngang ngan noi vao vien doc, du Xep hang, re chuot
+       chut, gach ngang ngan noi vao vien doc, du Bang chu cai, re chuot
        hien ten muc (title). */
     'body.sidebar-collapsed #sidebar [data-nav="vocab"],' +
     'body.sidebar-collapsed #sidebar [data-nav="grammar"],' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"],' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"],' +
-    'body.sidebar-collapsed #sidebar [data-nav="kana"],' +
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"] {' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"] {' +
     'position: relative; margin-left: 14px !important; }' +
     'body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="grammar"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
-    'body.sidebar-collapsed #sidebar [data-nav="kana"]::before,' +
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before {' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"]::before {' +
     'content: ""; position: absolute; left: -8px; top: -4px; bottom: -4px;' +
     'border-left: 1px solid #E5E7EB; }' +
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::before { bottom: 50%; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"]::before { bottom: 50%; }' +
     'body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
     'body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
     'body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
     'body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
-    'body.sidebar-collapsed #sidebar [data-nav="kana"]::after,' +
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
+    'body.sidebar-collapsed #sidebar [data-nav="kana"]::after {' +
     'content: ""; position: absolute; left: -8px; top: 50%; width: 6px;' +
     'border-top: 1px solid #E5E7EB; }' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::before,' +
@@ -182,14 +173,26 @@
     'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::before,' +
-    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::before,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="vocab"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="grammar"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="foundations"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
-    'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::after,' +
-    'html.dark body.sidebar-collapsed #sidebar [data-nav="ranking"]::after {' +
-    'border-color: #333333; }';
+    'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::after {' +
+    'border-color: #333333; }' +
+    /* Xep hang cap chinh: rail thu gon van co nhan nho duoi cup de
+       tablet 72px doc duoc, khong nam trong cay nhom Hoc. */
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"] { flex-direction: column; gap: 2px; padding-top: 6px; padding-bottom: 6px; }' +
+    'body.sidebar-collapsed #sidebar [data-nav="ranking"] .mb-ranking-label { display: block !important; font-size: 10px; line-height: 1.1; }' +
+    /* Mobile (<768px): header B + tabbar an/hien theo cuon (main #531,
+       port ve dev de bong bong chatbot dong bo). Chi transform. */
+    '@media (max-width: 767px) {' +
+    '#appHeader, #bottomNav { transition: transform .22s ease; }' +
+    '#appHeader.mb-chrome-hidden { transform: translateY(-100%); }' +
+    '#bottomNav.mb-chrome-hidden { transform: translateY(100%); }' +
+    '}' +
+    '@media (prefers-reduced-motion: reduce) {' +
+    '#appHeader, #bottomNav { transition: none; }' +
+    '}';
   var styleEl = document.createElement('style');
   styleEl.textContent = collapseCss;
   document.head.appendChild(styleEl);
@@ -546,7 +549,7 @@
     }
     /* Nhom Hoc sidebar (Chu tich chot cau truc 12/12): div (1)
      * #studyNavGroup chua button Hoc + div (2) #studyNavSub chua 6
-     * sub-tab (/study, /grammar, /foundations, /kanji, /kana, /ranking).
+     * sub-tab (/study, /grammar, /foundations, /kanji, /kana); Xep hang cap chinh ngoai nhom.
      * Div (2) an/hien theo data-expanded cua div (1): expanded=false
      * thi an, true thi hien (CSS muc 2). Bam button doi trang thai
      * co dinh + luu localStorage; dang o trang trong nhom Hoc thi
@@ -559,7 +562,7 @@
     if (studyGroupEl && studyParent) {
       var STUDY_KEY = 'marubatsu-study-collapsed';
       var path = window.location.pathname;
-      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/kana' || path === '/ranking');
+      var onStudyPage = (path === '/study' || path === '/grammar' || path === '/foundations' || path === '/kanji' || path === '/kana');
       var baseCollapsed = false;
       try { baseCollapsed = localStorage.getItem(STUDY_KEY) === '1'; } catch (e) {}
       if (onStudyPage) baseCollapsed = false;
@@ -593,7 +596,7 @@
         });
       });
       /* Ban phim: focus vao button/sub-tab trong div (1) thi mo tam
-       * thoi nhu hover de Tab toi duoc ca 6 muc ke ca khi dong co
+       * thoi nhu hover de Tab toi duoc ca 5 muc ke ca khi dong co
        * dinh; focus ra ngoai div (1) thi tra ve co dinh, tru khi
        * chuot van dang hover div (1). */
       studyGroupEl.addEventListener('focusin', function () {
@@ -660,6 +663,75 @@
         studySubMenu.addEventListener('mouseleave', closePopupSoon);
       });
     }
+
+    /* Mobile (<768px): header B + tabbar an khi luot len (cuon xuong),
+       hien lai khi keo xuong (cuon len), port tu main #531. Bong bong
+       chatbot doc body.mb-tabbar-hidden de ha xuong safe-area khi
+       tabbar an, van hien/bam duoc. Sheet chatbot mo thi khoa trang
+       thai chrome; dong sheet khoi phuc dung trang thai truoc mo. */
+    (function wireMobileChromeScroll() {
+      var header = document.getElementById('appHeader');
+      var tabbar = document.getElementById('bottomNav');
+      if (!header && !tabbar) return;
+      var mq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+      var lastY = Math.max(0, window.scrollY || 0);
+      var downAcc = 0, upAcc = 0, ticking = false;
+      function setHidden(el, hidden) {
+        if (!el) return;
+        el.classList.toggle('mb-chrome-hidden', hidden);
+        if (el === tabbar && document.body) {
+          document.body.classList.toggle('mb-tabbar-hidden', hidden);
+        }
+        if (hidden) {
+          el.setAttribute('aria-hidden', 'true');
+          if ('inert' in el) el.inert = true;
+        } else {
+          el.removeAttribute('aria-hidden');
+          if ('inert' in el) el.inert = false;
+        }
+      }
+      function showAll() { setHidden(header, false); setHidden(tabbar, false); }
+      function update() {
+        ticking = false;
+        var y = Math.max(0, window.scrollY || 0);
+        var delta = y - lastY;
+        lastY = y;
+        if (document.body && (document.body.classList.contains('mb-chat-modal-open') ||
+            document.body.classList.contains('mb-chat-restoring-chrome'))) return;
+        if (!mq || !mq.matches) { showAll(); downAcc = 0; upAcc = 0; return; }
+        var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (y <= 8 || maxY - y <= 4) { showAll(); downAcc = 0; upAcc = 0; return; }
+        if (delta > 0) { downAcc += delta; upAcc = 0; }
+        else if (delta < 0) { upAcc += -delta; downAcc = 0; }
+        else return;
+        var focusInside = document.activeElement &&
+          ((header && header.contains(document.activeElement)) ||
+           (tabbar && tabbar.contains(document.activeElement)));
+        var popupOpen = studySubMenu && !studySubMenu.classList.contains('hidden');
+        if (downAcc > 24 && !focusInside) {
+          if (y > 70) setHidden(header, true);
+          if (y > 80) {
+            if (popupOpen) {
+              studySubMenu.classList.add('hidden');
+              if (studyTabBtn) studyTabBtn.setAttribute('aria-expanded', 'false');
+            }
+            setHidden(tabbar, true);
+          }
+        } else if (upAcc > 12) {
+          setHidden(tabbar, false);
+          if (upAcc > 24) setHidden(header, false);
+        }
+      }
+      window.addEventListener('scroll', function () {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+      }, { passive: true });
+      if (mq && mq.addEventListener) mq.addEventListener('change', function () {
+        lastY = Math.max(0, window.scrollY || 0); downAcc = 0; upAcc = 0; showAll();
+      });
+      window.addEventListener('popstate', function () {
+        if (!(document.body && document.body.classList.contains('mb-chat-modal-open'))) showAll();
+      });
+    })();
     syncThemeUI();
   }
 
