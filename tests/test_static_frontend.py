@@ -291,15 +291,24 @@ def test_content_only_10_views(client):
     r = client.get("/content-only/khong-co.html")
     assert r.status_code == 404
 def test_script_defer_bootstrap_head(client):
-    """Bootstrap head inline (theme + auth-gate), moi script ngoai defer."""
+    """Bootstrap head inline (theme + auth-gate), moi script ngoai defer.
+
+    Ngoai le hep duy nhat: /lookup nap dong bo search.js + speak.js vi
+    script inline ngay sau do lay alias window.MarubatsuSearch.kanaToRomaji
+    luc parse (defer se chay sau inline va vo trang). Moi script ngoai
+    khac tren moi route van phai defer.
+    """
     import re
 
+    sync_ok = re.compile(r'src="assets/(?:search|speak)(?:\.[0-9a-f]+)?\.js"')
     for route in ("/", "/study", "/lookup", "/admin", "/login"):
         r = client.get(route)
         assert r.status_code == 200, route
         assert "marubatsu-theme" in r.text, route
         assert "auth-gate" in r.text, route
         for tag in re.findall(r'<script[^>]*src="[^"]*"[^>]*>', r.text):
+            if route == "/lookup" and sync_ok.search(tag):
+                continue
             assert "defer" in tag, (route, tag)
 
 
