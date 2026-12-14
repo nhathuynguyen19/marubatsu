@@ -96,7 +96,11 @@ def test_mobile_tabbar_chatbot_kana_in_study_menu():
     assert "chatbot-mascot-idle.gif" in BOTTOM
     assert "mb-tab-new-badge" in BOTTOM
     assert "min-height:48px;min-width:44px" in BOTTOM
-    assert "prefers-reduced-motion:reduce" in BOTTOM
+    # Reduced-motion: anh PNG tinh qua <picture> source (orbit da bo
+    # hotfix Chu tich 22:17, khong con CSS animation orbit de tat).
+    assert "(prefers-reduced-motion: reduce)" in BOTTOM
+    assert "chatbot-mascot-idle-front.png" in BOTTOM
+    assert "mb-orb-orbit" not in BOTTOM and "mb-orb-dot" not in BOTTOM
     # Bang chu cai van truy cap duoc trong menu Hoc.
     assert 'href="/kana" data-nav="kana"' in BOTTOM
     assert "Bảng chữ cái" in BOTTOM
