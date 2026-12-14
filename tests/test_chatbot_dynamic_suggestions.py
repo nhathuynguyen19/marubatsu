@@ -141,3 +141,48 @@ def test_ui_exact_sequence_and_local_only_history_contract():
     assert "type: 'lookup_word_click'" in SRC
     # Tat chatbot xoa lich su local.
     assert "localStorage.removeItem(LOCAL_HISTORY_KEY)" in SRC
+
+
+def test_suggestion_frame_hover_pressed_then_send_without_label():
+    """Chu tich duyet 10:50 14/12/2026: moi goi y la khung vien
+    mong den, hover nen chuyen nhe, click chuyen manh mot nhip roi
+    moi gui; khong nhan 'Goi y hoi tiep', khong hien 'da gui len'.
+    """
+    assert "Gợi ý hỏi tiếp" not in SRC
+    assert "mb-suggestions-label" not in SRC
+    assert "đã gửi lên" not in SRC
+    # Vien 1px den o sang/Minimal, sang ro o toi/Minimal toi.
+    assert SRC.count("--mb-suggestion-border:#111111") == 2
+    assert SRC.count("--mb-suggestion-border:#E5E7EB") == 2
+    assert "border:1px solid var(--mb-suggestion-border)" in SRC
+    assert "min-height:44px" in SRC
+    # Chu tich bo sung 11:01 14/12/2026: chu goi y font nho,
+    # nghieng de do chiem cho; giu vung bam 44px.
+    assert "font-size:11.5px;font-style:italic" in SRC
+    assert "padding:6px 10px" in SRC
+    # Hover nhe surface2 chi tren thiet bi co hover; pressed/active
+    # manh hon surface3, ton trong reduced-motion.
+    assert ("@media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover"
+            ":not(:disabled):not(.is-pressed)"
+            "{background:var(--mb-surface2)}}") in SRC
+    assert ("#mbChatPanel .mb-suggestion-chip:active:not(:disabled),"
+            "#mbChatPanel .mb-suggestion-chip.is-pressed"
+            "{background:var(--mb-surface3)") in SRC
+    assert "@media(prefers-reduced-motion:reduce)" in SRC
+    # Exact-sequence click: khoa bam dup, gan is-pressed, cho
+    # 220ms, go pressed, doi phien/dang xu ly thi huy, roi ask(q).
+    render = SRC.split("function renderSuggestions()", 1)[1] \
+        .split("function setSuggestions", 1)[0]
+    order = [
+        "state.processing || state.suggestionPressing",
+        "state.suggestionPressing = true",
+        "btn.classList.add('is-pressed')",
+        "window.setTimeout(function ()",
+        "state.suggestionPressing = false",
+        "btn.classList.remove('is-pressed')",
+        "sessionId !== state.currentSessionId",
+        "ask(q);",
+        "}, 220);",
+    ]
+    positions = [render.index(x) for x in order]
+    assert positions == sorted(positions)
