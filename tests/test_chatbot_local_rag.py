@@ -992,7 +992,7 @@ def test_api_key_state_gate_and_connection_check(result):
     assert "Đã lưu: ' + t.masked" in src
     assert "Không nhập API key vẫn" not in src
     assert "đã trả lời bằng dữ liệu Marubatsu trên máy" not in src
-    ask_body = src.split("function ask(question)")[1].split("function renderAnswerWithCites")[0]
+    ask_body = src.split("function ask(question")[1].split("function renderAnswerWithCites")[0]
     assert ask_body.index("gateForAsk") < ask_body.index("ensureIndex")
     assert "templateAnswer(hits, question, index) +" not in ask_body
 
@@ -1106,7 +1106,7 @@ def test_conversation_and_howto_speech_acts(result):
     assert "Không nói chưa có câu nguyên văn" in msgs[-1]["content"]
     # ask(): hoi thoai/cach noi di duong model + retry, khong template.
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    ask_body = src.split("function ask(question)")[1].split(
+    ask_body = src.split("function ask(question")[1].split(
         "function renderAnswerWithCites")[0]
     assert "callProvider({ previous: answer" in ask_body
     assert "clsAsk.category === 'greeting'" in ask_body
@@ -1172,7 +1172,7 @@ def test_model_always_answers_outside_labeled(result):
     assert aa["inviteFb"].startswith("いっしょに映画を見に行きませんか。")
     # ask(): khong chan ngoai pham vi/khong lien quan truoc model.
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    ask_body = src.split("function ask(question)")[1].split(
+    ask_body = src.split("function ask(question")[1].split(
         "function renderAnswerWithCites")[0]
     assert "clsAsk.category === 'out_of_scope'" not in ask_body
     assert "ensureOutsideLabel(answer)" in ask_body
