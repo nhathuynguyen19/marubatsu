@@ -5,9 +5,8 @@ Trinh tu loi (truoc PR #172, con tren main): sidebar thu gon o man to
 ben phai, trung 5 muc subtab von da hien truc tiep trong sidebar.
 PR #172 bo flyout tren dev; test nay khoa lai:
 - layout.js khong tao flyout nua, chi chan/go node sot tu cache cu;
-- dieu huong du: sidebar (>=768px) 5 subtab truc tiep, mobile popup
-  #studySubMenu du 5 muc gom /ranking Xep hang dong bo icon/style/data-nav
-  voi sidebar;
+- dieu huong du: sidebar (>=768px) 5 subtab Hoc truc tiep + Xep hang
+  cap chinh; mobile popup #studySubMenu 5 muc Hoc, tabbar co Xep hang.
 - hover/focus/touch: hover mo tam thoi nhom Hoc, focus ban phim mo nhom,
   cham tab Hoc mobile bat/tat popup.
 """
@@ -28,7 +27,7 @@ STUDY_ITEMS = [
     ("grammar", "/grammar", "Ngữ pháp"),
     ("foundations", "/foundations", "Kiến thức nền"),
     ("kanji", "/kanji", "Kanji"),
-    ("ranking", "/ranking", "Xếp hạng"),
+    ("kana", "/kana", "Bảng chữ cái"),
 ]
 
 
@@ -65,27 +64,26 @@ def test_sidebar_and_mobile_submenu_have_five_synced_items():
         for anchor in (side, menu):
             assert f'href="{href}"' in anchor
             assert label in anchor
-        # Icon dong bo sidebar <-> popup mobile (ranking = cup, khong
-        # trung icon gach cua kanji nhu truoc).
+        # Icon dong bo sidebar <-> popup mobile.
         assert _icon_paths(menu) == _icon_paths(side), nav
         assert 'class="study-sub-item ' in menu
-    assert _icon_paths(_anchor(submenu, "ranking")) != _icon_paths(
-        _anchor(submenu, "kanji")
-    )
+    assert 'data-nav="ranking"' not in submenu
+    assert 'data-nav="ranking"' in BOTTOMNAV.split('id="studySubMenu"')[0]
+    assert 'data-nav="ranking"' in SIDEBAR
     # Popup chi mobile; sidebar chi tu md tro len -> man to khong trung.
     assert BOTTOMNAV.startswith('<nav id="bottomNav" class="md:hidden ')
     assert 'class="hidden md:flex ' in SIDEBAR
 
 
-def test_generated_pages_carry_ranking_in_submenu():
+def test_generated_pages_ranking_top_level_not_in_submenu():
     for page in sorted(FRONTEND.glob("*.html")):
         html = page.read_text(encoding="utf-8")
         if 'id="studySubMenu"' not in html:
             continue
         submenu = re.search(r'id="studySubMenu".*?</div>', html, re.S).group(0)
-        menu = _anchor(submenu, "ranking")
-        assert 'href="/ranking"' in menu and "Xếp hạng" in menu, page.name
-        assert _icon_paths(menu) == _icon_paths(_anchor(SIDEBAR, "ranking")), page.name
+        assert 'data-nav="ranking"' not in submenu, page.name
+        assert 'data-nav="chatbot"' not in html, page.name
+        assert 'data-nav="ranking"' in html, page.name
 
 
 def test_hover_focus_touch_paths_present():

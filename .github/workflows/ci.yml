@@ -57,6 +57,7 @@ jobs:
           tests/test_chatbot_mobile_keyboard_zoom_ios15.py
           tests/test_chatbot_provider_429_503.py tests/test_chatbot_citation_history_restore.py
           tests/test_chatbot_mobile_modal_regression.py
+          tests/test_chatbot_mobile_bottom_sheet_regression.py
           tests/test_chatbot_dynamic_suggestions.py
           tests/test_chatbot_suggestion_toggle_key_default.py
           tests/test_chatbot_session_panel_no_scrim.py

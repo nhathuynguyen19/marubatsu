@@ -1,8 +1,7 @@
 """Regression ap mock chatbot kien truc moi tren nen dev #549.
 
-Khoa hinh hoc mock + mau theme Marubatsu sang/toi/Minimal, sidebar
-phien thu gon/mo, mobile tabbar/toan man hinh, tablet/PC bong bong
-a dong + modal, dan chung rieng, khong vang lech cu.
+Khoa hinh hoc mock + mau theme Marubatsu sang/toi/Minimal, sessions/settings overlay gon, mobile bong bong + bottom sheet,
+tablet/PC panel gon 360-400 x <=600, dan chung rieng.
 """
 from pathlib import Path
 
@@ -14,12 +13,12 @@ CONTENT = (ROOT / "frontend/src/content/chatbot/index.html").read_text(encoding=
 
 def test_mock_geometry_sidebar_chat_composer_settings():
     for needle in [
-        ".mb-sessions{width:300px",
-        "@media(min-width:1024px){#mbChatPanel.mb-sidebar-collapsed .mb-sessions{display:none}}",
-        "width:min(360px,86vw)",
-        ".mb-sessions{position:fixed;inset:0;width:100vw;height:100dvh",
+        ".mb-sessions{position:absolute;top:0;left:0;bottom:0;width:min(340px,86%)",
+        ".mb-sessions.open{display:flex}",
+        "height:min(72dvh,640px)",
+        "height:min(82dvh,720px)",
         ".mb-chat-inner{max-width:780px;margin:0 auto;padding:18px 14px 10px",
-        ".mb-chat-inner{max-width:720px;padding:18px 20px 10px}",
+        ".mb-chat-inner{max-width:none;padding:16px 14px 10px}",
         ".mb-chat-inner{max-width:none;padding:14px 12px 8px;gap:16px}",
         ".mb-a-body{width:100%;max-width:680px",
         "max-width:min(85%,560px)",
@@ -29,14 +28,14 @@ def test_mock_geometry_sidebar_chat_composer_settings():
         "max-height:120px",
         "padding:10px 14px",
         ".mb-send{width:44px;height:44px",
-        ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw)",
+        ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100%)",
         ".mb-ctx-pop{position:absolute;top:calc(100% + 8px);right:10px;width:min(330px,calc(100vw - 20px))",
         ".mb-modal{background:var(--mb-surface);border-radius:16px;padding:20px;width:min(380px,100%)",
         ".mb-topbar{display:flex;align-items:center;gap:6px;padding:8px 10px",
         ".mb-ctx-ring{position:relative;width:34px;height:34px",
-        "width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px))",
+        "width:clamp(360px,calc(100vw - 32px),400px);height:min(600px,calc(100dvh - 32px))",
         "@media(max-width:560px)",
-        ".mb-brand-txt{display:none}",
+        ".mb-brand-txt{max-width:94px}",
         ".mb-btn-new .lbl-short{display:inline}",
     ]:
         assert needle in JS, needle
@@ -68,7 +67,7 @@ def test_orb_bubble_modal_sidebar_sessions_context():
         "chatbot-mascot-working.gif",
         "is-processing",
         "is-new",
-        "#mbChatBubble{position:fixed;right:24px;bottom:24px;width:48px;height:48px",
+        "#mbChatBubble{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px",
         "#mbChatModalScrim{position:fixed;inset:0",
         "modalScrim.addEventListener('click'",
         "setSidebarOpen",
@@ -90,22 +89,17 @@ def test_orb_bubble_modal_sidebar_sessions_context():
     assert "window.alert" not in JS
 
 
-def test_mobile_tabbar_chatbot_kana_in_study_menu():
-    assert 'href="/chatbot" data-nav="chatbot"' in BOTTOM
-    assert "mb-chat-tab" in BOTTOM
-    assert "chatbot-mascot-idle.gif" in BOTTOM
-    assert "mb-tab-new-badge" in BOTTOM
-    assert "min-height:48px;min-width:44px" in BOTTOM
-    # Reduced-motion: anh PNG tinh qua <picture> source (orbit da bo
-    # hotfix Chu tich 22:17, khong con CSS animation orbit de tat).
-    assert "(prefers-reduced-motion: reduce)" in BOTTOM
-    assert "chatbot-mascot-idle-front.png" in BOTTOM
-    assert "mb-orb-orbit" not in BOTTOM and "mb-orb-dot" not in BOTTOM
-    # Bang chu cai van truy cap duoc trong menu Hoc.
+def test_mobile_tabbar_ranking_bubble_kana_in_study_menu():
+    assert 'href="/ranking" data-nav="ranking"' in BOTTOM
+    assert 'data-nav="chatbot"' not in BOTTOM
+    assert "mb-chat-tab" not in BOTTOM
+    assert "mb-tab-new-badge" not in BOTTOM
+    assert "mb-bubble-new-badge" in JS
     assert 'href="/kana" data-nav="kana"' in BOTTOM
     assert "Bảng chữ cái" in BOTTOM
-    # Mobile chatbot toan man hinh tren tabbar.
-    assert "height: calc(100dvh - 66px)" in CONTENT
+    # Mobile chatbot bottom sheet 84dvh tren tabbar.
+    assert "height:84dvh" in JS
+    assert "height: 84dvh" in CONTENT
     assert 'id="mbChatMount"' in CONTENT
 
 

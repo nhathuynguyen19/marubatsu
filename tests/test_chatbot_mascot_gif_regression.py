@@ -43,11 +43,9 @@ def test_mascot_assets_light_and_animated():
 def test_mascot_state_lifecycle_preload_and_reduced_motion():
     for name in ASSETS.values():
         assert name in JS, name
-    # Mac dinh idle o tab mobile tinh va node JS tao.
-    assert 'data-mascot-state="idle"' in BOTTOM
-    assert ASSETS['idle_gif'] in BOTTOM
-    assert ASSETS['idle_png'] in BOTTOM
-    assert '(prefers-reduced-motion: reduce)' in BOTTOM
+    # Chuan 15/12: tabbar khong con Chatbot; bong bong JS tao moi co.
+    assert 'data-nav="chatbot"' not in BOTTOM
+    assert "pic.setAttribute('data-mascot-state', 'idle')" in JS or 'data-mascot-state' in JS
     # Preload ca GIF/PNG hai trang thai, chi mot lan.
     assert 'function preloadMascotAssets()' in JS
     assert 'new Image()' in JS
@@ -68,12 +66,10 @@ def test_mascot_state_lifecycle_preload_and_reduced_motion():
 
 
 def test_mascot_decorative_with_separate_aria_live_status():
-    assert 'alt=""' in BOTTOM
+    assert 'data-nav="chatbot"' not in BOTTOM
     assert "img.alt = ''" in JS
-    assert 'aria-hidden="true"' in BOTTOM
     assert "img.setAttribute('aria-hidden', 'true')" in JS
     assert "aria-label', 'Hỏi Marubatsu'" in JS
-    assert 'aria-label="Chatbot"' in BOTTOM
     # Trang thai doc mot lan moi chuyen, khong doc ten anh/GIF.
     assert "status.setAttribute('role', 'status')" in JS
     assert "status.setAttribute('aria-live', 'polite')" in JS

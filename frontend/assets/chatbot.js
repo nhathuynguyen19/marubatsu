@@ -3938,12 +3938,12 @@
       node.classList.toggle('is-processing', !!state.processing);
       node.classList.toggle('is-new', !!state.newAnswer && !state.processing);
     });
-    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
-      tab.classList.toggle('is-processing', !!state.processing);
-      tab.classList.toggle('has-new', !!state.newAnswer);
-      var badge = tab.querySelector('.mb-tab-new-badge');
+    if (els.bubble) {
+      els.bubble.classList.toggle('is-processing', !!state.processing);
+      els.bubble.classList.toggle('has-new', !!state.newAnswer);
+      var badge = els.bubble.querySelector('.mb-bubble-new-badge');
       if (badge) badge.hidden = !state.newAnswer;
-    });
+    }
     if (els.bubble) els.bubble.setAttribute('aria-label',
       state.newAnswer ? 'Hỏi Marubatsu — có câu trả lời mới' : 'Hỏi Marubatsu');
     syncMascotState();
@@ -4340,24 +4340,23 @@
     [els.panel, els.bubble].forEach(function (node) {
       if (node) node.classList.toggle('mb-minimal', minimal);
     });
-    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
-      tab.classList.toggle('mb-minimal', minimal);
-    });
+    if (els.modalScrim) els.modalScrim.classList.toggle('mb-minimal', minimal);
   }
-  function setSidebarOpen(open) {
+  function setSidebarOpen(open, returnFocus) {
+    var wasOpen = !!state.sidebarOpen;
     state.sidebarOpen = !!open;
     if (!els.panel || !els.sessionDrawer) return;
     var w = window.innerWidth || 0;
-    if (w >= 1024) {
-      els.panel.classList.toggle('mb-sidebar-collapsed', !open);
-      els.sessionDrawer.classList.remove('open');
-      if (els.sessionsOutside) els.sessionsOutside.classList.remove('on');
-    } else {
-      els.panel.classList.remove('mb-sidebar-collapsed');
-      els.sessionDrawer.classList.toggle('open', open);
-      if (els.sessionsOutside) els.sessionsOutside.classList.toggle('on', open && w >= 768);
-    }
+    els.panel.classList.toggle('mb-sidebar-collapsed', !open);
+    els.sessionDrawer.classList.toggle('open', open);
+    if (els.sessionsOutside) els.sessionsOutside.classList.toggle('on', open && w >= 768);
     if (els.sessionsBtn) els.sessionsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && !wasOpen) {
+      var close = els.sessionDrawer.querySelector('.mb-sessions-head .mb-icon-btn');
+      if (close) setTimeout(function () { close.focus(); }, 0);
+    } else if (!open && wasOpen && returnFocus && els.sessionsBtn) {
+      els.sessionsBtn.focus();
+    }
   }
   function renderSessionUi() {
     if (!els.contextLabel) return;
@@ -4443,11 +4442,17 @@
     state.deletingId = sess.id;
     if (els.deleteModalText) els.deleteModalText.textContent =
       'Xóa phiên “' + sessionTitle(sess) + '”? Lịch sử phiên này trên máy sẽ mất.';
-    if (els.deleteModal) els.deleteModal.classList.add('open');
+    if (els.deleteModal) {
+      els.deleteModal.classList.add('open');
+      var cancel = els.deleteModal.querySelector('.mb-modal .row .mb-btn');
+      if (cancel) setTimeout(function () { cancel.focus(); }, 0);
+    }
   }
   function closeDeleteSession() {
+    var wasOpen = !!(els.deleteModal && els.deleteModal.classList.contains('open'));
     state.deletingId = null;
     if (els.deleteModal) els.deleteModal.classList.remove('open');
+    if (wasOpen && els.sessionsBtn && state.sidebarOpen) els.sessionsBtn.focus();
   }
   function renderHistory() {
     if (!els.msgs) return;
@@ -4485,14 +4490,14 @@
     state.currentSessionId = id;
     persistSessions(); renderHistory(); renderSessionUi();
     showSessionSuggestions();
-    if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
+    setSidebarOpen(false);
   }
   function startNewSession() {
     var s0 = newSession();
     state.sessions.unshift(s0); state.currentSessionId = s0.id;
     persistSessions(); renderHistory(); renderSessionUi();
     refreshSuggestions('new-session');
-    if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
+    setSidebarOpen(false);
     if (els.input) els.input.focus();
   }
   function loadPersonalDocs() {
@@ -4669,8 +4674,8 @@
 #mbChatPanel button:focus-visible,#mbChatPanel a:focus-visible,#mbChatPanel input:focus-visible,#mbChatPanel select:focus-visible,#mbChatPanel textarea:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
 #mbChatPanel svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #mbChatPanel svg.ic.sm{width:16px;height:16px}
-.mb-sessions{width:300px;flex:none;background:var(--mb-surface);border-right:1px solid var(--mb-line);display:flex;flex-direction:column;z-index:50}
-@media(min-width:1024px){#mbChatPanel.mb-sidebar-collapsed .mb-sessions{display:none}}
+.mb-sessions{position:absolute;top:0;left:0;bottom:0;width:min(340px,86%);flex:none;background:var(--mb-surface);border-right:1px solid var(--mb-line);display:none;flex-direction:column;z-index:65;box-shadow:var(--mb-shadow)}
+.mb-sessions.open{display:flex}
 .mb-sessions-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px}
 .mb-sessions-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--mb-ink2)}
 .mb-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:6px 8px;border-radius:10px;color:var(--mb-ink2)}
@@ -4820,7 +4825,7 @@
    bam ngoai dong panel, khong lam toi noi dung. */
 .mb-sessions-outside{position:absolute;inset:0;background:transparent;z-index:45;display:none}
 .mb-sessions-outside.on{display:block}
-.mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:55;background:var(--mb-surface);border-left:1px solid var(--mb-line);box-shadow:var(--mb-shadow);display:none;flex-direction:column}
+.mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100%);z-index:66;background:var(--mb-surface);border-left:1px solid var(--mb-line);box-shadow:var(--mb-shadow);display:none;flex-direction:column}
 .mb-settings.open{display:flex}
 .mb-settings-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--mb-line)}
 .mb-settings-head h2{margin:0;font-size:16px}
@@ -4879,22 +4884,31 @@
 .mb-modal p{margin:0 0 16px;font-size:13.5px;color:var(--mb-ink2)}
 .mb-modal .row{display:flex;gap:8px;justify-content:flex-end}
 .mb-empty{text-align:center;color:var(--mb-ink3);font-size:13px;padding:26px 10px}
-#mbChatBubble{display:none}
-.mb-chat-close{display:none}
-@media(min-width:768px){
-#mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:79}
-#mbChatBubble{position:fixed;right:24px;bottom:24px;width:48px;height:48px;aspect-ratio:1;border-radius:999px;border:0;background:transparent;color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none;z-index:80;padding:0}
+#mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:89}
+#mbChatBubble{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px;aspect-ratio:1;border-radius:999px;border:0;background:transparent;color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none;z-index:85;padding:0;opacity:1;pointer-events:auto;transition:bottom .22s ease,transform .22s ease}
+body.mb-tabbar-hidden #mbChatBubble{bottom:calc(14px + env(safe-area-inset-bottom,0px));opacity:1;pointer-events:auto}
 #mbChatBubble:hover{background:transparent}
 #mbChatBubble:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
 #mbChatBubble .mb-orb{width:100%;height:100%}
 #mbChatBubble .mb-orb-core{inset:0}
-#mbChatPanel.mb-chat-float{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
+.mb-bubble-new-badge{position:absolute;top:-3px;right:-7px;background:#2F4B7C;color:#fff;font-size:9px;font-weight:700;line-height:1;padding:2px 5px;border-radius:999px;pointer-events:none}
+.mb-bubble-new-badge[hidden]{display:none!important}
+.mb-chat-close{display:none}
+.mb-sheet-handle{display:none}
+@media(min-width:768px){
+#mbChatModalScrim{z-index:79}
+#mbChatBubble{right:24px;bottom:24px;width:48px;height:48px;z-index:80}
+body.mb-tabbar-hidden #mbChatBubble{bottom:24px}
+#mbChatPanel.mb-chat-float{position:fixed;left:auto;top:auto;right:16px;bottom:16px;transform:none;width:clamp(360px,calc(100vw - 32px),400px);height:min(600px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
 #mbChatPanel.mb-chat-float .mb-chat-close{display:inline-flex}
+.mb-chat-inner{max-width:none;padding:16px 14px 10px}
+#mbChatPanel.mb-chat-float .mb-brand{flex:none}
+#mbChatPanel.mb-chat-float .mb-brand-txt{max-width:96px}
+#mbChatPanel.mb-chat-float .mb-ctx-txt{display:none}
+#mbChatPanel.mb-chat-float .mb-btn-new{white-space:nowrap}
 }
 @media(min-width:768px) and (max-width:1023px){
-.mb-sessions{position:absolute;top:0;left:0;bottom:0;width:min(360px,86vw);display:none;box-shadow:var(--mb-shadow)}
-.mb-sessions.open{display:flex}
-.mb-chat-inner{max-width:720px;padding:18px 20px 10px}
+.mb-chat-inner{padding:16px 14px 10px}
 }
 @media(max-width:1023px){
 /* Chu tich 22:53 14/12 iPhone 6s iOS 15.8: o nhap <16px khien Safari
@@ -4907,25 +4921,42 @@
 }
 @media(max-width:767px){
 #mbChatPanel{height:100%;border:none;border-radius:0}
-/* Mobile (Chu tich 10:04 14/12): chatbot la modal phu len content,
-   khong gan vao layout/tab; tab duoi giu nguyen trang thai/scroll,
-   tabbar van hien de dong/chuyen tab. */
-#mbChatPanel.mb-chat-mobile-modal{position:fixed;left:0;right:0;top:0;bottom:66px;width:auto;height:auto;z-index:80;border:none;border-radius:0;box-shadow:0 -8px 32px rgba(15,23,42,.28)}
-#mbChatPanel.mb-chat-mobile-modal .mb-chat-close{display:inline-flex}
+/* Mobile (Chu tich chon 00:24 15/12): bottom sheet toan ngang cao
+   84dvh, bo hai goc tren, layer tren tabbar; keo handle/canh tren
+   xuong dong, keo it bat lai. */
+#mbChatPanel.mb-chat-mobile-sheet{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:84dvh;max-height:84dvh;z-index:90;border:none;border-radius:24px 24px 0 0;box-shadow:0 -8px 32px rgba(15,23,42,.28);transition:transform .28s ease;animation:mbSheetIn .28s ease}
+#mbChatPanel.mb-chat-mobile-sheet.mb-sheet-dragging{transition:none;animation:none}
+#mbChatPanel.mb-chat-mobile-sheet.mb-sheet-closing{transform:translateY(105%);animation:none}
+@keyframes mbSheetIn{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#mbChatPanel.mb-chat-mobile-sheet .mb-chat-close{display:inline-flex}
+.mb-sheet-handle{display:flex;align-items:center;justify-content:center;height:28px;flex:none;background:var(--mb-surface);border-radius:24px 24px 0 0;touch-action:none;cursor:grab}
+.mb-sheet-handle:focus-visible{outline:2px solid var(--mb-accent);outline-offset:-2px}
+.mb-sheet-handle-bar{width:44px;height:5px;border-radius:999px;background:var(--mb-line2);pointer-events:none}
+.mb-topbar{touch-action:none;padding:6px 8px;gap:4px}
+.mb-brand{gap:6px;flex:none}
+.mb-brand .mb-orb{width:32px;height:32px}
+.mb-brand-txt{max-width:94px}
+.mb-ctx-txt{display:none}
+.mb-btn-new{white-space:nowrap}
+.mb-brand-txt b{font-size:13px}
+.mb-brand-txt span{font-size:10.5px}
+.mb-ctx-btn{min-height:40px;padding:3px 5px 3px 3px}
+.mb-ctx-ring{width:30px;height:30px}
+.mb-btn-new{min-height:40px;padding:6px 9px}
 body.mb-chat-modal-open{overflow:hidden}
-.mb-sessions{position:fixed;inset:0;width:100vw;height:100dvh;border-right:0;display:none;box-shadow:none;z-index:90;padding-top:env(safe-area-inset-top,0px)}
+.mb-sessions{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:min(72dvh,640px);border-right:0;border-top:1px solid var(--mb-line);border-radius:24px 24px 0 0;display:none;box-shadow:var(--mb-shadow);z-index:95;padding-bottom:env(safe-area-inset-bottom,0px)}
 .mb-sessions.open{display:flex}
 .mb-sessions-head{padding:16px 14px 10px}
 .mb-sess{padding:12px 10px}
 .mb-chat-inner{max-width:none;padding:14px 12px 8px;gap:16px}
 .mb-bubble-user{max-width:92%}
-.mb-settings{width:100vw}
+.mb-settings{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:min(82dvh,720px);border-left:0;border-top:1px solid var(--mb-line);border-radius:24px 24px 0 0;z-index:96;padding-bottom:env(safe-area-inset-bottom,0px)}
 .mb-composer-wrap{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#mbChatPanel.mb-kb-open{max-height:none}
 #mbChatPanel.mb-kb-open .mb-composer-note{display:none}
 #mbChatPanel.mb-kb-open .mb-composer-wrap{padding-bottom:8px}
 }
 @media(max-width:560px){
-.mb-brand-txt{display:none}
 .mb-ctx-txt span{display:none}
 .mb-btn-new .lbl-full{display:none}
 .mb-btn-new .lbl-short{display:inline}
@@ -4934,6 +4965,8 @@ body.mb-chat-modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
 .mb-disclosure .pulse{animation:none!important}
 .mb-disclosure .chev,.mb-switch input,.mb-switch input::after{transition:none}
+#mbChatBubble{transition:none}
+#mbChatPanel.mb-chat-mobile-sheet{transition:none;animation:none}
 }
 .mb-chat-msgs{display:flex;flex-direction:column;gap:20px}
 .mb-msg.me{align-items:flex-end}.mb-msg.bot{align-items:flex-start}
@@ -6083,23 +6116,28 @@ body.mb-chat-modal-open{overflow:hidden}
 
   var floatOpen = false;
   var floatMq = window.matchMedia ? window.matchMedia('(min-width: 768px)') : null;
-  /* Modal mobile: mo tu tab Chatbot khong chuyen view; history state
-     cung URL cua tab duoi de Back dong modal, Forward mo lai, tab-shell
-     khong doi content. Deep link /chatbot mo thang modal. */
-  var modalReturn = null; /* {title, scrollY} cua tab duoi */
+  /* Bottom sheet mobile: mo tu bong bong GIF khong chuyen view;
+     history state cung URL cua tab duoi de Back dong sheet, Forward
+     mo lai, tab-shell khong doi content. Deep link /chatbot mo thang
+     sheet. Dong khoi phuc title/scroll/trang thai chrome truoc mo. */
+  var modalReturn = null;
   var modalDeepLink = false;
+  var sheetCloseTimer = null;
 
   function isMobileChat() { return !floatMq || !floatMq.matches; }
-  /* Chu tich 22:53 14/12 iOS 15.8: ban phim iOS phu len layout viewport,
-     modal fixed bottom:66px bi che composer. Khi ban phim mo, panel
-     mobile cao dung visualViewport (composer + nut gui tren ban phim,
-     vung chat co lai); dong ban phim/dong modal xoa inline style ve
-     layout CSS cu (top:0 bottom:66px, tabbar hien lai). */
+  function reducedMotion() {
+    return !!(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  /* iOS 15.8: ban phim phu layout viewport. Sheet theo visualViewport
+     khi ban phim mo (composer + nut gui tren ban phim, vung chat co
+     lai); dong ban phim xoa inline style ve 84dvh. Font o nhap 16px
+     o CSS mobile/tablet nen Safari khong tu zoom ket. */
   function syncMobileKeyboardViewport() {
     if (!els.panel) return;
     var vv = window.visualViewport;
     var mobileOpen = floatOpen && isMobileChat() &&
-      els.panel.classList.contains('mb-chat-mobile-modal');
+      els.panel.classList.contains('mb-chat-mobile-sheet');
     var kbOpen = !!(mobileOpen && vv &&
       vv.height < (window.innerHeight || 0) - 80);
     if (kbOpen) {
@@ -6118,35 +6156,61 @@ body.mb-chat-modal-open{overflow:hidden}
   }
   function chatOverlay() {
     return !!(els.panel && (els.panel.classList.contains('mb-chat-float') ||
-      els.panel.classList.contains('mb-chat-mobile-modal')));
+      els.panel.classList.contains('mb-chat-mobile-sheet')));
   }
   function syncChatChrome() {
     var mobileOpen = floatOpen && els.panel &&
-      els.panel.classList.contains('mb-chat-mobile-modal');
+      els.panel.classList.contains('mb-chat-mobile-sheet');
     if (document.body) {
       document.body.classList.toggle('mb-chat-modal-open', !!mobileOpen);
     }
-    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
-      tab.setAttribute('aria-haspopup', 'dialog');
-      tab.setAttribute('aria-controls', 'mbChatPanel');
-      tab.setAttribute('aria-expanded', mobileOpen ? 'true' : 'false');
-    });
+    if (els.bubble) {
+      els.bubble.setAttribute('aria-haspopup', 'dialog');
+      els.bubble.setAttribute('aria-controls', 'mbChatPanel');
+      els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
+    }
     if (els.panel) {
       els.panel.setAttribute('role', 'dialog');
       els.panel.setAttribute('aria-modal', chatOverlay() ? 'true' : 'false');
+      els.panel.setAttribute('aria-labelledby', 'mbChatTitle');
+    }
+  }
+  function restoreMobileChrome(chromeHidden, headerHidden) {
+    var tabbar = document.getElementById('bottomNav');
+    var header = document.getElementById('appHeader');
+    [[tabbar, chromeHidden], [header, headerHidden]].forEach(function (pair) {
+      var el = pair[0], hidden = !!pair[1];
+      if (!el) return;
+      el.classList.toggle('mb-chrome-hidden', hidden);
+      if (hidden) {
+        el.setAttribute('aria-hidden', 'true');
+        if ('inert' in el) el.inert = true;
+      } else {
+        el.removeAttribute('aria-hidden');
+        if ('inert' in el) el.inert = false;
+      }
+    });
+    if (document.body) {
+      document.body.classList.toggle('mb-tabbar-hidden', !!chromeHidden);
     }
   }
 
   function setFloatOpen(open, focus) {
+    if (open && sheetCloseTimer) {
+      clearTimeout(sheetCloseTimer); sheetCloseTimer = null;
+    }
     floatOpen = !!open;
     if (!els.panel) return;
     syncMinimal();
-    var floating = els.panel.classList.contains('mb-chat-float');
+    if (floatOpen) {
+      els.panel.classList.remove('mb-sheet-closing', 'mb-sheet-dragging');
+      els.panel.style.transform = '';
+    }
     els.panel.hidden = chatOverlay() && !floatOpen;
-    if (els.modalScrim) els.modalScrim.hidden = !(floating && floatOpen);
+    if (els.modalScrim) els.modalScrim.hidden = !floatOpen;
     if (els.bubble) {
       els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
-      els.bubble.hidden = floating && floatOpen;
+      els.bubble.hidden = floatOpen;
     }
     syncChatChrome();
     syncMobileKeyboardViewport();
@@ -6154,19 +6218,21 @@ body.mb-chat-modal-open{overflow:hidden}
       state.newAnswer = false; syncOrbState();
       autoGrowInput(); scrollMsgsBottom();
     }
-    if (focus && floatOpen && els.input && els.formWrap && els.formWrap.style.display !== 'none') els.input.focus();
-    if (focus && !floatOpen) {
-      var tab = isMobileChat()
-        ? document.querySelector('[data-nav="chatbot"]') : els.bubble;
-      if (tab) tab.focus();
+    if (focus && floatOpen && els.input && els.formWrap &&
+        els.formWrap.style.display !== 'none') els.input.focus();
+    else if (focus && floatOpen && els.panel) {
+      var first = els.panel.querySelector('.mb-sheet-handle, button, input, textarea, select, a[href]');
+      if (first) first.focus();
     }
+    if (focus && !floatOpen && els.bubble) els.bubble.focus();
   }
 
   function openMobileModal(push) {
-    if (!els.panel) return;
-    if (!floatOpen) {
-      modalReturn = { title: document.title, scrollY: window.scrollY || 0 };
-    }
+    if (!els.panel || floatOpen) return;
+    var tabbar = document.getElementById('bottomNav');
+    var header = document.getElementById('appHeader');
+    modalReturn = { title: document.title, scrollY: window.scrollY || 0, chromeHidden: !!(tabbar && tabbar.classList.contains('mb-chrome-hidden')),
+      headerHidden: !!(header && header.classList.contains('mb-chrome-hidden')) };
     if (push) {
       try {
         history.pushState({ mbChatModal: true }, '',
@@ -6178,19 +6244,51 @@ body.mb-chat-modal-open{overflow:hidden}
     setFloatOpen(true, true);
   }
 
-  function closeMobileModalVisual(focus) {
-    var ret = modalReturn;
-    modalReturn = null;
-    setFloatOpen(false, focus);
+  function finishCloseMobileModalVisual(focus, ret) {
+    sheetCloseTimer = null;
+    if (els.panel) {
+      els.panel.classList.remove('mb-sheet-closing', 'mb-sheet-dragging');
+      els.panel.style.transform = '';
+    }
+    setFloatOpen(false, false);
     if (ret) {
       if (document.title === 'Chatbot · Marubatsu') document.title = ret.title;
+      if (document.body) document.body.classList.add('mb-chat-restoring-chrome');
       window.scrollTo(0, ret.scrollY || 0);
+      restoreMobileChrome(ret.chromeHidden, ret.headerHidden);
+      setTimeout(function () {
+        restoreMobileChrome(ret.chromeHidden, ret.headerHidden);
+        if (document.body) {
+          document.body.classList.remove('mb-chat-restoring-chrome');
+        }
+      }, 80);
     }
+    if (focus && els.bubble) els.bubble.focus();
   }
 
-  /* Dong chatbot (nut X / Escape / scrim / bam lai tab Chatbot):
-     mobile co history state modal thi Back de dong dung trinh tu;
-     deep link /chatbot dong thi ve Trang chu (khong de trang rong). */
+  function closeMobileModalVisual(focus, instant) {
+    if (!floatOpen && !sheetCloseTimer) return;
+    var ret = modalReturn;
+    modalReturn = null;
+    if (instant || reducedMotion() || !els.panel ||
+        !els.panel.classList.contains('mb-chat-mobile-sheet')) {
+      finishCloseMobileModalVisual(focus, ret);
+      return;
+    }
+    floatOpen = false;
+    if (els.modalScrim) els.modalScrim.hidden = true;
+    els.panel.classList.remove('mb-sheet-dragging');
+    els.panel.style.transform = '';
+    els.panel.classList.add('mb-sheet-closing');
+    syncChatChrome();
+    sheetCloseTimer = setTimeout(function () {
+      finishCloseMobileModalVisual(focus, ret);
+    }, 240);
+  }
+
+  /* Dong chatbot (nut X / Escape / backdrop / keo xuong): mobile co
+     history state sheet thi Back de dong dung trinh tu; deep link
+     /chatbot dong thi ve Trang chu (khong de trang rong). */
   function requestCloseChat() {
     if (isMobileChat() && floatOpen) {
       if (window.history.state && window.history.state.mbChatModal) {
@@ -6200,14 +6298,89 @@ body.mb-chat-modal-open{overflow:hidden}
       var deep = modalDeepLink &&
         window.location.pathname.replace(/\/+$/, '') === '/chatbot';
       modalDeepLink = false;
-      closeMobileModalVisual(false);
+      closeMobileModalVisual(true);
       if (deep) {
-        if (window.__marubatsuShell) window.__marubatsuShell.go('/', true);
-        else window.location.assign('/');
+        setTimeout(function () {
+          if (window.__marubatsuShell) window.__marubatsuShell.go('/', true);
+          else window.location.assign('/');
+        }, reducedMotion() ? 0 : 250);
       }
       return;
     }
     setFloatOpen(false, true);
+  }
+
+  function trapChatFocus(e) {
+    if (!floatOpen || !els.panel || e.key !== 'Tab') return;
+    var layer = els.panel;
+    if (els.deleteModal && els.deleteModal.classList.contains('open')) {
+      layer = els.deleteModal;
+    } else if (els.settings && els.settings.classList.contains('open')) {
+      layer = els.settings;
+    } else if (els.sessionDrawer && els.sessionDrawer.classList.contains('open')) {
+      layer = els.sessionDrawer;
+    }
+    var focusable = Array.prototype.slice.call(layer.querySelectorAll(
+      'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) {
+        return !el.disabled && el.offsetParent !== null &&
+          getComputedStyle(el).visibility !== 'hidden';
+      });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first ||
+        !layer.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last ||
+        !layer.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
+  }
+
+  function wireSheetDrag() {
+    if (!els.panel || !els.sheetHandle || !els.topbar) return;
+    var drag = null;
+    function start(e) {
+      if (!isMobileChat() || !floatOpen) return;
+      if (e.target.closest('button, a, input, select, textarea') &&
+          !e.target.closest('.mb-sheet-handle')) return;
+      drag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY,
+        lastT: e.timeStamp || Date.now(), dy: 0, velocity: 0 };
+      els.panel.classList.add('mb-sheet-dragging');
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function move(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var now = e.timeStamp || Date.now();
+      var dy = Math.max(0, e.clientY - drag.startY);
+      var dt = Math.max(1, now - drag.lastT);
+      drag.velocity = (dy - drag.dy) / dt;
+      drag.dy = dy; drag.lastY = e.clientY; drag.lastT = now;
+      els.panel.style.transform = 'translateY(' + dy + 'px)';
+      if (e.cancelable) e.preventDefault();
+    }
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = drag.dy, velocity = drag.velocity;
+      drag = null;
+      els.panel.classList.remove('mb-sheet-dragging');
+      if (dy > 110 || (dy > 24 && velocity > 0.55)) {
+        requestCloseChat();
+      } else {
+        els.panel.style.transform = '';
+      }
+    }
+    [els.sheetHandle, els.topbar].forEach(function (target) {
+      target.addEventListener('pointerdown', start);
+      target.addEventListener('pointermove', move);
+      target.addEventListener('pointerup', end);
+      target.addEventListener('pointercancel', end);
+    });
+    els.sheetHandle.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); requestCloseChat();
+      }
+    });
   }
 
   function placePanel() {
@@ -6215,7 +6388,7 @@ body.mb-chat-modal-open{overflow:hidden}
     syncMinimal(); syncOrbState();
     var mount = document.getElementById('mbChatMount');
     if (floatMq && floatMq.matches) {
-      els.panel.classList.remove('mb-chat-mobile-modal');
+      els.panel.classList.remove('mb-chat-mobile-sheet');
       els.panel.classList.add('mb-chat-float');
       if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
       if (mount && !floatOpen && !placePanel.autoOpened) {
@@ -6224,20 +6397,23 @@ body.mb-chat-modal-open{overflow:hidden}
       }
       setFloatOpen(floatOpen, false);
     } else {
-      /* Mobile: panel luon o body dang modal phu content, khong gan
-         vao #mbChatMount cua tab Chatbot nua. Mount chi con la dau
-         hieu deep link /chatbot de mo modal ngay. */
+      /* Mobile: panel o body dang bottom sheet, khong gan vao
+         #mbChatMount. Mount chi la dau hieu deep link /chatbot. */
       els.panel.classList.remove('mb-chat-float');
-      els.panel.classList.add('mb-chat-mobile-modal');
+      els.panel.classList.add('mb-chat-mobile-sheet');
       if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
       if (mount && !placePanel.autoOpened) {
         placePanel.autoOpened = true;
         modalDeepLink = true;
         floatOpen = true;
+        if (!modalReturn) {
+          modalReturn = { title: 'Marubatsu — Học tiếng Nhật mỗi ngày',
+            scrollY: 0, chromeHidden: false, headerHidden: false };
+        }
       }
       setFloatOpen(floatOpen, false);
     }
-    setSidebarOpen((window.innerWidth || 0) >= 1024 ? !els.panel.classList.contains('mb-sidebar-collapsed') : state.sidebarOpen);
+    setSidebarOpen(state.sidebarOpen);
   }
 
   function svgIcon(paths) {
@@ -6342,7 +6518,7 @@ body.mb-chat-modal-open{overflow:hidden}
     panel.appendChild(status);
 
     /* Sidebar phien: desktop 300px thu gon/mo, tablet drawer
-     * min(360px,86vw) + do bong (khong che toi), mobile toan man hinh. */
+     * min(360px,86vw) + do bong (khong che toi), mobile bottom sheet. */
     var sessionDrawer = el('aside', 'mb-sessions');
     sessionDrawer.setAttribute('aria-label', 'Danh sách phiên');
     var sessHead = el('div', 'mb-sessions-head');
@@ -6370,6 +6546,12 @@ body.mb-chat-modal-open{overflow:hidden}
     panel.appendChild(sessionsOutside);
 
     var mainCol = el('div', 'mb-main');
+    var sheetHandle = el('div', 'mb-sheet-handle');
+    sheetHandle.setAttribute('role', 'button');
+    sheetHandle.setAttribute('tabindex', '0');
+    sheetHandle.setAttribute('aria-label', 'Kéo xuống để đóng Hỏi Marubatsu');
+    sheetHandle.appendChild(el('span', 'mb-sheet-handle-bar'));
+    mainCol.appendChild(sheetHandle);
     var head = el('div', 'mb-topbar');
     var sessionsBtn = el('button', 'mb-icon-btn');
     sessionsBtn.type = 'button';
@@ -6381,7 +6563,9 @@ body.mb-chat-modal-open{overflow:hidden}
     var brand = el('div', 'mb-brand');
     brand.appendChild(orbNode());
     var brandTxt = el('div', 'mb-brand-txt');
-    brandTxt.appendChild(el('b', null, 'Hỏi Marubatsu'));
+    var brandTitle = el('b', null, 'Hỏi Marubatsu');
+    brandTitle.id = 'mbChatTitle';
+    brandTxt.appendChild(brandTitle);
     brandTxt.appendChild(el('span', null, 'Nội dung Marubatsu trên máy bạn'));
     brand.appendChild(brandTxt);
     head.appendChild(brand);
@@ -6672,6 +6856,10 @@ body.mb-chat-modal-open{overflow:hidden}
     bubble.setAttribute('aria-expanded', 'false');
     bubble.setAttribute('aria-controls', 'mbChatPanel');
     bubble.appendChild(orbNode());
+    var bubbleBadge = el('span', 'mb-bubble-new-badge', 'Mới');
+    bubbleBadge.setAttribute('aria-hidden', 'true');
+    bubbleBadge.hidden = true;
+    bubble.appendChild(bubbleBadge);
     document.body.appendChild(bubble);
 
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
@@ -6684,6 +6872,7 @@ body.mb-chat-modal-open{overflow:hidden}
       ctxBtn: ctxBtn, ctxPop: ctxPop, ctxPopBody: ctxPopBody,
       ctxPct: ctxPct, ctxRingFg: ringFg,
       newSessionBtn: newSessionBtn, sessionDrawer: sessionDrawer,
+      sheetHandle: sheetHandle, topbar: head, settingsClose: settingsClose,
       sessionList: sessionList, sessionsOutside: sessionsOutside,
       deleteModal: deleteModal, deleteModalText: deleteModalText,
       embedTier: embedTierSel, embedStatusLine: embedStatusLine,
@@ -6697,16 +6886,20 @@ body.mb-chat-modal-open{overflow:hidden}
       contextLimit: contextLimitIn, temperature: temperatureIn,
       maxTokens: maxTokensIn };
     placePanel();
+    wireSheetDrag();
     syncMinimal(); syncOrbState();
     if (window.MutationObserver && document.body && !buildUi._minimalObs) {
       buildUi._minimalObs = new MutationObserver(function () { syncMinimal(); });
       buildUi._minimalObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
       buildUi._minimalObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
-    bubble.addEventListener('click', function () { setFloatOpen(true, true); });
-    /* Mobile: bam Chatbot (tabbar/link /chatbot) mo modal phu content,
-       chan tab-shell chuyen view; bam lai khi dang mo thi dong. Bam
-       tab khac khi modal dang mo: dong modal, tab-shell chuyen tab. */
+    bubble.addEventListener('click', function () {
+      if (isMobileChat()) openMobileModal(true);
+      else setFloatOpen(true, true);
+    });
+    /* Mobile: bam bong bong/link /chatbot mo bottom sheet,
+       chan tab-shell chuyen view; bam lai link khi dang mo thi dong. Bam
+       tab khac khi sheet dang mo: dong sheet, tab-shell chuyen tab. */
     document.addEventListener('click', function (e) {
       if (!isMobileChat() || e.defaultPrevented || e.button !== 0 ||
           e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -6723,7 +6916,7 @@ body.mb-chat-modal-open{overflow:hidden}
         if (floatOpen) requestCloseChat();
         else openMobileModal(true);
       } else if (floatOpen && a.hasAttribute('data-nav')) {
-        closeMobileModalVisual(false);
+        closeMobileModalVisual(false, true);
       }
     }, true);
     window.addEventListener('popstate', function (e) {
@@ -6737,8 +6930,8 @@ body.mb-chat-modal-open{overflow:hidden}
     });
     modalScrim.addEventListener('click', requestCloseChat);
     closeBtn.addEventListener('click', requestCloseChat);
-    sessionsOutside.addEventListener('click', function () { setSidebarOpen(false); });
-    sessClose.addEventListener('click', function () { setSidebarOpen(false); });
+    sessionsOutside.addEventListener('click', function () { setSidebarOpen(false, true); });
+    sessClose.addEventListener('click', function () { setSidebarOpen(false, true); });
     sessNewBtn.addEventListener('click', startNewSession);
     deleteCancel.addEventListener('click', closeDeleteSession);
     deleteModal.addEventListener('click', function (e) {
@@ -6761,6 +6954,7 @@ body.mb-chat-modal-open{overflow:hidden}
       if (open) renderSessionUi();
     });
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') { trapChatFocus(e); return; }
       if (e.key !== 'Escape') return;
       closeCiteTips(null);
       if (deleteModal.classList.contains('open')) { closeDeleteSession(); return; }
@@ -6768,9 +6962,9 @@ body.mb-chat-modal-open{overflow:hidden}
         ctxPop.classList.remove('open');
         ctxBtn.setAttribute('aria-expanded', 'false'); return;
       }
-      if (settings.classList.contains('open')) { toggleSettings(false); return; }
-      if (state.sidebarOpen && (window.innerWidth || 0) < 1024) {
-        setSidebarOpen(false); return;
+      if (settings.classList.contains('open')) { toggleSettings(false, true); return; }
+      if (state.sidebarOpen) {
+        setSidebarOpen(false, true); return;
       }
       if (floatOpen && chatOverlay()) requestCloseChat();
     });
@@ -6812,24 +7006,24 @@ body.mb-chat-modal-open{overflow:hidden}
     var enabled = false;
     try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
     if (enabled && !state.index) enableChat();
-    function toggleSettings(force) {
-      var open = typeof force === 'boolean' ? force : !settings.classList.contains('open');
+    function toggleSettings(force, returnFocus) {
+      var wasOpen = settings.classList.contains('open');
+      var open = typeof force === 'boolean' ? force : !wasOpen;
       settings.classList.toggle('open', open);
       panel.classList.toggle('mb-settings-open', open);
       settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       settingsBtn.title = open ? 'Đóng cài đặt' : 'Cài đặt';
       settingsBtn.setAttribute('aria-label', open ? 'Đóng cài đặt chatbot' : 'Cài đặt chatbot');
-      if (open) { settingsBody.scrollTop = 0; renderSettings(); }
+      if (open) {
+        settingsBody.scrollTop = 0; renderSettings();
+        if (!wasOpen) setTimeout(function () { settingsClose.focus(); }, 0);
+      } else if (wasOpen && returnFocus) settingsBtn.focus();
     }
     settingsBtn.addEventListener('click', function () { toggleSettings(); });
-    settingsClose.addEventListener('click', function () { toggleSettings(false); });
+    settingsClose.addEventListener('click', function () { toggleSettings(false, true); });
     enableBtn.addEventListener('click', enableChat);
     sessionsBtn.addEventListener('click', function () {
-      var w = window.innerWidth || 0;
-      var open = w >= 1024
-        ? panel.classList.contains('mb-sidebar-collapsed')
-        : !sessionDrawer.classList.contains('open');
-      setSidebarOpen(open);
+      setSidebarOpen(!sessionDrawer.classList.contains('open'));
       renderSessionUi();
     });
     newSessionBtn.addEventListener('click', startNewSession);
@@ -7004,10 +7198,10 @@ body.mb-chat-modal-open{overflow:hidden}
     renderSessionUi();
   }
 
-  /* Chu tich 10:04 14/12: mobile chatbot la modal phu len content
-   * (tab Chatbot mo modal, khong chuyen tab, dong ve dung tab/scroll);
-   * tablet/desktop bong bong goc duoi bam mo panel noi. Deep link
-   * /chatbot mo thang modal. */
+  /* Chu tich chon 00:24 15/12: mobile chatbot la bottom sheet
+   * mo tu bong bong GIF, dong ve dung tab/scroll/chrome; tablet/
+   * desktop bong bong goc duoi mo panel gon 360-400 x <=600.
+   * Deep link /chatbot mo thang sheet. */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', buildUi);
   } else buildUi();
@@ -7019,7 +7213,7 @@ body.mb-chat-modal-open{overflow:hidden}
         !floatOpen) {
       modalDeepLink = true;
       placePanel.autoOpened = true;
-      setFloatOpen(true, false);
+      openMobileModal(false);
     }
   });
 

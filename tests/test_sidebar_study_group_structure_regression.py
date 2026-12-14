@@ -1,7 +1,7 @@
 """Regression: cau truc sidebar tab Hoc div (1) / div (2).
 
 Chu tich chot 12/12/2026: #sidebar > nav > button Hoc va cac sub-tab
-(/study, /grammar, /foundations, /kanji, /ranking) phai nam trong
+(/study, /grammar, /foundations, /kanji, /kana) phai nam trong
 cung div (1); div (1) chua button Hoc va div (2) chua cac the a;
 div (2) an/hien theo expanded false/true cua div (1); khi
 expanded=false ma hover div (1) thi expanded=true.
@@ -19,7 +19,7 @@ SIDEBAR = (ROOT / "frontend" / "src" / "partials" / "sidebar.html").read_text(
     encoding="utf-8"
 )
 LAYOUT = (ROOT / "frontend" / "assets" / "layout.js").read_text(encoding="utf-8")
-HREFS = ["/study", "/grammar", "/foundations", "/kanji", "/ranking"]
+HREFS = ["/study", "/grammar", "/foundations", "/kanji", "/kana"]
 
 
 class Tree(HTMLParser):
@@ -64,7 +64,7 @@ def parse(html):
     return tree.root
 
 
-def test_div1_contains_button_and_div2_with_five_subtabs():
+def test_div1_contains_button_and_div2_with_five_subtabs_ranking_outside():
     root = parse(SIDEBAR)
     nav = find(root, lambda n: n["tag"] == "nav")
     assert nav is not None
@@ -81,8 +81,9 @@ def test_div1_contains_button_and_div2_with_five_subtabs():
     assert button["attrs"].get("data-nav") == "study-parent"
     assert button["attrs"].get("aria-controls") == "studyNavSub"
     assert sub["attrs"].get("id") == "studyNavSub"
-    # Div (2) chua dung 5 the a sub-tab theo thu tu.
+    # Div (2) chua dung 5 the a sub-tab; Xep hang cap chinh ngoai div.
     assert [c["tag"] for c in sub["children"]] == ["a"] * 5
+    assert 'href="/ranking"' in SIDEBAR
     assert [c["attrs"].get("href") for c in sub["children"]] == HREFS
     # Khong con sub-tab nao nam ngoai div (2) trong sidebar.
     for href in HREFS:
@@ -105,7 +106,8 @@ def test_div2_visibility_follows_div1_expanded():
         '\'#sidebar #studyNavGroup[data-expanded="false"] #studyNavSub '
         "{ display: none !important; }' +" in LAYOUT
     )
-    assert "body.study-collapsed #sidebar [data-nav=" not in LAYOUT
+    # body.study-collapsed chi con tuong thich nguoc, nguon chinh la data-expanded.
+    assert "document.body.classList.toggle('study-collapsed', !expanded)" in LAYOUT
     # Chevron xoay theo expanded cua div (1).
     assert (
         '#sidebar #studyNavGroup[data-expanded="false"] .study-chevron'
