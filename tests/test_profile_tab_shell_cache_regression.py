@@ -14,6 +14,7 @@ qa-profile-tab-shell-cache-20261214.py (8/8 ba co sang/toi+Minimal,
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +65,19 @@ def test_profile_page_loads_shell_and_guards_identity():
 
 
 def test_avatar_menu_closes_when_opening_profile_in_shell():
-    auth = _read("frontend/assets/auth.js")
-    assert "menu.querySelector('a[href=\"/profile\"]')" in auth
-    assert "profileLink.addEventListener('click', closeMenu)" in auth
+    home = _read("frontend/home.html")
+    generated = re.search(r'src="assets/(auth\.[0-9a-f]+\.js)"', home)
+    assert generated, "home.html phai tham chieu auth generated co hash"
+
+    for rel in ("frontend/assets/auth.js", f"frontend/assets/{generated.group(1)}"):
+        auth = _read(rel)
+        assert "menu.querySelector('a[href=\"/profile\"]')" in auth, rel
+        # Trinh tu tien hoa cung khoa dang xuat #674: dang dang xuat thi
+        # chan vao Ho so; binh thuong bam Ho so dong menu ngay trong shell.
+        assert (
+            "profileLink.addEventListener('click', function (e) {\n"
+            "        if (logoutBusy) { e.preventDefault(); return; }\n"
+            "        closeMenu();\n"
+            "      });"
+        ) in auth, rel
+        assert "btn.setAttribute('aria-expanded', 'false')" in auth, rel
