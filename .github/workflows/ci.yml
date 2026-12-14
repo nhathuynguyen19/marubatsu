@@ -139,7 +139,7 @@ jobs:
           tests/test_admin_accounts.py tests/test_anti_crawl_terms_trace.py
           tests/test_avatar_r2.py tests/test_bai_goc_occurrence.py
           tests/test_business_xoa_tu.py tests/test_feedback.py
-          tests/test_foundations_v27.py tests/test_grammar_v28.py tests/test_grammar_ghost_links.py
+          tests/test_foundations_v27.py tests/test_grammar_v28.py tests/test_grammar_ghost_links.py tests/test_grammar_tag_slug_collision.py
           tests/test_quan_he_crud.py tests/test_sync_delta.py
           tests/test_cache_control.py tests/test_ranking_ready.py
           tests/test_words.py tests/test_routers.py
