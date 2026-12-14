@@ -1,0 +1,607 @@
+<!-- DO NOT EDIT — file nay do tools/build-pages.py sinh ra tu frontend/src/ (layout + partials + content). Sua o src/, roi chay lai build. -->
+<div data-content-only="profile" data-title="Hồ sơ · Marubatsu">
+
+<!-- Nội dung chính -->
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+      <button id="backBtn" type="button" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Trở về trang trước"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Trở về</button>
+
+      <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
+<div class="pt-1">
+  <h1 class="font-fraunces text-[26px] md:text-[28px] leading-tight font-semibold">Hồ sơ</h1>
+  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Thông tin tài khoản của bạn.</p>
+</div>
+
+
+      <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
+
+      <div id="profileBox" class="hidden space-y-4 md:space-y-5">
+        <!-- Tai khoan -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <div class="flex items-start gap-4">
+            <div id="avatarDrop" class="relative shrink-0 cursor-pointer" title="Kéo thả hoặc bấm để chọn ảnh đại diện">
+              <div id="avatarBig" class="flex items-center justify-center w-16 h-16 rounded-full bg-brand text-white font-bold text-2xl overflow-hidden">?</div>
+              <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+              <div class="flex gap-2 mt-2">
+                <button type="button" id="avatarUploadBtn" class="h-8 px-3 rounded-lg bg-[#2F4B7C] text-white text-xs font-semibold">Tải/đổi ảnh</button>
+                <button type="button" id="avatarDeleteBtn" class="h-8 px-3 rounded-lg border text-xs font-semibold text-red-600">Xóa ảnh</button>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <p id="profileName" class="text-lg font-bold truncate">—</p>
+              <p id="profileEmail" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] truncate">—</p>
+              <p class="mt-2 flex flex-wrap gap-2">
+                <span id="roleBadge" class="inline-flex items-center h-6 px-2.5 rounded-full bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white text-xs font-semibold">user</span>
+                <!-- Trang thai xac minh email (Đ6 ĐẢO LẠI 10/12 — đưa xác minh trở lại):
+                     chi HIEN TRANG THAI, khong chan dung app (đang chờ anh trả lời
+                     chặn hay chỉ nhắc) — khong khoa luong theo 1 huong. -->
+                <span id="verifyBadge" class="hidden inline-flex items-center h-6 px-2.5 rounded-full text-xs font-semibold">—</span>
+              </p>
+              <div id="verifyBox" class="hidden mt-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-2.5">
+                <p>Email chưa xác minh — bấm link trong email để kích hoạt tài khoản (link có hiệu lực 24 giờ).</p>
+                <button id="resendVerifyBtn" type="button" class="mt-2 h-9 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-amber-800 dark:text-amber-300 font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
+                <p id="resendVerifyMsg" class="hidden text-sm mt-2"></p>
+              </div>
+            </div>
+          </div>
+          <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-5 text-sm">
+            <div>
+              <dt class="text-[#6B7280] dark:text-[#9CA3AF]">Ngày tạo tài khoản</dt>
+              <dd id="profileCreated" class="font-medium mt-0.5">—</dd>
+            </div>
+          </dl>
+          <div id="adminBox" class="hidden mt-4">
+            <!-- Partial nut chinh co nho (link, xanh dam, h-10 px-4, text-sm).
+     Tham so: BTN_HREF — duong dan; BTN_LABEL — chu tren nut. -->
+<a href="/admin" class="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Quản trị người dùng</a>
+
+          </div>
+        </section>
+
+
+        <!-- Doi ten hien thi: khong duy nhat, khong cooldown nhu username -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Tên hiển thị</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiện tại: <span id="profileDisplayName" class="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">—</span>. Tên hiển thị hiện ở hồ sơ và dưới tên đăng nhập trong bảng xếp hạng; không cần duy nhất, đổi bất cứ lúc nào, để trống để xóa.</p>
+          <div id="displayNameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="displayNameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên hiển thị.</div>
+          <form id="displayNameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
+            <input id="newDisplayName" type="text" autocomplete="name" maxlength="100" placeholder="Tên hiển thị mới (tối đa 100 ký tự)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <button id="displayNameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên hiển thị</button>
+          </form>
+        </section>
+
+        <!-- Doi username: cach 1 ngay moi doi lai duoc -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Tên đăng nhập</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiện tại: <span id="profileUsername" class="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">—</span>. Đổi tên đăng nhập cách nhau ít nhất 1 ngày.</p>
+          <div id="usernameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="usernameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên đăng nhập.</div>
+          <p id="usernameCooldown" class="hidden text-sm text-amber-700 dark:text-amber-300 mt-3"></p>
+          <form id="usernameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
+            <input id="newUsername" type="text" autocomplete="username" placeholder="Tên đăng nhập mới (chữ thường, số, _ .)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <button id="usernameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên đăng nhập</button>
+          </form>
+        </section>
+
+        <!-- An khoi bang xep hang (14/12): mac dinh hien cong khai,
+             nguoi dung tu tat de an. -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Bảng xếp hạng</h2>
+          <label class="flex items-start gap-3 mt-3 cursor-pointer">
+            <input id="rankingPublicToggle" type="checkbox" class="mt-1 h-5 w-5 shrink-0">
+            <span class="text-sm"><span class="font-semibold">Hiện tôi trên bảng xếp hạng công khai</span><br>
+            <span class="text-[#6B7280] dark:text-[#9CA3AF]">Tắt để ẩn tên, ảnh và điểm khỏi bảng xếp hạng và league công khai. Tiến độ học và điểm của riêng bạn vẫn được giữ.</span></span>
+          </label>
+          <p id="rankingPublicMsg" class="hidden text-sm mt-3"></p>
+        </section>
+
+        <!-- Doi mat khau -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Đổi mật khẩu</h2>
+          <div id="pwError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="pwOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.</div>
+          <form id="pwForm" class="space-y-4 mt-4" novalidate>
+            <div>
+              <label for="currentPw" class="block text-sm font-medium mb-1.5">Mật khẩu hiện tại</label>
+              <input id="currentPw" type="password" autocomplete="current-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="newPw" class="block text-sm font-medium mb-1.5">Mật khẩu mới</label>
+              <input id="newPw" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <label for="newPw2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu mới</label>
+              <input id="newPw2" type="password" autocomplete="new-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <button id="pwBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50">Đổi mật khẩu</button>
+          </form>
+        </section>
+
+        <!-- Phien dang nhap -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Phiên đăng nhập</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Đăng xuất khỏi tất cả thiết bị sẽ thu hồi mọi phiên đang mở, kể cả máy này.</p>
+          <div class="flex flex-wrap gap-2.5 mt-4">
+            <button id="logoutEverywhereBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng xuất khỏi tất cả thiết bị</button>
+            <button id="logoutBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-500/10">Đăng xuất</button>
+          </div>
+          <p id="sessionMsg" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-3"></p>
+        </section>
+        <!-- Vùng nguy hiểm (mục pháp lý 2 — anh chốt làm trước, 11/12;
+             Backend quyết Q1–Q3: xóa cứng, bắt nhập lại mật khẩu, giữ
+             feedback ẩn danh; endpoint DELETE /auth/me). -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-red-200 dark:border-red-500/30 shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold text-red-600 dark:text-red-400">Vùng nguy hiểm</h2>
+          <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Xóa tài khoản sẽ xóa vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy chủ. Hành động này không thể hoàn tác.</p>
+          <div class="flex flex-wrap gap-2.5 mt-4">
+            <button id="deleteAccountBtn" type="button" class="h-11 px-5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700">Xóa tài khoản</button>
+          </div>
+        </section>
+      </div>
+    </main>
+<!-- Modal xóa tài khoản — 2 bước (mục pháp lý 2).
+     Bước 1: hậu quả mất vĩnh viễn + "Để sau".
+     Bước 2: nhập lại mật khẩu → DELETE /auth/me. -->
+<div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+  <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] shadow-xl p-5 md:p-6" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="flex items-start justify-between gap-3">
+      <h3 id="deleteModalTitle" class="text-lg font-bold text-red-600 dark:text-red-400">Xóa tài khoản</h3>
+      <button id="deleteModalClose" type="button" class="round-icon-btn inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 text-xl" aria-label="Đóng">×</button>
+    </div>
+    <!-- Bước 1: hậu quả -->
+    <div id="deleteStep1">
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Xóa tài khoản sẽ <strong>mất vĩnh viễn</strong> và <strong>không khôi phục được</strong>:</p>
+      <ul class="list-disc list-inside text-sm text-[#374151] dark:text-[#D1D5DB] mt-2 space-y-1">
+        <li>Tài khoản của bạn (tên, email)</li>
+        <li>Toàn bộ từ tự tạo của bạn</li>
+        <li>Toàn bộ tiến độ học của bạn</li>
+      </ul>
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Email của bạn sẽ được giải phóng, có thể đăng ký lại bằng email này sau đó.</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">Tiến độ học chỉ lưu trên máy này (chưa đồng bộ) sẽ không bị ảnh hưởng.</p>
+      <div class="flex flex-wrap gap-2.5 mt-4">
+        <button id="deleteContinueBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Tôi hiểu, tiếp tục xóa</button>
+        <button id="deleteLaterBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Để sau</button>
+      </div>
+    </div>
+    <!-- Bước 2: nhập lại mật khẩu -->
+    <div id="deleteStep2" class="hidden">
+      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để xác nhận, vui lòng nhập lại mật khẩu của bạn. Tài khoản sẽ bị xóa ngay sau khi bạn bấm "Xóa tài khoản của tôi".</p>
+      <label for="deletePassword" class="block text-sm font-semibold mt-3">Mật khẩu</label>
+      <input id="deletePassword" type="password" autocomplete="current-password" class="mt-1 w-full h-11 px-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#262626] text-sm" placeholder="Nhập mật khẩu của bạn" />
+      <p id="deleteError" class="hidden text-sm text-red-600 dark:text-red-400 mt-2"></p>
+      <div class="flex flex-wrap gap-2.5 mt-4">
+        <button id="deleteConfirmBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Xóa tài khoản của tôi</button>
+        <button id="deleteBackBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Quay lại</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var drop = document.getElementById('avatarDrop');
+  var input = document.getElementById('avatarInput');
+  var big = document.getElementById('avatarBig');
+  if (!drop || !input || !big) return;
+  function syncMeAvatar(url) {
+    try {
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      if (me) { me.avatar_url = url || null; localStorage.setItem('marubatsu-me', JSON.stringify(me)); }
+    } catch (e) {}
+    if (window.MarubatsuAuth && window.MarubatsuAuth.invalidateMe) window.MarubatsuAuth.invalidateMe();
+    if (window.MarubatsuAuth && window.MarubatsuAuth.updateAuthArea) window.MarubatsuAuth.updateAuthArea();
+  }
+  function showImg(url) {
+    big.textContent = '';
+    var img = document.createElement('img');
+    img.alt = 'Ảnh đại diện'; img.width = 64; img.height = 64; img.className = 'w-full h-full object-cover';
+    img.onerror = function () { big.textContent = '?'; };
+    img.src = url; big.appendChild(img);
+  }
+  function showError(msg) {
+    var el = document.getElementById('avatarError');
+    if (!el) {
+      el = document.createElement('p');
+      el.id = 'avatarError';
+      el.className = 'text-xs text-red-600 dark:text-red-400 mt-1';
+      drop.insertAdjacentElement('afterend', el);
+    }
+    el.textContent = msg;
+  }
+  function handle(file) {
+    if (!file) return;
+    if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) {
+      showError('Ảnh phải là PNG, JPG hoặc WebP.'); return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showError('Ảnh tối đa 2MB.'); return;
+    }
+    showError('');
+    var url = URL.createObjectURL(file);
+    big.innerHTML = '<img alt="Ảnh đại diện xem trước" width="64" height="64" class="w-full h-full object-cover" src="' + url + '">';
+    var fd = new FormData();
+    fd.append('file', file);
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'POST', body: fd })
+        .then(function (data) {
+          var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
+          if (url2) { showImg(url2); syncMeAvatar(url2); }
+        })
+        .catch(function (err) { showError((err && err.message) || 'Chưa tải được ảnh lên, thử lại nhé.'); });
+    }
+  }
+  try {
+    var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+    if (me && me.avatar_url) showImg(me.avatar_url);
+  } catch (e) {}
+  drop.addEventListener('click', function (e) {
+    if (e.target.id === 'avatarUploadBtn' || e.target.id === 'avatarDeleteBtn') return;
+    input.click();
+  });
+  var upBtn = document.getElementById('avatarUploadBtn');
+  if (upBtn) upBtn.addEventListener('click', function (e) { e.stopPropagation(); input.click(); });
+  var delBtn = document.getElementById('avatarDeleteBtn');
+  if (delBtn) delBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'DELETE' })
+        .then(function () { big.textContent = '?'; syncMeAvatar(null); })
+        .catch(function () { showError('Chưa xóa được ảnh, thử lại nhé.'); });
+    }
+  });
+  input.addEventListener('change', function () { handle(input.files[0]); });
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('opacity-70'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('opacity-70'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    handle(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+})();
+</script>
+<script src="assets/auth.48a40accffcd.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  /* Tab-shell phat DOMContentLoaded tong hop moi lan kich hoat view
+   * khac; handler nay chi chay khi DOM Profile dang gan. */
+  if (!document.getElementById('profileBox')) return;
+  var A = window.MarubatsuAuth;
+  var me = null;
+
+  // Nut Tro ve: ve trang truoc (history.back).
+  var backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.addEventListener('click', function () { history.back(); });
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('vi-VN', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) { return iso; }
+  }
+
+  /* Dau ho so: co ten hien thi thi hien ten, xoa ten thi hien
+   * @username (khong de "—" + email lam dinh danh chinh). */
+  function headName(u) {
+    if (!u) return '—';
+    return u.name || (u.username ? '@' + u.username : '') || u.email || '—';
+  }
+  function headInitial(u) {
+    var n = (u && (u.name || u.username || u.email)) || '?';
+    return n.trim().charAt(0).toUpperCase() || '?';
+  }
+
+
+  /* Profile la view tab-shell (14/12): quay lai dung DOM cache, khong
+   * GET/load lai. Khi hien lai, doi chieu danh tinh cache tren may:
+   * dang xuat/doi tai khoan o tab khac -> tai lai day du de khong lo
+   * du lieu tai khoan cu; cung tai khoan ma ten/username/xep hang doi
+   * o noi khac thi cap nhat tai cho tu cache, khong GET /auth/me,
+   * khong de len ban nhap dang go. Avatar doi -> tai lai (hiem). */
+  window.addEventListener('marubatsu:view-shown', function (ev) {
+    if (!ev.detail || ev.detail.view !== '/profile' || !me) return;
+    var cached = null, hasToken = false;
+    try {
+      hasToken = !!localStorage.getItem('marubatsu-refresh-token');
+      cached = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+    } catch (e) {}
+    if (!hasToken || !cached || String(cached.id) !== String(me.id) ||
+        (cached.avatar_url || null) !== (me.avatar_url || null)) {
+      window.location.assign('/profile');
+      return;
+    }
+    var nameInput = document.getElementById('newDisplayName');
+    if (nameInput && nameInput.value === (me.name || '')) {
+      nameInput.value = cached.name || '';
+    }
+    me = cached;
+    document.getElementById('profileName').textContent = headName(me);
+    document.getElementById('profileDisplayName').textContent = me.name || '—';
+    document.getElementById('profileEmail').textContent = me.email || '—';
+    document.getElementById('profileUsername').textContent =
+      me.username ? '@' + me.username : '—';
+    var tg = document.getElementById('rankingPublicToggle');
+    if (tg && !tg.disabled) tg.checked = me.ranking_public !== false;
+  });
+
+  A.requireAuth().then(function (user) {
+    if (!user || !document.getElementById('profileBox')) return;
+    me = user;
+    document.getElementById('loadingBox').style.display = 'none';
+    document.getElementById('profileBox').classList.remove('hidden');
+    (function () {
+      var bigEl = document.getElementById('avatarBig');
+      if (user.avatar_url) {
+        bigEl.textContent = '';
+        var img = document.createElement('img');
+        img.alt = 'Ảnh đại diện'; img.width = 64; img.height = 64; img.className = 'w-full h-full object-cover';
+        img.onerror = function () {
+          bigEl.textContent = headInitial(user);
+        };
+        img.src = user.avatar_url; bigEl.appendChild(img);
+      } else {
+        bigEl.textContent = headInitial(user);
+      }
+    })();
+    document.getElementById('profileName').textContent = headName(user);
+    document.getElementById('profileDisplayName').textContent = user.name || '—';
+    document.getElementById('newDisplayName').value = user.name || '';
+    document.getElementById('profileEmail').textContent = user.email || '—';
+    document.getElementById('profileUsername').textContent =
+      user.username ? '@' + user.username : '—';
+    (function () {
+      var tg = document.getElementById('rankingPublicToggle');
+      var msg = document.getElementById('rankingPublicMsg');
+      if (!tg) return;
+      /* null = mac dinh hien cong khai (Chu tich chot 14/12). */
+      tg.checked = user.ranking_public !== false;
+      tg.addEventListener('change', function () {
+        tg.disabled = true;
+        window.MarubatsuAuth.api('/auth/me/ranking-public', {
+          method: 'PATCH', body: { ranking_public: tg.checked }
+        }).then(function (data) {
+          tg.checked = !data || data.ranking_public !== false;
+          msg.textContent = tg.checked
+            ? 'Đã hiện bạn trên bảng xếp hạng công khai.'
+            : 'Đã ẩn bạn khỏi bảng xếp hạng công khai. Điểm của riêng bạn vẫn được giữ.';
+          msg.className = 'text-sm mt-3 text-green-700 dark:text-green-300';
+          try {
+            var me2 = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+            if (me2) { me2.ranking_public = tg.checked; localStorage.setItem('marubatsu-me', JSON.stringify(me2)); }
+            sessionStorage.removeItem('marubatsu-ranking-snapshot-v1');
+            sessionStorage.removeItem('marubatsu-ranking-snapshot');
+          } catch (e) {}
+        }).catch(function () {
+          tg.checked = !tg.checked;
+          msg.textContent = 'Chưa lưu được lựa chọn, thử lại sau.';
+          msg.className = 'text-sm mt-3 text-red-600 dark:text-red-400';
+        }).finally(function () { tg.disabled = false; });
+      });
+    })();
+    /* Chan som chua du 1 ngay: doc username_changed_at /
+     * next_username_change_at neu backend tra, khoa form + bao ro
+     * thoi diem doi lai duoc. */
+    (function () {
+      var nextAt = user.next_username_change_at || null;
+      if (!nextAt && user.username_changed_at) {
+        nextAt = new Date(new Date(user.username_changed_at).getTime() + 24 * 3600 * 1000).toISOString();
+      }
+      if (nextAt && new Date(nextAt) > new Date()) {
+        var cd = document.getElementById('usernameCooldown');
+        cd.textContent = 'Chưa đủ 1 ngày kể từ lần đổi trước. Bạn đổi lại được từ ' + fmtDate(nextAt) + '.';
+        cd.classList.remove('hidden');
+        document.getElementById('newUsername').disabled = true;
+        document.getElementById('usernameBtn').disabled = true;
+      }
+    })();
+    document.getElementById('profileCreated').textContent = fmtDate(user.created_at);
+    document.getElementById('roleBadge').textContent =
+      user.role === 'admin' ? 'Quản trị viên' : 'Người dùng';
+    /* Trang thai xac minh email: hien nhan + nut gui lai (khong chan). */
+    var vb = document.getElementById('verifyBadge');
+    if (user.email_verified_at) {
+      vb.textContent = 'Đã xác minh email';
+      vb.className = 'inline-flex items-center h-6 px-2.5 rounded-full bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 text-xs font-semibold';
+    } else {
+      vb.textContent = 'Chưa xác minh email';
+      vb.className = 'inline-flex items-center h-6 px-2.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-semibold';
+      document.getElementById('verifyBox').classList.remove('hidden');
+      document.getElementById('resendVerifyBtn').addEventListener('click', function () {
+        var msg = document.getElementById('resendVerifyMsg');
+        var btn = document.getElementById('resendVerifyBtn');
+        btn.disabled = true;
+        A.resendVerification(user.email).then(function (data) {
+          msg.textContent = (data && data.message) || 'Đã gửi lại link xác minh — kiểm tra hộp thư.';
+          msg.classList.remove('hidden');
+        }).catch(function (err) {
+          msg.textContent = (err && err.message) || 'Gửi lại thất bại — thử lại sau.';
+          msg.classList.remove('hidden');
+        }).finally(function () { btn.disabled = false; });
+      });
+    }
+    if (user.role === 'admin') {
+      document.getElementById('adminBox').classList.remove('hidden');
+    }
+  });
+
+
+  document.getElementById('displayNameForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errBox = document.getElementById('displayNameError');
+    var okBox = document.getElementById('displayNameOk');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    var value = document.getElementById('newDisplayName').value.trim().replace(/\s+/g, ' ');
+    if (value.length > 100) {
+      errBox.textContent = 'Tên hiển thị tối đa 100 ký tự.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    var btn = document.getElementById('displayNameBtn');
+    btn.disabled = true;
+    A.api('/auth/me/display-name', { method: 'PATCH', body: { name: value || null } })
+      .then(function (data) {
+        var name = (data && data.name) || null;
+        if (me) me.name = name;
+        document.getElementById('profileName').textContent = headName(me);
+        document.getElementById('profileDisplayName').textContent = name || '—';
+        document.getElementById('newDisplayName').value = name || '';
+        /* Cap nhat cache + header avatar/ten ngay trong cung tab
+         * (storage event khong ban o tab dang ghi). */
+        if (A.updateCachedUser) A.updateCachedUser({ name: name });
+        if (!(me && me.avatar_url)) {
+          document.getElementById('avatarBig').textContent = headInitial(me);
+        }
+        okBox.classList.remove('hidden');
+      })
+      .catch(function (err) {
+        errBox.textContent = (err && err.message) || 'Đổi tên hiển thị thất bại.';
+        errBox.classList.remove('hidden');
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  document.getElementById('usernameForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errBox = document.getElementById('usernameError');
+    var okBox = document.getElementById('usernameOk');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    var value = document.getElementById('newUsername').value.trim();
+    if (!/^[a-z0-9][a-z0-9_.]{2,29}$/.test(value)) {
+      errBox.textContent = 'Tên đăng nhập gồm 3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    var btn = document.getElementById('usernameBtn');
+    btn.disabled = true;
+    A.api('/auth/me/username', { method: 'PATCH', body: { username: value } })
+      .then(function (data) {
+        var name = (data && data.username) || value;
+        document.getElementById('profileUsername').textContent = '@' + name;
+        if (me) me.username = name;
+        document.getElementById('profileName').textContent = headName(me);
+        if (A.updateCachedUser) A.updateCachedUser({ username: name });
+        okBox.classList.remove('hidden');
+        document.getElementById('usernameForm').reset();
+      })
+      .catch(function (err) {
+        var code = err && err.data && err.data.detail && err.data.detail.code;
+        if (code === 'username_taken') {
+          errBox.textContent = 'Tên đăng nhập này đã được sử dụng.';
+        } else if (code === 'username_change_cooldown' || (err && err.status === 429)) {
+          errBox.textContent = 'Chưa đủ 1 ngày kể từ lần đổi trước, chưa đổi lại được. Thử lại sau nhé.';
+        } else {
+          errBox.textContent = (err && err.message) || 'Đổi tên đăng nhập thất bại.';
+        }
+        errBox.classList.remove('hidden');
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  document.getElementById('pwForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errBox = document.getElementById('pwError');
+    var okBox = document.getElementById('pwOk');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    var cur = document.getElementById('currentPw').value;
+    var nw = document.getElementById('newPw').value;
+    var nw2 = document.getElementById('newPw2').value;
+    if (!cur) { errBox.textContent = 'Nhập mật khẩu hiện tại.'; errBox.classList.remove('hidden'); return; }
+    if (nw.length < 8) { errBox.textContent = 'Mật khẩu mới ít nhất 8 ký tự.'; errBox.classList.remove('hidden'); return; }
+    if (nw !== nw2) { errBox.textContent = 'Hai mật khẩu mới nhập chưa khớp.'; errBox.classList.remove('hidden'); return; }
+    var btn = document.getElementById('pwBtn');
+    btn.disabled = true;
+    A.changePassword(cur, nw).then(function () {
+      okBox.classList.remove('hidden');
+      document.getElementById('pwForm').reset();
+    }).catch(function (err) {
+      errBox.textContent = (err && err.message) || 'Đổi mật khẩu thất bại.';
+      errBox.classList.remove('hidden');
+    }).finally(function () { btn.disabled = false; });
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    A.logout('/login');
+  });
+  document.getElementById('logoutEverywhereBtn').addEventListener('click', function () {
+    var msgEl = document.getElementById('sessionMsg');
+    msgEl.textContent = 'Đang thu hồi các phiên...';
+    A.logoutEverywhere().then(function (r) {
+      msgEl.textContent = 'Đã đăng xuất khỏi ' + ((r && r.revoked) || 0) + ' phiên. Đang về trang đăng nhập...';
+      setTimeout(function () { window.location.href = '/login'; }, 1200);
+    }).catch(function (err) {
+      msgEl.textContent = (err && err.message) || 'Thu hồi thất bại.';
+    });
+  });
+
+  /* Xóa tài khoản — modal 2 bước (mục pháp lý 2, Backend quyết Q1–Q3
+   * 11/12: xóa cứng, bắt nhập lại mật khẩu, giữ feedback ẩn danh).
+   * Endpoint DELETE /auth/me, body { password }, 204 → clearTokens +
+   * về / + toast. 401 (mật khẩu sai) / 403 (admin cuối) → lỗi trong
+   * modal, không đóng. */
+  var delBtn = document.getElementById('deleteAccountBtn');
+  var delModal = document.getElementById('deleteModal');
+  var delStep1 = document.getElementById('deleteStep1');
+  var delStep2 = document.getElementById('deleteStep2');
+  var delPw = document.getElementById('deletePassword');
+  var delErr = document.getElementById('deleteError');
+  var delConfirm = document.getElementById('deleteConfirmBtn');
+  function openDeleteModal() {
+    delStep2.classList.add('hidden');
+    delStep1.classList.remove('hidden');
+    delErr.classList.add('hidden');
+    delErr.textContent = '';
+    delPw.value = '';
+    delModal.classList.remove('hidden');
+  }
+  function closeDeleteModal() { delModal.classList.add('hidden'); }
+  function showDeleteErr(msg) {
+    delErr.textContent = msg;
+    delErr.classList.remove('hidden');
+  }
+  delBtn.addEventListener('click', openDeleteModal);
+  document.getElementById('deleteModalClose').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteLaterBtn').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteContinueBtn').addEventListener('click', function () {
+    delStep1.classList.add('hidden');
+    delStep2.classList.remove('hidden');
+    delPw.focus();
+  });
+  document.getElementById('deleteBackBtn').addEventListener('click', function () {
+    delStep2.classList.add('hidden');
+    delStep1.classList.remove('hidden');
+    delErr.classList.add('hidden');
+  });
+  delModal.addEventListener('click', function (e) { if (e.target === delModal) closeDeleteModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !delModal.classList.contains('hidden')) closeDeleteModal();
+  });
+  delPw.addEventListener('input', function () { delErr.classList.add('hidden'); });
+  delPw.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); delConfirm.click(); }
+  });
+  delConfirm.addEventListener('click', function () {
+    var pw = delPw.value;
+    if (!pw) { showDeleteErr('Vui lòng nhập mật khẩu để xác nhận.'); delPw.focus(); return; }
+    delConfirm.disabled = true;
+    delConfirm.textContent = 'Đang xóa...';
+    A.deleteAccount(pw).then(function () {
+      /* 204: xóa phiên tại chỗ rồi về trang chủ + toast. */
+      if (A.clearTokens) A.clearTokens();
+      try { sessionStorage.setItem('marubatsu-toast', 'Tài khoản của bạn đã được xóa.'); } catch (e) {}
+      window.location.href = '/';
+    }).catch(function (err) {
+      /* 401 mật khẩu sai / 403 admin cuối: lỗi trong modal, không đóng. */
+      showDeleteErr((err && err.message) || 'Xóa tài khoản thất bại — thử lại sau.');
+      delConfirm.disabled = false;
+      delConfirm.textContent = 'Xóa tài khoản của tôi';
+    });
+  });
+});
+</script>
+</div>

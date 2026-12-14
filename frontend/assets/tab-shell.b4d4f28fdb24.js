@@ -25,14 +25,14 @@
 
   var VIEWS = [
     '/', '/study', '/grammar', '/foundations', '/kanji', '/ranking',
-    '/lookup', '/add-words', '/kana', '/chatbot', '/admin'
+    '/lookup', '/add-words', '/kana', '/chatbot', '/admin', '/profile'
   ];
   var SLUGS = {
     '/': 'home', '/study': 'study', '/grammar': 'grammar',
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
     '/add-words': 'add-words', '/kana': 'kana',
-    '/chatbot': 'chatbot', '/admin': 'admin'
+    '/chatbot': 'chatbot', '/admin': 'admin', '/profile': 'profile'
   };
   var LEGACY = {
     '/home': '/', '/home.html': '/',
@@ -41,7 +41,8 @@
     '/tra-cuu': '/lookup', '/tra-cuu.html': '/lookup',
     '/bo-sung-tu-vung': '/add-words', '/bo-sung-tu-vung.html': '/add-words',
     '/bang-chu-cai': '/kana', '/bang-chu-cai.html': '/kana',
-    '/index.html': '/study', '/index': '/study'
+    '/index.html': '/study', '/index': '/study',
+    '/ho-so': '/profile', '/ho-so.html': '/profile'
   };
   var TITLES = {
     '/': 'Marubatsu — Học tiếng Nhật mỗi ngày',
@@ -54,7 +55,8 @@
     '/add-words': 'Ghi chép từ vựng · Marubatsu',
     '/kana': 'Học — Bảng chữ cái · Marubatsu',
     '/chatbot': 'Chatbot · Marubatsu',
-    '/admin': 'Quản trị · Marubatsu'
+    '/admin': 'Quản trị · Marubatsu',
+    '/profile': 'Hồ sơ · Marubatsu'
   };
   /* page_id theo data-nav trong sidebar/bottomnav (khop build-pages). */
   var PAGE_IDS = {
@@ -62,7 +64,7 @@
     '/foundations': 'foundations', '/kanji': 'kanji',
     '/ranking': 'ranking', '/lookup': 'lookup',
     '/add-words': 'add-words', '/kana': 'kana',
-    '/chatbot': 'chatbot', '/admin': 'admin'
+    '/chatbot': 'chatbot', '/admin': 'admin', '/profile': 'profile'
   };
   var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'];
 
