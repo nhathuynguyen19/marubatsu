@@ -40,6 +40,7 @@
           <button type="button" data-tab="accounts" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
           <button type="button" data-tab="grammar" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
           <button type="button" data-tab="foundations" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
+          <button type="button" data-tab="chatbot-prompt" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Prompt chatbot</button>
           <button type="button" data-tab="feedback" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
           <button type="button" data-tab="audit" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
         </div>
@@ -357,6 +358,48 @@
             </form>
           </section>
         </section>
+
+        <!-- Tab: Prompt chatbot (Admin sua system prompt versioned) -->
+        <section id="tab-chatbot-prompt" class="hidden space-y-4" aria-labelledby="promptHeading">
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
+            <div class="flex flex-wrap items-start gap-3">
+              <div class="flex-1 min-w-[220px]">
+                <h2 id="promptHeading" class="font-bold text-base">System prompt chatbot</h2>
+                <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Lưu nháp không ảnh hưởng chatbot. Chỉ bản được kích hoạt mới dùng ở lượt hỏi tiếp theo. Không đưa API key, mật khẩu hay bí mật vào prompt: bản kích hoạt được gửi xuống trình duyệt người dùng để gọi nhà cung cấp bằng key của họ.</p>
+              </div>
+              <span id="promptActiveBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-500/20">Đang tải…</span>
+            </div>
+            <div id="promptStatus" role="status" aria-live="polite" aria-atomic="true" class="hidden rounded-xl text-sm px-3.5 py-2.5 border"></div>
+            <div>
+              <label for="promptLabel" class="block text-sm font-medium mb-1.5">Tên bản nháp</label>
+              <input id="promptLabel" type="text" maxlength="120" placeholder="vd Prompt tự nhiên hơn, bớt lặp" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div>
+              <div class="flex flex-wrap items-baseline gap-2 mb-1.5">
+                <label for="promptContent" class="block text-sm font-medium">Nội dung system prompt</label>
+                <span id="promptCharCount" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 ký tự</span>
+                <span id="promptDirty" class="hidden text-xs font-semibold text-amber-700 dark:text-amber-300">Chưa lưu thay đổi</span>
+              </div>
+              <textarea id="promptContent" rows="18" maxlength="21000" aria-describedby="promptHelp promptCharCount" spellcheck="false" class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] leading-relaxed outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
+              <p id="promptHelp" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Tối thiểu 20, tối đa 20.000 ký tự. Ví dụ nên sửa: tránh ép lặp kanji/kana/romaji/nghĩa khi người dùng chỉ hỏi nghĩa một từ; trả lời tự nhiên, ngắn, đúng trọng tâm.</p>
+            </div>
+            <div>
+              <label for="promptNote" class="block text-sm font-medium mb-1.5">Ghi chú thay đổi (tùy chọn)</label>
+              <input id="promptNote" type="text" maxlength="500" placeholder="vd Bớt cứng, không lặp Eigaeiga" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button id="promptSaveDraftBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Lưu nháp</button>
+              <button id="promptSaveActivateBtn" type="button" class="h-11 px-4 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Lưu và kích hoạt</button>
+              <button id="promptReloadBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Tải lại</button>
+              <button id="promptRestoreDefaultBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-200 font-semibold ml-auto">Khôi phục mặc định v12</button>
+            </div>
+          </section>
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3" aria-labelledby="promptHistoryHeading">
+            <h3 id="promptHistoryHeading" class="font-bold text-base">Lịch sử phiên bản</h3>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Rollback là kích hoạt lại một bản cũ; nội dung lịch sử không bị sửa hay xóa.</p>
+            <div id="promptHistoryList" class="space-y-3"></div>
+          </section>
+        </section>
         <!-- Tab: Gop y / Bao loi (danh sach quan tri) -->
         <section id="tab-feedback" class="hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
@@ -404,6 +447,18 @@
     <div class="flex gap-2.5 justify-end">
       <button type="button" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
       <button type="button" id="adminConfirmOkBtn" class="h-11 px-4 rounded-xl bg-red-600 text-white font-semibold hover:opacity-90">Xóa mềm</button>
+    </div>
+  </div>
+</div>
+
+<div id="promptConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50" data-close-prompt-confirm></div>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="promptConfirmTitle" aria-describedby="promptConfirmText">
+    <h2 id="promptConfirmTitle" class="font-bold text-lg">Xác nhận</h2>
+    <p id="promptConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
+    <div class="flex gap-2.5 justify-end">
+      <button type="button" data-close-prompt-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="promptConfirmOkBtn" class="h-11 px-4 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Xác nhận</button>
     </div>
   </div>
 </div>
@@ -672,7 +727,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* ---- Tab ---- */
-  var TABS = ['vocab', 'accounts', 'grammar', 'foundations', 'feedback', 'audit'];
+  var TABS = ['vocab', 'accounts', 'grammar', 'foundations', 'chatbot-prompt', 'feedback', 'audit'];
   function showTab(name) {
     TABS.forEach(function (t) {
       var sec = $('tab-' + t);
@@ -691,7 +746,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   document.querySelectorAll('[data-tab]').forEach(function (btn) {
-    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); if (btn.dataset.tab === 'audit') loadAudit(); });
+    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); if (btn.dataset.tab === 'audit') loadAudit(); if (btn.dataset.tab === 'chatbot-prompt') loadPromptAdmin(); });
   });
 
   /* ---- Xac nhan xoa mem trong trang (thay window.confirm) ---- */
@@ -711,6 +766,176 @@ document.addEventListener('DOMContentLoaded', function () {
   $('adminConfirmOkBtn').addEventListener('click', function () { closeAdminConfirm(true); });
   document.querySelectorAll('[data-close-admin-confirm]').forEach(function (el) {
     el.addEventListener('click', function () { closeAdminConfirm(false); });
+  });
+
+
+  /* ---- Tab Prompt chatbot: /admin/chatbot-prompt (chi admin) ---- */
+  var promptLoaded = false, promptVersions = [], promptActive = null;
+  var promptLoadedContent = '', promptConfirmResolve = null;
+  function promptSetStatus(msg, ok) {
+    var box = $('promptStatus'); if (!box) return;
+    box.textContent = msg || '';
+    box.className = 'rounded-xl text-sm px-3.5 py-2.5 border ' + (ok
+      ? 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300'
+      : 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300');
+    box.classList.toggle('hidden', !msg);
+  }
+  function promptDirtyCheck() {
+    var ta = $('promptContent'); if (!ta) return false;
+    var dirty = ta.value !== promptLoadedContent;
+    $('promptDirty').classList.toggle('hidden', !dirty);
+    $('promptCharCount').textContent = ta.value.length.toLocaleString('vi-VN') + ' / 20.000 ký tự';
+    return dirty;
+  }
+  function promptFillEditor(row) {
+    if (!row) return;
+    $('promptContent').value = row.content || '';
+    $('promptLabel').value = row.status === 'active' ? '' : (row.label || '');
+    $('promptNote').value = row.note || '';
+    promptLoadedContent = $('promptContent').value;
+    promptDirtyCheck();
+  }
+  function promptRenderHistory() {
+    var list = $('promptHistoryList'); if (!list) return;
+    if (!promptVersions.length) {
+      list.innerHTML = '<p class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chưa có phiên bản nào.</p>';
+      return;
+    }
+    list.innerHTML = promptVersions.map(function (r) {
+      var when = r.created_at ? new Date(r.created_at).toLocaleString('vi-VN') : '';
+      var badge = r.status === 'active' ? 'Đang kích hoạt' : (r.status === 'draft' ? 'Nháp' : 'Đã lưu trữ');
+      return '<article class="rounded-xl border border-[#EDEDED] dark:border-[#262626] p-4 space-y-2">' +
+        '<div class="flex flex-wrap items-center gap-2 text-sm">' +
+        '<strong>#' + escFb(r.version_no) + ' · ' + escFb(r.label || '') + '</strong>' +
+        '<span class="text-xs font-semibold px-2 py-0.5 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A]">' + badge + '</span>' +
+        (r.is_default ? '<span class="text-xs font-semibold px-2 py-0.5 rounded-full border border-amber-300 dark:border-amber-500/40">Mặc định v12</span>' : '') +
+        '<span class="text-xs text-[#6B7280] dark:text-[#9CA3AF] ml-auto">' + escFb(when) + ' · ' + Number(r.char_count || 0).toLocaleString('vi-VN') + ' ký tự</span></div>' +
+        (r.note ? '<p class="text-sm text-[#374151] dark:text-[#D1D5DB]">' + escFb(r.note) + '</p>' : '') +
+        '<div class="flex flex-wrap gap-2">' +
+        '<button type="button" data-prompt-view="' + escFb(r.id) + '" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold text-sm">Xem trong trình sửa</button>' +
+        (r.status === 'active' ? '' : '<button type="button" data-prompt-activate="' + escFb(r.id) + '" class="h-9 px-3 rounded-xl bg-brand text-white font-semibold text-sm">' + (r.status === 'draft' ? 'Kích hoạt bản này' : 'Rollback về bản này') + '</button>') +
+        '</div></article>';
+    }).join('');
+    list.querySelectorAll('[data-prompt-view]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var row = promptVersions.filter(function (x) { return x.id === b.dataset.promptView; })[0];
+        if (promptDirtyCheck() && !window.confirm('Trình sửa đang có thay đổi chưa lưu. Thay bằng bản đã chọn?')) return;
+        promptFillEditor(row);
+        $('promptContent').focus();
+      });
+    });
+    list.querySelectorAll('[data-prompt-activate]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var row = promptVersions.filter(function (x) { return x.id === b.dataset.promptActivate; })[0];
+        confirmPromptAction(
+          (row && row.status === 'draft' ? 'Kích hoạt system prompt?' : 'Rollback system prompt?'),
+          'Chatbot sẽ dùng bản #' + (row ? row.version_no : '') + ' từ lượt hỏi tiếp theo. Bản đang dùng vẫn giữ trong lịch sử.'
+        ).then(function (ok) {
+          if (!ok) return;
+          b.disabled = true;
+          MarubatsuAuth.api('/admin/chatbot-prompt/versions/' + b.dataset.promptActivate + '/activate', { method: 'POST' })
+            .then(function () { promptSetStatus('Đã kích hoạt bản #' + row.version_no + '.', true); return loadPromptAdmin(true); })
+            .catch(function (e) { b.disabled = false; promptSetStatus('Chưa kích hoạt được (' + (e && e.status ? e.status : 'lỗi mạng') + ').', false); });
+        });
+      });
+    });
+  }
+  function loadPromptAdmin(force) {
+    if (promptLoaded && !force) return Promise.resolve();
+    promptSetStatus('Đang tải system prompt…', true);
+    return MarubatsuAuth.api('/admin/chatbot-prompt').then(function (data) {
+      promptLoaded = true;
+      promptVersions = (data && data.versions) || [];
+      promptActive = (data && data.active) || null;
+      $('promptActiveBadge').textContent = promptActive
+        ? 'Đang dùng #' + promptActive.version_no + ' · ' + (promptActive.label || '')
+        : 'Đang dùng mặc định v12';
+      if (!promptDirtyCheck() || force) promptFillEditor(promptActive);
+      promptRenderHistory();
+      promptSetStatus('', true);
+    }).catch(function (e) {
+      promptSetStatus('Chưa tải được system prompt (' + (e && e.status ? e.status : 'lỗi mạng') + '). Chỉ tài khoản admin mới sửa được.', false);
+    });
+  }
+  function promptValidateClient() {
+    var v = $('promptContent').value.trim();
+    if (v.length < 20) { promptSetStatus('System prompt quá ngắn (tối thiểu 20 ký tự).', false); $('promptContent').focus(); return null; }
+    if (v.length > 20000) { promptSetStatus('System prompt quá dài (tối đa 20.000 ký tự).', false); $('promptContent').focus(); return null; }
+    return v;
+  }
+  function promptSaveDraft() {
+    var content = promptValidateClient(); if (!content) return Promise.reject(new Error('invalid'));
+    return MarubatsuAuth.api('/admin/chatbot-prompt/drafts', {
+      method: 'POST',
+      body: { content: content, label: $('promptLabel').value.trim() || null, note: $('promptNote').value.trim() || null }
+    });
+  }
+  function confirmPromptAction(title, text) {
+    return new Promise(function (resolve) {
+      promptConfirmResolve = resolve;
+      $('promptConfirmTitle').textContent = title;
+      $('promptConfirmText').textContent = text;
+      $('promptConfirmModal').classList.remove('hidden');
+      $('promptConfirmOkBtn').focus();
+    });
+  }
+  function closePromptConfirm(ok) {
+    $('promptConfirmModal').classList.add('hidden');
+    if (promptConfirmResolve) { var r = promptConfirmResolve; promptConfirmResolve = null; r(ok); }
+  }
+  $('promptConfirmOkBtn').addEventListener('click', function () { closePromptConfirm(true); });
+  document.querySelectorAll('[data-close-prompt-confirm]').forEach(function (el) {
+    el.addEventListener('click', function () { closePromptConfirm(false); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('promptConfirmModal').classList.contains('hidden')) closePromptConfirm(false);
+  });
+  $('promptContent').addEventListener('input', promptDirtyCheck);
+  window.addEventListener('beforeunload', function (e) {
+    if (promptLoaded && promptDirtyCheck()) { e.preventDefault(); e.returnValue = ''; }
+  });
+  $('promptSaveDraftBtn').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    promptSaveDraft().then(function (row) {
+      promptLoadedContent = $('promptContent').value; promptDirtyCheck();
+      promptSetStatus('Đã lưu nháp #' + row.version_no + '. Chatbot vẫn dùng bản đang kích hoạt.', true);
+      return loadPromptAdmin(true);
+    }).catch(function (e) {
+      if (e && e.message !== 'invalid') promptSetStatus('Chưa lưu được nháp (' + (e.status || 'lỗi mạng') + ').', false);
+    }).then(function () { btn.disabled = false; });
+  });
+  $('promptSaveActivateBtn').addEventListener('click', function () {
+    if (!promptValidateClient()) return;
+    confirmPromptAction('Lưu và kích hoạt system prompt?',
+      'Bản mới sẽ áp dụng từ lượt hỏi chatbot tiếp theo. Bản cũ vẫn giữ trong lịch sử để rollback.')
+    .then(function (ok) {
+      if (!ok) return;
+      var btn = $('promptSaveActivateBtn'); btn.disabled = true;
+      promptSaveDraft().then(function (row) {
+        return MarubatsuAuth.api('/admin/chatbot-prompt/versions/' + row.id + '/activate', { method: 'POST' });
+      }).then(function (row) {
+        promptLoadedContent = $('promptContent').value; promptDirtyCheck();
+        promptSetStatus('Đã lưu và kích hoạt bản #' + row.version_no + '.', true);
+        return loadPromptAdmin(true);
+      }).catch(function (e) {
+        if (e && e.message !== 'invalid') promptSetStatus('Chưa kích hoạt được (' + (e.status || 'lỗi mạng') + '). Nháp có thể đã lưu; kiểm tra lịch sử.', false);
+      }).then(function () { btn.disabled = false; });
+    });
+  });
+  $('promptReloadBtn').addEventListener('click', function () {
+    if (promptDirtyCheck() && !window.confirm('Tải lại sẽ bỏ thay đổi chưa lưu trong trình sửa. Tiếp tục?')) return;
+    promptLoadedContent = $('promptContent').value;
+    loadPromptAdmin(true);
+  });
+  $('promptRestoreDefaultBtn').addEventListener('click', function () {
+    confirmPromptAction('Khôi phục mặc định v12?',
+      'Chatbot sẽ quay về system prompt v12 đóng gói từ lượt hỏi tiếp theo. Các bản đã sửa vẫn giữ trong lịch sử.')
+    .then(function (ok) {
+      if (!ok) return;
+      MarubatsuAuth.api('/admin/chatbot-prompt/restore-default', { method: 'POST' })
+        .then(function () { promptSetStatus('Đã khôi phục mặc định v12.', true); return loadPromptAdmin(true); })
+        .catch(function (e) { promptSetStatus('Chưa khôi phục được (' + (e && e.status ? e.status : 'lỗi mạng') + ').', false); });
+    });
   });
 
   /* ---- Tab Nhat ky: GET /admin/audit-log (chi admin, phan trang) ---- */

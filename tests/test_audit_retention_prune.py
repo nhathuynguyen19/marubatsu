@@ -50,7 +50,7 @@ def test_groups_cover_every_audited_table_exactly_once():
         "admin_audit_log", "db_audit_log"}
     seen = [t for _d, ts in AUDIT_RETENTION_GROUPS.values()
             for t in ts]
-    assert len(seen) == len(set(seen)) == 27
+    assert len(seen) == len(set(seen)) == 28
     assert retention_days_for("learning_progress") == 90
     assert retention_days_for("refresh_tokens") == 90
     assert retention_days_for("users") == 365
@@ -61,8 +61,10 @@ def test_groups_cover_every_audited_table_exactly_once():
 
 
 def test_migration_groups_match_python_groups():
-    mod = _load_migration("c35d5e6f7a8b_v35_audit_retention_prune.py")
-    assert mod.down_revision == "b34c5d6e7f8a"
+    # V38 thay hàm prune grouped để phân loại chatbot_prompt_versions;
+    # V35 là bản lịch sử trước khi bảng prompt tồn tại.
+    mod = _load_migration("f38a9b0c1d2e_v38_chatbot_prompt_versions.py")
+    assert mod.down_revision == "e37a8b9c0d1e"
     assert mod.GROUPS == AUDIT_RETENTION_GROUPS
     assert mod.ADMIN_AUDIT_RETENTION_DAYS == ADMIN_AUDIT_RETENTION_DAYS
 

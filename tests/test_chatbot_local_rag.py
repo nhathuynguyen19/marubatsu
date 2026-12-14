@@ -620,11 +620,13 @@ def test_static_safety_invariants():
     # Key khong gui toi Marubatsu: khong endpoint chat phia server,
     # khong dua key vao localStorage/sessionStorage/sync.
     assert "/chat/ask" not in src
-    # Hai cho ghi localStorage: co bat/tat + lich su goi y chi tren
-    # may ca nhan (khong key, khong gui may chu Marubatsu).
-    assert src.count("localStorage.setItem") == 2
+    # Ba cho ghi localStorage: co bat/tat + lich su goi y chi tren
+    # may ca nhan + cache system prompt active theo ETag (khong key,
+    # khong gui key may chu Marubatsu).
+    assert src.count("localStorage.setItem") == 3
     assert "ENABLED_KEY, '1'" in src
     assert "localStorage.setItem(LOCAL_HISTORY_KEY" in src
+    assert "localStorage.setItem(PROMPT_CACHE_KEY" in src
     assert "sessionStorage" not in src
     # Render noi dung bang textContent; bo nut noi (16:48) nen khong con
     # innerHTML nao trong chatbot.js.
