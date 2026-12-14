@@ -4572,8 +4572,7 @@
 .mb-src-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
 .mb-src-chip{font-size:11px;font-family:ui-monospace,monospace;background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:99px;padding:2px 8px;color:var(--mb-ink2)}
 .mb-outside{display:flex;width:max-content;margin-top:6px;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mb-ink2);background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:99px;padding:2.5px 9px;white-space:nowrap;align-self:flex-start}
-.mb-citations{border-top:1px solid var(--mb-line);padding-top:8px;width:100%;max-width:680px}
-.mb-citations h4{margin:0 0 6px;font-size:11.5px;font-weight:700;color:var(--mb-ink3);letter-spacing:.04em}
+.mb-cite-markers{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px;vertical-align:middle}
 .mb-cite{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0}
 .mb-cite .mono{font-size:11px;color:var(--mb-accent);background:var(--mb-soft);border-radius:6px;padding:1px 6px;flex:none;font-family:ui-monospace,monospace}
 .mb-cite a{color:var(--mb-accent);text-decoration:none;font-weight:500;word-break:break-word}
@@ -4747,9 +4746,6 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible}
 .mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);background:transparent;color:var(--mb-accent);font-size:11px;font-weight:700;line-height:1;cursor:pointer}
 .mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}
-.mb-citations .mb-cite-row{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 10px;border:1px solid var(--mb-line);border-radius:11px;background:var(--mb-surface);color:var(--mb-accent);text-decoration:none;font-size:13px;line-height:1.4;margin-top:6px}
-.mb-citations .mb-cite-row:hover{background:var(--mb-soft)}
-.mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:var(--mb-soft);border:1px solid var(--mb-softline);font-weight:700;font-size:11px}
 .mb-outside-label{display:inline-flex;margin-top:2px}
 .mb-retry{margin-top:8px}
 .mb-provider-error{margin:0}
@@ -4793,7 +4789,10 @@ body.mb-chat-modal-open{overflow:hidden}
     a.href = cite.href; // chi duong dan noi bo do buildDocs sinh
     a.setAttribute('aria-label',
       'Dẫn chứng ' + cite.n + ': ' + cite.label);
-    var tip = el('span', 'mb-cite-tip', cite.desc || cite.label);
+    var tipText = cite.label && cite.desc &&
+      cite.desc.indexOf(cite.label) !== 0
+      ? cite.label + ' — ' + cite.desc : (cite.desc || cite.label);
+    var tip = el('span', 'mb-cite-tip', tipText);
     tip.id = 'mbCiteTip' + (++citeTipSeq);
     tip.setAttribute('role', 'tooltip');
     a.setAttribute('aria-describedby', tip.id);
@@ -4815,17 +4814,14 @@ body.mb-chat-modal-open{overflow:hidden}
     });
     return wrap;
   }
-  function buildCites(cites) {
-    var wrap = el('div', 'mb-citations');
-    wrap.appendChild(el('h4', null, 'DẪN CHỨNG'));
-    cites.forEach(function (c) {
-      var row = el('a', 'mb-cite-row');
-      row.href = c.href;
-      row.appendChild(el('span', 'mb-cite-row-num', String(c.n)));
-      var txt = el('span', null, c.label + (c.desc ? ' — ' + c.desc : ''));
-      row.appendChild(txt);
-      wrap.appendChild(row);
-    });
+  /* Chu tich 11:30 14/12: khong khoi dan chung chi tiet hien san
+   * duoi cau tra loi; chi cham/so nho, hover/tap hien chi tiet noi,
+   * bam mo dung dich (citeMarker lo ca ba). */
+  function buildCiteMarkers(cites) {
+    var wrap = el('span', 'mb-cite-markers');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Dẫn chứng');
+    cites.forEach(function (c) { wrap.appendChild(citeMarker(c)); });
     return wrap;
   }
 
@@ -4858,7 +4854,7 @@ body.mb-chat-modal-open{overflow:hidden}
       aBody.appendChild(body);
       wrap.appendChild(aBody);
     }
-    if (cites && cites.length) body.appendChild(buildCites(cites));
+    if (cites && cites.length) body.appendChild(buildCiteMarkers(cites));
     els.msgs.appendChild(wrap);
     scrollMsgsBottom();
     return body;
@@ -5502,15 +5498,10 @@ body.mb-chat-modal-open{overflow:hidden}
   function appendCites(msgEl, cites, answer) {
     if (!cites.length) return;
     if (answer) {
-      var cited = {};
-      (String(answer).match(/\[(\d+)\]/g) || []).forEach(function (m) {
-        cited[Number(m.slice(1, -1))] = 1;
-      });
-      var filtered = cites.filter(function (c) { return cited[c.n]; });
-      // Dan chung chi gan khi cau tra loi that su trich [n] tu
-      // nguon; khong trich thi khong gan chip dan chung.
-      if (!filtered.length) return;
-      cites = filtered;
+      // Da trich [n]: marker so nho da render inline trong cau tra
+      // loi (renderAnswerWithCites chay truoc), khong gan khoi/hang
+      // dan chung chi tiet ben duoi nua. Khong trich thi khong gan.
+      return;
     } else {
       // Template khong co [n] inline: danh so lai 1, 2, 3... lien tuc.
       cites = cites.filter(function (c) {
@@ -5520,7 +5511,7 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     }
     if (!cites.length) return;
-    msgEl.appendChild(buildCites(cites));
+    msgEl.appendChild(buildCiteMarkers(cites));
     scrollMsgsBottom();
   }
 
