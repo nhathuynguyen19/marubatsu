@@ -634,3 +634,18 @@ def test_study_open_request_dedupe_auth_sync_state():
         assert "fullUnavailable && !studyStateBackgroundRequested" in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     assert "CACHE = 'marubatsu-__BUILD__'" in gen_sw
+
+def test_flip_hint_permanent_no_flip_button():
+    """Hint lat the thuong truc, khong nut Lat lai phia duoi (Chu tich 11/12).
+
+    Ban cu an hint sau lan dung dau (localStorage) + nut #flipReading;
+    chuan tien hoa: hint luon hien khi co tu, chi cu chi giu/bam tren the.
+    """
+    for f, s in _texts():
+        assert 'id="flipReading"' not in s, f
+        assert 'id="flipRow"' not in s, f
+        assert "CARD_FLIP_HINT_KEY" not in s, f
+        assert "marubatsu-card-flip-hint" not in s, f
+        assert '<p id="cardFlipHint">Giữ thẻ để xem nhanh' in s, f
+        assert 'h.classList.toggle("hidden", !curWord());' in s, f
+        assert "function markCardFlipHintSeen() { showCardFlipHint(); }" in s, f
