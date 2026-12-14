@@ -2466,9 +2466,89 @@
   function fallbackReason(err, status) {
     if (status === 401 || status === 403) return 'key không đúng hoặc không có quyền';
     if (status === 429) return 'hết quota/giới hạn tốc độ của nhà cung cấp';
+    if (status === 502 || status === 503 || status === 504) {
+      return 'nhà cung cấp/model đang bận hoặc quá tải';
+    }
     if (status) return 'nhà cung cấp trả lỗi ' + status;
     if (err && err.name === 'AbortError') return 'nhà cung cấp phản hồi quá lâu';
     return 'không gọi được nhà cung cấp (có thể bị chặn CORS hoặc mất mạng)';
+  }
+
+  /* Phan loai loi provider (Chu tich 11:18 14/12/2026): 429/503 la
+   * loi tam thoi phia nha cung cap, khong phai key/model sai. Tuyet
+   * doi khong fallback legacy / tu retry lien tuc lam nang rate
+   * limit: chi hien thong bao dung ban chat + cho theo Retry-After
+   * (hoac backoff tang dan co tran) + nut Thu lai thu cong. */
+  function parseRetryAfterMs(value, nowMs) {
+    if (value == null || value === '') return null;
+    var s = String(value).trim();
+    if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 1000);
+    var at = Date.parse(s);
+    if (!isNaN(at)) {
+      return Math.max(0, at - (typeof nowMs === 'number' ? nowMs : Date.now()));
+    }
+    return null;
+  }
+  function providerErrorInfo(status, retryAfterMs, attempt) {
+    status = Number(status) || 0;
+    var n = Math.max(0, Math.min(4, Number(attempt) || 0));
+    var wait = (typeof retryAfterMs === 'number' && retryAfterMs >= 0)
+      ? retryAfterMs : null;
+    if (status === 429) {
+      return { kind: 'rate-limit', status: status, transient: true,
+        waitMs: wait != null ? wait : Math.min(120000, 10000 * Math.pow(2, n)) };
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return { kind: 'provider-busy', status: status, transient: true,
+        waitMs: wait != null ? wait : Math.min(60000, 5000 * Math.pow(2, n)) };
+    }
+    if (status === 401 || status === 403) {
+      return { kind: 'auth', status: status, transient: false, waitMs: 0 };
+    }
+    if (status === 400 || status === 404 || status === 422) {
+      return { kind: 'bad-request', status: status, transient: false, waitMs: 0 };
+    }
+    if (status >= 500) {
+      return { kind: 'provider-error', status: status, transient: true,
+        waitMs: wait != null ? wait : Math.min(60000, 5000 * Math.pow(2, n)) };
+    }
+    return { kind: status ? 'http' : 'network', status: status,
+      transient: false, waitMs: 0 };
+  }
+  function formatWaitMs(ms) {
+    var sec = Math.max(1, Math.ceil((Number(ms) || 0) / 1000));
+    if (sec < 60) return sec + ' giây';
+    return 'khoảng ' + Math.ceil(sec / 60) + ' phút';
+  }
+  function providerErrorMessage(info) {
+    info = info || {};
+    if (info.kind === 'rate-limit') {
+      return 'Nhà cung cấp đang giới hạn tốc độ/quota (lỗi 429) — ' +
+        'không phải lỗi key/model. Câu hỏi của bạn đã được giữ nguyên; ' +
+        'chờ ' + formatWaitMs(info.waitMs) + ' rồi bấm “Thử lại”. ' +
+        'Mình không tự gọi lại liên tục để tránh bị giới hạn nặng hơn.';
+    }
+    if (info.kind === 'provider-busy' || info.kind === 'provider-error') {
+      return 'Nhà cung cấp/model đang bận hoặc quá tải (lỗi ' +
+        (info.status || 503) + ') — không phải lỗi key/model. ' +
+        'Câu hỏi của bạn đã được giữ nguyên; chờ ' +
+        formatWaitMs(info.waitMs) + ' rồi bấm “Thử lại”.';
+    }
+    if (info.kind === 'auth') {
+      return 'Key không đúng hoặc không có quyền với model này (lỗi ' +
+        info.status + '). Mở Cài đặt kiểm tra lại key/model rồi bấm ' +
+        '“Kiểm tra kết nối”.';
+    }
+    return 'Mình chưa gọi được câu trả lời từ model' +
+      (info.status ? ' (lỗi ' + info.status + ')' : '') +
+      '. Câu hỏi của bạn đã được giữ nguyên; bấm “Thử lại” nhé.';
+  }
+  /* Chi model khong ho tro tool calls (400/404/422) moi duoc ve
+   * legacy RAG. 429/503/auth/mang/timeout: khong goi lai duong
+   * khac, tranh nhan doi request vao nha cung cap dang qua tai. */
+  function shouldFallbackToLegacy(err) {
+    return !!(err && (err.status === 400 || err.status === 404 ||
+      err.status === 422));
   }
 
   /* Chu tich chot 20:58 13/12/2026: chua co API key hoac kiem tra
@@ -2500,7 +2580,12 @@
       return { ok: false, reason: 'key không đúng hoặc không có quyền (lỗi ' + status + ')' };
     }
     if (status === 429) {
-      return { ok: false, reason: 'hết quota/giới hạn tốc độ của nhà cung cấp (lỗi 429)' };
+      return { ok: false, transient: true, kind: 'rate-limit',
+        reason: 'hết quota/giới hạn tốc độ của nhà cung cấp (lỗi 429) — không phải lỗi key/model, chờ một lúc rồi kiểm tra lại' };
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return { ok: false, transient: true, kind: 'provider-busy',
+        reason: 'nhà cung cấp/model đang bận hoặc quá tải (lỗi ' + status + ') — không phải lỗi key/model, chờ một lúc rồi kiểm tra lại' };
     }
     if (!status || status < 200 || status >= 300) {
       return { ok: false, reason: 'nhà cung cấp trả lỗi ' + (status || 'không rõ') };
@@ -3255,6 +3340,11 @@
     contextMessage: contextMessage,
     usableModelAnswer: usableModelAnswer,
     fallbackReason: fallbackReason, maskApiKey: maskApiKey,
+    parseRetryAfterMs: parseRetryAfterMs,
+    providerErrorInfo: providerErrorInfo,
+    providerErrorMessage: providerErrorMessage,
+    shouldFallbackToLegacy: shouldFallbackToLegacy,
+    formatWaitMs: formatWaitMs,
     testConnectionRequest: testConnectionRequest,
     interpretTestResponse: interpretTestResponse,
     keyGateMessage: keyGateMessage, MIN_SCORE: MIN_SCORE, FAQ: FAQ,
@@ -3399,6 +3489,7 @@
     suggestions: [], suggestionSource: '', suggestionLoading: false,
     suggestionSeq: 0, pendingSuggestions: [], answerCompleted: false,
     suggestionPressing: false,
+    providerCooldownUntil: 0, providerFailStreak: 0, providerCooldownStatus: 0,
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
   var LOCAL_HISTORY_KEY = 'marubatsu-chatbot-local-history-v1';
   function arch() { return archSettings(state.settings || {}); }
@@ -3521,6 +3612,8 @@
         return state.suggestions;
       }
       if (gateMsg) return state.suggestions;
+      /* Dang cooldown 429/503: giu goi y co san, khong goi them. */
+      if (providerCooldownLeftMs() > 0) return state.suggestions;
       state.suggestionLoading = true;
       renderSuggestions();
       var s = currentSettings();
@@ -3535,7 +3628,9 @@
         req.options.signal = ctrl.signal;
         return fetch(req.url, req.options).then(function (r) {
           clearTimeout(timer);
-          if (!r.ok) throw { status: r.status };
+          if (!r.ok) throw { status: r.status, provider: true,
+            retryAfterMs: parseRetryAfterMs(
+              r.headers && r.headers.get && r.headers.get('retry-after')) };
           return r.json();
         }).then(function (json) {
           if (seq !== state.suggestionSeq ||
@@ -3544,8 +3639,9 @@
           return setSuggestions(parsed.suggestions.length
             ? parsed.suggestions : parseProviderResponse(json),
           arch().personalData ? 'model-personal' : 'model-general', session);
-        }).catch(function () {
+        }).catch(function (err) {
           clearTimeout(timer);
+          if (err && err.provider) noteProviderError(err);
           if (seq === state.suggestionSeq &&
               session.id === state.currentSessionId) {
             state.suggestionLoading = false;
@@ -3699,6 +3795,74 @@
   function stoppedError() {
     var e = new Error('stopped'); e.stopped = true; return e;
   }
+  /* Ghi cau hoi vao phien dung mot lan ke ca khi loi provider va
+   * nguoi dung bam Thu lai: context giu nguyen, khong trung lap. */
+  function recordUserOnce(run, question) {
+    if (run && run.userRecorded) return;
+    if (run) run.userRecorded = true;
+    recordTurn('user', question);
+  }
+  /* Loi tam thoi 429/503: dat cooldown theo Retry-After/backoff,
+   * tang streak de lan sau cho lau hon; khong tu retry. */
+  function noteProviderError(err) {
+    var info = providerErrorInfo(err && err.status,
+      err && err.retryAfterMs, state.providerFailStreak);
+    if (info.transient) {
+      if (!(err && err.cooldownOnly)) {
+        state.providerFailStreak++;
+        state.providerCooldownStatus = info.status;
+      }
+      state.providerCooldownUntil = Math.max(state.providerCooldownUntil,
+        Date.now() + info.waitMs);
+    }
+    return info;
+  }
+  function providerCooldownLeftMs() {
+    return Math.max(0, state.providerCooldownUntil - Date.now());
+  }
+  /* Hien loi provider dung ban chat + nut Thu lai (dem nguoc het
+   * cooldown moi bam duoc). Khong fallback legacy, khong retry tu
+   * dong, khong danh dau key hong khi loi tam thoi. */
+  function showAskError(run, question, err, existingEl) {
+    var info = noteProviderError(err);
+    recordUserOnce(run, question);
+    persistSessions();
+    var bubble = existingEl || addMsg('bot', '');
+    if (run) { run.thinking = bubble; run.finalRendered = true; }
+    var hasPartial = !!(run && visiblePartialText(run.partial) &&
+      existingEl && existingEl.textContent.trim() &&
+      existingEl.textContent.indexOf('Đang ') !== 0);
+    var note = el('div', 'mb-note mb-provider-error',
+      providerErrorMessage(info));
+    if (hasPartial) bubble.appendChild(note);
+    else { bubble.textContent = ''; bubble.appendChild(note); }
+    if (info.kind !== 'auth') {
+      var btn = el('button', 'mb-btn sm mb-retry', 'Thử lại');
+      btn.type = 'button';
+      var tick = function () {
+        var left = providerCooldownLeftMs();
+        if (left > 0) {
+          btn.disabled = true;
+          btn.textContent = 'Thử lại sau ' + formatWaitMs(left);
+        } else {
+          btn.disabled = false;
+          btn.textContent = 'Thử lại';
+          if (btn._timer) { clearInterval(btn._timer); btn._timer = null; }
+        }
+      };
+      btn.addEventListener('click', function () {
+        if (providerCooldownLeftMs() > 0 || state.processing) return;
+        if (btn._timer) clearInterval(btn._timer);
+        bubble.remove();
+        ask(question, { retry: true });
+      });
+      bubble.appendChild(btn);
+      tick();
+      if (providerCooldownLeftMs() > 0) btn._timer = setInterval(tick, 500);
+    }
+    scrollMsgsBottom();
+    return true;
+  }
   function renderPartial(run) {
     if (!run.thinking || run.finalRendered) return;
     if (run.partialScheduled) return;
@@ -3739,14 +3903,14 @@
       renderAnswerWithCites(run.thinking, answer, cites);
       appendCites(run.thinking, cites, answer);
       run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
-      recordTurn('user', run.question);
+      recordUserOnce(run, run.question);
       recordTurn('assistant', answer, { stopped: true });
     } else {
       /* Stop truoc khi co chu: chi hien "Da dung", khong tao
        * assistant rong trong context; cau hoi van giu. */
       run.thinking.textContent = '';
       run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
-      recordTurn('user', run.question);
+      recordUserOnce(run, run.question);
     }
     persistSessions();
     scrollMsgsBottom();
@@ -3797,15 +3961,45 @@
         done();
         if (run && run.stopped) throw stoppedError();
         if (timedOut) {
-          var e = new Error('timeout'); e.name = 'AbortError'; throw e;
+          var e = new Error('timeout'); e.name = 'AbortError';
+          e.provider = true; throw e;
         }
+        if (err && typeof err === 'object') err.provider = true;
         throw err;
       }
       return fetch(req.url, opts).then(function (resp) {
         if (!resp.ok) {
           done();
           if (run && run.stopped) throw stoppedError();
-          throw { status: resp.status };
+          /* Doc Retry-After / X-RateLimit-Reset / retry_after trong
+           * body loi (OpenRouter) de cho dung han, khong retry som. */
+          var retryAfterMs = parseRetryAfterMs(
+            resp.headers && resp.headers.get &&
+            resp.headers.get('retry-after'));
+          if (retryAfterMs == null && resp.headers && resp.headers.get) {
+            var reset = Number(resp.headers.get('x-ratelimit-reset'));
+            if (reset > 0) {
+              retryAfterMs = Math.max(0,
+                (reset > 1e12 ? reset : reset * 1000) - Date.now());
+            }
+          }
+          var status = resp.status;
+          return resp.text().then(function (text) {
+            if (retryAfterMs == null && text) {
+              try {
+                var j = JSON.parse(text);
+                var meta = (j.error && j.error.metadata) || {};
+                var sec = meta.retry_after_seconds != null
+                  ? meta.retry_after_seconds : meta.retry_after;
+                if (sec != null) retryAfterMs = Number(sec) * 1000;
+              } catch (e) {}
+            }
+            throw { status: status, provider: true,
+              retryAfterMs: retryAfterMs };
+          }, function () {
+            throw { status: status, provider: true,
+              retryAfterMs: retryAfterMs };
+          });
         }
         var ctype = (resp.headers && resp.headers.get &&
           resp.headers.get('content-type')) || '';
@@ -4466,6 +4660,8 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-citations .mb-cite-row:hover{background:var(--mb-soft)}
 .mb-cite-row-num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border-radius:999px;background:var(--mb-soft);border:1px solid var(--mb-softline);font-weight:700;font-size:11px}
 .mb-outside-label{display:inline-flex;margin-top:2px}
+.mb-retry{margin-top:8px}
+.mb-provider-error{margin:0}
 .mb-chat-optin{width:100%}
 .mb-settings .mb-btn{width:100%;margin-top:8px}
 .mb-field input[type="checkbox"]{width:48px;height:28px;min-height:28px;accent-color:var(--mb-accent);justify-self:start}
@@ -4820,7 +5016,7 @@ body.mb-chat-modal-open{overflow:hidden}
           // bao loi goi model trung thuc, khong template/an.
           thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
             'Thử lại hoặc đổi model trong Cài đặt nhé.';
-          recordTurn('user', question);
+          recordUserOnce(run, question);
           persistSessions();
           scrollMsgsBottom();
           return true;
@@ -4839,7 +5035,7 @@ body.mb-chat-modal-open{overflow:hidden}
             'Nhà cung cấp không hỗ trợ stream nên câu trả lời hiện một lần.'));
         }
         state.answerCompleted = true;
-        recordTurn('user', question);
+        recordUserOnce(run, question);
         recordTurn('assistant', answer);
         persistSessions();
         scrollMsgsBottom();
@@ -4853,12 +5049,17 @@ body.mb-chat-modal-open{overflow:hidden}
         finalizeStopped(run);
         return true;
       }
-      if (err && (err.status === 400 || err.status === 404 || err.status === 422)) {
+      if (shouldFallbackToLegacy(err)) {
         // Model khong ho tro tool calls: nho lai, RAG tu dong tu nay.
         state.settings = Object.assign({}, s, { supportsTools: false });
         kvPut('settings', state.settings).catch(function () {});
         details.remove(); thinking.remove();
         return false;
+      }
+      if (err && (err.provider || err.status)) {
+        /* 429/503/auth/mang: dung tai day, khong fallback legacy
+         * goi them request; giu panel tool da xong + cau hoi. */
+        return showAskError(run, question, err, thinking);
       }
       details.remove(); thinking.remove();
       throw err;
@@ -4866,14 +5067,28 @@ body.mb-chat-modal-open{overflow:hidden}
   }
 
 
-  function ask(question) {
+  function ask(question, opts) {
     question = String(question || '').trim().slice(0, 500);
     if (!question || state.processing) return;
     state.pendingSuggestions = []; state.answerCompleted = false;
     state.streamFallback = false;
-    addMsg('me', question);
+    var isRetry = !!(opts && opts.retry);
+    if (!isRetry) addMsg('me', question);
     var run = beginAskRun(question);
+    /* Thu lai sau loi provider: cau hoi da ghi vao phien o luot
+     * loi, khong ghi trung; bong nguoi dung van con nguyen. */
+    if (isRetry) run.userRecorded = true;
     setProcessing(true);
+    /* Dang cooldown 429/503: khong goi provider them, giu cau hoi
+     * + nut Thu lai dem nguoc dung han Retry-After/backoff. */
+    if (providerCooldownLeftMs() > 0) {
+      showAskError(run, question,
+        { status: state.providerCooldownStatus || 429, provider: true, cooldownOnly: true,
+          retryAfterMs: providerCooldownLeftMs() }, null);
+      if (state.askRun === run) state.askRun = null;
+      setProcessing(false);
+      return;
+    }
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
      * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
     gateForAsk().then(function (gateMsg) {
@@ -4884,11 +5099,22 @@ body.mb-chat-modal-open{overflow:hidden}
         return askLegacy(question, run);
       }).catch(function (err) {
         if (run.stopped || (err && err.stopped)) return null;
+        /* Chi loi khong ho tro tool moi ve legacy; 429/503/auth/
+         * mang dung tai day, khong nhan doi request. */
+        if (shouldFallbackToLegacy(err)) return askLegacy(question, run);
+        if (err && (err.provider || err.status)) {
+          return showAskError(run, question, err, run.thinking);
+        }
         return askLegacy(question, run);
       });
     }).then(function () {
       if (state.askRun === run) state.askRun = null;
       setProcessing(false);
+      if (state.answerCompleted) {
+        state.providerFailStreak = 0;
+        state.providerCooldownUntil = 0;
+        state.providerCooldownStatus = 0;
+      }
       if (run.stopped) { state.pendingSuggestions = []; return; }
       if (state.pendingSuggestions.length) {
         setSuggestions(state.pendingSuggestions, 'model-followup');
@@ -4963,7 +5189,7 @@ body.mb-chat-modal-open{overflow:hidden}
                 'Nhà cung cấp không hỗ trợ stream nên câu trả lời hiện một lần.'));
             }
             state.answerCompleted = true;
-            recordTurn('user', question); recordTurn('assistant', answer);
+            recordUserOnce(run, question); recordTurn('assistant', answer);
             scrollMsgsBottom();
             return null;
           }
@@ -5007,17 +5233,21 @@ body.mb-chat-modal-open{overflow:hidden}
           finalizeStopped(run);
           return;
         }
-        if (err && (err.status || err.name === 'AbortError' ||
-            err instanceof TypeError)) {
-          var reason = fallbackReason(err, err && err.status);
-          state.keyTest.state = 'failed';
-          state.keyTest.detail = reason;
-          renderKeyStatus();
-          kvPut('keyTest', { state: 'failed', detail: reason,
-            at: Date.now(), sig: state.keyTest.sig }).catch(function () {});
-          thinking.textContent = 'Mình chưa trả lời được vì gọi model thất bại (' + reason + '). ' +
-            'Mở Cài đặt kiểm tra lại key/model rồi bấm “Kiểm tra kết nối”.';
-          scrollMsgsBottom();
+        if (err && (err.provider || err.status ||
+            err.name === 'AbortError' || err instanceof TypeError)) {
+          var info = providerErrorInfo(err && err.status,
+            err && err.retryAfterMs, state.providerFailStreak);
+          /* Chi loi auth moi danh dau key hong; 429/503/mang la
+           * tam thoi, key van dung, khong chan hoi tiep sau cooldown. */
+          if (info.kind === 'auth') {
+            var reason = fallbackReason(err, err && err.status);
+            state.keyTest.state = 'failed';
+            state.keyTest.detail = reason;
+            renderKeyStatus();
+            kvPut('keyTest', { state: 'failed', detail: reason,
+              at: Date.now(), sig: state.keyTest.sig }).catch(function () {});
+          }
+          showAskError(run, question, err, thinking);
           return;
         }
         thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
@@ -5385,7 +5615,17 @@ body.mb-chat-modal-open{overflow:hidden}
         clearTimeout(timer);
         return { ok: false, reason: fallbackReason(err, err && err.status) };
       }).then(function (res) {
-        state.keyTest = { state: res.ok ? 'ok' : 'failed',
+        /* 429/503 khi kiem tra: loi tam thoi, khong danh dau key
+         * hong; giu trang thai dat truoc do neu cung bo cai dat. */
+        var prevOk = state.keyTest.state === 'ok' ||
+          (state.keyTest.sig === sig && state.keyTest.state !== 'failed' &&
+           state.keyTest.at);
+        if (res.transient) {
+          noteProviderError({ status: res.kind === 'rate-limit' ? 429 : 503,
+            provider: true });
+        }
+        state.keyTest = { state: res.ok ? 'ok'
+            : (res.transient ? (prevOk ? 'ok' : 'unknown') : 'failed'),
           masked: maskApiKey(apiKey), detail: res.reason,
           at: Date.now(), sig: sig };
         renderKeyStatus();
@@ -5398,8 +5638,10 @@ body.mb-chat-modal-open{overflow:hidden}
               ? '✓ Kiểm tra kết nối đạt với model “' + s.model + '”. Key đã lưu: ' +
                 maskApiKey(apiKey) + '. Hỏi mình được rồi nhé.'
               : '✗ Kiểm tra kết nối thất bại: ' + res.reason +
-                '. Key đã lưu: ' + maskApiKey(apiKey) +
-                '. Sửa key/model rồi kiểm tra lại — đạt thì mình mới trả lời.');
+                '. Key đã lưu: ' + maskApiKey(apiKey) + '. ' +
+                (res.transient
+                  ? 'Chờ một lúc rồi bấm “Kiểm tra kết nối” lại nhé.'
+                  : 'Sửa key/model rồi kiểm tra lại — đạt thì mình mới trả lời.'));
             refreshSuggestions(res.ok ? 'settings-ok' : 'settings-failed');
             return res;
           });
