@@ -13,7 +13,7 @@
 |---|---|---|
 | [01-use-case.md](01-use-case.md) | Tác nhân, gói nghiệp vụ, phân rã use case, đặc tả use case chính | Use Case Diagram |
 | [02-domain-model.md](02-domain-model.md) | Lớp nghiệp vụ, thuộc tính, quan hệ, lực lượng | Class Diagram (domain) |
-| [03-database.md](03-database.md) | 28 bảng + bảng kiểm toán, khóa, quan hệ, xóa mềm | ERD (erDiagram) |
+| [03-database.md](03-database.md) | 29 bảng gồm `db_audit_log`, khóa, quan hệ, xóa mềm | ERD (erDiagram) |
 | [04-luong-xu-ly.md](04-luong-xu-ly.md) | Học/chấm từ, đồng bộ, đăng nhập/gộp tiến độ, xếp hạng | Activity + Sequence Diagram |
 | [05-api.md](05-api.md) | Danh mục endpoint theo router, quyền truy cập | — (bảng tra cứu) |
 | [06-quy-tac-nghiep-vu-kien-truc.md](06-quy-tac-nghiep-vu-kien-truc.md) | Quy tắc nghiệp vụ, kiến trúc phân lớp, phi chức năng | Component/Deployment (mô tả) |

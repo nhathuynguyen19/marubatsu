@@ -96,12 +96,16 @@ graph LR
 ### 1.3.1. Quản lý Người dùng & Phân quyền
 
 * **Khách:**
-  * Đăng ký tài khoản (email + mật khẩu, có captcha và đồng ý điều khoản/chính sách).
+  * Đăng ký tài khoản (email, username duy nhất không phân biệt hoa thường, mật khẩu, captcha,
+    đồng ý điều khoản/chính sách và xác nhận đủ 16 tuổi hoặc dưới 16 tuổi nhưng đã có
+    sự đồng ý của cha mẹ/người giám hộ).
   * Xác thực email qua liên kết gửi thư; gửi lại thư xác minh.
   * Đăng nhập, làm mới phiên, đăng xuất (một máy hoặc mọi máy).
   * Quên mật khẩu, đặt lại mật khẩu qua thư.
 * **Người học:**
-  * Xem/sửa hồ sơ: tên hiển thị, ảnh đại diện, đổi mật khẩu, xóa tài khoản.
+  * Xem/sửa hồ sơ: tên hiển thị, username, ảnh đại diện, đổi mật khẩu, xóa tài khoản.
+    Xóa tài khoản phải nhập lại mật khẩu; hệ thống xóa object ảnh đại diện trên R2 cùng
+    sự kiện điểm và thành viên league của chính người đó, lỗi kho ảnh thì giữ tài khoản để thử lại.
   * Đánh dấu đã xem hướng dẫn (tour).
 * **Admin:**
   * Tạo tài khoản, đổi vai trò user/admin, kích hoạt/vô hiệu hóa, xóa tài khoản người dùng.
@@ -148,7 +152,8 @@ graph LR
 
 * **Người học:**
   * Xem bảng Tuần (chính), Tháng, Trọn đời; xem league Đồng → Bạc → Vàng → Bạch kim → Kim cương,
-    điểm còn thiếu tới hạng trên, mục tiêu hôm nay.
+    điểm còn thiếu tới hạng trên, mục tiêu hôm nay. Tài khoản mặc định hiện công khai;
+    người học có thể tự bật ẩn xếp hạng, khi ẩn vẫn giữ tiến độ, điểm riêng và hạng tham chiếu.
   * Bảng chỉ tải khi mở trang Xếp hạng và khi bấm Tải lại; không tải ngầm.
 * **Hệ thống (Auto):**
   * Tính điểm phía máy chủ khi đồng bộ lượt chấm hợp lệ (từ mới thuộc, ôn lại đủ khoảng cách,

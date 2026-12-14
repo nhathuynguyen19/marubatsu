@@ -46,6 +46,12 @@ classDiagram
     }
     class GrammarFoundation {
         +topic: String
+        +groupName: String
+        +slug: String
+        +summary: String
+        +tags: String[]
+        +level: String
+        +sortOrder: int
         +content: String
     }
     class Kanji {
@@ -81,6 +87,8 @@ Ghi chú:
 - Một từ có thể có nhiều cách đọc thật (đa reading): mỗi cặp (dạng viết, cách đọc) là một Word riêng.
 - `CustomWord` tách riêng khỏi `Word`: từ của từng người học tự tạo, chỉ chủ sở hữu thấy/sửa;
   khi trùng từ Kho thì liên kết tới Word thay vì tạo bản sao.
+- `GrammarFoundation` có nhóm hiển thị (`groupName`, trống thì lấy `topic`), `slug` ổn định,
+  `summary`, `tags`, `level` và `sortOrder` để nhóm/sắp xếp/lọc kiến thức nền.
 - `WrittenCharacter` là kho nét chữ dùng chung cho Kanji và kana; số đếm ký tự là truy vấn gộp,
   không có lớp "kho ký tự" riêng.
 
@@ -90,10 +98,12 @@ Ghi chú:
 classDiagram
     class User {
         +email: String
+        +username: String
         +displayName: String
         +avatar: String
         +role: String
         +emailVerified: boolean
+        +rankingPublic: boolean
     }
     class LearningProgress {
         +masteryLevel: String
@@ -162,6 +172,9 @@ Ghi chú:
   một khi đúng thì giữ đúng, từ đã thuộc không quay lại chưa thuộc.
 - `RankingEvent` là sổ điểm chỉ ghi thêm (append-only): mỗi sự kiện điểm ghi một lần, chống trùng
   khi đồng bộ gửi lại; điểm kỳ tuần/tháng suy ra từ sổ, điểm trọn đời suy ra từ tiến độ.
+- `User.username` duy nhất không phân biệt hoa thường và là định danh công khai dạng `@username`
+  khi tài khoản hiện trên xếp hạng. `rankingPublic` trống/mặc định là hiện công khai;
+  chỉ khi người học tự bật ẩn xếp hạng mới gỡ khỏi bảng/league công khai.
 - `UserStudyState` đưa vị trí đang học + tùy chọn vào mô hình, đồng bộ theo tài khoản,
   không để riêng ở trình duyệt.
 
