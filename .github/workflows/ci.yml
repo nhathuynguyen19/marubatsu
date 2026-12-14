@@ -52,7 +52,7 @@ jobs:
           tests/test_palette1_progress_bars_regression.py
           tests/test_clear_selection_empty_queue_regression.py
           tests/test_lookup_escape_focus_none_regression.py
-          tests/test_kanji_modal_copy_buttons_regression.py
+          tests/test_kanji_modal_copy_buttons_regression.py tests/test_kanji_modal_shared_regression.py
           tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
           tests/test_kanjivg_stroke_seed.py
           tests/test_chatbot_local_rag.py

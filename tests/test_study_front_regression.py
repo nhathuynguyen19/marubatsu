@@ -459,7 +459,7 @@ def test_listen_reveals_answer_then_returns_to_manual():
         # #wordForm la cach doc khi formShown, cach viet khi khong.
         assert 'if (romaEl) romaEl.textContent = "…";' in render, f
         assert 'if (meanEl) meanEl.textContent = "…";' in render, f
-        assert "if (wf) wf.textContent = formShown ? reading : frontWrittenForm(w);" in render, f
+        assert "setWordFormText(formShown ? reading : frontWrittenForm(w), !formShown);" in render, f
         # Copy dung mat dang thay: dang Nghe copy cach doc.
         assert 'copyBtn.dataset.copyField = formShown ? "reading" : "written";' in render, f
         # Bat dau phat moi doi #wordForm; het/loi/dung deu tat.
