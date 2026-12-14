@@ -224,13 +224,14 @@ class GrammarTabOut(BaseModel):
 
 
 class ChangeUsernameIn(BaseModel):
-    username: str
+    # Biên khớp cột DB username String(30).
+    username: str = Field(max_length=30)
 
 
 class ChangeDisplayNameIn(BaseModel):
     # Ten hien thi (user.name, toi da 100 ky tu o DB): khong duy
     # nhat, khong cooldown nhu username; rong/None = xoa ve NULL.
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=100)
 
 
 class SidebarStateIn(BaseModel):
@@ -805,11 +806,13 @@ class PublicCatalogOut(BaseModel):
 class RegisterIn(BaseModel):
     # Chủ tịch giao 11/12: đăng ký nhập username + email + mật
     # khẩu; tên hiển thị không bắt buộc (name NULL, đổi sau).
-    username: str
-    email: str
+    # Biên khớp cột DB: username String(30), email String(254),
+    # name String(100); captcha là payload base64 ALTCHA.
+    username: str = Field(max_length=30)
+    email: str = Field(max_length=254)
     password: str = Field(min_length=8)
-    name: str | None = None
-    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    name: str | None = Field(default=None, max_length=100)
+    captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
     # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý — thiếu
     # hoặc False thì 422. policy_version là phiên bản chính sách mà
     # form đã hiển thị cho user; không gửi thì server dùng bản hiện
@@ -829,26 +832,28 @@ class RegisterIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
     password: str
-    device_label: str | None = None
-    captcha: str  # payload base64 widget ALTCHA gửi kèm (xem app/captcha.py)
+    # device_label khớp cột refresh_tokens String(100).
+    device_label: str | None = Field(default=None, max_length=100)
+    captcha: str = Field(max_length=4096)  # payload base64 ALTCHA
 
 
 class RefreshIn(BaseModel):
-    refresh_token: str
+    # Token thật là hex 64 ký tự (TOKEN_BYTES=32); trần 128 còn dư.
+    refresh_token: str = Field(max_length=128)
 
 
 class ForgotPasswordIn(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
 
 
 class ResendVerificationIn(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
 
 
 class ResetPasswordIn(BaseModel):
-    token: str
+    token: str = Field(max_length=128)
     new_password: str = Field(min_length=8)
 
 
@@ -867,15 +872,17 @@ class DeleteAccountIn(BaseModel):
 class CreateUserIn(BaseModel):
     """Admin tạo tài khoản (Đ15). Không cần CAPTCHA (chỉ admin gọi)."""
 
-    email: str
+    email: str = Field(max_length=254)
     password: str = Field(min_length=8)
-    name: str | None = None
-    username: str | None = None
-    role: str = "user"
+    name: str | None = Field(default=None, max_length=100)
+    username: str | None = Field(default=None, max_length=30)
+    # role khớp cột String(10); enum user/admin vẫn do service kiểm
+    # để giữ mã lỗi cũ.
+    role: str = Field(default="user", max_length=10)
 
 
 class SetRoleIn(BaseModel):
-    role: str
+    role: str = Field(max_length=10)
 
 
 class SetActivatedIn(BaseModel):
@@ -951,7 +958,8 @@ class MessageOut(BaseModel):
 
 
 class FeedbackCreateIn(BaseModel):
-    type: str
+    # type khớp cột String(20); enum vẫn do service kiểm.
+    type: str = Field(max_length=20)
     content: str = Field(min_length=1, max_length=5000)
     page: str | None = Field(default=None, max_length=255)
     context_type: str | None = Field(default=None, max_length=50)
@@ -959,8 +967,9 @@ class FeedbackCreateIn(BaseModel):
 
 
 class FeedbackUpdateIn(BaseModel):
-    status: str | None = None
-    admin_reply: str | None = None
+    # status khớp cột String(20); admin_reply Text trần như content.
+    status: str | None = Field(default=None, max_length=20)
+    admin_reply: str | None = Field(default=None, max_length=5000)
 
 
 class FeedbackOut(_Out):
