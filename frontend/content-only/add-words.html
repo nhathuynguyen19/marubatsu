@@ -230,7 +230,7 @@
       </div>
     </main>
 <!-- Modal xác nhận xoá từ -->
-<div id="deleteModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
     <h2 id="deleteModalTitle" class="text-lg font-bold pr-8">Xoá từ này?</h2>
@@ -243,11 +243,11 @@
   </div>
 </div>
 <!-- Modal trung tu tu tao (D16): hien ca nghia cu lan nghia moi, mac dinh lay moi -->
-<div id="dupModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="dupModal" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle" aria-describedby="dupModalDesc" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="dupModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[420px] p-5">
-    <h2 class="text-lg font-bold pr-8">Từ này đã có rồi</h2>
-    <p class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Bạn đã tạo từ này trước đây. Chọn giữ từ cũ hay lấy từ mới?</p>
+    <h2 id="dupModalTitle" class="text-lg font-bold pr-8">Từ này đã có rồi</h2>
+    <p id="dupModalDesc" class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Bạn đã tạo từ này trước đây. Chọn giữ từ cũ hay lấy từ mới?</p>
     <div class="mt-4 space-y-3 text-[15px]">
       <div class="rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 px-4 py-3">
         <p class="text-xs text-gray-400 font-medium">TỪ CŨ (đã lưu)</p>
@@ -270,10 +270,10 @@
      tra ve, chon Sua (dua tu len lai phan viet de chinh tiep) hoac Xoa
      (xoa tu khoi danh sach). Bam nen/Esc thi dong popup, dong tu van o
      danh sach voi bieu tuong error, bam bieu tuong de mo lai popup. -->
-<div id="saveErrorModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="saveErrorModal" role="alertdialog" aria-modal="true" aria-labelledby="saveErrorTitle" aria-describedby="saveErrorWord saveErrorCause" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="saveErrorBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[420px] p-5">
-    <h2 class="text-lg font-bold pr-8">Không lưu được từ</h2>
+    <h2 id="saveErrorTitle" class="text-lg font-bold pr-8">Không lưu được từ</h2>
     <p id="saveErrorWord" class="font-jp text-[15px] font-semibold mt-2"></p>
     <p id="saveErrorCause" class="text-[15px] text-red-600 dark:text-red-400 mt-1"></p>
     <p class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Chọn <strong>Sửa</strong> để đưa từ lên lại phần viết phía trên và chỉnh tiếp, hoặc <strong>Xóa</strong> để xóa từ này khỏi danh sách.</p>
@@ -388,6 +388,68 @@
   /* Phan trang danh sach (Chu tich 11/12, nhu Tra cuu): mac dinh 10 tu/trang. */
   var perPage = 10;
   var currentPage = 1;
+
+  /* Ba modal quyet dinh cua Ghi chep la aria-modal: mo thi dua focus vao
+     lua chon an toan, Tab/Shift+Tab chi vong trong modal, khoa cuon nen;
+     dong bang huy/Escape/nen thi tra focus ve nut/dong da mo. Hanh dong
+     xoa dong thi caller tat restoreFocus de focus khong roi vao DOM da go. */
+  var addWordsModalReturnFocus = {};
+  var addWordsModalScrollLockCount = 0;
+  var addWordsModalPreviousOverflow = '';
+  function openAddWordsModal(modal, initialFocusId) {
+    if (!modal) return;
+    if (modal.classList.contains('hidden')) {
+      addWordsModalReturnFocus[modal.id] = document.activeElement;
+      if (addWordsModalScrollLockCount === 0) {
+        addWordsModalPreviousOverflow = document.body.style.overflow || '';
+        document.body.style.overflow = 'hidden';
+      }
+      addWordsModalScrollLockCount++;
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    var initialFocus = initialFocusId
+      ? document.getElementById(initialFocusId)
+      : modal.querySelector('button:not([disabled])');
+    if (initialFocus) initialFocus.focus();
+  }
+  function closeAddWordsModal(modal, restoreFocus) {
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    addWordsModalScrollLockCount = Math.max(0, addWordsModalScrollLockCount - 1);
+    if (addWordsModalScrollLockCount === 0) {
+      document.body.style.overflow = addWordsModalPreviousOverflow;
+    }
+    var back = addWordsModalReturnFocus[modal.id];
+    delete addWordsModalReturnFocus[modal.id];
+    if (restoreFocus !== false && back && back.focus && document.contains(back)) {
+      back.focus();
+    }
+  }
+  function trapAddWordsModalTab(e) {
+    var modal = ['saveErrorModal', 'deleteModal', 'dupModal']
+      .map(function (id) { return document.getElementById(id); })
+      .filter(function (el) { return el && !el.classList.contains('hidden'); })[0];
+    if (!modal) return;
+    var focusable = Array.prototype.slice.call(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    } else if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') trapAddWordsModalTab(e);
+  });
 
   function setStatus(msg, isError) {
     statusEl.textContent = msg || '';
@@ -682,12 +744,10 @@
     document.getElementById('saveErrorWord').textContent =
       e.word + (e.reading ? ' · ' + e.reading : '') + (e.meaning ? ' · ' + e.meaning : '');
     document.getElementById('saveErrorCause').textContent = e.cause;
-    saveErrorModal.classList.remove('hidden');
-    saveErrorModal.classList.add('flex');
+    openAddWordsModal(saveErrorModal, 'saveErrorEdit');
   }
-  function closeSaveErrorModal() {
-    saveErrorModal.classList.add('hidden');
-    saveErrorModal.classList.remove('flex');
+  function closeSaveErrorModal(restoreFocus) {
+    closeAddWordsModal(saveErrorModal, restoreFocus);
     saveErrorRow = null;
   }
   document.getElementById('saveErrorEdit').addEventListener('click', function () {
@@ -696,7 +756,7 @@
     saveErrorRow.remove();
     updateCount();
     applyFilters();
-    closeSaveErrorModal();
+    closeSaveErrorModal(false);
     inWord.value = e.word || '';
     inReading.value = e.reading || '';
     inMeaning.value = e.meaning || '';
@@ -710,7 +770,7 @@
     saveErrorRow.remove();
     updateCount();
     applyFilters();
-    closeSaveErrorModal();
+    closeSaveErrorModal(false);
     /* O nhap van chua dung tu vua xoa thi xoa luon cho sach; user da go
        tu khac thi giu nguyen, khong xoa mat. */
     if (inWord.value.trim() === (e.word || '') &&
@@ -719,8 +779,11 @@
       inWord.value = ''; inReading.value = ''; inMeaning.value = '';
     }
     setStatus('Đã xóa từ không lưu được khỏi danh sách.');
+    (inWord.disabled ? listSearch : inWord).focus();
   });
-  document.getElementById('saveErrorBackdrop').addEventListener('click', closeSaveErrorModal);
+  document.getElementById('saveErrorBackdrop').addEventListener('click', function () {
+    closeSaveErrorModal();
+  });
   /* Hop dong loi custom-words (Code Business - Hana, 11/12): loi nghiep vu
      tra code + message o cap cao nhat — FE hien NGUYEN message backend.
      Validation 422 tra code validation_error + errors [{type, loc, msg}]
@@ -1553,14 +1616,16 @@
       ? 'Chỉ gỡ link của bạn tới từ Kho — từ Kho và tiến độ học giữ nguyên.'
       : '';
     note.classList.toggle('hidden', !isLink);
+    deleteModal.setAttribute(
+      'aria-describedby',
+      isLink ? 'deleteWordLabel deleteModalNote' : 'deleteWordLabel'
+    );
     document.getElementById('deleteConfirm').textContent =
       isLink ? 'Có, xóa link' : 'Có, xoá';
-    deleteModal.classList.remove('hidden');
-    deleteModal.classList.add('flex');
+    openAddWordsModal(deleteModal, 'deleteCancel');
   }
-  function closeDeleteModal(){
-    deleteModal.classList.add('hidden');
-    deleteModal.classList.remove('flex');
+  function closeDeleteModal(restoreFocus){
+    closeAddWordsModal(deleteModal, restoreFocus);
     deleteRow = null;
   }
   document.getElementById('deleteConfirm').addEventListener('click', function(){
@@ -1568,7 +1633,7 @@
     var row = deleteRow;
     var customId = row.dataset.customId;
     var isLink = row.classList.contains('linked-row');
-    closeDeleteModal();
+    closeDeleteModal(false);
     if (isLink && !customId) {
       /* Du phong dong link cu khong customId (ban truoc 14/12): chi go
          tren may, khong goi API. Dong link moi luon co customId. */
@@ -1579,6 +1644,7 @@
       applyFilters();
       setStatus('Đã xóa link tới từ Kho' + (linkLabel ? ' ' + linkLabel : '') +
         ' — từ Kho và tiến độ học giữ nguyên.');
+      (inWord.disabled ? listSearch : inWord).focus();
       return;
     }
     /* Xoa lac quan (Chu tich 11/12): xac nhan xong la thao tu khoi danh
@@ -1603,6 +1669,7 @@
       ? 'Đã xóa link tới từ Kho' + (wordLabel ? ' ' + wordLabel : '') +
         ' — từ Kho và tiến độ học giữ nguyên.'
       : 'Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
+    (inWord.disabled ? listSearch : inWord).focus();
     if (cacheEntry && cacheEntry._queued) {
       persistQueue(); updateSavingGuard();
       return; /* chua dong bo: xoa khoi hang cho la xong, khong goi backend */
@@ -1638,8 +1705,12 @@
         ' Từ đã được khôi phục vào danh sách.', true);
     });
   });
-  document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
-  document.getElementById('deleteModalBackdrop').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteCancel').addEventListener('click', function () {
+    closeDeleteModal();
+  });
+  document.getElementById('deleteModalBackdrop').addEventListener('click', function () {
+    closeDeleteModal();
+  });
 
   // ---- Hop chon trung tu tu tao (D16) ----
   var dupModal = document.getElementById('dupModal');
@@ -1649,12 +1720,10 @@
     document.getElementById('dupOldMeaning').textContent = old.meaning || '(chưa có nghĩa)';
     document.getElementById('dupNewWord').textContent = (dup.new_written_form || '') + ' · ' + (dup.new_reading || '');
     document.getElementById('dupNewMeaning').textContent = dup.new_meaning || '(chưa có nghĩa)';
-    dupModal.classList.remove('hidden');
-    dupModal.classList.add('flex');
+    openAddWordsModal(dupModal, 'dupKeep');
   }
   function closeDupModal() {
-    dupModal.classList.add('hidden');
-    dupModal.classList.remove('flex');
+    closeAddWordsModal(dupModal);
     pendingDup = null;
   }
   document.getElementById('dupKeep').addEventListener('click', function () {
