@@ -16,12 +16,25 @@
   loại đã thuộc chưa đến hạn); Ngẫu nhiên là mặc định.
 - Lịch ôn FSRS-5 (19 tham số, mức nhớ mục tiêu 90%) tính tại trình duyệt; máy chủ chỉ lưu kết quả chấm.
 
+### Tài khoản và riêng tư
+
+- Đăng ký yêu cầu username duy nhất không phân biệt hoa thường, captcha, đồng ý điều khoản/
+  chính sách và xác nhận đủ 16 tuổi hoặc dưới 16 tuổi nhưng đã có sự đồng ý của
+  cha mẹ/người giám hộ.
+- Xếp hạng mặc định hiện công khai; người học tự bật ẩn xếp hạng thì tên/ảnh/điểm bị gỡ khỏi
+  bảng và league công khai, nhưng tiến độ, điểm riêng và hạng tham chiếu của chính họ vẫn giữ.
+- Tự xóa tài khoản phải nhập lại mật khẩu. Hệ thống xóa object ảnh đại diện trên R2 cùng
+  sự kiện điểm và thành viên league của người đó; nếu kho ảnh lỗi thì không xóa tài khoản
+  để người dùng thử lại, tránh để lại ảnh mồ côi hoặc xóa nửa chừng.
+
 ### Từ vựng và trùng lặp
 
 - Kiểm trùng khi thêm từ theo dạng viết; đa reading thật giữ từng bản (dạng viết + cách đọc).
 - Trùng từ đã xóa mềm chỉ báo xung đột; Admin chủ động khôi phục, hệ thống không tự tạo lại
   và không tự khôi phục từ đã xóa mềm khi nạp dữ liệu.
 - Bài gốc là lần xuất hiện sớm nhất; số đếm mọi nơi lấy động từ cơ sở dữ liệu, không ghi cứng.
+- Kiến thức nền (`GrammarFoundation`) dùng `groupName` làm nhóm hiển thị (trống thì lấy
+  `topic`), kèm `slug`, `summary`, `tags`, `level`, `sortOrder` để nhóm, lọc và sắp xếp ổn định.
 
 ### Đồng bộ
 
