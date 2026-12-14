@@ -2274,10 +2274,17 @@
       'Câu trả lời trước chưa đạt. Hãy luôn trả lời ngắn gọn đúng trọng tâm: từ CONTEXT nếu đủ, ngoài Marubatsu/Marugoto thì đặt nhãn nhỏ “Có kiến thức ngoài Marugoto” ở cuối nội dung, trước dẫn chứng.';
   }
 
-  function providerRequest(settings, question, hits, retry) {
+  function providerRequest(settings, question, hits, retry, history) {
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
     var cls = classifyQuestion(question);
     var messages = [{ role: 'system', content: SYSTEM_PROMPT + SUGGESTION_ANSWER_INSTRUCTION }];
+    /* Luot truoc bi Stop: kem cau hoi + phan do vao context de
+     * "tiep tuc" viet tiep, ke ca duong legacy khong tool. */
+    (history || []).forEach(function (m) {
+      if (m && (m.role === 'user' || m.role === 'assistant') && m.content) {
+        messages.push(contextMessage(m));
+      }
+    });
     if (cls.category === 'greeting') {
       // Hoi thoai ngan: model dap tu nhien, khong context/dan chung.
       var hint = conversationKind(question) === 'what-to-ask'
@@ -2337,6 +2344,53 @@
     if ((typeof content !== 'string' || !content.trim()) && choice &&
         typeof choice.text === 'string') content = choice.text;
     return typeof content === 'string' && content.trim() ? content.trim() : null;
+  }
+  /* Stop chatbot (Chu tich chot 10:52 14/12/2026): stream SSE tu
+   * provider de giu phan da tra loi do khi nguoi dung bam Stop.
+   * mergeStreamDelta gop delta content + tool_calls (theo index)
+   * vao acc {content, toolCalls:[{id,name,arguments}]}. */
+  function mergeStreamDelta(acc, json) {
+    acc = acc || { content: '', toolCalls: [] };
+    var choice = json && json.choices && json.choices[0];
+    var delta = choice && (choice.delta || choice.message);
+    if (!delta) return acc;
+    var content = delta.content;
+    if (Array.isArray(content)) {
+      content = content.map(function (part) {
+        if (typeof part === 'string') return part;
+        return (part && (part.text || part.content)) || '';
+      }).join('');
+    }
+    if (typeof content === 'string') acc.content += content;
+    (delta.tool_calls || []).forEach(function (tc) {
+      var idx = tc.index != null ? tc.index : acc.toolCalls.length;
+      var cur = acc.toolCalls[idx] ||
+        (acc.toolCalls[idx] = { id: '', name: '', arguments: '' });
+      if (tc.id) cur.id = tc.id;
+      var fn = tc.function || {};
+      if (fn.name) cur.name += fn.name;
+      if (fn.arguments) cur.arguments += fn.arguments;
+    });
+    return acc;
+  }
+  /* Phan do hien duoc khi dang stream/da dung: bo suy luan noi bo
+   * va khoi goi y (ke ca marker bi cat giua chung). */
+  function visiblePartialText(raw) {
+    var text = stripThink(String(raw || ''));
+    var cut = text.indexOf('<<<MARUBATSU_SUGGESTIONS>>>');
+    if (cut !== -1) text = text.slice(0, cut);
+    text = text.replace(/<<<[A-Z_]*$/, '');
+    return text.trim();
+  }
+  /* Tin assistant bi dung giua chung: context gui model kem ghi chu
+   * da dung de nguoi dung noi "tiep tuc" la model viet tiep phan do,
+   * khong tra loi lai tu dau. */
+  function contextMessage(m) {
+    var content = String((m && m.content) || '');
+    if (m && m.role === 'assistant' && m.stopped) {
+      content += '\n[Câu trả lời trên đã dừng giữa chừng theo yêu cầu của người dùng.]';
+    }
+    return { role: m.role, content: content };
   }
   /* Cau model dung duoc de hien: khong rong, khong phai loi tu choi/
    * an cau tra loi. Hau kiem chi de goi model sua mot lan; sau do
@@ -2883,7 +2937,8 @@
     });
     var lines = old.map(function (m) {
       return (m.role === 'user' ? 'Người dùng: ' : 'Chatbot: ') +
-        String(m.content || '').replace(/\s+/g, ' ').slice(0, 160);
+        String(m.content || '').replace(/\s+/g, ' ').slice(0, 160) +
+        (m.stopped ? ' [đã dừng giữa chừng]' : '');
     });
     if (sourceCodes.length) {
       lines.unshift('Mã nguồn đã dùng: ' + sourceCodes.join(', '));
@@ -3096,7 +3151,7 @@
     }
     ((session && session.messages) || []).forEach(function (m) {
       if (m.role === 'user' || m.role === 'assistant') {
-        messages.push({ role: m.role, content: m.content });
+        messages.push(contextMessage(m));
       }
     });
     if (opts.extraMessages) messages = messages.concat(opts.extraMessages);
@@ -3135,6 +3190,8 @@
     SYSTEM_PROMPT: SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION: SYSTEM_PROMPT_VERSION,
     PROVIDERS: PROVIDERS,
     providerRequest: providerRequest, parseProviderResponse: parseProviderResponse,
+    mergeStreamDelta: mergeStreamDelta, visiblePartialText: visiblePartialText,
+    contextMessage: contextMessage,
     usableModelAnswer: usableModelAnswer,
     fallbackReason: fallbackReason, maskApiKey: maskApiKey,
     testConnectionRequest: testConnectionRequest,
@@ -3276,7 +3333,7 @@
 
   var state = { index: null, meta: null, settings: null, building: false, abort: null,
     vecIndex: null, sessions: [], currentSessionId: null, personalCache: null,
-    contextLimit: 0, processing: false, newAnswer: false,
+    contextLimit: 0, processing: false, newAnswer: false, askRun: null,
     sidebarOpen: false, renamingId: null, deletingId: null,
     suggestions: [], suggestionSource: '', suggestionLoading: false,
     suggestionSeq: 0, pendingSuggestions: [], answerCompleted: false,
@@ -3503,9 +3560,11 @@
       }
     }, true);
   }
-  function recordTurn(role, content) {
+  function recordTurn(role, content, opts) {
     var cur = currentSession();
-    cur.messages.push({ role: role, content: String(content || '') });
+    var msg = { role: role, content: String(content || '') };
+    if (opts && opts.stopped) msg.stopped = true;
+    cur.messages.push(msg);
     cur.updatedAt = Date.now();
     var usage = contextUsage([{ content: SYSTEM_PROMPT }].concat(cur.messages),
       resolveContextLimit(state.settings || {}, state.contextLimit));
@@ -3537,8 +3596,181 @@
   function setProcessing(on) {
     state.processing = !!on;
     if (on) state.newAnswer = false;
+    /* Dang tra loi: nut gui chuyen Stop (Chu tich chot 10:52). */
+    if (els.send) {
+      els.send.classList.toggle('mb-stop', !!on);
+      els.send.setAttribute('aria-label', on ? 'Dừng' : 'Gửi');
+      els.send.title = on ? 'Dừng' : 'Gửi';
+      els.send.textContent = '';
+      els.send.appendChild(on
+        ? svgIcon(['M7 7h10v10H7z'])
+        : svgIcon(['m22 2-7 20-4-9-9-4z', 'M22 2 11 13']));
+    }
     syncOrbState();
     renderSuggestions();
+  }
+
+  /* ===== Stop chatbot: giu phan da tra loi do =====
+   * Mot luot hoi = mot askRun: giu AbortController dang chay, phan
+   * tra loi do (partial), tool da xong (hitDocs/usedTools) va bong
+   * chat dang hien. Bam Stop: huy request ngay, chot phan do vao
+   * lich su phien kem dau "Da dung"; tool do (chua chay xong) bi
+   * huy, khong dua ket qua nua voi vao context. */
+  function beginAskRun(question) {
+    var run = { question: question, partial: '', stopped: false,
+      controllers: [], thinking: null, details: null, summary: null,
+      usedTools: null, hitDocs: null, index: null, hits: null,
+      recorded: false, started: Date.now() };
+    state.askRun = run;
+    return run;
+  }
+  function stoppedError() {
+    var e = new Error('stopped'); e.stopped = true; return e;
+  }
+  function renderPartial(run) {
+    if (!run.thinking) return;
+    var text = visiblePartialText(run.partial);
+    run.thinking.textContent = text || 'Đang trả lời…';
+    scrollMsgsBottom();
+  }
+  function finalizeStopped(run) {
+    if (!run || run.recorded) return;
+    run.recorded = true;
+    var partial = visiblePartialText(run.partial);
+    if (!run.thinking) run.thinking = addMsg('bot', '');
+    if (run.summary) {
+      var nTools = run.usedTools ? run.usedTools.length : 0;
+      run.summary.textContent = 'Đã dừng · ' +
+        Math.max(1, Math.round((Date.now() - run.started) / 1000)) + 's' +
+        (nTools ? ' · Đã dùng ' + nTools + ' công cụ' : '');
+    }
+    if (partial) {
+      var hits = run.hits || (run.hitDocs
+        ? Object.keys(run.hitDocs).map(function (k) { return run.hitDocs[k]; })
+        : []);
+      var answer = sanitizeAnswer(partial, hits);
+      var cites = hits.length ? citations(hits, run.question) : [];
+      renderAnswerWithCites(run.thinking, answer, cites);
+      appendCites(run.thinking, cites, answer);
+      run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
+      recordTurn('user', run.question);
+      recordTurn('assistant', answer, { stopped: true });
+    } else {
+      /* Stop truoc khi co chu: chi hien "Da dung", khong tao
+       * assistant rong trong context; cau hoi van giu. */
+      run.thinking.textContent = '';
+      run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
+      recordTurn('user', run.question);
+    }
+    persistSessions();
+    scrollMsgsBottom();
+  }
+  function stopAsk() {
+    var run = state.askRun;
+    if (!run || !state.processing || run.stopped) return;
+    run.stopped = true;
+    run.controllers.slice().forEach(function (c) {
+      try { c.abort(); } catch (e) {}
+    });
+    finalizeStopped(run);
+  }
+  /* Goi provider dang stream SSE: delta hien ngay vao bong chat va
+   * giu trong run.partial de Stop giu lai phan do. Provider khong
+   * ho tro stream (400/422 truoc khi co chu) thi thu lai khong
+   * stream mot lan; provider tra JSON thang thi dung nhu cu.
+   * Tra ve dang json {choices:[{message:{content,tool_calls}}]} de
+   * logic tool/legacy giu nguyen. Timeout la khong co du lieu moi. */
+  function providerFetch(run, req, timeoutMs) {
+    function attempt(stream) {
+      var ctrl = new AbortController();
+      if (run) run.controllers.push(ctrl);
+      var body = {};
+      try { body = JSON.parse(req.options.body || '{}'); } catch (e) {}
+      if (stream) body.stream = true; else delete body.stream;
+      var opts = Object.assign({}, req.options, {
+        body: JSON.stringify(body), signal: ctrl.signal });
+      var timedOut = false;
+      var timer = null;
+      function armTimer() {
+        clearTimeout(timer);
+        timer = setTimeout(function () { timedOut = true; ctrl.abort(); },
+          timeoutMs || 30000);
+      }
+      armTimer();
+      function done() {
+        clearTimeout(timer);
+        if (run) {
+          var i = run.controllers.indexOf(ctrl);
+          if (i !== -1) run.controllers.splice(i, 1);
+        }
+      }
+      function fail(err) {
+        done();
+        if (run && run.stopped) throw stoppedError();
+        if (timedOut) {
+          var e = new Error('timeout'); e.name = 'AbortError'; throw e;
+        }
+        throw err;
+      }
+      return fetch(req.url, opts).then(function (resp) {
+        if (!resp.ok) {
+          done();
+          if (run && run.stopped) throw stoppedError();
+          throw { status: resp.status };
+        }
+        var ctype = (resp.headers && resp.headers.get &&
+          resp.headers.get('content-type')) || '';
+        if (ctype.indexOf('text/event-stream') === -1 || !resp.body) {
+          return resp.json().then(function (json) { done(); return json; }, fail);
+        }
+        var acc = { content: '', toolCalls: [] };
+        var reader = resp.body.getReader();
+        var decoder = new TextDecoder();
+        var buf = '';
+        function handleLine(line) {
+          line = line.trim();
+          if (line.indexOf('data:') !== 0) return;
+          var data = line.slice(5).trim();
+          if (!data || data === '[DONE]') return;
+          var json;
+          try { json = JSON.parse(data); } catch (e) { return; }
+          mergeStreamDelta(acc, json);
+          if (run && acc.content) {
+            run.partial = acc.content;
+            renderPartial(run);
+          }
+        }
+        function pump() {
+          return reader.read().then(function (r) {
+            if (r.done) {
+              if (buf) handleLine(buf);
+              done();
+              if (run && run.stopped) throw stoppedError();
+              return { choices: [{ message: {
+                content: acc.content,
+                tool_calls: acc.toolCalls.filter(Boolean).map(function (tc) {
+                  return { id: tc.id, type: 'function',
+                    function: { name: tc.name, arguments: tc.arguments } };
+                }) } }] };
+            }
+            armTimer();
+            buf += decoder.decode(r.value, { stream: true });
+            var lines = buf.split('\n');
+            buf = lines.pop();
+            lines.forEach(handleLine);
+            return pump();
+          }, fail);
+        }
+        return pump();
+      }, fail);
+    }
+    return attempt(true).catch(function (err) {
+      if (err && (err.status === 400 || err.status === 422) &&
+          !(run && (run.stopped || run.partial))) {
+        return attempt(false);
+      }
+      throw err;
+    });
   }
   function syncMinimal() {
     var minimal = false;
@@ -3673,7 +3905,12 @@
       });
       wrap.appendChild(btn); wrap.appendChild(box); els.msgs.appendChild(wrap);
     }
-    cur.messages.forEach(function (m) { addMsg(m.role === 'user' ? 'me' : 'bot', m.content); });
+    cur.messages.forEach(function (m) {
+      var body = addMsg(m.role === 'user' ? 'me' : 'bot', m.content);
+      if (m.role === 'assistant' && m.stopped) {
+        body.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
+      }
+    });
     scrollMsgsBottom();
   }
   function switchSession(id) {
@@ -3985,6 +4222,9 @@
 .mb-composer textarea:focus{outline:2px solid var(--mb-accent);outline-offset:0;border-color:transparent}
 .mb-send{width:44px;height:44px;min-height:44px;border-radius:50%;flex:none;background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);display:flex;align-items:center;justify-content:center}
 .mb-send:hover{background:var(--mb-bubble-hover)}
+.mb-send.mb-stop{background:var(--mb-danger);border-color:var(--mb-danger)}
+.mb-send.mb-stop:hover{background:var(--mb-danger);filter:brightness(1.12)}
+.mb-stopped-label{display:flex;width:max-content;margin-top:6px;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mb-danger);background:var(--mb-danger-soft);border:1px solid var(--mb-line);border-radius:99px;padding:2.5px 9px;white-space:nowrap;align-self:flex-start}
 #mbChatPanel .mb-send,#mbChatPanel .mb-btn.primary,#mbChatPanel .mb-btn-new{color:#fff;background:var(--mb-bubble);border:1px solid var(--mb-bubble)}
 #mbChatPanel .mb-send:hover,#mbChatPanel .mb-btn.primary:hover,#mbChatPanel .mb-btn-new:hover{background:var(--mb-bubble-hover)}
 #mbChatPanel .mb-btn{background:var(--mb-surface);border:1px solid var(--mb-line2)}
@@ -4343,7 +4583,7 @@ body.mb-chat-modal-open{overflow:hidden}
    * toolRounds vong; provider khong ho tro tools (400/404/422)
    * thi danh dau supportsTools=false va tra false de ask() roi ve
    * RAG tu dong (top_k nguoi dung chinh trong cai dat). */
-  function askWithTools(question) {
+  function askWithTools(question, run) {
     var s = currentSettings();
     var a = arch();
     if (a.supportsTools === false || a.toolRounds === 0) return Promise.resolve(false);
@@ -4362,25 +4602,27 @@ body.mb-chat-modal-open{overflow:hidden}
     var thinking = addMsg('bot', 'Đang tra cứu…');
     var usedTools = [];
     var hitDocs = {};
+    if (run) {
+      run.thinking = thinking; run.details = details;
+      run.summary = summary; run.usedTools = usedTools;
+      run.hitDocs = hitDocs; run.started = started;
+    }
     function finishTimer() {
       clearInterval(timer);
+      if (run && run.stopped) return; // nhan "Da dung" giu nguyen
       summary.textContent = usedTools.length
         ? 'Đã suy nghĩ · ' + Math.max(1, Math.round((Date.now() - started) / 1000)) + 's · Đã dùng ' + usedTools.length + ' công cụ'
         : 'Đã suy nghĩ · ' + Math.max(1, Math.round((Date.now() - started) / 1000)) + 's';
     }
     return Promise.all([ensureIndex(), loadPersonalDocs(), currentKey()]).then(function (r) {
+      if (run && run.stopped) throw stoppedError();
       var index = r[0], pDocs = r[1], apiKey = r[2];
+      if (run) run.index = index;
       var session = currentSession();
       var extra = [{ role: 'user', content: question }];
       function fetchJson(req) {
-        var ctrl = new AbortController();
-        var to = setTimeout(function () { ctrl.abort(); }, 30000);
-        req.options.signal = ctrl.signal;
-        return fetch(req.url, req.options).then(function (resp) {
-          clearTimeout(to);
-          if (!resp.ok) throw { status: resp.status };
-          return resp.json();
-        });
+        if (run && run.stopped) return Promise.reject(stoppedError());
+        return providerFetch(run, req, 30000);
       }
       function executeCalls(calls, msg) {
         extra.push(msg);
@@ -4469,6 +4711,7 @@ body.mb-chat-modal-open{overflow:hidden}
         });
       }
       return round(0).then(function (answer) {
+        if (run && run.stopped) { finishTimer(); return true; }
         finishTimer();
         var hits = Object.keys(hitDocs).map(function (k) { return hitDocs[k]; });
         var hasCitedHit = (String(answer).match(/\[(\d+)\]/g) || [])
@@ -4505,6 +4748,12 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     }).catch(function (err) {
       finishTimer();
+      if ((err && err.stopped) || (run && run.stopped)) {
+        /* Da dung: giu bong chat phan do + panel tool da xong,
+         * khong roi ve legacy, khong xoa gi. */
+        finalizeStopped(run);
+        return true;
+      }
       if (err && (err.status === 400 || err.status === 404 || err.status === 422)) {
         // Model khong ho tro tool calls: nho lai, RAG tu dong tu nay.
         state.settings = Object.assign({}, s, { supportsTools: false });
@@ -4520,20 +4769,27 @@ body.mb-chat-modal-open{overflow:hidden}
 
   function ask(question) {
     question = String(question || '').trim().slice(0, 500);
-    if (!question) return;
+    if (!question || state.processing) return;
     state.pendingSuggestions = []; state.answerCompleted = false;
     addMsg('me', question);
+    var run = beginAskRun(question);
     setProcessing(true);
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
      * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
     gateForAsk().then(function (gateMsg) {
+      if (run.stopped) return null;
       if (gateMsg) { addMsg('bot', gateMsg); return null; }
-      return askWithTools(question).then(function (handled) {
-        if (handled) return null;
-        return askLegacy(question);
-      }).catch(function (err) { return askLegacy(question); });
+      return askWithTools(question, run).then(function (handled) {
+        if (handled || run.stopped) return null;
+        return askLegacy(question, run);
+      }).catch(function (err) {
+        if (run.stopped || (err && err.stopped)) return null;
+        return askLegacy(question, run);
+      });
     }).then(function () {
+      if (state.askRun === run) state.askRun = null;
       setProcessing(false);
+      if (run.stopped) { state.pendingSuggestions = []; return; }
       if (state.pendingSuggestions.length) {
         setSuggestions(state.pendingSuggestions, 'model-followup');
         state.pendingSuggestions = [];
@@ -4547,18 +4803,22 @@ body.mb-chat-modal-open{overflow:hidden}
     }).catch(function () { setProcessing(false); });
   }
 
-  function askLegacy(question) {
+  function askLegacy(question, run) {
     return Promise.resolve().then(function () {
+      if (run && run.stopped) return null;
       var clsAsk = classifyQuestion(question);
       // Model luon tra loi ke ca ngoai trang: khong chan truoc.
       var thinking = addMsg('bot', clsAsk.category === 'greeting'
         ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…');
+      if (run) { run.thinking = thinking; run.partial = ''; }
       // Hoi thoai ngan: model dap tu nhien, khong truy xuat/dan
       // chung, khong template san (Chu tich chot 23:19 13/12).
       var indexPromise = clsAsk.category === 'greeting'
         ? Promise.resolve(null) : ensureIndex();
       return indexPromise.then(function (index) {
+        if (run && run.stopped) throw stoppedError();
         var hits = index ? searchWithContext(index, question, arch().ragTopK) : [];
+        if (run) { run.index = index; run.hits = hits; }
         // Khong lien quan/ngoai trang: bo context/dan chung, model
         // tra bang kien thuc chung kem nhan ngoai Marugoto.
         if (index && !relevant(hits, question, index)) hits = [];
@@ -4566,21 +4826,19 @@ body.mb-chat-modal-open{overflow:hidden}
         var s = currentSettings();
         return currentKey().then(function (apiKey) {
           function callProvider(retry, hitsOverride) {
-            if (state.abort) state.abort.abort();
-            var ctrl = new AbortController();
-            state.abort = ctrl;
-            var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+            if (run && run.stopped) return Promise.reject(stoppedError());
             var reqHits = hitsOverride || hits;
+            /* Luot truoc bi Stop / nguoi dung noi tiep tuc: kem lich
+             * su gan nhat (cau hoi + phan do) vao context legacy. */
+            var sessMsgs = currentSession().messages || [];
+            var wantHistory = /tiếp tục|tiep tuc|viết tiếp|viet tiep/i.test(question) ||
+              sessMsgs.slice(-2).some(function (m) { return m.stopped; });
             var req = providerRequest(
               { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
                 temperature: arch().temperature, maxTokens: arch().maxTokens },
-              question, reqHits, retry);
-            req.options.signal = ctrl.signal;
-            return fetch(req.url, req.options).then(function (r) {
-              clearTimeout(timer);
-              if (!r.ok) throw { status: r.status };
-              return r.json();
-            }).then(function (json) {
+              question, reqHits, retry,
+              wantHistory ? sessMsgs.slice(-6) : null);
+            return providerFetch(run, req, 20000).then(function (json) {
               var rawLegacy = parseProviderResponse(json);
               extractSourceIds(rawLegacy).forEach(function (id) {
                 if (hits.some(function (h) { return h.doc.id === id; })) return;
@@ -4589,9 +4847,6 @@ body.mb-chat-modal-open{overflow:hidden}
                 if (doc) hits.push({ doc: doc, score: 1 });
               });
               return sanitizeAnswer(captureAnswerSuggestions(rawLegacy), hits.length ? hits : reqHits);
-            }).catch(function (err) {
-              clearTimeout(timer);
-              throw err;
             });
           }
           function showAnswer(answer, outside) {
@@ -4643,6 +4898,10 @@ body.mb-chat-modal-open{overflow:hidden}
           });
         });
       }).catch(function (err) {
+        if ((err && err.stopped) || (run && run.stopped)) {
+          finalizeStopped(run);
+          return;
+        }
         if (err && (err.status || err.name === 'AbortError' ||
             err instanceof TypeError)) {
           var reason = fallbackReason(err, err && err.status);
@@ -5578,7 +5837,7 @@ body.mb-chat-modal-open{overflow:hidden}
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
       optin: optin, main: main, msgs: msgs, scroll: scroll,
       chatInner: chatInner, formWrap: formWrap, suggestions: suggestions, settingsBtn: settingsBtn,
-      input: input, settings: settings, provider: provider, baseUrl: baseUrl,
+      input: input, send: send, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn,
       sessionsBtn: sessionsBtn, contextLabel: contextLabel,
@@ -5848,6 +6107,9 @@ body.mb-chat-modal-open{overflow:hidden}
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      /* Dang tra loi nut gui la Stop: bam/Enter la dung, giu nguyen
+       * chu dang go trong o nhap. */
+      if (state.processing) { stopAsk(); return; }
       var q = input.value;
       input.value = '';
       autoGrowInput();
@@ -5877,5 +6139,5 @@ body.mb-chat-modal-open{overflow:hidden}
     }
   });
 
-  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi, state: state, setFloatOpen: setFloatOpen, openMobileModal: openMobileModal, requestCloseChat: requestCloseChat, isOpen: function () { return floatOpen; } };
+  window.MarubatsuChatbot = { ask: ask, stopAsk: stopAsk, ensureIndex: ensureIndex, core: core, mount: buildUi, state: state, setFloatOpen: setFloatOpen, openMobileModal: openMobileModal, requestCloseChat: requestCloseChat, isOpen: function () { return floatOpen; } };
 })();
