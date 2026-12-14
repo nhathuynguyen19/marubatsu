@@ -59,9 +59,71 @@ html.dark .hm h1 .hl{color:#B9CBE8}
 .hm .stat .n{min-height:36px;font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .hm .stat .n.due{color:var(--accent)}
 .hm .stat .l{font-size:13px;color:var(--muted);margin-top:3px}
-.hm .shot{overflow:hidden;padding:0;display:none;margin:0}
-@media(min-width:900px){.hm .shot{display:block}}
-.hm .shot img{display:block;width:100%;height:100%;min-height:150px;object-fit:cover}
+/* Hero khach A 'San pham len san khau' (Chu tich chon 15/12/2026):
+   linh vat chao + the hoc thu cham/lat/cham thu, CTA ho phach dam.
+   Chi ap khach chua tien do; buoi do/den han/dang nhap giu hero nhiem vu. */
+.hm .mascot-row{display:none}
+.hm .main-card.guest-stage{background:linear-gradient(160deg,#243A61,#2F4B7C 62%,#3E5C94);color:#fff;border-color:#243A61}
+.hm .guest-stage .watermark{color:#fff;opacity:.08}
+.hm .guest-stage .kicker,.hm .guest-stage .tagline{display:none}
+.hm .guest-stage .mascot-row{display:flex;align-items:center;gap:12px;position:relative}
+.hm .mascot-row picture{flex:0 0 auto;line-height:0}
+.hm .mascot-row img{width:64px;height:64px;display:block;object-fit:contain}
+.hm .mascot-bubble{background:#fff;color:#243A61;font-weight:700;font-size:14.5px;border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.45;margin:0}
+html.dark .hm .guest-stage h1 .hl,.hm .guest-stage h1 .hl{color:#FBBF24}
+.hm .guest-stage .lede{color:#DCE4F0}
+.hm .guest-stage .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+html.dark .hm .guest-stage .btn-primary,.hm .guest-stage .btn-primary{background:#B45309;box-shadow:0 8px 20px rgba(180,83,9,.35)}
+.hm .guest-stage .sub-link{color:#DCE4F0;text-decoration:underline}
+.hm .guest-stage a:focus-visible{outline-color:#FBBF24}
+.hm .demo{padding:18px;display:flex;flex-direction:column;justify-content:center}
+.hm .demo[hidden],.hm .side .stat[hidden]{display:none}
+.hm .demo-label{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 10px}
+.hm .demo-flip{width:100%;border:2px solid var(--brand);background:var(--card);color:var(--text);border-radius:20px;padding:20px 16px 16px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:0 10px 26px rgba(47,75,124,.16)}
+.hm .demo-flip:focus-visible,.hm .demo-grades button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+.hm .demo-word{display:block;font-size:52px;font-weight:700;font-family:'Shippori Mincho B1','Noto Serif JP',serif;line-height:1.15}
+.hm .demo-hint{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:8px}
+.hm .demo-answer{display:none}
+.hm .demo-flip[aria-expanded="true"] .demo-answer{display:block}
+.hm .demo-flip[aria-expanded="true"] .demo-hint{display:none}
+.hm .demo-reading{display:block;font-size:24px;font-weight:700;color:var(--brand);margin-top:6px}
+html.dark .hm .demo-reading{color:#B9CBE8}
+.hm .demo-meaning{display:block;font-size:16px;color:var(--text-2);margin-top:2px}
+.hm .demo-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.hm .demo-grades button{min-height:52px;border-radius:14px;font-weight:700;font-size:14.5px;border:2px solid;cursor:pointer;font-family:inherit;padding:0 6px}
+.hm .demo-grades button:disabled{opacity:.45;cursor:not-allowed}
+.hm .demo-grades button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
+.hm .g-unknown{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.hm .g-half{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.hm .g-known{background:#F0FDF4;color:#166534;border-color:#BBF7D0}
+html.dark .hm .g-unknown{background:#2A1518;color:#FCA5A5;border-color:#7F1D1D}
+html.dark .hm .g-half{background:#2A2110;color:#FCD34D;border-color:#92400E}
+html.dark .hm .g-known{background:#12261A;color:#86EFAC;border-color:#166534}
+.hm .demo-note{font-size:13px;color:var(--muted);font-weight:600;text-align:center;margin:12px 0 0}
+.hm .demo-live{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(min-width:560px) and (max-width:899px){.hm .side .demo{grid-column:1/-1}}
+@media(max-width:767px){
+.hm .hero{padding-top:12px}
+.hm .hero-grid{gap:12px}
+.hm .main-card.guest-stage{padding:18px}
+.hm .mascot-row img{width:48px;height:48px}
+.hm .mascot-bubble{font-size:13.5px;padding:8px 12px}
+.hm .guest-stage h1{font-size:29px;margin-top:10px}
+.hm .guest-stage .lede{font-size:14.5px;line-height:1.55;margin-top:7px}
+.hm .guest-stage .chips{margin-top:10px}
+.hm .guest-stage .chip{font-size:12.5px;padding:4px 10px}
+.hm .guest-stage .cta-row{margin-top:12px;gap:8px}
+.hm .guest-stage .btn{min-height:50px}
+.hm .guest-stage .sub-link{min-height:40px}
+.hm .demo{padding:12px 14px}
+.hm .demo-label{margin-bottom:7px}
+.hm .demo-word{font-size:40px}
+.hm .demo-reading{font-size:20px}
+.hm .demo-flip{padding:12px}
+.hm .demo-grades{margin-top:10px}
+.hm .demo-grades button{min-height:48px}
+.hm .demo-note{margin-top:9px}
+}
 /* counts nhu hero-stats /gioi-thieu */
 .hm .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
 
@@ -110,12 +172,16 @@ html.dark .hm .course-badge{color:#B9CBE8}
   <!-- Hero: nhiem vu Home (khach / buoi do / den han), JS dien tu cache local -->
   <section class="hero">
     <div class="hero-grid">
-      <article class="card main-card" aria-labelledby="homeHeroTitle">
+      <article class="card main-card guest-stage" id="homeGuestStage" aria-labelledby="homeHeroTitle">
         <span class="watermark" aria-hidden="true">まる</span>
+        <div class="mascot-row">
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/img/chatbot-mascot-idle-front.png"><img src="assets/img/chatbot-mascot-idle.gif" alt="" width="96" height="96"></picture>
+          <p class="mascot-bubble">Chào bạn! Chạm vào thẻ học thử xem sao.</p>
+        </div>
         <span class="kicker" id="homeKicker">Học tiếng Nhật theo giáo trình Marugoto</span>
         <h1 id="homeHeroTitle">Tiếng Nhật khó,<br><span class="hl">có Marubatsu</span></h1>
         <p class="tagline" id="homeTagline">Bí kíp học Marugoto</p>
-        <p class="lede" id="homeLede">Học từ vựng Marugoto A1–A2 theo bài: học từ, viết tay từng chữ, nghe phát âm, ôn lại đúng lúc sắp quên để nhớ lâu.</p>
+        <p class="lede" id="homeLede">Học từ Marugoto A1–A2 theo bài, viết tay từng chữ, nghe phát âm, ôn đúng lúc sắp quên để nhớ lâu.</p>
         <div class="chips" id="homeChips"></div>
         <div id="homeProgressBlock" hidden>
           <div class="progress" role="progressbar" aria-label="Tiến độ buổi học" aria-valuemin="0" aria-valuemax="100" id="homeProgressBar"><i id="homeProgressFill" style="width:0%"></i></div>
@@ -128,11 +194,26 @@ html.dark .hm .course-badge{color:#B9CBE8}
       </article>
 
       <div class="side">
-        <div class="card stat"><p class="n due" id="homeStatDue" data-count="lessons">…</p><p class="l" id="homeStatDueLabel">bài Marugoto để bắt đầu</p></div>
-        <div class="card stat"><p class="n" id="homeStatKnown" data-count="words">…</p><p class="l" id="homeStatKnownLabel">từ vựng trong Kho</p></div>
-        <figure class="card shot">
-          <img src="assets/img/gioi-thieu-the-hoc.png" alt="Thẻ học từ vựng Marubatsu" width="1014" height="450" fetchpriority="high">
-        </figure>
+        <div class="card demo" id="homeDemo">
+          <p class="demo-label">Thử ngay một thẻ học</p>
+          <button type="button" class="demo-flip" id="homeDemoCard" aria-expanded="false" aria-describedby="homeDemoLive">
+            <span class="demo-word" lang="ja">彼女</span>
+            <span class="demo-hint">Chạm để xem cách đọc và nghĩa</span>
+            <span class="demo-answer">
+              <span class="demo-reading" lang="ja">かのじょ · kanojo</span>
+              <span class="demo-meaning">cô ấy; bạn gái</span>
+            </span>
+          </button>
+          <div class="demo-grades" role="group" aria-label="Chấm thử">
+            <button type="button" class="g-unknown" data-demo-grade="unknown" aria-pressed="false" disabled>Chưa thuộc</button>
+            <button type="button" class="g-half" data-demo-grade="half" aria-pressed="false" disabled>Thuộc 50-50</button>
+            <button type="button" class="g-known" data-demo-grade="known" aria-pressed="false" disabled>Đã thuộc</button>
+          </div>
+          <p class="demo-note" id="homeDemoNote">Thẻ thử — chấm thử không ghi tiến độ của bạn.</p>
+          <p class="demo-live" id="homeDemoLive" role="status" aria-live="polite"></p>
+        </div>
+        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đến hạn ôn hôm nay</p></div>
+        <div class="card stat" hidden><p class="n" id="homeStatKnown">0</p><p class="l" id="homeStatKnownLabel">từ đã thuộc</p></div>
       </div>
     </div>
 
@@ -303,9 +384,13 @@ html.dark .hm .course-badge{color:#B9CBE8}
     if (b) { b.textContent = subLabel; b.setAttribute("href", subHref); }
   }
   function stats() {
+    var stage = document.getElementById("homeGuestStage");
+    if (stage) stage.classList.remove("guest-stage");
+    var demo = document.getElementById("homeDemo");
+    if (demo) demo.hidden = true;
     ["homeStatDue", "homeStatKnown"].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) el.removeAttribute("data-count");
+      if (el && el.parentElement) el.parentElement.hidden = false;
     });
     set("homeStatDue", String(due));
     set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
@@ -360,6 +445,36 @@ html.dark .hm .course-badge{color:#B9CBE8}
   document.addEventListener("DOMContentLoaded", function () {
     if (!window.MarubatsuAuth) return;
     window.MarubatsuAuth.currentUser().then(function (user) { if (user) hideAccount(); }).catch(function () {});
+  });
+})();
+
+/* The hoc thu hero khach: demo thuan client, khong ghi tien do/FSRS/
+   ranking, khong goi API. Lat the moi mo nut cham thu. */
+(function () {
+  var card = document.getElementById("homeDemoCard");
+  if (!card) return;
+  var live = document.getElementById("homeDemoLive");
+  var note = document.getElementById("homeDemoNote");
+  var grades = Array.prototype.slice.call(
+    document.querySelectorAll("[data-demo-grade]"));
+  var labels = { unknown: "Chưa thuộc", half: "Thuộc 50-50", known: "Đã thuộc" };
+  card.addEventListener("click", function () {
+    var open = card.getAttribute("aria-expanded") !== "true";
+    card.setAttribute("aria-expanded", open ? "true" : "false");
+    grades.forEach(function (b) { b.disabled = !open; });
+    if (live) live.textContent = open
+      ? "彼女, đọc là kanojo, nghĩa là cô ấy hoặc bạn gái. Bạn có thể chấm thử."
+      : "Đã úp thẻ thử lại.";
+  });
+  grades.forEach(function (b) {
+    b.addEventListener("click", function () {
+      grades.forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", "true");
+      var msg = "Đã chấm thử \u201c" + labels[b.getAttribute("data-demo-grade")] +
+        "\u201d. Thẻ thử không ghi tiến độ của bạn.";
+      if (note) note.textContent = msg;
+      if (live) live.textContent = msg;
+    });
   });
 })();
 </script>

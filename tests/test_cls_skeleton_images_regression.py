@@ -69,7 +69,9 @@ def test_dynamic_avatar_imgs_have_width_height():
 
 def test_home_hero_fetchpriority_and_intro_images_dimensions():
     home = read("frontend/src/content/home/index.html")
-    assert 'width="1014" height="450" fetchpriority="high"' in home
+    # Hero khach A bo anh preview bi cat; linh vat khai kich thuoc chong CLS.
+    assert 'chatbot-mascot-idle.gif" alt="" width="96" height="96"' in home
+    assert "gioi-thieu-the-hoc.png" not in home
     intro = read("frontend/src/content/gioi-thieu/index.html")
     assert 'gioi-thieu-the-hoc-viet.png" width="1014" height="674"' in intro
     assert 'gioi-thieu-the-hoc.png" width="1014" height="450"' in intro
