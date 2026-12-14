@@ -36,9 +36,18 @@ def _layout_and_partials():
     layout = bp.read(os.path.join(bp.SRC, "layout.html"))
     partials = {
         name: bp.read(os.path.join(bp.PARTIALS, name + ".html")).strip("\n")
-        for name in ("sidebar", "header", "bottomnav", "footer")
+        for name in ("sidebar", "header", "header-landing", "bottomnav",
+                     "footer", "feedback-modal")
     }
+    # Modal Gop y tach partial: trang app gan sau sidebar nhu build-pages.
+    partials["sidebar"] = partials["sidebar"] + "\n\n" + partials["feedback-modal"]
     return layout, partials
+
+
+def _layout_for(slug, layout):
+    if slug in bp.STANDALONE_PAGES:
+        return bp.read(os.path.join(bp.SRC, "layout-landing.html"))
+    return layout
 
 
 def test_pages_match_content_dirs():
@@ -73,7 +82,7 @@ def test_generated_pages_equal_rebuild_from_src():
         assert generated.startswith(bp.HEADER), out_name
         assert not re.findall(r"@@[A-Z_]+@@", generated), out_name
         assert "@include:partials/" not in generated, out_name
-        assert bp.build_one(slug, layout, partials) == generated, (
+        assert bp.build_one(slug, _layout_for(slug, layout), partials) == generated, (
             "%s: generated lech src, chay lai hash-assets -> build-pages "
             "-> gen-sw" % out_name)
 
