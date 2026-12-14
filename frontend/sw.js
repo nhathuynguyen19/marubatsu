@@ -49,7 +49,7 @@ var SHELL = [
     'assets/auth.08a409882872.js',
     'assets/sync-modal.16cbe8ae64a8.js',
     'assets/sw-register.8491fdd1753a.js',
-    'assets/chatbot.24cb72f49fd1.js',
+    'assets/chatbot.86a197111cff.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
