@@ -580,65 +580,7 @@ class DeltaOut(BaseModel):
     deleted_grammar_point_ids: list[str] = []
     occurrences: list[WordOccurrenceOut] = []
     versions: CatalogVersionsOut | None = None
-    versions: CatalogVersionsOut | None = None
     study_states: list[UserStudyStateOut] = []
-
-
-class FullCatalogOut(BaseModel):
-    courses: list[CourseOut] = []
-    lessons: list[LessonOut] = []
-    words: list[WordOut] = []
-    occurrences: list[WordOccurrenceOut] = []
-    grammar_points: list[GrammarPointOut] = []
-    custom_words: list[CustomWordOut] = []
-    progress: list[LearningProgressOut] = []
-    study_states: list[UserStudyStateOut] = []
-
-
-class SyncPushProgressIn(BaseModel):
-    """1 dòng tiến độ từ cache client đẩy lên (POST /sync/push).
-
-    Đúng một trong hai: word_id (từ Kho) hoặc custom_word_id (từ tự
-    tạo của chính user). last_marked_at là mốc gộp — bắt buộc vì
-    server giữ bản mới hơn theo mốc này.
-    """
-
-    word_id: UUID | None = None
-    custom_word_id: UUID | None = None
-    mastery_level: str
-    last_marked_at: datetime
-    reps: int = 0
-    difficulty: float | None = None
-    stability: float | None = None
-    ever_known: bool = False
-    # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
-    # server tính điểm ranking đúng một lần khi sync; thiếu thì
-    # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
-    grade: str | None = None
-    client_event_id: str | None = None
-
-
-class SyncPushStateIn(BaseModel):
-    """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
-
-    updated_at là mốc gộp — bắt buộc vì server giữ bản mới hơn theo
-    mốc này. Các trường khác theo đúng SaveStateIn.
-    """
-
-    scope_key: str
-    current_word_id: UUID | None = None
-    current_course_id: UUID | None = None
-    current_lesson_id: UUID | None = None
-    grammar_course_id: UUID | None = None
-    grammar_lesson_id: UUID | None = None
-    sidebar_is_collapsed: bool | None = None
-    guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
-    checkpoint: dict | None = None
-    write_mode: str | None = None
-    sound_on: bool | None = None
-    sound_volume: float | None = None
-    updated_at: datetime
 
 
 class GroupVersionOut(_Out):
