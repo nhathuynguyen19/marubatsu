@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chatbot_prompt import PROMPT_MAX_CHARS, PROMPT_MIN_CHARS
 from app.db import get_session
+from app.http_etag import if_none_match_matches
 from app.services import chatbot_prompt as svc
 from app.services.auth import AccessClaims
 from .deps import require_admin
@@ -104,7 +105,7 @@ async def get_active_chatbot_prompt(
     etag = f'"{payload["sha256"]}"'
     response.headers["ETag"] = etag
     response.headers["Cache-Control"] = "private, max-age=0, must-revalidate"
-    if if_none_match == etag:
+    if if_none_match_matches(if_none_match, etag):
         return Response(status_code=304, headers={
             "ETag": etag,
             "Cache-Control": "private, max-age=0, must-revalidate",

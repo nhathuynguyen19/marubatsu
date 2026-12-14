@@ -63,6 +63,7 @@ jobs:
           tests/test_chatbot_embedding_delete.py
           tests/test_chatbot_prompt_v12_tool_schema.py
           tests/test_chatbot_prompt_admin.py
+          tests/test_etag_weak_if_none_match.py
           tests/test_chatbot_render_thinking_citation.py
           tests/test_chatbot_stream_output.py
           tests/test_chatbot_stream_terminal_thinking.py
