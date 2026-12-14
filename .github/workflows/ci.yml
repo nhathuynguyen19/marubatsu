@@ -146,3 +146,7 @@ jobs:
           tests/test_foundations_v27.py tests/test_grammar_v28.py
           tests/test_quan_he_crud.py tests/test_sync_delta.py
           tests/test_cache_control.py tests/test_ranking_ready.py
+          tests/test_words.py tests/test_routers.py
+          tests/test_routers_kanji_characters.py tests/test_lesson_characters.py
+          tests/test_lesson_characters_ram.py tests/test_kanji_han_viet_meaning.py
+          tests/test_grammar_examples_seed.py tests/test_q2_creator_is_public.py
