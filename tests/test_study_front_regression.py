@@ -669,3 +669,16 @@ def test_hold_peek_quick_tap_flip_gesture():
         assert 'face.addEventListener("pointercancel", cancelPress);' in gesture, f
         assert 'face.addEventListener("pointerleave", cancelPress);' in gesture, f
         assert "bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu" in s, f
+
+def test_known_before_due_does_not_increment_reps():
+    """Cham Thuoc truoc han khong cong reps, dung han moi cong (11/12).
+
+    Khoa localGradeResult khop backend: known + chua den han giu nguyen
+    reps, trang thai van known; known da den han thi reps + 1.
+    """
+    for f, s in _texts():
+        fn = s[s.index("function localGradeResult"):]
+        fn = fn[:fn.index("/* FSRS-5")]
+        assert 'reps = (existing.mastery_level === "known" && !statsEntryDue(existing))' in fn, f
+        assert "? existing.reps : existing.reps + 1;" in fn, f
+        assert 'mastery = "known";' in fn, f
