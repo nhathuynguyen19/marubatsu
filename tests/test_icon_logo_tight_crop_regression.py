@@ -132,8 +132,10 @@ def test_icon_references_and_precache_stay_wired():
                 "src/partials/footer.html"):
         assert "assets/img/icon-marubatsu-64.png" in (
             FRONTEND / rel).read_text(encoding="utf-8"), rel
+    # Home tien hoa (hero nhiem vu + khach A) khong con icon 128 trong hero;
+    # icon 128 van precache qua gen-sw ben duoi.
     home = (FRONTEND / "src/content/home/index.html").read_text(encoding="utf-8")
-    assert "assets/img/icon-marubatsu-128.png" in home
+    assert "homeGuestStage" in home
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     for rel in (*PNG_ASSETS, "favicon.ico"):
         assert rel in gen_sw, rel
