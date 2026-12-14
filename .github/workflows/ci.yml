@@ -47,6 +47,7 @@ jobs:
           tests/test_foundation_group_name_regression.py
           tests/test_password_one_error_regression.py
           tests/test_multi_select_toggle_bar_regression.py
+          tests/test_clear_selection_empty_queue_regression.py
           tests/test_lookup_escape_focus_none_regression.py
           tests/test_kanji_modal_copy_buttons_regression.py
           tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
