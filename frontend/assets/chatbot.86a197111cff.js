@@ -2389,6 +2389,10 @@
   function mergeStreamDelta(acc, json) {
     acc = acc || { content: '', toolCalls: [] };
     var choice = json && json.choices && json.choices[0];
+    /* finish_reason la moc ket thuc that cua luot stream (ke ca khi
+     * provider khong gui [DONE]): ghi lai de providerFetch chot
+     * ngay, khong cho ket noi dong/keep-alive (18:14 14/12/2026). */
+    if (choice && choice.finish_reason) acc.finishReason = choice.finish_reason;
     var delta = choice && (choice.delta || choice.message);
     if (!delta) return acc;
     var content = delta.content;
@@ -4113,6 +4117,7 @@
            * (": ping") khong tinh, tranh request ngam vo han. */
           armTimer();
           mergeStreamDelta(acc, json);
+          if (acc.finishReason) streamDone = true;
           if (run && acc.content) {
             run.partial = acc.content;
             renderPartial(run);
