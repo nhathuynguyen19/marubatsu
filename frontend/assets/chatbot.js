@@ -4157,11 +4157,11 @@
     if (w >= 1024) {
       els.panel.classList.toggle('mb-sidebar-collapsed', !open);
       els.sessionDrawer.classList.remove('open');
-      if (els.scrim) els.scrim.classList.remove('on');
+      if (els.sessionsOutside) els.sessionsOutside.classList.remove('on');
     } else {
       els.panel.classList.remove('mb-sidebar-collapsed');
       els.sessionDrawer.classList.toggle('open', open);
-      if (els.scrim) els.scrim.classList.toggle('on', open && w >= 768);
+      if (els.sessionsOutside) els.sessionsOutside.classList.toggle('on', open && w >= 768);
     }
     if (els.sessionsBtn) els.sessionsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
@@ -4624,8 +4624,11 @@
 .mb-orb.is-processing .mb-orb-orbit,.mb-orb.is-new .mb-orb-orbit,button:hover>.mb-orb .mb-orb-orbit,button:focus-visible>.mb-orb .mb-orb-orbit,a:hover .mb-orb-orbit,a:focus-visible .mb-orb-orbit{animation:mbOrbSpin 2.4s linear infinite}
 .mb-orb-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
 .mb-orb-btn:hover{background:var(--mb-surface2)}
-.mb-scrim{position:absolute;inset:0;background:rgba(10,12,20,.45);z-index:45;display:none}
-.mb-scrim.on{display:block}
+/* Panel phien tablet (Chu tich 11:01 14/12): khong che toi nen sau,
+   chi do bong panel nhu panel setting; lop ngoai trong suot chi de
+   bam ngoai dong panel, khong lam toi noi dung. */
+.mb-sessions-outside{position:absolute;inset:0;background:transparent;z-index:45;display:none}
+.mb-sessions-outside.on{display:block}
 .mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:55;background:var(--mb-surface);border-left:1px solid var(--mb-line);box-shadow:var(--mb-shadow);display:none;flex-direction:column}
 .mb-settings.open{display:flex}
 .mb-settings-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--mb-line)}
@@ -5952,7 +5955,7 @@ body.mb-chat-modal-open{overflow:hidden}
     panel.setAttribute('aria-label', 'Hỏi Marubatsu');
 
     /* Sidebar phien: desktop 300px thu gon/mo, tablet drawer
-     * min(360px,86vw) + scrim, mobile toan man hinh (mock). */
+     * min(360px,86vw) + do bong (khong che toi), mobile toan man hinh. */
     var sessionDrawer = el('aside', 'mb-sessions');
     sessionDrawer.setAttribute('aria-label', 'Danh sách phiên');
     var sessHead = el('div', 'mb-sessions-head');
@@ -5975,8 +5978,9 @@ body.mb-chat-modal-open{overflow:hidden}
       'Lịch sử và nguồn đã nạp lưu trên máy này.'));
     panel.appendChild(sessionDrawer);
 
-    var scrim = el('div', 'mb-scrim');
-    panel.appendChild(scrim);
+    var sessionsOutside = el('div', 'mb-sessions-outside');
+    sessionsOutside.setAttribute('aria-hidden', 'true');
+    panel.appendChild(sessionsOutside);
 
     var mainCol = el('div', 'mb-main');
     var head = el('div', 'mb-topbar');
@@ -6280,7 +6284,7 @@ body.mb-chat-modal-open{overflow:hidden}
       ctxBtn: ctxBtn, ctxPop: ctxPop, ctxPopBody: ctxPopBody,
       ctxPct: ctxPct, ctxRingFg: ringFg,
       newSessionBtn: newSessionBtn, sessionDrawer: sessionDrawer,
-      sessionList: sessionList, scrim: scrim,
+      sessionList: sessionList, sessionsOutside: sessionsOutside,
       deleteModal: deleteModal, deleteModalText: deleteModalText,
       embedTier: embedTierSel, embedStatusLine: embedStatusLine,
       embedDbStatusLine: embedDbStatusLine,
@@ -6332,7 +6336,7 @@ body.mb-chat-modal-open{overflow:hidden}
     });
     modalScrim.addEventListener('click', requestCloseChat);
     closeBtn.addEventListener('click', requestCloseChat);
-    scrim.addEventListener('click', function () { setSidebarOpen(false); });
+    sessionsOutside.addEventListener('click', function () { setSidebarOpen(false); });
     sessClose.addEventListener('click', function () { setSidebarOpen(false); });
     sessNewBtn.addEventListener('click', startNewSession);
     deleteCancel.addEventListener('click', closeDeleteSession);
