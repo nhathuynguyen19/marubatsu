@@ -334,13 +334,16 @@ def test_logout_from_modal_no_push_keeps_local():
     assert r["after"]["gradeKeys"] == ["w:1", "w:2"]
 
 
-def test_attached_owner_newer_local_auto_syncs_no_banner():
+def test_attached_owner_newer_local_no_banner_no_request():
+    # #588 (Chu tich 09:39 14/12): da gan dung tai khoan thi check()
+    # 0 request — khong /sync/full doi chieu, khong tu push ngoai nut
+    # Dong bo/timer 5 phut; dong chua day o lai hang doi local.
     r = _run("attached")
-    assert r["res"]["reason"] == "attached-auto-sync"
+    assert r["res"]["reason"] == "already-attached"
     assert r["after"]["bannerVisible"] is False
     assert r["after"]["modalOpen"] is False
     assert r["after"]["pending"] is None
-    assert any(c["path"] == "/sync/push" for c in r["after"]["calls"])
+    assert r["after"]["calls"] == []
 
 
 def test_trusted_device_auto_syncs_no_banner():
