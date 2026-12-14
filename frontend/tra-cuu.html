@@ -299,7 +299,7 @@
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
 <script src="assets/chatbot.e20b237762a8.js" defer></script>
 <!-- Modal xem chi tiết từ -->
-<div id="wordModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="wordModal" role="dialog" aria-modal="true" aria-labelledby="wordModalWord" aria-describedby="wordModalMeaning" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="wordModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
     <button id="wordModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
@@ -311,7 +311,7 @@
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalMeaning" class="text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
-    <p id="copyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
+    <p id="copyToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
     <div class="flex gap-2 mt-4">
       <button id="wordModalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -939,6 +939,29 @@
     if (wordModalOpener && document.contains(wordModalOpener)) wordModalOpener.focus();
     wordModalOpener = null;
   }
+  /* Giu focus trong modal khi Tab/Shift+Tab (a11y nguoi khiem thi):
+   * modal la aria-modal nen focus khong duoc thoat ra nen phia sau. */
+  function trapWordModalTab(e){
+    var focusable = Array.prototype.slice.call(
+      wordModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      focusable[focusable.length - 1].focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      focusable[0].focus();
+    } else if (focusable.indexOf(document.activeElement) === -1) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Tab' && !wordModal.classList.contains('hidden')) trapWordModalTab(e);
+  });
   document.getElementById('wordModalClose').addEventListener('click', closeWordModal);
   document.getElementById('wordModalBackdrop').addEventListener('click', closeWordModal);
   document.getElementById('wordModalSpeak').addEventListener('click', function(){
