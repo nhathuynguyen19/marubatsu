@@ -103,7 +103,7 @@ REFRESH_TOKEN_EXPIRE_DAYS = 7
 # Client gửi kèm policy_version nó đã hiển thị; không gửi thì server
 # dùng bản này. Đổi số này mỗi khi chính sách đổi phiên bản — user
 # đồng ý lại thì thêm dòng mới vào bảng user_consents (giữ lịch sử).
-CURRENT_POLICY_VERSION = "1.0"
+CURRENT_POLICY_VERSION = "1.1"
 # Mục đích thu thập/sử dụng dữ liệu khi đăng ký — ghi vào bằng chứng
 # đồng ý cùng policy_version (không lấy từ client: mục đích là luật
 # của server, client chỉ gửi cờ đã đọc + phiên bản đã hiển thị).
@@ -803,7 +803,7 @@ class AuthService(Protocol):
         ...
 
     async def delete_own_account(
-        self, *, user_id: UUID, password: str
+        self, *, user_id: UUID, password: str, avatar_cleanup=None
     ) -> None:
         """User tự xóa cứng tài khoản của chính mình (audit pháp lý,
         mục 2): kiểm tra mật khẩu hiện tại, chặn admin cuối cùng,
@@ -1570,15 +1570,20 @@ class DefaultAuthService(ServiceBase):
         await self._users.update(user)
         return user
 
+    @atomic
     async def delete_own_account(
-        self, *, user_id: UUID, password: str
+        self, *, user_id: UUID, password: str, avatar_cleanup=None
     ) -> None:
         """Xóa cứng tài khoản của chính user — thứ tự bắt buộc do FK
         trơn (xem thiết kế §4): đọc lại user → kiểm tra mật khẩu
         (trước cả kiểm tra admin cuối để không lộ user có phải admin
         cuối không qua mã lỗi) → chặn admin cuối → xóa tiến độ →
-        xóa trạng thái học → xóa từ tự tạo theo trang 500 → thu hồi
+        xóa trạng thái học → xóa từ tự tạo theo trang 500 → xóa dữ
+        liệu xếp hạng (ranking_events + ranking_league_members,
+        FK trơn — không xóa trước là vỡ FK, DPIA 14/12) → thu hồi
         refresh token → xóa bằng chứng đồng ý → xóa cứng dòng user.
+        Ảnh avatar trên R2 do router xóa trước khi gọi service
+        (object ngoài DB, không nằm trong transaction này).
         Bằng chứng đồng ý phải xóa tường minh (dù DB có ON DELETE
         CASCADE): khi user bị xóa, ORM đặt ``user_id`` của dòng
         consent đã nạp thành NULL mà cột này NOT NULL nên lỗi FK
@@ -1605,6 +1610,12 @@ class DefaultAuthService(ServiceBase):
             user.id
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
+        # Ảnh avatar trên R2 (ngoài DB): xóa SAU khi mật khẩu +
+        # admin cuối đã qua (sai mật khẩu không mất ảnh), TRƯỚC khi
+        # xóa dữ liệu DB — lỗi R2 thì dừng, tài khoản còn nguyên để
+        # thử lại; xóa object idempotent nên thử lại an toàn.
+        if avatar_cleanup is not None:
+            await avatar_cleanup(user)
         # Tiến độ trước từ tự tạo: learning_progress.custom_word_id
         # FK trơn tới custom_words.
         await self._progress.delete_by_user(user.id)
@@ -1630,6 +1641,24 @@ class DefaultAuthService(ServiceBase):
             page += 1
         for cw in customs:
             await self._custom_words.hard_delete(cw)
+        # Xếp hạng: FK trơn tới users.id, không ON DELETE CASCADE —
+        # tài khoản đã có điểm/league mà không dọn trước thì xóa
+        # user vỡ FK và tài khoản không xóa được (DPIA 14/12).
+        # Xóa trong cùng session/transaction với phần còn lại.
+        from sqlalchemy import delete as _sa_delete
+
+        from app.models import RankingEvent, RankingLeagueMember
+
+        await self._session.execute(
+            _sa_delete(RankingEvent).where(
+                RankingEvent.user_id == user.id
+            )
+        )
+        await self._session.execute(
+            _sa_delete(RankingLeagueMember).where(
+                RankingLeagueMember.user_id == user.id
+            )
+        )
         await self._refresh_tokens.delete_by_user(user.id)
         # Bằng chứng đồng ý: xóa tường minh TRƯỚC khi xóa user (dù
         # DB có ON DELETE CASCADE) — ORM đặt user_id của dòng consent

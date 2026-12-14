@@ -50,3 +50,4 @@ jobs:
           tests/test_gsc_cando_release.py
           tests/test_kana_strokes_kanjivg_regression.py
           tests/test_headings_h1_h6_fraunces_regression.py
+          tests/test_delete_account_r2_ranking.py
