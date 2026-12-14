@@ -5,7 +5,9 @@ xuong thanh tom tat #multiSelectBar. Ban tien hoa thanh phang C 49px
 (ke B + thanh C, rollback #597) giu nut trong thanh voi o tick .ms-box,
 thu tu toggle -> summary -> clear -> start. Khoa: dung mot nut, nam
 trong bar, khong con o hang tieu de; JS bat/tat che do, aria-pressed,
-tick va summary giu nguyen.
+tick va summary giu nguyen. Kem khoa mau toi thanh tom tat
+(darksummary-wt): nen trong suot thanh phang C, chu/nut xanh sang
+#4ADE80 o dark, khong nen sang o lai trong dark.
 """
 from pathlib import Path
 
@@ -49,3 +51,16 @@ def test_toggle_active_summary_and_click_behavior_kept():
                 'loadUserInteracted = true; '
                 'setMultiSelectMode(!multiSelectMode); });') in s, f
         assert 'id="multiSelectClear"' in s, f
+
+
+def test_multi_select_bar_dark_colors_kept():
+    for f, s in _texts():
+        assert "#multiSelectBar { display: flex;" in s, f
+        assert "background: transparent;" in s, f
+        assert ".dark #multiSelectBar { border-top-color: #2A2A2A; }" in s, f
+        assert ".dark #multiSelectSummary { color: #4ADE80; }" in s, f
+        assert ".dark #multiSelectClear { color: #4ADE80; }" in s, f
+        assert '.dark #multiSelectToggle[aria-pressed="true"] { color: #4ADE80; }' in s, f
+        assert ".dark .book.selected { box-shadow: 0 0 0 3px #7DD3A7" in s, f
+        # Ban cu nen xanh nhat o lai trong dark khong duoc hoi sinh.
+        assert "#multiSelectBar { background-color: #F0FDF4" not in s, f
