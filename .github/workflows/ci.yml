@@ -42,6 +42,7 @@ jobs:
           tests/test_profile_display_name_regression.py
           tests/test_chatbot_local_rag.py
           tests/test_chatbot_mock_ui_regression.py
+          tests/test_chatbot_embedding_delete.py
           tests/test_cache_auto_build.py
           tests/test_sw_precache.py
           tests/test_delete_account_r2_ranking.py
