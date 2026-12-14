@@ -19,6 +19,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse
 
+from app.audit_context import set_actor as _set_audit_actor
 from app.captcha import AltchaCaptcha, derive_captcha_key
 from app.config import settings
 from app.constants import CLIENT_REASON_CODES, ERROR_MESSAGES, ErrorCode
@@ -452,7 +453,9 @@ async def get_current_claims(
     """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError
     kèm reason expired_token/invalid_token, log ở
     service_error_handler)."""
-    return auth.decode_access_token(token=token)
+    claims = auth.decode_access_token(token=token)
+    _set_audit_actor(claims.user_id, claims.roles)
+    return claims
 
 
 async def get_optional_user_id(
@@ -462,7 +465,9 @@ async def get_optional_user_id(
     """Guest không token trả None, có token sai thì 401 như thường."""
     if token is None:
         return None
-    return auth.decode_access_token(token=token).user_id
+    claims = auth.decode_access_token(token=token)
+    _set_audit_actor(claims.user_id, claims.roles)
+    return claims.user_id
 
 
 async def get_current_user(

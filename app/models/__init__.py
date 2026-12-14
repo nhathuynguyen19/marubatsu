@@ -25,6 +25,7 @@ from .content import (
 )
 from .abuse import AbuseAlert
 from .admin_audit import AdminAuditLog
+from .db_audit import DbAuditLog
 from .feedback import Feedback
 from .ranking import RankingEvent, RankingLeagueMember
 from .links import (
@@ -45,6 +46,7 @@ from .users import (
 __all__ = [
     "AbuseAlert",
     "AdminAuditLog",
+    "DbAuditLog",
     "Base",
     "Course",
     "CustomWord",

@@ -62,6 +62,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
+from app.audit_context import set_audit_context  # noqa: E402
 from app.services.origin_lesson import earliest_lesson_id
 from app.models import (
     Course,
@@ -102,6 +103,8 @@ async def main() -> None:
     stats = Counter()
 
     async with session_factory() as s:
+        # Audit V32: ghi source script vào db_audit_log.
+        await set_audit_context(s, source='script:seed_vocab_temp')
         # ---- Pass 1: gộp trùng theo cặp (written_form, reading), giữ bản đầu ----
         kept: dict[tuple[str, str], dict] = {}
         id_to_kept: dict[str, uuid.UUID] = {}
