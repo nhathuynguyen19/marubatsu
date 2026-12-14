@@ -3993,6 +3993,12 @@
 }
 @media(max-width:767px){
 #mbChatPanel{height:100%;border:none;border-radius:0}
+/* Mobile (Chu tich 10:04 14/12): chatbot la modal phu len content,
+   khong gan vao layout/tab; tab duoi giu nguyen trang thai/scroll,
+   tabbar van hien de dong/chuyen tab. */
+#mbChatPanel.mb-chat-mobile-modal{position:fixed;left:0;right:0;top:0;bottom:66px;width:auto;height:auto;z-index:80;border:none;border-radius:0;box-shadow:0 -8px 32px rgba(15,23,42,.28)}
+#mbChatPanel.mb-chat-mobile-modal .mb-chat-close{display:inline-flex}
+body.mb-chat-modal-open{overflow:hidden}
 .mb-sessions{position:fixed;inset:0;width:100vw;height:100dvh;border-right:0;display:none;box-shadow:none;z-index:90;padding-top:env(safe-area-inset-top,0px)}
 .mb-sessions.open{display:flex}
 .mb-sessions-head{padding:16px 14px 10px}
@@ -4437,8 +4443,7 @@
         // de van co dung 3 goi y tiep theo, khong de trong.
         refreshSuggestions('after-answer');
       }
-      var visible = els.panel && !els.panel.hidden &&
-        ((window.innerWidth || 0) < 768 ? !!document.getElementById('mbChatMount') : floatOpen);
+      var visible = els.panel && !els.panel.hidden && floatOpen;
       if (!visible) { state.newAnswer = true; syncOrbState(); }
     }).catch(function () { setProcessing(false); });
   }
@@ -4896,24 +4901,104 @@
 
   var floatOpen = false;
   var floatMq = window.matchMedia ? window.matchMedia('(min-width: 768px)') : null;
+  /* Modal mobile: mo tu tab Chatbot khong chuyen view; history state
+     cung URL cua tab duoi de Back dong modal, Forward mo lai, tab-shell
+     khong doi content. Deep link /chatbot mo thang modal. */
+  var modalReturn = null; /* {title, scrollY} cua tab duoi */
+  var modalDeepLink = false;
+
+  function isMobileChat() { return !floatMq || !floatMq.matches; }
+  function chatOverlay() {
+    return !!(els.panel && (els.panel.classList.contains('mb-chat-float') ||
+      els.panel.classList.contains('mb-chat-mobile-modal')));
+  }
+  function syncChatChrome() {
+    var mobileOpen = floatOpen && els.panel &&
+      els.panel.classList.contains('mb-chat-mobile-modal');
+    if (document.body) {
+      document.body.classList.toggle('mb-chat-modal-open', !!mobileOpen);
+    }
+    document.querySelectorAll('[data-nav="chatbot"]').forEach(function (tab) {
+      tab.setAttribute('aria-haspopup', 'dialog');
+      tab.setAttribute('aria-controls', 'mbChatPanel');
+      tab.setAttribute('aria-expanded', mobileOpen ? 'true' : 'false');
+    });
+    if (els.panel) {
+      els.panel.setAttribute('role', 'dialog');
+      els.panel.setAttribute('aria-modal', chatOverlay() ? 'true' : 'false');
+    }
+  }
 
   function setFloatOpen(open, focus) {
     floatOpen = !!open;
     if (!els.panel) return;
     syncMinimal();
     var floating = els.panel.classList.contains('mb-chat-float');
-    els.panel.hidden = floating && !floatOpen;
+    els.panel.hidden = chatOverlay() && !floatOpen;
     if (els.modalScrim) els.modalScrim.hidden = !(floating && floatOpen);
     if (els.bubble) {
       els.bubble.setAttribute('aria-expanded', floatOpen ? 'true' : 'false');
       els.bubble.hidden = floating && floatOpen;
     }
+    syncChatChrome();
     if (floatOpen) {
       state.newAnswer = false; syncOrbState();
       autoGrowInput(); scrollMsgsBottom();
     }
     if (focus && floatOpen && els.input && els.formWrap && els.formWrap.style.display !== 'none') els.input.focus();
-    if (focus && !floatOpen && els.bubble) els.bubble.focus();
+    if (focus && !floatOpen) {
+      var tab = isMobileChat()
+        ? document.querySelector('[data-nav="chatbot"]') : els.bubble;
+      if (tab) tab.focus();
+    }
+  }
+
+  function openMobileModal(push) {
+    if (!els.panel) return;
+    if (!floatOpen) {
+      modalReturn = { title: document.title, scrollY: window.scrollY || 0 };
+    }
+    if (push) {
+      try {
+        history.pushState({ mbChatModal: true }, '',
+          window.location.pathname + window.location.search +
+          window.location.hash);
+      } catch (e) {}
+    }
+    document.title = 'Chatbot · Marubatsu';
+    setFloatOpen(true, true);
+  }
+
+  function closeMobileModalVisual(focus) {
+    var ret = modalReturn;
+    modalReturn = null;
+    setFloatOpen(false, focus);
+    if (ret) {
+      if (document.title === 'Chatbot · Marubatsu') document.title = ret.title;
+      window.scrollTo(0, ret.scrollY || 0);
+    }
+  }
+
+  /* Dong chatbot (nut X / Escape / scrim / bam lai tab Chatbot):
+     mobile co history state modal thi Back de dong dung trinh tu;
+     deep link /chatbot dong thi ve Trang chu (khong de trang rong). */
+  function requestCloseChat() {
+    if (isMobileChat() && floatOpen) {
+      if (window.history.state && window.history.state.mbChatModal) {
+        window.history.back();
+        return;
+      }
+      var deep = modalDeepLink &&
+        window.location.pathname.replace(/\/+$/, '') === '/chatbot';
+      modalDeepLink = false;
+      closeMobileModalVisual(false);
+      if (deep) {
+        if (window.__marubatsuShell) window.__marubatsuShell.go('/', true);
+        else window.location.assign('/');
+      }
+      return;
+    }
+    setFloatOpen(false, true);
   }
 
   function placePanel() {
@@ -4921,6 +5006,7 @@
     syncMinimal(); syncOrbState();
     var mount = document.getElementById('mbChatMount');
     if (floatMq && floatMq.matches) {
+      els.panel.classList.remove('mb-chat-mobile-modal');
       els.panel.classList.add('mb-chat-float');
       if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
       if (mount && !floatOpen && !placePanel.autoOpened) {
@@ -4929,18 +5015,18 @@
       }
       setFloatOpen(floatOpen, false);
     } else {
+      /* Mobile: panel luon o body dang modal phu content, khong gan
+         vao #mbChatMount cua tab Chatbot nua. Mount chi con la dau
+         hieu deep link /chatbot de mo modal ngay. */
       els.panel.classList.remove('mb-chat-float');
-      if (els.modalScrim) els.modalScrim.hidden = true;
-      if (mount) {
-        els.panel.hidden = false;
-        if (els.panel.parentNode !== mount) mount.appendChild(els.panel);
-        state.newAnswer = false; syncOrbState();
-      } else {
-        els.panel.hidden = true;
-        if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
+      els.panel.classList.add('mb-chat-mobile-modal');
+      if (els.panel.parentNode !== document.body) document.body.appendChild(els.panel);
+      if (mount && !placePanel.autoOpened) {
+        placePanel.autoOpened = true;
+        modalDeepLink = true;
+        floatOpen = true;
       }
-      if (els.bubble) { els.bubble.setAttribute('aria-expanded', 'false'); els.bubble.hidden = false; }
-      autoGrowInput(); scrollMsgsBottom();
+      setFloatOpen(floatOpen, false);
     }
     setSidebarOpen((window.innerWidth || 0) >= 1024 ? !els.panel.classList.contains('mb-sidebar-collapsed') : state.sidebarOpen);
   }
@@ -5333,8 +5419,39 @@
       buildUi._minimalObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
     bubble.addEventListener('click', function () { setFloatOpen(true, true); });
-    modalScrim.addEventListener('click', function () { setFloatOpen(false, true); });
-    closeBtn.addEventListener('click', function () { setFloatOpen(false, true); });
+    /* Mobile: bam Chatbot (tabbar/link /chatbot) mo modal phu content,
+       chan tab-shell chuyen view; bam lai khi dang mo thi dong. Bam
+       tab khac khi modal dang mo: dong modal, tab-shell chuyen tab. */
+    document.addEventListener('click', function (e) {
+      if (!isMobileChat() || e.defaultPrevented || e.button !== 0 ||
+          e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var url;
+      try { url = new URL(a.getAttribute('href'), window.location.href); }
+      catch (err) { return; }
+      if (url.origin !== window.location.origin) return;
+      var path = url.pathname.replace(/\/+$/, '') || '/';
+      if (path === '/chatbot' && !url.search && !url.hash) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (floatOpen) requestCloseChat();
+        else openMobileModal(true);
+      } else if (floatOpen && a.hasAttribute('data-nav')) {
+        closeMobileModalVisual(false);
+      }
+    }, true);
+    window.addEventListener('popstate', function (e) {
+      if (!isMobileChat()) return;
+      if (e.state && e.state.mbChatModal) {
+        if (!floatOpen) openMobileModal(false);
+      } else if (floatOpen &&
+          !(window.location.pathname.replace(/\/+$/, '') === '/chatbot')) {
+        closeMobileModalVisual(true);
+      }
+    });
+    modalScrim.addEventListener('click', requestCloseChat);
+    closeBtn.addEventListener('click', requestCloseChat);
     scrim.addEventListener('click', function () { setSidebarOpen(false); });
     sessClose.addEventListener('click', function () { setSidebarOpen(false); });
     sessNewBtn.addEventListener('click', startNewSession);
@@ -5370,9 +5487,7 @@
       if (state.sidebarOpen && (window.innerWidth || 0) < 1024) {
         setSidebarOpen(false); return;
       }
-      if (floatOpen && panel.classList.contains('mb-chat-float')) {
-        setFloatOpen(false, true);
-      }
+      if (floatOpen && chatOverlay()) requestCloseChat();
     });
     document.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('.mb-cite-wrap')) {
@@ -5558,14 +5673,24 @@
     renderSessionUi();
   }
 
-  /* Chu tich chot 16:48 + 16:53 13/12: mobile chatbot nam trong tab
-   * /chatbot (4 tab, khong bong bong che content/tabbar/nut cham);
-   * tablet/desktop bong bong goc duoi bam mo panel noi. Chuyen tab bang
-   * tab-shell thi view-shown dat lai panel dung cho. */
+  /* Chu tich 10:04 14/12: mobile chatbot la modal phu len content
+   * (tab Chatbot mo modal, khong chuyen tab, dong ve dung tab/scroll);
+   * tablet/desktop bong bong goc duoi bam mo panel noi. Deep link
+   * /chatbot mo thang modal. */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', buildUi);
   } else buildUi();
-  window.addEventListener('marubatsu:view-shown', buildUi);
+  window.addEventListener('marubatsu:view-shown', function (e) {
+    buildUi();
+    /* Quay lai view /chatbot (Back/forward deep link) o mobile: mo lai
+       modal; cac view khac khong tu mo (modal da dong khi chuyen tab). */
+    if (isMobileChat() && e.detail && e.detail.view === '/chatbot' &&
+        !floatOpen) {
+      modalDeepLink = true;
+      placePanel.autoOpened = true;
+      setFloatOpen(true, false);
+    }
+  });
 
-  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi, state: state, setFloatOpen: setFloatOpen };
+  window.MarubatsuChatbot = { ask: ask, ensureIndex: ensureIndex, core: core, mount: buildUi, state: state, setFloatOpen: setFloatOpen, openMobileModal: openMobileModal, requestCloseChat: requestCloseChat, isOpen: function () { return floatOpen; } };
 })();
