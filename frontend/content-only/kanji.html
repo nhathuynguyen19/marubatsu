@@ -91,7 +91,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.08a0e044a9b6.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.dec4d2be6562.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -101,13 +101,14 @@
     <button id="kanjiModalClose" type="button" aria-label="Đóng" class="round-icon-btn absolute top-3 right-3 inline-flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
-    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalChar" class="font-jp text-5xl font-bold flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalChar" aria-label="Sao chép chữ" title="Sao chép chữ"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="kanjiModalContext" class="hidden text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
-    <p id="kanjiModalHanViet" class="text-[15px] mt-3"></p>
-    <p id="kanjiModalMeaning" class="text-[15px] mt-1"></p>
-    <p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1"></p>
-    <p id="kanjiModalOn" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
-    <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanViet" class="text-[15px] mt-3 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanViet" aria-label="Sao chép Hán-Việt" title="Sao chép Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalMeaning" class="text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div id="kanjiModalHanVietMeaningRow" class="hidden flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanVietMeaning" aria-label="Sao chép nghĩa Hán-Việt" title="Sao chép nghĩa Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalOn" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-2 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalOn" aria-label="Sao chép âm On" title="Sao chép âm On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalKun" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalKun" aria-label="Sao chép âm Kun" title="Sao chép âm Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <p id="kanjiCopyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
@@ -126,7 +127,7 @@
   </div>
 </div>
 <script src="assets/search.6e4edc983b38.js" defer></script>
-<script src="assets/kanji-modal.08a0e044a9b6.js" defer></script>
+<script src="assets/kanji-modal.dec4d2be6562.js" defer></script>
 <script src="assets/auth.08a409882872.js" defer></script>
 <script>
 (function(){
@@ -529,7 +530,7 @@
   });
   if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
-   * (partials/kanji-modal.html + assets/kanji-modal.08a0e044a9b6.js). Trang Kanji
+   * (partials/kanji-modal.html + assets/kanji-modal.dec4d2be6562.js). Trang Kanji
    * chi truyen du lieu san + ngu canh khoa/bai, khong siblings. ---- */
   function openModal(k, rowEl) {
     var meta = (k.course ? k.course : '') + (k.lessonName ? (k.course ? ' · ' : '') + k.lessonName : '');

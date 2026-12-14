@@ -110,11 +110,44 @@
     var row = el(id);
     if (!row) return;
     row.textContent = "";
+    row.dataset.copyValue = value || "";
     var lab = document.createElement("span");
     lab.className = "text-gray-400 dark:text-gray-500";
     lab.textContent = label + ": ";
     row.appendChild(lab);
     row.appendChild(document.createTextNode(value || "—"));
+  }
+
+  var copyToastTimer = null;
+  function showKanjiCopyToast() {
+    var toast = el("kanjiCopyToast");
+    if (!toast) return;
+    toast.classList.remove("hidden");
+    clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function () { toast.classList.add("hidden"); }, 1400);
+  }
+  function copyKanjiField(btn) {
+    var target = el(btn.dataset.kanjiCopyTarget);
+    var text = target ? String(target.dataset.copyValue || target.textContent || "").trim() : "";
+    if (!text || text === "—") return;
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand("copy")) showKanjiCopyToast(); } catch (err) {}
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showKanjiCopyToast).catch(fallback);
+    } else fallback();
+  }
+  function syncCopyButtons() {
+    document.querySelectorAll(".kanji-copy-btn").forEach(function (btn) {
+      var target = el(btn.dataset.kanjiCopyTarget);
+      var text = target ? String(target.dataset.copyValue || "").trim() : "";
+      btn.disabled = !text;
+      btn.style.opacity = text ? "" : ".35";
+    });
   }
 
   function setStrokeExpanded(expanded) {
@@ -225,13 +258,17 @@
   }
 
   function fill(item) {
-    el("kanjiModalChar").textContent = item.character;
+    var charEl = el("kanjiModalChar");
+    charEl.textContent = item.character;
+    charEl.dataset.copyValue = item.character || "";
     setRow("kanjiModalHanViet", "Hán-Việt", item.hanViet);
     setRow("kanjiModalMeaning", "Nghĩa", item.meaning);
     var hvRow = el("kanjiModalHanVietMeaning");
+    var hvWrap = el("kanjiModalHanVietMeaningRow");
+    if (hvWrap) hvWrap.classList.toggle("hidden", !item.hanVietMeaning);
     if (hvRow) {
       hvRow.classList.toggle("hidden", !item.hanVietMeaning);
-      if (item.hanVietMeaning) setRow("kanjiModalHanVietMeaning", "Nghĩa Hán-Việt", item.hanVietMeaning);
+      setRow("kanjiModalHanVietMeaning", "Nghĩa Hán-Việt", item.hanVietMeaning || "");
     }
     setRow("kanjiModalOn", "Âm On", item.on);
     setRow("kanjiModalKun", "Âm Kun", item.kun);
@@ -242,6 +279,7 @@
       ctx.textContent = (current && current.context) || "";
       ctx.classList.toggle("hidden", !(current && current.context));
     }
+    syncCopyButtons();
     renderSiblings();
     resetStroke(item);
   }
@@ -252,6 +290,9 @@
     var closeBtn = el("kanjiModalClose"), backdrop = el("kanjiModalBackdrop"),
         strokeToggle = el("kanjiStrokeToggle");
     if (closeBtn) closeBtn.addEventListener("click", close);
+    document.querySelectorAll(".kanji-copy-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () { copyKanjiField(btn); });
+    });
     if (backdrop) backdrop.addEventListener("click", close);
     if (strokeToggle) strokeToggle.addEventListener("click", function () {
       if (!currentItem) return;
