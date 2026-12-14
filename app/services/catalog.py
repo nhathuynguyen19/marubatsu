@@ -707,6 +707,27 @@ class DefaultCatalogService(ServiceBase):
                     "search_keywords"):
             if fields.get(key) is not None:
                 fields[key] = str(fields[key]).strip() or None
+        # Trường lõi title/pattern/usage: schema chỉ kẹp trần độ
+        # dài nên rỗng/toàn khoảng trắng vẫn lọt thành điểm ngữ
+        # pháp trắng trong catalog. Cắt khoảng trắng hai đầu và
+        # chặn trống trước mọi mutation (tạo + sửa dùng chung).
+        for key in ("title", "pattern", "usage"):
+            if fields.get(key) is not None:
+                fields[key] = str(fields[key]).strip()
+                if not fields[key]:
+                    raise ValidationError(
+                        "tiêu đề, mẫu và cách dùng ngữ pháp "
+                        "không được trống",
+                        reason="grammar_field_empty",
+                    )
+        # source_title toàn khoảng trắng là truthy nên repository
+        # tạo GrammarSource title rỗng; coi như không gửi nguồn.
+        if extras.get("source_title") is not None:
+            extras["source_title"] = (
+                str(extras["source_title"]).strip() or None
+            )
+            if extras["source_title"] is None:
+                extras.pop("source_title")
         if fields.get("sort_order") is not None:
             fields["sort_order"] = int(fields["sort_order"])
         if extras.get("tags") is not None:
@@ -838,6 +859,13 @@ class DefaultCatalogService(ServiceBase):
     @atomic
     async def create_grammar_point(self, **fields) -> GrammarPoint:
         extras = self._pop_grammar_extras(fields)
+        if not all(fields.get(k) for k in ("title", "pattern",
+                                           "usage")):
+            raise ValidationError(
+                "tiêu đề, mẫu và cách dùng ngữ pháp "
+                "không được trống",
+                reason="grammar_field_empty",
+            )
         await self._validate_grammar_links(fields, extras)
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
