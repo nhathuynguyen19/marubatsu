@@ -1,8 +1,8 @@
 # 3. Thiết kế cơ sở dữ liệu
 
 Ánh xạ domain model ([02-domain-model.md](02-domain-model.md)) xuống PostgreSQL.
-Hiện hành: **28 bảng** trong mã (`app/models`) + **1 bảng kiểm toán** `db_audit_log`
-tạo bằng migration và trigger. Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
+Hiện hành trên nhánh `dev`: **29 bảng** trong mã (`app/models`), gồm bảng kiểm toán
+`db_audit_log` (model đã đồng bộ về mã; bảng/trigger gốc tạo bằng migration). Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
 thuộc tính suy ra (`/`) không lưu thành cột.
 
 ## 3.1. Sơ đồ quan hệ thực thể (ERD) — nhóm nội dung
@@ -76,6 +76,12 @@ erDiagram
     grammar_foundations {
         uuid id PK
         string topic
+        string group_name "nhóm hiển thị, mặc định theo topic khi nạp"
+        string slug UK "định danh nội bộ ổn định, có thể trống"
+        string summary
+        json tags
+        string level
+        int sort_order
         text content
         boolean is_deleted
     }
@@ -100,11 +106,16 @@ erDiagram
     users ||--o{ ranking_events : "kiếm điểm"
     users ||--o{ ranking_league_members : "xếp league"
     users ||--o{ feedbacks : "gửi góp ý"
+    courses ||--o{ user_study_state : "khóa đang học/lọc ngữ pháp"
+    lessons ||--o{ user_study_state : "bài đang học/lọc ngữ pháp"
     lessons ||--o{ custom_words : "gắn vào bài"
     words ||--o{ custom_words : "liên kết khi trùng Kho"
     users {
         uuid id PK
         string email UK
+        string username UK "duy nhất không phân biệt hoa thường"
+        datetime username_changed_at "mốc đổi username, giãn cách 1 ngày"
+        boolean ranking_public "trống = mặc định hiện, false = tự ẩn xếp hạng"
         string password_hash "chỉ lưu hash"
         string role "user hoặc admin"
         datetime email_verified_at
@@ -133,9 +144,14 @@ erDiagram
         datetime last_marked_at
     }
     user_study_state {
-        uuid id PK
-        uuid user_id FK
-        string scope_key
+        uuid user_id PK,FK
+        string scope_key PK
+        uuid current_word_id "không FK: từ Kho hoặc từ tự tạo"
+        uuid current_course_id FK "ON DELETE SET NULL"
+        uuid current_lesson_id FK "ON DELETE SET NULL"
+        uuid grammar_course_id FK "ON DELETE SET NULL"
+        uuid grammar_lesson_id FK "ON DELETE SET NULL"
+        boolean sidebar_is_collapsed
         json checkpoint
         datetime updated_at
     }
@@ -179,3 +195,9 @@ erDiagram
    không ghi cứng trong giao diện; máy khách cache và kiểm phiên bản trước khi tải lại.
 9. **Migration:** Alembic quản lý phiên bản lược đồ; thay đổi lược đồ đi kèm migration và kiểm thử
    hồi quy đúng trình tự lỗi.
+
+10. **Lưu trữ nhật ký kiểm toán:** thời hạn đã chốt là tiến độ/phiên 90 ngày, tài khoản/góp ý
+    365 ngày, Kho/nội dung 730 ngày. Hàm dọn theo nhóm `db_audit_prune_grouped` và revision
+    nối V37 hiện ở `dev`, mặc định chạy khô, bảng chưa phân loại không bị xóa và có đường giữ
+    pháp lý; chưa deploy/áp dụng xóa trên production khi chưa xác nhận phân loại, lịch chạy và
+    số đếm chạy khô.
