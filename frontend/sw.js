@@ -47,7 +47,7 @@ var SHELL = [
     'assets/offline-data.a5c6c7457020.js',
     'assets/layout.d919d4fa99c8.js',
     'assets/auth.6b3781e6e5f2.js',
-    'assets/sync-modal.7160970ddda8.js',
+    'assets/sync-modal.2f3fb967cc28.js',
     'assets/sw-register.8491fdd1753a.js',
     'assets/chatbot.24f0c03cc127.js',
     'assets/img/icon-marubatsu-64.png',

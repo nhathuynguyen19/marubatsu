@@ -159,6 +159,24 @@
       deck_mode: deckModeForFilter(deckFilter),
       deck_filter: deckFilter,
       queue_empty: queueEmpty,
+      selected_word_count: typeof cp.selected_word_count === "number" ? cp.selected_word_count
+        : (typeof row.selected_word_count === "number" ? row.selected_word_count : null),
+      queue_word_count: typeof cp.queue_word_count === "number" ? cp.queue_word_count
+        : (typeof row.queue_word_count === "number" ? row.queue_word_count : null),
+      resume_word_id: cp.resume_word_id || row.resume_word_id || null,
+      resume_at_end: cp.resume_at_end === true || row.resume_at_end === true,
+      session_requeue_counts: (cp.session_requeue_counts && typeof cp.session_requeue_counts === "object")
+        ? cp.session_requeue_counts
+        : ((row.session_requeue_counts && typeof row.session_requeue_counts === "object")
+          ? row.session_requeue_counts : null),
+      session_review_rounds: (cp.session_review_rounds && typeof cp.session_review_rounds === "object")
+        ? cp.session_review_rounds
+        : ((row.session_review_rounds && typeof row.session_review_rounds === "object")
+          ? row.session_review_rounds : null),
+      session_pending_requeue: (cp.session_pending_requeue && typeof cp.session_pending_requeue === "object")
+        ? cp.session_pending_requeue
+        : ((row.session_pending_requeue && typeof row.session_pending_requeue === "object")
+          ? row.session_pending_requeue : null),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || null,
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       write_mode: row.write_mode || "guide",
@@ -181,7 +199,7 @@
     });
     return gradeCache;
   }
-  function applyFullToLocal(full, keepLocalStateIfMissing, uid) {
+  function applyFullToLocal(full, keepLocalStateIfMissing, uid, keepLocalProgress) {
     /* Cache tu tao dung chung Study/Lookup: co full thi ghi lai de
      * cac lan vao trang sau doc local, khong tai full/custom lai. */
     if (Array.isArray(full.custom_words)) {
@@ -190,7 +208,10 @@
         custom_words: full.custom_words, savedAt: new Date().toISOString()
       }));
     }
-    var gradeCache = mergeServerProgress({}, full.progress);
+    /* Merge/trusted: giu dong local chua day/bi tu choi (local-first),
+       server moi hon thang theo last_marked_at; discard/owner-mismatch
+       moi thay toan bo bang ban server. */
+    var gradeCache = mergeServerProgress(keepLocalProgress ? readGradeCache() : {}, full.progress);
     var studyState = readStudyState();
     var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
     if (srv) studyState = normalizeStateRow(srv);
@@ -311,7 +332,7 @@
       deck_mode: deckMode,
       deck_filter: deckFilter,
       minimal_mode: studyState.minimal_mode === true,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckMode, mode: deckMode, deck_filter: deckFilter, filter: deckFilter, study_tour_seen_at: studyState.study_tour_seen_at || null, guide_seen: !!studyState.study_tour_seen_at, minimal_mode: studyState.minimal_mode === true, queue_empty: studyState.queue_empty === true },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, resume_word_id: studyState.resume_word_id || null, resume_at_end: studyState.resume_at_end === true, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckMode, mode: deckMode, deck_filter: deckFilter, filter: deckFilter, queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : null, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : null, session_requeue_counts: studyState.session_requeue_counts || {}, session_review_rounds: studyState.session_review_rounds || {}, session_pending_requeue: studyState.session_pending_requeue || null, study_tour_seen_at: studyState.study_tour_seen_at || null, guide_seen: !!studyState.study_tour_seen_at, minimal_mode: studyState.minimal_mode === true },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof studyState.sound_on === "boolean") ? studyState.sound_on : undefined,
       sound_volume: undefined,
@@ -791,7 +812,7 @@
       authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }),
       45000).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
-      applyFullToLocal(merged, true, uid);
+      applyFullToLocal(merged, true, uid, true);
       markStatePushed(uid, built.sentStateUpdatedAt);
       setTrustedDevice(uid, !!conf.trusted);
       setFlag(uid, "synced");
@@ -879,7 +900,7 @@
     var built = buildPushBody("merge", gradeCache, studyState, uid);
     return authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (merged) {
       syncInFlight = false;
-      if (merged) applyFullToLocal(merged, true, uid);
+      if (merged) applyFullToLocal(merged, true, uid, true);
       markStatePushed(uid, built.sentStateUpdatedAt);
       setFlag(uid, "synced");
       clearPendingChoice(uid);
