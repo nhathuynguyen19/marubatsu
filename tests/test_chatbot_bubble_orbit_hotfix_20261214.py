@@ -2,8 +2,8 @@
 
 Bo span orbit o bubble + brand topbar chatbot, thu bubble, GIF sat
 vien khong nen/vien thua sang+toi. Giu idle/working B, reduced-motion
-PNG, alt rong/aria-hidden/aria-live, focus/Tab/nhan nut. Tab mobile
-bottomnav ngoai pham vi chi dinh, khong doi.
+PNG, alt rong/aria-hidden/aria-live, focus/Tab/nhan nut. Tab mobile bottomnav duoc bo orbit rieng o hotfix 22:17
+(test_chatbot_tabbar_orbit_hotfix_20261214.py).
 """
 import os
 import re
@@ -26,7 +26,7 @@ def test_no_orbit_span_in_bubble_or_brand_topbar():
     assert 'mb-orb-dot' not in orb
     assert 'mb-orb-core' in orb
     assert 'mascotNode()' in orb
-    # CSS orbit thua trong chatbot.js da don het (bottomnav tu co CSS rieng).
+    # CSS orbit thua trong chatbot.js da don het.
     assert '.mb-orb-orbit' not in JS
     assert '.mb-orb-dot' not in JS
     assert 'mbOrbSpin' not in JS
