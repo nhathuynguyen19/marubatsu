@@ -34,6 +34,11 @@
    * khong hien (live FAIL 11/12 18:05). Xoa khi chon Dong bo/Khong
    * dong bo; Dang xuat giu dau de dang nhap lai hien ngay. */
   var SYNC_PENDING_KEY_PREFIX = "marubatsu-sync-pending-v1:";
+  /* Da bam Gop tien do = da xac nhan (Chu tich 21:08 14/12): ghi lua
+   * chon nay truoc khi dong modal, dong bo chay ngam; loi/reload/
+   * chuyen tab khong hoi lai, tu dong bo tiep/thu lai. Xoa khi sync
+   * thanh cong. */
+  var SYNC_CONFIRMED_KEY_PREFIX = "marubatsu-sync-confirmed-v1:";
   var STUDY_SCOPE = "study";
   var LAST_SYNC_KEY = "marubatsu-last-sync-at"; // auth.js doc de hien dropdown
   /* Moc updated_at cua study state da sync thanh cong, theo tai khoan
@@ -78,6 +83,7 @@
       lsGet(GRADE_CACHE_OWNER_KEY) || "",
       uid ? (lsGet(SYNC_CHOICE_KEY_PREFIX + uid) || "") : "",
       uid ? (lsGet(SYNC_PENDING_KEY_PREFIX + uid) || "") : "",
+      uid ? (lsGet(SYNC_CONFIRMED_KEY_PREFIX + uid) || "") : "",
       uid ? (lsGet(TRUSTED_DEVICE_KEY_PREFIX + uid) || "") : "",
       uid ? (ssGet(BANNER_DISMISSED_PREFIX + uid) || "") : ""
     ].join("\n");
@@ -121,9 +127,11 @@
     return window.MarubatsuAuth.currentUser().catch(function () { return null; });
   }
   function withTimeout(promise, ms) {
+    var timer = null;
     return Promise.race([promise, new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error("timeout " + ms + "ms")); }, ms);
-    })]);
+      timer = setTimeout(function () { reject(new Error("timeout " + ms + "ms")); }, ms);
+    })]).then(function (v) { clearTimeout(timer); return v; },
+      function (e) { clearTimeout(timer); throw e; });
   }
   function normalizeDeckFilter(value, legacyMode) {
     if (["default", "due", "unknown", "unlearned"].indexOf(value) >= 0) return value;
@@ -209,6 +217,20 @@
   function setFlag(uid, choice) {
     if (!uid) return;
     lsSet(SYNC_CHOICE_KEY_PREFIX + uid, JSON.stringify({ choice: choice, at: new Date().toISOString() }));
+  }
+  function getConfirmed(uid) {
+    if (!uid) return null;
+    var v = readJson(SYNC_CONFIRMED_KEY_PREFIX + uid, null);
+    return (v && v.choice === "merge") ? v : null;
+  }
+  function setConfirmed(uid, trusted) {
+    if (!uid) return;
+    lsSet(SYNC_CONFIRMED_KEY_PREFIX + uid, JSON.stringify(
+      { choice: "merge", trusted: !!trusted, at: new Date().toISOString() }));
+  }
+  function clearConfirmed(uid) {
+    if (!uid) return;
+    try { window.localStorage.removeItem(SYNC_CONFIRMED_KEY_PREFIX + uid); } catch (e) {}
   }
   function hasPendingMark(uid) { return !!uid && !!lsGet(SYNC_PENDING_KEY_PREFIX + uid); }
   function setPendingMark(uid) { if (uid) lsSet(SYNC_PENDING_KEY_PREFIX + uid, new Date().toISOString()); }
@@ -337,6 +359,7 @@
   var modalResolve = null;  // resolve cua openChoices() dang mo
   var modalStep = 1;
   var modalSelected = "merge"; // "merge" | "discard"
+  var modalReturnFocus = null; // phan tu co focus truoc khi mo modal
 
   function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
@@ -425,6 +448,7 @@
     "#syncModalBusy.hidden,#syncModalError.hidden{display:none}",
     "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;background:#172A47;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(23,42,71,.3);max-width:calc(100vw - 24px);text-align:center;box-sizing:border-box}",
     "#syncToast.hidden{display:none}",
+    "#syncToast button{margin-left:10px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:6px 12px;font-weight:850;font-size:13px;cursor:pointer;min-height:36px}",
     "@media(min-width:768px){#syncToast{bottom:28px}}"
   ].join("\n");
   function ensureStyle() {
@@ -474,7 +498,7 @@
   function refreshPendingUI() {
     if (window !== window.top) return;
     var m = buildUI();
-    var has = !!pendingChoice;
+    var has = !!pendingChoice && !getConfirmed(pendingChoice.uid);
     if (has && !bannerDismissed(pendingChoice.uid) && !isOpen()) {
       m.bannerDesc.textContent = (pendingChoice.count > 0
         ? pendingChoice.count + " từ đã chấm. "
@@ -542,11 +566,29 @@
   function isOpen() {
     return !!els && !els.overlay.classList.contains("hidden");
   }
-  function showToast(text) {
+  var toastTimer = null;
+  function showToast(text, opts) {
+    opts = opts || {};
     var m = buildUI();
-    m.toast.textContent = text;
+    clearChildren(m.toast);
+    m.toast.appendChild(el("span", null, text));
+    m.toast.setAttribute("role", opts.error ? "alert" : "status");
+    m.toast.setAttribute("aria-live", opts.error ? "assertive" : "polite");
+    if (opts.retryUid) {
+      var retry = el("button", null, "Thử lại");
+      retry.id = "syncToastRetry"; retry.setAttribute("type", "button");
+      retry.addEventListener("click", function () {
+        runConfirmedMerge(opts.retryUid);
+      });
+      m.toast.appendChild(retry);
+    }
     m.toast.classList.remove("hidden");
-    setTimeout(function () { m.toast.classList.add("hidden"); }, 5000);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = null;
+    if (!opts.sticky) {
+      toastTimer = setTimeout(function () { m.toast.classList.add("hidden"); },
+        opts.error ? 12000 : 5000);
+    }
   }
   function modalBusyError(busyText, errorText) {
     var busy = document.getElementById ? document.getElementById("syncModalBusy") : null;
@@ -681,7 +723,14 @@
   }
   function openChoices() {
     if (!pendingChoice) return Promise.resolve({ shown: false, reason: "no-pending" });
+    if (getConfirmed(pendingChoice.uid)) {
+      /* Da xac nhan roi: khong hoi lai, dong bo ngam tiep. */
+      runConfirmedMerge(pendingChoice.uid);
+      return Promise.resolve({ shown: false, reason: "confirmed-syncing" });
+    }
     var m = buildUI();
+    modalReturnFocus = (document.activeElement && document.activeElement.id)
+      ? document.activeElement : null;
     modalSelected = "merge";
     renderStep1();
     m.overlay.classList.remove("hidden");
@@ -695,6 +744,16 @@
   }
   function closeChoices(choice, full) {
     if (els) els.overlay.classList.add("hidden");
+    /* Tra focus ve noi mo modal (hoac avatar) de Tab tiep tuc dung
+     * cho, khong roi ve body sau khi modal dong. */
+    var back = modalReturnFocus; modalReturnFocus = null;
+    var backVisible = back && back.focus &&
+      !(back.getClientRects && back.getClientRects().length === 0) &&
+      !(back.closest && (back.closest("#syncBanner") || back.closest("#syncModal")));
+    if (!backVisible) {
+      back = document.getElementById ? document.getElementById("avatarBtn") : null;
+    }
+    if (back && back.focus) { try { back.focus(); } catch (e) {} }
     var resolve = modalResolve; modalResolve = null;
     if (choice === "later") dismissBannerSilent();
     refreshPendingUI();
@@ -706,34 +765,68 @@
   function dismissBannerSilent() {
     if (pendingChoice) ssSet(BANNER_DISMISSED_PREFIX + pendingChoice.uid, "1");
   }
-  function chooseMerge() {
-    var p = pendingChoice; if (!p) return;
-    if (syncInFlight) {
-      modalBusyError(null, "Đang đồng bộ nền, vui lòng đợi rồi thử lại.");
-      return;
+  var confirmedRunningUid = null;
+  var confirmedRetryTimer = null;
+  function runConfirmedMerge(uid) {
+    var conf = getConfirmed(uid);
+    if (!conf) return Promise.resolve({ shown: false, reason: "no-confirmed" });
+    if (confirmedRunningUid === uid) {
+      return Promise.resolve({ shown: false, reason: "confirmed-syncing" });
     }
+    if (syncInFlight) {
+      /* Dang co sync nen khac: cho xong roi chay, khong push trung. */
+      showToast("Đã xác nhận · Đang đồng bộ ngầm…");
+      if (confirmedRetryTimer) clearTimeout(confirmedRetryTimer);
+      confirmedRetryTimer = setTimeout(function () {
+        confirmedRetryTimer = null;
+        runConfirmedMerge(uid);
+      }, 1000);
+      return Promise.resolve({ shown: false, reason: "confirmed-syncing" });
+    }
+    confirmedRunningUid = uid;
     syncInFlight = true;
-    setModalDisabled(true);
-    modalBusyError("Đang đồng bộ…", null);
-    var built = buildPushBody("merge", readGradeCache(), readStudyState(), p.uid);
-    authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (merged) {
+    showToast("Đã xác nhận · Đang đồng bộ ngầm…");
+    var built = buildPushBody("merge", readGradeCache(), readStudyState(), uid);
+    return withTimeout(
+      authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }),
+      45000).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
-      applyFullToLocal(merged, true, p.uid);
-      markStatePushed(p.uid, built.sentStateUpdatedAt);
-      var box = document.getElementById ? document.getElementById("syncModalTrustDevice") : null;
-      setTrustedDevice(p.uid, !!(box && box.checked));
-      setFlag(p.uid, "synced");
+      applyFullToLocal(merged, true, uid);
+      markStatePushed(uid, built.sentStateUpdatedAt);
+      setTrustedDevice(uid, !!conf.trusted);
+      setFlag(uid, "synced");
+      clearConfirmed(uid);
       syncInFlight = false;
-      clearPendingChoice(p.uid);
+      confirmedRunningUid = null;
+      clearPendingChoice(uid);
       markLastSync();
       showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
-      closeChoices("synced", merged);
+      emit("marubatsu:sync-modal-resolved", { choice: "synced", full: merged });
+      emit("marubatsu:sync-now-done", { pushed: built.sent.length });
+      return { shown: false, reason: "confirmed-synced", full: merged };
     }).catch(function (err) {
-      console.warn("[sync-modal] gop tien do that bai (giu pending + du lieu):", err);
+      console.warn("[sync-modal] dong bo ngam that bai (giu lua chon + du lieu):", err);
       syncInFlight = false;
-      setModalDisabled(false);
-      modalBusyError(null, "Đồng bộ thất bại, vui lòng thử lại. Dữ liệu trên máy vẫn còn.");
+      confirmedRunningUid = null;
+      /* Giu confirmed + pending mark + du lieu local: reload/chuyen
+       * tab tu thu lai, nut Thu lai ngay tren thong bao loi. */
+      showToast("Chưa đồng bộ được. Dữ liệu trên máy vẫn còn.",
+        { error: true, sticky: true, retryUid: uid });
+      emit("marubatsu:sync-now-done", { pushed: 0, error: true });
+      return { shown: false, reason: "confirmed-error", fullFailed: true };
     });
+  }
+  function chooseMerge() {
+    var p = pendingChoice; if (!p) return;
+    var box = document.getElementById ? document.getElementById("syncModalTrustDevice") : null;
+    var trusted = !!(box && box.checked);
+    /* Ghi nhan xac nhan + trusted TRUOC, dong modal ngay, dong bo
+     * chay ngam (Chu tich 21:08 14/12): mang cham/treo khong con
+     * lam modal do. */
+    setConfirmed(p.uid, trusted);
+    if (trusted) setTrustedDevice(p.uid, true);
+    closeChoices("syncing", null);
+    runConfirmedMerge(p.uid);
   }
   function chooseDiscard() {
     var p = pendingChoice; if (!p) return;
@@ -841,6 +934,7 @@
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
       if (!hasLocalUserData(gradeCache, studyState)) {
+        clearConfirmed(uid);
         clearPendingChoice(uid);
         lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid);
         return { shown: false, reason: "empty" };
@@ -853,8 +947,22 @@
        * catalog theo version/delta o MarubatsuCache. Banner/modal chi
        * cho local CHUA gan tai khoan. */
       if (localAttachedTo(uid)) {
+        clearConfirmed(uid);
         clearPendingChoice(uid);
         return { shown: false, reason: "already-attached" };
+      }
+      if (getConfirmed(uid)) {
+        /* Da xac nhan Gop o phien truoc, sync chua xong: khong hoi
+         * lai (khong banner/modal), dong bo ngam tiep ngay. */
+        var cinfo = localProgressInfo(gradeCache);
+        pendingChoice = {
+          uid: uid, userName: user.name || user.email || null,
+          count: cinfo.count, updatedAt: cinfo.updatedAt, full: null
+        };
+        refreshPendingUI();
+        runConfirmedMerge(uid);
+        return { shown: false, pending: false, reason: "confirmed-syncing",
+                 count: cinfo.count };
       }
       if (isTrustedDevice(uid)) {
         /* May cua toi + dung tai khoan: tu gop tien do local chua gan. */
@@ -921,6 +1029,13 @@
         });
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (uid && getConfirmed(uid) && !localAttachedTo(uid)) {
+        syncInFlight = false;
+        return runConfirmedMerge(uid).then(function () {
+          return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true,
+                   reason: "confirmed-syncing" };
+        });
+      }
       if (uid && !localAttachedTo(uid) && hasLocalUserData(gradeCache, studyState)
           && !isTrustedDevice(uid)) {
         /* Chua gan tai khoan + may chua tin cay: khong tu day; phai qua
@@ -976,6 +1091,10 @@
         if (opts.notify) showToast("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.");
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true };
       }
+      if (r && r.reason === "confirmed-syncing") {
+        return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true,
+                 reason: "confirmed-syncing" };
+      }
       if (r && r.pending) {
         /* Nguoi dung chu dong bam Dong bo trong profile khi con viec
          * cho: mo modal 2 buoc de xac nhan, khong tu push. */
@@ -1007,11 +1126,13 @@
     if (onlineRetryTimer) clearTimeout(onlineRetryTimer);
     onlineRetryTimer = setTimeout(function () {
       onlineRetryTimer = null;
-      if (pendingChoice || isOpen() || syncInFlight || !hasUnpushed()) return;
+      if (isOpen() || syncInFlight) return;
       currentUser().then(function (user) {
         if (!user) return;
         var uid = user.id || user.user_id || user.email || null;
-        if (!uid || ownerMismatch(uid) || hasPendingMark(uid)) return;
+        if (!uid || ownerMismatch(uid)) return;
+        if (getConfirmed(uid)) { runConfirmedMerge(uid); return; }
+        if (pendingChoice || !hasUnpushed() || hasPendingMark(uid)) return;
         if (!localAttachedTo(uid) && !isTrustedDevice(uid)) return;
         if (pendingChoice || isOpen() || syncInFlight || !hasUnpushed()) return;
         syncNow({ skipCheck: true, notify: false, quiet: true });
@@ -1029,7 +1150,7 @@
     isTrustedDevice: isTrustedDevice,
     setTrustedDevice: setTrustedDevice,
     getPending: function () {
-      return pendingChoice
+      return (pendingChoice && !getConfirmed(pendingChoice.uid))
         ? { uid: pendingChoice.uid, count: pendingChoice.count, updatedAt: pendingChoice.updatedAt }
         : null;
     },
