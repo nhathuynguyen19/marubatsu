@@ -1,9 +1,11 @@
 # 3. Thiết kế cơ sở dữ liệu
 
 Ánh xạ domain model ([02-domain-model.md](02-domain-model.md)) xuống PostgreSQL.
-Hiện hành trên nhánh `dev`: **29 bảng** trong mã (`app/models`), gồm bảng kiểm toán
+Hiện hành trên nhánh `dev`: **30 bảng** trong mã (`app/models`), gồm bảng kiểm toán
 `db_audit_log` (model đã đồng bộ về mã; bảng/trigger gốc tạo bằng migration). Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
 thuộc tính suy ra (`/`) không lưu thành cột.
+
+`chatbot_prompt_versions` lưu các phiên bản system prompt chatbot do Admin sửa: `version_no` UK, `prompt_content`, `content_sha256`, `status` draft/active/archived (partial unique index đúng một active), `is_default`, `created_by`/`activated_by` FK `users` ON DELETE SET NULL; seed mặc định v12 active, rollback kích hoạt lại dòng cũ.
 
 ## 3.1. Sơ đồ quan hệ thực thể (ERD) — nhóm nội dung
 

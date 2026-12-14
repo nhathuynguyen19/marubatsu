@@ -58,10 +58,11 @@ def test_trigger_coverage_static():
     spec.loader.exec_module(mod)
     assert mod.down_revision == "e31a2b3c4d5e"
     tables = set(Base.metadata.tables)
-    assert len(tables) == 29  # 24 V32 + admin/db audit + abuse + 2 ranking
+    assert len(tables) == 30  # 24 V32 + admin/db audit + abuse + 2 ranking + chatbot prompt V38
     assert set(mod.AUDIT_TABLES) == tables - {
         "admin_audit_log", "db_audit_log", "abuse_alerts",
-        "ranking_events", "ranking_league_members"}
+        "ranking_events", "ranking_league_members",
+        "chatbot_prompt_versions"}
     for table, pk_cols in mod.AUDIT_TABLES.items():
         real_pk = [c.name for c in
                    Base.metadata.tables[table].primary_key.columns]
