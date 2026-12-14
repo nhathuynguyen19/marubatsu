@@ -1071,6 +1071,28 @@ class DefaultSyncService(ServiceBase):
                         setattr(item, field, UUID(str(item.checkpoint[key])))
                     except (ValueError, TypeError):
                         pass
+        # Id khóa/bài đã xóa hẳn (cache máy cũ) -> None như ON DELETE
+        # SET NULL, tránh FK violation làm hỏng cả lô sync atomic
+        # (progress đi kèm mất theo, retry nguyên lô mãi không qua).
+        # Dòng còn kể cả xóa mềm/tắt thì FK thỏa, giữ id.
+        for fields, repo in (
+            (("current_course_id", "grammar_course_id"), self._courses),
+            (("current_lesson_id", "grammar_lesson_id"), self._lessons),
+        ):
+            ids = list(dict.fromkeys(
+                getattr(item, f) for f in fields if getattr(item, f)
+            ))
+            if not ids:
+                continue
+            alive = {
+                row.id
+                for row in await repo.get_many_by_ids(
+                    ids, include_deleted=True, include_inactive=True
+                )
+            }
+            for f in fields:
+                if getattr(item, f) is not None and getattr(item, f) not in alive:
+                    setattr(item, f, None)
         existing = await self._study_states.get_by_user_scope(
             user_id, item.scope_key
         )

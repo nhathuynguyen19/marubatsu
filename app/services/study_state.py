@@ -17,7 +17,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import UserStudyState
-from app.repositories.protocols import UserStudyStateRepository
+from app.repositories.protocols import (
+    CourseRepository,
+    LessonRepository,
+    UserStudyStateRepository,
+)
 from .common import ServiceBase, atomic
 from .errors import NotFoundError, ValidationError
 
@@ -71,10 +75,37 @@ class DefaultStudyStateService(ServiceBase):
     """Bản cài đặt duy nhất — upsert qua repository."""
 
     def __init__(
-        self, session: AsyncSession, *, study_states: UserStudyStateRepository
+        self,
+        session: AsyncSession,
+        *,
+        study_states: UserStudyStateRepository,
+        courses: CourseRepository | None = None,
+        lessons: LessonRepository | None = None,
     ) -> None:
         super().__init__(session)
         self._study_states = study_states
+        # Kiểm tồn tại khóa/bài cho 4 cột FK trước khi ghi (None =
+        # không kiểm, giữ hành vi cũ cho test dựng service tối thiểu).
+        self._courses = courses
+        self._lessons = lessons
+
+    async def _null_missing_fk(self, field: str, value):
+        """Id khóa/bài không còn dòng nào trong DB -> None.
+
+        current/grammar course/lesson là FK: máy cũ cache còn id
+        khóa/bài đã xóa HẲN gửi lên thì FK violation 500. Null như
+        ON DELETE SET NULL lúc Admin xóa. Dòng còn (kể cả xóa mềm/
+        tắt) thì FK thỏa, giữ id để restore resume đúng.
+        """
+        if value is _UNSET or value is None:
+            return value
+        repo = self._courses if field.endswith("course_id") else self._lessons
+        if repo is None:
+            return value
+        row = await repo.get_by_id(
+            value, include_deleted=True, include_inactive=True
+        )
+        return value if row is not None else None
 
     async def get_state(
         self, user_id: UUID, scope_key: str
@@ -151,6 +182,19 @@ class DefaultStudyStateService(ServiceBase):
             # Không gửi checkpoint thì để nhánh dưới gộp vào bản cũ,
             # tránh ghi đè mất checkpoint đang lưu.
             checkpoint = {**checkpoint, "guide_seen": bool(guide_seen)}
+        # Id khóa/bài đã xóa hẳn (cache máy cũ) -> None, tránh FK 500.
+        current_course_id = await self._null_missing_fk(
+            "current_course_id", current_course_id
+        )
+        current_lesson_id = await self._null_missing_fk(
+            "current_lesson_id", current_lesson_id
+        )
+        grammar_course_id = await self._null_missing_fk(
+            "grammar_course_id", grammar_course_id
+        )
+        grammar_lesson_id = await self._null_missing_fk(
+            "grammar_lesson_id", grammar_lesson_id
+        )
         existing = await self._study_states.get_by_user_scope(
             user_id, scope_key
         )
