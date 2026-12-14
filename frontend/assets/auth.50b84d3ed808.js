@@ -1063,7 +1063,8 @@
             if (!document.getElementById('syncSpinStyle')) {
               var st = document.createElement('style');
               st.id = 'syncSpinStyle';
-              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
+              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
+                '@media (prefers-reduced-motion: reduce){#syncIcon{animation:none!important;transition:none!important}}';
               document.head.appendChild(st);
             }
           }

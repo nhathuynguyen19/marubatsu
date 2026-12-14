@@ -127,7 +127,8 @@
   var loadingEl = null;
   (function injectStyle() {
     var st = document.createElement('style');
-    st.textContent = '@keyframes tab-spin{to{transform:rotate(360deg);}}';
+    st.textContent = '@keyframes tab-spin{to{transform:rotate(360deg);}}' +
+      '@media (prefers-reduced-motion: reduce){#tab-loading span{animation:none!important}}';
     document.head.appendChild(st);
   })();
 

@@ -121,6 +121,8 @@
     animation: row-spin .7s linear infinite;
   }
   @keyframes row-spin { to { transform: rotate(360deg); } }
+  /* Giam chuyen dong: giu vong tinh de van thay dang cho, khong quay. */
+  @media (prefers-reduced-motion: reduce) { .row-spinner::before { animation: none; } }
   .row-error {
     color: #DC2626; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; cursor: pointer;
   }
@@ -811,6 +813,7 @@
     var spin = document.createElement('div'); /* div, khong phai span: giu thu tu span [chu, doc, nghia] nhu dong thuong */
     spin.className = 'row-spinner';
     spin.title = 'Đang lưu…';
+    spin.setAttribute('role', 'status');
     spin.setAttribute('aria-label', 'Đang lưu từ này');
     row.appendChild(spin);
     var w = document.createElement('span');
@@ -2416,7 +2419,7 @@
 })();
 </script>
 <script src="assets/search.6e4edc983b38.js" defer></script>
-<script src="assets/auth.db919a814400.js" defer></script>
-<script src="assets/tab-shell.52a442fa1194.js" defer></script>
+<script src="assets/auth.50b84d3ed808.js" defer></script>
+<script src="assets/tab-shell.cf510c9f21b6.js" defer></script>
 </body>
 </html>

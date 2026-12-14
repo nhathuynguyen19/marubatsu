@@ -141,7 +141,7 @@ jobs:
           tests/test_card_corner_actions_flex_regression.py
           tests/test_book_grid_5_7_regression.py
           tests/test_bookshelf_rollback_best_regression.py
-          tests/test_headings_h1_h6_fraunces_regression.py tests/test_heading_order_regression.py tests/test_cls_skeleton_images_regression.py
+          tests/test_headings_h1_h6_fraunces_regression.py tests/test_heading_order_regression.py tests/test_spinner_reduced_motion_a11y.py tests/test_cls_skeleton_images_regression.py
           tests/test_layout_content_build_contract.py
           tests/test_deck_queue.py
           tests/test_feedback_profile_dropdown_regression.py
