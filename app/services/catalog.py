@@ -858,6 +858,11 @@ class DefaultCatalogService(ServiceBase):
         if len(topic) > 100:
             raise ValidationError("chủ đề tối đa 100 ký tự")
         await self._check_foundation_slug(fields.get("slug"))
+        # Không gửi group_name thì mặc định = topic (song song
+        # grammar course_id; lọc theo group khớp ngay, /groups
+        # không phải fallback).
+        if not fields.get("group_name"):
+            fields["group_name"] = topic
         fields.setdefault("tags", [])
         fields.setdefault("sort_order", 0)
         row = GrammarFoundation(
