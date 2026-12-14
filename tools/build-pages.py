@@ -121,7 +121,7 @@ PAGES = {
     '404': ('404.html', '404'),
 }
 
-STUDY_GROUP = {'vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'}
+STUDY_GROUP = {'vocab', 'grammar', 'foundations', 'kanji', 'kana'}
 
 # 12 view tab-shell (khop VIEWS trong assets/tab-shell.js): xuat them
 # ban content-only (chi main + head rieng + modals + scripts trang,

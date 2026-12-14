@@ -3,8 +3,8 @@
 Trinh tu goc: Chu tich bao 23:39 13/12/2026 muc sidebar dang
 hien/to o man vua; PR #526 an moi muc cap tren aria-current=page
 o 768-1023 nhung Chu tich da HUY #526 do hieu sai pham vi.
-Pham vi dung: chi Chatbot khong nam o sidebar >=768px (#527,
-tab Chatbot giu o tabbar mobile); muc cap tren dang active
+Pham vi dung: Chatbot khong nam o sidebar/tabbar (bong bong GIF
+mobile + tablet/desktop, chuan 15/12); Xep hang cap chinh; muc cap tren dang active
 (vd Tra cuu o /lookup 768x1024) phai hien binh thuong o tablet
 cung nhu desktop. Test nay khoa khong cho rule an #526 quay lai
 va khoa Chatbot khong quay lai sidebar.
@@ -35,9 +35,11 @@ def test_tablet_does_not_hide_top_level_active_sidebar_item():
     assert "#sidebar { display: none" not in block
 
 
-def test_chatbot_not_in_sidebar_but_kept_in_mobile_tabbar():
+def test_chatbot_not_in_sidebar_or_tabbar_ranking_is_top_level():
     assert 'data-nav="chatbot"' not in SIDEBAR
-    assert 'data-nav="chatbot"' in BOTTOMNAV
+    assert 'data-nav="chatbot"' not in BOTTOMNAV
+    assert 'data-nav="ranking"' in BOTTOMNAV
+    assert 'data-nav="ranking"' in SIDEBAR
     # Muc cap tren Tra cuu van co trong sidebar de active o /lookup.
     assert 'data-nav="lookup"' in SIDEBAR
     assert 'data-nav="lookup"' in LOOKUP

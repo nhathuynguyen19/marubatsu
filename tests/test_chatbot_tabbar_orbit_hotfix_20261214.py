@@ -1,9 +1,8 @@
 """Hotfix truc tiep Chu tich 22:17 14/12/2026 (anh image-15d5c0ff.png).
 
-Mobile tab Chatbot (tabbar/bottomnav) con span orbit/cham trang sot sau
-hotfix bubble/topbar #701/#702. Bo het orbit/dot o moi vi tri icon
-chatbot (tabbar mobile, bubble tablet/desktop, brand topbar, sidebar
-neu co), GIF sat vien khong border/nen/box-shadow thua. Giu
+Chuan 15/12: tabbar khong con Chatbot, bong bong GIF mobile +
+tablet/desktop la vi tri icon duy nhat ngoai brand topbar. Bo het
+orbit/dot moi vi tri, GIF sat vien khong border/nen/box-shadow. Giu
 idle/working B, reduced-motion PNG, alt rong/aria-hidden/aria-live,
 aria-label/expanded/controls, focus/Tab, badge Moi, logic chatbot.
 """
@@ -44,45 +43,31 @@ def test_no_orbit_dot_anywhere_chatbot_icon():
         assert 'mb-orb-dot' not in html, page
 
 
-def test_tabbar_gif_flush_no_border_disc():
-    # Orb tab 28px, khong dia nen/vien/bong tao cham/vien thua.
-    orb = _bn_rule('.mb-chat-tab .mb-orb')
-    assert 'width:28px;height:28px' in orb
-    assert 'background:transparent' in orb
-    assert 'border:0' in orb
-    assert 'box-shadow:none' in orb
-    core = _bn_rule('.mb-chat-tab .mb-orb-core')
-    assert 'inset:0' in core
-    mascot = _bn_rule('.mb-chat-tab .mb-mascot')
-    assert 'width:100%;height:100%' in mascot
-    img = _bn_rule('.mb-chat-tab .mb-mascot img')
-    assert 'width:100%;height:100%' in img
-    assert 'object-fit:contain' in img
-    assert 'border' not in img and 'box-shadow' not in img
-    # Vung bam tab >=44px giu nguyen.
-    tab = _bn_rule('.mb-chat-tab')
-    assert 'min-height:48px' in tab and 'min-width:44px' in tab
-
-
-def test_tabbar_idle_reduced_motion_a11y_badge_kept():
+def test_bubble_gif_flush_no_border_disc():
+    assert 'data-nav="chatbot"' not in BOTTOMNAV
+    assert 'mb-chat-tab' not in BOTTOMNAV
     for needle in [
-        'href="/chatbot"', 'aria-label="Chatbot"',
-        'chatbot-mascot-idle.gif', 'chatbot-mascot-idle-front.png',
-        '(prefers-reduced-motion: reduce)',
-        'alt=""', 'aria-hidden="true"',
-        'mb-tab-new-badge', 'data-mascot-state="idle"',
+        '#mbChatBubble{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px',
+        'background:transparent', 'border:0', 'box-shadow:none',
+        '#mbChatBubble .mb-orb-core{inset:0}',
+        '.mb-bubble-new-badge',
     ]:
-        assert needle in BOTTOMNAV, needle
-    # Working B + trang thai dong bo tab giu trong chatbot.js.
+        assert needle in JS, needle
+
+
+def test_bubble_idle_reduced_motion_a11y_badge_kept():
+    assert 'data-nav="chatbot"' not in BOTTOMNAV
+    assert 'mb-tab-new-badge' not in BOTTOMNAV
+    # Working B + trang thai dong bo bong bong giu trong chatbot.js.
     for needle in [
         'chatbot-mascot-working.gif', 'chatbot-mascot-working-front.png',
         "status.setAttribute('aria-live', 'polite')",
         "bubble.setAttribute('aria-expanded', 'false')",
         "bubble.setAttribute('aria-controls', 'mbChatPanel')",
-        "tab.querySelector('.mb-tab-new-badge')",
+        "els.bubble.querySelector('.mb-bubble-new-badge')",
         'function syncMascotState()',
     ]:
         assert needle in JS, needle
     # Khong regex lookbehind (Safari iOS 15.8), khong Eruda.
-    assert '(?<=' not in BOTTOMNAV and '(?<!' not in BOTTOMNAV
-    assert 'eruda' not in BOTTOMNAV.lower()
+    assert '(?<=' not in JS and '(?<!' not in JS
+    assert 'eruda' not in JS.lower()

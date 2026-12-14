@@ -7,7 +7,7 @@ Nguyen nhan:
 - O nhap composer 14.5px (<16px) -> iOS Safari tu zoom khi focus va
   giu nguyen muc zoom sau khi dong ban phim. Input cai dat 14px,
   doi ten phien 13.5px cung gay zoom.
-- Modal mobile position:fixed top:0 bottom:66px theo layout viewport;
+- Bottom sheet mobile 84dvh theo layout viewport;
   ban phim iOS phu len tren, khong co visualViewport nen composer o
   day modal bi che.
 
@@ -48,11 +48,11 @@ def test_mobile_panel_follows_visual_viewport_keyboard():
     assert 'window.visualViewport' in JS
     assert 'mb-kb-open' in JS
     # Ban phim mo: panel cao dung visual viewport, neo theo offsetTop,
-    # bo bottom co dinh 66px de composer nam tren ban phim.
+    # bo neo day sheet de composer nam tren ban phim.
     assert "els.panel.style.height = Math.round(vv.height) + 'px'" in JS
     assert "els.panel.style.top = Math.round(vv.offsetTop || 0) + 'px'" in JS
     assert "els.panel.style.bottom = 'auto'" in JS
-    # Dong ban phim / dong modal: xoa inline style, ve layout CSS cu.
+    # Dong ban phim / dong sheet: xoa inline style, ve 84dvh.
     assert "els.panel.style.height = ''" in JS
     assert "els.panel.style.top = ''" in JS
     assert "els.panel.style.bottom = ''" in JS
@@ -60,8 +60,8 @@ def test_mobile_panel_follows_visual_viewport_keyboard():
     # xoay may), khong chi window resize.
     assert "vv.addEventListener('resize', syncMobileKeyboardViewport)" in JS
     assert "vv.addEventListener('scroll', syncMobileKeyboardViewport)" in JS
-    # Chi ap dung khi modal mobile dang mo; tablet/desktop float giu nguyen.
-    assert 'mb-chat-mobile-modal' in JS
+    # Chi ap dung khi bottom sheet mobile dang mo; tablet/desktop float giu nguyen.
+    assert 'mb-chat-mobile-sheet' in JS
     assert 'floatOpen' in JS
 
 
