@@ -83,8 +83,15 @@ def test_mascot_decorative_with_separate_aria_live_status():
 
 
 def test_mascot_precached_deferred_not_critical():
-    critical = GEN_SW.split('shell_deferred = [', 1)[0]
-    deferred = GEN_SW.split('shell_deferred = [', 1)[1]
-    for name in ASSETS.values():
-        assert f"'assets/img/{name}'" in deferred, name
-        assert f"'assets/img/{name}'" not in critical, name
+    # Dev tach SHELL_CRITICAL/DEFERRED: linh vat o deferred.
+    # Main truoc cache HTML an toan chi co mot danh sach shell:
+    # van phai precache du bon asset, khong doi cau truc SW main.
+    if 'shell_deferred = [' in GEN_SW:
+        critical = GEN_SW.split('shell_deferred = [', 1)[0]
+        deferred = GEN_SW.split('shell_deferred = [', 1)[1]
+        for name in ASSETS.values():
+            assert f"'assets/img/{name}'" in deferred, name
+            assert f"'assets/img/{name}'" not in critical, name
+    else:
+        for name in ASSETS.values():
+            assert f"'assets/img/{name}'" in GEN_SW, name
