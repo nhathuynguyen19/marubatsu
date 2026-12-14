@@ -1,34 +1,30 @@
-"""Regression feedback context that sau V29 (thay mock PR324).
+"""Regression feedback chip ngu canh + Admin loc (ban tien hoa main).
 
-Khoa: icon 8 ngu canh, banner dataset, layout.js gui payload
-context_type/context_id, Admin loc/hien context_type/context_id/page.
+Chip snapshot luc mo: modal chi tiet > the Hoc > trang; payload
+context_type/context_id that; Admin loc/hien context. Khong con icon
+ngu canh feedback-context.js (da rollback #385 tren main).
 """
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JS = (ROOT / "frontend/assets/feedback-context.js").read_text(encoding="utf-8")
 LAYOUT_JS = (ROOT / "frontend/assets/layout.js").read_text(encoding="utf-8")
 LAYOUT = (ROOT / "frontend/src/layout.html").read_text(encoding="utf-8")
+SIDEBAR = (ROOT / "frontend/src/partials/sidebar.html").read_text(encoding="utf-8")
 ADMIN = (ROOT / "frontend/src/content/admin/index.html").read_text(encoding="utf-8")
 
 
-def test_all_contexts_present():
-    for ctx in ("study_word", "grammar_point", "lookup_word", "kanji",
-                "kana", "ranking_entry", "profile_section", "page"):
-        assert f"type: '{ctx}'" in JS, ctx
-    assert "cardCornerActions" in JS
-    assert "feedback-context.js" in LAYOUT
+def test_chip_snapshot_contexts():
+    for marker in ("snapshotContext", "grammar_point", "foundation",
+                   "kanji", "lookup_word", "kana", "study_word",
+                   "feedbackContextChip", "feedbackContextClear"):
+        assert marker in LAYOUT_JS or marker in SIDEBAR, marker
+    assert "feedback-context.js" not in LAYOUT
+    assert "fb-ctx-btn" not in LAYOUT_JS
 
 
-def test_banner_dataset_and_real_payload():
-    assert "feedbackContextBanner" in JS
-    assert "banner.dataset.contextType" in JS
-    assert "banner.dataset.contextId" in JS
-    assert "banner.dataset.contextLabel" in JS
-    assert "payload.context_type = ctxBanner.dataset.contextType" in LAYOUT_JS
-    assert "payload.context_id = ctxBanner.dataset.contextId" in LAYOUT_JS
-    assert "[Ngữ cảnh: " in LAYOUT_JS
-    assert "MOCK" not in JS
+def test_real_payload():
+    assert "payload.context_type = fbContext.type" in LAYOUT_JS
+    assert "payload.context_id = fbContext.id" in LAYOUT_JS
 
 
 def test_admin_filter_and_labels():
@@ -39,10 +35,3 @@ def test_admin_filter_and_labels():
     assert "context_type=' + escFb(it.context_type)" in ADMIN
     assert "context_id=' + escFb(it.context_id)" in ADMIN
     assert "page=' + escFb(it.page_url)" in ADMIN
-
-
-def test_icon_does_not_trigger_card():
-    assert "stopPropagation" in JS
-    assert "aria-label', 'Báo lỗi / Góp ý về mục này'" in JS
-    assert ".fb-ctx-btn{width:44px;height:44px" in JS
-    assert ".fb-ctx-face{width:32px;height:32px;border-radius:999px" in JS

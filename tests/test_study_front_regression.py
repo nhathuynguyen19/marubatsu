@@ -268,9 +268,9 @@ def test_tablet_768_no_horizontal_overflow():
         assert ".grade-btn { flex: 1 1 0; min-width: 0;" in block, f
         assert "#nextWord .next-label { display: none; }" in block, f
         assert "#nextWord .next-label-short { display: inline; }" in block, f
-        # FAB gop y nho gon van chi o dien thoai <=639, khong lan tablet
-        j = s.index("#feedbackFabLabel { display: none !important; }")
-        assert "@media (max-width: 639px) {" in s[j - 200:j], f
+        # Khong con FAB gop y de len nut Tu tiep theo (khach footer,
+        # dang nhap dropdown profile — chuan main 12/12)
+        assert "#feedbackFab" not in s, f
 
 
 def test_listen_bubble_beside_always_visible_copy():
