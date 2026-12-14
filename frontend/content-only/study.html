@@ -3472,7 +3472,7 @@
     if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
     var label = grade === "Quên" ? "Đã quên" : grade === "Thuộc" ? "Đã thuộc" : grade;
     st.textContent = "● " + label;
-    st.classList.add(label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : "grade-status--bad");
+    st.classList.add(label === "Đã thuộc" || label === "Đã thuộc · Đến hạn" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : "grade-status--bad");
   }
   /* Đổi nhãn nút chấm (data-grade + chữ hiện) mà không mất icon SVG. */
   function setGradeLabel(btn, label) {
@@ -3521,7 +3521,8 @@
      luon dat "Chua cham" nen cham xong tai lai trang (hoac quay lai tu
      da cham) huy hieu sai nghia trang thai du tien do con nguyen va bo
      nut Quen/Thuoc dung. Tai dung setGradeStatus bang nhan nut tuong
-     ung: known -> "Da thuoc", forgotten -> "Quen" (hien "Da quen"),
+     ung: known den han -> "Da thuoc · Den han" (Chu tich 14/12 18:42),
+     known chua den han -> "Da thuoc", forgotten -> "Quen" (hien "Da quen"),
      half -> "Thuoc 50-50", unknown -> "Chua thuoc". Hang nut cham van
      hien de cham lai/on tap nhu cu. */
   function restoreGradeStatus() {
@@ -3532,7 +3533,7 @@
       entry = kind && kind.id ? gradeCache[gradeCacheKey(kind)] : null;
     }
     var m = entry ? entry.mastery_level : null;
-    setGradeStatus(m === "known" ? "Đã thuộc"
+    setGradeStatus(m === "known" ? (statsEntryDue(entry) ? "Đã thuộc · Đến hạn" : "Đã thuộc")
       : m === "forgotten" ? "Quên"
       : m === "half" ? "Thuộc 50-50"
       : m === "unknown" ? "Chưa thuộc"
