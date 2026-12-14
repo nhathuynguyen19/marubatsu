@@ -360,7 +360,10 @@ def get_study_state_service(
     session: AsyncSession = Depends(get_session),
 ) -> StudyStateService:
     return DefaultStudyStateService(
-        session, study_states=PostgresUserStudyStateRepository(session)
+        session,
+        study_states=PostgresUserStudyStateRepository(session),
+        courses=PostgresCourseRepository(session),
+        lessons=PostgresLessonRepository(session),
     )
 
 
