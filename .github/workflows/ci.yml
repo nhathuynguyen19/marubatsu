@@ -94,7 +94,7 @@ jobs:
           tests/test_kana_n_romaji_label_regression.py tests/test_kana_strokes_kanjivg_regression.py
           tests/test_trailing_slash_redirect.py
           tests/test_html_variant_redirect.py
-          tests/test_cache_html_lookup_ranking_safe.py
+          tests/test_cache_html_lookup_ranking_safe.py tests/test_html_long_cache_safe.py
           tests/test_cache_kanojo_guest_delta.py tests/test_render_first_regression.py
           tests/test_study_canvas_guard.py
           tests/test_ghi_chep_placeholder_rename_regression.py
