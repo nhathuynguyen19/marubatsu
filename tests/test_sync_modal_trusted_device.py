@@ -225,3 +225,18 @@ def test_logout_shared_clears_account_cache_trusted_keeps():
     assert "localStorage.removeItem('marubatsu-grade-cache-v1')" in body
     assert "localStorage.removeItem('marubatsu-study-state-v1')" in body
     assert "localStorage.removeItem('marubatsu-grade-cache-owner-v1')" in body
+
+
+def test_sync_modal_a11y_labelledby_focus_live_alert():
+    """Modal 2 buoc phai co ten cho trinh doc man hinh, focus vao tieu
+    de khi mo/doi buoc, busy aria-live, loi role=alert (phan con thieu
+    tu cay sync-trusted-design ban cu)."""
+    sync = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
+    assert 'overlay.setAttribute("aria-labelledby", "syncModalTitle")' in sync
+    assert 'title.id = "syncModalTitle"' in sync
+    assert sync.count("modalTitle(") >= 4  # helper + buoc 1 + buoc 2 gop/bo
+    assert 'title.setAttribute("tabindex", "-1")' in sync
+    assert "function focusModalTitle()" in sync
+    assert sync.count("focusModalTitle();") >= 3  # mo + buoc 2 + quay lai
+    assert sync.count('busy.setAttribute("aria-live", "polite")') == 2
+    assert sync.count('err.setAttribute("role", "alert")') == 2
