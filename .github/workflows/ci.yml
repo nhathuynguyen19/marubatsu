@@ -34,6 +34,7 @@ jobs:
           tests/test_deps_service_wiring.py
           tests/test_network_500_404.py
           tests/test_push_delta_slim.py tests/test_sync_pull_two_devices.py
+          tests/test_sync_timestamp_clamp.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py
