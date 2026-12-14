@@ -234,6 +234,20 @@ class DefaultGradingService(ServiceBase):
         marked_at = now or datetime.now(timezone.utc)
         try:
             self._validate_inputs(grade, difficulty, stability)
+            if (
+                client_event_id
+                and word_id is not None
+                and not word_deleted
+                and existing is not None
+                and self._ranking is not None
+                and await self._ranking.has_grade_event(
+                    user_id, client_event_id
+                )
+            ):
+                # Retry cùng client_event_id (response lần đầu mất):
+                # điểm đã dedupe, tiến độ cũng không áp lần hai —
+                # reps/last_marked_at/FSRS giữ nguyên lần chấm thật.
+                return existing
             ever_known = existing.ever_known if existing is not None else False
             if grade == "hard" and ever_known:
                 # §3.4: nút 50-50 chỉ dành cho từ chưa từng thuộc.
