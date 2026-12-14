@@ -4639,7 +4639,9 @@
 .mb-icon-btn svg{width:20px;height:20px}
 .mb-composer-note{max-width:780px;margin:6px auto 0;font-size:11px;color:var(--mb-ink3);text-align:center}
 .mb-orb{position:relative;flex:none;display:inline-block;width:38px;height:38px}
-.mb-orb-core{position:absolute;inset:4px;border-radius:50%;background:var(--mb-bubble,#2F4B7C);color:#fff;border:1px solid var(--mb-bubble,#2F4B7C);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;user-select:none;font-size:17px}
+.mb-orb-core{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;user-select:none;pointer-events:none}
+.mb-mascot{display:block;width:100%;height:100%}
+.mb-mascot img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .mb-orb-orbit{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .mb-orb-dot{position:absolute;top:0;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--mb-dot,#7FA3D8);box-shadow:0 0 0 2px var(--mb-surface,#fff)}
 .mb-orb.is-new .mb-orb-dot{width:11px;height:11px;margin-left:-5.5px;animation:mbOrbPulse 1.6s ease-in-out infinite}
@@ -4716,10 +4718,10 @@
 .mb-chat-close{display:none}
 @media(min-width:768px){
 #mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:79}
-#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-bubble);background:var(--mb-bubble);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
-#mbChatBubble:hover{background:var(--mb-bubble-hover)}
+#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-line);background:var(--mb-surface);color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
+#mbChatBubble:hover{background:var(--mb-surface2)}
 #mbChatBubble .mb-orb{width:48px;height:48px}
-#mbChatBubble .mb-orb-core{inset:5px;font-size:21px;background:transparent;border-color:transparent}
+#mbChatBubble .mb-orb-core{inset:0}
 #mbChatPanel.mb-chat-float{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
 #mbChatPanel.mb-chat-float .mb-chat-close{display:inline-flex}
 }
@@ -6003,10 +6005,32 @@ body.mb-chat-modal-open{overflow:hidden}
     return svg;
   }
 
+  /* Linh vat v4 (Chu tich duyet 20:25 14/12): maru do, mat xanh ><,
+     giua/nen trong suot, mat luon phia truoc. Anh trang tri: alt rong +
+     aria-hidden (nut/link da co nhan rieng), khong can focus/Tab.
+     prefers-reduced-motion: trinh duyet tu chon anh tinh mat truoc. */
+  function mascotNode() {
+    var pic = el('picture', 'mb-mascot');
+    var src = document.createElement('source');
+    src.setAttribute('media', '(prefers-reduced-motion: reduce)');
+    src.setAttribute('srcset', 'assets/img/chatbot-mascot-front.png');
+    pic.appendChild(src);
+    var img = document.createElement('img');
+    img.src = 'assets/img/chatbot-mascot.gif';
+    img.alt = '';
+    img.width = 96; img.height = 96;
+    img.setAttribute('aria-hidden', 'true');
+    img.draggable = false;
+    pic.appendChild(img);
+    return pic;
+  }
+
   function orbNode() {
     var orb = el('span', 'mb-orb');
     orb.setAttribute('aria-hidden', 'true');
-    orb.appendChild(el('span', 'mb-orb-core', 'あ'));
+    var core = el('span', 'mb-orb-core');
+    core.appendChild(mascotNode());
+    orb.appendChild(core);
     var orbit = el('span', 'mb-orb-orbit');
     orbit.appendChild(el('span', 'mb-orb-dot'));
     orb.appendChild(orbit);
