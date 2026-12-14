@@ -612,7 +612,7 @@ def test_study_open_request_dedupe_auth_sync_state():
     assert "!opts.force && lastCheckMemo" in sync_modal
     assert "Date.now() - lastCheckMemo.at < CHECK_MEMO_MS" in sync_modal
     assert "lastCheckMemo.fingerprint === checkFingerprint(uid)" in sync_modal
-    assert "!r.shown && !r.fullFailed" in sync_modal
+    assert "checkUid && r && !r.fullFailed" in sync_modal
     assert 'r.reason !== "error" && r.reason !== "no-full"' in sync_modal
     assert "return check({ force: true })" in sync_modal
 
