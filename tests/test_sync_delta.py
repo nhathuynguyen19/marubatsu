@@ -40,15 +40,15 @@ def test_empty_db_versions_are_epoch():
 def test_seed_versions():
     w = seed_basic()
     versions = run(w.sync.get_versions())
-    # Khóa/bài/occurrences seed chưa có edited_at → epoch; từ có
-    # created_at 2026-12-01 nên nhóm words lấy mốc đó.
+    # Khóa/bài seed chưa có edited_at → epoch; từ có created_at
+    # 2026-12-01 nên words và occurrences (gồm mốc từ chủ) lấy mốc đó.
     assert versions.courses.version == EPOCH
     assert versions.courses.count == 3
     assert versions.lessons.version == EPOCH
     assert versions.lessons.count == 4
     assert versions.words.version == utc(2026, 12, 1)
     assert versions.words.count == 2
-    assert versions.occurrences.version == EPOCH
+    assert versions.occurrences.version == utc(2026, 12, 1)
     assert versions.occurrences.count == 4
     assert versions.grammar_points.version == EPOCH
     assert versions.grammar_points.count == 0
@@ -159,7 +159,7 @@ def test_kanji_version_stays_epoch_without_edited_at():
     assert versions.kanji.count == 1
 
 
-def test_editing_one_word_moves_only_words_version():
+def test_editing_one_word_moves_words_and_occurrences_versions():
     w = seed_basic()
     before = run(w.sync.get_versions())
     run(
@@ -176,7 +176,9 @@ def test_editing_one_word_moves_only_words_version():
     assert after.words.count == before.words.count
     assert after.courses == before.courses
     assert after.lessons == before.lessons
-    assert after.occurrences == before.occurrences
+    # Occurrences gồm mốc sửa của từ chủ để client nhận lại quan hệ.
+    assert after.occurrences.version == after.words.version
+    assert after.occurrences.count == before.occurrences.count
     assert after.grammar_points == before.grammar_points
     assert after.catalog_version == after.words.version
 
@@ -195,7 +197,10 @@ def test_soft_delete_word_moves_words_version_and_lists_deleted_id():
     assert after.words.count == before.words.count - 1
     assert after.courses == before.courses
     assert after.lessons == before.lessons
-    assert after.occurrences == before.occurrences
+    # Occurrence của từ xóa mềm bị loại khỏi count nhưng version nhích
+    # theo mốc xóa của từ chủ để delta gửi danh sách đã loại.
+    assert after.occurrences.version == after.words.version
+    assert after.occurrences.count == before.occurrences.count - 1
     assert after.grammar_points == before.grammar_points
     delta = run(w.sync.get_delta(user_id=USER1, since=utc(2026, 12, 3)))
     assert w.w_takai.id in delta.deleted_word_ids

@@ -26,20 +26,16 @@ _STATIC_EXT = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".ico", 
 
 
 def cache_control_for(path: str) -> str | None:
+    if path.startswith(
+        ("/auth", "/sync", "/catalog", "/feedback", "/ranking", "/admin", "/study", "/kho")
+    ):
+        return "no-store"
     if _HASHED_ASSET.search(path):
         return "public, max-age=31536000, immutable"
     if path.endswith(_STATIC_EXT):
         return "public, max-age=86400"
     if path.endswith(".html") or path == "/":
         return "no-cache"
-    return None
-
-
-def cache_control_for(path: str) -> str | None:
-    if path.startswith(
-        ("/auth", "/sync", "/catalog", "/feedback", "/ranking", "/admin", "/study", "/kho")
-    ):
-        return "no-store"
     return None
 
 
