@@ -179,10 +179,10 @@
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kanji"]::after,' +
     'html.dark body.sidebar-collapsed #sidebar [data-nav="kana"]::after {' +
     'border-color: #333333; }' +
-    /* Xep hang cap chinh: rail thu gon van co nhan nho duoi cup de
-       tablet 72px doc duoc, khong nam trong cay nhom Hoc. */
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"] { flex-direction: column; gap: 2px; padding-top: 6px; padding-bottom: 6px; }' +
-    'body.sidebar-collapsed #sidebar [data-nav="ranking"] .mb-ranking-label { display: block !important; font-size: 10px; line-height: 1.1; }' +
+    /* Xep hang cap chinh: rail thu gon chi hien icon cup can giua
+       nhu moi muc (Chu tich bao 15/12: chu "Xep / hang" hai dong
+       lech han cac muc con lai); nhan an theo rule chung .side-label
+       o tren, ten muc van co title/aria-label. */
     /* Mobile (<768px): header B + tabbar an/hien theo cuon (main #531,
        port ve dev de bong bong chatbot dong bo). Chi transform. */
     '@media (max-width: 767px) {' +
