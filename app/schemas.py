@@ -8,11 +8,25 @@ service. Mọi thông báo lỗi nghiệp vụ là tiếng Việt (xem
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
-from typing import Generic, Literal, TypeVar
+from typing import Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, computed_field, ConfigDict, Field, field_validator
+
+# Biên body Admin nội dung: khớp cột String trong models/content.py,
+# Text/JSONB/list kẹp trần hợp lý để payload khổng lồ trả 422 thay vì
+# lỗi cột 500 / dump JSONB (tiếp nối #734/#735/#739).
+_Tag = Annotated[str, Field(max_length=100)]
+_GrammarId = Annotated[str, Field(max_length=38)]
+_SortOrder = Annotated[int, Field(ge=-100000, le=100000)]
+
+
+def _check_examples_size(value):
+    if value is not None and len(json.dumps(value, ensure_ascii=False)) > 100000:
+        raise ValueError("examples quá lớn")
+    return value
 
 
 class _Out(BaseModel):
@@ -64,10 +78,10 @@ class WordOccurrenceOut(_Out):
 
 
 class GrammarExampleIn(BaseModel):
-    sentence_jp: str
-    reading: str | None = None
-    meaning_vi: str | None = None
-    sort_order: int = 0
+    sentence_jp: str = Field(max_length=2000)
+    reading: str | None = Field(default=None, max_length=2000)
+    meaning_vi: str | None = Field(default=None, max_length=2000)
+    sort_order: _SortOrder = 0
 
 
 class GrammarExampleOut(_Out):
@@ -135,23 +149,29 @@ class GrammarPointIn(BaseModel):
 
     lesson_id: UUID
     course_id: UUID | None = None
-    title: str
-    pattern: str
-    usage: str
+    title: str = Field(max_length=250)
+    pattern: str = Field(max_length=500)
+    usage: str = Field(max_length=20000)
     examples: dict | list
-    url: str | None = None
-    canonical_point_id: str | None = None
-    meaning_vi: str | None = None
-    formula: str | None = None
-    notes: str | None = None
-    sort_order: int = 0
-    search_keywords: str | None = None
-    source_title: str | None = None
-    source_url: str | None = None
-    tags: list[str] | None = None
-    examples_list: list[GrammarExampleIn] | None = None
-    relation_ids: list[str] | None = None
-    foundation_ids: list[UUID] | None = None
+    url: str | None = Field(default=None, max_length=2048)
+    canonical_point_id: str | None = Field(default=None, max_length=38)
+    meaning_vi: str | None = Field(default=None, max_length=10000)
+    formula: str | None = Field(default=None, max_length=10000)
+    notes: str | None = Field(default=None, max_length=10000)
+    sort_order: _SortOrder = 0
+    search_keywords: str | None = Field(default=None, max_length=10000)
+    source_title: str | None = Field(default=None, max_length=250)
+    source_url: str | None = Field(default=None, max_length=2048)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
+    examples_list: list[GrammarExampleIn] | None = Field(
+        default=None, max_length=100
+    )
+    relation_ids: list[_GrammarId] | None = Field(default=None, max_length=100)
+    foundation_ids: list[UUID] | None = Field(default=None, max_length=100)
+
+    _examples_size = field_validator("examples")(
+        classmethod(lambda cls, v: _check_examples_size(v))
+    )
 
 
 class GrammarPointPatch(BaseModel):
@@ -161,24 +181,30 @@ class GrammarPointPatch(BaseModel):
 
     lesson_id: UUID | None = None
     course_id: UUID | None = None
-    title: str | None = None
-    pattern: str | None = None
-    usage: str | None = None
+    title: str | None = Field(default=None, max_length=250)
+    pattern: str | None = Field(default=None, max_length=500)
+    usage: str | None = Field(default=None, max_length=20000)
     examples: dict | list | None = None
-    url: str | None = None
-    canonical_point_id: str | None = None
-    meaning_vi: str | None = None
-    formula: str | None = None
-    notes: str | None = None
-    sort_order: int | None = None
-    search_keywords: str | None = None
-    source_title: str | None = None
-    source_url: str | None = None
-    tags: list[str] | None = None
-    examples_list: list[GrammarExampleIn] | None = None
-    relation_ids: list[str] | None = None
-    foundation_ids: list[UUID] | None = None
+    url: str | None = Field(default=None, max_length=2048)
+    canonical_point_id: str | None = Field(default=None, max_length=38)
+    meaning_vi: str | None = Field(default=None, max_length=10000)
+    formula: str | None = Field(default=None, max_length=10000)
+    notes: str | None = Field(default=None, max_length=10000)
+    sort_order: _SortOrder | None = None
+    search_keywords: str | None = Field(default=None, max_length=10000)
+    source_title: str | None = Field(default=None, max_length=250)
+    source_url: str | None = Field(default=None, max_length=2048)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
+    examples_list: list[GrammarExampleIn] | None = Field(
+        default=None, max_length=100
+    )
+    relation_ids: list[_GrammarId] | None = Field(default=None, max_length=100)
+    foundation_ids: list[UUID] | None = Field(default=None, max_length=100)
     is_deleted: bool | None = None
+
+    _examples_size = field_validator("examples")(
+        classmethod(lambda cls, v: _check_examples_size(v))
+    )
 
 
 class GrammarTabStateIn(BaseModel):
@@ -274,16 +300,16 @@ class RankingAllOut(BaseModel):
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
-    topic: str
-    content: str
-    example: str | None = None
-    group_name: str | None = None
-    slug: str | None = None
-    summary: str | None = None
-    tags: list[str] = []
+    topic: str = Field(max_length=100)
+    content: str = Field(max_length=50000)
+    example: str | None = Field(default=None, max_length=10000)
+    group_name: str | None = Field(default=None, max_length=100)
+    slug: str | None = Field(default=None, max_length=120)
+    summary: str | None = Field(default=None, max_length=10000)
+    tags: list[_Tag] = Field(default=[], max_length=50)
     level: Literal["A1", "A2"] | None = None
-    sort_order: int = 0
-    search_keywords: str | None = None
+    sort_order: _SortOrder = 0
+    search_keywords: str | None = Field(default=None, max_length=10000)
 
 
 class FoundationUpdateIn(BaseModel):
@@ -291,16 +317,16 @@ class FoundationUpdateIn(BaseModel):
     lên — trường nào không gửi thì giữ nguyên). `is_deleted=False`
     để khôi phục mục đã xóa mềm; `example` rỗng thì xóa ví dụ."""
 
-    topic: str | None = None
-    content: str | None = None
-    example: str | None = None
-    group_name: str | None = None
-    slug: str | None = None
-    summary: str | None = None
-    tags: list[str] | None = None
+    topic: str | None = Field(default=None, max_length=100)
+    content: str | None = Field(default=None, max_length=50000)
+    example: str | None = Field(default=None, max_length=10000)
+    group_name: str | None = Field(default=None, max_length=100)
+    slug: str | None = Field(default=None, max_length=120)
+    summary: str | None = Field(default=None, max_length=10000)
+    tags: list[_Tag] | None = Field(default=None, max_length=50)
     level: Literal["A1", "A2"] | None = None
-    sort_order: int | None = None
-    search_keywords: str | None = None
+    sort_order: _SortOrder | None = None
+    search_keywords: str | None = Field(default=None, max_length=10000)
     is_deleted: bool | None = None
 
 
