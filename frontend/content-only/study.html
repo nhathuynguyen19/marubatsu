@@ -308,8 +308,12 @@
   .dark #reviewScheduleBtn:focus-visible { outline-color: #8AA6D6; }
   #reviewScheduleBtn .rs-chev { font-size: 15px; line-height: 1; opacity: .75; }
   body.study-minimal #reviewScheduleBtn { display: none; }
-  #reviewScheduleModal { position: fixed; inset: 0; z-index: 95; display: none;
-    align-items: end; justify-items: center; padding: 10px;
+  /* margin: 0 bat buoc: modal la con cua main.space-y-4/5 nen space-y
+     cong margin-top 16/20px, backdrop fixed inset 0 tut xuong ho dai
+     tren/header + vet lech canh sidebar (Chu tich bao 02:44 15/12).
+     z 95 tren sidebar 30/tabbar 50/bong bong chatbot 85. */
+  #reviewScheduleModal { position: fixed; inset: 0; margin: 0; z-index: 95;
+    display: none; align-items: end; justify-items: center; padding: 10px;
     background: rgba(15,23,42,.52); }
   #reviewScheduleModal.open { display: grid; }
   @media (min-width: 768px) { #reviewScheduleModal { align-items: center; } }
