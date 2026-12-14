@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -628,8 +629,13 @@ class DefaultCatalogService(ServiceBase):
     async def find_word_by_pair(
         self, written_form: str, reading: str
     ) -> Word | None:
+        # Chuan hoa khoa tra cuu nhu duong ghi cap (words.py/sync.py):
+        # truy van thua khoang trang hai dau hoac dang NFD (ka +
+        # dakuten ket hop) van khop tu Kho dang NFC.
         return await self._words.get_by_pair(
-            written_form, reading, only_public=True
+            unicodedata.normalize("NFC", written_form.strip()),
+            unicodedata.normalize("NFC", reading.strip()),
+            only_public=True,
         )
 
     async def list_occurrences_of_word(
