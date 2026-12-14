@@ -3549,7 +3549,7 @@
     sidebarOpen: false, renamingId: null, deletingId: null,
     suggestions: [], suggestionSource: '', suggestionLoading: false,
     suggestionSeq: 0, pendingSuggestions: [], answerCompleted: false,
-    suggestionPressing: false,
+    suggestionPressing: false, askOutcome: '',
     providerCooldownUntil: 0, providerFailStreak: 0, providerCooldownStatus: 0,
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
   var LOCAL_HISTORY_KEY = 'marubatsu-chatbot-local-history-v1';
@@ -3822,10 +3822,18 @@
     });
     if (els.bubble) els.bubble.setAttribute('aria-label',
       state.newAnswer ? 'Hỏi Marubatsu — có câu trả lời mới' : 'Hỏi Marubatsu');
+    syncMascotState();
   }
   function setProcessing(on) {
+    var wasProcessing = !!state.processing;
     state.processing = !!on;
-    if (on) state.newAnswer = false;
+    if (on) { state.newAnswer = false; state.askOutcome = ''; }
+    if (els.answerStatus && wasProcessing !== !!on) {
+      els.answerStatus.textContent = on ? 'Đang trả lời…'
+        : state.askOutcome === 'stopped' ? 'Đã dừng trả lời.'
+        : state.askOutcome === 'error' ? 'Chưa trả lời được. Xem thông báo lỗi và thử lại nếu có.'
+        : 'Đã trả lời xong.';
+    }
     /* Dang tra loi: nut gui chuyen Stop (Chu tich chot 10:52). */
     if (els.send) {
       els.send.classList.toggle('mb-stop', !!on);
@@ -3886,6 +3894,7 @@
    * cooldown moi bam duoc). Khong fallback legacy, khong retry tu
    * dong, khong danh dau key hong khi loi tam thoi. */
   function showAskError(run, question, err, existingEl) {
+    state.askOutcome = 'error';
     var info = noteProviderError(err);
     recordUserOnce(run, question);
     persistSessions();
@@ -4007,10 +4016,12 @@
     var run = state.askRun;
     if (!run || !state.processing || run.stopped) return;
     run.stopped = true;
+    state.askOutcome = 'stopped';
     run.controllers.slice().forEach(function (c) {
       try { c.abort(); } catch (e) {}
     });
     finalizeStopped(run);
+    syncMascotState();
   }
   /* Goi provider dang stream SSE: delta hien ngay vao bong chat va
    * giu trong run.partial de Stop giu lai phan do. Provider khong
@@ -4639,7 +4650,10 @@
 .mb-icon-btn svg{width:20px;height:20px}
 .mb-composer-note{max-width:780px;margin:6px auto 0;font-size:11px;color:var(--mb-ink3);text-align:center}
 .mb-orb{position:relative;flex:none;display:inline-block;width:38px;height:38px}
-.mb-orb-core{position:absolute;inset:4px;border-radius:50%;background:var(--mb-bubble,#2F4B7C);color:#fff;border:1px solid var(--mb-bubble,#2F4B7C);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;user-select:none;font-size:17px}
+.mb-orb-core{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;user-select:none;pointer-events:none}
+.mb-mascot{display:block;width:100%;height:100%}
+.mb-answer-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.mb-mascot img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .mb-orb-orbit{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .mb-orb-dot{position:absolute;top:0;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--mb-dot,#7FA3D8);box-shadow:0 0 0 2px var(--mb-surface,#fff)}
 .mb-orb.is-new .mb-orb-dot{width:11px;height:11px;margin-left:-5.5px;animation:mbOrbPulse 1.6s ease-in-out infinite}
@@ -4716,10 +4730,10 @@
 .mb-chat-close{display:none}
 @media(min-width:768px){
 #mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:79}
-#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-bubble);background:var(--mb-bubble);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
-#mbChatBubble:hover{background:var(--mb-bubble-hover)}
+#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-line);background:var(--mb-surface);color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
+#mbChatBubble:hover{background:var(--mb-surface2)}
 #mbChatBubble .mb-orb{width:48px;height:48px}
-#mbChatBubble .mb-orb-core{inset:5px;font-size:21px;background:transparent;border-color:transparent}
+#mbChatBubble .mb-orb-core{inset:0}
 #mbChatPanel.mb-chat-float{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
 #mbChatPanel.mb-chat-float .mb-chat-close{display:inline-flex}
 }
@@ -5224,6 +5238,9 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     }).then(function () {
       if (state.askRun === run) state.askRun = null;
+      if (!state.answerCompleted && !run.stopped && !state.askOutcome) {
+        state.askOutcome = 'error';
+      }
       setProcessing(false);
       if (state.answerCompleted) {
         state.providerFailStreak = 0;
@@ -5241,7 +5258,10 @@ body.mb-chat-modal-open{overflow:hidden}
       }
       var visible = els.panel && !els.panel.hidden && floatOpen;
       if (!visible) { state.newAnswer = true; syncOrbState(); }
-    }).catch(function () { setProcessing(false); });
+    }).catch(function () {
+      if (!run.stopped) state.askOutcome = 'error';
+      setProcessing(false);
+    });
   }
 
   function askLegacy(question, run) {
@@ -6003,10 +6023,68 @@ body.mb-chat-modal-open{overflow:hidden}
     return svg;
   }
 
+  /* Linh vat idle/working B (Chu tich chon 21:28 14/12): idle v5
+     mac dinh, working ba cham nghi khi processing. Anh trang tri:
+     alt rong + aria-hidden (nut/link da co nhan rieng), trang thai
+     doc qua aria-live rieng, khong can focus/Tab. Reduced-motion
+     dung PNG tinh dung trang thai. */
+  var MASCOT_ASSETS = {
+    idle: { gif: 'assets/img/chatbot-mascot-idle.gif',
+      png: 'assets/img/chatbot-mascot-idle-front.png' },
+    working: { gif: 'assets/img/chatbot-mascot-working.gif',
+      png: 'assets/img/chatbot-mascot-working-front.png' }
+  };
+  var mascotPreloaded = false;
+  function preloadMascotAssets() {
+    if (mascotPreloaded) return;
+    mascotPreloaded = true;
+    ['idle', 'working'].forEach(function (key) {
+      [MASCOT_ASSETS[key].gif, MASCOT_ASSETS[key].png].forEach(function (src) {
+        var img = new Image();
+        img.src = src;
+        if (img.decode) img.decode().catch(function () {});
+      });
+    });
+  }
+  function syncMascotState() {
+    var mascotState = state.processing && !(state.askRun && state.askRun.stopped)
+      ? 'working' : 'idle';
+    var assets = MASCOT_ASSETS[mascotState];
+    document.querySelectorAll('.mb-mascot').forEach(function (pic) {
+      if (pic.getAttribute('data-mascot-state') === mascotState) return;
+      pic.setAttribute('data-mascot-state', mascotState);
+      var source = pic.querySelector('source');
+      var img = pic.querySelector('img');
+      if (source) source.setAttribute('srcset', assets.png);
+      if (img) img.src = assets.gif;
+    });
+  }
+  function mascotNode() {
+    var mascotState = state.processing && !(state.askRun && state.askRun.stopped)
+      ? 'working' : 'idle';
+    var assets = MASCOT_ASSETS[mascotState];
+    var pic = el('picture', 'mb-mascot');
+    pic.setAttribute('data-mascot-state', mascotState);
+    var src = document.createElement('source');
+    src.setAttribute('media', '(prefers-reduced-motion: reduce)');
+    src.setAttribute('srcset', assets.png);
+    pic.appendChild(src);
+    var img = document.createElement('img');
+    img.src = assets.gif;
+    img.alt = '';
+    img.width = 96; img.height = 96;
+    img.setAttribute('aria-hidden', 'true');
+    img.draggable = false;
+    pic.appendChild(img);
+    return pic;
+  }
+
   function orbNode() {
     var orb = el('span', 'mb-orb');
     orb.setAttribute('aria-hidden', 'true');
-    orb.appendChild(el('span', 'mb-orb-core', 'あ'));
+    var core = el('span', 'mb-orb-core');
+    core.appendChild(mascotNode());
+    orb.appendChild(core);
     var orbit = el('span', 'mb-orb-orbit');
     orbit.appendChild(el('span', 'mb-orb-dot'));
     orb.appendChild(orbit);
@@ -6020,6 +6098,12 @@ body.mb-chat-modal-open{overflow:hidden}
     var panel = el('section');
     panel.id = 'mbChatPanel';
     panel.setAttribute('aria-label', 'Hỏi Marubatsu');
+    preloadMascotAssets();
+    var status = el('p', 'mb-answer-status');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.setAttribute('aria-atomic', 'true');
+    panel.appendChild(status);
 
     /* Sidebar phien: desktop 300px thu gon/mo, tablet drawer
      * min(360px,86vw) + do bong (khong che toi), mobile toan man hinh. */
@@ -6344,7 +6428,7 @@ body.mb-chat-modal-open{overflow:hidden}
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
       optin: optin, main: main, msgs: msgs, scroll: scroll,
       chatInner: chatInner, formWrap: formWrap, suggestions: suggestions, settingsBtn: settingsBtn,
-      input: input, send: send, settings: settings, provider: provider, baseUrl: baseUrl,
+      input: input, send: send, answerStatus: status, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn,
       sessionsBtn: sessionsBtn, contextLabel: contextLabel,

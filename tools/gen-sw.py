@@ -47,6 +47,10 @@ shell = [
     'content-only/lookup.html', 'content-only/add-words.html',
     'content-only/kana.html', 'content-only/admin.html', 'content-only/chatbot.html',
     'content-only/profile.html',
+    'assets/img/chatbot-mascot-idle.gif',
+    'assets/img/chatbot-mascot-idle-front.png',
+    'assets/img/chatbot-mascot-working.gif',
+    'assets/img/chatbot-mascot-working-front.png',
 ] + fonts + data
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —
 # phai dam bao khong co trung lap.
