@@ -66,6 +66,32 @@ def test_migration_groups_match_python_groups():
     assert mod.ADMIN_AUDIT_RETENTION_DAYS == ADMIN_AUDIT_RETENTION_DAYS
 
 
+def test_v37_merge_revision_keeps_single_head_for_main_release():
+    # Main/production đã có V36 chỉ nối ranking_public; release
+    # audit prune phải đi cùng V35 audit + merge revision V37.
+    # Thiếu V37 thì main có hai head (V35 audit và V36). Trên dev
+    # V35 audit đã là tổ tiên của V36, V37 vẫn là mergepoint rỗng
+    # và toàn đồ thị chỉ còn một head.
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    script = ScriptDirectory.from_config(Config("alembic.ini"))
+    assert len(script.get_heads()) == 1
+
+    v37 = _load_migration(
+        "e37a8b9c0d1e_v37_merge_audit_prune_branch.py")
+    assert v37.revision == "e37a8b9c0d1e"
+    assert tuple(v37.down_revision) == (
+        "d36e7f8a9b0c", "c35d5e6f7a8b")
+
+    revisions = {
+        rev.revision: rev for rev in script.walk_revisions()}
+    assert revisions["c35d5e6f7a8b"].down_revision == "b34c5d6e7f8a"
+    assert revisions["c35d6e7f8a9b"].down_revision == "b34c5d6e7f8a"
+    assert set(revisions["d36e7f8a9b0c"].down_revision) == {
+        "c35d5e6f7a8b", "c35d6e7f8a9b"}
+
+
 @pytest.fixture(scope="module")
 def pg_uri():
     pgserver = pytest.importorskip("pgserver")
