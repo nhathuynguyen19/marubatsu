@@ -748,9 +748,9 @@ def test_settings_replaces_chat_no_composer_overlap():
     src = CHATBOT_JS.read_text(encoding="utf-8")
     assert ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100%)" in src
     assert "height:min(82dvh,720px)" in src
-    assert ".mb-settings-body{overflow-y:auto" in src
+    assert ".mb-settings-body{overflow-x:hidden;overflow-y:auto" in src
     assert "panel.classList.toggle('mb-settings-open', open)" in src
-    assert ".mb-chat-scroll{flex:1;min-height:0;overflow-y:auto" in src
+    assert ".mb-chat-scroll{flex:1;min-height:0;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto" in src
     assert "els.panel.classList.remove('mb-settings-open')" in src
 
 
