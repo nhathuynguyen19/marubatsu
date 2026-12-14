@@ -628,11 +628,11 @@
      khong hien gi va khong xoa duoc — loi QA live 12/12) -->
 <div id="adminConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-admin-confirm></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmText">
-    <h2 class="font-bold text-lg">Xác nhận xóa mềm</h2>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmText">
+    <h2 id="adminConfirmTitle" class="font-bold text-lg">Xác nhận xóa mềm</h2>
     <p id="adminConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
     <div class="flex gap-2.5 justify-end">
-      <button type="button" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="adminConfirmCancelBtn" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
       <button type="button" id="adminConfirmOkBtn" class="h-11 px-4 rounded-xl bg-red-600 text-white font-semibold hover:opacity-90">Xóa mềm</button>
     </div>
   </div>
@@ -644,7 +644,7 @@
     <h2 id="promptConfirmTitle" class="font-bold text-lg">Xác nhận</h2>
     <p id="promptConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
     <div class="flex gap-2.5 justify-end">
-      <button type="button" data-close-prompt-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="promptConfirmCancelBtn" data-close-prompt-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
       <button type="button" id="promptConfirmOkBtn" class="h-11 px-4 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Xác nhận</button>
     </div>
   </div>
@@ -652,8 +652,8 @@
 <!-- Modal sua tu vung (Kho) -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa từ vựng</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
+    <h2 id="wordModalTitle" class="font-bold text-lg">Sửa từ vựng</h2>
     <form id="wordEditForm" class="space-y-4">
       <div>
         <label for="editWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -682,8 +682,8 @@
      nhom 1, giam doc giao 10/12 ~22:06) -->
 <div id="wordAddModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-add-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Thêm từ vựng vào Kho</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="wordAddModalTitle">
+    <h2 id="wordAddModalTitle" class="font-bold text-lg">Thêm từ vựng vào Kho</h2>
     <form id="wordAddForm" class="space-y-4">
       <div>
         <label for="addWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -712,8 +712,8 @@
      tren VM, nhom 2, giam doc giao 10/12 ~22:06; DELETE la xoa mem) -->
 <div id="grammarEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-grammar-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa điểm ngữ pháp</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="grammarEditModalTitle">
+    <h2 id="grammarEditModalTitle" class="font-bold text-lg">Sửa điểm ngữ pháp</h2>
     <form id="grammarEditForm" class="space-y-4">
       <div>
         <label for="editGTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -757,8 +757,8 @@
 <!-- Modal sua kien thuc nen -->
 <div id="foundationEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-foundation-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-bold text-lg">Sửa kiến thức nền</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="foundationEditModalTitle">
+    <h2 id="foundationEditModalTitle" class="font-bold text-lg">Sửa kiến thức nền</h2>
     <form id="foundationEditForm" class="space-y-4">
       <div>
         <label for="editFTopic" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -822,6 +822,88 @@ document.addEventListener('DOMContentLoaded', function () {
     var box = $(id);
     if (box) box.classList.add('hidden');
   }
+
+
+  /* ---- Modal Admin dung chung: aria-modal phai giu focus ben trong,
+     focus dau an toan, Escape dong dung luong, dong tra focus va mo
+     khoa cuon nen. Stack de modal xac nhan mo tren modal sua neu co. ---- */
+  var adminModalStack = [];
+  function adminModalFocusables(modal) {
+    return Array.prototype.slice.call(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), ' +
+      'select:not([disabled]), textarea:not([disabled]), ' +
+      '[tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) {
+      return el.getClientRects().length > 0 &&
+        window.getComputedStyle(el).visibility !== 'hidden';
+    });
+  }
+  function openAdminModal(modalId, initialFocusSelector) {
+    var modal = $(modalId);
+    if (!modal) return;
+    if (!adminModalStack.some(function (x) { return x.id === modalId; })) {
+      adminModalStack.push({
+        id: modalId,
+        returnFocus: document.activeElement,
+        prevOverflow: document.body.style.overflow
+      });
+    }
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    var initial = initialFocusSelector
+      ? modal.querySelector(initialFocusSelector) : null;
+    if (!initial) initial = adminModalFocusables(modal)[0];
+    if (initial) initial.focus();
+  }
+  function closeAdminModal(modalId) {
+    var modal = $(modalId);
+    if (modal) modal.classList.add('hidden');
+    var entry = null;
+    adminModalStack = adminModalStack.filter(function (x) {
+      if (x.id === modalId) { entry = x; return false; }
+      return true;
+    });
+    if (!adminModalStack.length) {
+      document.body.style.overflow = entry ? entry.prevOverflow : '';
+    }
+    var back = entry && entry.returnFocus;
+    if (back && document.contains(back) && typeof back.focus === 'function' &&
+        !(modal && modal.contains(back))) {
+      back.focus();
+    }
+  }
+  function trapAdminModalTab(e) {
+    if (!adminModalStack.length) return;
+    var top = adminModalStack[adminModalStack.length - 1];
+    var modal = $(top.id);
+    if (!modal || modal.classList.contains('hidden')) return;
+    var items = adminModalFocusables(modal);
+    if (!items.length) { e.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    } else if (!modal.contains(document.activeElement)) {
+      e.preventDefault(); first.focus();
+    }
+  }
+  function closeTopAdminModalWithEscape() {
+    if (!adminModalStack.length) return false;
+    var topId = adminModalStack[adminModalStack.length - 1].id;
+    if (topId === 'adminConfirmModal') closeAdminConfirm(false);
+    else if (topId === 'promptConfirmModal') closePromptConfirm(false);
+    else if (topId === 'wordModal') closeWordModal();
+    else if (topId === 'wordAddModal') closeWordAddModal();
+    else if (topId === 'grammarEditModal') closeGrammarModal();
+    else if (topId === 'foundationEditModal') closeFoundationModal();
+    else closeAdminModal(topId);
+    return true;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') trapAdminModalTab(e);
+    else if (e.key === 'Escape') closeTopAdminModalWithEscape();
+  });
 
   /* ---- Tai all: nap het du lieu theo lo (mac dinh tai tat ca, phan trang
      chi de lat trang khi da tai). fetchPage(offset, limit) -> Promise<[]> ---- */
@@ -943,12 +1025,11 @@ document.addEventListener('DOMContentLoaded', function () {
     return new Promise(function (resolve) {
       adminConfirmResolve = resolve;
       $('adminConfirmText').textContent = message;
-      $('adminConfirmModal').classList.remove('hidden');
-      $('adminConfirmOkBtn').focus();
+      openAdminModal('adminConfirmModal', '#adminConfirmCancelBtn');
     });
   }
   function closeAdminConfirm(ok) {
-    $('adminConfirmModal').classList.add('hidden');
+    closeAdminModal('adminConfirmModal');
     if (adminConfirmResolve) { var r = adminConfirmResolve; adminConfirmResolve = null; r(ok); }
   }
   $('adminConfirmOkBtn').addEventListener('click', function () { closeAdminConfirm(true); });
@@ -1063,20 +1144,16 @@ document.addEventListener('DOMContentLoaded', function () {
       promptConfirmResolve = resolve;
       $('promptConfirmTitle').textContent = title;
       $('promptConfirmText').textContent = text;
-      $('promptConfirmModal').classList.remove('hidden');
-      $('promptConfirmOkBtn').focus();
+      openAdminModal('promptConfirmModal', '#promptConfirmCancelBtn');
     });
   }
   function closePromptConfirm(ok) {
-    $('promptConfirmModal').classList.add('hidden');
+    closeAdminModal('promptConfirmModal');
     if (promptConfirmResolve) { var r = promptConfirmResolve; promptConfirmResolve = null; r(ok); }
   }
   $('promptConfirmOkBtn').addEventListener('click', function () { closePromptConfirm(true); });
   document.querySelectorAll('[data-close-prompt-confirm]').forEach(function (el) {
     el.addEventListener('click', function () { closePromptConfirm(false); });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('promptConfirmModal').classList.contains('hidden')) closePromptConfirm(false);
   });
   $('promptContent').addEventListener('input', promptDirtyCheck);
   window.addEventListener('beforeunload', function (e) {
@@ -1592,7 +1669,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editReading').value = w.reading || '';
       $('editMeaning').value = w.meaning || '';
       hideBox('wordEditErrorBox');
-      $('wordModal').classList.remove('hidden');
+      openAdminModal('wordModal', '#editWritten');
     } else if (el.dataset.action === 'softdel-word') {
       if (!window.confirm('Xóa mềm từ "' + (w.written_form || '') + '"? Vẫn khôi phục được sau.')) return;
       startVocabWordOp('soft-delete', id);
@@ -1600,7 +1677,7 @@ document.addEventListener('DOMContentLoaded', function () {
       startVocabWordOp('restore', id);
     }
   });
-  function closeWordModal() { $('wordModal').classList.add('hidden'); editingWordId = null; }
+  function closeWordModal() { closeAdminModal('wordModal'); editingWordId = null; }
   document.querySelectorAll('[data-close-word-modal]').forEach(function (el) {
     el.addEventListener('click', closeWordModal);
   });
@@ -1628,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* ---- Them tu vung vao Kho (HTML-first: backend chua co API tao tu Kho) ---- */
-  function closeWordAddModal() { $('wordAddModal').classList.add('hidden'); }
+  function closeWordAddModal() { closeAdminModal('wordAddModal'); }
   document.querySelectorAll('[data-close-word-add-modal]').forEach(function (el) {
     el.addEventListener('click', closeWordAddModal);
   });
@@ -1638,7 +1715,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     hideBox('wordAddErrorBox');
-    $('wordAddModal').classList.remove('hidden');
+    openAdminModal('wordAddModal', '#addWritten');
   });
   $('wordAddForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1992,7 +2069,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ex && typeof ex === 'object') return JSON.stringify(ex);
     return '';
   }
-  function closeGrammarModal() { $('grammarEditModal').classList.add('hidden'); editingGrammarId = null; }
+  function closeGrammarModal() { closeAdminModal('grammarEditModal'); editingGrammarId = null; }
   document.querySelectorAll('[data-close-grammar-modal]').forEach(function (el) {
     el.addEventListener('click', closeGrammarModal);
   });
@@ -2029,7 +2106,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editGUrl').value = g.url || '';
       fillGrammarExtra('editG', g);
       hideBox('grammarEditErrorBox');
-      $('grammarEditModal').classList.remove('hidden');
+      openAdminModal('grammarEditModal', '#editGTitle');
     } else if (el.dataset.action === 'delete-grammar') {
       /* DELETE /catalog/kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
@@ -2161,7 +2238,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '</div></div></div>';
     }).join('');
   }
-  function closeFoundationModal() { $('foundationEditModal').classList.add('hidden'); editingFoundationId = null; }
+  function closeFoundationModal() { closeAdminModal('foundationEditModal'); editingFoundationId = null; }
   document.querySelectorAll('[data-close-foundation-modal]').forEach(function (el) {
     el.addEventListener('click', closeFoundationModal);
   });
@@ -2196,7 +2273,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editFExample').value = f.example || '';
       fillFoundationExtra('editF', f);
       hideBox('foundationEditErrorBox');
-      $('foundationEditModal').classList.remove('hidden');
+      openAdminModal('foundationEditModal', '#editFTopic');
     } else if (el.dataset.action === 'delete-foundation') {
       /* DELETE /kho/foundations/{id} — XOA MEM (tra FoundationOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
