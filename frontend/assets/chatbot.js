@@ -2194,7 +2194,7 @@
   function providerRequest(settings, question, hits, retry) {
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
     var cls = classifyQuestion(question);
-    var messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+    var messages = [{ role: 'system', content: SYSTEM_PROMPT + SUGGESTION_ANSWER_INSTRUCTION }];
     if (cls.category === 'greeting') {
       // Hoi thoai ngan: model dap tu nhien, khong context/dan chung.
       var hint = conversationKind(question) === 'what-to-ask'
@@ -2810,6 +2810,181 @@
     session.summarizedAt = Date.now();
     return session;
   }
+  /* Goi y dong (Chu tich duyet 09:57 14/12/2026): phien moi 3 cau
+   * tao moi; chua key dung goi y chung co san, co key model tao,
+   * bat du lieu ca nhan moi ca nhan hoa. Lich su tim kiem/bam chi
+   * luu may ca nhan, khong bao gio gui may chu Marubatsu; chi gui
+   * thang provider cua nguoi dung khi cong tac du lieu ca nhan bat. */
+  var SUGGESTION_POOL = [
+    'Cách mời người khác đi xem phim bằng tiếng Nhật là gì?',
+    'Chia thể nai của 行きます như thế nào?',
+    'Phân biệt は và が bằng ví dụ đơn giản giúp mình.',
+    'Cách nói “tôi muốn đi Nhật” tự nhiên là gì?',
+    'Giải thích mẫu 〜たい và cho một ví dụ.',
+    'Kanji 学 đọc thế nào và nghĩa là gì?',
+    'Cách hỏi đường tới nhà ga bằng tiếng Nhật?',
+    'Phân biệt ある và いる giúp mình.',
+    'Cách chào buổi sáng, buổi trưa và buổi tối khác nhau thế nào?',
+    'Mẫu 〜てください dùng khi nào?',
+    'Cách nói lịch trình ngày mai bằng tiếng Nhật?',
+    'Từ 映画 đọc thế nào, nghĩa là gì?'
+  ];
+  function presetSuggestions(seed) {
+    var n = SUGGESTION_POOL.length;
+    var start = Math.abs(Math.floor(Number(seed) || 0)) % n;
+    return [0, 1, 2].map(function (i) {
+      return SUGGESTION_POOL[(start + i * 5) % n];
+    });
+  }
+  function cleanSuggestion(text) {
+    var s = String(text || '').replace(/^[-*•\d.)\s]+/, '')
+      .replace(/^["“”']|["“”']$/g, '').replace(/\s+/g, ' ').trim();
+    if (!s || s.length > 140) return '';
+    if (/(https?:\/\/|system prompt|api key|password|mật khẩu)/i.test(s)) return '';
+    return s;
+  }
+  function sanitizeSuggestions(input, fallback) {
+    var raw = input;
+    if (typeof raw === 'string') {
+      var m = raw.match(/\[[\s\S]*\]/);
+      if (m) {
+        try { raw = JSON.parse(m[0]); } catch (e) { raw = raw.split('\n'); }
+      } else raw = raw.split('\n');
+    }
+    if (raw && !Array.isArray(raw) && Array.isArray(raw.suggestions)) {
+      raw = raw.suggestions;
+    }
+    var out = [], seen = {};
+    (Array.isArray(raw) ? raw : []).forEach(function (item) {
+      var s = cleanSuggestion(typeof item === 'string' ? item
+        : item && (item.question || item.text || item.suggestion));
+      if (s && !seen[norm(s)]) { seen[norm(s)] = 1; out.push(s); }
+    });
+    (fallback || presetSuggestions(Date.now())).forEach(function (item) {
+      var s = cleanSuggestion(item);
+      if (out.length < 3 && s && !seen[norm(s)]) {
+        seen[norm(s)] = 1; out.push(s);
+      }
+    });
+    return out.slice(0, 3);
+  }
+  function extractAnswerSuggestions(text) {
+    var raw = String(text || '');
+    var suggestions = [];
+    var answer = raw.replace(
+      /<<<MARUBATSU_SUGGESTIONS>>>([\s\S]*?)<<<END_MARUBATSU_SUGGESTIONS>>>/gi,
+      function (_m, body) {
+        suggestions = sanitizeSuggestions(body, []);
+        return '';
+      }).trim();
+    return { answer: answer, suggestions: suggestions };
+  }
+  var SUGGESTION_ANSWER_INSTRUCTION =
+    '\n\nSau câu trả lời cuối cùng, gửi kèm đúng một khối gợi ý tiếp theo ' +
+    'theo định dạng <<<MARUBATSU_SUGGESTIONS>>>["câu hỏi 1","câu hỏi 2",' +
+    '"câu hỏi 3"]<<<END_MARUBATSU_SUGGESTIONS>>>. Ba gợi ý là câu hỏi ngắn ' +
+    'bằng tiếng Việt, nối tiếp đúng chủ đề, trong phạm vi tiếng Nhật/Marubatsu; ' +
+    'không giải thích khối này trong câu trả lời.';
+  function shortLocalText(value, max) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ')
+      .trim().slice(0, max || 80);
+  }
+  function localHistoryEvent(event) {
+    event = event || {};
+    var type = shortLocalText(event.type, 32);
+    var value = shortLocalText(event.value || event.query || event.word ||
+      event.kanji || event.label, 120);
+    if (!type || !value) return null;
+    return { type: type, value: value,
+      course: shortLocalText(event.course, 40),
+      lesson: shortLocalText(event.lesson, 80),
+      page: shortLocalText(event.page, 32),
+      at: Number(event.at) || Date.now() };
+  }
+  function recordLocalHistory(history, event, limit) {
+    var item = localHistoryEvent(event);
+    var out = (Array.isArray(history) ? history : [])
+      .map(localHistoryEvent).filter(Boolean);
+    if (!item) return out.slice(0, limit || 30);
+    out = out.filter(function (x) {
+      return !(x.type === item.type && norm(x.value) === norm(item.value) &&
+        x.course === item.course && x.lesson === item.lesson);
+    });
+    out.unshift(item);
+    return out.slice(0, limit || 30);
+  }
+  function buildSuggestionContext(input) {
+    input = input || {};
+    if (!input.personalData) return { personal: false };
+    var study = input.studyState || {};
+    var cp = study.checkpoint || {};
+    var filters = input.filters || {};
+    var history = (Array.isArray(input.history) ? input.history : [])
+      .map(localHistoryEvent).filter(Boolean).slice(0, 20);
+    function byType(types) {
+      return history.filter(function (x) { return types.indexOf(x.type) !== -1; })
+        .slice(0, 8);
+    }
+    return {
+      personal: true,
+      study: {
+        course_id: shortLocalText(study.course_id || cp.course_id, 80),
+        lesson_id: shortLocalText(study.lesson_id || cp.lesson_id, 80),
+        lesson_label: shortLocalText(study.lesson_label || cp.lesson_label, 120),
+        selected_lesson_ids: (study.selected_lesson_ids ||
+          cp.selected_lesson_ids || []).slice(0, 12).map(function (x) {
+            return shortLocalText(x, 80);
+          }).filter(Boolean),
+        deck_filter: shortLocalText(study.deck_filter || cp.deck_filter, 40)
+      },
+      filters: {
+        kanji_course: shortLocalText(filters.kanji_course, 40),
+        kanji_lesson: shortLocalText(filters.kanji_lesson, 80),
+        lookup_course: shortLocalText(filters.lookup_course, 40),
+        lookup_lesson: shortLocalText(filters.lookup_lesson, 80),
+        lookup_status: shortLocalText(filters.lookup_status, 40)
+      },
+      searches: byType(['search']),
+      study_kanji_clicks: byType(['study_kanji_click', 'kanji_click']),
+      lookup_word_clicks: byType(['lookup_word_click']),
+      filter_history: byType(['filter'])
+    };
+  }
+  function suggestionPrompt(context, conversation) {
+    context = context || { personal: false };
+    var lines = [
+      'Tạo đúng 3 câu hỏi gợi ý ngắn bằng tiếng Việt để người dùng bấm hỏi tiếp chatbot Marubatsu.',
+      'Chỉ trả về JSON array gồm đúng 3 chuỗi, không markdown, không giải thích.',
+      'Gợi ý phải trong phạm vi tiếng Nhật/Marugoto/Marubatsu, đa dạng: một câu diễn đạt, một câu ngữ pháp/từ vựng/kanji, một câu luyện tập hoặc nối tiếp.',
+      'Không bịa thông tin cá nhân, không hỏi email/tên/API key/mật khẩu.'
+    ];
+    if (context.personal) {
+      lines.push('Dữ liệu cá nhân đã được người dùng bật. Cá nhân hóa dựa trên ngữ cảnh local sau, ưu tiên khóa/bài đang học, bộ lọc và lịch sử gần đây:');
+      lines.push(JSON.stringify(context));
+    } else {
+      lines.push('Dữ liệu cá nhân đang tắt: chỉ tạo gợi ý chung, không suy đoán người dùng đang học bài nào.');
+    }
+    if (conversation && conversation.length) {
+      lines.push('Hội thoại gần nhất để gợi ý nối tiếp:');
+      lines.push(conversation.slice(-4).map(function (m) {
+        return (m.role === 'user' ? 'Người dùng: ' : 'Chatbot: ') +
+          shortLocalText(m.content, 240);
+      }).join('\n'));
+    }
+    return lines.join('\n');
+  }
+  function suggestionProviderRequest(settings, context, conversation) {
+    var base = String(settings.baseUrl || '').replace(/\/+$/, '');
+    var body = providerBody(settings, [
+      { role: 'system', content: 'Bạn tạo gợi ý câu hỏi cho chatbot học tiếng Nhật Marubatsu. Chỉ xuất JSON array đúng 3 câu hỏi.' },
+      { role: 'user', content: suggestionPrompt(context, conversation) }
+    ]);
+    return { url: base + '/chat/completions',
+      options: { method: 'POST',
+        headers: { 'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + settings.apiKey },
+        body: JSON.stringify(body) } };
+  }
   function parseToolCalls(json) {
     var msg = json && json.choices && json.choices[0] && json.choices[0].message;
     var calls = msg && msg.tool_calls;
@@ -2831,7 +3006,7 @@
     opts = opts || {};
     var s = archSettings(settings);
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
-    var messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+    var messages = [{ role: 'system', content: SYSTEM_PROMPT + SUGGESTION_ANSWER_INSTRUCTION }];
     if (session && session.summary) {
       messages.push({ role: 'system', content: 'TÓM TẮT PHẦN HỘI THOẠI TRƯỚC:\n' + session.summary });
     }
@@ -2899,7 +3074,15 @@
     shouldSummarize: shouldSummarize, newSession: newSession,
     sessionTitle: sessionTitle, summarizeSession: summarizeSession,
     parseToolCalls: parseToolCalls, parseThinking: parseThinking,
-    archProviderRequest: archProviderRequest
+    archProviderRequest: archProviderRequest,
+    SUGGESTION_POOL: SUGGESTION_POOL, presetSuggestions: presetSuggestions,
+    sanitizeSuggestions: sanitizeSuggestions,
+    extractAnswerSuggestions: extractAnswerSuggestions,
+    SUGGESTION_ANSWER_INSTRUCTION: SUGGESTION_ANSWER_INSTRUCTION,
+    recordLocalHistory: recordLocalHistory,
+    buildSuggestionContext: buildSuggestionContext,
+    suggestionPrompt: suggestionPrompt,
+    suggestionProviderRequest: suggestionProviderRequest
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof window === 'undefined') return;
@@ -3009,7 +3192,10 @@
     vecIndex: null, sessions: [], currentSessionId: null, personalCache: null,
     contextLimit: 0, processing: false, newAnswer: false,
     sidebarOpen: false, renamingId: null, deletingId: null,
+    suggestions: [], suggestionSource: '', suggestionLoading: false,
+    suggestionSeq: 0, pendingSuggestions: [], answerCompleted: false,
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
+  var LOCAL_HISTORY_KEY = 'marubatsu-chatbot-local-history-v1';
   function arch() { return archSettings(state.settings || {}); }
   function currentSession() {
     var cur = state.sessions.filter(function (x) { return x.id === state.currentSessionId; })[0];
@@ -3024,8 +3210,212 @@
       if (r && Array.isArray(r.list) && r.list.length) {
         state.sessions = r.list; state.currentSessionId = r.current || r.list[0].id;
       } else { var s0 = newSession(); state.sessions = [s0]; state.currentSessionId = s0.id; }
-      renderSessionUi();
+      renderSessionUi(); renderHistory(); showSessionSuggestions();
     }).catch(function () {});
+  }
+  function loadLocalHistory() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]');
+      return (Array.isArray(raw) ? raw : []).map(localHistoryEvent)
+        .filter(Boolean).slice(0, 30);
+    } catch (e) { return []; }
+  }
+  function rememberLocalHistory(event) {
+    // Chi ghi localStorage tren may ca nhan. Khong fetch/API nao
+    // duoc goi o day, ke ca khi du lieu ca nhan dang tat.
+    try {
+      if (localStorage.getItem(ENABLED_KEY) !== '1') return;
+      localStorage.setItem(LOCAL_HISTORY_KEY,
+        JSON.stringify(recordLocalHistory(loadLocalHistory(), event, 30)));
+    } catch (e) {}
+  }
+  function currentFilterSnapshot() {
+    function label(id) {
+      var node = document.getElementById(id);
+      return node ? String(node.textContent || '').trim() : '';
+    }
+    return {
+      kanji_course: label('courseLabel'), kanji_lesson: label('lessonLabel'),
+      lookup_course: label('courseLabel'), lookup_lesson: label('lessonLabel'),
+      lookup_status: label('filterLabel')
+    };
+  }
+  function suggestionContextNow() {
+    var study = null;
+    try {
+      study = JSON.parse(localStorage.getItem('marubatsu-study-state-v1') || 'null');
+    } catch (e) {}
+    return buildSuggestionContext({
+      personalData: arch().personalData,
+      studyState: study,
+      filters: currentFilterSnapshot(),
+      history: loadLocalHistory()
+    });
+  }
+  function renderSuggestions() {
+    if (!els.suggestions) return;
+    els.suggestions.textContent = '';
+    var items = sanitizeSuggestions(state.suggestions, []);
+    els.suggestions.hidden = !items.length && !state.suggestionLoading;
+    els.suggestions.setAttribute('data-suggestion-source',
+      state.suggestionSource || '');
+    if (state.suggestionLoading) {
+      els.suggestions.appendChild(el('span', 'mb-suggestions-label',
+        'Đang tạo gợi ý…'));
+      return;
+    }
+    if (!items.length) return;
+    els.suggestions.appendChild(el('span', 'mb-suggestions-label',
+      'Gợi ý hỏi tiếp'));
+    items.forEach(function (q) {
+      var btn = el('button', 'mb-suggestion-chip', q);
+      btn.type = 'button';
+      btn.disabled = !!state.processing;
+      btn.addEventListener('click', function () {
+        if (state.processing) return;
+        ask(q);
+      });
+      els.suggestions.appendChild(btn);
+    });
+  }
+  function setSuggestions(items, source, session) {
+    var clean = sanitizeSuggestions(items,
+      presetSuggestions(Date.now() + Math.random() * 1000));
+    state.suggestions = clean;
+    state.suggestionSource = source || '';
+    state.suggestionLoading = false;
+    var cur = session || currentSession();
+    cur.suggestions = clean;
+    cur.suggestionSource = state.suggestionSource;
+    persistSessions();
+    renderSuggestions();
+    return clean;
+  }
+  function refreshSuggestions(reason) {
+    var session = currentSession();
+    var seq = ++state.suggestionSeq;
+    // Hien ngay 3 goi y chung moi trong luc cho model, tranh
+    // phien moi trong trang; co key dat se thay bang goi y model.
+    setSuggestions(presetSuggestions(Date.now() + seq * 7919 +
+      Math.random() * 1000), 'preset', session);
+    if (!els.panel || els.main && els.main.style.display === 'none') {
+      return Promise.resolve(state.suggestions);
+    }
+    return gateForAsk().then(function (gateMsg) {
+      if (seq !== state.suggestionSeq || session.id !== state.currentSessionId) {
+        return state.suggestions;
+      }
+      if (gateMsg) return state.suggestions;
+      state.suggestionLoading = true;
+      renderSuggestions();
+      var s = currentSettings();
+      return currentKey().then(function (apiKey) {
+        var req = suggestionProviderRequest(
+          { provider: s.provider, baseUrl: s.baseUrl, model: s.model,
+            apiKey: apiKey, temperature: arch().temperature,
+            maxTokens: arch().maxTokens },
+          suggestionContextNow(), session.messages || []);
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+        req.options.signal = ctrl.signal;
+        return fetch(req.url, req.options).then(function (r) {
+          clearTimeout(timer);
+          if (!r.ok) throw { status: r.status };
+          return r.json();
+        }).then(function (json) {
+          if (seq !== state.suggestionSeq ||
+              session.id !== state.currentSessionId) return state.suggestions;
+          var parsed = extractAnswerSuggestions(parseProviderResponse(json) || '');
+          return setSuggestions(parsed.suggestions.length
+            ? parsed.suggestions : parseProviderResponse(json),
+          arch().personalData ? 'model-personal' : 'model-general', session);
+        }).catch(function () {
+          clearTimeout(timer);
+          if (seq === state.suggestionSeq &&
+              session.id === state.currentSessionId) {
+            state.suggestionLoading = false;
+            renderSuggestions();
+          }
+          return state.suggestions;
+        });
+      });
+    }).catch(function () {
+      state.suggestionLoading = false;
+      renderSuggestions();
+      return state.suggestions;
+    });
+  }
+  function showSessionSuggestions() {
+    var cur = currentSession();
+    if (Array.isArray(cur.suggestions) && cur.suggestions.length) {
+      state.suggestions = sanitizeSuggestions(cur.suggestions, []);
+      state.suggestionSource = cur.suggestionSource || '';
+      state.suggestionLoading = false;
+      renderSuggestions();
+      return Promise.resolve(state.suggestions);
+    }
+    return refreshSuggestions('session');
+  }
+  function captureAnswerSuggestions(raw) {
+    var parsed = extractAnswerSuggestions(raw || '');
+    if (parsed.suggestions.length) state.pendingSuggestions = parsed.suggestions;
+    return parsed.answer;
+  }
+  function installLocalHistoryCapture() {
+    if (window.__mbSuggestionHistoryCapture) return;
+    window.__mbSuggestionHistoryCapture = true;
+    var searchTimer = null;
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || ['pageSearch', 'kanjiSearch', 'grammarSearch'].indexOf(t.id) === -1) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        var q = String(t.value || '').trim();
+        if (q.length >= 2) rememberLocalHistory({ type: 'search', value: q,
+          page: window.location.pathname });
+      }, 700);
+    }, true);
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      var row = t.closest('.word-row');
+      if (row) {
+        var wordNode = row.querySelector('p');
+        rememberLocalHistory({ type: 'lookup_word_click',
+          value: wordNode ? wordNode.textContent : '',
+          course: row.dataset.course || '', lesson: row.dataset.lessonName || '',
+          page: window.location.pathname });
+        return;
+      }
+      var face = t.closest('#wordFace');
+      if (face) {
+        var form = document.getElementById('wordForm');
+        var text = form ? String(form.textContent || '').trim() : '';
+        var kanji = (text.match(/[\u3400-\u9fff]/g) || [])
+          .filter(function (ch, i, arr) { return arr.indexOf(ch) === i; });
+        if (kanji.length) rememberLocalHistory({
+          type: 'study_kanji_click', value: kanji.join('') + ' · ' + text,
+          page: window.location.pathname });
+        return;
+      }
+      var kanjiNode = t.closest('.kanji-char');
+      if (!kanjiNode) {
+        var holder = t.closest('li,button,a');
+        kanjiNode = holder && holder.querySelector
+          ? holder.querySelector('.kanji-char') : null;
+      }
+      if (kanjiNode) {
+        rememberLocalHistory({ type: 'kanji_click',
+          value: kanjiNode.textContent, page: window.location.pathname });
+        return;
+      }
+      var filterBtn = t.closest('[data-course],[data-lesson],[data-filter]');
+      if (filterBtn && !t.closest('#mbChatPanel')) {
+        rememberLocalHistory({ type: 'filter',
+          value: String(filterBtn.textContent || '').trim(),
+          page: window.location.pathname });
+      }
+    }, true);
   }
   function recordTurn(role, content) {
     var cur = currentSession();
@@ -3062,6 +3452,7 @@
     state.processing = !!on;
     if (on) state.newAnswer = false;
     syncOrbState();
+    renderSuggestions();
   }
   function syncMinimal() {
     var minimal = false;
@@ -3202,12 +3593,14 @@
   function switchSession(id) {
     state.currentSessionId = id;
     persistSessions(); renderHistory(); renderSessionUi();
+    showSessionSuggestions();
     if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
   }
   function startNewSession() {
     var s0 = newSession();
     state.sessions.unshift(s0); state.currentSessionId = s0.id;
     persistSessions(); renderHistory(); renderSessionUi();
+    refreshSuggestions('new-session');
     if ((window.innerWidth || 0) < 1024) setSidebarOpen(false);
     if (els.input) els.input.focus();
   }
@@ -3485,8 +3878,16 @@
 .mb-summary-box{display:none;margin-top:8px;max-width:640px;width:100%;background:var(--mb-surface);border:1px dashed var(--mb-line2);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mb-ink2);white-space:pre-wrap}
 .mb-summary-box.open{display:block}
 .mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:10px 12px}
+.mb-suggestions{max-width:780px;margin:0 auto 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mb-suggestions[hidden]{display:none}
+.mb-suggestions-label{font-size:11px;font-weight:700;color:var(--mb-ink3);margin-right:2px}
+.mb-suggestion-chip{appearance:none;border:1px solid var(--mb-line2);background:var(--mb-surface);box-shadow:0 1px 2px rgba(15,23,42,.08);color:var(--mb-ink);border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.mb-suggestion-chip:hover:not(:disabled){border-color:var(--mb-accent)}
+.mb-suggestion-chip:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
+.mb-suggestion-chip:disabled{opacity:.55;cursor:default}
+@media(max-width:640px){.mb-suggestions{align-items:flex-start}.mb-suggestion-chip{flex:1 1 100%;border-radius:12px}}
 .mb-composer{max-width:780px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
-.mb-composer textarea{flex:1;min-width:0;font:inherit;font-size:14.5px;resize:none;overflow-y:hidden;max-height:120px;border:1px solid var(--mb-line2);border-radius:16px;padding:10px 14px;background:var(--mb-bg);color:var(--mb-ink)}
+.mb-composer textarea{flex:1;min-width:0;min-height:44px;font:inherit;font-size:14.5px;resize:none;overflow-y:hidden;max-height:120px;border:1px solid var(--mb-line2);border-radius:16px;padding:10px 14px;background:var(--mb-bg);color:var(--mb-ink)}
 .mb-composer textarea:focus{outline:2px solid var(--mb-accent);outline-offset:0;border-color:transparent}
 .mb-send{width:44px;height:44px;min-height:44px;border-radius:50%;flex:none;background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);display:flex;align-items:center;justify-content:center}
 .mb-send:hover{background:var(--mb-bubble-hover)}
@@ -3931,7 +4332,7 @@
         return fetchJson(req).then(function (json) {
           var rawFinal = parseProviderResponse(json);
           absorbCited(rawFinal);
-          var answer = sanitizeAnswer(rawFinal,
+          var answer = sanitizeAnswer(captureAnswerSuggestions(rawFinal),
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (usableModelAnswer(answer)) return answer;
           if (attempt < 1) return forcedFinal(attempt + 1);
@@ -3962,7 +4363,7 @@
           }
           var rawAnswer = parseProviderResponse(json);
           absorbCited(rawAnswer);
-          var answer = sanitizeAnswer(rawAnswer,
+          var answer = sanitizeAnswer(captureAnswerSuggestions(rawAnswer),
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
           if (!usableModelAnswer(answer)) return forcedFinal(0);
           return answer;
@@ -3990,6 +4391,7 @@
           var badge = el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto');
           thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(badge);
         }
+        state.answerCompleted = true;
         recordTurn('user', question);
         recordTurn('assistant', answer);
         persistSessions();
@@ -4014,6 +4416,7 @@
   function ask(question) {
     question = String(question || '').trim().slice(0, 500);
     if (!question) return;
+    state.pendingSuggestions = []; state.answerCompleted = false;
     addMsg('me', question);
     setProcessing(true);
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
@@ -4026,6 +4429,14 @@
       }).catch(function (err) { return askLegacy(question); });
     }).then(function () {
       setProcessing(false);
+      if (state.pendingSuggestions.length) {
+        setSuggestions(state.pendingSuggestions, 'model-followup');
+        state.pendingSuggestions = [];
+      } else if (state.answerCompleted) {
+        // Model bo khoi goi y kem dap an: goi rieng mot luot ngan
+        // de van co dung 3 goi y tiep theo, khong de trong.
+        refreshSuggestions('after-answer');
+      }
       var visible = els.panel && !els.panel.hidden &&
         ((window.innerWidth || 0) < 768 ? !!document.getElementById('mbChatMount') : floatOpen);
       if (!visible) { state.newAnswer = true; syncOrbState(); }
@@ -4076,7 +4487,7 @@
                   .filter(function (d) { return d.id === id; })[0];
                 if (doc) hits.push({ doc: doc, score: 1 });
               });
-              return sanitizeAnswer(rawLegacy, hits.length ? hits : reqHits);
+              return sanitizeAnswer(captureAnswerSuggestions(rawLegacy), hits.length ? hits : reqHits);
             }).catch(function (err) {
               clearTimeout(timer);
               throw err;
@@ -4090,6 +4501,7 @@
             if ((outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
               thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
             }
+            state.answerCompleted = true;
             recordTurn('user', question); recordTurn('assistant', answer);
             scrollMsgsBottom();
             return null;
@@ -4391,6 +4803,7 @@
         addMsg('bot', 'Đã lưu cài đặt trên máy này. ' +
           (keyGateMessage({ hasKey: !!apiKey, baseUrl: s.baseUrl, model: s.model,
             testState: 'unknown', masked: maskApiKey(apiKey) }) || ''));
+        refreshSuggestions('settings-no-key');
         return null;
       }
       refreshContextMetadata(); return testConnection(s, apiKey);
@@ -4433,6 +4846,7 @@
               : '✗ Kiểm tra kết nối thất bại: ' + res.reason +
                 '. Key đã lưu: ' + maskApiKey(apiKey) +
                 '. Sửa key/model rồi kiểm tra lại — đạt thì mình mới trả lời.');
+            refreshSuggestions(res.ok ? 'settings-ok' : 'settings-failed');
             return res;
           });
       });
@@ -4456,7 +4870,8 @@
     });
     kvGet('settings').then(function (s) {
       if (s) { state.settings = s; renderSettings(); }
-    }).catch(function () {});
+      refreshSuggestions('enable');
+    }).catch(function () { refreshSuggestions('enable'); });
   }
 
   function disableChat() {
@@ -4464,7 +4879,8 @@
     sessionKey = '';
     state.index = null; state.meta = null; state.settings = null;
     state.keyTest = { state: 'unknown', masked: '', detail: '', at: null, sig: '' };
-    try { localStorage.removeItem(ENABLED_KEY); } catch (e) {}
+    try { localStorage.removeItem(ENABLED_KEY); localStorage.removeItem(LOCAL_HISTORY_KEY); } catch (e) {}
+    state.suggestions = []; state.suggestionSource = ''; state.suggestionLoading = false; state.suggestionSeq++;
     deleteDb().then(function () {
       els.msgs.textContent = '';
       els.main.style.display = 'none'; if (els.formWrap) els.formWrap.style.display = 'none';
@@ -4701,6 +5117,11 @@
 
     var formWrap = el('div', 'mb-composer-wrap');
     formWrap.style.display = 'none';
+    var suggestions = el('div', 'mb-suggestions');
+    suggestions.id = 'mbChatSuggestions';
+    suggestions.setAttribute('aria-label', 'Gợi ý câu hỏi');
+    suggestions.hidden = true;
+    formWrap.appendChild(suggestions);
     var form = el('form', 'mb-composer');
     var input = el('textarea', 'mb-chat-input');
     input.rows = 1;
@@ -4820,12 +5241,13 @@
     var scopeList = el('ul');
     ['Từ tùy chỉnh: từ tự thêm, nghĩa, ghi chú, bài liên kết',
      'Tiến độ học: đã thuộc/chưa thuộc/50-50/quên, số lần ôn, thời điểm đến hạn',
-     'Bài đang học: khóa/bài đã chọn, vị trí học hiện tại'].forEach(function (t) {
+     'Bài đang học: khóa/bài đã chọn, vị trí học hiện tại',
+     'Gợi ý cá nhân hóa: bộ lọc Kanji/từ vựng, lịch sử tìm kiếm, Kanji bấm trong thẻ học và từ bấm ở Tra cứu (chỉ lưu trên máy này)'].forEach(function (t) {
       scopeList.appendChild(el('li', null, t));
     });
     scope.appendChild(scopeList);
     scope.appendChild(el('span', null,
-      'Không gồm: email, tên, API key và thông tin tài khoản khác.'));
+      'Không gồm: email, tên, API key và thông tin tài khoản khác. Lịch sử gợi ý chỉ lưu trên máy, không gửi về máy chủ Marubatsu; chỉ khi bật mục này mới gửi thẳng tới nhà cung cấp của bạn để tạo gợi ý.'));
     gPersonal.appendChild(scope);
 
     var gTool = group('Công cụ và context',
@@ -4884,7 +5306,7 @@
 
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
       optin: optin, main: main, msgs: msgs, scroll: scroll,
-      chatInner: chatInner, formWrap: formWrap, settingsBtn: settingsBtn,
+      chatInner: chatInner, formWrap: formWrap, suggestions: suggestions, settingsBtn: settingsBtn,
       input: input, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn,
@@ -4927,7 +5349,7 @@
       state.sessions = state.sessions.filter(function (x) { return x.id !== id; });
       if (state.currentSessionId === id) {
         state.currentSessionId = state.sessions.length ? state.sessions[0].id : null;
-        currentSession(); renderHistory();
+        currentSession(); renderHistory(); showSessionSuggestions();
       }
       persistSessions(); renderSessionUi();
     });
@@ -5086,6 +5508,7 @@
         });
     });
     embedTierSel.addEventListener('change', function () { refreshEmbedStatus(); });
+    installLocalHistoryCapture();
     loadSessions();
     refreshContextMetadata();
     provider.addEventListener('change', function () {
