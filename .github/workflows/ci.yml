@@ -102,6 +102,7 @@ jobs:
           tests/test_study_front_regression.py
           tests/test_listen_copy_shapes_a_regression.py
           tests/test_book_grid_5_7_regression.py
+          tests/test_layout_content_build_contract.py
           tests/test_deck_queue.py
           tests/test_feedback_profile_dropdown_regression.py
           tests/test_logout_multitab_regression.py
