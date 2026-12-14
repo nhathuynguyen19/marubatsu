@@ -66,12 +66,12 @@ async def list_mine(
 
 @router.get("", response_model=list[FeedbackOut])
 async def list_all(
-    status: str | None = None,
-    type: str | None = None,
+    status: str | None = Query(None, max_length=50),
+    type: str | None = Query(None, max_length=50),
     user_id: UUID | None = None,
-    page: str | None = None,
-    context_type: str | None = None,
-    context_id: str | None = None,
+    page: str | None = Query(None, max_length=255),
+    context_type: str | None = Query(None, max_length=50),
+    context_id: str | None = Query(None, max_length=255),
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=2000),
     claims: AccessClaims = Depends(require_admin),

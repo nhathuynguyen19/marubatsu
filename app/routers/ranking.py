@@ -131,7 +131,8 @@ async def _ranking_out(
 @router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
 async def get_ranking(
     limit: int = Query(100, ge=1, le=2000),
-    period: str = "week",
+    period: str = Query(
+        "week", pattern="^(week|month|lifetime|all)$"),
     me_id: UUID | None = Depends(get_optional_user_id),
     users: UserRepository = Depends(get_user_repository),
     session: AsyncSession = Depends(get_session),

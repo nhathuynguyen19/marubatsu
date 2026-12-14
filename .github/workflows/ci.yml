@@ -95,4 +95,4 @@ jobs:
           tests/test_foundations_v27.py tests/test_grammar_v28.py
           tests/test_quan_he_crud.py tests/test_sync_delta.py
           tests/test_cache_control.py tests/test_ranking_ready.py
-          tests/test_pagination_bounds.py
+          tests/test_query_param_bounds.py

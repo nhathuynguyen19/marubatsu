@@ -56,10 +56,10 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 @router.get("/foundations")
 async def public_foundations(
-    group_name: str | None = None,
-    level: str | None = None,
-    tag: str | None = None,
-    q: str | None = None,
+    group_name: str | None = Query(None, max_length=100),
+    level: str | None = Query(None, max_length=50),
+    tag: str | None = Query(None, max_length=100),
+    q: str | None = Query(None, max_length=200),
     light: bool = False,
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -277,8 +277,8 @@ async def list_grammar_in_lesson(
 
 @router.get("/words/by-pair", response_model=WordOut)
 async def find_word_by_pair(
-    written_form: str = Query(...),
-    reading: str = Query(...),
+    written_form: str = Query(..., min_length=1, max_length=100),
+    reading: str = Query(..., min_length=1, max_length=100),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     word = await catalog.find_word_by_pair(written_form, reading)
@@ -334,8 +334,8 @@ async def list_characters_of_word(
 async def list_grammar_by_course(
     course_id: UUID | None = None,
     lesson_id: UUID | None = None,
-    q: str | None = None,
-    tag: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    tag: str | None = Query(None, max_length=100),
     light: bool = False,
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=2000),
@@ -483,9 +483,9 @@ async def get_grammar_point(
 @router.get("/kanji", response_model=list[KanjiOut])
 async def list_kanji(
     response: Response,
-    stroke_count: int | None = None,
-    min_strokes: int | None = None,
-    max_strokes: int | None = None,
+    stroke_count: int | None = Query(None, ge=0, le=100),
+    min_strokes: int | None = Query(None, ge=0, le=100),
+    max_strokes: int | None = Query(None, ge=0, le=100),
     include_stroke_data: bool = False,
     limit: int | None = Query(None, ge=1, le=2000),
     offset: int = Query(0, ge=0),

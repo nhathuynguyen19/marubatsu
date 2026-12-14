@@ -136,7 +136,7 @@ async def register(
 
 @router.get("/verify-email", response_model=MessageOut)
 async def verify_email(
-    token: str,
+    token: str = Query(..., min_length=1, max_length=512),
     auth: AuthService = Depends(get_auth_service),
 ):
     """Bấm link trong email xác minh → kích hoạt tài khoản."""
