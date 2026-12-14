@@ -488,14 +488,19 @@
     }
     function doFetch(token) {
       var isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
+      var isBlob = typeof Blob !== 'undefined' && opts.body instanceof Blob;
       var headers = isForm ? {} : { 'Content-Type': 'application/json' };
+      if (isBlob) headers = { 'Content-Type': opts.body.type || 'application/octet-stream' };
+      if (opts.headers) {
+        for (var hk in opts.headers) headers[hk] = opts.headers[hk];
+      }
       if (token) headers['Authorization'] = 'Bearer ' + token;
       return fetch(apiBase() + path, {
         method: method,
         headers: headers,
         cache: opts.cache || 'default',
         keepalive: !!opts.keepalive,
-        body: opts.body ? (isForm ? opts.body : JSON.stringify(opts.body)) : undefined
+        body: opts.body ? ((isForm || isBlob) ? opts.body : JSON.stringify(opts.body)) : undefined
       }).then(function (res) {
         if (res.status === 204) return null;
         return res.json().catch(function () { return {}; }).then(function (data) {
