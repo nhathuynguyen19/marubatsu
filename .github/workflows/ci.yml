@@ -39,7 +39,7 @@ jobs:
           tests/test_ranking_hide.py
           tests/test_sync_push.py
           tests/test_chatbot_arch.py tests/test_chatbot_always_answer_hotfix.py
-          tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py tests/test_due_fsrs_unified_regression.py
+          tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py tests/test_due_fsrs_unified_regression.py tests/test_unknown_due_grade_label_regression.py
           tests/test_chatbot_local_rag.py
           tests/test_chatbot_mock_ui_regression.py
           tests/test_chatbot_embedding_delete.py
