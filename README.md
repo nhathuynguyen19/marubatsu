@@ -78,8 +78,9 @@ alembic/             # migration (env.py nối vào app.models)
 
 ## Nguồn dữ liệu và giấy phép
 
-- Dữ liệu kana: © Marubatsu, giữ quyền riêng (proprietary), ghi tách
-  khỏi dữ liệu kanji.
-- Dữ liệu nét kanji (stroke order) lấy từ [KanjiVG](https://kanjivg.tagaini.net/)
-  © Ulrich Apel, phát hành theo giấy phép
+- Dữ liệu nét kana/kanji (stroke order, gồm
+  `frontend/assets/data/kana-strokes.json` dựng bằng
+  `scripts/build_kana_strokes_kanjivg.py`) lấy từ
+  [KanjiVG](https://kanjivg.tagaini.net/) © Ulrich Apel và cộng tác
+  viên, phiên bản ghim r20260714, phát hành theo giấy phép
   [Creative Commons Attribution-Share Alike 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

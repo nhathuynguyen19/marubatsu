@@ -111,7 +111,7 @@ def test_seo_twitter_alt_and_fallback_448():
     desc = re.search(r'name="twitter:description" content="([^"]*)"', tags)
     assert desc and desc.group(1) == alt.group(1)
     ld = re.search(r'application/ld\+json">(.*?)</script>', tags).group(1)
-    assert "2.984" in json.loads(ld)["description"]
+    assert "2.984" in json.loads(ld)["@graph"][1]["description"]
     fallback = seo_head_tags("/gioi-thieu").decode()
     for stale in STALE + ("74 bài", "891 kanji"):
         assert stale not in fallback, stale

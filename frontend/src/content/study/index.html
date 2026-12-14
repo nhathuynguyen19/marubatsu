@@ -445,6 +445,28 @@
   #minimalToggle[aria-pressed="true"] .minimal-knob { background: #6B7280; }
   #minimalToggle[aria-pressed="true"] .minimal-knob::after { left: 17px; }
   #minimalToggle:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  /* CLS: giu cho ke sach dung kich thuoc 18 bai truoc khi catalog ve,
+     tranh #todayStats bi day xuong (Marketing muc 18: CLS mobile 0,249).
+     Mobile 4 hang x 80px + 3 gap 8px = 344px; >=768px 3 hang x 112px
+     + 2 gap = 352px, dung chieu cao sach that (py-6 mobile, h-28 md). */
+  /* Dropdown khoa co dinh be rong cuoi (74px mobile/92px md) de nhan
+     "Dang tai khoa hoc..." khong day nut Chon nhieu bai khi ten khoa ve. */
+  #multiSelectSummary { flex: 1 1 auto; }
+  #bookshelfCard .dropdown { width: 74px; }
+  #bookshelfCard .dropdown-btn { width: 100%; }
+  #bookGrid { min-height: 344px; }
+  .book-skeleton { height: 80px; border-radius: 8px; background: #E5E7EB;
+    animation: book-skeleton-pulse 1.2s ease-in-out infinite; }
+  .dark .book-skeleton { background: #26262A; }
+  @keyframes book-skeleton-pulse { 50% { opacity: .45; } }
+  @media (min-width: 768px) {
+    #bookshelfCard .dropdown { width: 92px; }
+    #bookGrid { min-height: 352px; }
+    .book-skeleton { height: 112px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .book-skeleton { animation: none; }
+  }
   body.study-minimal #bookshelfCard,
   body.study-minimal #writeLinkNote,
   body.study-minimal #writeCol { display: none; }
@@ -670,7 +692,25 @@
           <!-- Dropdown Khóa (gọn, cùng hàng với tiêu đề kệ, góc phải) -->
           <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabel" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Đang tải khóa học… | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
         </div>
-        <div id="bookGrid" class="grid">
+        <div id="bookGrid" class="grid" aria-busy="true">
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
+          <div class="book-skeleton" aria-hidden="true"></div>
         </div>
         <!-- Gáy kệ -->
         <div class="h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-3"></div>
@@ -712,7 +752,7 @@
             <p class="stat-due-num text-[13px] font-medium mt-1">Đến hạn ôn</p>
           </div>
           <div>
-            <p id="statTotal" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
+            <p id="statTotal" data-count="words" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
             <p class="stat-total-num text-[13px] font-medium mt-1">Tổng số từ</p>
           </div>
         </div>
@@ -731,7 +771,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ tổng</p>
-              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng … từ</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng <span data-count="words">…</span> từ</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -886,7 +926,7 @@
         <div id="studyTourCard">
           <div id="studyTourArrow"></div>
           <p id="studyTourStepLabel">Bước 1/9</p>
-          <h3 id="studyTourTitle"></h3>
+          <h3 id="studyTourTitle">Chọn khóa học</h3>
           <p id="studyTourBody"></p>
           <div id="studyTourDots" aria-hidden="true"></div>
           <div id="studyTourBtns">
@@ -1845,6 +1885,14 @@
         var savedStats = JSON.parse(localStorage.getItem("marubatsu-sidebar-stats") || "null");
         if (savedStats && typeof savedStats.total === "number") knownTotal = savedStats.total;
       } catch (e) {}
+      /* So du phong server dien san trong DOM (data-count, tu counts
+       * DB) cung la tong da biet: khong ghi de bang "…" khi catalog
+       * chua tai du (Marketing 14/12). */
+      if (knownTotal === null) {
+        var fbEl = document.getElementById("statTotal");
+        var fbNum = fbEl ? parseInt(String(fbEl.textContent).replace(/[^0-9]/g, ""), 10) : NaN;
+        if (isFinite(fbNum) && fbNum > 0) knownTotal = fbNum;
+      }
       if (knownTotal !== null) {
         setText("statTotal", String(knownTotal));
         setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + String(knownTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " từ");
@@ -4283,6 +4331,7 @@
   }
   function renderBookshelf() {
     var grid = $("bookGrid");
+    grid.removeAttribute("aria-busy");
     grid.innerHTML = "";
     var title = $("shelfTitle");
     if (title && curCourse) setCourseNameSpans(title, curCourse, "Kệ sách – ");

@@ -40,6 +40,7 @@ shell = [
     'assets/sync-modal.js',
     'assets/sw-register.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
+    'assets/img/apple-touch-icon.png', 'favicon.ico',
     'content-only/home.html', 'content-only/study.html',
     'content-only/grammar.html', 'content-only/foundations.html',
     'content-only/kanji.html', 'content-only/ranking.html',

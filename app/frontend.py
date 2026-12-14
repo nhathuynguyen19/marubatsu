@@ -7,8 +7,12 @@ serve.py local, roi chay 2 test doi chieu trong
 `tests/test_static_frontend.py`:
 - ROUTES: duong dan sach -> file .html.
 - OLD_ROUTES + /index + /home: 301 ve route tieng Anh moi.
-- URL .html cu: 301 ve route sach (FILE_TO_ROUTE); .html khong co trong
-  ROUTES thi phuc vu file neu co tren dia.
+- URL .html cu: 301 ve route sach (FILE_TO_ROUTE) va bien the route
+  sach + ".html" (/study.html -> /study) cung 301 mot buoc giu query;
+  .html khong co trong ROUTES thi phuc vu file neu co tren dia.
+- URL trang co gach cheo cuoi/doi (/study/, //study): 301 mot buoc ve
+  canonical khong gach, giu query string; asset/API/content-only/
+  sw.js co gach cheo cuoi khong phuc vu file, khong 301 trang (404).
 - /__version: text/plain max_mtime (repr float), no-store.
 - /__manifest: JSON {version, files} SHA-256 toan bo file, no-store.
 - /sw.js: ten CACHE tu dong theo noi dung ban build (content-addressed,
@@ -130,7 +134,7 @@ _ALLOWED_ASSET_SUFFIXES = {
 
 
 def _is_allowed_rel(rel: str) -> bool:
-    if rel == "sw.js" or rel == "404.html" or rel in ROUTES.values():
+    if rel in {"sw.js", "404.html", "favicon.ico", "google0a6a69bb6f8258bc.html"} or rel in ROUTES.values():
         return True
     if rel.startswith("content-only/") and rel.endswith(".html"):
         return "/" not in rel[len("content-only/"):]
@@ -284,12 +288,13 @@ def _counts_from_request(request: Request | None) -> dict | None:
 
 _COUNT_FALLBACK_RE = re.compile(
     r'(data-count="(courses|lessons|words|occurrences|grammar_points|'
-    r'kanji|foundations|written_characters)">)…(<)'
+    r'kanji|foundations|written_characters)"[^>]*>)…(<)'
 )
 
 
 def _fill_count_fallbacks(data: bytes, counts: dict | None) -> bytes:
-    """Dien so du phong vao than trang /gioi-thieu cho crawler khong JS.
+    """Dien so du phong vao than moi trang HTML cho crawler khong JS
+    (sidebar moi trang app, Home, Study, /gioi-thieu).
 
     Nguon counts la cache backend (database, tai kiem tra 60s/dirty),
     cung nguon meta/OG/JSON-LD — khong ghi cung so trong HTML/source,
@@ -324,8 +329,9 @@ def _serve_html(
     from app.seo import seo_head_tags
 
     counts = _counts_from_request(request)
-    if route == "/gioi-thieu":
-        data = _fill_count_fallbacks(data, counts)
+    # Moi trang HTML (ke content-only/404): dien counts du phong tu
+    # cache backend; JS client ghi de counts dong khi mo trang.
+    data = _fill_count_fallbacks(data, counts)
     head_marker = b"</head>"
     head_idx = data.lower().find(head_marker)
     if head_idx >= 0:
@@ -359,20 +365,56 @@ def _not_found_page(root: Path) -> Response:
     raise HTTPException(status_code=404, detail="Not Found")
 
 
-def _resolve(root: Path, urlpath: str, request: Request | None = None) -> Response:
+def _html_variant_target(urlpath: str) -> str | None:
+    """Canonical cua URL .html: ten file tren dia (FILE_TO_ROUTE, vd
+    /ngu-phap.html -> /grammar) va bien the route sach + ".html"
+    (/study.html -> /study, /terms-of-use.html -> /terms-of-use)."""
+    if not urlpath.endswith(".html"):
+        return None
+    base = urlpath[: -len(".html")]
+    if base in ROUTES and base != "/":
+        return base
+    return FILE_TO_ROUTE.get(urlpath[1:])
+
+
+def _canonical_target(urlpath: str) -> str | None:
+    """Canonical cua 1 duong dan trang (da bo gach cheo cuoi), None neu
+    khong phai trang: route sach tu tham chieu, route cu/.html/index/
+    home ve thang route moi (301 mot buoc, khong chuoi chuyen huong)."""
+    if urlpath in ROUTES and urlpath != "/":
+        return urlpath
+    if urlpath in OLD_ROUTES:
+        return OLD_ROUTES[urlpath]
+    if urlpath == "/index":
+        return "/study"
+    if urlpath == "/home":
+        return "/"
+    return _html_variant_target(urlpath)
+
+
+def _redirect_301(target: str, query: str = "") -> RedirectResponse:
+    return RedirectResponse(
+        url=target + ("?" + query if query else ""), status_code=301
+    )
+
+
+def _resolve(
+    root: Path, urlpath: str, request: Request | None = None
+) -> Response:
     """Giai quyet 1 duong dan nhu serve.py (da bo dau '/' cuoi, tru '/')."""
     if urlpath in ROUTES:
         return _serve_html(root, ROUTES[urlpath], route=urlpath, request=request)
+    query = request.url.query if request is not None else ""
     if urlpath in OLD_ROUTES:
-        return RedirectResponse(url=OLD_ROUTES[urlpath], status_code=301)
+        return _redirect_301(OLD_ROUTES[urlpath], query)
     if urlpath == "/index":
-        return RedirectResponse(url="/study", status_code=301)
+        return _redirect_301("/study", query)
     if urlpath == "/home":
-        return RedirectResponse(url="/", status_code=301)
+        return _redirect_301("/", query)
     if urlpath.endswith(".html"):
-        target = FILE_TO_ROUTE.get(urlpath[1:])
+        target = _html_variant_target(urlpath)
         if target is not None:
-            return RedirectResponse(url=target, status_code=301)
+            return _redirect_301(target, query)
     if urlpath == "/sw.js" and (root / "sw.js").is_file():
         # CACHE tu dong theo ban build: thay placeholder luc phuc vu,
         # khong sua file tren dia (xem build_cache_name).
@@ -435,8 +477,29 @@ def create_frontend_router(root: Path) -> APIRouter:
     @router.get("/{path:path}")
     async def catch_all(path: str, request: Request):
         urlpath = "/" + path
+        if "//" in urlpath:
+            # Gach cheo doi cua trang (//study, /study//,
+            # //terms-of-use.html): 301 mot buoc ve canonical, giu
+            # query. Khong phai trang (API/asset/la) thi xu ly nhu
+            # thuong ben duoi, khong 301 trang.
+            collapsed = re.sub(r"/+", "/", urlpath)
+            target = _canonical_target(collapsed.rstrip("/") or "/")
+            if target is not None:
+                return _redirect_301(target, request.url.query)
         if len(urlpath) > 1 and urlpath.endswith("/"):
-            urlpath = urlpath.rstrip("/")
+            # Gach cheo cuoi: trang 301 mot buoc ve canonical khong
+            # gach, giu query; khong phai trang (asset/API/content-
+            # only/sw.js/la) thi 404 — khong phuc vu file qua ban co
+            # gach cheo, khong 301 trang. API that dang ky truoc
+            # frontend nen khong toi day; chi GET moi vao catch-all,
+            # POST khong bi 301 trang.
+            stripped_path = urlpath.rstrip("/") or "/"
+            target = _canonical_target(stripped_path)
+            if target is not None:
+                return _redirect_301(target, request.url.query)
+            if stripped_path.lstrip("/").startswith(API_PREFIXES):
+                raise HTTPException(status_code=404, detail="Not Found")
+            return _not_found_page(root)
         if urlpath in ROUTES or urlpath in OLD_ROUTES:
             return _resolve(root, urlpath, request)
         # Duong dan API la ma (vd /study/xyz): tra 404 JSON nhu FastAPI.

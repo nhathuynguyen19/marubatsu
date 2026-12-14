@@ -98,6 +98,10 @@ out = []
 for b in uniq:
     body = b['block']
     body = re.sub(r'https://fonts\.gstatic\.com[^)]*', 'fonts/' + b['file'], body)
+    # CLS/font swap: moi @font-face phai co font-display: swap, ke ca
+    # khi CSS nguon thieu (Marketing muc 18).
+    if 'font-display:' not in body:
+        body = body.replace('{', '{\n  font-display: swap;', 1)
     out.append('@font-face' + body)
 open(os.path.join(FE, 'assets', 'fonts.css'), 'w', encoding='utf-8').write(
     '/* Font tu host local — dung offline, khong can Google Fonts. Sinh boi tools/subset-fonts.py. */\n'

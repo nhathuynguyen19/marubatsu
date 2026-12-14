@@ -1,6 +1,6 @@
 <aside id="sidebar" class="hidden md:flex flex-col sticky top-0 h-screen w-[72px] lg:w-[232px] shrink-0 bg-white dark:bg-[#141414] border-r border-[#E8E8E8] dark:border-[#262626] z-30 transition-all duration-200">
-  <a href="/" class="flex items-center gap-3 px-3 lg:px-4 pt-4 pb-2">
-    <img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" class="w-9 h-9 lg:w-10 lg:h-10 shrink-0">
+  <a href="/" aria-label="Về trang chủ" class="flex items-center gap-3 px-3 lg:px-4 pt-4 pb-2">
+    <img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" width="64" height="64" class="w-9 h-9 lg:w-10 lg:h-10 shrink-0">
     <div class="side-logo-text min-w-0">
       <p class="font-fraunces font-semibold text-[17px] leading-tight text-[#1A1A1A] dark:text-[#F5F5F5]">Marubatsu</p>
       <p class="font-mincho font-bold text-[13px] leading-tight text-[#1A1A1A] dark:text-[#F5F5F5]">まるばつ</p>
@@ -37,6 +37,7 @@
       <svg class="w-4 h-4 shrink-0 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span class="side-label theme-label">Tối</span>
     </button>
-    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng … từ · đến hạn …</p>
+    <!-- Tong du phong server dien tu counts DB (data-count); JS ghi de ca dong kem den han cua nguoi dung khi biet. -->
+    <p class="side-total px-1 text-[11px] text-[#9CA3AF] dark:text-[#6B7280]">Tổng <span data-count="words">…</span> từ</p>
   </div>
 </aside>

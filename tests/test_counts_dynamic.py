@@ -55,7 +55,9 @@ def test_seo_counts_dynamic_and_fallback_no_stale():
     assert 'name="twitter:description"' in tags
     assert "2.984" in tags.split("twitter:description")[1].split(">")[0]
     ld = re.search(r'application/ld\+json">(.*?)</script>', tags).group(1)
-    assert "2.984" in json.loads(ld)["description"]
+    graph = json.loads(ld)["@graph"]
+    webpage = next(n for n in graph if n["@type"] == "WebPage")
+    assert "2.984" in webpage["description"]
     # Cache backend chua san: bo so lieu, khong phat so cu.
     fallback = seo_head_tags("/gioi-thieu").decode()
     for stale in STALE + ["74 bài", "891 kanji"]:
@@ -85,10 +87,49 @@ def test_gioi_thieu_static_fallback_filled_by_server():
     assert _fill_count_fallbacks(raw, None) == raw
     broken = _fill_count_fallbacks(raw, {"words": "2984"}).decode()
     assert 'data-count="words">…<' in broken
-    # Chi route gioi-thieu duoc dien khi phuc vu HTML.
+    # Moi route HTML duoc dien khi phuc vu (khong chi /gioi-thieu):
+    # sidebar moi trang app + Home + Study het "…" khong JS.
     frontend = (ROOT / "app/frontend.py").read_text()
-    assert 'route == "/gioi-thieu"' in frontend
+    assert 'if route == "/gioi-thieu":' not in frontend
     assert "_fill_count_fallbacks(data, counts)" in frontend
+
+
+def test_sidebar_home_study_static_fallback_filled_by_server():
+    """Marketing 14/12: 9 trang ngoai /gioi-thieu con counts "…" o
+    sidebar, /study them trong than trang. Server dien counts du phong
+    tu cache backend cho moi trang; JS van ghi de counts dong."""
+    from app.frontend import _fill_count_fallbacks
+
+    pages = [
+        "frontend/home.html", "frontend/index.html",
+        "frontend/ngu-phap.html", "frontend/kien-thuc-nen.html",
+        "frontend/tra-cuu.html", "frontend/bo-sung-tu-vung.html",
+        "frontend/bang-chu-cai.html", "frontend/kanji.html",
+        "frontend/xep-hang.html", "frontend/content-only/study.html",
+        "frontend/content-only/home.html",
+    ]
+    for rel in pages:
+        raw = (ROOT / rel).read_bytes()
+        filled = _fill_count_fallbacks(raw, COUNTS).decode()
+        assert 'data-count="words">2.984<' in filled, rel
+        assert 'data-count="words">…<' not in filled, rel
+    # Sidebar: tong du phong, khong con "den han …" tinh (den han la
+    # so rieng nguoi dung, JS ghi de ca dong khi biet).
+    home = (ROOT / "frontend/home.html").read_text()
+    assert 'Tổng <span data-count="words">…</span> từ' in home
+    assert "đến hạn …" not in home
+    # Study than trang: statTotal + dong tong deu co data-count.
+    study = (ROOT / "frontend/index.html").read_text()
+    assert 'id="statTotal" data-count="words"' in study
+    filled_study = _fill_count_fallbacks(study.encode(), COUNTS).decode()
+    assert 'id="statTotal" data-count="words" class=' in filled_study
+    assert '>2.984</p>' in filled_study
+    assert 'Tổng <span data-count="words">…</span> từ' in study
+    # Counts doi -> so du phong doi theo; cache chua san giu placeholder.
+    raw = (ROOT / "frontend/index.html").read_bytes()
+    refilled = _fill_count_fallbacks(raw, dict(COUNTS, words=4279)).decode()
+    assert 'data-count="words">4.279<' in refilled
+    assert _fill_count_fallbacks(raw, None) == raw
 
 
 def test_client_counts_exact_sequence():
