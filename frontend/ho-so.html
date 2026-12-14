@@ -221,6 +221,18 @@
           </form>
         </section>
 
+        <!-- An khoi bang xep hang (14/12): mac dinh hien cong khai,
+             nguoi dung tu tat de an. -->
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
+          <h2 class="text-lg font-bold">Bảng xếp hạng</h2>
+          <label class="flex items-start gap-3 mt-3 cursor-pointer">
+            <input id="rankingPublicToggle" type="checkbox" class="mt-1 h-5 w-5 shrink-0">
+            <span class="text-sm"><span class="font-semibold">Hiện tôi trên bảng xếp hạng công khai</span><br>
+            <span class="text-[#6B7280] dark:text-[#9CA3AF]">Tắt để ẩn tên, ảnh và điểm khỏi bảng xếp hạng và league công khai. Tiến độ học và điểm của riêng bạn vẫn được giữ.</span></span>
+          </label>
+          <p id="rankingPublicMsg" class="hidden text-sm mt-3"></p>
+        </section>
+
         <!-- Doi mat khau -->
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <h2 class="text-lg font-bold">Đổi mật khẩu</h2>
@@ -508,6 +520,34 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('profileEmail').textContent = user.email || '—';
     document.getElementById('profileUsername').textContent =
       user.username ? '@' + user.username : '—';
+    (function () {
+      var tg = document.getElementById('rankingPublicToggle');
+      var msg = document.getElementById('rankingPublicMsg');
+      if (!tg) return;
+      /* null = mac dinh hien cong khai (Chu tich chot 14/12). */
+      tg.checked = user.ranking_public !== false;
+      tg.addEventListener('change', function () {
+        tg.disabled = true;
+        window.MarubatsuAuth.api('/auth/me/ranking-public', {
+          method: 'PATCH', body: { ranking_public: tg.checked }
+        }).then(function (data) {
+          tg.checked = !data || data.ranking_public !== false;
+          msg.textContent = tg.checked
+            ? 'Đã hiện bạn trên bảng xếp hạng công khai.'
+            : 'Đã ẩn bạn khỏi bảng xếp hạng công khai. Điểm của riêng bạn vẫn được giữ.';
+          msg.className = 'text-sm mt-3 text-green-700 dark:text-green-300';
+          try {
+            var me2 = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+            if (me2) { me2.ranking_public = tg.checked; localStorage.setItem('marubatsu-me', JSON.stringify(me2)); }
+            sessionStorage.removeItem('marubatsu-ranking-snapshot');
+          } catch (e) {}
+        }).catch(function () {
+          tg.checked = !tg.checked;
+          msg.textContent = 'Chưa lưu được lựa chọn, thử lại sau.';
+          msg.className = 'text-sm mt-3 text-red-600 dark:text-red-400';
+        }).finally(function () { tg.disabled = false; });
+      });
+    })();
     /* Chan som chua du 1 ngay: doc username_changed_at /
      * next_username_change_at neu backend tra, khoa form + bao ro
      * thoi diem doi lai duoc. */

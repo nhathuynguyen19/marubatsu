@@ -238,6 +238,10 @@ class RankingEntryOut(BaseModel):
     is_me: bool = False
 
 
+class RankingPublicIn(BaseModel):
+    ranking_public: bool
+
+
 class RankingMeExtraOut(BaseModel):
     league: int = 0
     league_name: str = "Đồng"
@@ -245,6 +249,7 @@ class RankingMeExtraOut(BaseModel):
     goal_target: int = 20
     goal_points: int = 15
     points_to_next_rank: int = 0
+    ranking_public: bool | None = None
 
 
 class RankingOut(BaseModel):
@@ -252,6 +257,9 @@ class RankingOut(BaseModel):
     entries: list[RankingEntryOut] = []
     me: RankingEntryOut | None = None
     me_extra: RankingMeExtraOut | None = None
+    # True khi chính mình đã ẩn: entries không chứa mình, me chỉ
+    # là điểm/hạng tham chiếu riêng để UI hiện rõ trạng thái ẩn.
+    me_hidden: bool = False
 
 
 class RankingAllOut(BaseModel):
@@ -896,6 +904,7 @@ class UserOut(_Out):
     role: str
     email_verified_at: datetime | None = None
     avatar_url: str | None = None
+    ranking_public: bool | None = None
     is_activated: bool = True
     created_at: datetime | None = None
     # Denormalized từ user_study_state scope "study" ở /auth/me;

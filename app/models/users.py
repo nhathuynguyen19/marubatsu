@@ -82,6 +82,12 @@ class User(Base):
     # V14: tên hiển thị không bắt buộc, cho phép NULL, đổi sau.
     name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    # V35: hiện công khai trên bảng xếp hạng. NULL = mặc định hiện
+    # công khai (Chủ tịch chốt 14/12); chỉ False (người dùng tự tắt
+    # trong Hồ sơ) mới ẩn khỏi bảng/league công khai.
+    ranking_public: Mapped[bool | None] = mapped_column(
+        Boolean, nullable=True
+    )
     tour_seen: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
     )
