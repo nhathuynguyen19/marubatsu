@@ -2,7 +2,7 @@
   "altcha.min.js": "altcha.min.292546cf3685.js",
   "app.css": "app.f4da3757d561.css",
   "auth.js": "auth.6b3781e6e5f2.js",
-  "chatbot.js": "chatbot.d18fb912be6e.js",
+  "chatbot.js": "chatbot.24f0c03cc127.js",
   "fonts.css": "fonts.b2eb9a0a6687.css",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2",
@@ -150,12 +150,12 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
   "kanji-modal.js": "kanji-modal.9c3b1edefcc2.js",
-  "layout.js": "layout.62b722ab5300.js",
+  "layout.js": "layout.d919d4fa99c8.js",
   "offline-data.js": "offline-data.a5c6c7457020.js",
   "search.js": "search.6e4edc983b38.js",
   "sha256.js": "sha256.3135bfe27309.js",
   "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.8491fdd1753a.js",
   "sync-modal.js": "sync-modal.7160970ddda8.js",
-  "tab-shell.js": "tab-shell.1a2422c363bf.js"
+  "tab-shell.js": "tab-shell.d97f73764839.js"
 }

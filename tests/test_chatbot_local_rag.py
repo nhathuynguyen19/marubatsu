@@ -743,11 +743,11 @@ def test_tab_shell_does_not_swallow_deep_link_query():
 
 
 def test_settings_replaces_chat_no_composer_overlap():
-    """Mock kien truc moi: Cai dat la drawer phai min(400px,100vw),
-    mobile full-width, tu cuon; composer khong bi form de len."""
+    """Mock kien truc moi: Cai dat overlay min(400px,100%) trong panel gon,
+    mobile bottom sheet full-width, tu cuon; composer khong bi form de len."""
     src = CHATBOT_JS.read_text(encoding="utf-8")
-    assert ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw)" in src
-    assert ".mb-settings{width:100vw}" in src
+    assert ".mb-settings{position:absolute;top:0;right:0;bottom:0;width:min(400px,100%)" in src
+    assert "height:min(82dvh,720px)" in src
     assert ".mb-settings-body{overflow-y:auto" in src
     assert "panel.classList.toggle('mb-settings-open', open)" in src
     assert ".mb-chat-scroll{flex:1;min-height:0;overflow-y:auto" in src

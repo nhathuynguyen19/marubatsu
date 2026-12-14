@@ -66,7 +66,7 @@
     '/add-words': 'add-words', '/kana': 'kana',
     '/chatbot': 'chatbot', '/admin': 'admin', '/profile': 'profile'
   };
-  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'];
+  var STUDY_GROUP = ['vocab', 'grammar', 'foundations', 'kanji', 'kana'];
 
   function normalize(path) {
     var p = (path || '').split('?')[0].split('#')[0];

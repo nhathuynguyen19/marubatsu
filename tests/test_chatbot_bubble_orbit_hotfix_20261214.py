@@ -2,8 +2,7 @@
 
 Bo span orbit o bubble + brand topbar chatbot, thu bubble, GIF sat
 vien khong nen/vien thua sang+toi. Giu idle/working B, reduced-motion
-PNG, alt rong/aria-hidden/aria-live, focus/Tab/nhan nut. Tab mobile bottomnav duoc bo orbit rieng o hotfix 22:17
-(test_chatbot_tabbar_orbit_hotfix_20261214.py).
+PNG, alt rong/aria-hidden/aria-live, focus/Tab/nhan nut. Chuan 15/12 bong bong mobile 54px, tablet/desktop 48px.
 """
 import os
 import re
@@ -34,11 +33,12 @@ def test_no_orbit_span_in_bubble_or_brand_topbar():
 
 
 def test_bubble_smaller_gif_flush_no_disc_border():
-    m = re.search(r'#mbChatBubble\{position:fixed;right:24px;bottom:24px;([^}]*)\}', JS)
+    m = re.search(r'#mbChatBubble\{position:fixed;right:16px;bottom:calc\(76px \+ env\(safe-area-inset-bottom,0px\)\);([^}]*)\}', JS)
     assert m, 'bubble rule'
     bubble = m.group(1)
-    # Thu tu 56px xuong 48px (van >=44px vung bam).
-    assert 'width:48px;height:48px' in bubble
+    # Mobile 54px tren tabbar; tablet/desktop 48px goc duoi.
+    assert 'width:54px;height:54px' in bubble
+    assert '#mbChatBubble{right:24px;bottom:24px;width:48px;height:48px' in JS
     assert 'width:56px' not in JS
     # Khong dia nen/vien/bong tao border den dark / trang light.
     assert 'background:transparent' in bubble
