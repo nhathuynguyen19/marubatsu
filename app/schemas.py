@@ -201,6 +201,12 @@ class ChangeUsernameIn(BaseModel):
     username: str
 
 
+class ChangeDisplayNameIn(BaseModel):
+    # Ten hien thi (user.name, toi da 100 ky tu o DB): khong duy
+    # nhat, khong cooldown nhu username; rong/None = xoa ve NULL.
+    name: str | None = None
+
+
 class SidebarStateIn(BaseModel):
     sidebar_is_collapsed: bool
 

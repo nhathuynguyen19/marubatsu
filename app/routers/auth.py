@@ -40,6 +40,7 @@ from app.rate_limit import (
     limiter,
 )
 from app.schemas import (
+    ChangeDisplayNameIn,
     ChangePasswordIn,
     ChangeUsernameIn,
     CreateUserIn,
@@ -265,6 +266,20 @@ async def me(
         out.current_course_id = state.current_course_id
         out.current_lesson_id = state.current_lesson_id
     return out
+
+
+@router.patch("/me/display-name", response_model=UserOut)
+async def change_display_name(
+    body: ChangeDisplayNameIn,
+    user: User = Depends(get_current_user),
+    auth: AuthService = Depends(get_auth_service),
+):
+    """Doi ten hien thi (user.name): khong duy nhat/cooldown,
+    toi da 100 ky tu, rong = xoa. Username giu nguyen."""
+    updated = await auth.change_display_name(
+        user_id=user.id, name=body.name
+    )
+    return UserOut.model_validate(updated)
 
 
 @router.patch("/me/username", response_model=UserOut)
