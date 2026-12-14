@@ -325,6 +325,58 @@
   .dark .stat-waiting-num { color: #CBD5E1; }
   .stat-total-num { color: #374151; }
   .dark .stat-total-num { color: #D1D5DB; }
+  /* Cach xep lich on (Chu tich chon B 00:58 15/12): chi dong nho duoi
+     thanh tien do/chu thich trong the #todayStats, khong dau ? canh
+     Den han, khong Home, Minimal an theo the tien do. Vung cham 44px. */
+  #reviewScheduleBtn { display: inline-flex; align-items: center; gap: 4px;
+    min-height: 44px; margin-top: 2px; padding: 6px 2px; border: 0;
+    background: transparent; color: #4B5563; font-size: 12.5px;
+    font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #reviewScheduleBtn:hover { color: #2F4B7C; }
+  .dark #reviewScheduleBtn { color: #D1D5DB; }
+  .dark #reviewScheduleBtn:hover { color: #8AA6D6; }
+  #reviewScheduleBtn:focus-visible { outline: 3px solid #2F4B7C; outline-offset: 2px; border-radius: 8px; }
+  .dark #reviewScheduleBtn:focus-visible { outline-color: #8AA6D6; }
+  #reviewScheduleBtn .rs-chev { font-size: 15px; line-height: 1; opacity: .75; }
+  body.study-minimal #reviewScheduleBtn { display: none; }
+  #reviewScheduleModal { position: fixed; inset: 0; z-index: 95; display: none;
+    align-items: end; justify-items: center; padding: 10px;
+    background: rgba(15,23,42,.52); }
+  #reviewScheduleModal.open { display: grid; }
+  @media (min-width: 768px) { #reviewScheduleModal { align-items: center; } }
+  .rs-dialog { background: #FFFFFF; color: #1A1A1A; width: min(560px, 100%);
+    max-height: min(calc(100dvh - 20px), 820px); overflow: auto;
+    border-radius: 22px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.28);
+    animation: rsRise .22s ease-out; }
+  .dark .rs-dialog { background: #1C1C1E; color: #F5F5F5; }
+  @keyframes rsRise { from { transform: translateY(14px); opacity: .4; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .rs-dialog { animation: none; } }
+  .rs-head { display: flex; gap: 14px; align-items: flex-start; }
+  .rs-dialog h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+  .rs-lead { color: #4B5563; line-height: 1.45; font-size: 14.5px; margin: 8px 0 0; }
+  .dark .rs-lead { color: #D1D5DB; }
+  #reviewScheduleClose { margin-left: auto; width: 44px; height: 44px; flex: none;
+    border-radius: 999px; border: 1px solid #E5E7EB; background: transparent;
+    color: inherit; cursor: pointer; font-size: 18px; }
+  .dark #reviewScheduleClose { border-color: #2A2A2A; }
+  #reviewScheduleClose:focus-visible, #reviewScheduleOk:focus-visible {
+    outline: 3px solid #2F4B7C; outline-offset: 2px; }
+  .dark #reviewScheduleClose:focus-visible, .dark #reviewScheduleOk:focus-visible { outline-color: #8AA6D6; }
+  .rs-points { display: grid; gap: 0; font-size: 14.5px; margin: 16px 0 0;
+    padding: 0; list-style: none; border-top: 1px solid #EDEDED; }
+  .dark .rs-points { border-top-color: #262626; }
+  .rs-points li { display: grid; grid-template-columns: 112px 1fr; gap: 14px;
+    line-height: 1.5; padding: 12px 2px; border-bottom: 1px solid #EDEDED; }
+  .dark .rs-points li { border-bottom-color: #262626; }
+  @media (max-width: 640px) { .rs-points li { grid-template-columns: 96px 1fr; gap: 12px; } }
+  .rs-points b { font-size: 13.5px; color: #2F4B7C; }
+  .dark .rs-points b { color: #8AA6D6; }
+  .rs-reassure { margin: 14px 0 0; line-height: 1.55; color: #4B5563; font-size: 14px; }
+  .dark .rs-reassure { color: #D1D5DB; }
+  #reviewScheduleOk { width: 100%; min-height: 48px; margin-top: 13px; border: 0;
+    border-radius: 13px; background: #2F4B7C; color: #FFFFFF; padding: 11px;
+    font-size: 15px; font-weight: 800; cursor: pointer; }
+  #reviewScheduleOk:hover { background: #243A61; }
   /* Dong cach doc – romaji – nghia an truoc khi cham: chi con gach cham. */
   .reading-hidden { border-bottom: 2px dotted #D8D5CE; min-height: 1.5em; }
   .dark .reading-hidden { border-color: #3A3A3A; }
@@ -915,8 +967,28 @@
             <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50 · chưa tới hạn</span>
             <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc · chưa tới hạn</span>
           </p>
+          <button type="button" id="reviewScheduleBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reviewScheduleModal">Cách xếp lịch ôn <span class="rs-chev" aria-hidden="true">›</span></button>
         </div>
       </section>
+
+      <div id="reviewScheduleModal" hidden>
+        <section class="rs-dialog" role="dialog" aria-modal="true" aria-labelledby="reviewScheduleTitle" aria-describedby="reviewScheduleLead">
+          <div class="rs-head">
+            <div>
+              <h2 id="reviewScheduleTitle">Cách xếp lịch ôn</h2>
+              <p class="rs-lead" id="reviewScheduleLead">Mỗi từ được hẹn gặp lại khi trí nhớ bắt đầu phai, nhưng chưa quên hẳn. Ôn vào lúc đó giúp nhớ lâu hơn mà không phải lặp lại quá thường xuyên.</p>
+            </div>
+            <button type="button" id="reviewScheduleClose" aria-label="Đóng giải thích">✕</button>
+          </div>
+          <ul class="rs-points">
+            <li><b>Nhớ chắc</b><span>Lần ôn tiếp theo được đẩy xa hơn. Từ càng ổn định, lịch càng thưa.</span></li>
+            <li><b>Chưa chắc</b><span>Từ sẽ quay lại sớm hơn để được củng cố trước khi quên hẳn.</span></li>
+            <li><b>Không phải khoản nợ</b><span>“Đến hạn” chỉ là thời điểm nên ôn, không phải học lại từ đầu. Bạn không cần xử lý hết trong một lần.</span></li>
+          </ul>
+          <p class="rs-reassure">Lúc mới học, nhiều từ đến hạn là bình thường vì chúng chưa ổn định. Khi trí nhớ chắc dần, số lần gặp lại sẽ giảm.</p>
+          <button type="button" id="reviewScheduleOk">Đã hiểu</button>
+        </section>
+      </div>
 
       <!-- Thẻ học -->
       <section id="studyCard" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
@@ -7048,6 +7120,52 @@
     });
     var minToggle = $("minimalToggle");
     if (minToggle) minToggle.addEventListener("click", function () { loadUserInteracted = true; setMinimalMode(!minimalMode); });
+    /* Cach xep lich on B (00:58 15/12): dong nho duoi tien do mo modal
+       giai thich gon; focus nut dong, Tab trap, Escape/cham nen/X/Da hieu
+       dong, tra focus nut mo, khoa cuon nen roi khoi phuc. */
+    var rsBtn = $("reviewScheduleBtn"), rsModal = $("reviewScheduleModal");
+    var rsLastFocus = null, rsPrevOverflow = "";
+    function openReviewSchedule() {
+      if (!rsModal || rsModal.classList.contains("open")) return;
+      rsLastFocus = document.activeElement;
+      rsPrevOverflow = document.body.style.overflow;
+      rsModal.hidden = false;
+      rsModal.classList.add("open");
+      document.body.style.overflow = "hidden";
+      if (rsBtn) rsBtn.setAttribute("aria-expanded", "true");
+      var closeBtn = $("reviewScheduleClose");
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeReviewSchedule() {
+      if (!rsModal || !rsModal.classList.contains("open")) return;
+      rsModal.classList.remove("open");
+      rsModal.hidden = true;
+      document.body.style.overflow = rsPrevOverflow;
+      if (rsBtn) rsBtn.setAttribute("aria-expanded", "false");
+      if (rsLastFocus && rsLastFocus.focus) rsLastFocus.focus();
+      else if (rsBtn) rsBtn.focus();
+    }
+    if (rsBtn) rsBtn.addEventListener("click", openReviewSchedule);
+    var rsClose = $("reviewScheduleClose"), rsOk = $("reviewScheduleOk");
+    if (rsClose) rsClose.addEventListener("click", closeReviewSchedule);
+    if (rsOk) rsOk.addEventListener("click", closeReviewSchedule);
+    if (rsModal) {
+      rsModal.addEventListener("click", function (e) {
+        if (e.target === rsModal) closeReviewSchedule();
+      });
+      rsModal.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.preventDefault(); closeReviewSchedule(); return; }
+        if (e.key !== "Tab") return;
+        var focusables = rsModal.querySelectorAll("button");
+        if (!focusables.length) return;
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      });
+    }
     applyMinimalMode();
     bindCardFlipGesture(); // giu xem / bam nhanh lat the tren khoi tu
     bindCopyButtons(); // mot nut sao chep cach doc sau khi hien, khong lat/chuyen trang thai
