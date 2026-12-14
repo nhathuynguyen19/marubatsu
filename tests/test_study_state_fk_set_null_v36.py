@@ -40,3 +40,11 @@ def test_migration_v36_merges_v35_heads_and_set_null():
     assert "ix_user_study_state_{column}" in text
     # Drop FK cũ theo pg_constraint vì tên FK inline không chắc.
     assert "pg_constraint" in text
+
+
+def test_migration_v36_no_bind_param_inside_do_block():
+    # Regression deploy 14/12: asyncpg InterfaceError server expects
+    # 0 arguments khi bind :column trong DO $$.
+    text = MIGRATION.read_text(encoding="utf-8")
+    assert "bindparams" not in text
+    assert ":column" not in text
