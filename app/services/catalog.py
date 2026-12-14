@@ -1416,8 +1416,12 @@ class DefaultCatalogService(ServiceBase):
     async def get_character(
         self, character: str
     ) -> WrittenCharacter | None:
+        # Chuan hoa khoa tra cuu nhu duong ghi cap tu (#811/#812):
+        # truy van thua khoang trang hai dau hoac dang NFD (ka +
+        # dakuten ket hop) van khop ky tu viet dang NFC.
         return await self._characters.get_by_character(
-            character, only_public=True
+            unicodedata.normalize("NFC", character.strip()),
+            only_public=True,
         )
 
     async def list_characters_of_lesson(
