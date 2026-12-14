@@ -294,13 +294,26 @@ class DefaultGradingService(ServiceBase):
             if (
                 client_event_id
                 and existing is not None
-                and self._grade_history is not None
-                and await self._grade_history.has_event(
-                    user_id, client_event_id
+                and (
+                    (
+                        self._grade_history is not None
+                        and await self._grade_history.has_event(
+                            user_id, client_event_id
+                        )
+                    )
+                    or (
+                        word_id is not None
+                        and not word_deleted
+                        and self._ranking is not None
+                        and await self._ranking.has_grade_event(
+                            user_id, client_event_id
+                        )
+                    )
                 )
             ):
                 # Retry cùng client_event_id (response lần đầu mất):
-                # lịch sử đã ghi, tiến độ/điểm không áp lần hai.
+                # lịch sử/điểm đã dedupe, tiến độ cũng không áp lần hai —
+                # reps/last_marked_at/FSRS giữ nguyên lần chấm thật.
                 return existing
             ever_known = existing.ever_known if existing is not None else False
             if grade == "hard" and ever_known:
