@@ -67,6 +67,7 @@ jobs:
           tests/test_cls_skeleton_images_regression.py
           tests/test_heading_order_regression.py
           tests/test_icon_logo_tight_crop_regression.py
+          tests/test_home_guest_hero_a_regression.py
           tests/test_gsc_cando_release.py
           tests/test_kana_strokes_kanjivg_regression.py
           tests/test_headings_h1_h6_fraunces_regression.py
