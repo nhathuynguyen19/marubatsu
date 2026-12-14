@@ -39,6 +39,7 @@ jobs:
           tests/test_sync_custom_ghost_lesson.py
           tests/test_sync_custom_nfc.py
           tests/test_word_by_pair_nfc.py
+          tests/test_character_lookup_nfc.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py
