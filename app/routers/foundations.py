@@ -48,7 +48,7 @@ async def create_foundation(
 async def list_foundations(
     is_deleted: bool | None = None,
     limit: int | None = Query(None, ge=1, le=10000),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
 ):

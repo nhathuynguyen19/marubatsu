@@ -518,7 +518,7 @@ async def delete_own_account(
 
 @router.get("/admin/users", response_model=list[UserOut])
 async def list_users(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     claims: AccessClaims = Depends(require_admin),
     auth: AuthService = Depends(get_auth_service),

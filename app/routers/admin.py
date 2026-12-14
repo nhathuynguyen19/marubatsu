@@ -67,7 +67,7 @@ async def reload_cache(
 @router.get("/audit-log")
 async def get_audit_log(
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     claims: AccessClaims = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ):
@@ -94,7 +94,7 @@ async def get_audit_log(
 async def get_db_audit_log(
     request: Request,
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     table_name: str | None = Query(None, max_length=63),
     action: str | None = Query(None, max_length=10),
     row_pk: str | None = Query(None, max_length=512),
@@ -154,7 +154,7 @@ async def get_db_audit_log(
 @router.get("/abuse-alerts")
 async def get_abuse_alerts(
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     only_unreviewed: bool = Query(False),
     claims: AccessClaims = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
