@@ -420,11 +420,94 @@ class PostgresGrammarPointRepository(
             selectinload(GrammarPoint.source),
         )
 
-    async def get_by_id(self, entity_id, **kwargs):
-        point = await super().get_by_id(entity_id, **kwargs)
+    async def get_by_id(
+        self,
+        entity_id,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ):
+        # Mọi đường đọc GrammarPoint phải eager-load extras V28 như
+        # list_by_course. Trước đây get_by_id/list chung không nạp
+        # quan hệ, property examples_list/source_title nuốt lỗi
+        # lazy-load async/detached thành []/None nên /catalog/full
+        # mất ví dụ + nguồn dù DB và /catalog/grammar đủ dữ liệu.
+        stmt = self._eager(
+            select(GrammarPoint)
+            .where(self._pk_filter(entity_id))
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+        )
+        point = (
+            await self._session.execute(stmt)
+        ).scalar_one_or_none()
         if point is not None:
             await self._attach_foundations([point])
         return point
+
+    async def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        """Danh sách chung cho catalog full/delta, sync và RAM cache.
+
+        Giữ nguyên lọc hiển thị + thứ tự khóa chính của repository
+        chung; chỉ thêm eager-load extras V28 và foundations để bản
+        ORM giữ trong RAM serialize đủ examples_list/source_title/
+        tags/relation_ids/foundation_ids sau khi session đóng.
+        """
+        stmt = self._eager(
+            select(GrammarPoint)
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        await self._attach_foundations(rows)
+        return rows
+
+    async def get_many_by_ids(
+        self,
+        entity_ids,
+        *,
+        include_deleted: bool = False,
+        include_inactive: bool = False,
+        only_public: bool = False,
+    ) -> list[GrammarPoint]:
+        if not entity_ids:
+            return []
+        stmt = self._eager(
+            select(GrammarPoint)
+            .where(GrammarPoint.id.in_(entity_ids))
+            .where(
+                *self._visibility_filters(
+                    include_deleted=include_deleted,
+                    include_inactive=include_inactive,
+                    only_public=only_public,
+                )
+            )
+        )
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        await self._attach_foundations(rows)
+        return rows
 
     async def _attach_foundations(self, points) -> None:
         if not points:
@@ -652,7 +735,7 @@ class PostgresGrammarPointRepository(
         include_deleted: bool = False,
         include_inactive: bool = False,
     ) -> list[GrammarPoint]:
-        stmt = (
+        stmt = self._eager(
             select(GrammarPoint)
             .where(GrammarPoint.canonical_point_id == canonical_point_id)
             .where(
@@ -665,7 +748,9 @@ class PostgresGrammarPointRepository(
             .offset(offset)
             .limit(limit)
         )
-        return list((await self._session.execute(stmt)).scalars().all())
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        await self._attach_foundations(rows)
+        return rows
 
     async def version_stats(
         self, *, only_public: bool = False
