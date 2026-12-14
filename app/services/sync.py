@@ -52,6 +52,7 @@ Ghi chú về mốc thời gian:
 from __future__ import annotations
 
 import logging
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -553,8 +554,15 @@ class DefaultSyncService(ServiceBase):
             )
         } if lesson_ids else set()
         for item in custom_words or []:
-            written = item.written_form.strip()
-            reading = item.reading.strip()
+            # Chuan hoa NFC nhu duong tao/sua tu tu tao (words.py):
+            # cap NFD (ka + dakuten ket hop) va NFC la cung mot cap,
+            # khong chuan hoa thi thanh hai dong custom trung nhau.
+            written = unicodedata.normalize(
+                "NFC", item.written_form.strip()
+            )
+            reading = unicodedata.normalize(
+                "NFC", item.reading.strip()
+            )
             if not written or not reading:
                 continue
             existing = await self._custom_words.get_by_user_pair(
