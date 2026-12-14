@@ -118,12 +118,14 @@ def test_sidebar_home_study_static_fallback_filled_by_server():
     home = (ROOT / "frontend/home.html").read_text()
     assert 'Tổng <span data-count="words">…</span> từ' in home
     assert "đến hạn …" not in home
-    # Study than trang: statTotal + dong tong deu co data-count.
+    # Study than trang: statTotal la tong TOAN BO gom tu tu tao nen
+    # khong gan data-count words (counts catalog khong ghi de); dong
+    # tong van co data-count du phong catalog truoc khi JS render.
     study = (ROOT / "frontend/index.html").read_text()
-    assert 'id="statTotal" data-count="words"' in study
+    assert 'id="statTotal" class=' in study
+    assert 'id="statTotal" data-count="words"' not in study
     filled_study = _fill_count_fallbacks(study.encode(), COUNTS).decode()
-    assert 'id="statTotal" data-count="words" class=' in filled_study
-    assert '>2.984</p>' in filled_study
+    assert 'data-count="words">2.984<' in filled_study
     assert 'Tổng <span data-count="words">…</span> từ' in study
     # Counts doi -> so du phong doi theo; cache chua san giu placeholder.
     raw = (ROOT / "frontend/index.html").read_bytes()

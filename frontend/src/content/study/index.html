@@ -276,9 +276,10 @@
   .dark .grade-status--bad { background-color: #450A0A; color: #FCA5A5; }
   .dark .grade-status--forgotten { background-color: #3B0764; color: #D8B4FE; }
   .bar-due { background-color: #C93A1D; }
+  .bar-waiting { background-color: #64748B; }
+  .dark .bar-waiting { background-color: #94A3B8; }
   .bar-half { background-color: #EAB308; }
   .bar-known { background-color: #16A34A; }
-  .bar-notdue { background-color: #9CA3AF; }
   /* Chuan mau so lieu (Chu tich 11/12): Da thuoc xanh la, Thuoc 50-50
      vang, Den han on do, Tong so tu trung tinh — ap nhat quan so lon,
      nhan duoi so, cham + chu chu thich; thanh tien do dung bar-* tren.
@@ -289,6 +290,8 @@
   .dark .stat-half-num { color: #FBBF24; }
   .stat-due-num { color: #C93A1D; }
   .dark .stat-due-num { color: #F87171; }
+  .stat-waiting-num { color: #475569; }
+  .dark .stat-waiting-num { color: #CBD5E1; }
   .stat-total-num { color: #374151; }
   .dark .stat-total-num { color: #D1D5DB; }
   /* Dong cach doc – romaji – nghia an truoc khi cham: chi con gach cham. */
@@ -686,51 +689,51 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
           <div>
             <p id="statKnown" class="stat-known-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
-            <p class="stat-known-num text-[13px] font-medium mt-1">Đã thuộc</p>
+            <p class="stat-known-num text-[13px] font-medium mt-1">Đã thuộc · chưa tới hạn</p>
           </div>
           <div>
             <p id="statHalf" class="stat-half-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
-            <p class="stat-half-num text-[13px] font-medium mt-1">Thuộc 50-50</p>
+            <p class="stat-half-num text-[13px] font-medium mt-1">Thuộc 50-50 · chưa tới hạn</p>
           </div>
           <div>
             <p id="statDue" class="stat-due-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
-            <p class="stat-due-num text-[13px] font-medium mt-1">Đến hạn ôn</p>
+            <p class="stat-due-num text-[13px] font-medium mt-1">Đến hạn ôn · toàn bộ</p>
           </div>
           <div>
-            <p id="statTotal" data-count="words" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
-            <p class="stat-total-num text-[13px] font-medium mt-1">Tổng số từ</p>
+            <p id="statTotal" class="stat-total-num text-[28px] md:text-[32px] leading-none font-bold">…</p>
+            <p class="stat-total-num text-[13px] font-medium mt-1">Tổng số từ · gồm từ tự tạo</p>
           </div>
         </div>
         <div class="mt-4 space-y-3">
           <div>
             <div class="flex items-baseline justify-between gap-2">
-              <p class="text-[13px] font-semibold">Tiến độ bài</p>
-              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn</p>
+              <p class="text-[13px] font-semibold">Tiến độ bài đã chọn</p>
+              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · 0 chưa tới hạn</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="lessonBarDue" class="h-full bar-due" style="width:0%"></div>
+              <div id="lessonBarWaiting" class="h-full bar-waiting" style="width:0%"></div>
               <div id="lessonBarHalf" class="h-full bar-half" style="width:0%"></div>
               <div id="lessonBarKnown" class="h-full bar-known" style="width:0%"></div>
-              <div id="lessonBarNotDue" class="h-full bar-notdue" style="width:0%"></div>
             </div>
           </div>
           <div>
             <div class="flex items-baseline justify-between gap-2">
-              <p class="text-[13px] font-semibold">Tiến độ tổng</p>
-              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · Tổng <span data-count="words">…</span> từ</p>
+              <p class="text-[13px] font-semibold">Tiến độ toàn bộ</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · 0 chưa tới hạn · Tổng <span data-count="words">…</span> từ gồm từ tự tạo</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
+              <div id="totalBarWaiting" class="h-full bar-waiting" style="width:0%"></div>
               <div id="totalBarHalf" class="h-full bar-half" style="width:0%"></div>
               <div id="totalBarKnown" class="h-full bar-known" style="width:0%"></div>
-              <div id="totalBarNotDue" class="h-full bar-notdue" style="width:0%"></div>
             </div>
           </div>
           <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
             <span class="stat-due-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-due"></span>Đến hạn</span>
-            <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50</span>
-            <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc</span>
-            <span class="inline-flex items-center gap-1.5 font-medium" aria-label="Chưa thuộc hoặc quên, chưa tới ngày ôn"><span class="w-2.5 h-2.5 rounded-full bar-notdue"></span>Chưa tới ngày</span>
+            <span class="stat-waiting-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-waiting"></span>Chưa thuộc/Quên · chưa tới hạn</span>
+            <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50 · chưa tới hạn</span>
+            <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc · chưa tới hạn</span>
           </p>
         </div>
       </section>
@@ -1637,53 +1640,28 @@
     });
     persistLocalCaches();
   }
-  /* Thẻ tiến độ #todayStats (sửa 10/12 theo lỗi anh báo 15:20 — trước đây
-   * thẻ chỉ là HTML tĩnh, không có JS nào cập nhật nên chấm xong vẫn 0 mãi;
-   * Code Business kiểm chứng API đúng 15/15 nên lỗi ở phía UI này).
-   * renderTodayStats() tính lại số liệu từ gradeCache (đã gộp tiến độ
-   * server lúc load, ý 17 — guest chỉ cache, đã đăng nhập thì cache +
-   * server đã merge) rồi vẽ lại thẻ; gọi sau khi load trang (selectLesson)
-   * VÀ sau mỗi lần chấm (handler chấm, postGrade xong, syncNow xong) VÀ
-   * khi preload tải xong catalog — không cần reload trang.
-   * Định nghĩa (phân hoạch: mỗi từ đã chấm thuộc đúng 1 nhóm):
-   * - "Đã thuộc" = mastery 'known' VÀ chưa đến hạn (§2.5).
-   * - "Thuộc 50-50" = mastery 'half'.
-   * - "Đến hạn ôn" = đến hạn theo §2.5 (now >= last_marked_at +
-   *   round(S) ngày) HOẶC mastery 'unknown'/'forgotten' (chưa thuộc hay
-   *   quên thì luôn cần ôn lại). Từ 'half' cũng luôn nằm trong hàng đợi
-   *   (§4.2 neverKnown) nhưng thẻ tách riêng thành đoạn vàng để đoạn
-   *   vàng có ý nghĩa — "Đến hạn ôn" ở đây không đếm lại từ 'half'.
-   * - "Tổng số từ" = số từ kho PHÂN BIỆT trong catalog đã tải
-   *   (wordsByLesson), chỉ cập nhật khi catalog đã tải đủ mọi khóa; trước
-   *   đó giữ "…". DB sau dedup có 2395 từ chính (vocab.json ghi 2426 là
-   *   trước dedup) — KHÔNG ghi cứng 2426 nữa (kết luận Backend 15:20).
-   *   Từ tự tạo (c:) không tính vào thẻ (không nằm trong từ kho).
-   * - Thanh "Tiến độ bài": tỉ lệ trên tổng từ của bài hiện tại; thanh
-   *   "Tiến độ tổng": tỉ lệ trên tổng số từ kho. Phần còn lại của thanh
-   *   là từ chưa chấm (track trống). */
-  function statsIntervalDays(stability) {
-    var s = parseFloat(stability);
-    if (!(s > 0)) return 1;
-    var iv = Math.round(s);
-    if (iv < 1) iv = 1;
-    if (iv > 36500) iv = 36500;
-    return iv;
-  }
+  /* Thẻ tiến độ #todayStats: renderTodayStats() tính lại từ gradeCache
+   * sau load/chấm/sync/catalog, không reload.
+   * MỘT định nghĩa Đến hạn FSRS thật (Chủ tịch chốt 22:31 14/12/2026),
+   * dùng chung predicate window.MarubatsuDue.entryDue ở layout.js cho
+   * Home/sidebar/thẻ này/bộ lọc Hàng đợi: có tiến độ và tới ngày ôn,
+   * mọi mastery gồm half + từ tự tạo. Phân hoạch 4 nhóm rời nhau:
+   * due (tới ngày) / known chưa tới hạn / half chưa tới hạn /
+   * waiting = unknown/forgotten chưa tới ngày. Tổng toàn bộ =
+   * từ Kho phân biệt + từ tự tạo không trùng từ Kho; bài đã chọn =
+   * collectSelectedWords() đã khử occurrence trùng và gồm custom gắn bài. */
   function statsEntryDue(e) {
-    if (!e || !e.last_marked_at) return true; // không rõ ngày -> tính là đến hạn (an toàn)
-    var t = Date.parse(e.last_marked_at);
-    if (!t) return true;
-    return Date.now() >= t + statsIntervalDays(e.stability) * 86400000;
+    return window.MarubatsuDue.entryDue(e);
   }
-  function statsBucket(e) { // 4 nhom roi nhau, Den han = FSRS that moi mastery (Chu tich 22:31)
+  function statsBucket(e) { // 'known' | 'half' | 'due' | 'waiting' | null
     if (!e) return null;
     if (statsEntryDue(e)) return "due";
-    if (e.mastery_level === "half") return "half";
     if (e.mastery_level === "known") return "known";
-    return "notdue"; // unknown/forgotten chua toi ngay on
+    if (e.mastery_level === "half") return "half";
+    return "waiting";
   }
   function statsCountsForWords(list) {
-    var c = { known: 0, half: 0, due: 0, notdue: 0, total: 0 };
+    var c = { known: 0, half: 0, due: 0, waiting: 0, total: 0 };
     (list || []).forEach(function (w) {
       if (!w) return;
       var kind = wordKind(w);
@@ -1695,9 +1673,9 @@
     return c;
   }
   function statsGlobalCounts() {
-    var c = { known: 0, half: 0, due: 0, notdue: 0 };
+    var c = { known: 0, half: 0, due: 0, waiting: 0 };
     Object.keys(gradeCache).forEach(function (k) {
-      if (k.charAt(0) !== "w" && k.charAt(0) !== "c") return; // tu kho + tu tao thong nhat
+      if (!((k.charAt(0) === "w" || k.charAt(0) === "c") && k.charAt(1) === ":")) return;
       var b = statsBucket(gradeCache[k]);
       if (b) c[b]++;
     });
@@ -1714,15 +1692,46 @@
     }
     return true;
   }
-  function catalogTotalWords() {
+  function catalogWordIdSet() {
     var seen = {};
-    var n = 0;
     Object.keys(wordsByLesson).forEach(function (lid) {
       (wordsByLesson[lid] || []).forEach(function (w) {
-        if (w && w.id && !seen[w.id]) { seen[w.id] = true; n++; }
+        if (w && w.id) seen[w.id] = true;
       });
     });
+    return seen;
+  }
+  function catalogTotalWords() {
+    return Object.keys(catalogWordIdSet()).length;
+  }
+  /* Phần mẫu số toàn bộ do từ tự tạo đóng góp: custom thuần tính 1;
+   * dòng link tới từ Kho còn trong catalog không tính trùng; link mà
+   * từ Kho đã xóa/không còn catalog (fallback thẻ custom) tính 1.
+   * Chưa biết danh sách custom (chưa restore) thì giữ customTotal đã
+   * lưu trong sidebar-stats để tổng không nhảy. */
+  function statsCustomExtraTotal(savedStats) {
+    var owner = gradeCacheOwner(), identity = cacheIdentity();
+    if (foreignGradeCache ||
+        (owner && owner.indexOf("user:") === 0 && owner !== identity)) return 0;
+    var list = (customWordsCache && customWordsCache.length)
+      ? customWordsCache : readCustomWordsCache();
+    if (!list) {
+      return (savedStats && typeof savedStats.customTotal === "number")
+        ? savedStats.customTotal : 0;
+    }
+    var catalogIds = catalogWordIdSet();
+    var seen = {}, n = 0, full = catalogFullyLoaded();
+    list.forEach(function (cw) {
+      if (!cw || !cw.id || seen[cw.id]) return;
+      seen[cw.id] = true;
+      if (cw.word_id && (catalogIds[cw.word_id] || !full)) return;
+      n++;
+    });
     return n;
+  }
+  function statsLine(c) {
+    return c.known + " đã thuộc · " + c.half + " thuộc 50-50 · " +
+      c.due + " đến hạn · " + c.waiting + " chưa tới hạn";
   }
   function renderTodayStats() {
     var sec = $("todayStats");
@@ -1737,78 +1746,75 @@
     setText("statKnown", String(g.known));
     setText("statHalf", String(g.half));
     setText("statDue", String(g.due));
-    setText("lessonStatText", l.known + " đã thuộc · " + l.half + " thuộc 50-50 · " + l.due + " đến hạn · " + l.notdue + " chưa tới ngày");
+    setText("lessonStatText", statsLine(l));
     setWidth("lessonBarDue", lessonTotal ? (l.due / lessonTotal * 100) : 0);
+    setWidth("lessonBarWaiting", lessonTotal ? (l.waiting / lessonTotal * 100) : 0);
     setWidth("lessonBarHalf", lessonTotal ? (l.half / lessonTotal * 100) : 0);
     setWidth("lessonBarKnown", lessonTotal ? (l.known / lessonTotal * 100) : 0);
-    setWidth("lessonBarNotDue", lessonTotal ? (l.notdue / lessonTotal * 100) : 0);
+    var savedStats = null;
+    try {
+      savedStats = JSON.parse(localStorage.getItem("marubatsu-sidebar-stats") || "null");
+    } catch (e) {}
+    var customTotal = statsCustomExtraTotal(savedStats);
     if (catalogFullyLoaded()) {
-      var total = catalogTotalWords() + ((customWordsCache || []).length);
+      var catalogTotal = catalogTotalWords();
+      var total = catalogTotal + customTotal;
       setText("statTotal", String(total));
-      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng " + total + " từ");
+      setText("totalStatText", statsLine(g) + " · Tổng " + total + " từ gồm từ tự tạo");
       setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
+      setWidth("totalBarWaiting", total ? (g.waiting / total * 100) : 0);
       setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
       setWidth("totalBarKnown", total ? (g.known / total * 100) : 0);
-      setWidth("totalBarNotDue", total ? (g.notdue / total * 100) : 0);
-      /* Dong sidebar (viec 17, giam doc duyet): dung cung 2 so total/due
-       * vua tinh; luu {total, due} de cac trang khac doc qua layout.js.
-       * Chi luu khi catalog tai du (total that) — khong ghi de so tot da
-       * luu bang "…" khi catalog chua tai du. */
-      updateSidebarTotal(total, g.due, true);
+      updateSidebarTotal(total, g.due, true, catalogTotal, customTotal);
     } else {
-      /* Catalog chua tai du trong bo nho (warm cache khong nap du
-       * wordsByLesson moi bai): neu da biet tong tu lan tai du truoc
-       * (localStorage marubatsu-sidebar-stats) thi hien so do thay vi
-       * "…" — tong khong doi theo duong tai. Due van la so that tu
-       * gradeCache; luu lai {total da biet, due moi} de trang khac thay
-       * due tuoi (total giu nguyen so da luu, khong hong duoc). Chua
-       * biet tong thi giu "…" nhu cu. (Viec 76 — Chu tich bao tong
-       * khong hien sau khi tai xong tren dev/live.) */
-      var knownTotal = null;
-      try {
-        var savedStats = JSON.parse(localStorage.getItem("marubatsu-sidebar-stats") || "null");
-        if (savedStats && typeof savedStats.total === "number") knownTotal = savedStats.total;
-      } catch (e) {}
-      /* So du phong server dien san trong DOM (data-count, tu counts
-       * DB) cung la tong da biet: khong ghi de bang "…" khi catalog
-       * chua tai du (Marketing 14/12). */
-      if (knownTotal === null) {
-        var fbEl = document.getElementById("statTotal");
-        var fbNum = fbEl ? parseInt(String(fbEl.textContent).replace(/[^0-9]/g, ""), 10) : NaN;
-        if (isFinite(fbNum) && fbNum > 0) knownTotal = fbNum;
+      /* Catalog chưa tải đủ: tổng Kho đã biết từ sidebar-stats/counts
+       * dự phòng + phần từ tự tạo hiện tại; due luôn tính tươi. */
+      var knownCatalogTotal = null;
+      if (savedStats && typeof savedStats.catalogTotal === "number") {
+        knownCatalogTotal = savedStats.catalogTotal;
+      } else if (savedStats && typeof savedStats.total === "number") {
+        knownCatalogTotal = savedStats.total -
+          ((typeof savedStats.customTotal === "number") ? savedStats.customTotal : 0);
       }
-      if (knownTotal !== null) {
+      if (knownCatalogTotal === null) {
+        var fbEl = document.querySelector("[data-count='words']");
+        var fbNum = fbEl ? parseInt(String(fbEl.textContent).replace(/[^0-9]/g, ""), 10) : NaN;
+        if (isFinite(fbNum) && fbNum > 0) knownCatalogTotal = fbNum;
+      }
+      if (knownCatalogTotal !== null) {
+        var knownTotal = knownCatalogTotal + customTotal;
         setText("statTotal", String(knownTotal));
-        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng " + knownTotal + " từ");
+        setText("totalStatText", statsLine(g) + " · Tổng " + knownTotal + " từ gồm từ tự tạo");
         setWidth("totalBarDue", knownTotal ? (g.due / knownTotal * 100) : 0);
+        setWidth("totalBarWaiting", knownTotal ? (g.waiting / knownTotal * 100) : 0);
         setWidth("totalBarHalf", knownTotal ? (g.half / knownTotal * 100) : 0);
         setWidth("totalBarKnown", knownTotal ? (g.known / knownTotal * 100) : 0);
-        setWidth("totalBarNotDue", knownTotal ? (g.notdue / knownTotal * 100) : 0);
-        updateSidebarTotal(knownTotal, g.due, true);
+        updateSidebarTotal(knownTotal, g.due, true, knownCatalogTotal, customTotal);
       } else {
         setText("statTotal", "…");
-        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng … từ");
+        setText("totalStatText", statsLine(g) + " · Tổng … từ gồm từ tự tạo");
         setWidth("totalBarDue", 0);
+        setWidth("totalBarWaiting", 0);
         setWidth("totalBarHalf", 0);
         setWidth("totalBarKnown", 0);
-        setWidth("totalBarNotDue", 0);
-        updateSidebarTotal(null, g.due, false);
+        updateSidebarTotal(null, g.due, false, null, customTotal);
       }
     }
   }
-  /* Cap nhat dong "Tong … tu · den han …" o sidebar + luu localStorage
-   * (viec 17). total=null nghia la chua biet tong (hien "…"). Chi luu
-   * khi save=true (catalog tai du, total that). */
-  function updateSidebarTotal(total, due, save) {
+  /* Sidebar cùng số toàn bộ với thẻ; lưu tách catalogTotal/customTotal
+   * + owner để Home/layout tính lại due và không lộ cache tài khoản khác. */
+  function updateSidebarTotal(total, due, save, catalogTotal, customTotal) {
     var els = document.querySelectorAll(".side-total");
-    if (!els.length) return;
     var txt = "Tổng " + (total === null || total === undefined ? "…" : String(total)) +
       " từ · đến hạn " + String(due);
     for (var i = 0; i < els.length; i++) els[i].textContent = txt;
     if (save) {
       try {
-        localStorage.setItem("marubatsu-sidebar-stats",
-          JSON.stringify({ total: total, due: due }));
+        localStorage.setItem("marubatsu-sidebar-stats", JSON.stringify({
+          total: total, due: due, catalogTotal: catalogTotal,
+          customTotal: customTotal || 0,
+          owner: gradeCacheOwner() || cacheIdentity() || "guest"
+        }));
       } catch (e) {}
     }
   }
@@ -6071,7 +6077,7 @@
       body: "Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
     { sel: "#todayStats",
       title: "Tiến độ của bạn",
-      body: "Đã thuộc (xanh), Thuộc 50-50 (vàng), Đến hạn ôn (đỏ) và tổng số từ — cập nhật ngay mỗi lần bạn chấm." },
+      body: "Số lớn là toàn bộ gồm từ tự tạo: Đã thuộc/Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật; thanh dưới tách bài đã chọn và toàn bộ, thêm nhóm Chưa thuộc/Quên chưa tới hạn — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
       body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi." },
