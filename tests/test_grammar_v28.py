@@ -129,9 +129,14 @@ def test_create_update_grammar_v28_extras_and_search():
             examples=[],
         )
     )
-    from uuid import uuid4
-
-    foundation_id = uuid4()
+    foundation = run(
+        w.catalog.create_foundation(
+            is_admin=True,
+            topic="Kiến thức nền V28",
+            content="Nội dung nền",
+        )
+    )
+    foundation_id = foundation.id
     updated = run(
         w.catalog.update_grammar_point(
             point.id,

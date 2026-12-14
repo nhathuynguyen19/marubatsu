@@ -710,9 +710,92 @@ class DefaultCatalogService(ServiceBase):
             fields["sort_order"] = int(fields["sort_order"])
         return extras
 
+    async def _validate_grammar_links(
+        self, fields: dict, extras: dict
+    ) -> None:
+        """Chặn canonical/relation/foundation trỏ dòng đã xóa hẳn.
+
+        Admin còn cache id cũ mà service ghi thẳng xuống FK thì
+        Postgres IntegrityError thành 500, không rõ liên kết nào
+        hỏng. Kiểm tồn tại trước mọi mutation; dòng còn kể cả xóa
+        mềm/tắt vẫn thỏa FK nên giữ hành vi cũ.
+        """
+        canonical = fields.get("canonical_point_id")
+        if canonical is not None:
+            canonical = str(canonical).strip()
+            fields["canonical_point_id"] = canonical
+        relation_ids = extras.get("relation_ids")
+        if relation_ids is not None:
+            relation_ids = list(
+                dict.fromkeys(str(i).strip() for i in relation_ids)
+            )
+            extras["relation_ids"] = relation_ids
+        grammar_ids = list(
+            dict.fromkeys(
+                [canonical] if canonical else []
+            )
+        )
+        for relation_id in relation_ids or []:
+            if relation_id not in grammar_ids:
+                grammar_ids.append(relation_id)
+        if canonical == "" or "" in (relation_ids or []):
+            # Chuỗi rỗng không phải id của dòng nào; để xuống DB
+            # cũng chỉ là FK ghost.
+            if canonical == "":
+                raise NotFoundError(
+                    "không có điểm ngữ pháp chuẩn ",
+                    reason="grammar_canonical_not_found",
+                )
+            raise NotFoundError(
+                "không có điểm ngữ pháp liên quan ",
+                reason="grammar_relation_not_found",
+            )
+        if grammar_ids:
+            alive = {
+                row.id
+                for row in await self._grammar_points.get_many_by_ids(
+                    grammar_ids,
+                    include_deleted=True,
+                    include_inactive=True,
+                )
+            }
+            if canonical and canonical not in alive:
+                raise NotFoundError(
+                    f"không có điểm ngữ pháp chuẩn {canonical}",
+                    reason="grammar_canonical_not_found",
+                )
+            for relation_id in relation_ids or []:
+                if relation_id not in alive:
+                    raise NotFoundError(
+                        "không có điểm ngữ pháp liên quan "
+                        f"{relation_id}",
+                        reason="grammar_relation_not_found",
+                    )
+        foundation_ids = extras.get("foundation_ids")
+        if foundation_ids is not None:
+            foundation_ids = list(dict.fromkeys(foundation_ids))
+            extras["foundation_ids"] = foundation_ids
+            if foundation_ids:
+                alive = {
+                    row.id
+                    for row in await self._foundations.get_many_by_ids(
+                        foundation_ids,
+                        include_deleted=True,
+                        include_inactive=True,
+                    )
+                }
+                for foundation_id in foundation_ids:
+                    if foundation_id not in alive:
+                        raise NotFoundError(
+                            "không có kiến thức nền "
+                            f"{foundation_id}",
+                            reason="grammar_foundation_not_found",
+                        )
+
     @atomic
     async def create_grammar_point(self, **fields) -> GrammarPoint:
         extras = self._pop_grammar_extras(fields)
+        await self._validate_grammar_links(fields, extras)
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
         )
@@ -744,6 +827,7 @@ class DefaultCatalogService(ServiceBase):
                 f"không có điểm ngữ pháp {grammar_point_id}"
             )
         extras = self._pop_grammar_extras(fields)
+        await self._validate_grammar_links(fields, extras)
         course_id = fields.pop("course_id", None)
         lesson_id = fields.get("lesson_id") or point.lesson_id
         point.course_id = await self._grammar_course_id(
