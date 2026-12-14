@@ -39,6 +39,19 @@ LEAGUE_MOVE = 5
 GRADE_KINDS = ("grade_good", "grade_hard", "grade_again")
 
 
+def clean_client_event_id(
+    client_event_id: str | None,
+) -> str | None:
+    """Chuẩn hóa khóa dedupe chấm: cắt khoảng trắng hai đầu.
+
+    " evt-1 " và "evt-1" là cùng một sự kiện retry; id toàn
+    khoảng trắng coi như không gửi id (trước đây truthy nên mọi
+    lần chấm dùng chung một khóa, lần chấm khác bị coi là retry).
+    Khoảng trắng bên trong giữ nguyên.
+    """
+    return (client_event_id or "").strip() or None
+
+
 def local_date(now: datetime) -> date:
     return now.astimezone(TZ).date()
 
@@ -104,7 +117,10 @@ class RankingRecorder:
         self, user_id: UUID, client_event_id: str
     ) -> bool:
         """Event chấm này đã ghi chưa (retry cùng client_event_id)."""
-        return await self._exists(f"grade:{user_id}:{client_event_id}")
+        cleaned = clean_client_event_id(client_event_id)
+        if cleaned is None:
+            return False
+        return await self._exists(f"grade:{user_id}:{cleaned}")
 
     async def record_grade(
         self,
@@ -125,6 +141,7 @@ class RankingRecorder:
         """
         day = local_date(now)
         wk, mk = week_key(day), month_key(day)
+        client_event_id = clean_client_event_id(client_event_id)
         if client_event_id:
             dedupe = f"grade:{user_id}:{client_event_id}"
             if await self._exists(dedupe):

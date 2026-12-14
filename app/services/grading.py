@@ -36,7 +36,7 @@ from app.repositories.protocols import (
     WordRepository,
 )
 from .common import GRADES, Grade, MasteryLevel, ServiceBase
-from .ranking import RankingRecorder
+from .ranking import RankingRecorder, clean_client_event_id
 from .ranking_cache import invalidate_ranking_cache
 from .errors import (
     ForbiddenError,
@@ -232,6 +232,10 @@ class DefaultGradingService(ServiceBase):
         client_event_id: str | None = None,
     ) -> LearningProgress:
         marked_at = now or datetime.now(timezone.utc)
+        # Khóa dedupe chuẩn hóa như ranking/sync: thừa khoảng
+        # trắng hai đầu vẫn là cùng một sự kiện retry, toàn
+        # khoảng trắng coi như không gửi id.
+        client_event_id = clean_client_event_id(client_event_id)
         try:
             self._validate_inputs(grade, difficulty, stability)
             if (
