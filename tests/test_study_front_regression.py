@@ -74,8 +74,9 @@ def test_cache_delta_preserves_written_form_and_sw_bumped():
 def test_front_word_centered_horizontally():
     """Mat truoc can giua ngang moi che do; tu dai xuong hang van giua."""
     for f, s in _texts():
-        assert "grid-template-columns: minmax(0,1fr) minmax(0,auto) minmax(0,1fr);" in s, f
-        assert ".word-form-row #wordForm { grid-column: 2; justify-self: center; }" in s, f
+        assert "grid-template-columns: minmax(0,1fr) fit-content(100%) minmax(0,1fr);" in s, f
+        assert ".word-form-row #wordForm { grid-column: 2; justify-self: center;" in s, f
+        assert "overflow-wrap: anywhere; text-align: center; }" in s, f
         assert "text-align: center; }" in s, f
 
 
@@ -242,8 +243,9 @@ def test_answer_panel_centered_and_copy_does_not_push_reading():
         # Copy/Nghe bong bong tuyet doi goc the, khong nam trong hang
         # chu nen khong day cach doc lech tam; du phong doi xung.
         assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
-        assert ".word-form-row { padding-left: 96px; padding-right: 96px; }" in s, f
-        assert "#cardCornerActions { flex-direction: column; }" in s, f
+        assert ".word-form-row { padding: 48px 12px 0; box-sizing: border-box; }" in s, f
+        assert ".word-form-row { padding: 0 96px; }" in s, f
+        assert "#cardCornerActions { flex-direction: row; flex-wrap: nowrap; }" in s, f
         assert "display: flex; align-items: center; justify-content: center;\n    gap: 8px; min-width: 0; }" not in s, f
 
 
@@ -289,9 +291,9 @@ def test_listen_bubble_beside_always_visible_copy():
         row2 = s[s.index('id="studyToolbarRow2"'):s.index('id="writeGrid"')]
         assert 'id="listenBtn"' not in row2, f
         assert s.count('id="listenBtn"') == 1, f
-        # vung bam 44px, bong hien thi nho 36px
+        # vung bam 44px, bong hien thi nho 28px
         assert ".card-bubble-btn { width: 44px; height: 44px;" in s, f
-        assert ".card-bubble-btn .bubble-face { width: 36px; height: 36px;" in s, f
+        assert ".card-bubble-btn .bubble-face { width: 28px; height: 28px;" in s, f
         # Copy luon hien o ca hai trang thai, khong an theo shown nua
         assert 'copyBtn.classList.toggle("hidden", !shown)' not in s, f
         assert 'copyBtn.disabled = !shown' not in s, f
