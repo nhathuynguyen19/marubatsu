@@ -39,7 +39,10 @@ jobs:
           tests/test_ranking_hide.py
           tests/test_ranking_top3_podium_regression.py
           tests/test_ranking_route_regression.py
-          tests/test_sync_push.py
+          tests/test_ranking.py tests/test_ranking_cache_event.py
+          tests/test_ranking_load_once.py tests/test_grading.py
+          tests/test_sync_push.py tests/test_sync_merge.py
+          tests/test_sync_push_batch.py tests/test_custom_words_local_sync.py
           tests/test_chatbot_arch.py tests/test_chatbot_always_answer_hotfix.py
           tests/test_profile_display_name_regression.py tests/test_no_email_fallback_identity_regression.py
           tests/test_age_consent_checkbox_regression.py
