@@ -40,7 +40,7 @@
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
   .kanji-page-btn { min-width: 44px; }
   @media (max-width: 639px) { .kanji-page-edge { display: none; } }
-  .kanji-page-btn:focus-visible, #kanjiPerPage:focus-visible, #kanjiRetry:focus-visible { outline: 3px solid #D97706; outline-offset: 2px; }
+  .kanji-page-btn:focus-visible, #kanjiRetry:focus-visible { outline: 3px solid #D97706; outline-offset: 2px; }
 </style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
@@ -199,13 +199,6 @@
         <ul id="kanjiList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
         <div id="kanjiEmpty" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy chữ Kanji nào phù hợp.</div>
         <div id="kanjiPagination" class="hidden border-t border-gray-100 dark:border-white/5 px-4 md:px-5 py-4 flex flex-wrap items-center gap-3">
-          <label class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <select id="kanjiPerPage" class="h-11 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 px-3 text-sm font-medium text-gray-700 dark:text-gray-200 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]" aria-label="Số chữ mỗi trang">
-              <option value="10">10 chữ/trang</option>
-              <option value="20" selected>20 chữ/trang</option>
-              <option value="50">50 chữ/trang</option>
-            </select>
-          </label>
           <p id="kanjiPageInfo" class="text-sm text-gray-500 dark:text-gray-400" aria-live="polite"></p>
           <nav class="ml-auto flex items-center gap-1.5 flex-wrap justify-end" aria-label="Phân trang Kanji">
             <button id="kanjiFirstPage" type="button" aria-label="Trang đầu" class="kanji-page-btn kanji-page-edge h-11 min-w-11 px-2 rounded-xl border border-gray-200 dark:border-white/10 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed">&lt;&lt;</button>
@@ -343,7 +336,6 @@
   var pagination = document.getElementById('kanjiPagination');
   var pageInfo = document.getElementById('kanjiPageInfo');
   var pageNumbers = document.getElementById('kanjiPageNumbers');
-  var perPageSelect = document.getElementById('kanjiPerPage');
   var firstPageButton = document.getElementById('kanjiFirstPage');
   var prevPageButton = document.getElementById('kanjiPrevPage');
   var nextPageButton = document.getElementById('kanjiNextPage');
@@ -352,6 +344,7 @@
   var currentLesson = 'all';
   var currentStroke = 'all';
   var currentPage = 1;
+  /* Chu tich chot 13/12: Kanji co dinh 20 muc/trang, thanh phan trang duoi danh sach. */
   var perPage = 20;
   var KANJI_DATA = [];
   /* Deep link trich dan chatbot: /kanji?q=<chu> dien san + mo modal. */
@@ -722,11 +715,6 @@
   });
   document.addEventListener('click', function () { closeAllMenus(); });
   searchInput.addEventListener('input', function () { currentPage = 1; render(); });
-  perPageSelect.addEventListener('change', function () {
-    perPage = parseInt(perPageSelect.value, 10) || 20;
-    currentPage = 1;
-    render();
-  });
   if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
    * (partials/kanji-modal.html + assets/kanji-modal.dec4d2be6562.js). Trang Kanji
