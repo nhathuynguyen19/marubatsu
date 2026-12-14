@@ -728,9 +728,15 @@ class DefaultCatalogService(ServiceBase):
                     )
         # source_title toàn khoảng trắng là truthy nên repository
         # tạo GrammarSource title rỗng; coi như không gửi nguồn.
+        # grammar_sources.title unique + get-or-create nguyên văn:
+        # chuẩn hóa NFC như cặp từ, không để cùng một nguồn dạng
+        # NFD/NFC thành hai dòng trùng nhau.
         if extras.get("source_title") is not None:
             extras["source_title"] = (
-                str(extras["source_title"]).strip() or None
+                unicodedata.normalize(
+                    "NFC", str(extras["source_title"]).strip()
+                )
+                or None
             )
             if extras["source_title"] is None:
                 extras.pop("source_title")
@@ -775,7 +781,13 @@ class DefaultCatalogService(ServiceBase):
             seen_slugs: set[str] = set()
             tags: list[str] = []
             for raw in extras["tags"]:
-                name = str(raw).strip()
+                # Tag tiếng Nhật dạng NFD (か + dakuten kết hợp)
+                # slug fallback name.lower() cũng NFD, khác slug
+                # NFC nên thành hai dòng tag trùng nhau; chuẩn
+                # hóa NFC trước dedupe slug/ghi như cặp từ.
+                name = unicodedata.normalize(
+                    "NFC", str(raw).strip()
+                )
                 if not name:
                     continue
                 slug = re.sub(
