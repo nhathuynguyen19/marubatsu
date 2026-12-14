@@ -593,3 +593,21 @@ def test_load_notice_hidden_after_successful_render_fetch200():
         assert "if (!studyRenderVisible()) {\n          firstRenderDone = false;" in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     assert "CACHE = 'marubatsu-__BUILD__'" in gen_sw
+def test_known_due_grade_status_label():
+    """Known den han hien "Da thuoc · Den han" (Chu tich 14/12 18:42).
+
+    Vi du 試験勉強 known stability 0,28 cham 12/12 15:24, den han
+    13/12 15:24: restoreGradeStatus phai xet statsEntryDue(entry).
+    Known chua den han giu "Da thuoc"; forgotten/half/unknown giu nhan
+    cu; khong doi hang doi/FSRS. Mau xanh good giu cho ca hai nhan known.
+    """
+    for f, s in _texts():
+        status = s[s.index("function setGradeStatus"):]
+        status = status[:status.index("function setGradeLabel")]
+        assert 'label === "Đã thuộc" || label === "Đã thuộc · Đến hạn"' in status, f
+        restore = s[s.index("function restoreGradeStatus"):]
+        restore = restore[:restore.index("function resetGradeUI")]
+        assert 'm === "known" ? (statsEntryDue(entry) ? "Đã thuộc · Đến hạn" : "Đã thuộc")' in restore, f
+        assert ': m === "forgotten" ? "Quên"' in restore, f
+        assert ': m === "half" ? "Thuộc 50-50"' in restore, f
+        assert ': m === "unknown" ? "Chưa thuộc"' in restore, f
