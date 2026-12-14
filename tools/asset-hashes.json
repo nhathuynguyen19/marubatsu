@@ -1,7 +1,7 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
   "app.css": "app.2c3bd1b3a31e.css",
-  "auth.js": "auth.c4884f31a9a4.js",
+  "auth.js": "auth.d701ed1ce580.js",
   "chatbot.js": "chatbot.ddaf981659be.js",
   "feedback-context.js": "feedback-context.b23d20d53a16.js",
   "fonts.css": "fonts.ea87b5a9a9a8.css",
@@ -147,5 +147,5 @@
   "speak.js": "speak.e8d84129ee9a.js",
   "sw-register.js": "sw-register.016b3b23e19d.js",
   "sync-modal.js": "sync-modal.5aec3585766b.js",
-  "tab-shell.js": "tab-shell.6c3f705b539f.js"
+  "tab-shell.js": "tab-shell.0395edcaec90.js"
 }

@@ -123,13 +123,13 @@ PAGES = {
 
 STUDY_GROUP = {'vocab', 'grammar', 'foundations', 'kanji', 'kana', 'ranking'}
 
-# 10 view tab-shell (khop VIEWS trong assets/tab-shell.js): xuat them
+# 12 view tab-shell (khop VIEWS trong assets/tab-shell.js): xuat them
 # ban content-only (chi main + head rieng + modals + scripts trang,
 # khong layout/sidebar/header/bottomnav) vao frontend/content-only/
 # de shell dung chung thay content khi chuyen tab (quyet dinh 12/12).
 CONTENT_ONLY_SLUGS = (
     'home', 'study', 'grammar', 'foundations', 'kanji', 'ranking',
-    'lookup', 'add-words', 'kana', 'chatbot', 'admin',
+    'lookup', 'add-words', 'kana', 'chatbot', 'admin', 'profile',
 )
 CONTENT_ONLY_DIR = os.path.join(FE, 'content-only')
 
