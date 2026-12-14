@@ -282,10 +282,10 @@ document.addEventListener('DOMContentLoaded', function () {
    * @username (khong de "—" + email lam dinh danh chinh). */
   function headName(u) {
     if (!u) return '—';
-    return u.name || (u.username ? '@' + u.username : '') || u.email || '—';
+    return u.name || (u.username ? '@' + u.username : '') || '—';
   }
   function headInitial(u) {
-    var n = (u && (u.name || u.username || u.email)) || '?';
+    var n = (u && (u.name || u.username)) || '?';
     return n.trim().charAt(0).toUpperCase() || '?';
   }
 

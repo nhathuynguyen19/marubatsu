@@ -74,3 +74,4 @@ jobs:
           tests/test_audit_retention_prune.py
           tests/test_study_state_fk_set_null_v36.py
           tests/test_kana_n_romaji_label_regression.py
+          tests/test_profile_display_name_regression.py tests/test_no_email_fallback_identity_regression.py

@@ -25,6 +25,11 @@
    * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
    * lieu chinh (topAuth), khong tu goi rieng. */
   var KEY_ME = 'marubatsu-me';
+  /* Moc kiem tra lai /auth/me gan nhat: reload/chuyen trang trong
+   * 60s dung cache ngay, khong ban lai request nen moi document.
+   * Sau 60s moi revalidate 1 lan de cap nhat ten/avatar/vai tro. */
+  var KEY_ME_VALIDATED_AT = 'marubatsu-me-validated-at-v1';
+  var ME_REVALIDATE_MS = 60000;
   /* Access token luu sessionStorage (tang toc login/refresh, Chu tich
    * hoi 11/12): document moi (redirect sau login, chuyen trang) dung
    * lai token con han thay vi POST /auth/refresh noi tiep (~2,65s live)
@@ -63,7 +68,6 @@
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
-  var authStateVersion = 0;
 
   function apiBase() {
     // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
@@ -240,7 +244,6 @@
     } catch (e) {}
   }
   function clearTokens() {
-    authStateVersion += 1;
     clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
@@ -267,14 +270,28 @@
     } catch (e) { return null; }
   }
   function writeMeCache(u) {
-    try { if (u) localStorage.setItem(KEY_ME, JSON.stringify(u)); } catch (e) {}
+    try {
+      if (!u) return;
+      localStorage.setItem(KEY_ME, JSON.stringify(u));
+      localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now()));
+    } catch (e) {}
+  }
+  function readMeValidatedAt() {
+    try { return Number(localStorage.getItem(KEY_ME_VALIDATED_AT)) || 0; }
+    catch (e) { return 0; }
+  }
+  function markMeRevalidateAttempt() {
+    try { localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now())); } catch (e) {}
   }
   /* Xoa cache /auth/me ca bo nho JS lan localStorage (dang nhap, dang
    * xuat, doi vai tro, sua ho so deu goi ham nay de lan sau tai lai). */
   function clearMeCache() {
     meCache = null;
     mePromise = null;
-    try { localStorage.removeItem(KEY_ME); } catch (e) {}
+    try {
+      localStorage.removeItem(KEY_ME);
+      localStorage.removeItem(KEY_ME_VALIDATED_AT);
+    } catch (e) {}
   }
   function invalidateMe() { clearMeCache(); }
 
@@ -525,22 +542,23 @@
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
-    var version = authStateVersion;
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
     var cached = readMeCache();
     if (cached) {
       meCache = cached;
-      /* Tra cache ngay (khong chan nap hoc), kiem tra lai /auth/me o
-       * nen 1 lan/document: doi vai tro/ten thi cap nhat cache + vung
-       * auth. Loi thi giu cache, khong pha trang. */
-      if (!meRevalidated) {
+      /* Tra cache ngay (khong chan nap hoc). Chi kiem tra lai
+       * /auth/me o nen khi moc kiem tra truoc da qua 60s; ghi moc
+       * truoc khi goi de reload lien tuc/offline khong ban lai.
+       * Doi vai tro/ten thi cap nhat cache + vung auth. Loi thi giu
+       * cache, khong pha trang. */
+      if (!meRevalidated && Date.now() - readMeValidatedAt() >= ME_REVALIDATE_MS) {
         meRevalidated = true;
+        markMeRevalidateAttempt();
         getAccessToken().then(function (token) {
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });
         }).then(function (u) {
-          if (version !== authStateVersion) return;
           if (u && u.id) {
             var changed = JSON.stringify(u) !== JSON.stringify(meCache);
             meCache = u;
@@ -554,15 +572,11 @@
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
       return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
-        if (version !== authStateVersion) return null;
         meCache = u;
         writeMeCache(u);
         return u;
       }).catch(function () { return null; });
-    }).then(function (u) {
-      mePromise = null;
-      return version === authStateVersion ? u : currentUser();
-    });
+    }).then(function (u) { mePromise = null; return u; });
     return mePromise;
   }
 
@@ -796,7 +810,6 @@
   var MENU_ICONS = {
     profile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
     sync: '<svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
-    feedback: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
   };
   var KEY_LAST_SYNC = 'marubatsu-last-sync-at';
@@ -827,8 +840,7 @@
     window.addEventListener('marubatsu:last-sync', refreshSyncStatus);
   }
   function initialOf(user) {
-    var name = (user && user.name) || (user && user.username) ||
-      (user && user.email) || '?';
+    var name = (user && user.name) || (user && user.username) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
   }
   /* Sua ho so (ten hien thi/avatar) o cung tab: storage event khong
@@ -849,40 +861,6 @@
     if (typeof updateAuthArea === 'function') updateAuthArea();
     return merged;
   }
-  /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
-   * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
-   * khong ve lai vung auth; chi xu ly khi token xuat hien/bien mat,
-   * cache user doi, hoac access token dung chung bi xoa. */
-  window.addEventListener('storage', function (e) {
-    if (e.key === KEY_ACCESS_SHARED) {
-      authStateVersion += 1;
-      if (!e.newValue) {
-        accessToken = null;
-        accessExpiresAt = 0;
-        try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
-      } else {
-        var shared = readSharedAccess();
-        if (shared) {
-          accessToken = shared.token;
-          accessExpiresAt = shared.expiresAt;
-        }
-      }
-      return;
-    }
-    var refreshAppeared = e.key === KEY_REFRESH && !e.oldValue && !!e.newValue;
-    var refreshRemoved = e.key === KEY_REFRESH && !!e.oldValue && !e.newValue;
-    if (e.key !== KEY_ME && !refreshAppeared && !refreshRemoved && e.key !== null) return;
-    authStateVersion += 1;
-    meCache = null;
-    mePromise = null;
-    meRevalidated = false;
-    if (refreshRemoved || e.key === null) {
-      accessToken = null;
-      accessExpiresAt = 0;
-      try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
-    }
-    if (typeof updateAuthArea === 'function') updateAuthArea();
-  });
   function updateAuthArea() {
     var area = document.getElementById('authArea');
     var adminLink = document.getElementById('adminNavLink');
@@ -901,16 +879,6 @@
       var syncBtn = document.getElementById('syncBtn');
       var syncStatus = document.getElementById('syncStatus');
       var logoutBtn = document.getElementById('logoutBtn');
-      var feedbackMenuBtn = document.getElementById('feedbackMenuBtn');
-      if (feedbackMenuBtn) {
-        feedbackMenuBtn.addEventListener('click', function () {
-          var menu = document.getElementById('avatarMenu');
-          if (menu) menu.classList.add('hidden');
-          var btn = document.getElementById('avatarBtn');
-          if (btn) btn.setAttribute('aria-expanded', 'false');
-          if (typeof window.MarubatsuOpenFeedback === 'function') window.MarubatsuOpenFeedback();
-        });
-      }
       if (syncStatus && lastSyncText()) {
         syncStatus.textContent = lastSyncText();
         syncStatus.classList.remove('hidden');
@@ -1005,9 +973,7 @@
               } else if (res.fullFailed) {
                 syncStatus.textContent = 'Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.';
               } else if (res.modal) {
-                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.'
-                  : res.choice === 'later' ? 'Đã để sau — xem lại việc chờ trong profile.'
-                  : 'Đã xử lý đồng bộ trên máy này.';
+                syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.' : 'Đã xử lý đồng bộ trên máy này.';
               } else if (res.skipped422) {
                 syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
               } else {
@@ -1025,18 +991,8 @@
         });
       }
     }
-    var version = authStateVersion;
     return currentUser().then(function (user) {
-      if (version !== authStateVersion) return updateAuthArea();
       toggleAdminLink(user);
-      /* Gop y: da dang nhap dung muc trong dropdown profile; khach
-         dung nut o footer (Chu tich chot 12/12). Chi mot loi vao
-         theo trang thai dang nhap, khong trung. */
-      var footerFeedback = document.getElementById('feedbackFooterBtn');
-      if (footerFeedback) {
-        footerFeedback.classList.toggle('hidden', !!user);
-        footerFeedback.classList.toggle('inline-flex', !user);
-      }
       if (!area) return user;
       if (!user) {
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
@@ -1048,8 +1004,8 @@
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
-        esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
-        '" class="round-icon-btn-40 flex items-center justify-center bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
+        esc(user.name || (user.username ? '@' + user.username : '')) +
+        '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
@@ -1057,18 +1013,9 @@
         '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="feedbackMenuBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();
-      /* Viec dong bo cho (banner/modal 2 buoc): gan cham vang avatar +
-         the viec cho tren cung dropdown neu module sync da biet pending. */
-      try {
-        if (window.MarubatsuSyncModal && window.MarubatsuSyncModal.__real &&
-            typeof window.MarubatsuSyncModal.refreshPendingUI === 'function') {
-          window.MarubatsuSyncModal.refreshPendingUI();
-        }
-      } catch (e) {}
       return user;
     });
   }
@@ -1244,11 +1191,9 @@
   autoInit();
 })();
 
-/* Kiem tra mat khau dung chung (Chu tich duyet 12/12): khong liet ke
- * sau loi; khi go chi bao MOT loi dau tien theo thu tu du 8 ky tu ->
- * chu hoa -> chu thuong -> chu so -> ky tu dac biet -> nhap lai khop.
- * Loi chu cuc nho nghieng do ngay tren o nhap; vien do khi chua dat,
- * xanh khi dat. Dung cho Dang ky/Profile/dat lai mat khau. */
+/* Dieu kien mat khau hien ngay duoi o nhap (dang ky / dat lai / doi
+ * mat khau): tung dieu kien thieu bao do, du bao xanh, cap nhat khi go.
+ * Dieu kien: it nhat 8 ky tu; nhap lai khop (neu co o nhap lai). */
 (function () {
   function attach() {
     var fields = document.querySelectorAll('input[autocomplete="new-password"]');
@@ -1256,68 +1201,39 @@
     var pw = fields[0];
     var pw2 = fields.length > 1 ? fields[1] : null;
     if (document.getElementById('pwRules')) return;
-    var box = document.createElement('p');
+    var box = document.createElement('ul');
     box.id = 'pwRules';
-    box.className = 'hidden text-red-600 dark:text-red-400';
-    box.setAttribute('aria-live', 'polite');
-    box.style.cssText = 'position:absolute;right:0;top:2px;max-width:68%;' +
-      'font-size:11px;line-height:1.2;font-style:italic;text-align:right;' +
-      'white-space:nowrap;pointer-events:none;';
-    if (pw.parentElement &&
-        window.getComputedStyle(pw.parentElement).position === 'static') {
-      pw.parentElement.style.position = 'relative';
-    }
-    pw.insertAdjacentElement('beforebegin', box);
-    var touched = !!(pw.value || (pw2 && pw2.value));
-    function passwordError() {
-      var v = pw.value;
-      if (v.length < 8) return 'Ít nhất 8 ký tự';
-      if (!/[A-Z]/.test(v)) return 'Cần có chữ hoa';
-      if (!/[a-z]/.test(v)) return 'Cần có chữ thường';
-      if (!/[0-9]/.test(v)) return 'Cần có chữ số';
-      if (!/[^A-Za-z0-9]/.test(v)) return 'Cần có ký tự đặc biệt';
-      return '';
-    }
-    function firstError() {
-      var err = passwordError();
-      if (err) return err;
-      if (pw2 && pw2.value.length > 0 && pw2.value !== pw.value) {
-        return 'Nhập lại chưa khớp';
-      }
-      return '';
-    }
-    function setBorder(input, state) {
-      if (!input) return;
-      input.style.borderColor = state === 'ok' ? '#16a34a'
-        : state === 'error' ? '#dc2626' : '';
-      if (state) input.setAttribute('aria-invalid', state === 'error' ? 'true' : 'false');
-      else input.removeAttribute('aria-invalid');
-    }
+    box.className = 'mt-1.5 space-y-0.5 text-xs';
+    box.innerHTML =
+      '<li data-rule="len">✗ Ít nhất 8 ký tự</li>' +
+      '<li data-rule="upper">✗ Có chữ hoa</li>' +
+      '<li data-rule="lower">✗ Có chữ thường</li>' +
+      '<li data-rule="digit">✗ Có chữ số</li>' +
+      '<li data-rule="special">✗ Có ký tự đặc biệt</li>' +
+      (pw2 ? '<li data-rule="match">✗ Nhập lại mật khẩu khớp</li>' : '');
+    pw.insertAdjacentElement('afterend', box);
     function render() {
-      if (!touched) {
-        box.classList.add('hidden');
-        box.textContent = '';
-        setBorder(pw, '');
-        setBorder(pw2, '');
-        return;
-      }
-      var err = firstError();
-      setBorder(pw, err ? 'error' : 'ok');
+      var lenOk = pw.value.length >= 8;
+      var lenEl = box.querySelector('[data-rule="len"]');
+      lenEl.textContent = (lenOk ? '✓' : '✗') + ' Ít nhất 8 ký tự';
+      lenEl.className = lenOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+      [['upper', /[A-Z]/, 'Có chữ hoa'], ['lower', /[a-z]/, 'Có chữ thường'],
+       ['digit', /[0-9]/, 'Có chữ số'], ['special', /[^A-Za-z0-9]/, 'Có ký tự đặc biệt']]
+        .forEach(function (r) {
+          var ok = r[1].test(pw.value);
+          var el = box.querySelector('[data-rule="' + r[0] + '"]');
+          el.textContent = (ok ? '✓' : '✗') + ' ' + r[2];
+          el.className = ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+        });
       if (pw2) {
-        setBorder(pw2, !pw2.value ? ''
-          : pw2.value === pw.value && !passwordError() ? 'ok' : 'error');
+        var matchOk = pw2.value.length > 0 && pw2.value === pw.value;
+        var matchEl = box.querySelector('[data-rule="match"]');
+        matchEl.textContent = (matchOk ? '✓' : '✗') + ' Nhập lại mật khẩu khớp';
+        matchEl.className = matchOk ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
       }
-      if (!err) {
-        box.classList.add('hidden');
-        box.textContent = '';
-        return;
-      }
-      box.textContent = '✗ ' + err;
-      box.classList.remove('hidden');
     }
-    function onInput() { touched = true; render(); }
-    pw.addEventListener('input', onInput);
-    if (pw2) pw2.addEventListener('input', onInput);
+    pw.addEventListener('input', render);
+    if (pw2) pw2.addEventListener('input', render);
     render();
   }
   if (document.readyState === 'loading') {
