@@ -4,7 +4,8 @@ Chu tich chot 23:02 14/12/2026 tu anh ご協力 o bo loc Hang doi
 "Den han" (Tu 1/380): nhan chi "Chua thuoc" khong noi ro vi sao tu
 nam trong hang doi den han. Chi unknown + due moi them hau to;
 unknown chua due giu "Chua thuoc", known due giu chi "Den han" xanh
-troi #675, half/forgotten due giu nguyen ngoai pham vi.
+troi #675, forgotten due giu nguyen ngoai pham vi; half due
+sau nay Chu tich chot rieng 23:13 (test_half_due_grade_label).
 """
 from pathlib import Path
 
@@ -36,10 +37,10 @@ def test_unknown_due_label_exact_sequence():
             'm === "known" ? (statsEntryDue(entry) ? "Đến hạn" : "Đã thuộc")'
         ) in restore, f
         assert "Đã thuộc · Đến hạn" not in s, f
-        # Ngoai pham vi: half/forgotten due khong tu doi nhan.
+        # Ngoai pham vi #717: forgotten due khong tu doi nhan.
         assert ': m === "forgotten" ? "Quên"' in restore, f
-        assert ': m === "half" ? "Thuộc 50-50"' in restore, f
-        assert "Thuộc 50-50 · Đến hạn" not in s, f
+        # Half due: Chu tich chot rieng 23:13, khoa o test half-due.
+        assert ': m === "half" ? (statsEntryDue(entry) ? "Thuộc 50-50 · Đến hạn" : "Thuộc 50-50")' in restore, f
         assert "Đã quên · Đến hạn" not in s, f
 
 
