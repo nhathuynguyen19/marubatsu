@@ -1705,6 +1705,38 @@
     return lines2.join('\n');
   }
 
+  /* Luu/khoi phuc dan chung theo phien (Chu tich bao 11:27
+   * 14/12): phien chi luu content thi thoat modal/vao lai chip
+   * thanh [1][2] tho. Chi luu cite that su duoc trich [n] trong
+   * dap an, href noi bo (bat dau / , khong //), cat ngan nhan/mo
+   * ta; khoi phuc kiem lai cung luat de du lieu phien cu/hong
+   * khong chen link ngoai hay javascript: vao chip. */
+  function cleanCite(c) {
+    if (!c || typeof c.n !== 'number' || !isFinite(c.n) || c.n < 1) return null;
+    var href = String(c.href || '');
+    if (!/^\/(?!\/)/.test(href)) return null;
+    return { n: Math.floor(c.n),
+      label: String(c.label || '').slice(0, 160),
+      desc: String(c.desc || '').slice(0, 240), href: href.slice(0, 500) };
+  }
+  function storedCites(cites, answer) {
+    var cited = {};
+    (String(answer || '').match(/\[(\d+)\]/g) || []).forEach(function (m) {
+      cited[Number(m.slice(1, -1))] = 1;
+    });
+    var seen = {}, out = [];
+    (cites || []).forEach(function (c) {
+      var clean = cleanCite(c);
+      if (!clean || !cited[clean.n] || seen[clean.n]) return;
+      seen[clean.n] = 1; out.push(clean);
+    });
+    return out.slice(0, 12);
+  }
+  function restoreCites(msg) {
+    if (!msg || !Array.isArray(msg.cites)) return [];
+    return storedCites(msg.cites, msg.content);
+  }
+
   function citations(hits, question, answer) {
     // n = so thu tu trong CONTEXT gui model, de [n] model ghi khop
     // dung marker so hien tren giao dien.
@@ -3321,7 +3353,8 @@
     REFUSAL_NOT_FOUND: REFUSAL_NOT_FOUND,
     searchWithContext: searchWithContext, relevant: relevant,
     templateAnswer: templateAnswer,
-    citations: citations, contextText: contextText,
+    citations: citations, storedCites: storedCites, restoreCites: restoreCites,
+    contextText: contextText,
     hasForeignJapanese: hasForeignJapanese, validateAnswer: validateAnswer,
     sanitizeAnswer: sanitizeAnswer, stripThink: stripThink,
     normalizeSourceMarkers: normalizeSourceMarkers,
@@ -3732,6 +3765,7 @@
     var cur = currentSession();
     var msg = { role: role, content: String(content || '') };
     if (opts && opts.stopped) msg.stopped = true;
+    if (opts && opts.cites && opts.cites.length) msg.cites = opts.cites;
     cur.messages.push(msg);
     cur.updatedAt = Date.now();
     var usage = contextUsage([{ content: SYSTEM_PROMPT }].concat(cur.messages),
@@ -3904,7 +3938,8 @@
       appendCites(run.thinking, cites, answer);
       run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
       recordUserOnce(run, run.question);
-      recordTurn('assistant', answer, { stopped: true });
+      recordTurn('assistant', answer,
+        { stopped: true, cites: storedCites(cites, answer) });
     } else {
       /* Stop truoc khi co chu: chi hien "Da dung", khong tao
        * assistant rong trong context; cau hoi van giu. */
@@ -4193,8 +4228,17 @@
     }
     cur.messages.forEach(function (m) {
       var body = addMsg(m.role === 'user' ? 'me' : 'bot', m.content);
-      if (m.role === 'assistant' && m.stopped) {
-        body.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
+      if (m.role === 'assistant') {
+        /* Khoi phuc lich su qua dung renderer Markdown/bang/chip
+         * nhu luc tra loi xong; phien cu chua luu cites van render
+         * Markdown (het **bold** tho), [n] giu nguyen vi khong con
+         * nguon de dung chip. */
+        var cites = restoreCites(m);
+        renderAnswerWithCites(body, m.content, cites);
+        appendCites(body, cites, m.content);
+        if (m.stopped) {
+          body.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
+        }
       }
     });
     scrollMsgsBottom();
@@ -5036,7 +5080,7 @@ body.mb-chat-modal-open{overflow:hidden}
         }
         state.answerCompleted = true;
         recordUserOnce(run, question);
-        recordTurn('assistant', answer);
+        recordTurn('assistant', answer, { cites: storedCites(cites, answer) });
         persistSessions();
         scrollMsgsBottom();
         return true;
@@ -5189,7 +5233,8 @@ body.mb-chat-modal-open{overflow:hidden}
                 'Nhà cung cấp không hỗ trợ stream nên câu trả lời hiện một lần.'));
             }
             state.answerCompleted = true;
-            recordUserOnce(run, question); recordTurn('assistant', answer);
+            recordUserOnce(run, question);
+            recordTurn('assistant', answer, { cites: storedCites(cites, answer) });
             scrollMsgsBottom();
             return null;
           }
