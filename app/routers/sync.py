@@ -199,6 +199,7 @@ async def push_progress(
             for item in body.custom_words
         ],
         slim=slim,
+        pull_since=body.pull_since if slim else None,
     )
     # Hàng đợi chấm local tính điểm kỳ lúc sync nên invalidate
     # mọi kỳ (trước đây sync không sinh điểm, chỉ trọn đời).
@@ -218,11 +219,13 @@ async def push_progress(
                 CustomWordOut.model_validate(row)
                 for row in result.custom_words
             ],
+            deleted_custom_word_ids=result.deleted_custom_word_ids,
             versions=(
                 CatalogVersionsOut.model_validate(result.versions)
                 if result.versions is not None
                 else None
             ),
+            server_now=result.server_now,
         )
         return JSONResponse(
             content=out.model_dump(mode="json", exclude_none=True)

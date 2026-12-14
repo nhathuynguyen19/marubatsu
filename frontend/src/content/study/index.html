@@ -1768,8 +1768,25 @@
   }
   function statsGlobalCounts() {
     var c = { known: 0, half: 0, due: 0, waiting: 0 };
+    /* Tu Admin xoa mem/xoa han: progress DB/cache giu de restore
+     * nhung khong tinh thong ke toan bo (15/12 lech so hai may).
+     * Chi loai khi biet chac: catalog da tai du ma tu khong con,
+     * hoac danh sach custom da biet ma custom khong con. Catalog
+     * chua du/custom chua biet thi giu dem nhu cu, khong loai nham. */
+    var full = catalogFullyLoaded();
+    var catalogIds = full ? catalogWordIdSet() : null;
+    var customList = (customWordsCache && customWordsCache.length)
+      ? customWordsCache : readCustomWordsCache();
+    var customIds = null;
+    if (Array.isArray(customList)) {
+      customIds = {};
+      customList.forEach(function (cw) { if (cw && cw.id) customIds[cw.id] = true; });
+    }
     Object.keys(gradeCache).forEach(function (k) {
       if (!((k.charAt(0) === "w" || k.charAt(0) === "c") && k.charAt(1) === ":")) return;
+      var id = k.slice(2);
+      if (k.charAt(0) === "w" && catalogIds && !catalogIds[id]) return;
+      if (k.charAt(0) === "c" && customIds && !customIds[id]) return;
       var b = statsBucket(gradeCache[k]);
       if (b) c[b]++;
     });
@@ -2084,8 +2101,14 @@
   }
   function reloadCachesFromLocal() {
     loadLocalCaches();
+    /* Sync pull custom may khac ghi cache custom: nap lai vao bo nho
+     * de tong/selected khong giu custom cu (15/12). */
+    var cachedCustom = readCustomWordsCache();
+    if (Array.isArray(cachedCustom)) customWordsCache = cachedCustom;
+    if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
     renderTodayStats();
     renderMultiSelectBar();
+    if (typeof updateWordCounter === "function") updateWordCounter();
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
@@ -6591,11 +6614,41 @@
      * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
     window.addEventListener("marubatsu:catalog-updated", function () {
       renderTodayStats(); renderMultiSelectBar(); updateWordCounter();
-      /* Hotfix 12/12 (彼女): delta nen da merge cache, cap nhat chu
-       * cua cac tu trong deck + tu hien tai TAI CHO theo id, khong
-       * dung lai deck, khong nhay the, khong mat trang thai cham. */
+      /* Delta nen da merge cache: dung lai wordsByLesson/tong/selected
+       * tu catalog moi (15/12: Admin xoa tu, so bai chon/tong phai
+       * giam ngay sau sync, khong cho reload sau throttle). Deck/the
+       * dang hoc giu nguyen vi tri; chi bo tu da xoa khoi deck (tru
+       * the dang hien) va cap nhat chu tai cho. */
       if (!window.MarubatsuCache || !window.MarubatsuCache.getGroup) return;
-      window.MarubatsuCache.getGroup("words").then(function (fresh) {
+      Promise.all([
+        window.MarubatsuCache.getGroup("courses"),
+        window.MarubatsuCache.getGroup("lessons"),
+        window.MarubatsuCache.getGroup("words"),
+        window.MarubatsuCache.getGroup("occurrences")
+      ]).then(function (gs) {
+        if (Array.isArray(gs[2]) && gs[2].length) {
+          applyGroupsToMemory({
+            courses: gs[0] || [], lessons: gs[1] || [],
+            words: gs[2] || [], occurrences: gs[3] || []
+          });
+          var alive = catalogWordIdSet();
+          var cur = curWord();
+          var before = words.length;
+          words = words.filter(function (w) {
+            return !w || w.custom_word_id || alive[w.id] ||
+              (cur && String(w.id) === String(cur.id));
+          });
+          if (words.length !== before) {
+            var idx = cur ? words.indexOf(cur) : -1;
+            if (idx >= 0) curIdx = idx;
+            else if (curIdx >= words.length) curIdx = Math.max(0, words.length - 1);
+          }
+          refreshCountSnapshots();
+          renderBookshelf();
+        }
+        renderTodayStats(); renderMultiSelectBar(); updateWordCounter();
+        return gs[2];
+      }).then(function (fresh) {
         if (!Array.isArray(fresh) || !words.length) return;
         var byId = {};
         fresh.forEach(function (w) { byId[String(w.id)] = w; });
