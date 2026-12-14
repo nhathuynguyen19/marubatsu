@@ -66,10 +66,9 @@ def test_orb_bubble_modal_sidebar_sessions_context():
     for needle in [
         "chatbot-mascot-idle.gif",
         "chatbot-mascot-working.gif",
-        "mb-orb-orbit",
         "is-processing",
         "is-new",
-        "#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px",
+        "#mbChatBubble{position:fixed;right:24px;bottom:24px;width:48px;height:48px",
         "#mbChatModalScrim{position:fixed;inset:0",
         "modalScrim.addEventListener('click'",
         "setSidebarOpen",

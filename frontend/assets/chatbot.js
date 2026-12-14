@@ -4654,12 +4654,7 @@
 .mb-mascot{display:block;width:100%;height:100%}
 .mb-answer-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mb-mascot img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.mb-orb-orbit{position:absolute;inset:0;border-radius:50%;pointer-events:none}
-.mb-orb-dot{position:absolute;top:0;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--mb-dot,#7FA3D8);box-shadow:0 0 0 2px var(--mb-surface,#fff)}
-.mb-orb.is-new .mb-orb-dot{width:11px;height:11px;margin-left:-5.5px;animation:mbOrbPulse 1.6s ease-in-out infinite}
-@keyframes mbOrbSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-@keyframes mbOrbPulse{0%,100%{opacity:1}50%{opacity:.45}}
-.mb-orb.is-processing .mb-orb-orbit,.mb-orb.is-new .mb-orb-orbit,button:hover>.mb-orb .mb-orb-orbit,button:focus-visible>.mb-orb .mb-orb-orbit,a:hover .mb-orb-orbit,a:focus-visible .mb-orb-orbit{animation:mbOrbSpin 2.4s linear infinite}
+.mb-brand .mb-orb{background:transparent;border:0;box-shadow:none}
 .mb-orb-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
 .mb-orb-btn:hover{background:var(--mb-surface2)}
 /* Panel phien tablet (Chu tich 11:01 14/12): khong che toi nen sau,
@@ -4730,9 +4725,10 @@
 .mb-chat-close{display:none}
 @media(min-width:768px){
 #mbChatModalScrim{position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:79}
-#mbChatBubble{position:fixed;right:24px;bottom:24px;width:56px;height:56px;aspect-ratio:1;border-radius:999px;border:1px solid var(--mb-line);background:var(--mb-surface);color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:80;padding:0}
-#mbChatBubble:hover{background:var(--mb-surface2)}
-#mbChatBubble .mb-orb{width:48px;height:48px}
+#mbChatBubble{position:fixed;right:24px;bottom:24px;width:48px;height:48px;aspect-ratio:1;border-radius:999px;border:0;background:transparent;color:var(--mb-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none;z-index:80;padding:0}
+#mbChatBubble:hover{background:transparent}
+#mbChatBubble:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
+#mbChatBubble .mb-orb{width:100%;height:100%}
 #mbChatBubble .mb-orb-core{inset:0}
 #mbChatPanel.mb-chat-float{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));z-index:80;border:1px solid var(--mb-line);border-radius:22px;box-shadow:var(--mb-shadow)}
 #mbChatPanel.mb-chat-float .mb-chat-close{display:inline-flex}
@@ -4767,7 +4763,7 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-ctx-btn{padding-right:6px}
 }
 @media(prefers-reduced-motion:reduce){
-.mb-orb .mb-orb-orbit,.mb-orb.is-new .mb-orb-dot,.mb-disclosure .pulse{animation:none!important}
+.mb-disclosure .pulse{animation:none!important}
 .mb-disclosure .chev,.mb-switch input,.mb-switch input::after{transition:none}
 }
 .mb-chat-msgs{display:flex;flex-direction:column;gap:20px}
@@ -6085,9 +6081,6 @@ body.mb-chat-modal-open{overflow:hidden}
     var core = el('span', 'mb-orb-core');
     core.appendChild(mascotNode());
     orb.appendChild(core);
-    var orbit = el('span', 'mb-orb-orbit');
-    orbit.appendChild(el('span', 'mb-orb-dot'));
-    orb.appendChild(orbit);
     return orb;
   }
 
