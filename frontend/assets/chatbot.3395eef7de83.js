@@ -4811,6 +4811,15 @@
 .mb-sessions.open{display:flex}
 .mb-chat-inner{max-width:720px;padding:18px 20px 10px}
 }
+@media(max-width:1023px){
+/* Chu tich 22:53 14/12 iPhone 6s iOS 15.8: o nhap <16px khien Safari
+   tu zoom khi focus va ket zoom sau khi dong ban phim. Nang len 16px
+   o mobile/tablet, khong khoa zoom viewport (giu accessibility). */
+.mb-composer textarea{font-size:16px}
+.mb-field input,.mb-field select{font-size:16px}
+.mb-field-row input[type="number"]{font-size:16px}
+.mb-sess-rename input{font-size:16px}
+}
 @media(max-width:767px){
 #mbChatPanel{height:100%;border:none;border-radius:0}
 /* Mobile (Chu tich 10:04 14/12): chatbot la modal phu len content,
@@ -4826,7 +4835,9 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-chat-inner{max-width:none;padding:14px 12px 8px;gap:16px}
 .mb-bubble-user{max-width:92%}
 .mb-settings{width:100vw}
-.mb-composer-wrap{padding-bottom:10px}
+.mb-composer-wrap{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#mbChatPanel.mb-kb-open .mb-composer-note{display:none}
+#mbChatPanel.mb-kb-open .mb-composer-wrap{padding-bottom:8px}
 }
 @media(max-width:560px){
 .mb-brand-txt{display:none}
@@ -5949,6 +5960,32 @@ body.mb-chat-modal-open{overflow:hidden}
   var modalDeepLink = false;
 
   function isMobileChat() { return !floatMq || !floatMq.matches; }
+  /* Chu tich 22:53 14/12 iOS 15.8: ban phim iOS phu len layout viewport,
+     modal fixed bottom:66px bi che composer. Khi ban phim mo, panel
+     mobile cao dung visualViewport (composer + nut gui tren ban phim,
+     vung chat co lai); dong ban phim/dong modal xoa inline style ve
+     layout CSS cu (top:0 bottom:66px, tabbar hien lai). */
+  function syncMobileKeyboardViewport() {
+    if (!els.panel) return;
+    var vv = window.visualViewport;
+    var mobileOpen = floatOpen && isMobileChat() &&
+      els.panel.classList.contains('mb-chat-mobile-modal');
+    var kbOpen = !!(mobileOpen && vv &&
+      vv.height < (window.innerHeight || 0) - 80);
+    if (kbOpen) {
+      var wasOpen = els.panel.classList.contains('mb-kb-open');
+      els.panel.classList.add('mb-kb-open');
+      els.panel.style.top = Math.round(vv.offsetTop || 0) + 'px';
+      els.panel.style.height = Math.round(vv.height) + 'px';
+      els.panel.style.bottom = 'auto';
+      if (!wasOpen) scrollMsgsBottom();
+    } else {
+      els.panel.classList.remove('mb-kb-open');
+      els.panel.style.top = '';
+      els.panel.style.height = '';
+      els.panel.style.bottom = '';
+    }
+  }
   function chatOverlay() {
     return !!(els.panel && (els.panel.classList.contains('mb-chat-float') ||
       els.panel.classList.contains('mb-chat-mobile-modal')));
@@ -5982,6 +6019,7 @@ body.mb-chat-modal-open{overflow:hidden}
       els.bubble.hidden = floating && floatOpen;
     }
     syncChatChrome();
+    syncMobileKeyboardViewport();
     if (floatOpen) {
       state.newAnswer = false; syncOrbState();
       autoGrowInput(); scrollMsgsBottom();
@@ -6606,7 +6644,26 @@ body.mb-chat-modal-open{overflow:hidden}
       if (floatMq.addEventListener) floatMq.addEventListener('change', placePanel);
       else if (floatMq.addListener) floatMq.addListener(placePanel);
     }
-    window.addEventListener('resize', function () { placePanel(); });
+    window.addEventListener('resize', function () {
+      placePanel(); syncMobileKeyboardViewport();
+    });
+    if (window.visualViewport) {
+      var vv = window.visualViewport;
+      vv.addEventListener('resize', syncMobileKeyboardViewport);
+      vv.addEventListener('scroll', syncMobileKeyboardViewport);
+    }
+    document.addEventListener('focusin', function (e) {
+      if (els.panel && els.panel.contains(e.target)) {
+        setTimeout(syncMobileKeyboardViewport, 60);
+        setTimeout(syncMobileKeyboardViewport, 350);
+      }
+    });
+    document.addEventListener('focusout', function (e) {
+      if (els.panel && els.panel.contains(e.target)) {
+        setTimeout(syncMobileKeyboardViewport, 60);
+        setTimeout(syncMobileKeyboardViewport, 350);
+      }
+    });
 
     var enabled = false;
     try { enabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
