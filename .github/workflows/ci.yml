@@ -124,6 +124,7 @@ jobs:
           tests/test_unknown_due_grade_label_regression.py
           tests/test_half_due_grade_label_regression.py
           tests/test_progress_stats_order_regression.py
+          tests/test_review_schedule_explainer_b_regression.py
           tests/test_listen_copy_shapes_a_regression.py
           tests/test_card_corner_actions_flex_regression.py
           tests/test_book_grid_5_7_regression.py
