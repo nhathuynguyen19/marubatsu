@@ -11,9 +11,10 @@
 
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.models import User
 from app.schemas import (
@@ -165,7 +166,7 @@ async def list_states(
 
 @router.get("/states/{scope_key}", response_model=UserStudyStateOut)
 async def get_state(
-    scope_key: str,
+    scope_key: Annotated[str, Path(max_length=100)],
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),
 ):
@@ -177,7 +178,7 @@ async def get_state(
 
 @router.put("/states/{scope_key}", response_model=UserStudyStateOut)
 async def save_state(
-    scope_key: str,
+    scope_key: Annotated[str, Path(max_length=100)],
     body: SaveStateIn,
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),
@@ -191,7 +192,7 @@ async def save_state(
 
 @router.delete("/states/{scope_key}", status_code=204)
 async def reset_state(
-    scope_key: str,
+    scope_key: Annotated[str, Path(max_length=100)],
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),
 ):

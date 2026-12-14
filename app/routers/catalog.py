@@ -9,9 +9,10 @@ from __future__ import annotations
 from datetime import datetime
 import hashlib
 import json
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from app.heavy_queue import heavy_api_slot
 from app.http_etag import if_none_match_matches
@@ -180,7 +181,8 @@ async def list_courses(
 
 @router.get("/courses/by-code/{code}", response_model=CourseOut)
 async def get_course_by_code(
-    code: str, catalog: CatalogService = Depends(get_catalog_service)
+    code: Annotated[str, Path(max_length=10)],
+    catalog: CatalogService = Depends(get_catalog_service),
 ):
     course = await catalog.get_course_by_code(code)
     if course is None:
@@ -436,7 +438,7 @@ async def create_grammar_point(
     response_model=GrammarPointOut,
 )
 async def update_grammar_point(
-    grammar_point_id: str,
+    grammar_point_id: Annotated[str, Path(max_length=38)],
     body: GrammarPointPatch,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
@@ -456,7 +458,7 @@ async def update_grammar_point(
     response_model=GrammarPointOut,
 )
 async def delete_grammar_point(
-    grammar_point_id: str,
+    grammar_point_id: Annotated[str, Path(max_length=38)],
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
     session: AsyncSession = Depends(get_session),
@@ -471,7 +473,7 @@ async def delete_grammar_point(
 
 @router.get("/grammar/{grammar_point_id}", response_model=GrammarPointOut)
 async def get_grammar_point(
-    grammar_point_id: str,
+    grammar_point_id: Annotated[str, Path(max_length=38)],
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     point = await catalog.get_grammar_point(grammar_point_id)
@@ -532,7 +534,7 @@ async def list_characters(
 
 @router.get("/characters/{character}", response_model=WrittenCharacterOut)
 async def get_character(
-    character: str,
+    character: Annotated[str, Path(max_length=10)],
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     row = await catalog.get_character(character)
