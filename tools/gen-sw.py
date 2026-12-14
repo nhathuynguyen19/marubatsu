@@ -27,8 +27,11 @@ def hash_asset(path):
         return 'assets/' + ASSET_HASHES[path[7:]]
     return path
 
+# Font Aa lazy (studyfont-*) KHONG precache: chi tai khi chon font,
+# runtime cache-first cap nhat nen (Chu tich chon B 15/12/2026).
 fonts = sorted('assets/fonts/' + os.path.basename(p) for p in glob.glob(FE + '/assets/fonts/*.woff2')
-               if not re.search(r'\.[0-9a-f]{12}\.woff2$', p))
+               if not re.search(r'\.[0-9a-f]{12}\.woff2$', p)
+               and not os.path.basename(p).startswith('studyfont-'))
 data = sorted('assets/data/' + os.path.basename(p) for p in glob.glob(FE + '/assets/data/*.json'))
 shell = [
     '/', '/study', '/grammar', '/foundations',
