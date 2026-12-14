@@ -717,7 +717,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ bài đã chọn</p>
-              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · 0 chưa tới hạn</p>
+              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · 0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="lessonBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -729,7 +729,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ toàn bộ</p>
-              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đã thuộc · 0 thuộc 50-50 · 0 đến hạn · 0 chưa tới hạn · Tổng <span data-count="words">…</span> từ gồm từ tự tạo</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · 0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn · Tổng <span data-count="words">…</span> từ gồm từ tự tạo</p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -1783,9 +1783,16 @@
     });
     return n;
   }
+  /* Thứ tự dòng số liệu khớp thanh + chú thích (Chủ tịch chốt
+   * 23:05 14/12/2026): Đến hạn → Chưa thuộc/Quên chưa tới hạn →
+   * Thuộc 50-50 chưa tới hạn → Đã thuộc chưa tới hạn. Dòng toàn bộ
+   * nối thêm Tổng gồm từ tự tạo ở cuối. Chỉ đổi thứ tự/nhãn dòng,
+   * không đổi số/màu/thanh/chú thích/FSRS. */
   function statsLine(c) {
-    return c.known + " đã thuộc · " + c.half + " thuộc 50-50 · " +
-      c.due + " đến hạn · " + c.waiting + " chưa tới hạn";
+    return c.due + " đến hạn · " +
+      c.waiting + " chưa thuộc/quên chưa tới hạn · " +
+      c.half + " thuộc 50-50 chưa tới hạn · " +
+      c.known + " đã thuộc chưa tới hạn";
   }
   function renderTodayStats() {
     var sec = $("todayStats");
