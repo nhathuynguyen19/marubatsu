@@ -98,7 +98,8 @@ def test_one_queue_path_for_one_or_many_lessons():
         assert "Học các bài đã chọn" in s, f
         assert "Thứ tự học" not in s, f
         assert 'id="multiSelectStart"' in s, f
-        assert 'id="multiSelectBar" class="flex flex-wrap' in s, f
+        assert 'id="multiSelectBar"' in s, f
+        assert 'id="multiSelectToggle"' in s, f
         assert 'startBtn.disabled = !selectedLessonIds.length || remain === 0 || remain === "…"' in s, f
         assert 'bar.classList.remove("hidden")' in s, f
         assert 'id="deckModeGroup"' not in s, f
@@ -252,14 +253,12 @@ def test_tablet_768_no_horizontal_overflow():
     8x80px+gap=696px (docSW 969) va hang cham nhan day du chi gon
     o <=639px nen nut Tu tiep theo day ra ngoai the (right 832).
     Trinh tu: mo Hoc 390/768/1440 sang/toi/Minimal, docSW==vw,
-    sach + hang cham nam trong the; desktop >=1024 giu luoi 8x80px
-    va nhan day du nhu cu."""
+    sach + hang cham nam trong the; ke sach B auto-fill 1fr
+    sach max 64px 5:7 moi co, nhan day du nhu cu."""
     for f, s in _texts():
-        assert "@media (min-width: 768px) and (max-width: 1023px){" in s, f
-        assert "grid-template-columns: repeat(auto-fill, minmax(64px, 80px));" in s, f
-        assert "#bookGrid .book { width: 100%; }" in s, f
-        assert "@media (min-width: 1024px){" in s, f
-        assert "#bookGrid { grid-template-columns: repeat(8, 80px); justify-content: start; }" in s, f
+        assert "grid-template-columns: repeat(auto-fill, minmax(min(56px, 100%), 1fr));" in s, f
+        assert "aspect-ratio: 5 / 7;" in s, f
+        assert "repeat(8, 80px)" not in s, f
         # luoi co dinh 8 cot khong con ap tu 768 (goc tran ngang)
         assert "@media (min-width: 768px){\n    #bookGrid" not in s, f
         # hang cham gon (nhan rut 50-50/Tiep) ap toi tablet 1023
