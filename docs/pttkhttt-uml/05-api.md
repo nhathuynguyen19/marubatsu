@@ -16,7 +16,7 @@ Quy ước chung:
   đủ cho máy khách cũ. `GET /sync/version` cho biết phiên bản catalog để quyết định tải delta.
 - **Giới hạn:** giới hạn tần suất theo địa chỉ mạng, chặt hơn ở đăng nhập/đăng ký; yêu cầu nặng có
   hàng chờ giới hạn đồng thời để bảo vệ máy chủ nhỏ.
-- Bảng dưới sinh tự động từ mã router tại thời điểm soạn; khi thêm endpoint phải cập nhật tài liệu này.
+- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 100 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
 
 
 ### Quản trị (`app/routers/admin.py`, tiền tố `/admin`)
@@ -25,6 +25,7 @@ Quy ước chung:
 |---|---|
 | POST | `/admin/cache/reload` |
 | GET | `/admin/audit-log` |
+| GET | `/admin/db-audit-log` |
 | GET | `/admin/abuse-alerts` |
 | POST | `/admin/abuse-alerts/{alert_id}/review` |
 
@@ -46,6 +47,8 @@ Quy ước chung:
 | POST | `/auth/change-password` |
 | GET | `/auth/me` |
 | PATCH | `/auth/me/username` |
+| PATCH | `/auth/me/display-name` |
+| PATCH | `/auth/me/ranking-public` |
 | PUT | `/auth/me/avatar` |
 | POST | `/auth/me/avatar` |
 | DELETE | `/auth/me/avatar` |
@@ -94,6 +97,8 @@ Quy ước chung:
 
 | Phương thức | Đường dẫn |
 |---|---|
+| POST | `/feedback` |
+| GET | `/feedback` |
 | GET | `/feedback/mine` |
 | GET | `/feedback/{feedback_id}` |
 | PATCH | `/feedback/{feedback_id}` |
@@ -102,6 +107,8 @@ Quy ước chung:
 
 | Phương thức | Đường dẫn |
 |---|---|
+| GET | `/kho/foundations` |
+| POST | `/kho/foundations` |
 | GET | `/kho/foundations/groups` |
 | PATCH | `/kho/foundations/{foundation_id}` |
 | DELETE | `/kho/foundations/{foundation_id}` |
