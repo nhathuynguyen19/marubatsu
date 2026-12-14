@@ -69,7 +69,8 @@ def test_dynamic_avatar_imgs_have_width_height():
 
 def test_home_hero_fetchpriority_and_intro_images_dimensions():
     home = read("frontend/src/content/home/index.html")
-    assert 'width="128" height="128" fetchpriority="high"' in home
+    # Hero A (#741): linh vat 96x96 tren fold, van fetchpriority high.
+    assert 'width="96" height="96" fetchpriority="high"' in home
     intro = read("frontend/src/content/gioi-thieu/index.html")
     assert 'gioi-thieu-the-hoc-viet.png" width="1014" height="674"' in intro
     assert 'gioi-thieu-the-hoc.png" width="1014" height="450"' in intro
