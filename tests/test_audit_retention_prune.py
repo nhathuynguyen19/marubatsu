@@ -40,12 +40,13 @@ def _load_migration(name):
 
 
 def test_groups_cover_every_audited_table_exactly_once():
-    # Mọi bảng nghiệp vụ (trừ admin_audit_log riêng 730 ngày)
+    # Mọi bảng nghiệp vụ (trừ admin_audit_log riêng 730 ngày và
+    # db_audit_log là chính bảng nhật ký, không tự audit/prune theo table_name)
     # phải được phân loại đúng một nhóm; bảng mới gắn trigger mà
     # chưa phân loại sẽ làm test này đỏ thay vì bị prune ngầm
     # hoặc giữ vô hạn không ai biết.
     assert ALL_AUDITED_TABLES == set(Base.metadata.tables) - {
-        "admin_audit_log"}
+        "admin_audit_log", "db_audit_log"}
     seen = [t for _d, ts in AUDIT_RETENTION_GROUPS.values()
             for t in ts]
     assert len(seen) == len(set(seen)) == 27
