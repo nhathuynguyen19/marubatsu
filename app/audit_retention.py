@@ -63,6 +63,7 @@ AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
         "word_kanji",
         "word_characters",
         "foundation_grammar_points",
+        "chatbot_prompt_versions",
     )),
 }
 
