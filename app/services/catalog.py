@@ -728,6 +728,37 @@ class DefaultCatalogService(ServiceBase):
             )
             if extras["source_title"] is None:
                 extras.pop("source_title")
+        # url/source_url khoảng trắng thành link hỏng/trắng;
+        # chuẩn hóa như source_title, trống thành None.
+        if fields.get("url") is not None:
+            fields["url"] = str(fields["url"]).strip() or None
+        if extras.get("source_url") is not None:
+            extras["source_url"] = (
+                str(extras["source_url"]).strip() or None
+            )
+        # Ví dụ: sentence_jp đã strip ở repository nhưng
+        # reading/meaning_vi ghi nguyên văn, toàn khoảng trắng
+        # thành chuỗi trắng. Chuẩn hóa tại service cho cả hai
+        # repository; khoảng trắng bên trong giữ nguyên.
+        if extras.get("examples_list") is not None:
+            examples = []
+            for raw in extras["examples_list"]:
+                data = dict(raw) if isinstance(raw, dict) else {
+                    "sentence_jp": str(raw)
+                }
+                sentence = str(
+                    data.get("sentence_jp", "")
+                ).strip()
+                if not sentence:
+                    continue
+                data["sentence_jp"] = sentence
+                for key in ("reading", "meaning_vi"):
+                    if data.get(key) is not None:
+                        data[key] = (
+                            str(data[key]).strip() or None
+                        )
+                examples.append(data)
+            extras["examples_list"] = examples
         if fields.get("sort_order") is not None:
             fields["sort_order"] = int(fields["sort_order"])
         if extras.get("tags") is not None:
