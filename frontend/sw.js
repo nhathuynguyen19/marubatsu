@@ -43,7 +43,7 @@ var SHELL = [
     '/admin',
     'assets/app.0762af45a08f.css',
     'assets/fonts.ea87b5a9a9a8.css',
-    'assets/tab-shell.b4d4f28fdb24.js',
+    'assets/tab-shell.1a2422c363bf.js',
     'assets/offline-data.3110a3a0dd29.js',
     'assets/layout.96b1a06b2480.js',
     'assets/auth.48a40accffcd.js',
