@@ -56,3 +56,21 @@ def test_tablet_desktop_bubble_modal_unchanged():
     assert "#mbChatPanel.mb-chat-float{position:fixed" in JS
     assert "els.panel.classList.add('mb-chat-float')" in JS
     assert "bubble.addEventListener('click'" in JS
+
+
+SHELL = (ROOT / "frontend/assets/tab-shell.js").read_text(encoding="utf-8")
+CONTENT = (ROOT / "frontend/src/content/chatbot/index.html").read_text(encoding="utf-8")
+
+
+def test_shell_never_switches_to_blank_chatbot_view_on_mobile():
+    # chatbot.js vang/loi/cache lech: shell khong duoc go('/chatbot')
+    # (content mount rong -> trang trang), phai tai lai chatbot roi mo modal.
+    assert "function openChatbotMobileGuard" in SHELL
+    assert "window.MarubatsuChatbot.openMobileModal(true)" in SHELL
+    assert "retry" in SHELL and "chatbot" in SHELL
+    assert "window.location.assign('/chatbot')" in SHELL
+
+
+def test_deep_link_mount_has_visible_fallback_not_white():
+    assert 'id="mbChatFallback"' in CONTENT
+    assert "Đang tải chatbot" in CONTENT

@@ -413,6 +413,52 @@
     });
   }
 
+  /* Mobile bam Chatbot ma chatbot.js chua chay (tai loi, cache lech
+     ban cu, tab mo tu truoc deploy): handler capture cua chatbot.js
+     khong chan duoc, shell ma go('/chatbot') thi content mount rong
+     -> trang trang khong modal (Chu tich bao 13:43 14/12). Guard:
+     khong chuyen view, tai lai chatbot.js (cache-bust retry) roi mo
+     modal; tai lai van loi thi dieu huong day du /chatbot lay ban
+     HTML/asset tuoi, deep link tu mo modal. */
+  var chatbotRetryLoading = false;
+  function openChatbotMobileGuard() {
+    if (window.MarubatsuChatbot &&
+        typeof window.MarubatsuChatbot.openMobileModal === 'function') {
+      if (window.MarubatsuChatbot.isOpen &&
+          window.MarubatsuChatbot.isOpen()) {
+        window.MarubatsuChatbot.requestCloseChat();
+      } else {
+        window.MarubatsuChatbot.openMobileModal(true);
+      }
+      return;
+    }
+    if (chatbotRetryLoading) return;
+    var tag = document.querySelector('script[src*="chatbot"]');
+    var src = tag && tag.getAttribute('src');
+    if (!src) {
+      window.location.assign('/chatbot');
+      return;
+    }
+    chatbotRetryLoading = true;
+    var retry = document.createElement('script');
+    retry.src = src + (src.indexOf('?') === -1 ? '?' : '&') +
+      'retry=' + Date.now();
+    retry.onload = function () {
+      chatbotRetryLoading = false;
+      if (window.MarubatsuChatbot &&
+          typeof window.MarubatsuChatbot.openMobileModal === 'function') {
+        window.MarubatsuChatbot.openMobileModal(true);
+      } else {
+        window.location.assign('/chatbot');
+      }
+    };
+    retry.onerror = function () {
+      chatbotRetryLoading = false;
+      window.location.assign('/chatbot');
+    };
+    document.body.appendChild(retry);
+  }
+
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || !plainClick(e)) return;
     var target = e.target && e.target.closest
@@ -420,6 +466,12 @@
     var path = isTabLink(target);
     if (!path) return;
     e.preventDefault();
+    if (path === '/chatbot' &&
+        !(window.matchMedia &&
+          window.matchMedia('(min-width: 768px)').matches)) {
+      openChatbotMobileGuard();
+      return;
+    }
     go(path, true);
   });
 
