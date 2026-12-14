@@ -4012,7 +4012,7 @@
     if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
     var label = grade === "Quên" ? "Đã quên" : grade === "Thuộc" ? "Đã thuộc" : grade;
     st.textContent = "● " + label;
-    st.classList.add(label === "Đến hạn" ? "grade-status--due" : label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : "grade-status--bad");
+    st.classList.add(label === "Đến hạn" ? "grade-status--due" : label === "Đã thuộc" ? "grade-status--good" : label === "Thuộc 50-50" ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : label === "Chưa thuộc · Đến hạn" ? "grade-status--bad" : "grade-status--bad");
   }
   /* Đổi nhãn nút chấm (data-grade + chữ hiện) mà không mất icon SVG. */
   function setGradeLabel(btn, label) {
@@ -4064,7 +4064,9 @@
      nut Quen/Thuoc dung. Tai dung setGradeStatus bang nhan nut tuong
      ung: known den han -> "Den han" xanh troi A (Chu tich 14/12 20:32-20:33),
      known chua den han -> "Da thuoc", forgotten -> "Quen" (hien "Da quen"),
-     half -> "Thuoc 50-50", unknown -> "Chua thuoc". Hang nut cham van
+     half -> "Thuoc 50-50", unknown da toi han -> "Chua thuoc · Den han"
+     (Chu tich 14/12 23:02, mau do Chua thuoc), unknown chua toi han ->
+     "Chua thuoc". Hang nut cham van
      hien de cham lai/on tap nhu cu. */
   function restoreGradeStatus() {
     var w = curWord();
@@ -4077,7 +4079,7 @@
     setGradeStatus(m === "known" ? (statsEntryDue(entry) ? "Đến hạn" : "Đã thuộc")
       : m === "forgotten" ? "Quên"
       : m === "half" ? "Thuộc 50-50"
-      : m === "unknown" ? "Chưa thuộc"
+      : m === "unknown" ? (statsEntryDue(entry) ? "Chưa thuộc · Đến hạn" : "Chưa thuộc")
       : null);
   }
   /* Reset trang thai cham cua tu hien tai: huy hieu khoi phuc tu
