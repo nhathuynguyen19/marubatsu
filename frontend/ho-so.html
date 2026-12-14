@@ -457,7 +457,7 @@
   });
 })();
 </script>
-<script src="assets/auth.d701ed1ce580.js" defer></script>
+<script src="assets/auth.50f9b35112c2.js" defer></script>
 <script src="assets/tab-shell.c9f14c988b43.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -485,10 +485,10 @@ document.addEventListener('DOMContentLoaded', function () {
    * @username (khong de "—" + email lam dinh danh chinh). */
   function headName(u) {
     if (!u) return '—';
-    return u.name || (u.username ? '@' + u.username : '') || u.email || '—';
+    return u.name || (u.username ? '@' + u.username : '') || '—';
   }
   function headInitial(u) {
-    var n = (u && (u.name || u.username || u.email)) || '?';
+    var n = (u && (u.name || u.username)) || '?';
     return n.trim().charAt(0).toUpperCase() || '?';
   }
 

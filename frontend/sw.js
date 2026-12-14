@@ -120,7 +120,7 @@ var SHELL_CRITICAL = [
     'assets/tab-shell.c9f14c988b43.js',
     'assets/offline-data.1af261f30e16.js',
     'assets/layout.b3e7add4f30c.js',
-    'assets/auth.d701ed1ce580.js',
+    'assets/auth.50f9b35112c2.js',
     'assets/sync-modal.5aec3585766b.js',
     'assets/search.6e4edc983b38.js',
     'assets/speak.e8d84129ee9a.js',
