@@ -115,7 +115,7 @@ var SHELL_CRITICAL = [
     '/',
     '/study',
     '/lookup',
-    'assets/app.2c3bd1b3a31e.css',
+    'assets/app.ff2e56e7664c.css',
     'assets/fonts.b2eb9a0a6687.css',
     'assets/tab-shell.52a442fa1194.js',
     'assets/offline-data.548d54ca52f5.js',
