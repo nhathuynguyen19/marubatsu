@@ -76,6 +76,29 @@ def test_modal_focus_escape_backdrop_reduced_motion():
     assert "animation: none" in study or "animation:none" in study
 
 
+def test_backdrop_covers_full_viewport_no_space_y_margin():
+    """Backdrop phủ kín viewport (Chủ tịch báo 02:44 15/12 layer mờ lệch).
+
+    Modal là con của <main class="space-y-4 md:space-y-5"> nên bị
+    space-y cộng margin-top 16/20px, backdrop fixed inset 0 tụt xuống,
+    hở dải trên/header và vệt lệch cạnh sidebar. Khóa margin: 0 +
+    fixed inset 0 + z-index trên sidebar (30)/tabbar (50)/bong bóng
+    chatbot (85) ở cả source lẫn generated; QA đo bounding box
+    backdrop = viewport ở 390/768/1440.
+    """
+    study = STUDY.read_text(encoding="utf-8")
+    rule = study[study.index("#reviewScheduleModal {"):]
+    rule = rule[:rule.index("}")]
+    assert "position: fixed" in rule and "inset: 0" in rule, rule
+    assert "margin: 0" in rule, f"backdrop thiếu margin: 0 chống space-y: {rule}"
+    assert "z-index: 95" in rule, rule
+    for rel in ("frontend/index.html", "frontend/content-only/study.html"):
+        gen = (ROOT / rel).read_text(encoding="utf-8")
+        grule = gen[gen.index("#reviewScheduleModal {"):]
+        grule = grule[:grule.index("}")]
+        assert "margin: 0" in grule, f"{rel} backdrop thiếu margin: 0: {grule}"
+
+
 def test_generated_and_ci_wiring():
     for rel in ("frontend/index.html", "frontend/content-only/study.html"):
         gen = (ROOT / rel).read_text(encoding="utf-8")
