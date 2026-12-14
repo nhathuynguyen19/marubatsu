@@ -87,12 +87,6 @@
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
   }
-  @media (max-width: 639px) {
-    /* Gop y khong che o viet/tab duoi: an nhan pill, FAB nho gon tren tab bar. */
-    #feedbackFabLabel { display: none !important; }
-    #feedbackFab { width: 48px !important; height: 48px !important;
-      right: 10px !important; bottom: 84px !important; }
-  }
   @media (max-width: 380px) {
     #studyButtonRow { gap: 2px; }
     #prevWord { flex-basis: 24px; width: 24px; }
@@ -591,7 +585,6 @@
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
   }
-  body.study-tour-open #feedbackFab, body.study-tour-open #feedbackFabLabel { z-index: 95; }
 </style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
@@ -5952,17 +5945,6 @@
     if (below && top < spotBottom + 12 && spotBottom + 12 + ch <= vh - 8) top = spotBottom + 12;
     if (!below && top + ch > spotTop - 12 && spotTop - 12 - ch >= 8) top = spotTop - 12 - ch;
     var left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), Math.max(12, vw - cw - 12));
-    /* Khong che nut feedback (FAB goc duoi phai tren dien thoai). */
-    var fab = $("feedbackFab");
-    if (fab) {
-      var fr = fab.getBoundingClientRect();
-      if (fr.width > 0 && left < fr.right && left + cw > fr.left &&
-          top < fr.bottom && top + ch > fr.top) {
-        var fabTop = Math.max(8, fr.top - ch - 12);
-        /* Chi day len khi khong de len vung khoanh/nut dang chi. */
-        if (fabTop + ch <= spotTop - 12 || fabTop >= spotBottom + 12) top = fabTop;
-      }
-    }
     tourSetPx(card, "top", top);
     tourSetPx(card, "left", left);
     var ax = Math.min(Math.max(18, r.left + r.width / 2 - left - 7), cw - 32);
