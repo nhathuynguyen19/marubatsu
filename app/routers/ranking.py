@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -130,7 +130,7 @@ async def _ranking_out(
 
 @router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
 async def get_ranking(
-    limit: int = 100,
+    limit: int = Query(100, ge=1, le=2000),
     period: str = "week",
     me_id: UUID | None = Depends(get_optional_user_id),
     users: UserRepository = Depends(get_user_repository),
