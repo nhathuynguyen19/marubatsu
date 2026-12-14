@@ -2311,16 +2311,49 @@
    * nen lan mo/hoi sau tu dung lai ngay, xoa nhu chua xoa. */
   function vecKey(tierId) { return 'vec:' + embedTier(tierId).id; }
   function vecDeletedKey(tierId) { return 'vecDeleted:' + embedTier(tierId).id; }
+  /* Chu tich 09:37 14/12/2026: phai xoa duoc ca MODEL embed va DB
+   * embed, tung muc va ca hai. Model = dang ky thuat toan
+   * feature-hashing cua muc tren may (model:<muc>, khong co file
+   * tai ve); xoa model = go dang ky, muc do khong dung embedding
+   * nua (ke ca DB vector con). DB = vector da tinh luu IndexedDB
+   * (vec:<muc>); xoa DB giu model, dung lai tinh lai vector.
+   * Ban cu chua co khoa model: co vec coi nhu model da dang ky. */
+  function modelKey(tierId) { return 'model:' + embedTier(tierId).id; }
+  function modelDeletedKey(tierId) { return 'modelDeleted:' + embedTier(tierId).id; }
+  var INDEX_DELETED_KEY = 'indexDeleted';
+  function embedModelStatus(model, vec, deletedAt) {
+    if (deletedAt) return { state: 'deleted', deletedAt: deletedAt };
+    if (model || (vec && vec.vectors)) return { state: 'present' };
+    return { state: 'absent' };
+  }
+  function vecBytes(vec, tierId) {
+    if (!vec || !vec.vectors) return 0;
+    if (vec.bytes) return vec.bytes;
+    // Uoc luong JSON vector + hash tung muc (hien "khoang").
+    var count = Object.keys(vec.vectors).length;
+    return count * (embedTier(tierId).dims * 7 + 64);
+  }
   function embedTierStatus(vec, deletedAt) {
     if (vec && vec.vectors) {
       return { state: 'present', count: Object.keys(vec.vectors).length,
-        builtAt: vec.builtAt || null };
+        bytes: vecBytes(vec, vec.tier), builtAt: vec.builtAt || null };
     }
-    if (deletedAt) return { state: 'deleted', count: 0, deletedAt: deletedAt };
-    return { state: 'absent', count: 0 };
+    if (deletedAt) return { state: 'deleted', count: 0, bytes: 0, deletedAt: deletedAt };
+    return { state: 'absent', count: 0, bytes: 0 };
   }
-  function shouldAutoBuildVec(vec, deletedAt) {
-    return !vec && !deletedAt;
+  /* Chi muc tai lieu BM25 (index/meta) la DB rieng: da xoa thi so
+   * muc/dung luong phai ve 0, khong con dong "5618 muc, 5.3 MB"
+   * mau thuan voi trang thai da xoa (anh Chu tich 09:37). */
+  function indexDbStatus(meta, index, deletedAt) {
+    if (deletedAt) return { state: 'deleted', docCount: 0, bytes: 0 };
+    if (meta && index) {
+      return { state: 'present', docCount: meta.docCount || 0,
+        bytes: meta.bytes || 0 };
+    }
+    return { state: 'absent', docCount: 0, bytes: 0 };
+  }
+  function shouldAutoBuildVec(vec, deletedAt, modelDeletedAt) {
+    return !vec && !deletedAt && !modelDeletedAt;
   }
   function hashToken(tok) {
     var h = 2166136261;
@@ -2761,6 +2794,10 @@
     embedText: embedText, cosine: cosine, buildVectorIndex: buildVectorIndex,
     applyVectorDelta: applyVectorDelta, searchHybrid: searchHybrid,
     vecKey: vecKey, vecDeletedKey: vecDeletedKey,
+    modelKey: modelKey, modelDeletedKey: modelDeletedKey,
+    INDEX_DELETED_KEY: INDEX_DELETED_KEY,
+    embedModelStatus: embedModelStatus, vecBytes: vecBytes,
+    indexDbStatus: indexDbStatus,
     embedTierStatus: embedTierStatus, shouldAutoBuildVec: shouldAutoBuildVec,
     personalDocs: personalDocs, TOOL_DEFS: TOOL_DEFS, toolDefinitions: toolDefinitions,
     vettedIntentKeywords: vettedIntentKeywords, foundationContent: foundationContent,
@@ -3151,11 +3188,13 @@
       };
       var tier = arch().embedTier;
       return Promise.all([kvGet(vecKey(tier)).catch(function () { return null; }),
-        kvGet(vecDeletedKey(tier)).catch(function () { return null; })]).then(function (r) {
-        var oldVec = r[0], deletedAt = r[1];
-        if (!oldVec && (!arch().embedChosen || deletedAt)) {
-          // Chua chon muc embedding / da xoa: khong tu tai/dung mac
-          // dinh, tim BM25 cho toi khi nguoi dung chon trong cai dat.
+        kvGet(vecDeletedKey(tier)).catch(function () { return null; }),
+        kvGet(modelDeletedKey(tier)).catch(function () { return null; })]).then(function (r) {
+        var oldVec = r[0], deletedAt = r[1], modelDeletedAt = r[2];
+        if (modelDeletedAt || (!oldVec && (!arch().embedChosen || deletedAt))) {
+          // Da xoa model / chua chon muc / da xoa DB: khong tu
+          // tai/dung mac dinh, tim BM25 cho toi khi nguoi dung
+          // bam Dung lai trong cai dat.
           state.vecIndex = null;
           meta.embedTier = tier; meta.vectorDelta = null;
           return null;
@@ -3163,7 +3202,9 @@
         var delta = applyVectorDelta(oldVec, docs, tier);
         state.vecIndex = delta.index;
         meta.embedTier = tier; meta.vectorDelta = { added: delta.added, updated: delta.updated, removed: delta.removed, reused: delta.reused };
-        return kvPut(vecKey(tier), delta.index);
+        return kvPut(modelKey(tier), { tier: tier, dims: embedTier(tier).dims,
+          algo: 'feature-hashing', registeredAt: Date.now() })
+          .then(function () { return kvPut(vecKey(tier), delta.index); });
       }).then(function () { return kvPut('index', index); })
         .then(function () { return kvPut('meta', meta); })
         .then(function () {
@@ -3179,11 +3220,24 @@
     if (state.index) return Promise.resolve(state.index);
     return Promise.all([kvGet('index'), kvGet('meta'),
       kvGet(vecKey(arch().embedTier)).catch(function () { return null; }),
-      kvGet(vecDeletedKey(arch().embedTier)).catch(function () { return null; })]).then(function (r) {
-      state.index = r[0]; state.meta = r[1]; state.vecIndex = r[2];
+      kvGet(vecDeletedKey(arch().embedTier)).catch(function () { return null; }),
+      kvGet(modelDeletedKey(arch().embedTier)).catch(function () { return null; }),
+      kvGet(INDEX_DELETED_KEY).catch(function () { return null; })]).then(function (r) {
+      if (r[5]) {
+        // Da xoa toan bo DB + model: khong tu dung lai khi mo/hoi;
+        // model van tra loi bang kien thuc chung cho toi khi dung lai.
+        state.index = null; state.meta = null; state.vecIndex = null;
+        return null;
+      }
+      state.index = r[0]; state.meta = r[1];
+      // Da xoa model cua muc dang dung: khong dung DB vector nua.
+      state.vecIndex = r[4] ? null : r[2];
       if (state.index && arch().embedChosen &&
-          shouldAutoBuildVec(state.vecIndex, r[3])) {
+          shouldAutoBuildVec(state.vecIndex, r[3], r[4])) {
         state.vecIndex = buildVectorIndex(state.index.docs, arch().embedTier);
+        kvPut(modelKey(arch().embedTier), { tier: arch().embedTier,
+          dims: embedTier(arch().embedTier).dims, algo: 'feature-hashing',
+          registeredAt: Date.now() }).catch(function () {});
         kvPut(vecKey(arch().embedTier), state.vecIndex).catch(function () {});
       }
       if (!state.index || !state.meta ||
@@ -3742,7 +3796,7 @@
           toolList.appendChild(el('p', 'mb-note',
             toolLabel(c.name) + ' — “' + (c.args.query || '') + '” → ' + out.items.length + ' kết quả'));
           out.items.forEach(function (it) {
-            var doc = (index.docs || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
+            var doc = ((index && index.docs) || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
             if (doc) hitDocs[it.source_id] = { doc: doc, score: it.score || 1 };
           });
           extra.push({ role: 'tool', tool_call_id: c.id, name: c.name,
@@ -4044,47 +4098,90 @@
     if (els.maxTokens) els.maxTokens.value = a.maxTokens == null ? '' : a.maxTokens;
     if (els.contextLimit) els.contextLimit.value = a.contextLimitOverride || 0;
     refreshEmbedStatus();
-    els.metaLine.textContent = state.meta
-      ? 'Chỉ mục trên máy: ' + state.meta.docCount + ' mục' +
-        (state.meta.counts
-          ? ' (ngữ pháp ' + (state.meta.counts.grammar || 0) +
-            ', kiến thức nền ' + (state.meta.counts.foundation || 0) +
-            ', từ ' + (state.meta.counts.word || 0) + ')'
-          : '') +
-        ', khoảng ' +
-        Math.max(1, Math.round(state.meta.bytes / 1048576 * 10) / 10) + ' MB.'
-      : 'Chưa có chỉ mục trên máy.';
     refreshKeyStatus();
   }
 
-  /* Trang thai tung muc embedding hien ngay trong cai dat: da co
-   * (so vector) / da xoa (khong tu dung lai) / chua co. Nut xoa
-   * tat khi muc dang chon khong co gi de xoa. */
+  /* Trang thai model / DB embedding tung muc + chi muc tai lieu,
+   * doc thang tu IndexedDB de nhat quan sau xoa/reload: da xoa
+   * thi so muc/dung luong ve 0, khong dong cu mau thuan. Nut xoa
+   * tat khi khong con gi de xoa. */
+  function fmtMb(bytes) {
+    if (!bytes) return '0 MB';
+    return 'khoảng ' + Math.max(0.1, Math.round(bytes / 1048576 * 10) / 10) + ' MB';
+  }
+  function statusWord(stateName) {
+    return stateName === 'present' ? 'đã có'
+      : stateName === 'deleted' ? 'đã xóa' : 'chưa có';
+  }
   function refreshEmbedStatus() {
     if (!els.embedStatusLine) return Promise.resolve();
     var jobs = EMBED_TIERS.map(function (t) {
       return Promise.all([kvGet(vecKey(t.id)).catch(function () { return null; }),
-        kvGet(vecDeletedKey(t.id)).catch(function () { return null; })])
-        .then(function (r) { return { tier: t, status: embedTierStatus(r[0], r[1]) }; });
+        kvGet(vecDeletedKey(t.id)).catch(function () { return null; }),
+        kvGet(modelKey(t.id)).catch(function () { return null; }),
+        kvGet(modelDeletedKey(t.id)).catch(function () { return null; })])
+        .then(function (r) {
+          return { tier: t, db: embedTierStatus(r[0], r[1]),
+            model: embedModelStatus(r[2], r[0], r[3]) };
+        });
     });
+    jobs.push(Promise.all([kvGet('meta').catch(function () { return null; }),
+      kvGet('index').catch(function () { return null; }),
+      kvGet(INDEX_DELETED_KEY).catch(function () { return null; })])
+      .then(function (r) {
+        return { indexRow: true, meta: r[0],
+          status: indexDbStatus(r[0], r[1], r[2]) };
+      }));
     return Promise.all(jobs).then(function (rows) {
-      var parts = rows.map(function (row) {
-        if (row.status.state === 'present') {
-          return row.tier.name + ': đã có (' + row.status.count + ' vector)';
+      var idx = rows[rows.length - 1];
+      rows = rows.slice(0, EMBED_TIERS.length);
+      els.embedStatusLine.textContent = 'Model embedding trên máy — ' +
+        rows.map(function (row) {
+          return row.tier.name + ': ' + statusWord(row.model.state);
+        }).join(' · ') + '.';
+      if (els.embedDbStatusLine) {
+        els.embedDbStatusLine.textContent = 'DB embedding trên máy — ' +
+          rows.map(function (row) {
+            return row.tier.name + ': ' + (row.db.state === 'present'
+              ? 'đã có (' + row.db.count + ' vector, ' + fmtMb(row.db.bytes) + ')'
+              : statusWord(row.db.state));
+          }).join(' · ') + '.';
+      }
+      if (els.metaLine) {
+        if (idx.status.state === 'present') {
+          var counts = idx.meta && idx.meta.counts;
+          els.metaLine.textContent = 'Chỉ mục tài liệu trên máy: ' +
+            idx.status.docCount + ' mục' +
+            (counts ? ' (ngữ pháp ' + (counts.grammar || 0) +
+              ', kiến thức nền ' + (counts.foundation || 0) +
+              ', từ ' + (counts.word || 0) + ')' : '') +
+            ', ' + fmtMb(idx.status.bytes) + '.';
+        } else if (idx.status.state === 'deleted') {
+          els.metaLine.textContent =
+            'Chỉ mục tài liệu trên máy: đã xóa — 0 mục, 0 MB.';
+        } else {
+          els.metaLine.textContent =
+            'Chỉ mục tài liệu trên máy: chưa có — 0 mục, 0 MB.';
         }
-        if (row.status.state === 'deleted') return row.tier.name + ': đã xóa';
-        return row.tier.name + ': chưa có';
-      });
-      els.embedStatusLine.textContent = 'Chỉ mục embedding trên máy — ' + parts.join(' · ') + '.';
+      }
       var sel = els.embedTier ? els.embedTier.value : arch().embedTier;
       var selRow = rows.filter(function (row) { return row.tier.id === sel; })[0];
+      var anyPresent = rows.some(function (row) {
+        return row.model.state === 'present' || row.db.state === 'present';
+      });
+      if (els.deleteModelBtn) {
+        els.deleteModelBtn.disabled = !selRow || selRow.model.state !== 'present';
+      }
       if (els.deleteIndexBtn) {
-        els.deleteIndexBtn.disabled = !selRow || selRow.status.state !== 'present';
+        els.deleteIndexBtn.disabled = !selRow || selRow.db.state !== 'present';
+      }
+      if (els.deleteBothTierBtn) {
+        els.deleteBothTierBtn.disabled = !selRow ||
+          (selRow.model.state !== 'present' && selRow.db.state !== 'present');
       }
       if (els.deleteAllIndexBtn) {
-        els.deleteAllIndexBtn.disabled = !rows.some(function (row) {
-          return row.status.state === 'present';
-        });
+        els.deleteAllIndexBtn.disabled = !anyPresent &&
+          idx.status.state !== 'present';
       }
     }).catch(function () {});
   }
@@ -4524,10 +4621,11 @@
     var gArch = group('Kiến trúc tra cứu',
       'Embedding chạy local trên trình duyệt, ba mức Nhẹ / Cân bằng / Chính xác. ' +
       'Bạn chọn mức trước khi dùng: chưa bấm Dựng lại thì không tự tải/dựng chỉ mục vector, chatbot tra bằng BM25. ' +
-      'mỗi mức một chỉ mục riêng; đổi mức không xóa mức khác. Dữ liệu đổi chỉ cập nhật item thay đổi. ' +
-      'Không có file mô hình tải về: thứ lưu trên máy là chỉ mục vector của từng mức. ' +
-      'Xóa một mức thì mức đó không tự dựng lại cho tới khi bạn bấm Dựng lại; ' +
-      'chatbot vẫn tra cứu bằng BM25 khi chưa có chỉ mục vector.');
+      'mỗi mức một model + DB riêng; đổi mức không xóa mức khác. Dữ liệu đổi chỉ cập nhật item thay đổi. ' +
+      'Model embedding là thuật toán feature-hashing đăng ký trên máy cho từng mức (không có file mô hình tải về); ' +
+      'DB embedding là vector đã tính, lưu trong IndexedDB. Xóa model thì mức đó không dùng embedding nữa; ' +
+      'xóa DB thì giữ model, dựng lại sẽ tính lại vector; xóa cả hai thì mức đó sạch hẳn. ' +
+      'Đã xóa thì không tự dựng lại cho tới khi bạn bấm Dựng lại; chatbot vẫn tra cứu bằng BM25 khi chưa có vector.');
     var embedTierSel = field(gArch, 'Mức embedding trên máy', el('select'));
     EMBED_TIERS.forEach(function (t) {
       var o = el('option', null, t.name);
@@ -4536,11 +4634,19 @@
     var embedStatusLine = el('p', 'mb-note');
     embedStatusLine.setAttribute('aria-live', 'polite');
     gArch.appendChild(embedStatusLine);
-    var deleteIndexBtn = el('button', 'mb-btn danger', 'Xóa chỉ mục embedding của mức đang chọn');
+    var embedDbStatusLine = el('p', 'mb-note');
+    embedDbStatusLine.setAttribute('aria-live', 'polite');
+    gArch.appendChild(embedDbStatusLine);
+    var deleteModelBtn = el('button', 'mb-btn danger', 'Xóa model embedding của mức đang chọn');
+    deleteModelBtn.type = 'button'; gArch.appendChild(deleteModelBtn);
+    var deleteIndexBtn = el('button', 'mb-btn danger', 'Xóa DB embedding của mức đang chọn');
     deleteIndexBtn.type = 'button'; gArch.appendChild(deleteIndexBtn);
-    var deleteAllIndexBtn = el('button', 'mb-btn danger', 'Xóa cả ba mức embedding');
+    var deleteBothTierBtn = el('button', 'mb-btn danger', 'Xóa cả model + DB của mức đang chọn');
+    deleteBothTierBtn.type = 'button'; gArch.appendChild(deleteBothTierBtn);
+    var deleteAllIndexBtn = el('button', 'mb-btn danger',
+      'Xóa cả model + DB của cả ba mức (kèm chỉ mục tài liệu)');
     deleteAllIndexBtn.type = 'button'; gArch.appendChild(deleteAllIndexBtn);
-    var rebuildIndexBtn = el('button', 'mb-btn', 'Dựng lại chỉ mục của mức đang chọn');
+    var rebuildIndexBtn = el('button', 'mb-btn', 'Dựng lại model + DB embedding của mức đang chọn');
     rebuildIndexBtn.type = 'button'; gArch.appendChild(rebuildIndexBtn);
     var metaLine = el('p', 'mb-note');
     gArch.appendChild(metaLine);
@@ -4630,6 +4736,8 @@
       sessionList: sessionList, scrim: scrim,
       deleteModal: deleteModal, deleteModalText: deleteModalText,
       embedTier: embedTierSel, embedStatusLine: embedStatusLine,
+      embedDbStatusLine: embedDbStatusLine,
+      deleteModelBtn: deleteModelBtn, deleteBothTierBtn: deleteBothTierBtn,
       deleteIndexBtn: deleteIndexBtn, deleteAllIndexBtn: deleteAllIndexBtn,
       rebuildIndexBtn: rebuildIndexBtn,
       personalToggle: personalToggle, toolRounds: toolRoundsIn,
@@ -4725,7 +4833,7 @@
       renderSessionUi();
     });
     newSessionBtn.addEventListener('click', startNewSession);
-    function deleteEmbedTier(tier) {
+    function deleteDbTier(tier) {
       // Ghi co da-xoa TRUOC roi moi xoa vec: du build dang chay
       // chen ngang cung khong ghi lai duoc vec sau khi xoa.
       return kvPut(vecDeletedKey(tier), Date.now())
@@ -4734,52 +4842,88 @@
           if (arch().embedTier === tier) state.vecIndex = null;
         });
     }
+    function deleteModelTier(tier) {
+      // Xoa model: go dang ky + ghi co, muc nay khong dung
+      // embedding nua ke ca DB vector con tren may.
+      return kvPut(modelDeletedKey(tier), Date.now())
+        .then(function () { return kvDelete(modelKey(tier)); })
+        .then(function () {
+          if (arch().embedTier === tier) state.vecIndex = null;
+        });
+    }
+    function deleteBothTier(tier) {
+      return Promise.all([deleteModelTier(tier), deleteDbTier(tier)]);
+    }
+    function afterDelete(btn, promise, okMsg, failMsg) {
+      btn.disabled = true;
+      promise.then(function () { return refreshEmbedStatus(); })
+        .then(function () { addMsg('bot', okMsg); })
+        .catch(function () { addMsg('bot', failMsg); refreshEmbedStatus(); });
+    }
+    deleteModelBtn.addEventListener('click', function () {
+      var tier = embedTierSel.value;
+      afterDelete(deleteModelBtn, deleteModelTier(tier),
+        'Đã xóa model embedding mức ' + embedTier(tier).name +
+        ' trên máy. Mức này không dùng embedding nữa (DB vector nếu còn vẫn giữ); ' +
+        'muốn dùng lại thì bấm “Dựng lại model + DB embedding”.',
+        'Chưa xóa được model embedding. Thử lại nhé.');
+    });
     deleteIndexBtn.addEventListener('click', function () {
       var tier = embedTierSel.value;
-      deleteIndexBtn.disabled = true;
-      deleteEmbedTier(tier).then(function () {
-        return refreshEmbedStatus();
-      }).then(function () {
-        addMsg('bot', 'Đã xóa chỉ mục embedding mức ' + embedTier(tier).name +
-          ' trên máy. Mức này không tự dựng lại; muốn dùng lại thì bấm “Dựng lại chỉ mục”.');
-      }).catch(function () {
-        addMsg('bot', 'Chưa xóa được chỉ mục embedding. Thử lại nhé.');
-        refreshEmbedStatus();
-      });
+      afterDelete(deleteIndexBtn, deleteDbTier(tier),
+        'Đã xóa DB embedding mức ' + embedTier(tier).name +
+        ' trên máy (model vẫn giữ). DB không tự dựng lại; ' +
+        'muốn dùng lại thì bấm “Dựng lại model + DB embedding”.',
+        'Chưa xóa được DB embedding. Thử lại nhé.');
+    });
+    deleteBothTierBtn.addEventListener('click', function () {
+      var tier = embedTierSel.value;
+      afterDelete(deleteBothTierBtn, deleteBothTier(tier),
+        'Đã xóa cả model + DB embedding mức ' + embedTier(tier).name +
+        ' trên máy. Mức này không tự dựng lại; chatbot vẫn tra cứu bằng BM25.',
+        'Chưa xóa được cả model + DB embedding. Thử lại nhé.');
     });
     deleteAllIndexBtn.addEventListener('click', function () {
-      deleteAllIndexBtn.disabled = true;
-      Promise.all(EMBED_TIERS.map(function (t) { return deleteEmbedTier(t.id); }))
-        .then(function () { return refreshEmbedStatus(); })
+      // Xoa toan bo: model + DB ca ba muc + chi muc tai lieu BM25,
+      // ghi co indexDeleted de khong tu dung lai khi mo/hoi.
+      var jobs = EMBED_TIERS.map(function (t) { return deleteBothTier(t.id); });
+      jobs.push(kvPut(INDEX_DELETED_KEY, Date.now())
+        .then(function () { return kvDelete('index'); })
+        .then(function () { return kvDelete('meta'); })
         .then(function () {
-          addMsg('bot', 'Đã xóa cả ba mức embedding (Nhẹ, Cân bằng, Chính xác) trên máy. ' +
-            'Không mức nào tự dựng lại; chatbot vẫn tra cứu bằng BM25.');
-        }).catch(function () {
-          addMsg('bot', 'Chưa xóa được hết các mức embedding. Thử lại nhé.');
-          refreshEmbedStatus();
-        });
+          state.index = null; state.meta = null; state.vecIndex = null;
+        }));
+      afterDelete(deleteAllIndexBtn, Promise.all(jobs),
+        'Đã xóa cả model + DB embedding của cả ba mức (Nhẹ, Cân bằng, Chính xác) ' +
+        'và chỉ mục tài liệu trên máy — 0 mục, 0 MB. Không tự dựng lại; ' +
+        'muốn dùng lại thì bấm “Dựng lại model + DB embedding”.',
+        'Chưa xóa được hết model + DB embedding. Thử lại nhé.');
     });
     rebuildIndexBtn.addEventListener('click', function () {
       var tier = embedTierSel.value;
       rebuildIndexBtn.disabled = true;
       // Dung dung muc dang chon: luu muc nay lam muc dang dung,
-      // xoa co da-xoa roi moi dung (buildAndStore dung arch tier).
+      // xoa moi co da-xoa (model/DB/chi muc tai lieu) roi moi dung.
       var s = currentSettings();
       s.embedTier = tier;
       s.embedChosen = true; // nguoi dung chon muc truoc khi dung
       state.settings = s;
       state.index = null; state.vecIndex = null;
       kvPut('settings', s)
-        .then(function () { return kvDelete(vecDeletedKey(tier)); })
+        .then(function () {
+          return Promise.all([kvDelete(vecDeletedKey(tier)),
+            kvDelete(modelDeletedKey(tier)), kvDelete(INDEX_DELETED_KEY)]);
+        })
         .then(function () { return buildAndStore(); })
         .then(function () {
           rebuildIndexBtn.disabled = false;
           renderSettings();
-          addMsg('bot', 'Đã dựng lại chỉ mục embedding mức ' + embedTier(tier).name + ' trên máy.');
+          addMsg('bot', 'Đã dựng lại model + DB embedding mức ' +
+            embedTier(tier).name + ' trên máy.');
         }).catch(function () {
           rebuildIndexBtn.disabled = false;
           refreshEmbedStatus();
-          addMsg('bot', 'Chưa dựng lại được chỉ mục. Kiểm tra mạng rồi thử lại.');
+          addMsg('bot', 'Chưa dựng lại được model + DB embedding. Kiểm tra mạng rồi thử lại.');
         });
     });
     embedTierSel.addEventListener('change', function () { refreshEmbedStatus(); });
