@@ -320,6 +320,10 @@ async def _next_group(
 async def _rollover_league(
     session: AsyncSession, prev: RankingLeagueMember, prev_wk: str
 ) -> int:
+    prev_user = await session.get(User, prev.user_id)
+    if prev_user is not None and prev_user.ranking_public is False:
+        # Đang ẩn: giữ nguyên league, không lên/xuống hạng công khai.
+        return prev.league
     rows = (
         await session.execute(
             sa.select(
@@ -336,10 +340,14 @@ async def _rollover_league(
                     RankingEvent.week_key == prev_wk,
                 ),
             )
+            .join(User, User.id == RankingLeagueMember.user_id)
             .where(
                 RankingLeagueMember.week_key == prev_wk,
                 RankingLeagueMember.league == prev.league,
                 RankingLeagueMember.group_no == prev.group_no,
+                # Người đang ẩn không chiếm suất lên/xuống của
+                # người khác trong nhóm league công khai.
+                User.ranking_public.is_not(False),
             )
             .group_by(RankingLeagueMember.user_id)
             .order_by(sa.desc("points"))
@@ -360,6 +368,9 @@ async def _rollover_league(
 def _public_user_filter():
     """Ẩn tài khoản QA/kiểm thử khỏi bảng công khai (cache dùng chung)."""
     return sa.and_(
+        # Ẩn xếp hạng (14/12): chỉ False mới ẩn; NULL chưa chốt
+        # mặc định giữ hành vi công khai hiện hành.
+        User.ranking_public.is_not(False),
         ~User.username.like("qa_%"),
         ~User.username.like("kiemthu%"),
         ~User.username.like("testuser%"),
@@ -389,6 +400,7 @@ async def _period_rows(session, *, period, day, me_id=None):
             User.username,
             User.name,
             User.avatar_url,
+            User.ranking_public,
             points.label("points"),
             study_days.label("study_days"),
             reached_at.label("reached_at"),
@@ -403,7 +415,10 @@ async def _period_rows(session, *, period, day, me_id=None):
             User.id == me_id if me_id is not None
             else _public_user_filter(),
         )
-        .group_by(User.id, User.username, User.name, User.avatar_url)
+        .group_by(
+            User.id, User.username, User.name, User.avatar_url,
+            User.ranking_public,
+        )
         .order_by(
             points.desc(),
             study_days.desc(),
@@ -424,6 +439,7 @@ async def _period_rows(session, *, period, day, me_id=None):
             "username": row.username,
             "name": row.name,
             "avatar_url": row.avatar_url,
+            "ranking_public": row.ranking_public,
             "points": key[0],
             "study_days": key[1],
             "is_me": False,
@@ -479,7 +495,12 @@ async def period_ranking(
                 > (me["points"], me["study_days"])
             )
             me["rank"] = greater + 1
-    result = {"period": period, "entries": entries, "me": me}
+    result = {
+        "period": period,
+        "entries": entries,
+        "me": me,
+        "me_hidden": bool(me and me.get("ranking_public") is False),
+    }
     if me_id is not None:
         member = await ensure_league_member(session, me_id, now)
         await session.commit()
@@ -510,6 +531,9 @@ async def period_ranking(
             "goal_points": DAILY_GOAL_POINTS,
             "points_to_next_rank": (
                 min(above) - my_points + 1 if above else 0
+            ),
+            "ranking_public": (
+                me.get("ranking_public") if me else None
             ),
         }
     return result
