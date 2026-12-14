@@ -95,6 +95,7 @@ from .catalog_versions import (
 )
 from .common import ServiceBase, atomic, is_known_repeat_before_due
 from .errors import ValidationError
+from .ranking import clean_client_event_id
 from .study_state import clean_scope_key
 
 _log = logging.getLogger("marubatsu.sync")
@@ -856,6 +857,12 @@ class DefaultSyncService(ServiceBase):
                     continue
             key = (item.word_id, item.custom_word_id)
             existing = by_target.get(key)
+            # Khóa dedupe chuẩn hóa như grading/ranking: thừa
+            # khoảng trắng hai đầu vẫn là cùng sự kiện, toàn
+            # khoảng trắng coi như sync thường (0 điểm).
+            item.client_event_id = clean_client_event_id(
+                item.client_event_id
+            )
             # BUG 'mikka' 13:21 15/12/2026: bản sync Thuộc lặp trước
             # hạn (stability phình same-day, last_marked_at dời) không
             # được ghi đè lịch ôn server; lịch sử vẫn ghi, ranking 0.
