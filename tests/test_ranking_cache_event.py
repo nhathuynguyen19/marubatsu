@@ -144,11 +144,11 @@ class FakeSession:
         rows = [
             SimpleNamespace(
                 id=self.uid, username="an", name="An",
-                avatar_url=None, points=30, study_days=2,
+                avatar_url=None, ranking_public=None, points=30, study_days=2,
                 reached_at=None),
             SimpleNamespace(
                 id=uuid.uuid4(), username="binh", name="Binh",
-                avatar_url=None, points=10, study_days=1,
+                avatar_url=None, ranking_public=None, points=10, study_days=1,
                 reached_at=None),
         ]
         return SimpleNamespace(all=lambda: rows)
