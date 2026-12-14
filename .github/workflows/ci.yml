@@ -93,6 +93,10 @@ jobs:
           tests/test_grammar_progressive_regression.py
           tests/test_search_unicode_regression.py
           tests/test_audit_retention_prune.py tests/test_db_audit_v32.py
+          tests/test_error_code_enum.py tests/test_error_codes.py
+          tests/test_error_leak.py tests/test_word_error_code.py
+          tests/test_payload_guard.py tests/test_heavy_queue.py
+          tests/test_request_timing.py
           tests/test_catalog_full_grammar_examples.py
           tests/test_sync_full_cache_version.py
           tests/test_sync_banner_2step_regression.py
