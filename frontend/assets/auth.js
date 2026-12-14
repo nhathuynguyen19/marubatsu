@@ -608,7 +608,7 @@
               policy_version: opts.policyVersion || POLICY_VERSION }
     });
   }
-  function logout(redirectTo) {
+  function logout(redirectTo, opts) {
     var rt = storedRefresh();
     var done = function () {
       clearTokens();
@@ -625,7 +625,10 @@
     if (!rt) { done(); return Promise.resolve(); }
     return api('/auth/logout', {
       method: 'POST', auth: false, body: { refresh_token: rt }
-    }).catch(function () {}).then(done);
+    }).catch(function (err) {
+      if (!(opts && opts.throwOnError)) return undefined;
+      throw err;
+    }).then(done);
   }
   function logoutEverywhere() {
     return api('/auth/logout-everywhere', { method: 'POST' })
@@ -888,11 +891,67 @@
         syncStatus.textContent = lastSyncText();
         syncStatus.classList.remove('hidden');
       }
+      var logoutBusy = false;
+      var feedbackMenuBtn = document.getElementById('feedbackMenuBtn');
+      var logoutStatus = document.getElementById('logoutStatus');
+      var logoutOriginalHtml = logoutBtn ? logoutBtn.innerHTML : '';
+      function setLogoutBusy(busy, error) {
+        logoutBusy = busy;
+        if (menu) menu.setAttribute('aria-busy', busy ? 'true' : 'false');
+        if (logoutBtn) {
+          logoutBtn.disabled = true;
+          logoutBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+          if (busy) {
+            if (!document.getElementById('logoutSpinStyle')) {
+              var st = document.createElement('style');
+              st.id = 'logoutSpinStyle';
+              st.textContent = '@keyframes marubatsu-logout-spin{to{transform:rotate(360deg)}}' +
+                '@media (prefers-reduced-motion: reduce){.logoutSpinner{animation:none!important}}';
+              document.head.appendChild(st);
+            }
+            logoutBtn.innerHTML = '<span class="logoutSpinner" aria-hidden="true" style="width:16px;height:16px;flex:none;border:2px solid currentColor;border-top-color:transparent;border-radius:9999px;animation:marubatsu-logout-spin .8s linear infinite"></span><span>Đang đăng xuất…</span>';
+          } else {
+            logoutBtn.innerHTML = logoutOriginalHtml;
+            logoutBtn.disabled = false;
+          }
+        }
+        if (syncBtn) syncBtn.disabled = true;
+        if (feedbackMenuBtn) feedbackMenuBtn.disabled = true;
+        if (btn) btn.disabled = busy;
+        if (!busy) {
+          if (syncBtn) syncBtn.disabled = false;
+          if (feedbackMenuBtn) feedbackMenuBtn.disabled = false;
+        }
+        var profileLink = menu ? menu.querySelector('a[href="/profile"]') : null;
+        if (profileLink) {
+          profileLink.setAttribute('aria-disabled', busy ? 'true' : 'false');
+          profileLink.tabIndex = busy ? -1 : 0;
+          profileLink.style.pointerEvents = busy ? 'none' : '';
+          profileLink.style.opacity = busy ? '.55' : '';
+        }
+        if (logoutStatus) {
+          logoutStatus.className = 'px-4 py-2 text-xs ' + (error
+            ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400');
+          logoutStatus.setAttribute('role', error ? 'alert' : 'status');
+          logoutStatus.textContent = error
+            ? 'Không đăng xuất được. Vui lòng thử lại.'
+            : (busy ? 'Đang đăng xuất…' : '');
+          if (!busy && !error) logoutStatus.classList.add('hidden');
+        }
+      }
       if (logoutBtn) {
-        logoutBtn.addEventListener('click', function () { logout('/login'); });
+        logoutBtn.addEventListener('click', function () {
+          if (logoutBusy) return;
+          setLogoutBusy(true, false);
+          logout('/login', { throwOnError: true }).catch(function () {
+            setLogoutBusy(false, true);
+            logoutBtn.focus();
+          });
+        });
       }
       if (!btn || !menu) return;
       function closeMenu() {
+        if (logoutBusy) return;
         menu.classList.add('hidden');
         btn.setAttribute('aria-expanded', 'false');
       }
@@ -921,7 +980,10 @@
       /* Profile la view tab-shell: bam Ho so khong tai lai trang nen
          menu phai tu dong (truoc day dieu huong day du tu dong). */
       var profileLink = menu.querySelector('a[href="/profile"]');
-      if (profileLink) profileLink.addEventListener('click', closeMenu);
+      if (profileLink) profileLink.addEventListener('click', function (e) {
+        if (logoutBusy) { e.preventDefault(); return; }
+        closeMenu();
+      });
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
@@ -1020,7 +1082,8 @@
         '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
+        '<button type="button" id="logoutBtn" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
+        '<p id="logoutStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400" aria-live="polite"></p>' +
         '</div></div>';
       wireAvatarMenu();
       /* Viec dong bo cho (banner/modal 2 buoc): gan cham vang avatar +
