@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from app.services.sync import ProgressPushItem
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from tests.world import USER1, run, seed_basic, utc
 
@@ -33,17 +33,20 @@ def test_slim_pull_returns_other_device_progress_by_updated_at():
         USER1, word=w.w_takai, mastery_level="known",
         last_marked_at=utc(2026, 12, 1),
     )
-    row.updated_at = utc(2026, 12, 15) + timedelta(hours=3)
+    # Moc tuong doi gio that: pull_since tuong lai xa bi coi la
+    # watermark nhiem doc va heal tu epoch (test_sync_timestamp_clamp).
+    now = datetime.now(timezone.utc)
+    row.updated_at = now - timedelta(hours=1)
     out = run(w.sync.push(
         user_id=USER1, progress=[], states=[], slim=True,
-        pull_since=utc(2026, 12, 15) + timedelta(hours=2),
+        pull_since=now - timedelta(hours=2),
     ))
     assert [r.word_id for r in out.progress] == [w.w_takai.id]
     assert out.server_now is not None
     # Watermark sau updated_at: khong tra lai.
     out2 = run(w.sync.push(
         user_id=USER1, progress=[], states=[], slim=True,
-        pull_since=utc(2026, 12, 15) + timedelta(hours=3, seconds=1),
+        pull_since=now - timedelta(minutes=30),
     ))
     assert out2.progress == []
 
