@@ -682,7 +682,7 @@ def test_system_prompt_v10_locked_by_hash(result):
     assert digest == SYSTEM_PROMPT_V10_SHA256
     # Moi model deu nhan dung prompt goc + tham so co dinh.
     assert result["reqSystem"] == result["systemPrompt"]
-    assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 500
+    assert result["reqTemp"] == 0.2 and result["reqMaxTokens"] == 1600
     assert result["reqUser"].startswith("CONTEXT:\n[1] ")
     assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
     for needle in ("Luôn trả lời mọi câu hỏi", "Kiến thức ngoài Marugoto", "Không bịa dẫn chứng",
@@ -1107,7 +1107,7 @@ def test_conversation_and_howto_speech_acts(result):
         "function renderAnswerWithCites")[0]
     assert "callProvider({ previous: answer" in ask_body
     assert "clsAsk.category === 'greeting'" in ask_body
-    assert "finalFallbackAnswer" in ask_body
+    assert "finalFallbackAnswer" not in ask_body  # hotfix 14/12: khong template/an
     assert "if (m && !cite) return;" in src
 
 

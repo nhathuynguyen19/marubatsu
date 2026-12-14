@@ -1871,8 +1871,10 @@
       messages.push({ role: 'user', content: 'CONTEXT:\n' +
         contextText(hits) + '\n\nCÂU HỎI: ' + question });
     }
-    if (retry && retry.previous) {
-      messages.push({ role: 'assistant', content: retry.previous });
+    if (retry) {
+      if (retry.previous && String(retry.previous).trim()) {
+        messages.push({ role: 'assistant', content: retry.previous });
+      }
       messages.push({ role: 'user', content: correctionPrompt(retry.reason) });
     }
     return {
@@ -1886,7 +1888,7 @@
         body: JSON.stringify({
           model: settings.model,
           temperature: cls.category === 'greeting' ? 0.7 : 0.2,
-          max_tokens: 500,
+          max_tokens: 1600,
           messages: messages
         })
       }
@@ -1896,7 +1898,25 @@
   function parseProviderResponse(json) {
     var choice = json && json.choices && json.choices[0];
     var content = choice && choice.message && choice.message.content;
+    if (Array.isArray(content)) {
+      content = content.map(function (part) {
+        if (typeof part === 'string') return part;
+        return (part && (part.text || part.content)) || '';
+      }).join('');
+    }
+    if ((typeof content !== 'string' || !content.trim()) && choice &&
+        typeof choice.text === 'string') content = choice.text;
     return typeof content === 'string' && content.trim() ? content.trim() : null;
+  }
+  /* Cau model dung duoc de hien: khong rong, khong phai loi tu choi/
+   * an cau tra loi. Hau kiem chi de goi model sua mot lan; sau do
+   * khong bao gio an/thay bang template neu model da tra cau that. */
+  function usableModelAnswer(answer) {
+    var text = String(answer || '').trim();
+    if (!text || isRefusalText(text)) return null;
+    if (text.indexOf('không khớp dữ liệu Marubatsu nên mình đã ẩn') !== -1 ||
+        text.indexOf('chưa ghép được câu trả lời từ dữ liệu trên máy') !== -1) return null;
+    return text;
   }
 
   function fallbackReason(err, status) {
@@ -2336,7 +2356,7 @@
     });
     if (opts.extraMessages) messages = messages.concat(opts.extraMessages);
     else if (question) messages.push({ role: 'user', content: question });
-    var body = { model: settings.model, temperature: 0.2, max_tokens: 800, messages: messages };
+    var body = { model: settings.model, temperature: 0.2, max_tokens: 1600, messages: messages };
     if (s.supportsTools !== false && !opts.noTools) {
       body.tools = toolDefinitions(s);
       body.tool_choice = 'auto';
@@ -2366,6 +2386,7 @@
     SYSTEM_PROMPT: SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION: SYSTEM_PROMPT_VERSION,
     PROVIDERS: PROVIDERS,
     providerRequest: providerRequest, parseProviderResponse: parseProviderResponse,
+    usableModelAnswer: usableModelAnswer,
     fallbackReason: fallbackReason, maskApiKey: maskApiKey,
     testConnectionRequest: testConnectionRequest,
     interpretTestResponse: interpretTestResponse,
@@ -3312,12 +3333,7 @@
       var index = r[0], pDocs = r[1], apiKey = r[2];
       var session = currentSession();
       var extra = [{ role: 'user', content: question }];
-      function round(n) {
-        var req = archProviderRequest(
-          { provider: s.provider, baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
-            embedTier: a.embedTier, personalData: a.personalData, toolRounds: a.toolRounds,
-            toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: a.supportsTools },
-          session, null, { extraMessages: extra });
+      function fetchJson(req) {
         var ctrl = new AbortController();
         var to = setTimeout(function () { ctrl.abort(); }, 30000);
         req.options.signal = ctrl.signal;
@@ -3325,30 +3341,71 @@
           clearTimeout(to);
           if (!resp.ok) throw { status: resp.status };
           return resp.json();
-        }).then(function (json) {
+        });
+      }
+      function executeCalls(calls, msg) {
+        extra.push(msg);
+        calls.forEach(function (c) {
+          var out = executeTool(c.name, c.args, { index: index, vecIndex: state.vecIndex,
+            personalDocs: pDocs, seen: session.seen, settings: a });
+          usedTools.push(c.name);
+          toolList.appendChild(el('p', 'mb-note',
+            toolLabel(c.name) + ' — “' + (c.args.query || '') + '” → ' + out.items.length + ' kết quả'));
+          out.items.forEach(function (it) {
+            var doc = (index.docs || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
+            if (doc) hitDocs[it.source_id] = { doc: doc, score: it.score || 1 };
+          });
+          extra.push({ role: 'tool', tool_call_id: c.id, name: c.name,
+            content: JSON.stringify(out) });
+        });
+      }
+      /* Model het vong tool / tra rong / tu choi: ep mot luot cuoi
+       * KHONG tool de model tu tra loi tu ket qua tool + kien thuc
+       * chung (gan nhan ngoai Marugoto neu can). Tuyet doi khong
+       * thay bang template/an cau tra loi. */
+      function forcedFinal(attempt) {
+        extra.push({ role: 'user', content:
+          'Hãy trả lời ngay câu hỏi trên bằng câu trả lời cuối cùng, không gọi thêm công cụ. ' +
+          'Ưu tiên dữ liệu Marubatsu từ kết quả công cụ và ghi trích dẫn [n] chỉ khi thật sự dùng dữ liệu đó; ' +
+          'phần nào ngoài Marubatsu/Marugoto hoặc dữ liệu chưa đủ thì vẫn trả lời bằng kiến thức chung và mở đầu phần đó bằng đúng nhãn “Kiến thức ngoài Marugoto:”. ' +
+          'Không từ chối, không nói chưa tìm thấy, không nói chưa ghép được câu trả lời.' });
+        var req = archProviderRequest(
+          { provider: s.provider, baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
+            embedTier: a.embedTier, personalData: a.personalData, toolRounds: 0,
+            toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: false },
+          session, null, { extraMessages: extra, noTools: true });
+        return fetchJson(req).then(function (json) {
+          var answer = sanitizeAnswer(parseProviderResponse(json),
+            Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
+          if (usableModelAnswer(answer)) return answer;
+          if (attempt < 1) return forcedFinal(attempt + 1);
+          return answer;
+        });
+      }
+      function round(n) {
+        var req = archProviderRequest(
+          { provider: s.provider, baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
+            embedTier: a.embedTier, personalData: a.personalData, toolRounds: a.toolRounds,
+            toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: a.supportsTools },
+          session, null, { extraMessages: extra });
+        return fetchJson(req).then(function (json) {
           var think = parseThinking(json);
           if (think) toolList.appendChild(el('p', 'mb-note', think.slice(0, 600)));
           var calls = parseToolCalls(json);
           var msg = json.choices && json.choices[0] && json.choices[0].message;
           if (calls.length && n < a.toolRounds) {
-            extra.push(msg);
-            calls.forEach(function (c) {
-              var out = executeTool(c.name, c.args, { index: index, vecIndex: state.vecIndex,
-                personalDocs: pDocs, seen: session.seen, settings: a });
-              usedTools.push(c.name);
-              toolList.appendChild(el('p', 'mb-note',
-                toolLabel(c.name) + ' — “' + (c.args.query || '') + '” → ' + out.items.length + ' kết quả'));
-              out.items.forEach(function (it) {
-                var doc = (index.docs || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
-                if (doc) hitDocs[it.source_id] = { doc: doc, score: it.score || 1 };
-              });
-              extra.push({ role: 'tool', tool_call_id: c.id, name: c.name,
-                content: JSON.stringify(out) });
-            });
+            executeCalls(calls, msg);
             return round(n + 1);
+          }
+          if (calls.length) {
+            // Het vong tool ma model van muon goi tool: chay not
+            // ket qua roi ep cau tra loi cuoi khong tool.
+            executeCalls(calls, msg);
+            return forcedFinal(0);
           }
           var answer = sanitizeAnswer(parseProviderResponse(json),
             Object.keys(hitDocs).map(function (k) { return hitDocs[k]; }));
+          if (!usableModelAnswer(answer)) return forcedFinal(0);
           return answer;
         });
       }
@@ -3356,8 +3413,16 @@
         finishTimer();
         var hits = Object.keys(hitDocs).map(function (k) { return hitDocs[k]; });
         if (hits.length && !relevant(hits, question, index)) hits = [];
-        if (!answer) answer = finalFallbackAnswer(hits, question, index, answer) ||
-          'Kiến thức ngoài Marugoto: mình chưa ghép được câu trả lời từ dữ liệu trên máy, thử hỏi lại ngắn hơn nhé.';
+        if (!usableModelAnswer(answer)) {
+          // Provider van khong tra cau dung duoc sau luot ep cuoi:
+          // bao loi goi model trung thuc, khong template/an.
+          thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
+            'Thử lại hoặc đổi model trong Cài đặt nhé.';
+          recordTurn('user', question);
+          persistSessions();
+          scrollMsgsBottom();
+          return true;
+        }
         var outside = !hits.length || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1;
         var cites = hits.length ? citations(hits, question) : [];
         renderAnswerWithCites(thinking, answer, cites);
@@ -3426,61 +3491,66 @@
         var cites = index && hits.length ? citations(hits, question) : [];
         var s = currentSettings();
         return currentKey().then(function (apiKey) {
-          function callProvider(retry) {
+          function callProvider(retry, hitsOverride) {
             if (state.abort) state.abort.abort();
             var ctrl = new AbortController();
             state.abort = ctrl;
             var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+            var reqHits = hitsOverride || hits;
             var req = providerRequest(
               { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey },
-              question, hits, retry);
+              question, reqHits, retry);
             req.options.signal = ctrl.signal;
             return fetch(req.url, req.options).then(function (r) {
               clearTimeout(timer);
               if (!r.ok) throw { status: r.status };
               return r.json();
             }).then(function (json) {
-              return sanitizeAnswer(parseProviderResponse(json), hits);
+              return sanitizeAnswer(parseProviderResponse(json), reqHits);
             }).catch(function (err) {
               clearTimeout(timer);
               throw err;
             });
           }
-          function handle(answer, retried) {
+          function showAnswer(answer, outside) {
+            if (outside) answer = ensureOutsideLabel(answer);
+            renderAnswerWithCites(thinking, answer, cites);
+            appendCites(thinking, cites, answer);
+            if (outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) {
+              thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
+            }
+            recordTurn('user', question); recordTurn('assistant', answer);
+            scrollMsgsBottom();
+            return null;
+          }
+          function handle(answer, retried, firstAnswer) {
             var reason = !answer ? 'empty'
               : validateAnswer(answer, hits, question);
-            if (!reason) {
-              if (isOutsideAnswer(hits, question)) {
-                answer = ensureOutsideLabel(answer);
-              }
-              renderAnswerWithCites(thinking, answer, cites);
-              appendCites(thinking, cites, answer);
-              if (isOutsideAnswer(hits, question)) {
-                thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
-              }
-              recordTurn('user', question); recordTurn('assistant', answer);
-              scrollMsgsBottom();
-              return null;
-            }
+            if (!reason) return showAnswer(answer, isOutsideAnswer(hits, question));
             // Hau kiem khong dat: goi lai model mot lan kem yeu cau
             // sua cu the; khong thay bang template san.
             if (!retried) {
-              return callProvider({ previous: answer || ' ', reason: reason })
-                .then(function (second) { return handle(second, true); });
+              return callProvider({ previous: answer || '', reason: reason })
+                .then(function (second) { return handle(second, true, answer); });
             }
-            // Van khong dat: hoi cach noi/hoi thoai bao khong khop,
-            // khong ghep template san; loai khac giu fallback cu tu
-            // chinh context (mau + tu + dan chung that).
-            var tpl = finalFallbackAnswer(hits, question, index, answer);
-            if (tpl) {
-              thinking.textContent = tpl;
-              appendCites(thinking, cites, null);
-              recordTurn('user', question); recordTurn('assistant', tpl);
-              scrollMsgsBottom();
-              return null;
+            // Da sua mot lan: cau model that (khong rong/tu choi)
+            // luon duoc hien, ke ca hau kiem con danh dau; chu Nhat
+            // ngoai context thi gan nhan ngoai Marugoto.
+            var best = usableModelAnswer(answer) || usableModelAnswer(firstAnswer);
+            if (best) {
+              return showAnswer(best, isOutsideAnswer(hits, question) ||
+                reason === 'foreign-japanese');
             }
-            thinking.textContent = 'Câu trả lời của model không khớp dữ liệu Marubatsu nên mình đã ẩn. ' +
-              'Thử hỏi lại ngắn, đúng trọng tâm hơn nhé.';
+            // Ca hai luot deu rong/tu choi: ep mot luot cuoi bo
+            // context (du lieu chi tham khao, khong phai dieu kien
+            // de tra loi), model tra bang kien thuc chung + nhan.
+            if (retried === true) {
+              return callProvider(
+                { previous: '', reason: 'refused-always-answer' }, [])
+                .then(function (third) { return handle(third, 2, firstAnswer); });
+            }
+            thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
+              'Thử lại hoặc đổi model trong Cài đặt nhé.';
             scrollMsgsBottom();
             return null;
           }
@@ -3538,7 +3608,10 @@
         cited[Number(m.slice(1, -1))] = 1;
       });
       var filtered = cites.filter(function (c) { return cited[c.n]; });
-      if (filtered.length) cites = filtered;
+      // Dan chung chi gan khi cau tra loi that su trich [n] tu
+      // nguon; khong trich thi khong gan chip dan chung.
+      if (!filtered.length) return;
+      cites = filtered;
     } else {
       // Template khong co [n] inline: danh so lai 1, 2, 3... lien tuc.
       cites = cites.filter(function (c) {
