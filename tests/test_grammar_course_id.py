@@ -8,13 +8,13 @@ from app.services.errors import ValidationError
 from tests.world import run, seed_basic
 
 
-def _create(w, lesson, title="〜たい"):
+def _create(w, lesson, title="〜たい", usage="muốn làm"):
     return run(
         w.catalog.create_grammar_point(
             lesson_id=lesson.id,
             title=title,
             pattern="Vたい",
-            usage="muốn làm",
+            usage=usage,
             examples=[],
         )
     )
@@ -57,7 +57,7 @@ def test_update_grammar_lesson_syncs_course():
 def test_list_grammar_filter_search_by_course():
     w = seed_basic()
     _create(w, w.lesson_a1_l1, title="〜たい muốn")
-    _create(w, w.lesson_a2_3_l1, title="〜なければならない")
+    _create(w, w.lesson_a2_3_l1, title="〜なければならない", usage="phải làm")
     rows = run(w.catalog.list_grammar_by_course(w.course_a1_1.id))
     assert [r.title for r in rows] == ["〜たい muốn"]
     rows = run(
