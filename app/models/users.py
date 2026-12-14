@@ -15,7 +15,10 @@ Quy ước từ 02-database-v2.md + database-v2.dbml:
 - KHÔNG còn word_overrides (bỏ override hẳn, Đ24 09/12 ~10:35).
 """
 
+from __future__ import annotations
+
 import uuid
+from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy import (
@@ -346,6 +349,13 @@ class LearningProgress(Base):
     )
     ever_known: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=sa.false(), default=False
+    )
+    # V39: moc server ghi dong nay (push/grade), khac last_marked_at
+    # (gio cham tren may). Pull hai may theo updated_at de grade
+    # offline push cham khong bi watermark bo sot. NULL = dong cu
+    # truoc V39 chua backfill o fake/test; pull fallback last_marked_at.
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, server_default=func.now()
     )
 
     user: Mapped["User"] = relationship("User", back_populates="progress_rows")

@@ -134,6 +134,7 @@ def test_router_slim_response_has_no_catalog_keys():
     data = json.loads(resp.body)
     assert set(data) <= {
         "progress", "study_states", "custom_words", "versions",
+        "deleted_custom_word_ids", "server_now",
     }
     assert len(data["progress"]) == 1
     assert data["progress"][0]["word_id"] == str(w.w_akarui.id)
@@ -262,7 +263,7 @@ def _run_js(scenario):
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
-def test_client_delta_push_one_row_then_zero_requests():
+def test_client_delta_push_one_row_then_pull_only_request():
     r = _run_js("delta")
     assert r["callsAfterFirst"] == 1
     call = r["calls"][0]
@@ -273,8 +274,12 @@ def test_client_delta_push_one_row_then_zero_requests():
     # State moi hon moc da sync -> gui 1 state.
     assert len(call["body"]["states"]) == 1
     assert r["first"]["pushed"] == 1
-    # Bam Dong bo lai khi khong co gi moi: 0 request them.
-    assert len(r["calls"]) == 1
+    # Bam Dong bo lai khi khong co gi moi: van 1 request slim de
+    # pull may khac (15/12 lech so hai may), body push rong.
+    assert len(r["calls"]) == 2
+    assert r["calls"][1]["body"]["progress"] == []
+    assert r["calls"][1]["body"]["states"] == []
+    assert r["calls"][1]["body"]["pull_since"]
     assert r["second"]["pushed"] == 0
     assert r["cache"]["w:2"]["pushed"] is True
     assert r["marker"] == "2026-12-13T10:00:00Z"
