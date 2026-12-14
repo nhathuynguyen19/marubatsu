@@ -95,6 +95,7 @@ jobs:
           tests/test_sync_modal_trusted_device.py
           tests/test_study_state_fk_set_null_v36.py
           tests/test_study_front_regression.py
+          tests/test_listen_copy_shapes_a_regression.py
           tests/test_deck_queue.py
           tests/test_feedback_profile_dropdown_regression.py
           tests/test_logout_multitab_regression.py
