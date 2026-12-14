@@ -144,6 +144,7 @@ erDiagram
         float difficulty
         float stability
         datetime last_marked_at
+        datetime updated_at "V39: mốc server ghi, pull hai máy"
     }
     user_study_state {
         uuid user_id PK,FK
