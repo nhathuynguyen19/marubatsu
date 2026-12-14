@@ -731,7 +731,7 @@ class DefaultCatalogService(ServiceBase):
         return extras
 
     async def _validate_grammar_links(
-        self, fields: dict, extras: dict
+        self, fields: dict, extras: dict, self_id: str | None = None
     ) -> None:
         """Chặn canonical/relation/foundation trỏ dòng đã xóa hẳn.
 
@@ -791,6 +791,29 @@ class DefaultCatalogService(ServiceBase):
                         f"{relation_id}",
                         reason="grammar_relation_not_found",
                     )
+        if canonical:
+            # Canonical phải hội tụ về một gốc: tự trỏ hoặc vòng
+            # A->B->A (kể cả qua dòng xóa mềm) làm điểm chuẩn
+            # không còn là gốc. Đi theo chuỗi canonical hiện có;
+            # chạm chính điểm đang sửa hoặc lặp lại một id là vòng.
+            seen: set[str] = set()
+            cursor: str | None = canonical
+            while cursor:
+                if cursor == self_id or cursor in seen:
+                    raise ValidationError(
+                        "điểm ngữ pháp chuẩn tạo vòng lặp "
+                        f"canonical tại {cursor}",
+                        reason="grammar_canonical_cycle",
+                    )
+                seen.add(cursor)
+                row = await self._grammar_points.get_by_id(
+                    cursor,
+                    include_deleted=True,
+                    include_inactive=True,
+                )
+                cursor = (
+                    row.canonical_point_id if row is not None else None
+                )
         foundation_ids = extras.get("foundation_ids")
         if foundation_ids is not None:
             foundation_ids = list(dict.fromkeys(foundation_ids))
@@ -847,7 +870,9 @@ class DefaultCatalogService(ServiceBase):
                 f"không có điểm ngữ pháp {grammar_point_id}"
             )
         extras = self._pop_grammar_extras(fields)
-        await self._validate_grammar_links(fields, extras)
+        await self._validate_grammar_links(
+            fields, extras, self_id=grammar_point_id
+        )
         course_id = fields.pop("course_id", None)
         lesson_id = fields.get("lesson_id") or point.lesson_id
         point.course_id = await self._grammar_course_id(
