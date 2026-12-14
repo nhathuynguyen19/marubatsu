@@ -56,7 +56,7 @@ async def create_feedback(
 
 @router.get("/mine", response_model=list[FeedbackOut])
 async def list_mine(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     user: User = Depends(get_current_user),
     service: FeedbackService = Depends(get_feedback_service),
@@ -72,7 +72,7 @@ async def list_all(
     page: str | None = Query(None, max_length=255),
     context_type: str | None = Query(None, max_length=50),
     context_id: str | None = Query(None, max_length=255),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     claims: AccessClaims = Depends(require_admin),
     service: FeedbackService = Depends(get_feedback_service),
