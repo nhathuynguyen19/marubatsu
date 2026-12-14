@@ -100,3 +100,80 @@ def test_markdown_render_safe_no_innerhtml():
     # Bold/list/heading/code duoc render thanh node that.
     for token in ("mb-md-list", "strong", "mb-md-code"):
         assert token in src
+
+
+UUID = "123e4567-e89b-12d3-a456-426614174000"
+FOUND_HITS = """[
+ {doc:{id:'foundation:%s',type:'foundation',title:'Danh từ',
+   cite:'Kiến thức nền: Danh từ',
+   href:'/foundations?q=Danh%%20t%%E1%%BB%%AB&id=%s'}}
+]""" % (UUID, UUID)
+
+
+def test_markdown_link_and_bare_source_code_become_chip_marker():
+    """Anh Chu tich 10:48: [Danh tu](/foundations?q=...&id=UUID)
+    kem foundation:UUID hien nguyen van thay vi chip gon."""
+    r = node(f"""({{
+      a: c.sanitizeAnswer(
+        'は nêu chủ đề, が nêu chủ ngữ. Dẫn chứng: ' +
+        '[Danh từ](/foundations?q=Danh%20t%E1%BB%AB&id={UUID}) ' +
+        'foundation:{UUID}', {FOUND_HITS}),
+      bare: c.sanitizeAnswer('Xem foundation:{UUID} nhé.', {FOUND_HITS}),
+      bad: c.sanitizeAnswer(
+        'は nêu chủ đề. [Danh từ](/foundations?q=x&id=khong-co) ' +
+        'foundation:khong-co', {FOUND_HITS}),
+      ext: c.sanitizeAnswer(
+        'Xem [trang ngoài](https://example.com/x) và [Học](/study).',
+        {FOUND_HITS}),
+      ids: c.extractSourceIds(
+        '[Danh từ](/foundations?q=x&id={UUID}) foundation:{UUID} ' +
+        '[grammar:g1] word:w1 /lookup?word=w2')
+    }})""")
+    for key in ("a", "bare", "bad"):
+        assert "foundation:" not in r[key], r[key]
+        assert UUID not in r[key], r[key]
+        assert "/foundations?" not in r[key], r[key]
+    assert "Danh từ" in r["a"] and "[1]" in r["a"]
+    assert r["a"].count("[1]") == 1  # link + ma tran khong nhan doi chip
+    assert "[1]" in r["bare"]
+    # Ma sai: giu dap an + nhan, bo ma tho, canh bao tieng Viet.
+    assert "Danh từ" in r["bad"] and "không tồn tại" in r["bad"]
+    # Link ngoai chi con nhan; link noi bo giu de renderer lam chip.
+    assert "example.com" not in r["ext"] and "trang ngoài" in r["ext"]
+    assert "[Học](/study)" in r["ext"]
+    assert r["ids"] == [f"foundation:{UUID}", "grammar:g1",
+                         "word:w1", "word:w2"]
+
+
+def test_markdown_table_and_link_chip_render():
+    src = JS.read_text(encoding="utf-8")
+    render = src[src.index("function appendInline"):]
+    render = render[:render.index("function appendCites")]
+    assert "innerHTML" not in render
+    # Bang Markdown thanh bang that cuon ngang, khong hien |---| tho.
+    for token in ("mb-md-table-wrap", "mb-md-table", "'table'",
+                  "'thead'", "'tbody'", "mb-md-link"):
+        assert token in src, token
+    # Renderer tu phong thu dap an cu da luu: ma nguon tran/UUID
+    # khong duoc hien lai khi mo phien cu.
+    assert "foundation|personal|lesson|course" in render
+
+
+def test_cited_source_kept_and_table_not_split_by_kana():
+    r = node(f"""({{
+      cites: c.citations({FOUND_HITS}, 'phân biệt は và が',
+        'Danh từ [1]'),
+      table: c.sanitizeAnswer(
+        '| Trợ từ | Ví dụ |\\n|---|---|\\n' +
+        '| は | わたしは学生です |\\n| が | だれが来ましたか |',
+        {FOUND_HITS}),
+      sugg: c.sanitizeSuggestions(
+        ['[Danh từ](/foundations?q=x&id={UUID}) foundation:{UUID}',
+         'Phân biệt は và が giúp mình.'], [])
+    }})""")
+    assert len(r["cites"]) == 1 and r["cites"][0]["n"] == 1
+    assert r["cites"][0]["href"].startswith("/foundations?")
+    # Kana/romaji khong chen vao giua bang lam vo hang Markdown.
+    assert r["table"].count("\n") == 3
+    assert "Hawatashi" not in r["table"]
+    assert r["sugg"] == ["Phân biệt は và が giúp mình."]
