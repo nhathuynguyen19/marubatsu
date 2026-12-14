@@ -75,3 +75,33 @@ def test_generated_home_has_guest_stage():
         g = path.read_text(encoding="utf-8")
         assert 'id="homeDemoCard"' in g, path
         assert "chatbot-mascot-idle" in g, path
+
+
+def test_mascot_chat_bubble_tail_points_at_mascot():
+    """Polish 02:29 15/12: loi chao la bong bong chat co duoi chi vao
+    linh vat (ben trai bong bong moi co), khong phai pill tron."""
+    s = _src()
+    assert ".hm .mascot-bubble{position:relative" in s
+    assert ".hm .mascot-bubble::after{" in s
+    tail = s.split(".hm .mascot-bubble::after{", 1)[1].split("}", 1)[0]
+    assert "left:-" in tail  # duoi o canh trai, huong ve linh vat
+    assert "border-right-color:#fff" in tail  # mui tam giac chi sang trai
+    assert "top:50%" in tail
+    assert "Chào bạn! Chạm vào thẻ học thử xem sao." in s
+
+
+def test_demo_card_neutral_palette_and_compact_grades():
+    """The thu giam mau me: palette xam/xanh xam trung tinh, nut cham
+    gon/ it bao hoa, vung cham >=44px, phan biet bang cham mau tram +
+    trang thai pressed dam, tuong phan chu nen dam."""
+    s = _src()
+    for saturated in ("#FEF2F2", "#B91C1C", "#FECACA", "#FFFBEB",
+                      "#FDE68A", "#F0FDF4", "#BBF7D0", "#FCA5A5",
+                      "#FCD34D", "#86EFAC"):
+        assert saturated not in s, saturated
+    assert ".hm .demo-flip{width:100%;border:1px solid var(--border-2)" in s
+    assert ".hm .demo-grades button{min-height:46px" in s
+    assert ".hm .demo-grades button{min-height:44px}" in s  # mobile
+    assert 'button[aria-pressed="true"]{background:#334155;color:#fff' in s
+    for cls in ("g-unknown", "g-half", "g-known"):
+        assert f".hm .demo-grades .{cls}::before" in s  # cham mau tram phan biet

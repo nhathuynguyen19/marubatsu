@@ -69,7 +69,10 @@ html.dark .hm h1 .hl{color:#B9CBE8}
 .hm .guest-stage .mascot-row{display:flex;align-items:center;gap:12px;position:relative}
 .hm .mascot-row picture{flex:0 0 auto;line-height:0}
 .hm .mascot-row img{width:64px;height:64px;display:block;object-fit:contain}
-.hm .mascot-bubble{background:#fff;color:#243A61;font-weight:700;font-size:14.5px;border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.45;margin:0}
+.hm .mascot-bubble{position:relative;background:#fff;color:#243A61;font-weight:700;font-size:14.5px;border-radius:16px;padding:10px 14px;line-height:1.45;margin:0;box-shadow:0 4px 14px rgba(15,23,42,.18)}
+/* Duoi bong bong chat chi sang trai vao linh vat (linh vat luon ben trai
+   bong bong o moi co): tam giac trang mui trai, giua chieu cao bong bong. */
+.hm .mascot-bubble::after{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);border:7px solid transparent;border-right-color:#fff;border-left:0}
 html.dark .hm .guest-stage h1 .hl,.hm .guest-stage h1 .hl{color:#FBBF24}
 .hm .guest-stage .lede{color:#DCE4F0}
 .hm .guest-stage .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
@@ -79,26 +82,30 @@ html.dark .hm .guest-stage .btn-primary,.hm .guest-stage .btn-primary{background
 .hm .demo{padding:18px;display:flex;flex-direction:column;justify-content:center}
 .hm .demo[hidden],.hm .side .stat[hidden]{display:none}
 .hm .demo-label{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 10px}
-.hm .demo-flip{width:100%;border:2px solid var(--brand);background:var(--card);color:var(--text);border-radius:20px;padding:20px 16px 16px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:0 10px 26px rgba(47,75,124,.16)}
-.hm .demo-flip:focus-visible,.hm .demo-grades button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
-.hm .demo-word{display:block;font-size:52px;font-weight:700;font-family:'Shippori Mincho B1','Noto Serif JP',serif;line-height:1.15}
+/* The thu trung tinh xam/xanh xam (Chu tich 02:29 15/12: giam mau me):
+   vien mong xam, bong nhe, cach doc slate; nut cham gon, nen slate nhat,
+   phan biet bang cham mau tram + pressed dam slate, chu dam tuong phan cao. */
+.hm .demo-flip{width:100%;border:1px solid var(--border-2);background:var(--card);color:var(--text);border-radius:16px;padding:18px 16px 14px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.hm .demo-flip:focus-visible,.hm .demo-grades button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+html.dark .hm .demo-flip:focus-visible,html.dark .hm .demo-grades button:focus-visible{outline-color:#B9CBE8}
+.hm .demo-word{display:block;font-size:48px;font-weight:700;font-family:'Shippori Mincho B1','Noto Serif JP',serif;line-height:1.15}
 .hm .demo-hint{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:8px}
 .hm .demo-answer{display:none}
 .hm .demo-flip[aria-expanded="true"] .demo-answer{display:block}
 .hm .demo-flip[aria-expanded="true"] .demo-hint{display:none}
-.hm .demo-reading{display:block;font-size:24px;font-weight:700;color:var(--brand);margin-top:6px}
-html.dark .hm .demo-reading{color:#B9CBE8}
+.hm .demo-reading{display:block;font-size:22px;font-weight:700;color:#475569;margin-top:6px}
+html.dark .hm .demo-reading{color:#CBD5E1}
 .hm .demo-meaning{display:block;font-size:16px;color:var(--text-2);margin-top:2px}
-.hm .demo-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
-.hm .demo-grades button{min-height:52px;border-radius:14px;font-weight:700;font-size:14.5px;border:2px solid;cursor:pointer;font-family:inherit;padding:0 6px}
+.hm .demo-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.hm .demo-grades button{min-height:46px;border-radius:10px;font-weight:600;font-size:13.5px;border:1px solid #CBD5E1;background:#F1F5F9;color:#334155;cursor:pointer;font-family:inherit;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.hm .demo-grades button::before{content:"";width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#94A3B8}
+.hm .demo-grades .g-unknown::before{background:#94A3B8}
+.hm .demo-grades .g-half::before{background:#B08D57}
+.hm .demo-grades .g-known::before{background:#6B9080}
 .hm .demo-grades button:disabled{opacity:.45;cursor:not-allowed}
-.hm .demo-grades button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
-.hm .g-unknown{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
-.hm .g-half{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
-.hm .g-known{background:#F0FDF4;color:#166534;border-color:#BBF7D0}
-html.dark .hm .g-unknown{background:#2A1518;color:#FCA5A5;border-color:#7F1D1D}
-html.dark .hm .g-half{background:#2A2110;color:#FCD34D;border-color:#92400E}
-html.dark .hm .g-known{background:#12261A;color:#86EFAC;border-color:#166534}
+.hm .demo-grades button[aria-pressed="true"]{background:#334155;color:#fff;border-color:#334155}
+html.dark .hm .demo-grades button{background:#23272E;color:#E2E8F0;border-color:#3A4149}
+html.dark .hm .demo-grades button[aria-pressed="true"]{background:#E2E8F0;color:#1E293B;border-color:#E2E8F0}
 .hm .demo-note{font-size:13px;color:var(--muted);font-weight:600;text-align:center;margin:12px 0 0}
 .hm .demo-live{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(min-width:560px) and (max-width:899px){.hm .side .demo{grid-column:1/-1}}
@@ -121,7 +128,7 @@ html.dark .hm .g-known{background:#12261A;color:#86EFAC;border-color:#166534}
 .hm .demo-reading{font-size:20px}
 .hm .demo-flip{padding:12px}
 .hm .demo-grades{margin-top:10px}
-.hm .demo-grades button{min-height:48px}
+.hm .demo-grades button{min-height:44px}
 .hm .demo-note{margin-top:9px}
 }
 /* counts nhu hero-stats /gioi-thieu */
