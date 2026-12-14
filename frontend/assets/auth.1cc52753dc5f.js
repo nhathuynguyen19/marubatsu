@@ -68,6 +68,7 @@
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
+  var authStateVersion = 0;
 
   function apiBase() {
     // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
@@ -244,6 +245,7 @@
     } catch (e) {}
   }
   function clearTokens() {
+    authStateVersion += 1;
     clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
@@ -547,6 +549,7 @@
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
+    var version = authStateVersion;
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
     var cached = readMeCache();
@@ -564,6 +567,7 @@
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });
         }).then(function (u) {
+          if (version !== authStateVersion) return;
           if (u && u.id) {
             var changed = JSON.stringify(u) !== JSON.stringify(meCache);
             meCache = u;
@@ -577,11 +581,15 @@
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
       return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
+        if (version !== authStateVersion) return null;
         meCache = u;
         writeMeCache(u);
         return u;
       }).catch(function () { return null; });
-    }).then(function (u) { mePromise = null; return u; });
+    }).then(function (u) {
+      mePromise = null;
+      return version === authStateVersion ? u : currentUser();
+    });
     return mePromise;
   }
 
@@ -867,6 +875,40 @@
     if (typeof updateAuthArea === 'function') updateAuthArea();
     return merged;
   }
+  /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
+   * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
+   * khong ve lai vung auth; chi xu ly khi token xuat hien/bien mat,
+   * cache user doi, hoac access token dung chung bi xoa. */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY_ACCESS_SHARED) {
+      authStateVersion += 1;
+      if (!e.newValue) {
+        accessToken = null;
+        accessExpiresAt = 0;
+        try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+      } else {
+        var shared = readSharedAccess();
+        if (shared) {
+          accessToken = shared.token;
+          accessExpiresAt = shared.expiresAt;
+        }
+      }
+      return;
+    }
+    var refreshAppeared = e.key === KEY_REFRESH && !e.oldValue && !!e.newValue;
+    var refreshRemoved = e.key === KEY_REFRESH && !!e.oldValue && !e.newValue;
+    if (e.key !== KEY_ME && !refreshAppeared && !refreshRemoved && e.key !== null) return;
+    authStateVersion += 1;
+    meCache = null;
+    mePromise = null;
+    meRevalidated = false;
+    if (refreshRemoved || e.key === null) {
+      accessToken = null;
+      accessExpiresAt = 0;
+      try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+    }
+    if (typeof updateAuthArea === 'function') updateAuthArea();
+  });
   function updateAuthArea() {
     var area = document.getElementById('authArea');
     var adminLink = document.getElementById('adminNavLink');
@@ -1009,7 +1051,9 @@
         });
       }
     }
+    var version = authStateVersion;
     return currentUser().then(function (user) {
+      if (version !== authStateVersion) return updateAuthArea();
       toggleAdminLink(user);
       /* Gop y: da dang nhap dung muc trong dropdown profile; khach
          dung nut o footer (Chu tich chot 12/12). Chi mot loi vao
