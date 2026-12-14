@@ -46,7 +46,11 @@ def test_version_only_on_sync():
     assert "__marubatsuFreshCheckedAt" not in AUTH
     sync_modal = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
     assert sync_modal.count("syncVersionCheck: true") == 3
-    assert 'addEventListener("online", retryOnOnline)' not in sync_modal
+    # Online retry (#430, giữ qua #630): chỉ đúng chủ/máy tin cậy,
+    # có dòng chưa push; khách/khác tài khoản không tự push.
+    assert 'addEventListener("online", retryOnOnline)' in sync_modal
+    assert "ownerMismatch(uid)" in sync_modal
+    assert "hasUnpushed()" in sync_modal
     assert "client_event_id: e.client_event_id" in sync_modal
 
 
