@@ -2382,6 +2382,66 @@
     text = text.replace(/<<<[A-Z_]*$/, '');
     return text.trim();
   }
+  /* Van ban hien trong luc stream: an khoi goi y/think dang do,
+   * giu lai cau truc chua tron (bang chua co phan cach/hang cuoi
+   * dang do, citation/link/bold/code chua dong) de khong lo ma
+   * nguon/UUID/query/marker tho; citation tron thanh [n] chip nhu
+   * ban cuoi. Khong canh bao ma sai/bo sung kana giua stream —
+   * sanitizeAnswer chot dung khi xong/da dung. */
+  function partialAnswerText(raw, hits) {
+    var text = String(raw || '');
+    var suggAt = text.indexOf('<<<MARUBATSU_SUGGESTIONS>>>');
+    if (suggAt !== -1) text = text.slice(0, suggAt);
+    else {
+      var marker = '<<<MARUBATSU_SUGGESTIONS>>>';
+      for (var k = Math.min(marker.length - 1, text.length); k >= 3; k--) {
+        if (text.slice(-k) === marker.slice(0, k)) {
+          text = text.slice(0, -k); break;
+        }
+      }
+    }
+    var thinkAt = text.search(/<think(?:ing)?>/i);
+    if (thinkAt !== -1 && !/<\/think(?:ing)?>/i.test(text.slice(thinkAt))) {
+      text = text.slice(0, thinkAt);
+    }
+    text = stripThink(text);
+    var lines = text.split('\n');
+    var tail = lines.length;
+    while (tail > 0 && lines[tail - 1].indexOf('|') !== -1) tail--;
+    if (tail < lines.length) {
+      var block = lines.slice(tail);
+      var hasSep = block.some(function (l, i) {
+        return i > 0 && tableAligns(l, splitTableRow(block[0]).length);
+      });
+      if (!hasSep) lines = lines.slice(0, tail);
+      else if (!/\|\s*$/.test(block[block.length - 1])) lines.pop();
+      text = lines.join('\n');
+    }
+    var openAt = text.lastIndexOf('[');
+    if (openAt !== -1 && text.indexOf(']', openAt) === -1) {
+      text = text.slice(0, openAt);
+    } else if (openAt !== -1 && /\]\([^)]*$/.test(text.slice(openAt))) {
+      text = text.slice(0, openAt);
+    }
+    var lastNl = text.lastIndexOf('\n');
+    var lastLine = text.slice(lastNl + 1);
+    if ((lastLine.match(/\*\*/g) || []).length % 2 === 1) {
+      text = text.slice(0, lastNl + 1 + lastLine.lastIndexOf('**'));
+    } else if ((lastLine.match(/`/g) || []).length % 2 === 1) {
+      text = text.slice(0, lastNl + 1 + lastLine.lastIndexOf('`'));
+    }
+    var n = Math.min((hits || []).length, 12);
+    return normalizeSourceMarkers(text, hits, null)
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(/www\.\S+/gi, '')
+      .replace(/\[(\d+)\]/g, function (m, num) {
+        num = Number(num);
+        return num >= 1 && num <= n ? m : '';
+      })
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
   /* Tin assistant bi dung giua chung: context gui model kem ghi chu
    * da dung de nguoi dung noi "tiep tuc" la model viet tiep phan do,
    * khong tra loi lai tu dau. */
@@ -3191,6 +3251,7 @@
     PROVIDERS: PROVIDERS,
     providerRequest: providerRequest, parseProviderResponse: parseProviderResponse,
     mergeStreamDelta: mergeStreamDelta, visiblePartialText: visiblePartialText,
+    partialAnswerText: partialAnswerText,
     contextMessage: contextMessage,
     usableModelAnswer: usableModelAnswer,
     fallbackReason: fallbackReason, maskApiKey: maskApiKey,
@@ -3628,14 +3689,28 @@
     var e = new Error('stopped'); e.stopped = true; return e;
   }
   function renderPartial(run) {
-    if (!run.thinking) return;
-    var text = visiblePartialText(run.partial);
-    run.thinking.textContent = text || 'Đang trả lời…';
-    scrollMsgsBottom();
+    if (!run.thinking || run.finalRendered) return;
+    if (run.partialScheduled) return;
+    run.partialScheduled = true;
+    var draw = function () {
+      run.partialScheduled = false;
+      if (!run.thinking || run.finalRendered || run.recorded) return;
+      var hits = run.hits || (run.hitDocs
+        ? Object.keys(run.hitDocs).map(function (k) { return run.hitDocs[k]; })
+        : []);
+      var display = partialAnswerText(run.partial, hits);
+      if (!display) { run.thinking.textContent = 'Đang trả lời…'; return; }
+      var cites = hits.length ? citations(hits, run.question, display) : [];
+      renderAnswerWithCites(run.thinking, display, cites);
+      scrollMsgsBottom();
+    };
+    if (window.requestAnimationFrame) requestAnimationFrame(draw);
+    else setTimeout(draw, 50);
   }
   function finalizeStopped(run) {
     if (!run || run.recorded) return;
     run.recorded = true;
+    run.finalRendered = true;
     var partial = visiblePartialText(run.partial);
     if (!run.thinking) run.thinking = addMsg('bot', '');
     if (run.summary) {
@@ -3686,7 +3761,10 @@
       if (run) run.controllers.push(ctrl);
       var body = {};
       try { body = JSON.parse(req.options.body || '{}'); } catch (e) {}
-      if (stream) body.stream = true; else delete body.stream;
+      if (stream) {
+        body.stream = true;
+        body.stream_options = { include_usage: true };
+      } else { delete body.stream; delete body.stream_options; }
       var opts = Object.assign({}, req.options, {
         body: JSON.stringify(body), signal: ctrl.signal });
       var timedOut = false;
@@ -3721,6 +3799,8 @@
         var ctype = (resp.headers && resp.headers.get &&
           resp.headers.get('content-type')) || '';
         if (ctype.indexOf('text/event-stream') === -1 || !resp.body) {
+          // Fallback ro rang: provider tra JSON mot lan thay stream.
+          if (stream) state.streamFallback = true;
           return resp.json().then(function (json) { done(); return json; }, fail);
         }
         var acc = { content: '', toolCalls: [] };
@@ -3765,8 +3845,9 @@
       }, fail);
     }
     return attempt(true).catch(function (err) {
-      if (err && (err.status === 400 || err.status === 422) &&
+      if (err && (err.status === 400 || err.status === 404 || err.status === 422) &&
           !(run && (run.stopped || run.partial))) {
+        state.streamFallback = true;
         return attempt(false);
       }
       throw err;
@@ -4733,11 +4814,16 @@ body.mb-chat-modal-open{overflow:hidden}
         }
         var outside = (!hits.length && classifyQuestion(question).category !== 'out_of_scope') || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1;
         var cites = hits.length ? citations(hits, question, answer) : [];
+        if (run) run.finalRendered = true;
         renderAnswerWithCites(thinking, answer, cites);
         appendCites(thinking, cites, answer);
         if (outside && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
           var badge = el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto');
           thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(badge);
+        }
+        if (state.streamFallback) {
+          thinking.appendChild(el('div', 'mb-note',
+            'Nhà cung cấp không hỗ trợ stream nên câu trả lời hiện một lần.'));
         }
         state.answerCompleted = true;
         recordTurn('user', question);
@@ -4771,6 +4857,7 @@ body.mb-chat-modal-open{overflow:hidden}
     question = String(question || '').trim().slice(0, 500);
     if (!question || state.processing) return;
     state.pendingSuggestions = []; state.answerCompleted = false;
+    state.streamFallback = false;
     addMsg('me', question);
     var run = beginAskRun(question);
     setProcessing(true);
@@ -4850,12 +4937,17 @@ body.mb-chat-modal-open{overflow:hidden}
             });
           }
           function showAnswer(answer, outside) {
+            if (run) run.finalRendered = true;
             if (outside) answer = ensureOutsideLabel(answer);
             if (index && hits.length) cites = citations(hits, question, answer);
             renderAnswerWithCites(thinking, answer, cites);
             appendCites(thinking, cites, answer);
             if ((outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
               thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
+            }
+            if (state.streamFallback) {
+              thinking.appendChild(el('div', 'mb-note',
+                'Nhà cung cấp không hỗ trợ stream nên câu trả lời hiện một lần.'));
             }
             state.answerCompleted = true;
             recordTurn('user', question); recordTurn('assistant', answer);
