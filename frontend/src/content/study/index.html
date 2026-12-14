@@ -278,6 +278,7 @@
   .bar-due { background-color: #C93A1D; }
   .bar-half { background-color: #EAB308; }
   .bar-known { background-color: #16A34A; }
+  .bar-notdue { background-color: #9CA3AF; }
   /* Chuan mau so lieu (Chu tich 11/12): Da thuoc xanh la, Thuoc 50-50
      vang, Den han on do, Tong so tu trung tinh — ap nhat quan so lon,
      nhan duoi so, cham + chu chu thich; thanh tien do dung bar-* tren.
@@ -710,6 +711,7 @@
               <div id="lessonBarDue" class="h-full bar-due" style="width:0%"></div>
               <div id="lessonBarHalf" class="h-full bar-half" style="width:0%"></div>
               <div id="lessonBarKnown" class="h-full bar-known" style="width:0%"></div>
+              <div id="lessonBarNotDue" class="h-full bar-notdue" style="width:0%"></div>
             </div>
           </div>
           <div>
@@ -721,12 +723,14 @@
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
               <div id="totalBarHalf" class="h-full bar-half" style="width:0%"></div>
               <div id="totalBarKnown" class="h-full bar-known" style="width:0%"></div>
+              <div id="totalBarNotDue" class="h-full bar-notdue" style="width:0%"></div>
             </div>
           </div>
           <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
             <span class="stat-due-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-due"></span>Đến hạn</span>
             <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50</span>
             <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc</span>
+            <span class="inline-flex items-center gap-1.5 font-medium" aria-label="Chưa thuộc hoặc quên, chưa tới ngày ôn"><span class="w-2.5 h-2.5 rounded-full bar-notdue"></span>Chưa tới ngày</span>
           </p>
         </div>
       </section>
@@ -1671,14 +1675,15 @@
     if (!t) return true;
     return Date.now() >= t + statsIntervalDays(e.stability) * 86400000;
   }
-  function statsBucket(e) { // 'known' | 'half' | 'due' | null (chưa chấm / từ tự tạo)
-    if (!e || e.custom_word_id) return null;
+  function statsBucket(e) { // 4 nhom roi nhau, Den han = FSRS that moi mastery (Chu tich 22:31)
+    if (!e) return null;
+    if (statsEntryDue(e)) return "due";
     if (e.mastery_level === "half") return "half";
-    if (e.mastery_level === "known") return statsEntryDue(e) ? "due" : "known";
-    return "due"; // 'unknown' / 'forgotten' / lạ -> đến hạn
+    if (e.mastery_level === "known") return "known";
+    return "notdue"; // unknown/forgotten chua toi ngay on
   }
   function statsCountsForWords(list) {
-    var c = { known: 0, half: 0, due: 0, total: 0 };
+    var c = { known: 0, half: 0, due: 0, notdue: 0, total: 0 };
     (list || []).forEach(function (w) {
       if (!w) return;
       var kind = wordKind(w);
@@ -1690,9 +1695,9 @@
     return c;
   }
   function statsGlobalCounts() {
-    var c = { known: 0, half: 0, due: 0 };
+    var c = { known: 0, half: 0, due: 0, notdue: 0 };
     Object.keys(gradeCache).forEach(function (k) {
-      if (k.charAt(0) !== "w") return; // chỉ từ kho (w:); từ tự tạo (c:) không tính
+      if (k.charAt(0) !== "w" && k.charAt(0) !== "c") return; // tu kho + tu tao thong nhat
       var b = statsBucket(gradeCache[k]);
       if (b) c[b]++;
     });
@@ -1732,17 +1737,19 @@
     setText("statKnown", String(g.known));
     setText("statHalf", String(g.half));
     setText("statDue", String(g.due));
-    setText("lessonStatText", l.known + " đã thuộc · " + l.half + " thuộc 50-50 · " + l.due + " đến hạn");
+    setText("lessonStatText", l.known + " đã thuộc · " + l.half + " thuộc 50-50 · " + l.due + " đến hạn · " + l.notdue + " chưa tới ngày");
     setWidth("lessonBarDue", lessonTotal ? (l.due / lessonTotal * 100) : 0);
     setWidth("lessonBarHalf", lessonTotal ? (l.half / lessonTotal * 100) : 0);
     setWidth("lessonBarKnown", lessonTotal ? (l.known / lessonTotal * 100) : 0);
+    setWidth("lessonBarNotDue", lessonTotal ? (l.notdue / lessonTotal * 100) : 0);
     if (catalogFullyLoaded()) {
-      var total = catalogTotalWords();
+      var total = catalogTotalWords() + ((customWordsCache || []).length);
       setText("statTotal", String(total));
-      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + total + " từ");
+      setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng " + total + " từ");
       setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
       setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
       setWidth("totalBarKnown", total ? (g.known / total * 100) : 0);
+      setWidth("totalBarNotDue", total ? (g.notdue / total * 100) : 0);
       /* Dong sidebar (viec 17, giam doc duyet): dung cung 2 so total/due
        * vua tinh; luu {total, due} de cac trang khac doc qua layout.js.
        * Chi luu khi catalog tai du (total that) — khong ghi de so tot da
@@ -1772,17 +1779,19 @@
       }
       if (knownTotal !== null) {
         setText("statTotal", String(knownTotal));
-        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng " + knownTotal + " từ");
+        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng " + knownTotal + " từ");
         setWidth("totalBarDue", knownTotal ? (g.due / knownTotal * 100) : 0);
         setWidth("totalBarHalf", knownTotal ? (g.half / knownTotal * 100) : 0);
         setWidth("totalBarKnown", knownTotal ? (g.known / knownTotal * 100) : 0);
+        setWidth("totalBarNotDue", knownTotal ? (g.notdue / knownTotal * 100) : 0);
         updateSidebarTotal(knownTotal, g.due, true);
       } else {
         setText("statTotal", "…");
-        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · Tổng … từ");
+        setText("totalStatText", g.known + " đã thuộc · " + g.half + " thuộc 50-50 · " + g.due + " đến hạn · " + g.notdue + " chưa tới ngày · Tổng … từ");
         setWidth("totalBarDue", 0);
         setWidth("totalBarHalf", 0);
         setWidth("totalBarKnown", 0);
+        setWidth("totalBarNotDue", 0);
         updateSidebarTotal(null, g.due, false);
       }
     }
