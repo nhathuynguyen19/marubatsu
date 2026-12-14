@@ -44,8 +44,9 @@ def test_groups_cover_every_audited_table_exactly_once():
     # phải được phân loại đúng một nhóm; bảng mới gắn trigger mà
     # chưa phân loại sẽ làm test này đỏ thay vì bị prune ngầm
     # hoặc giữ vô hạn không ai biết.
+    # db_audit_log la bang nhat ky (khong tu audit), admin rieng.
     assert ALL_AUDITED_TABLES == set(Base.metadata.tables) - {
-        "admin_audit_log"}
+        "admin_audit_log", "db_audit_log"}
     seen = [t for _d, ts in AUDIT_RETENTION_GROUPS.values()
             for t in ts]
     assert len(seen) == len(set(seen)) == 27
@@ -87,8 +88,12 @@ def test_v37_merge_revision_keeps_single_head_for_main_release():
         rev.revision: rev for rev in script.walk_revisions()}
     assert revisions["c35d5e6f7a8b"].down_revision == "b34c5d6e7f8a"
     assert revisions["c35d6e7f8a9b"].down_revision == "b34c5d6e7f8a"
-    assert set(revisions["d36e7f8a9b0c"].down_revision) == {
-        "c35d5e6f7a8b", "c35d6e7f8a9b"}
+    # Dev: V36 noi ca hai V35; main: V36 chi noi ranking_public
+    # (chuoi don) va V37 moi gop nhanh audit.
+    v36_down = revisions["d36e7f8a9b0c"].down_revision
+    v36_down = {v36_down} if isinstance(v36_down, str) else set(v36_down)
+    assert v36_down in ({"c35d6e7f8a9b"},
+                        {"c35d5e6f7a8b", "c35d6e7f8a9b"})
 
 
 @pytest.fixture(scope="module")
