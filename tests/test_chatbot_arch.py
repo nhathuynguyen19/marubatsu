@@ -112,8 +112,10 @@ def test_tool_calling_and_personal_default_off():
     assert "search_personal" in r["toolsOn"]
     assert r["tool1"] and r["tool1"][0]["source_id"] == "word:w1"
     assert r["tool1"][0]["already_in_context"] is False
-    assert r["tool2"][0]["already_in_context"] is True
-    assert "content" not in r["tool2"][0]  # khong nap trung
+    # v12: muc da co trong phien bi loai han, bu muc moi du top_k.
+    assert all(i["source_id"] != "word:w1" for i in r["tool2"])
+    assert all(i["already_in_context"] is False for i in r["tool2"])
+    assert all("content" in i for i in r["tool2"])
     assert r["personalOff"]["error"] == "personal_data_disabled"
     blob = json.dumps(r["personalDocs"], ensure_ascii=False)
     assert "a@b.c" not in blob  # khong email/ten/key vao context
