@@ -46,7 +46,7 @@
           <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
             <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ATTRS: disabled | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50 | DROPDOWN_LABEL_ID_ATTR: id="lessonLabelV" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="lessonMenuV" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
-            <div class="relative flex-1 min-w-[220px]">
+            <div class="relative flex-1 min-w-0">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -60,6 +60,7 @@
           </div>
 
           <div id="vocabErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+          <div id="vocabStatusBox" role="status" aria-live="polite" class="hidden rounded-xl bg-[#EEF2F8] dark:bg-[#26344D] border border-[#C7D3E8] dark:border-[#35507E] text-sm px-3.5 py-2.5 flex items-center gap-3 flex-wrap"><span id="vocabStatusText"></span><button id="vocabRetryBtn" type="button" class="hidden h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Thử lại</button></div>
           <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
 
           <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
@@ -1172,6 +1173,121 @@ document.addEventListener('DOMContentLoaded', function () {
       catalogFullCache.words = catalogFullCache.words.filter(function (x) { return x.id !== id; });
     }
   }
+  /* Luu/xoa ngam (Chu tich 00:50 15/12): optimistic ngay, modal dong
+     ngay, xu ly tu khac tiep duoc; loi rollback snapshot + Thu lai.
+     Cung 1 tu khong gui trung khi dang pending. */
+  var vocabPendingOps = {};
+  var vocabRetryOp = null;
+  function cloneVocabWord(w) { return w ? JSON.parse(JSON.stringify(w)) : null; }
+  function setVocabStatus(msg, retryOp) {
+    var box = $('vocabStatusBox');
+    if (!box) return;
+    $('vocabStatusText').textContent = msg || '';
+    vocabRetryOp = retryOp || null;
+    $('vocabRetryBtn').classList.toggle('hidden', !retryOp);
+    box.classList.toggle('hidden', !msg);
+  }
+  function snapshotVocabWord(id) {
+    return {
+      word: cloneVocabWord(findVocabWord(id)),
+      vocabIndex: vocabWords.findIndex(function (x) { return x.id === id; }),
+      catalogIndex: (catalogFullCache && Array.isArray(catalogFullCache.words))
+        ? catalogFullCache.words.findIndex(function (x) { return x.id === id; }) : -1,
+      removedOccurrences: []
+    };
+  }
+  function restoreRemovedVocabWord(op) {
+    var snap = op.snapshot;
+    if (!snap.word) return;
+    if (!vocabWords.some(function (x) { return x.id === op.id; }) && snap.vocabIndex >= 0) {
+      vocabWords.splice(Math.min(snap.vocabIndex, vocabWords.length), 0, cloneVocabWord(snap.word));
+    }
+    if (catalogFullCache && Array.isArray(catalogFullCache.words) &&
+        !catalogFullCache.words.some(function (x) { return x.id === op.id; }) && snap.catalogIndex >= 0) {
+      catalogFullCache.words.splice(Math.min(snap.catalogIndex, catalogFullCache.words.length), 0, cloneVocabWord(snap.word));
+    }
+    if (catalogFullCache && Array.isArray(catalogFullCache.occurrences)) {
+      snap.removedOccurrences.forEach(function (item) {
+        if (!catalogFullCache.occurrences.some(function (o) {
+          return o.word_id === item.occurrence.word_id && o.lesson_id === item.occurrence.lesson_id;
+        })) {
+          catalogFullCache.occurrences.splice(Math.min(item.index, catalogFullCache.occurrences.length), 0, item.occurrence);
+        }
+      });
+    }
+  }
+  function rollbackVocabWordOp(op) {
+    if (op.kind === 'hard-delete') restoreRemovedVocabWord(op);
+    else if (op.snapshot.word) replaceVocabWord(cloneVocabWord(op.snapshot.word));
+  }
+  function applyVocabWordOp(op) {
+    if (op.kind === 'save') {
+      replaceVocabWord(Object.assign({}, op.snapshot.word, op.payload));
+    } else if (op.kind === 'soft-delete' || op.kind === 'restore') {
+      replaceVocabWord(Object.assign({}, op.snapshot.word, {
+        is_deleted: op.kind === 'soft-delete'
+      }));
+    } else if (op.kind === 'hard-delete') {
+      op.snapshot.removedOccurrences = [];
+      if (catalogFullCache && Array.isArray(catalogFullCache.occurrences)) {
+        catalogFullCache.occurrences.forEach(function (o, i) {
+          if (o.word_id === op.id) op.snapshot.removedOccurrences.push({ occurrence: o, index: i });
+        });
+        catalogFullCache.occurrences = catalogFullCache.occurrences.filter(function (o) { return o.word_id !== op.id; });
+      }
+      removeVocabWord(op.id);
+    }
+  }
+  function vocabOpRequest(op) {
+    if (op.kind === 'save') return A.adminUpdateKhoWord(op.id, op.payload);
+    if (op.kind === 'soft-delete') return A.adminSoftDeleteWord(op.id);
+    if (op.kind === 'restore') return A.adminRestoreWord(op.id);
+    return A.adminDeleteWord(op.id);
+  }
+  function runVocabWordOp(op) {
+    var id = op.id;
+    if (vocabPendingOps[id]) return;
+    vocabPendingOps[id] = op;
+    applyVocabWordOp(op);
+    renderWords();
+    var label = op.snapshot.word ? (op.snapshot.word.written_form || '') : '';
+    setVocabStatus((op.kind === 'save' ? 'Đang lưu ngầm “' : op.kind === 'restore' ? 'Đang khôi phục ngầm “' : 'Đang xóa ngầm “') + label + '”… Bạn có thể xử lý từ khác.', null);
+    vocabOpRequest(op).then(function (u) {
+      delete vocabPendingOps[id];
+      if (u && u.id) {
+        /* WordOut khong co is_deleted: giu trang thai optimistic de
+           hang khong bat nguoc ve Dang dung sau xoa mem. */
+        replaceVocabWord(Object.assign({}, u, {
+          is_deleted: op.kind === 'soft-delete' ? true
+            : op.kind === 'restore' ? false
+            : !!(op.snapshot.word && op.snapshot.word.is_deleted)
+        }));
+      }
+      renderWords();
+      setVocabStatus((op.kind === 'save' ? 'Đã lưu “' : op.kind === 'restore' ? 'Đã khôi phục “' : 'Đã xóa “') + label + '”.', null);
+    }).catch(function (err) {
+      delete vocabPendingOps[id];
+      rollbackVocabWordOp(op);
+      renderWords();
+      setVocabStatus(((err && err.message) || 'Thao tác thất bại.') + ' Đã khôi phục dữ liệu cũ cho “' + label + '”.', op);
+    });
+  }
+  function startVocabWordOp(kind, id, payload) {
+    if (vocabPendingOps[id]) return;
+    var snap = snapshotVocabWord(id);
+    if (!snap.word) return;
+    runVocabWordOp({ kind: kind, id: id, payload: payload || null, snapshot: snap });
+  }
+  $('vocabRetryBtn').addEventListener('click', function () {
+    if (!vocabRetryOp) return;
+    var op = vocabRetryOp;
+    /* Retry tu snapshot hien tai (da rollback), khong dung snapshot cu
+       neu danh sach da doi trong luc cho. */
+    op.snapshot = snapshotVocabWord(op.id);
+    if (!op.snapshot.word && op.kind !== 'hard-delete') return;
+    setVocabStatus('', null);
+    runVocabWordOp(op);
+  });
   function renderWords() {
     var shown = vocabFiltered();
     var totalPages = Math.max(1, Math.ceil(shown.length / vocabPerPage));
@@ -1187,15 +1303,17 @@ document.addEventListener('DOMContentLoaded', function () {
     var body = $('wordsBody');
     body.innerHTML = page.map(function (w) {
       var deleted = !!w.is_deleted;
-      var editBtn = '<button type="button" data-action="edit-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Sửa</button>';
+      var pendingOp = vocabPendingOps[w.id];
+      var pendingLabel = pendingOp ? (pendingOp.kind === 'save' ? 'Đang lưu…' : pendingOp.kind === 'restore' ? 'Đang khôi phục…' : 'Đang xóa…') : '';
+      var editBtn = '<button type="button" data-action="edit-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-50">Sửa</button>';
       var delBtn = deleted
-        ? '<button type="button" data-action="restore-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-400 font-medium">Khôi phục</button>'
-        : '<button type="button" data-action="softdel-word" data-id="' + esc(w.id) + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium">Xóa</button>';
+        ? '<button type="button" data-action="restore-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-400 font-medium disabled:opacity-50">Khôi phục</button>'
+        : '<button type="button" data-action="softdel-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium disabled:opacity-50">Xóa</button>';
       return '<tr class="border-b border-[#EDEDED] dark:border-[#262626] last:border-0' + (deleted ? ' opacity-50' : '') + '">' +
         '<td class="px-4 py-3"><p class="font-semibold">' + esc(w.written_form) + '</p>' +
         '<p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">' + esc(w.reading || '') + '</p></td>' +
         '<td class="px-4 py-3"><p class="max-w-[320px]">' + esc(w.meaning || '—') + '</p></td>' +
-        '<td class="px-4 py-3 whitespace-nowrap">' + (deleted ? 'Đã xóa' : 'Đang dùng') + '</td>' +
+        '<td class="px-4 py-3 whitespace-nowrap">' + (deleted ? 'Đã xóa' : 'Đang dùng') + (pendingLabel ? ' <span class="text-xs font-semibold text-[#2F4B7C] dark:text-[#8AA6D6]">' + pendingLabel + '</span>' : '') + '</td>' +
         '<td class="px-4 py-3 whitespace-nowrap"><div class="flex gap-2">' + editBtn + delBtn + '</div></td></tr>';
     }).join('');
     renderPager($('vocabPagination'), vocabPage, totalPages, function (p) {
@@ -1235,23 +1353,9 @@ document.addEventListener('DOMContentLoaded', function () {
       $('wordModal').classList.remove('hidden');
     } else if (el.dataset.action === 'softdel-word') {
       if (!window.confirm('Xóa mềm từ "' + (w.written_form || '') + '"? Vẫn khôi phục được sau.')) return;
-      el.disabled = true;
-      A.adminSoftDeleteWord(id).then(function (u) {
-        replaceVocabWord(u);
-        renderWords();
-      }).catch(function (err) {
-        showBox('vocabErrorBox', (err && err.message) || 'Xóa từ thất bại.');
-        renderWords();
-      });
+      startVocabWordOp('soft-delete', id);
     } else if (el.dataset.action === 'restore-word') {
-      el.disabled = true;
-      A.adminRestoreWord(id).then(function (u) {
-        replaceVocabWord(u);
-        renderWords();
-      }).catch(function (err) {
-        showBox('vocabErrorBox', (err && err.message) || 'Khôi phục từ thất bại.');
-        renderWords();
-      });
+      startVocabWordOp('restore', id);
     }
   });
   function closeWordModal() { $('wordModal').classList.add('hidden'); editingWordId = null; }
@@ -1260,36 +1364,25 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('wordEditForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!editingWordId) return;
-    var btn = $('wordSaveBtn');
-    if (btn) btn.disabled = true;
-    hideBox('wordEditErrorBox');
-    A.adminUpdateKhoWord(editingWordId, {
+    if (!editingWordId || vocabPendingOps[editingWordId]) return;
+    var id = editingWordId;
+    var payload = {
       written_form: $('editWritten').value.trim(),
       reading: $('editReading').value.trim(),
       meaning: $('editMeaning').value.trim() || null
-    }).then(function (u) {
-      replaceVocabWord(u);
-      renderWords();
-      closeWordModal();
-    }).catch(function (err) {
-      showBox('wordEditErrorBox', (err && err.message) || 'Lưu thay đổi thất bại.');
-    }).finally(function () {
-      if (btn) btn.disabled = false;
-    });
+    };
+    hideBox('wordEditErrorBox');
+    closeWordModal();
+    startVocabWordOp('save', id, payload);
   });
   $('wordHardDeleteBtn').addEventListener('click', function () {
     if (!editingWordId) return;
     var w = findVocabWord(editingWordId);
     if (!w) return;
     if (!window.confirm('Xóa HẲN từ "' + (w.written_form || '') + '" khỏi Kho? Không khôi phục được, các link liên quan cũng bị dọn.')) return;
-    A.adminDeleteWord(editingWordId).then(function () {
-      removeVocabWord(editingWordId);
-      renderWords();
-      closeWordModal();
-    }).catch(function (err) {
-      showBox('wordEditErrorBox', (err && err.message) || 'Xóa hẳn thất bại.');
-    });
+    var hardId = editingWordId;
+    closeWordModal();
+    startVocabWordOp('hard-delete', hardId);
   });
 
   /* ---- Them tu vung vao Kho (HTML-first: backend chua co API tao tu Kho) ---- */
