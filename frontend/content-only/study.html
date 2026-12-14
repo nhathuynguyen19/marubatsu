@@ -251,7 +251,6 @@
      chi con "Kệ sách" (dropdown ben canh da hien ma khoa gon) de
      khong bi cat chu; toggle/dropdown thu gon cho thoang hang. */
   @media (max-width: 767px) {
-    #modeStroke, #modeFree, #resetWrite, #soundToggle { display: none; }
     #shelfTitle .course-prefix-sep, #shelfTitle .course-code { display: none; }
     #multiSelectToggle { padding: 6px 8px; font-size: 12.5px; }
     #bookshelfCard .dropdown-btn { min-width: 0; padding-left: 8px; padding-right: 8px; }
@@ -543,7 +542,6 @@
   body.study-minimal #prevWord { width: 32px; height: 34px; }
   body.study-minimal #nextWord { height: 34px; padding: 0 10px; font-size: 13px; }
   @media (max-width: 767px) {
-    body.study-minimal #todayStats { display: none; }
     body.study-minimal #wordFace { padding: 10px 4px 6px; }
     body.study-minimal #wordForm { font-size: clamp(36px, 11vw, 46px); }
     body.study-minimal .word-form-row { min-height: 58px; }
@@ -553,6 +551,86 @@
     body.study-minimal #prevWord { flex-basis: 26px; width: 26px; height: 34px; }
     body.study-minimal #nextWord { height: 34px; padding: 0 6px; }
   }
+
+  /* The tren B accordion + font Aa (Chu tich chon B 03:24 15/12/2026):
+     thanh tom tat thu gon moi co, mot muc mo tai mot thoi diem, nho
+     trang thai tren may. Minimal giu thanh tom tat mo duoc khi can
+     (thay rule cu an #todayStats mobile + an reviewScheduleBtn). */
+  #todayStats { padding: 12px 14px; }
+  @media (min-width: 768px) { #todayStats { padding: 14px 20px; } }
+  #topSummary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #topSummaryWord { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0;
+    overflow-wrap: anywhere; }
+  #topSummaryMeta { font-size: 12.5px; color: #6B7280; min-width: 0; }
+  .dark #topSummaryMeta { color: #9CA3AF; }
+  #topSummary #wordCounterStatus { margin-left: 0; }
+  .top-acc-btns { margin-left: auto; display: flex; gap: 6px; flex: none; }
+  .top-acc-btn { min-height: 44px; min-width: 44px; border: 1px solid #E5E7EB;
+    background: transparent; color: inherit; border-radius: 999px; padding: 6px 14px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  .dark .top-acc-btn { border-color: #2A2A2A; }
+  .top-acc-btn[aria-expanded="true"] { background: #EEF2F8; color: #2F4B7C; border-color: transparent; }
+  .dark .top-acc-btn[aria-expanded="true"] { background: #26344D; color: #8AA6D6; }
+  .top-acc-btn:focus-visible, .top-chip-btn:focus-visible, .font-opt:focus-visible {
+    outline: 3px solid #2F4B7C; outline-offset: 2px; }
+  .dark .top-acc-btn:focus-visible, .dark .top-chip-btn:focus-visible,
+  .dark .font-opt:focus-visible { outline-color: #8AA6D6; }
+  .top-panel { border-top: 1px solid #EDEDED; margin-top: 12px; padding-top: 14px; }
+  .dark .top-panel { border-top-color: #262626; }
+  .top-panel[hidden] { display: none; }
+  .top-panel-title { font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+    color: #6B7280; margin: 0 0 10px; font-weight: 700; }
+  .dark .top-panel-title { color: #9CA3AF; }
+  .top-progress-title { margin-top: 18px; }
+  .top-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px 16px; margin: 0; font-size: 13.5px; }
+  @media (min-width: 768px) { .top-info-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+  .top-info-grid dt { color: #6B7280; font-size: 12px; }
+  .dark .top-info-grid dt { color: #9CA3AF; }
+  .top-info-grid dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+  .top-set-label { font-size: 12.5px; font-weight: 700; color: #4B5563; margin: 14px 0 6px; }
+  .dark .top-set-label { color: #D1D5DB; }
+  .top-set-label:first-of-type { margin-top: 0; }
+  .top-chip-btn { min-height: 44px; border: 1px solid #E5E7EB; background: transparent;
+    color: inherit; border-radius: 10px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .dark .top-chip-btn { border-color: #2A2A2A; }
+  #studyToolbarRow1 .dropdown-btn, #minimalToggle { min-height: 44px; }
+  #studyToolbarRow2 .mode-btn, #resetWrite, #soundToggle { min-height: 44px;
+    display: inline-flex; align-items: center; padding-top: 6px; padding-bottom: 6px; }
+  .top-font-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .top-aa-btn { font-weight: 800; min-width: 52px; font-size: 16px; }
+  #fontCurrentName { font-size: 13.5px; font-weight: 600; }
+  #fontSheet { display: grid; gap: 8px; margin-top: 10px; }
+  #fontSheet[hidden] { display: none; }
+  @media (min-width: 768px) { #fontSheet { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .font-opt { display: grid; gap: 2px; text-align: left; min-height: 44px;
+    border: 1px solid #E5E7EB; background: transparent; color: inherit;
+    border-radius: 12px; padding: 10px 12px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  .dark .font-opt { border-color: #2A2A2A; }
+  .font-opt[aria-checked="true"] { border-color: #2F4B7C; background: #EEF2F8; }
+  .dark .font-opt[aria-checked="true"] { border-color: #8AA6D6; background: #26344D; }
+  .font-opt-preview { font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
+  .font-opt-name { font-size: 13px; font-weight: 700; }
+  .font-opt-desc { font-size: 12px; color: #6B7280; }
+  .dark .font-opt-desc { color: #9CA3AF; }
+  /* Font Aa ap cho cach viet/cach doc + be mat chu Nhat lien quan truc
+     tiep (.font-jp tren trang Hoc: the hoc, tom tat, o viet, modal kanji).
+     Mac dinh Klee One 600; weight that tung font, khong faux-bold. */
+  #wordForm { font-family: var(--study-font-family, 'Klee One', 'Noto Sans JP', sans-serif);
+    font-weight: var(--study-font-weight, 600); font-synthesis: none; }
+  .font-jp { font-family: var(--study-font-family, 'Klee One', 'Noto Sans JP', sans-serif);
+    font-weight: var(--study-font-weight, 600); font-synthesis: none; }
+  /* Minimal: the viet an, chu to hon (rule cu), thanh tom tat van mo
+     duoc Thong tin/Cai dat; dong Cach xep lich on giu hanh vi cu
+     (an khi Minimal) trong panel Thong tin. */
+  body.study-minimal #todayStats { display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    .top-acc-btn, .top-chip-btn, .font-opt { transition: none; }
+  }
+
   .reading-romaji { font-size: 12px; opacity: .85; }
   /* Nut sao chep ~22px canh chu/cach doc/romaji/nghia (Giam doc 11/12):
      mau tuong minh sang/toi, khong phu thuoc class dark:* trong app.css. */
@@ -757,6 +835,30 @@
            (đã gộp tiến độ server, ý 17) rồi vẽ lại sau khi load trang VÀ sau
            mỗi lần chấm; "Tổng số từ" lấy từ catalog thật, không ghi cứng 2426.) -->
       <section id="todayStats" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
+        <div id="topSummary">
+          <span id="topSummaryWord" class="font-jp" aria-hidden="true"></span>
+          <span id="wordCounterStatus" class="ml-auto flex items-center gap-1.5">
+            <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
+            <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
+          </span>
+          <span id="topSummaryMeta"></span>
+          <span class="top-acc-btns">
+            <button type="button" id="topInfoBtn" class="top-acc-btn" aria-expanded="false" aria-controls="topInfoPanel">Thông tin <span aria-hidden="true">▾</span></button>
+            <button type="button" id="topSettingsBtn" class="top-acc-btn" aria-expanded="false" aria-controls="topSettingsPanel">Cài đặt <span aria-hidden="true">▾</span></button>
+          </span>
+        </div>
+        <div id="topInfoPanel" class="top-panel" role="region" aria-label="Thông tin từ này" hidden>
+          <h2 class="top-panel-title">Thông tin từ này</h2>
+          <dl class="top-info-grid">
+            <div><dt>Từ</dt><dd id="topInfoCounter">—</dd></div>
+            <div><dt>Trạng thái</dt><dd id="topInfoStatus">Chưa chấm</dd></div>
+            <div><dt>Bài gốc / xuất hiện</dt><dd id="topInfoLesson">—</dd></div>
+            <div><dt>Đến hạn</dt><dd id="topInfoDue">—</dd></div>
+            <div><dt>Chấm gần nhất</dt><dd id="topInfoLast">—</dd></div>
+            <div><dt>Lượt thuộc (reps)</dt><dd id="topInfoReps">—</dd></div>
+            <div><dt>Độ khó · độ bền</dt><dd id="topInfoDiff">—</dd></div>
+          </dl>
+          <h2 class="top-panel-title top-progress-title">Tiến độ</h2>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2">
           <div>
             <p id="statKnown" class="stat-known-num text-[28px] md:text-[32px] leading-none font-bold">0</p>
@@ -808,6 +910,59 @@
           </p>
           <button type="button" id="reviewScheduleBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reviewScheduleModal">Cách xếp lịch ôn <span class="rs-chev" aria-hidden="true">›</span></button>
         </div>
+        </div>
+        <div id="topSettingsPanel" class="top-panel" role="region" aria-label="Cài đặt học" hidden>
+          <h2 class="top-panel-title">Cài đặt</h2>
+          <p class="top-set-label">Bài · Hàng đợi · Minimal</p>
+        <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
+          <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
+          <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
+<div class="dropdown relative flex shrink-0 items-center gap-1.5" data-dropdown>
+  <button  type="button" aria-label="Hàng đợi: Ngẫu nhiên" title="Hàng đợi: Ngẫu nhiên" style="min-width:122px" class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold">
+    <span id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>
+    <svg class="dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <ul id="deckFilterMenu" class="dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm">
+    <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tuần tự" data-deck-filter="default">Tuần tự</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li>
+  </ul>
+</div>
+
+          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
+          <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
+               goc phai tren cua the hoc. -->
+                  <button type="button" id="topChangeLesson" class="top-chip-btn">Đổi bài ↑</button>
+        </div>
+          <p class="top-set-label">Font chữ thẻ học</p>
+          <div class="top-font-row">
+            <button type="button" id="fontAaBtn" class="top-chip-btn top-aa-btn" aria-expanded="false" aria-controls="fontSheet" aria-label="Đổi font chữ thẻ học">Aa</button>
+            <span id="fontCurrentName">Klee One 600</span>
+            <span id="fontLive" class="sr-only-label" role="status" aria-live="polite"></span>
+          </div>
+          <div id="fontSheet" role="radiogroup" aria-label="Chọn font chữ thẻ học" hidden>
+              <button type="button" class="font-opt" role="radio" aria-checked="true" data-study-font="klee"><span class="font-opt-preview" style="font-family:'Klee One','Noto Sans JP',sans-serif;font-weight:600">図書館 シツ ソン ねれわ</span><span class="font-opt-name">Klee One 600</span><span class="font-opt-desc">Mặc định · dạng sách giáo khoa</span></button>
+              <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="noto"><span class="font-opt-preview" style="font-family:'Noto Sans JP','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">Noto Sans JP 700</span><span class="font-opt-desc">Gothic chuẩn</span></button>
+              <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="biz"><span class="font-opt-preview" style="font-family:'BIZ UDPGothic','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">BIZ UDPGothic 700</span><span class="font-opt-desc">Dễ phân biệt kana</span></button>
+              <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="zen"><span class="font-opt-preview" style="font-family:'Zen Kaku Gothic New','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">Zen Kaku Gothic New 700</span><span class="font-opt-desc">Gothic hiện đại</span></button>
+              <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="shippori"><span class="font-opt-preview" style="font-family:'Shippori Mincho B1','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">Shippori Mincho B1 700</span><span class="font-opt-desc">Mincho in sách</span></button>
+              <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="mplus"><span class="font-opt-preview" style="font-family:'M PLUS Rounded 1c','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">M PLUS Rounded 1c 700</span><span class="font-opt-desc">Bo tròn thân thiện</span></button>
+          </div>
+          <p class="top-set-label">Cách viết</p>
+        <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
+          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            Theo thứ tự nét
+          </button>
+          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+            Viết tự do
+          </button>
+          <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
+        </div>
+
+        </div>
       </section>
 
       <div id="reviewScheduleModal" hidden>
@@ -833,27 +988,6 @@
       <section id="studyCard" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <!-- Thanh công cụ thẻ học: 2 hàng riêng, mỗi hàng gọn trên 1 hàng (wrap an toàn) -->
         <!-- Hàng 1: chip bài, dropdown Hàng đợi, Minimal, số đếm/trạng thái -->
-        <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
-          <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
-          <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
-<div class="dropdown relative flex shrink-0 items-center gap-1.5" data-dropdown>
-  <button  type="button" aria-label="Hàng đợi: Ngẫu nhiên" title="Hàng đợi: Ngẫu nhiên" style="min-width:122px" class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold">
-    <span id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>
-    <svg class="dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-  </button>
-  <ul id="deckFilterMenu" class="dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm">
-    <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tuần tự" data-deck-filter="default">Tuần tự</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li>
-  </ul>
-</div>
-
-          <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
-          <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
-               goc phai tren cua the hoc. -->
-          <span id="wordCounterStatus" class="ml-auto flex items-center gap-1.5">
-            <span id="wordCounter" class="text-xs md:text-[13px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">Từ – / –</span>
-            <span id="gradeStatus" class="grade-status grade-status--none">Chưa chấm</span>
-          </span>
-        </div>
         <!-- Doc tren viet duoi toan chieu rong, cham duoi; desktop khong luoi hai cot (dinh chinh Giam doc 11/12). -->
         <div id="studyMainGrid">
         <!-- Từ đang học (anh chốt 10/12: khối từ nằm TRÊN lưới ô ly viết) -->
@@ -921,21 +1055,6 @@
 
           <div id="writeCol">
         <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
-        <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
-          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-            Theo thứ tự nét
-          </button>
-          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
-            Viết tự do
-          </button>
-          <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reset
-          </button>
-          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
-        </div>
-
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
              760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
         <div id="writeGrid" class="mt-5">
@@ -946,7 +1065,6 @@
           <p id="firstLoadNote" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center">Chỉ tải đầy đủ lần đầu — lần sau dùng bộ nhớ đệm, chỉ cập nhật phần đổi.</p>
         </div>
 
-        <p id="writeHelp" class="text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-4">Bấm vào ký tự để viết tiếp nét đang dở · Viết tự do giữ nguyên nét.</p>
 
 
           </div>
@@ -1407,7 +1525,195 @@
     if (curLesson && curWord()) saveStudyState(); // checkpoint minimal_mode len tai khoan
     else { if (studyState) studyState.minimal_mode = minimalMode; persistLocalCaches(); }
   }
+
+  /* The tren B accordion + font Aa (Chu tich chon B 03:24 15/12/2026).
+     Mot muc mo tai mot thoi diem, nho trang thai tren may (khach dung
+     duoc). Thong tin chi truong that gradeCache/occurrences; chua cham
+     hien "—". Font B-G bo A faux-bold, mac dinh Klee One 600, luu tren
+     may (chua dong bo tai khoan: kien truc checkpoint chua co truong
+     font, khong tu them API/DB), lazy nap study-fonts.css khi chon. */
+  var TOPCARD_KEY = "marubatsu-study-topcard-v1";
+  var STUDY_FONT_KEY = "marubatsu-study-font-v1";
+  var STUDY_FONTS = {
+    klee: { family: "Klee One", weight: 600, label: "Klee One 600", lazy: false },
+    noto: { family: "Noto Sans JP", weight: 700, label: "Noto Sans JP 700", lazy: true },
+    biz: { family: "BIZ UDPGothic", weight: 700, label: "BIZ UDPGothic 700", lazy: true },
+    zen: { family: "Zen Kaku Gothic New", weight: 700, label: "Zen Kaku Gothic New 700", lazy: true },
+    shippori: { family: "Shippori Mincho B1", weight: 700, label: "Shippori Mincho B1 700", lazy: false },
+    mplus: { family: "M PLUS Rounded 1c", weight: 700, label: "M PLUS Rounded 1c 700", lazy: true }
+  };
+  var studyFontKey = "klee";
+  var studyFontsCssLoaded = false;
+  function studyFontSpec() {
+    var f = STUDY_FONTS[studyFontKey] || STUDY_FONTS.klee;
+    return f.weight + ' 36px "' + f.family + '"';
+  }
+  function loadStudyFontsCss() {
+    if (studyFontsCssLoaded) return;
+    studyFontsCssLoaded = true;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "assets/study-fonts.e9c581d3422a.css";
+    link.id = "studyFontsCss";
+    document.head.appendChild(link);
+  }
+  function applyStudyFont(key, announce) {
+    if (!STUDY_FONTS[key]) key = "klee";
+    studyFontKey = key;
+    var f = STUDY_FONTS[key];
+    if (f.lazy) loadStudyFontsCss();
+    var root = document.documentElement;
+    root.style.setProperty("--study-font-family",
+      "'" + f.family + "', 'Klee One', 'Noto Sans JP', sans-serif");
+    root.style.setProperty("--study-font-weight", String(f.weight));
+    lsSet(STUDY_FONT_KEY, key);
+    var name = $("fontCurrentName");
+    if (name) name.textContent = f.label;
+    document.querySelectorAll(".font-opt").forEach(function (b) {
+      b.setAttribute("aria-checked",
+        b.getAttribute("data-study-font") === key ? "true" : "false");
+    });
+    /* Nap ngay subset cua tu dang hoc + ke tiep, cong FOUT nhu Klee. */
+    if (typeof kleePreloadedText !== "undefined") kleePreloadedText = {};
+    var w = (typeof curWord === "function") ? curWord() : null;
+    if (w && typeof gateWordFormKleeFont === "function") gateWordFormKleeFont(w);
+    if (typeof preloadUpcomingKleeFonts === "function") preloadUpcomingKleeFonts();
+    if (announce) {
+      var live = $("fontLive");
+      if (live) live.textContent = "Đã đổi font chữ thẻ học sang " + f.label;
+    }
+  }
+  function setTopCardPanel(panel) {
+    var info = $("topInfoPanel"), set = $("topSettingsPanel");
+    var infoBtn = $("topInfoBtn"), setBtn = $("topSettingsBtn");
+    if (!info || !set || !infoBtn || !setBtn) return;
+    info.hidden = panel !== "info";
+    set.hidden = panel !== "settings";
+    infoBtn.setAttribute("aria-expanded", panel === "info" ? "true" : "false");
+    setBtn.setAttribute("aria-expanded", panel === "settings" ? "true" : "false");
+    infoBtn.firstChild.textContent = "Thông tin ";
+    setBtn.firstChild.textContent = "Cài đặt ";
+    infoBtn.querySelector("span").textContent = panel === "info" ? "▴" : "▾";
+    setBtn.querySelector("span").textContent = panel === "settings" ? "▴" : "▾";
+    lsSet(TOPCARD_KEY, panel || "none");
+    if (panel === "info") renderTopCardInfo();
+  }
+  function topCardLessonLabels(w) {
+    var kind = wordKind(w);
+    if (kind && kind.kind === "custom") return "✎ Từ tự tạo";
+    var labels = [], seen = {};
+    var addLesson = function (ls) {
+      if (!ls || seen[String(ls.id)]) return;
+      seen[String(ls.id)] = true;
+      var course = courseOfLesson(ls.id);
+      labels.push((course ? course.code + " · " : "") + lessonDisplayName(ls));
+    };
+    /* occurrences: tu xuat hien trong wordsByLesson cua tung bai, theo
+       thu tu khoa/bai; bai goc la bai som nhat chua tu. */
+    (courses || []).forEach(function (course) {
+      ((lessonsByCourse || {})[course.id] || []).forEach(function (ls) {
+        var list = wordsByLesson[ls.id] || [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && String(list[i].id) === String(w.id)) { addLesson(ls); break; }
+        }
+      });
+    });
+    if (!labels.length && w._srcLessonId) addLesson(lessonById(w._srcLessonId));
+    if (!labels.length && curLesson) addLesson(curLesson);
+    return labels.length ? labels.join(" · ") : "—";
+  }
+  function fmtTopDate(d) {
+    return String(d.getDate()).padStart(2, "0") + "/" +
+      String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+  }
+  function renderTopCardInfo() {
+    var w = (typeof curWord === "function") ? curWord() : null;
+    var setText = function (id, txt) { var el = $(id); if (el) el.textContent = txt; };
+    var counter = $("wordCounter"), status = $("gradeStatus");
+    var badge = $("lessonBadge"), due = $("statDue");
+    setText("topSummaryWord", w ? frontWrittenForm(w) : "");
+    setText("topSummaryMeta",
+      (badge && badge.textContent && badge.textContent !== "…" ? badge.textContent + " · " : "") +
+      (due ? due.textContent + " đến hạn" : ""));
+    setText("topInfoCounter", counter ? counter.textContent.replace(/^Từ\s*/, "") : "—");
+    setText("topInfoStatus", status ? status.textContent.replace(/^●\s*/, "") : "Chưa chấm");
+    if (!w) {
+      ["topInfoLesson", "topInfoDue", "topInfoLast", "topInfoReps", "topInfoDiff"]
+        .forEach(function (id) { setText(id, "—"); });
+      return;
+    }
+    setText("topInfoLesson", topCardLessonLabels(w));
+    var kind = wordKind(w);
+    var entry = kind && kind.id ? gradeCache[gradeCacheKey(kind)] : null;
+    if (!entry || !entry.last_marked_at) {
+      setText("topInfoDue", "—");
+      setText("topInfoLast", "—");
+      setText("topInfoReps", entry && typeof entry.reps === "number" ? String(entry.reps) : "—");
+      setText("topInfoDiff", "—");
+      return;
+    }
+    var last = new Date(entry.last_marked_at);
+    var gradeLabel = entry.grade || status && status.textContent.replace(/^●\s*/, "") || "";
+    setText("topInfoLast", isNaN(last) ? "—" :
+      fmtTopDate(last) + (gradeLabel ? " · " + gradeLabel : ""));
+    if (typeof entry.stability === "number" && !isNaN(last)) {
+      var dueDate = new Date(last.getTime() + Math.round(entry.stability) * 86400000);
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var dueDay = new Date(dueDate); dueDay.setHours(0, 0, 0, 0);
+      setText("topInfoDue", dueDay <= today ? "Hôm nay" : fmtTopDate(dueDate));
+    } else setText("topInfoDue", "—");
+    setText("topInfoReps", typeof entry.reps === "number" ? String(entry.reps) : "—");
+    setText("topInfoDiff",
+      (typeof entry.difficulty === "number" && typeof entry.stability === "number")
+        ? entry.difficulty.toFixed(1).replace(".", ",") + " · " +
+          entry.stability.toFixed(1).replace(".", ",") + " ngày"
+        : "—");
+  }
+  function initTopCard() {
+    var infoBtn = $("topInfoBtn"), setBtn = $("topSettingsBtn");
+    if (infoBtn && !infoBtn.dataset.bound) {
+      infoBtn.dataset.bound = "1";
+      infoBtn.addEventListener("click", function () {
+        setTopCardPanel(infoBtn.getAttribute("aria-expanded") === "true" ? "none" : "info");
+      });
+    }
+    if (setBtn && !setBtn.dataset.bound) {
+      setBtn.dataset.bound = "1";
+      setBtn.addEventListener("click", function () {
+        setTopCardPanel(setBtn.getAttribute("aria-expanded") === "true" ? "none" : "settings");
+      });
+    }
+    var change = $("topChangeLesson");
+    if (change && !change.dataset.bound) {
+      change.dataset.bound = "1";
+      change.addEventListener("click", function () {
+        if (minimalMode) setMinimalMode(false);
+        var shelf = $("bookshelfCard");
+        if (shelf) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    var aa = $("fontAaBtn"), sheet = $("fontSheet");
+    if (aa && sheet && !aa.dataset.bound) {
+      aa.dataset.bound = "1";
+      aa.addEventListener("click", function () {
+        var open = sheet.hidden;
+        sheet.hidden = !open;
+        aa.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) loadStudyFontsCss();
+      });
+      sheet.querySelectorAll(".font-opt").forEach(function (b) {
+        b.addEventListener("click", function () {
+          applyStudyFont(b.getAttribute("data-study-font"), true);
+        });
+      });
+    }
+    applyStudyFont(lsGet(STUDY_FONT_KEY) || "klee", false);
+    var saved = lsGet(TOPCARD_KEY);
+    setTopCardPanel(saved === "info" || saved === "settings" ? saved : "none");
+    renderTopCardInfo();
+  }
   applyMinimalMode();
+  initTopCard();
   /* Gọi API cần đăng nhập qua cơ chế auth hiện có (MarubatsuAuth.api: tự
    * gắn Bearer + refresh khi 401). Nếu auth.js chưa nạp (môi trường test)
    * thì dùng fetch trần không kèm token để mock đếm được — ở trình duyệt
@@ -1619,6 +1925,7 @@
     if (!counter) return;
     if (!curWord()) { counter.textContent = queueDetermined ? "Từ 0 / 0" : "Từ – / –"; return; }
     counter.textContent = "Từ " + (curIdx + 1) + " / " + queueDenominator();
+    if (typeof renderTopCardInfo === "function") renderTopCardInfo();
   }
   function updateNavButtons() {
     var pv = $("prevWord"), nx = $("nextWord");
@@ -3871,10 +4178,12 @@
     var st = $("gradeStatus");
     if (!st) return;
     st.classList.remove("grade-status--none", "grade-status--good", "grade-status--due", "grade-status--half", "grade-status--bad", "grade-status--forgotten");
-    if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none"); return; }
+    if (!grade) { st.textContent = "Chưa chấm"; st.classList.add("grade-status--none");
+      if (typeof renderTopCardInfo === "function") renderTopCardInfo(); return; }
     var label = grade === "Quên" ? "Đã quên" : grade === "Thuộc" ? "Đã thuộc" : grade;
     st.textContent = "● " + label;
     st.classList.add(label === "Đến hạn" ? "grade-status--due" : label === "Đã thuộc" ? "grade-status--good" : (label === "Thuộc 50-50" || label === "Thuộc 50-50 · Đến hạn") ? "grade-status--half" : label === "Đã quên" ? "grade-status--forgotten" : label === "Chưa thuộc · Đến hạn" ? "grade-status--bad" : "grade-status--bad");
+    if (typeof renderTopCardInfo === "function") renderTopCardInfo();
   }
   /* Đổi nhãn nút chấm (data-grade + chữ hiện) mà không mất icon SVG. */
   function setGradeLabel(btn, label) {
@@ -4273,8 +4582,8 @@
       if (slot && dropdown.parentNode !== slot) slot.appendChild(dropdown);
     } else {
       var toolbar = $("studyToolbarRow1");
-      var counterWrap = $("wordCounter") ? $("wordCounter").parentNode : null;
-      if (toolbar && dropdown.parentNode !== toolbar) toolbar.insertBefore(dropdown, counterWrap);
+      var minimalBtn = $("minimalToggle");
+      if (toolbar && dropdown.parentNode !== toolbar) toolbar.insertBefore(dropdown, minimalBtn);
     }
   }
   function renderStudyEmptyPanel(message) {
@@ -5747,7 +6056,7 @@
     if (!text || !document.fonts || !document.fonts.load) return Promise.resolve();
     if (kleePreloadedText[text]) return kleePreloadedText[text];
     var p;
-    try { p = document.fonts.load('600 36px "Klee One"', text).catch(function () {}); }
+    try { p = document.fonts.load(studyFontSpec(), text).catch(function () {}); }
     catch (e) { p = Promise.resolve(); }
     kleePreloadedText[text] = p;
     return p;
@@ -5785,7 +6094,7 @@
     if (!document.fonts || !document.fonts.check || !document.fonts.load) return;
     var text = frontWrittenForm(w) + (w.reading || "");
     var ready = true;
-    try { ready = document.fonts.check('600 36px "Klee One"', text); } catch (e) { ready = true; }
+    try { ready = document.fonts.check(studyFontSpec(), text); } catch (e) { ready = true; }
     if (ready) { wf.style.visibility = ""; return; }
     var seq = ++kleeGateSeq;
     wf.style.visibility = "hidden";
@@ -6424,15 +6733,15 @@
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
       body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
-    { sel: function () { var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
+    { sel: function () { setTopCardPanel("settings"); var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
-      body: "Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: các từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
-    { sel: "#minimalToggle",
+      body: "Trong mục Cài đặt của thẻ trên. Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: các từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
+    { sel: function () { setTopCardPanel("settings"); return $("minimalToggle"); },
       title: "Minimal",
-      body: "Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
+      body: "Cũng trong Cài đặt thẻ trên. Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
     { sel: "#todayStats",
       title: "Tiến độ của bạn",
-      body: "Số lớn là toàn bộ gồm từ tự tạo: Đã thuộc/Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật; thanh dưới tách bài đã chọn và toàn bộ, thêm nhóm Chưa thuộc/Quên chưa tới hạn — cập nhật ngay mỗi lần bạn chấm." },
+      body: "Mở Thông tin ở thẻ trên để xem chi tiết từ này và tiến độ. Số lớn là toàn bộ gồm từ tự tạo: Đã thuộc/Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật; thanh dưới tách bài đã chọn và toàn bộ, thêm nhóm Chưa thuộc/Quên chưa tới hạn — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
       body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi." },

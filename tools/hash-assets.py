@@ -71,7 +71,7 @@ def main():
         rel = os.path.relpath(path, ASSETS)
         with open(path, 'rb') as fh:
             data = fh.read()
-        if rel == 'fonts.css':
+        if rel in ('fonts.css', 'study-fonts.css'):
             text = data.decode('utf-8')
             for orig, hashed in manifest.items():
                 if orig.startswith('fonts/'):
