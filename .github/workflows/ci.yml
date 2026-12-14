@@ -71,4 +71,6 @@ jobs:
           tests/test_audit_retention_prune.py
           tests/test_catalog_full_grammar_examples.py
           tests/test_sync_full_cache_version.py
+          tests/test_sync_banner_2step_regression.py
+          tests/test_sync_modal_trusted_device.py
           tests/test_study_state_fk_set_null_v36.py

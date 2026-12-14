@@ -2,11 +2,12 @@
 
 Chay sync-modal.js that trong node voi DOM/localStorage/API mock:
 - may ca nhan tin cay (dung tai khoan): tu gop, khong modal, gan owner.
-- may chung chua tin cay: local chua gan tai khoan LUON modal, ke ca da
-  chon lan truoc + da trung DB; syncNow skipCheck khong tu day.
+- may chung chua tin cay: local chua gan tai khoan hien banner khong
+  chan (13/12, thay modal dot ngot), ke ca da chon lan truoc + da trung
+  DB; syncNow skipCheck khong tu day.
 - tai khoan khac: khong tu gop cache nguoi truoc, thay bang /sync/full.
 - catalog-updated (sua database/catalog): khong kich hoat modal/fetch.
-- chon "Day la may cua toi" trong modal: ghi trusted theo dung uid.
+- chon "Day la may cua toi" o buoc 2 xac nhan gop: ghi trusted dung uid.
 - dang xuat may chung xoa cache tai khoan, may tin cay giu (auth.js).
 """
 import json
@@ -25,7 +26,7 @@ class El {
   constructor(tag) {
     this.tagName = tag; this.children = []; this.style = {}; this.id = "";
     this.textContent = ""; this.disabled = false; this.checked = false;
-    this._cls = new Set(); this._handlers = {};
+    this._cls = new Set(); this._handlers = {}; this.parentNode = null;
     const self = this;
     this.classList = {
       add: (...c) => c.forEach(x => self._cls.add(x)),
@@ -36,7 +37,12 @@ class El {
   set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
   get className() { return [...this._cls].join(" "); }
   setAttribute(k, v) { this[k] = v; }
-  appendChild(c) { this.children.push(c); return c; }
+  get firstChild() { return this.children[0] || null; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref);
+    if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
+  removeChild(c) { const i = this.children.indexOf(c);
+    if (i >= 0) this.children.splice(i, 1); c.parentNode = null; return c; }
   addEventListener(n, f) { (this._handlers[n] = this._handlers[n] || []).push(f); }
   click() { (this._handlers.click || []).forEach(f => f()); }
   find(id) {
@@ -62,14 +68,17 @@ let uid = "uid1";
 global.window = global;
 window.top = window;
 window.localStorage = localStorage;
+window.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 window.location = { port: "", protocol: "http:", hostname: "localhost" };
 window.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
 window.addEventListener = (n, f) => { (listeners[n] = listeners[n] || []).push(f); };
 window.dispatchEvent = ev => { (listeners[ev.type] || []).forEach(f => f(ev)); return true; };
 global.document = {
   createElement: t => new El(t),
+  head: new El("head"),
   body: new El("body"),
   createEvent: () => ({ initEvent() {} }),
+  getElementById: id => document.head.find(id) || document.body.find(id),
 };
 window.MarubatsuAuth = {
   currentUser: () => Promise.resolve({ id: uid }),
@@ -110,13 +119,20 @@ const M = window.MarubatsuSyncModal;
   } else if (scenario === "skipcheck") {
     result = { res: await M.syncNow({ skipCheck: true, notify: false }), calls };
   } else if (scenario === "trust-choice") {
-    const p = M.check();
+    const checkRes = await M.check();
+    const banner = document.body.find("syncBanner");
+    result.bannerVisible = !!banner && !banner.classList.contains("hidden");
+    result.modalBefore = M.isOpen();
+    const p = M.openChoices();
+    await new Promise(r => setTimeout(r, 20));
+    result.modalOpen = M.isOpen();
+    result.hasBoxStep1 = !!document.body.find("syncModalTrustDevice");
+    document.body.find("syncModalContinue").click();
     await new Promise(r => setTimeout(r, 20));
     const box = document.body.find("syncModalTrustDevice");
-    const btn = document.body.find("syncModalChoiceSync");
-    result.modalBefore = M.isOpen(); result.hasBox = !!box;
+    result.hasBox = !!box;
     if (box) box.checked = true;
-    if (btn) btn.click();
+    document.body.find("syncModalConfirm").click();
     result.res = await p;
     result.trusted = store.get("marubatsu-trusted-device-v1:uid1") || null;
     result.owner = store.get("marubatsu-grade-cache-owner-v1") || null;
@@ -125,11 +141,9 @@ const M = window.MarubatsuSyncModal;
     const p = M.check();
     await new Promise(r => setTimeout(r, 20));
     result.modalOpen = M.isOpen();
-    if (result.modalOpen) {
-      result.res = { shown: true, pending: true };
-    } else {
-      result.res = await p;
-    }
+    const banner = document.body.find("syncBanner");
+    result.bannerVisible = !!banner && !banner.classList.contains("hidden");
+    result.res = await p;
     result.owner = store.get("marubatsu-grade-cache-owner-v1") || null;
     result.calls = calls;
   }
@@ -163,9 +177,11 @@ def test_trusted_personal_device_auto_syncs_without_modal():
     assert any(c["path"] == "/sync/push" and c["mode"] == "merge" for c in r["calls"])
 
 
-def test_shared_untrusted_always_modal_even_if_chosen_before_and_in_db():
+def test_shared_untrusted_banner_even_if_chosen_before_and_in_db():
     r = _run("shared")
-    assert r["modalOpen"] is True
+    assert r["modalOpen"] is False
+    assert r["bannerVisible"] is True
+    assert r["res"]["pending"] is True
     assert not any(c["path"] == "/sync/push" for c in r["calls"])
 
 
@@ -192,7 +208,9 @@ def test_skipcheck_push_blocked_on_untrusted_unattached():
 
 def test_choosing_my_device_in_modal_records_trust_for_account():
     r = _run("trust-choice")
-    assert r["modalBefore"] is True and r["hasBox"] is True
+    assert r["bannerVisible"] is True and r["modalBefore"] is False
+    assert r["modalOpen"] is True and r["hasBoxStep1"] is False
+    assert r["hasBox"] is True
     assert r["res"]["choice"] == "synced"
     assert json.loads(r["trusted"])["trusted"] is True
     assert r["owner"] == "user:uid1"
