@@ -474,25 +474,31 @@ class ElectionResultOut(BaseModel):
 
 class CustomWordIn(BaseModel):
     lesson_id: UUID
-    written_form: str
-    reading: str
-    meaning: str | None = None
-    custom_duplicate_choice: str | None = None
-    meaning_choice: str = "new"
+    # Biên khớp cột DB String(50)/(50)/(200): dài hơn trả 422 ở
+    # schema thay vì lỗi cột 500 ở DB.
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+    custom_duplicate_choice: str | None = Field(
+        default=None, max_length=20
+    )
+    meaning_choice: str = Field(default="new", max_length=20)
 
 
 class CustomWordUpdateIn(BaseModel):
-    written_form: str
-    reading: str
-    meaning: str | None = None
-    custom_duplicate_choice: str | None = None
-    meaning_choice: str = "new"
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
+    custom_duplicate_choice: str | None = Field(
+        default=None, max_length=20
+    )
+    meaning_choice: str = Field(default="new", max_length=20)
 
 
 class UpdateKhoWordIn(BaseModel):
-    written_form: str
-    reading: str
-    meaning: str | None = None
+    written_form: str = Field(max_length=50)
+    reading: str = Field(max_length=50)
+    meaning: str | None = Field(default=None, max_length=200)
 
 
 # -- Study --------------------------------------------------------------
@@ -516,18 +522,18 @@ class LearningProgressOut(_Out):
 
 class GradeWordIn(BaseModel):
     word_id: UUID
-    grade: str
-    difficulty: float
-    stability: float
+    grade: Literal["again", "hard", "good"]
+    difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
+    stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
     # Offline queue tự sinh; gửi lại cùng id không cộng điểm trùng.
-    client_event_id: str | None = None
+    client_event_id: str | None = Field(default=None, max_length=100)
 
 
 class GradeCustomWordIn(BaseModel):
     custom_word_id: UUID
-    grade: str
-    difficulty: float
-    stability: float
+    grade: Literal["again", "hard", "good"]
+    difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
+    stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
 
 
 class UserStudyStateOut(_Out):
@@ -556,11 +562,15 @@ class SaveStateIn(BaseModel):
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
     guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
+    selected_lesson_ids: list[UUID] | None = Field(
+        default=None, max_length=500
+    )
     checkpoint: dict | None = None
-    write_mode: str | None = None
+    write_mode: Literal["guide", "free"] | None = None
     sound_on: bool | None = None
-    sound_volume: float | None = None
+    sound_volume: float | None = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False
+    )
 
 
 # -- Sync ---------------------------------------------------------------
@@ -665,17 +675,21 @@ class SyncPushProgressIn(BaseModel):
 
     word_id: UUID | None = None
     custom_word_id: UUID | None = None
-    mastery_level: str
+    mastery_level: Literal["known", "half", "unknown", "forgotten"]
     last_marked_at: datetime
-    reps: int = 0
-    difficulty: float | None = None
-    stability: float | None = None
+    reps: int = Field(default=0, ge=0, le=100000)
+    difficulty: float | None = Field(
+        default=None, ge=0, le=10, allow_inf_nan=False
+    )
+    stability: float | None = Field(
+        default=None, ge=0, le=36500, allow_inf_nan=False
+    )
     ever_known: bool = False
     # Hàng đợi chấm local (chốt 13/12): grade + client_event_id để
     # server tính điểm ranking đúng một lần khi sync; thiếu thì
     # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
-    grade: str | None = None
-    client_event_id: str | None = None
+    grade: Literal["again", "hard", "good"] | None = None
+    client_event_id: str | None = Field(default=None, max_length=100)
 
 
 class SyncPushStateIn(BaseModel):
@@ -685,7 +699,7 @@ class SyncPushStateIn(BaseModel):
     mốc này. Các trường khác theo đúng SaveStateIn.
     """
 
-    scope_key: str
+    scope_key: str = Field(max_length=100)
     current_word_id: UUID | None = None
     current_course_id: UUID | None = None
     current_lesson_id: UUID | None = None
@@ -693,11 +707,15 @@ class SyncPushStateIn(BaseModel):
     grammar_lesson_id: UUID | None = None
     sidebar_is_collapsed: bool | None = None
     guide_seen: bool | None = None
-    selected_lesson_ids: list[UUID] | None = None
+    selected_lesson_ids: list[UUID] | None = Field(
+        default=None, max_length=500
+    )
     checkpoint: dict | None = None
-    write_mode: str | None = None
+    write_mode: Literal["guide", "free"] | None = None
     sound_on: bool | None = None
-    sound_volume: float | None = None
+    sound_volume: float | None = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False
+    )
     updated_at: datetime
 
 
