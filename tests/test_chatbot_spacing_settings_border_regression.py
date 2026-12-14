@@ -45,21 +45,21 @@ def test_spacing_scale_gutter_aligned():
         ".mb-chat-inner{max-width:none;padding:18px 16px 12px}",
         ".mb-chat-inner{max-width:none;padding:16px 14px 10px;gap:16px}",
         # Composer/goi y cung gutter noi dung.
-        ".mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:12px 16px}",
-        ".mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:7px}",
-        ".mb-composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end}",
+        ".mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:12px 16px;min-width:0;max-width:100%;box-sizing:border-box}",
+        ".mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}",
+        ".mb-composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;min-width:0}",
         ".mb-composer-note{max-width:780px;margin:8px auto 0",
         "border-radius:18px;padding:10px 14px",
         # Sessions: head/new/foot gutter 16, list 10 + item 12 can le chu.
         ".mb-sessions-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}",
         ".mb-sessions-new{padding:0 16px 12px}",
-        ".mb-sessions-list{overflow-y:auto;padding:2px 10px 14px;display:flex;flex-direction:column;gap:3px}",
+        ".mb-sessions-list{overflow-x:hidden;overflow-y:auto;padding:2px 10px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}",
         ".mb-sess{display:flex;align-items:flex-start;gap:6px;width:100%;text-align:left;padding:10px 12px;border-radius:12px",
         ".mb-sessions-foot{padding:12px 16px",
         ".mb-sessions-head{padding:18px 16px 10px}",
         # Settings: head/body gutter 16, group thoang 16.
         ".mb-settings-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px",
-        ".mb-settings-body{overflow-y:auto;padding:8px 16px 24px}",
+        ".mb-settings-body{overflow-x:hidden;overflow-y:auto;padding:8px 16px 24px;min-width:0}",
         ".mb-set-group{padding:16px 0;",
         # Mobile composer gutter 14 + safe-area.
         ".mb-composer-wrap{padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}",
