@@ -113,3 +113,35 @@ def test_audiocontext_not_created_before_user_gesture():
     assert "function preloadAudioData() { ensurePaper(); }" not in STUDY
     assert "userActivation" in STUDY
     assert "pointerdown" in STUDY.split("function preloadAudioData")[1][:700]
+
+
+def test_tool_partial_success_then_503_keeps_panel_and_results():
+    """Bo sung quan sat 11:32 14/12: dang dung tool thi 503, thanh
+    tool bien mat khoi hieu. Ban sua phai giu thanh tool + ket qua
+    da tra, nhan ro loi nha cung cap, va bo danh dau seen de Thu lai
+    tra lai dung ket qua cu (khong bi loai vi da 'seen')."""
+    out = run_node(r"""
+const c = require('./frontend/assets/chatbot.js');
+console.log(JSON.stringify({
+  summary: c.toolErrorSummary(1, 3, 503),
+  summary2: c.toolErrorSummary(2, 12, 429),
+  note: c.keptToolResultsNote(1, 4, 503),
+  note0: c.keptToolResultsNote(0, 0, 503),
+}));
+""")
+    assert "Đã dùng 1 công cụ" in out["summary"]
+    assert "503" in out["summary"]
+    assert "Đã dùng 2 công cụ" in out["summary2"]
+    assert "429" in out["summary2"]
+    assert "4 kết quả" in out["note"]
+    assert "vẫn giữ" in out["note"]
+    assert out["note0"] == ""
+    # showAskError giu panel: doi nhan summary, gan note + chip ket
+    # qua da tra, bo seen cua hitDocs de Thu lai khong mat ket qua.
+    body = SRC.split("function showAskError")[1].split("function renderPartial")[0]
+    assert "toolErrorSummary" in body
+    assert "keptToolResultsNote" in body
+    assert "appendCites" in body
+    assert "delete sess.seen" in body or "delete session.seen" in body
+    # Khong xoa details/thinking tren duong loi provider.
+    assert "details.remove()" not in body
