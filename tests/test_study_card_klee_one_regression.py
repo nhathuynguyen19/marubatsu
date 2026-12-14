@@ -48,3 +48,32 @@ def test_wordform_uses_klee_one_600_36px():
         # không faux-bold: thẻ không còn class font-bold
         tag = re.search(r'id="wordForm" class="([^"]*)"', html)
         assert tag and "font-bold" not in tag.group(1), rel
+
+
+def test_font_jp_surfaces_use_klee_one_600():
+    """Modal Kanji + tra cuu/ngu phap/kana/kanji list dung .font-jp:
+    Chu tich bo sung 01:42 15/12/2026 font trong modal Kanji nay nua.
+    .font-jp phai la Klee One 600 that, khoa weight 600 tranh faux-bold
+    (font-bold/extrabold tren face 600 duy nhat)."""
+    cfg = _read("tools/tailwind.config.js")
+    m = re.search(r"jp:\s*\[([^\]]*)\]", cfg)
+    assert m and m.group(1).strip().startswith('\'"Klee One"\''), cfg[m.start():m.end()] if m else "no jp"
+    inp = _read("tools/input.css")
+    m = re.search(r"\.font-jp\s*\{([^}]*)\}", inp)
+    assert m and "font-weight: 600" in m.group(1), "input.css .font-jp weight"
+    app = _read("frontend/assets/app.css")
+    m = re.search(r"\.font-jp\s*\{([^}]*)\}", app)
+    assert m and '"Klee One"' in m.group(1), "app.css .font-jp Klee"
+
+
+def test_kanji_modal_japanese_text_klee():
+    partial = _read("frontend/src/partials/kanji-modal.html")
+    for el_id in ("kanjiModalChar", "kanjiModalContext"):
+        tag = re.search(r'id="%s" class="([^"]*)"' % el_id, partial)
+        assert tag and "font-jp" in tag.group(1), el_id
+    js = _read("frontend/assets/kanji-modal.js")
+    # Am On/Kun: gia tri kana trong span font-jp rieng, nhan tieng Viet giu nguyen
+    assert 'setRow("kanjiModalOn", "Âm On", item.on, true)' in js
+    assert 'setRow("kanjiModalKun", "Âm Kun", item.kun, true)' in js
+    assert '"kanji-modal-sibling font-jp"' in js
+    assert "font-weight:700" not in js, "chip kanji faux-bold"
