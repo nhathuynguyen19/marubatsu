@@ -20,7 +20,7 @@ def test_dom_order_123_not_213():
     src = _src()
     assert "RANKING.slice(0, 3).forEach" in src
     assert "var order = [1, 0, 2]" not in src
-    assert "card.dataset.rank = rank" in src
+    assert "card.dataset.rank = u.rank || pos" in src
 
 
 def test_mobile_rank1_first_desktop_podium_213():
