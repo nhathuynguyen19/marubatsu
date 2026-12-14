@@ -329,6 +329,7 @@ document.addEventListener('DOMContentLoaded', function () {
           try {
             var me2 = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
             if (me2) { me2.ranking_public = tg.checked; localStorage.setItem('marubatsu-me', JSON.stringify(me2)); }
+            sessionStorage.removeItem('marubatsu-ranking-snapshot-v1');
             sessionStorage.removeItem('marubatsu-ranking-snapshot');
           } catch (e) {}
         }).catch(function () {
