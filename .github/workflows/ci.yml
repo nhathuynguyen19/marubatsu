@@ -86,6 +86,7 @@ jobs:
           tests/test_pttkhttt_database_catalog.py
           tests/test_pttkhttt_account_ranking_catalog.py
           tests/test_pttkhttt_domain_catalog.py
+          tests/test_pttkhttt_ranking_nfr_catalog.py
           tests/test_icon_logo_tight_crop_regression.py
           tests/test_gsc_cando_release.py
           tests/test_lookup_progressive_regression.py

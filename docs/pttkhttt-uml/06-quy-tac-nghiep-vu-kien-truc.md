@@ -47,10 +47,18 @@
 ### Xếp hạng
 
 - Bảng Tuần là chính, Tháng và Trọn đời phụ; league Đồng → Bạc → Vàng → Bạch kim → Kim cương,
-  nhóm khoảng 20, tốp lên hạng/cuối xuống hạng, sàn Bạc.
+  nhóm khoảng 20 người, tốp 5 lên hạng / cuối 5 xuống hạng (nghỉ xuống tối đa một bậc), sàn Bạc,
+  chuyển league lười vào đầu tuần.
 - Điểm tính phía máy chủ khi đồng bộ lượt chấm hợp lệ, ghi cùng giao dịch với tiến độ,
-  chống tính trùng khi gửi lại; từ tự tạo 0 điểm kỳ; không trần điểm mỗi ngày;
-  không dùng khái niệm đúng hạn/quá hạn trong xếp hạng.
+  chống tính trùng khi gửi lại theo mã sự kiện máy khách; từ tự tạo 0 điểm kỳ;
+  không trần điểm mỗi ngày; không dùng khái niệm đúng hạn/quá hạn trong xếp hạng.
+- Bảng điểm: từ Kho mới chấm Đã thuộc **+10**; ôn lại Đã thuộc cách lần chấm hợp lệ gần nhất
+  của chính từ đó **≥20 giờ** thì **+6** (chấm lặp trong 20 giờ không được điểm ôn);
+  Thuộc 50-50 mới **+4**, ôn lại đủ khoảng cách **+3**; Chưa thuộc/Quên **+1** cố gắng,
+  mỗi từ tối đa một lần mỗi ngày; đạt mục tiêu ngày 20 từ **+15**;
+  chuỗi học 3/5/7 ngày trong tuần **+10/+20/+30**;
+  quay lại sau nghỉ ≥7 ngày, buổi đầu học ≥10 từ thì **+50** một lần (comeback).
+  Chỉ từ Kho đang hiện mới tính điểm; đồng bộ thường không tự sinh điểm.
 - Không tải dữ liệu xếp hạng ngầm: chỉ khi mở trang và khi bấm Tải lại.
 
 ### Nội dung và quản trị
@@ -96,7 +104,7 @@ graph TD
   không có logic nghiệp vụ trong tầng dữ liệu, không có công thức trong giao diện
   (trừ FSRS/hàng đợi chạy tại máy theo ràng buộc không dồn tải vào máy chủ khi mở trang).
 - **Triển khai:** một máy chủ ứng dụng nhỏ + PostgreSQL tách riêng; khởi động lại máy chủ
-  không mất dữ liệu đã ghi. Sao lưu thủ công trước mỗi đợt ghi/triển khai quan trọng.
+  không mất dữ liệu đã ghi. Sao lưu logic qua connector trước mỗi đợt ghi/triển khai quan trọng.
 
 ## 6.3. Yêu cầu phi chức năng
 
@@ -108,4 +116,6 @@ graph TD
 | Riêng tư | Truy vết lạm dụng không lưu địa chỉ mạng thô/nội dung học; kiểm toán che bí mật |
 | Tin cậy | Ghi tiến độ + điểm + kiểm toán cùng giao dịch; gửi lại đồng bộ không nhân đôi; có đường quay lui khi triển khai |
 | Khả dụng | Ba cỡ màn hình điện thoại/máy tính bảng/máy tính, sáng/tối; số liệu động không hiện chỗ trống chờ |
+| Tiếp cận | Lưu tâm người khiếm thị ngay từ đầu: thứ tự focus/Tab hợp lý, nhãn trình đọc màn hình cho điều khiển, thông báo trạng thái/lỗi bằng aria-live, tương phản đủ, thao tác được bằng bàn phím |
+| Tương thích | Safari iOS 15.8 (iPhone 6s) phải chạy được: tránh regex lookbehind vì iOS <16.4 không parse được, một chỗ lookbehind làm hỏng toàn bộ file JS |
 | Kiểm thử | Lỗi đã sửa phải có kiểm thử hồi quy đúng trình tự lỗi; kiểm tra thật trên bản live sau triển khai |
