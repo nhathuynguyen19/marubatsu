@@ -76,3 +76,4 @@ jobs:
           tests/test_kana_n_romaji_label_regression.py
           tests/test_profile_display_name_regression.py tests/test_no_email_fallback_identity_regression.py
           tests/test_age_consent_checkbox_regression.py
+          tests/test_lesson_label_l10_regression.py
