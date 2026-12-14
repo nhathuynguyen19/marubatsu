@@ -424,10 +424,16 @@
       if (typeof count !== 'number' || !(count > 0)) return;
       var saved = null;
       try { saved = JSON.parse(localStorage.getItem('marubatsu-sidebar-stats') || 'null'); } catch (e) {}
-      if (saved && saved.total === count) return;
+      var customTotal = (saved && typeof saved.customTotal === 'number' &&
+        saved.customTotal > 0) ? saved.customTotal : 0;
+      var total = count + customTotal;
+      if (saved && saved.catalogTotal === count && saved.total === total) return;
       var due = (saved && typeof saved.due === 'number') ? saved.due : 0;
-      localStorage.setItem('marubatsu-sidebar-stats', JSON.stringify({ total: count, due: due }));
-      window.dispatchEvent(new CustomEvent('marubatsu:total-known', { detail: { total: count } }));
+      localStorage.setItem('marubatsu-sidebar-stats', JSON.stringify({
+        total: total, due: due, catalogTotal: count,
+        customTotal: customTotal, owner: (saved && saved.owner) || null
+      }));
+      window.dispatchEvent(new CustomEvent('marubatsu:total-known', { detail: { total: total } }));
     } catch (e) {}
   }
   /* Chong bao request (Giam doc Backend - Kaito bao log 250 request/phut

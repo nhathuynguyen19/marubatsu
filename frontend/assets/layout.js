@@ -386,23 +386,89 @@
     } catch (e) {}
   }
 
+  /* ---- 3b. Den han FSRS: MOT dinh nghia duy nhat (Chu tich 22:31
+   * 14/12/2026). Co tien do va now >= last_marked_at +
+   * clamp(round(stability),1,36500) ngay, khong phan biet
+   * known/half/unknown/forgotten hay tu Kho/tu tao. Thieu/hong ngay
+   * cham thi coi den han de khong giau tu can on. Study (stats,
+   * bo loc Hang doi), sidebar/Home deu dung ham nay. ---- */
+  function dueIntervalDays(stability) {
+    var s = parseFloat(stability);
+    if (!(s > 0)) return 1;
+    var iv = Math.round(s);
+    if (iv < 1) iv = 1;
+    if (iv > 36500) iv = 36500;
+    return iv;
+  }
+  function dueEntryDue(e) {
+    if (!e || !e.last_marked_at) return true;
+    var t = Date.parse(e.last_marked_at);
+    if (!t) return true;
+    return Date.now() >= t + dueIntervalDays(e.stability) * 86400000;
+  }
+  function dueCountFromGradeCache(gradeCache) {
+    var n = 0;
+    Object.keys(gradeCache || {}).forEach(function (k) {
+      if ((k.charAt(0) === 'w' || k.charAt(0) === 'c') &&
+          k.charAt(1) === ':' && dueEntryDue(gradeCache[k])) n++;
+    });
+    return n;
+  }
+  window.MarubatsuDue = {
+    entryDue: dueEntryDue,
+    countFromGradeCache: dueCountFromGradeCache
+  };
+
   /* ---- 4. Init: gan su kien cho nut theme + thu gon (goi 1 lan, dong bo,
    * o cuoi <body> khi markup layout da co) ---- */
   var inited = false;
-  /* Dong sidebar (viec 17): doc {total, due} trang Hoc da luu vao
-   * localStorage roi cap nhat .side-total tren moi trang. Chi cap nhat
-   * khi du lieu hop le (total la so, due la so); khong co hoac hong thi
-   * giu nguyen fallback trong partial. */
+  /* Dong sidebar: tong lay tu cache da luu (catalogTotal + customTotal),
+   * due TINH LAI tu grade cache bang predicate FSRS chung — cache cu
+   * dinh nghia cu (vd 306) tu cap nhat thanh so dung (409) ngay o
+   * Home/sidebar, khong can vao Hoc truoc. Cache tien do cua tai
+   * khoan khac (owner user:* khong khop phien hien tai, ke ca da dang
+   * xuat may tin cay) thi due = 0 va tong chi con tu Kho, khong lo so
+   * cua nguoi truoc tren may chung. */
   function restoreSidebarTotal() {
     var el = document.querySelector('.side-total');
     if (!el) return;
-    var raw = null;
-    try { raw = localStorage.getItem('marubatsu-sidebar-stats'); } catch (e) { return; }
-    if (!raw) return;
     var d = null;
-    try { d = JSON.parse(raw); } catch (e) { return; }
-    if (!d || typeof d.total !== 'number' || typeof d.due !== 'number') return;
-    el.textContent = 'Tổng ' + String(d.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' từ · đến hạn ' + d.due;
+    try { d = JSON.parse(localStorage.getItem('marubatsu-sidebar-stats') || 'null'); } catch (e) { return; }
+    if (!d || typeof d.total !== 'number') return;
+    var catalogTotal = (typeof d.catalogTotal === 'number') ? d.catalogTotal : d.total;
+    var customTotal = (typeof d.customTotal === 'number' && d.customTotal > 0)
+      ? d.customTotal : 0;
+    var owner = null, identity = 'guest';
+    try {
+      owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
+      if (localStorage.getItem('marubatsu-refresh-token')) {
+        var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+        identity = (me && me.id) ? ('user:' + me.id) : null;
+      }
+    } catch (e) {}
+    var foreign = !!(owner && owner.indexOf('user:') === 0 && owner !== identity);
+    var due = 0;
+    if (!foreign) {
+      try {
+        var gradeCache = JSON.parse(
+          localStorage.getItem('marubatsu-grade-cache-v1') || 'null');
+        if (gradeCache && typeof gradeCache === 'object') {
+          due = dueCountFromGradeCache(gradeCache);
+        } else if (typeof d.due === 'number') {
+          due = d.due;
+        }
+      } catch (e) {
+        if (typeof d.due === 'number') due = d.due;
+      }
+    }
+    var total = catalogTotal + (foreign ? 0 : customTotal);
+    el.textContent = 'Tổng ' + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' từ · đến hạn ' + due;
+    try {
+      localStorage.setItem('marubatsu-sidebar-stats', JSON.stringify({
+        total: total, due: due, catalogTotal: catalogTotal,
+        customTotal: customTotal, owner: d.owner || owner || identity || 'guest'
+      }));
+    } catch (e) {}
   }
 
   function init() {
