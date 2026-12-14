@@ -26,6 +26,9 @@ def test_register_source_checkbox_confirms_age_or_guardian_consent():
     assert AGE_SENTENCE in label
     # Giữ nguyên phần đồng ý thu thập dữ liệu + hai liên kết pháp lý.
     assert "Marubatsu thu thập tên, email, mật khẩu" in label
+    # Nhãn đăng ký không ghi "(lưu dạng mã băm)" (fix-privacy-wording);
+    # chi tiết mã băm nằm ở Chính sách bảo mật.
+    assert "(lưu dạng mã băm)" not in label
     assert 'href="/privacy-policy"' in label
     assert 'href="/terms-of-use"' in label
     # Ô không tích sẵn: người dùng phải tự xác nhận.
@@ -35,6 +38,7 @@ def test_register_source_checkbox_confirms_age_or_guardian_consent():
 def test_register_generated_checkbox_confirms_age_or_guardian_consent():
     label = _consent_label(GENERATED.read_text(encoding="utf-8"))
     assert AGE_SENTENCE in label
+    assert "(lưu dạng mã băm)" not in label
     assert 'href="/privacy-policy"' in label
     assert 'href="/terms-of-use"' in label
 
