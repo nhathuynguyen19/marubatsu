@@ -1,27 +1,34 @@
-"""Regression: thứ tự dòng số liệu tiến độ khớp thanh/chú thích.
+"""Regression: dòng số liệu tiến độ chỉ mỗi số + màu, aria đầy đủ.
 
-Chủ tịch chốt 23:05 14/12/2026: Đến hạn → Chưa thuộc/Quên chưa tới
-hạn → Thuộc 50-50 chưa tới hạn → Đã thuộc chưa tới hạn; dòng Tiến độ
-toàn bộ giữ Tổng gồm từ tự tạo ở cuối. Không đổi số/màu/thanh/FSRS.
-Chạy statsLine thật trong Node + khóa placeholder/generated/CI.
+Chủ tịch chốt thứ tự 23:05 rồi bổ sung 23:18 14/12/2026: phía dưới đã
+có chú thích màu nên hai dòng Tiến độ bài đã chọn/toàn bộ chỉ hiện các
+số theo đúng thứ tự/màu thanh+chú thích (đỏ Đến hạn, xám Chưa
+thuộc/Quên chưa tới hạn, vàng Thuộc 50-50 chưa tới hạn, xanh Đã thuộc
+chưa tới hạn), bỏ chữ lặp; giữ nhãn hàng + Tổng/gồm từ tự tạo ở dòng
+toàn bộ. aria-label/title đọc đầy đủ từng số+nhóm. HOLD deploy #719
+bản chữ dài. Không đổi số/thanh/chú thích/FSRS.
+Chạy statsLineHtml/statsLineLabel thật trong Node + khóa
+placeholder/generated/CI.
 """
-
 from __future__ import annotations
-
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "frontend/src/content/study/index.html"
 CI = ROOT / ".github/workflows/ci.yml"
-
 LESSON_PLACEHOLDER = (
-    "0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · "
-    "0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn"
+    '<span class="stat-due-num font-semibold" title="0 đến hạn">0</span> · '
+    '<span class="stat-waiting-num font-semibold" '
+    'title="0 chưa thuộc/quên chưa tới hạn">0</span> · '
+    '<span class="stat-half-num font-semibold" '
+    'title="0 thuộc 50-50 chưa tới hạn">0</span> · '
+    '<span class="stat-known-num font-semibold" '
+    'title="0 đã thuộc chưa tới hạn">0</span>'
 )
+OLD_LONG = "0 đến hạn · 0 chưa thuộc/quên chưa tới hạn"
 
-
-def _extract_fn(source: str, name: str) -> str:
+def _extract_fn(source, name):
     start = source.index(f"function {name}(")
     brace = source.index("{", start)
     depth = 0
@@ -34,37 +41,46 @@ def _extract_fn(source: str, name: str) -> str:
                 return source[start : i + 1]
     raise AssertionError(f"không trích được {name}")
 
-
-def test_stats_line_order_matches_bar_and_legend():
+def test_stats_line_numbers_only_colored_with_full_aria_label():
     study = STUDY.read_text(encoding="utf-8")
-    fn = _extract_fn(study, "statsLine")
-    script = fn + r"""
+    fns = "\n".join(_extract_fn(study, name) for name in (
+        "statsLineParts", "statsLineHtml", "statsLineLabel"))
+    script = fns + r"""
 const assert = require('assert');
-// Fixture exact #711: toàn bộ due 409/waiting 33/half 16/known 237;
-// bài đã chọn due 379/waiting 33/half 14/known 222.
 assert.strictEqual(
-  statsLine({ due: 409, waiting: 33, half: 16, known: 237 }),
-  '409 đến hạn · 33 chưa thuộc/quên chưa tới hạn · ' +
-  '16 thuộc 50-50 chưa tới hạn · 237 đã thuộc chưa tới hạn');
+  statsLineHtml({ due: 379, waiting: 33, half: 14, known: 222 }),
+  '<span aria-hidden="true">' +
+  '<span class="stat-due-num font-semibold" title="379 đến hạn">379</span> · ' +
+  '<span class="stat-waiting-num font-semibold" title="33 chưa thuộc/quên chưa tới hạn">33</span> · ' +
+  '<span class="stat-half-num font-semibold" title="14 thuộc 50-50 chưa tới hạn">14</span> · ' +
+  '<span class="stat-known-num font-semibold" title="222 đã thuộc chưa tới hạn">222</span>' +
+  '</span>');
 assert.strictEqual(
-  statsLine({ due: 379, waiting: 33, half: 14, known: 222 }),
-  '379 đến hạn · 33 chưa thuộc/quên chưa tới hạn · ' +
-  '14 thuộc 50-50 chưa tới hạn · 222 đã thuộc chưa tới hạn');
+  statsLineLabel({ due: 409, waiting: 33, half: 16, known: 237 }),
+  '409 đến hạn, 33 chưa thuộc/quên chưa tới hạn, ' +
+  '16 thuộc 50-50 chưa tới hạn, 237 đã thuộc chưa tới hạn');
 assert.strictEqual(
-  statsLine({ due: 0, waiting: 0, half: 0, known: 0 }),
-  '0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · ' +
-  '0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn');
+  statsLineLabel({ due: 0, waiting: 0, half: 0, known: 0 }),
+  '0 đến hạn, 0 chưa thuộc/quên chưa tới hạn, ' +
+  '0 thuộc 50-50 chưa tới hạn, 0 đã thuộc chưa tới hạn');
 console.log('ok');
 """
-    out = subprocess.run(
-        ["node", "-e", script], cwd=ROOT,
-        capture_output=True, text=True, timeout=30,
-    )
+    out = subprocess.run(["node", "-e", script], cwd=ROOT,
+        capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stdout + out.stderr
-    # Placeholder ban đầu (trước JS) cùng thứ tự; Tổng ở cuối dòng toàn bộ.
     assert LESSON_PLACEHOLDER in study
-    assert LESSON_PLACEHOLDER + " · Tổng" in study
-    # Thứ tự thanh + chú thích giữ nguyên: Due → Waiting → Half → Known.
+    assert OLD_LONG not in study
+    assert 'aria-label="Tiến độ bài đã chọn: 0 đến hạn,' in study
+    assert 'aria-label="Tiến độ toàn bộ: 0 đến hạn,' in study
+    assert "Tổng" in study and "từ gồm từ tự tạo" in study
+    for cls, light, dark in (
+        ("stat-due-num", "#C93A1D", "#F87171"),
+        ("stat-waiting-num", "#475569", "#CBD5E1"),
+        ("stat-half-num", "#B45309", "#FBBF24"),
+        ("stat-known-num", "#15803D", "#4ADE80"),
+    ):
+        assert f".{cls} {{ color: {light}; }}" in study, cls
+        assert f".dark .{cls} {{ color: {dark}; }}" in study, cls
     for prefix in ("lessonBar", "totalBar"):
         positions = [study.index(f'id="{prefix}{name}"')
                      for name in ("Due", "Waiting", "Half", "Known")]
@@ -77,11 +93,10 @@ console.log('ok');
     )]
     assert legend == sorted(legend)
 
-
-def test_progress_stats_order_generated_and_ci_wiring():
+def test_progress_stats_numbers_only_generated_and_ci_wiring():
     for rel in ("frontend/index.html", "frontend/content-only/study.html"):
         html = (ROOT / rel).read_text(encoding="utf-8")
         assert LESSON_PLACEHOLDER in html, rel
-        assert "chưa thuộc/quên chưa tới hạn" in html, rel
-    assert "tests/test_progress_stats_order_regression.py" in CI.read_text(
-        encoding="utf-8")
+        assert OLD_LONG not in html, rel
+        assert "statsLineHtml" in html, rel
+    assert "tests/test_progress_stats_order_regression.py" in CI.read_text(encoding="utf-8")

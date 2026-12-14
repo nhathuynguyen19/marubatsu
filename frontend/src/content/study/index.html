@@ -708,7 +708,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ bài đã chọn</p>
-              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · 0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn</p>
+              <p id="lessonStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite" aria-label="Tiến độ bài đã chọn: 0 đến hạn, 0 chưa thuộc/quên chưa tới hạn, 0 thuộc 50-50 chưa tới hạn, 0 đã thuộc chưa tới hạn"><span aria-hidden="true"><span class="stat-due-num font-semibold" title="0 đến hạn">0</span> · <span class="stat-waiting-num font-semibold" title="0 chưa thuộc/quên chưa tới hạn">0</span> · <span class="stat-half-num font-semibold" title="0 thuộc 50-50 chưa tới hạn">0</span> · <span class="stat-known-num font-semibold" title="0 đã thuộc chưa tới hạn">0</span></span></p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="lessonBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -720,7 +720,7 @@
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <p class="text-[13px] font-semibold">Tiến độ toàn bộ</p>
-              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">0 đến hạn · 0 chưa thuộc/quên chưa tới hạn · 0 thuộc 50-50 chưa tới hạn · 0 đã thuộc chưa tới hạn · Tổng <span data-count="words">…</span> từ gồm từ tự tạo</p>
+              <p id="totalStatText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite" aria-label="Tiến độ toàn bộ: 0 đến hạn, 0 chưa thuộc/quên chưa tới hạn, 0 thuộc 50-50 chưa tới hạn, 0 đã thuộc chưa tới hạn, Tổng … từ gồm từ tự tạo"><span aria-hidden="true"><span class="stat-due-num font-semibold" title="0 đến hạn">0</span> · <span class="stat-waiting-num font-semibold" title="0 chưa thuộc/quên chưa tới hạn">0</span> · <span class="stat-half-num font-semibold" title="0 thuộc 50-50 chưa tới hạn">0</span> · <span class="stat-known-num font-semibold" title="0 đã thuộc chưa tới hạn">0</span></span> · <span class="stat-total-num font-medium" aria-hidden="true">Tổng <span data-count="words">…</span> từ gồm từ tự tạo</span></p>
             </div>
             <div class="h-2 rounded-full bg-[#E5E7EB] dark:bg-[#2C2C2E] mt-1.5 overflow-hidden flex">
               <div id="totalBarDue" class="h-full bar-due" style="width:0%"></div>
@@ -1729,16 +1729,44 @@
     });
     return n;
   }
-  /* Thứ tự dòng số liệu khớp thanh + chú thích (Chủ tịch chốt
-   * 23:05 14/12/2026): Đến hạn → Chưa thuộc/Quên chưa tới hạn →
-   * Thuộc 50-50 chưa tới hạn → Đã thuộc chưa tới hạn. Dòng toàn bộ
-   * nối thêm Tổng gồm từ tự tạo ở cuối. Chỉ đổi thứ tự/nhãn dòng,
-   * không đổi số/màu/thanh/chú thích/FSRS. */
-  function statsLine(c) {
-    return c.due + " đến hạn · " +
-      c.waiting + " chưa thuộc/quên chưa tới hạn · " +
-      c.half + " thuộc 50-50 chưa tới hạn · " +
-      c.known + " đã thuộc chưa tới hạn";
+  /* Dòng số liệu chỉ mỗi số + màu (Chủ tịch bổ sung 23:18
+   * 14/12/2026, HOLD bản chữ dài #719): phía dưới đã có chú thích
+   * màu nên bỏ chữ lặp, số theo đúng thứ tự thanh + chú thích
+   * đỏ Đến hạn → xám Chưa thuộc/Quên chưa tới hạn → vàng Thuộc
+   * 50-50 chưa tới hạn → xanh Đã thuộc chưa tới hạn, màu chữ
+   * stat-*-num tương phản sáng/tối. Trình đọc màn hình/hover vẫn
+   * đọc đầy đủ từng số+nhóm qua aria-label của dòng + title từng
+   * số; phần số hiển thị aria-hidden để không đọc trùng. Dòng
+   * toàn bộ giữ Tổng gồm từ tự tạo ở cuối. Không đổi số/thanh/
+   * chú thích/FSRS. */
+  function statsLineParts(c) {
+    return [
+      { n: c.due, cls: "stat-due-num", label: "đến hạn" },
+      { n: c.waiting, cls: "stat-waiting-num", label: "chưa thuộc/quên chưa tới hạn" },
+      { n: c.half, cls: "stat-half-num", label: "thuộc 50-50 chưa tới hạn" },
+      { n: c.known, cls: "stat-known-num", label: "đã thuộc chưa tới hạn" }
+    ];
+  }
+  function statsLineHtml(c) {
+    return '<span aria-hidden="true">' + statsLineParts(c).map(function (p) {
+      return '<span class="' + p.cls + ' font-semibold" title="' +
+        p.n + " " + p.label + '">' + p.n + "</span>";
+    }).join(" · ") + "</span>";
+  }
+  function statsLineLabel(c) {
+    return statsLineParts(c).map(function (p) {
+      return p.n + " " + p.label;
+    }).join(", ");
+  }
+  function setStatsLine(id, c, scope, totalText) {
+    var el = $(id); if (!el) return;
+    var suffix = totalText
+      ? ' · <span class="stat-total-num font-medium" aria-hidden="true">Tổng ' +
+        totalText + " từ gồm từ tự tạo</span>"
+      : "";
+    el.innerHTML = statsLineHtml(c) + suffix;
+    el.setAttribute("aria-label", scope + ": " + statsLineLabel(c) +
+      (totalText ? ", Tổng " + totalText + " từ gồm từ tự tạo" : ""));
   }
   function renderTodayStats() {
     var sec = $("todayStats");
@@ -1753,7 +1781,7 @@
     setText("statKnown", String(g.known));
     setText("statHalf", String(g.half));
     setText("statDue", String(g.due));
-    setText("lessonStatText", statsLine(l));
+    setStatsLine("lessonStatText", l, "Tiến độ bài đã chọn", null);
     setWidth("lessonBarDue", lessonTotal ? (l.due / lessonTotal * 100) : 0);
     setWidth("lessonBarWaiting", lessonTotal ? (l.waiting / lessonTotal * 100) : 0);
     setWidth("lessonBarHalf", lessonTotal ? (l.half / lessonTotal * 100) : 0);
@@ -1767,7 +1795,7 @@
       var catalogTotal = catalogTotalWords();
       var total = catalogTotal + customTotal;
       setText("statTotal", String(total));
-      setText("totalStatText", statsLine(g) + " · Tổng " + total + " từ gồm từ tự tạo");
+      setStatsLine("totalStatText", g, "Tiến độ toàn bộ", String(total));
       setWidth("totalBarDue", total ? (g.due / total * 100) : 0);
       setWidth("totalBarWaiting", total ? (g.waiting / total * 100) : 0);
       setWidth("totalBarHalf", total ? (g.half / total * 100) : 0);
@@ -1791,7 +1819,7 @@
       if (knownCatalogTotal !== null) {
         var knownTotal = knownCatalogTotal + customTotal;
         setText("statTotal", String(knownTotal));
-        setText("totalStatText", statsLine(g) + " · Tổng " + knownTotal + " từ gồm từ tự tạo");
+        setStatsLine("totalStatText", g, "Tiến độ toàn bộ", String(knownTotal));
         setWidth("totalBarDue", knownTotal ? (g.due / knownTotal * 100) : 0);
         setWidth("totalBarWaiting", knownTotal ? (g.waiting / knownTotal * 100) : 0);
         setWidth("totalBarHalf", knownTotal ? (g.half / knownTotal * 100) : 0);
@@ -1799,7 +1827,7 @@
         updateSidebarTotal(knownTotal, g.due, true, knownCatalogTotal, customTotal);
       } else {
         setText("statTotal", "…");
-        setText("totalStatText", statsLine(g) + " · Tổng … từ gồm từ tự tạo");
+        setStatsLine("totalStatText", g, "Tiến độ toàn bộ", "…");
         setWidth("totalBarDue", 0);
         setWidth("totalBarWaiting", 0);
         setWidth("totalBarHalf", 0);
