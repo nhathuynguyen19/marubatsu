@@ -155,6 +155,14 @@
     return gradeCache;
   }
   function applyFullToLocal(full, keepLocalStateIfMissing, uid) {
+    /* Cache tu tao dung chung Study/Lookup: co full thi ghi lai de
+     * cac lan vao trang sau doc local, khong tai full/custom lai. */
+    if (Array.isArray(full.custom_words)) {
+      lsSet("marubatsu-custom-cache-v1", JSON.stringify({
+        owner: uid ? "user:" + uid : (cacheOwner() || ""),
+        custom_words: full.custom_words, savedAt: new Date().toISOString()
+      }));
+    }
     var gradeCache = mergeServerProgress({}, full.progress);
     var studyState = readStudyState();
     var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
@@ -798,15 +806,16 @@
         lsSet(GRADE_CACHE_OWNER_KEY, "user:" + uid);
         return { shown: false, reason: "empty" };
       }
+      /* Da gan dung tai khoan: tien do local la hang doi cua tai khoan
+       * do, cham tiep sau lan chon truoc la binh thuong — KHONG tai
+       * /sync/full de doi chieu moi lan mo trang va khong tu push
+       * ngoai nut Dong bo/timer 5 phut (Chu tich bao 09:39 14/12,
+       * #588). Dong chua day (pushed=false) da biet o local; pull
+       * catalog theo version/delta o MarubatsuCache. Banner/modal chi
+       * cho local CHUA gan tai khoan. */
       if (localAttachedTo(uid)) {
-        /* Du lieu da gan chac dung tai khoan: tu dong bo nen khi co
-         * phan chua day, khong banner/modal. */
-        var flag = getFlag(uid);
-        if (!hasUnpushedLocal(gradeCache, studyState, flag)) {
-          clearPendingChoice(uid);
-          return { shown: false, reason: "already-synced" };
-        }
-        return autoMerge(uid, gradeCache, studyState, "attached-auto-sync");
+        clearPendingChoice(uid);
+        return { shown: false, reason: "already-attached" };
       }
       if (isTrustedDevice(uid)) {
         /* May cua toi + dung tai khoan: tu gop tien do local chua gan. */
@@ -893,6 +902,7 @@
         markStatePushed(uid, built.sentStateUpdatedAt);
         if (studyState) markStatePushed(uid, studyState.updated_at);
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
+        if (uid) setFlag(uid, "synced");
         markLastSync();
         refreshLazyCatalog();
         if (opts.notify) showToast("Đã đồng bộ");

@@ -786,7 +786,13 @@
    * lieu user do luong restore/push rieng xu ly. */
   function syncDelta(since) {
     return fetchAuthed('/sync/delta?since=' + encodeURIComponent(since))
-      .catch(function () { return catalogDelta(since); });
+      .catch(function (err) {
+        /* Chi token chet that (401 sau refresh) moi rot ve delta
+         * public. Loi tam thoi (500/mang) thi nem ra de warm giu
+         * cache + thu delta lan sau, khong tai full thay the. */
+        if (err && err.status === 401) return catalogDelta(since);
+        throw err;
+      });
   }
   function catalogDelta(since) {
     return fetchNoStore('/catalog/delta?since=' + encodeURIComponent(since));
@@ -1074,12 +1080,11 @@
                 });
               });
             }).catch(function () {
-              /* Delta lỗi → fallback full; full lỗi nữa → giữ cache cũ. */
-              return coldLoadBuiltIn(authed).then(function (g) {
-                return { groups: g, fromCache: false, changed: true };
-              }).catch(function () {
-                return { groups: groups, fromCache: true, changed: false };
-              });
+              /* Delta loi: giu cache cu, version chua luu nen lan kiem
+               * tra sau thu delta lai. KHONG roi ve /sync/full (Chu
+               * tich 09:39 14/12: version doi chi pull delta). Full
+               * chi con cold that / cache lech count o tren. */
+              return { groups: groups, fromCache: true, changed: false };
             });
     });
   }

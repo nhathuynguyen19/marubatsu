@@ -1980,23 +1980,52 @@
       } catch (e) {}
     }
   }
-  /* Mở trang: nếu đăng nhập thì GET /sync/full để khôi phục tiến độ/state
-   * từ server rồi gộp với cache (mới-hơn-thắng); guest thì chỉ đọc cache
-   * cục bộ. Đẩy cache lên TRƯỚC khi khôi phục thì do loadCourses làm
-   * (pushBeforeRestore, auto-sync 16:08) — restoreOnOpen chỉ đọc về.
-   * Trả về target {course_id, lesson_id, word_id, word_index} hoặc null.
-   * Lỗi mạng/401 -> fallback cache, không phá trang. */
+  /* Cache tu tao dung chung Study/Lookup/sync-modal (owner kem theo):
+   * vao Hoc doc local, thieu moi tai nhe /custom-words 1 lan roi ghi
+   * lai — khong tai /sync/full chi de lay tu tao (09:39 14/12). */
+  var CUSTOM_CACHE_KEY = "marubatsu-custom-cache-v1";
+  function readCustomWordsCache() {
+    try {
+      var c = JSON.parse(lsGet(CUSTOM_CACHE_KEY) || "null");
+      if (!c || !Array.isArray(c.custom_words)) return null;
+      var owner = gradeCacheOwner(), id = cacheIdentity();
+      if (c.owner && owner && c.owner !== owner && c.owner !== id) return null;
+      return c.custom_words;
+    } catch (e) { return null; }
+  }
+  function saveCustomWordsCache(cws) {
+    lsSet(CUSTOM_CACHE_KEY, JSON.stringify({
+      owner: gradeCacheOwner() || cacheIdentity() || "",
+      custom_words: cws || [], savedAt: new Date().toISOString()
+    }));
+  }
+  /* Mở trang: khôi phục từ cache local (grade/state/custom). Chi tai
+   * /sync/full khi modal da tai san (dung lai) hoac dang nhap lan dau
+   * chua co du lieu user local nao (coldUserPull: keo progress/custom/
+   * state 1 lan roi cache lai). Cac lan sau version khong doi = 0
+   * full; catalog doi thi MarubatsuCache pull delta; push chi thay
+   * doi o nut Dong bo/timer 5 phut (Chu tich 09:39 14/12).
+   * Trả về target {course_id, lesson_id, word_id, word_index} hoặc null. */
   function restoreOnOpen() {
-    /* (học từ này 15:29) làm mới mỗi lần mở trang: guest không có từ tự
-       tạo; đã đăng nhập thì nạp lại từ /sync/full bên dưới. Không làm mới
-       thì cache cũ của phiên đăng nhập trước còn sót — guest mở deep link
-       type=custom sẽ tra thấy từ của user cũ thay vì fallback (U-6). */
+    /* Guest khong co tu tao: xoa ban trong bo nho de deep link custom
+       khong tra thay tu cua phien dang nhap truoc (U-6). */
     customWordsCache = [];
     return isLoggedIn().then(function (loggedIn) {
       if (!loggedIn) return studyState ? normalizeStateRow(studyState) : null;
-      /* (modal bước 6) dùng lại /sync/full (hoặc FullCatalog đã gộp) đã
-       * tải lúc kiểm tra modal, tránh tải lại ~1,2 MB lần nữa. */
       var pre = prefetchedFull; prefetchedFull = null;
+      var cachedCustom = readCustomWordsCache();
+      var hasLocalUser = Object.keys(gradeCache).length > 0 || !!studyState
+        || cachedCustom !== null;
+      var coldUserPull = !pre && !prefetchedFullFailed && !hasLocalUser;
+      if (!pre && !coldUserPull) {
+        customWordsCache = cachedCustom || [];
+        var localTarget = studyState ? normalizeStateRow(studyState) : null;
+        if (cachedCustom !== null) return localTarget;
+        /* Chua co cache tu tao nhung da co tien do/state local: tai
+         * nhe /custom-words 1 lan, khong full. */
+        return refreshCustomWordsCache().then(function () { return localTarget; });
+      }
+      var fullUnavailable = !!prefetchedFullFailed;
       var fullP = pre ? Promise.resolve(pre)
         : prefetchedFullFailed ? Promise.resolve(null)
         : withTimeout(authedApi("/sync/full"), 10000).catch(function (err) {
@@ -2019,6 +2048,7 @@
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
            chặng gộp sau). */
         customWordsCache = full.custom_words || [];
+        saveCustomWordsCache(customWordsCache);
         var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
         var target = srv ? normalizeStateRow(srv) : null;
         if (target && studyState) {
@@ -2034,30 +2064,26 @@
       });
     }).catch(function () { return studyState ? normalizeStateRow(studyState) : null; });
   }
-  /* (B2 10/12) Lấy lại /sync/full tươi, qua mặt cache của SW: SW cache
-   * /sync/* theo kiểu stale-while-revalidate (chỉ bypass /auth/, không
-   * bypass /sync/) nên lần đầu mở trang có thể trả bản /sync/full cũ chưa
-   * có từ mới tạo. Dùng query param cache-buster (_t) để URL khác với
-   * bản đã cache → SW không khớp cache → đi mạng. Chỉ cập nhật
-   * customWordsCache (và gộp progress), không đổi studyState/target đã
-   * khôi phục. Guest thì không lấy (không có từ tự tạo — lấy lại chỉ thêm
-   * 1 lần 401 rồi vẫn fallback). Lỗi thì giữ cache cũ, trả false. */
+  /* (B2 10/12, sua 14/12) Lay lai tu tao tuoi bang endpoint nhe
+   * /custom-words (cache-buster _t qua SW), ghi cache dung chung.
+   * Khong tai /sync/full chi de lay tu tao; progress/state doc cache
+   * local, dong bo o nut Dong bo/timer 5 phut. Guest khong lay.
+   * Loi thi giu cache cu, tra false. */
   function refreshCustomWordsCache() {
     var canRefresh = window.MarubatsuAuth && (
       window.MarubatsuAuth.hasRefreshToken ? !!window.MarubatsuAuth.hasRefreshToken() : true
     );
     if (!canRefresh) return Promise.resolve(false);
-    return authedApi("/sync/full?_t=" + Date.now()).then(function (full) {
-      if (!full) return false;
-      if (full.progress) mergeServerProgress(full.progress);
-      customWordsCache = full.custom_words || [];
-      persistLocalCaches();
+    return authedApi("/custom-words?_t=" + Date.now()).then(function (cws) {
+      if (!Array.isArray(cws)) return false;
+      customWordsCache = cws;
+      saveCustomWordsCache(cws);
       return true;
     }).catch(function () { return false; });
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.8644faca2c39.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.2c335b8dd7ce.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -6750,6 +6776,6 @@
 })();
 </script>
 <script src="assets/kanji-modal.08a0e044a9b6.js" defer></script>
-<script src="assets/sync-modal.8644faca2c39.js" defer></script>
+<script src="assets/sync-modal.2c335b8dd7ce.js" defer></script>
 <script src="assets/auth.48a40accffcd.js" defer></script>
 </div>

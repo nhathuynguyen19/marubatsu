@@ -972,6 +972,24 @@
       return c.custom_words;
     } catch (e) { return null; }
   }
+  /* Tien do suy tu gradeCache local (Study ghi ngay khi cham): du de
+   * loc trang thai Tra cuu, khong can /sync/full chi de lay progress
+   * khi may da co tien do local (09:39 14/12). */
+  function progressFromGradeCache(){
+    var cache = readGradeCache(), out = [];
+    Object.keys(cache).forEach(function(key){
+      var e = cache[key];
+      if (!e || !e.mastery_level) return;
+      out.push({
+        word_id: e.custom_word_id ? null : (e.word_id || key.replace(/^w:/, '')),
+        custom_word_id: e.custom_word_id || null,
+        mastery_level: e.mastery_level,
+        last_marked_at: e.last_marked_at || null,
+        reps: e.reps || 0, ever_known: !!e.ever_known
+      });
+    });
+    return out;
+  }
   function loadUserParts(res, preCustom){
     var data = {
       courses: (res.groups && res.groups.courses) || [],
@@ -995,23 +1013,30 @@
       return Promise.resolve(data);
     }
     if (!(window.MarubatsuAuth && hasRefreshToken())) return Promise.resolve(data);
-    /* Cache-buster (?_t=) cho /custom-words: duong nay KHONG nam trong
-     * danh sach SW bypass (chi /sync/* + /catalog/delta) nen SW co the
-     * tra danh sach cu theo URL — doi URL moi lan de luon di thang mang. */
+    /* Warm (09:39 14/12): progress + custom doc cache local, 0
+     * request. Thieu cache tu tao moi tai nhe /custom-words 1 lan
+     * (cache-buster qua SW) roi ghi lai. Tien do chua co cache rieng
+     * thi suy tu gradeCache local. */
     var cachedProgress = (lastProgress && lastProgress.length) ? lastProgress : readProgressCache();
-    if (cachedProgress) {
+    var localProgress = progressFromGradeCache();
+    if (cachedProgress || localProgress.length) {
+      data.progress = cachedProgress || localProgress;
+      lastProgress = data.progress;
+      var cachedCustom = readCustomCache();
+      if (cachedCustom) {
+        data.custom_words = cachedCustom;
+        return Promise.resolve(data);
+      }
       return syncClient().api('/custom-words?_t=' + Date.now()).then(function (cws) {
         saveCustomCache(cws || []);
         return cws;
-      }).catch(function(){ return readCustomCache() || []; }).then(function (cws) {
+      }).catch(function(){ return []; }).then(function (cws) {
         data.custom_words = cws || [];
-        data.progress = cachedProgress;
-        lastProgress = cachedProgress;
         return data;
       });
     }
-    /* Chua tung luu tien do (vd dang nhap sau khi Kho da cache tu luc
-     * khach): tai day du mot lan de loc trang thai dung, roi luu lai. */
+    /* Dang nhap lan dau chua co du lieu user local nao: tai day du
+     * mot lan de lay progress/custom that, roi luu cache lai. */
     return syncClient().api('/sync/full?_t=' + Date.now()).then(function (full) {
       data.custom_words = full.custom_words || [];
       saveCustomCache(data.custom_words);
