@@ -72,3 +72,4 @@ jobs:
           tests/test_cache_html_lookup_ranking_safe.py
           tests/test_cache_kanojo_guest_delta.py
           tests/test_audit_retention_prune.py
+          tests/test_study_state_fk_set_null_v36.py
