@@ -36,6 +36,7 @@ jobs:
           tests/test_push_delta_slim.py tests/test_sync_pull_two_devices.py
           tests/test_sync_timestamp_clamp.py
           tests/test_state_fk_poison_pill.py
+          tests/test_sync_custom_ghost_lesson.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py
