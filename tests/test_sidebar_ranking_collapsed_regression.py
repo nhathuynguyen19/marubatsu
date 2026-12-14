@@ -3,8 +3,10 @@
 Trinh tu loi 11/12/2026: thu gon sidebar thi muc con nhom Hoc bi
 margin trai day icon ra ngoai, dac biet Xep hang khong vao duoc.
 Chuan 15/12: Xep hang cap chinh ngoai #studyNavSub, co title +
-aria-label, rail thu gon hien cup + nhan nho ben duoi, trang
-/ranking khong ep mo nhom Hoc.
+aria-label, trang /ranking khong ep mo nhom Hoc.
+Sua 15/12 02:42 (Chu tich bao kem anh): rail thu gon chi hien
+icon cup can giua nhu moi muc, KHONG hien chu "Xep / hang" hai
+dong; mo rong van icon + chu mot dong.
 """
 
 from pathlib import Path
@@ -33,13 +35,22 @@ def test_collapsed_sidebar_ranking_icon_stays_inside_rail():
         "'body.sidebar-collapsed #sidebar .side-nav-item "
         "{ margin-left: 0 !important; }'"
     )
-    collapsed_tree = LAYOUT.split("Thu gon sidebar (Chu tich duyet them hinh", 1)[1]
     assert general < LAYOUT.index("Thu gon sidebar (Chu tich duyet them hinh")
-    assert 'body.sidebar-collapsed #sidebar [data-nav="ranking"]' in collapsed_tree
-    assert "flex-direction: column" in collapsed_tree
-    assert ".mb-ranking-label" in collapsed_tree
-    assert "font-size: 10px" in collapsed_tree
     assert "body.sidebar-collapsed .side-label" in LAYOUT
+    # Thu gon: nhan Xep hang an nhu moi muc (rule chung .side-label),
+    # khong rule rieng hien chu nho duoi cup, khong xep cot icon+chu.
+    assert ".mb-ranking-label { display: block" not in LAYOUT
+    assert (
+        'body.sidebar-collapsed #sidebar [data-nav="ranking"] '
+        "{ flex-direction: column" not in LAYOUT
+    )
+    # Icon can giua theo rule chung cua moi muc khi thu gon.
+    assert (
+        "'body.sidebar-collapsed .side-nav-item "
+        "{ justify-content: center;" in LAYOUT
+    )
+    # Mo rong: nhan van con trong DOM de hien icon + chu mot dong.
+    assert '<span class="side-label mb-ranking-label">Xếp hạng</span>' in SIDEBAR
 
 
 def test_ranking_page_does_not_force_study_group_open():
