@@ -50,7 +50,10 @@ def test_find_word_by_pair_and_occurrences():
     w = seed_basic()
     found = run(w.catalog.find_word_by_pair("あかるい", "あかるい"))
     assert found.id == w.w_akarui.id
-    assert run(w.catalog.find_word_by_pair("あかるい", "あかる")) is None
+    # Luật trùng chỉ theo written_form: reading lệch vẫn trả bản
+    # cùng mặt chữ (ưu tiên khớp reading, sau đó bản cũ nhất).
+    assert run(w.catalog.find_word_by_pair("あかるい", "あかる")).id == w.w_akarui.id
+    assert run(w.catalog.find_word_by_pair("あかる", "あかる")) is None
     occs = run(w.catalog.list_occurrences_of_word(w.w_akarui.id))
     assert {o.lesson_id for o in occs} == {
         w.lesson_a1_l1.id,
