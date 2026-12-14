@@ -60,6 +60,7 @@ jobs:
           tests/test_chatbot_prompt_v12_tool_schema.py
           tests/test_chatbot_render_thinking_citation.py
           tests/test_chatbot_stream_output.py
+          tests/test_chatbot_stream_terminal_thinking.py
           tests/test_chatbot_stop_partial.py
           tests/test_chatbot_thinking_stop_state.py
           tests/test_chatbot_provider_429_503.py tests/test_chatbot_citation_history_restore.py
