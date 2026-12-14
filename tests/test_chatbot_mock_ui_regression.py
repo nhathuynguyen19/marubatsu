@@ -64,7 +64,8 @@ def test_theme_tokens_dark_minimal_no_old_amber():
 
 def test_orb_bubble_modal_sidebar_sessions_context():
     for needle in [
-        "chatbot-mascot.gif",
+        "chatbot-mascot-idle.gif",
+        "chatbot-mascot-working.gif",
         "mb-orb-orbit",
         "is-processing",
         "is-new",
@@ -93,7 +94,7 @@ def test_orb_bubble_modal_sidebar_sessions_context():
 def test_mobile_tabbar_chatbot_kana_in_study_menu():
     assert 'href="/chatbot" data-nav="chatbot"' in BOTTOM
     assert "mb-chat-tab" in BOTTOM
-    assert "chatbot-mascot.gif" in BOTTOM
+    assert "chatbot-mascot-idle.gif" in BOTTOM
     assert "mb-tab-new-badge" in BOTTOM
     assert "min-height:48px;min-width:44px" in BOTTOM
     assert "prefers-reduced-motion:reduce" in BOTTOM
