@@ -118,7 +118,7 @@ def test_register_limited_after_5(client):
             json={
                 "username": f"new{i}",
                 "email": f"new{i}@example.com",
-                "password": "password123",
+                "password": "MatKhau123!",
                 "name": "New",
                 "captcha": solve_captcha(client),
                 "consent": True,
@@ -131,7 +131,7 @@ def test_register_limited_after_5(client):
             json={
                 "username": "new5",
                 "email": "new5@example.com",
-                "password": "password123",
+                "password": "MatKhau123!",
                 "name": "New",
                 "captcha": solve_captcha(client),
                 "consent": True,
