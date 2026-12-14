@@ -4445,7 +4445,7 @@
       else if (curLesson && loadErrors[curLesson.id]) emptyMessage = "Không tải được từ bài " + curLesson.name + " — kiểm tra mạng rồi chọn lại bài.";
       else emptyMessage = selectedLessonIds.length > 1 ? "Các bài đã chọn chưa có từ." : "Bài này chưa có từ.";
       setStatus(queueDetermined ? emptyMessage : "Đang tải dữ liệu học…");
-      var wf0 = $("wordForm"); if (wf0) wf0.textContent = "";
+      var wf0 = $("wordForm"); if (wf0) { wf0.textContent = ""; wf0.style.visibility = ""; }
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
@@ -4512,6 +4512,8 @@
       }
     }
     renderReadingLine(); // dong cach doc – romaji – nghia an mac dinh (hinh duyet 12:54); nut "Lat lai" cho xem truoc khi chua cham (anh 19:04)
+    gateWordFormKleeFont(w); // khong flash font cu khi Next qua subset chua tai
+    preloadUpcomingKleeFonts(); // nap nen subset cac tu ke tiep trong hang doi
     resetGradeUI(); // tu moi: huy hieu khoi phuc tu gradeCache, hang nut cham hien lai (bo nut theo ever_known), nut next ve binh thuong
     updateNavButtons();
     document.querySelectorAll(".grade-btn").forEach(function (b) { b.disabled = false; });
@@ -5793,6 +5795,65 @@
       });
     });
     return chain.catch(function () {});
+  }
+  /* FOUT Klee One khi Next (Chủ tịch báo 01:46 15/12/2026): subset
+   * unicode-range của từ kế tiếp chưa tải/parse nên font-display swap
+   * hiện fallback vài mili giây rồi mới áp Klee One. Preload nền cách
+   * viết/cách đọc của từ hiện tại + các từ kế tiếp trong hàng đợi
+   * (document.fonts.load theo đúng chữ, dedupe; phần còn lại nạp idle
+   * theo lô) và cổng hiện #wordForm khi font của từ chưa sẵn: ẩn chữ
+   * thay vì hiện font sai, trần chờ 250ms để mạng chậm/lỗi font không
+   * chặn học, token chống lượt chờ của từ cũ ghi đè từ mới. */
+  var kleePreloadedText = {};
+  function kleeLoadText(text) {
+    if (!text || !document.fonts || !document.fonts.load) return Promise.resolve();
+    if (kleePreloadedText[text]) return kleePreloadedText[text];
+    var p;
+    try { p = document.fonts.load('600 36px "Klee One"', text).catch(function () {}); }
+    catch (e) { p = Promise.resolve(); }
+    kleePreloadedText[text] = p;
+    return p;
+  }
+  function preloadUpcomingKleeFonts(count) {
+    if (!document.fonts || !document.fonts.load) return;
+    count = count || 12;
+    var i, w;
+    for (i = 0; i <= count && (curIdx + i) < words.length; i++) {
+      w = words[curIdx + i];
+      if (!w) continue;
+      if (w.written_form) kleeLoadText(String(w.written_form));
+      if (w.reading) kleeLoadText(String(w.reading));
+    }
+    var rest = [];
+    for (i = curIdx + count + 1; i < words.length; i++) {
+      w = words[i];
+      if (w && w.written_form) rest.push(String(w.written_form));
+      if (w && w.reading) rest.push(String(w.reading));
+    }
+    if (!rest.length) return;
+    var idle = window.requestIdleCallback
+      ? function (fn) { window.requestIdleCallback(fn, { timeout: 2000 }); }
+      : function (fn) { setTimeout(fn, 200); };
+    var step = function () {
+      rest.splice(0, 24).forEach(function (t) { kleeLoadText(t); });
+      if (rest.length) idle(step);
+    };
+    idle(step);
+  }
+  var kleeGateSeq = 0;
+  function gateWordFormKleeFont(w) {
+    var wf = $("wordForm");
+    if (!wf || !w) return;
+    if (!document.fonts || !document.fonts.check || !document.fonts.load) return;
+    var text = frontWrittenForm(w) + (w.reading || "");
+    var ready = true;
+    try { ready = document.fonts.check('600 36px "Klee One"', text); } catch (e) { ready = true; }
+    if (ready) { wf.style.visibility = ""; return; }
+    var seq = ++kleeGateSeq;
+    wf.style.visibility = "hidden";
+    var show = function () { if (seq === kleeGateSeq) wf.style.visibility = ""; };
+    kleeLoadText(text).then(show);
+    setTimeout(show, 250);
   }
   /* (d) Chặn iframe ẩn tải lại dữ liệu — hoãn fetch tới khi nhận
    * marubatsu:view-shown (mẫu trang Tra cứu, lookup/index.html). Trang Học
