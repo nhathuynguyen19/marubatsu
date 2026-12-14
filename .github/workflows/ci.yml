@@ -66,3 +66,9 @@ jobs:
           tests/test_grammar_progressive_regression.py
           tests/test_search_unicode_regression.py
           tests/test_sync_full_cache_version.py
+          tests/test_profile_display_name_regression.py
+          tests/test_sw_precache.py tests/test_sidebar_state.py
+          tests/test_kana_long_cache_regression.py
+          tests/test_cache_html_lookup_ranking_safe.py
+          tests/test_cache_kanojo_guest_delta.py
+          tests/test_audit_retention_prune.py
