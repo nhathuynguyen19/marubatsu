@@ -80,3 +80,5 @@ jobs:
           tests/test_sync_banner_2step_regression.py
           tests/test_sync_modal_trusted_device.py
           tests/test_study_state_fk_set_null_v36.py
+          tests/test_admin_audit.py tests/test_admin_foundations.py
+          tests/test_admin_grammar_delete.py
