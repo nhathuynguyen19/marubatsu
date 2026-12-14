@@ -132,7 +132,7 @@
       <!-- Search + lọc danh sách đã lưu (việc 15): tìm chuỗi con trong cache
            (module search chung), lọc theo khóa/bài đã chọn ở trên -->
       <div class="flex flex-wrap items-center gap-2 mt-4">
-        <input id="listSearch" type="text" placeholder="Tìm trong từ đã lưu (kanji, kana, romaji, nghĩa)…" autocomplete="off" class="flex-1 min-w-[220px] h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        <input id="listSearch" type="text" aria-label="Tìm trong từ đã lưu" placeholder="Tìm trong từ đã lưu (kanji, kana, romaji, nghĩa)…" autocomplete="off" class="flex-1 min-w-[220px] h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
         <span id="filterCount" class="hidden text-xs text-gray-500 dark:text-gray-400 shrink-0"></span>
       </div>
 
@@ -158,9 +158,9 @@
           <div class="paper-lines pl-[48px] md:pl-[88px] pr-3 md:pr-8 pb-2">
             <!-- Dòng nhập (khóa khi chưa chọn đủ khóa + bài — việc 15) -->
             <div class="cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-              <input id="inWord" type="text" placeholder="Viết từ mới vào đây..." autocomplete="off" disabled class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
-              <input id="inReading" type="text" placeholder="cách đọc" autocomplete="off" disabled class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
-              <input id="inMeaning" type="text" placeholder="nghĩa" autocomplete="off" disabled class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inWord" type="text" aria-label="Từ mới" placeholder="Viết từ mới vào đây..." autocomplete="off" disabled class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
+              <input id="inReading" type="text" aria-label="Cách đọc" placeholder="cách đọc" autocomplete="off" disabled class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inMeaning" type="text" aria-label="Nghĩa" placeholder="nghĩa" autocomplete="off" disabled class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
             </div>
             <!-- Từ đã lưu (tai tu API GET /custom-words) -->
             <div id="savedList"></div>
@@ -1387,9 +1387,10 @@
     btn.classList.add('active');
     btn.innerHTML = CHECK_SVG;
     btn.title = 'Lưu';
-    spans.forEach(function(sp){
+    spans.forEach(function(sp, idx){
       var inp = document.createElement('input');
       inp.type = 'text';
+      inp.setAttribute('aria-label', ['Từ', 'Cách đọc', 'Nghĩa'][idx] || 'Sửa từ');
       inp.value = sp.textContent;
       inp.className = sp.className.replace(' truncate', '') + ' w-full min-w-0 bg-transparent border-0 p-0';
       inp.addEventListener('keydown', function(e){
