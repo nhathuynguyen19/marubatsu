@@ -1,8 +1,8 @@
-"""Regression: bang mau 1 cho thanh/so tien do Hoc (Chu tich duyet 14/12).
+"""Regression: rollback bang mau 1 #672 (Chu tich dinh chinh 21:33 14/12).
 
-Port nguyen 7 rule cua feat-palette-1 (3d36797): thanh tien do pastel
-hong/vang/mint, so lieu toi cung tong; so lieu sang giu nguyen dam.
-Khoa ca source Study va generated de khong lech khi rebuild.
+Mau cu nhin ro hon: thanh tien do do/vang/xanh bao hoa, so lieu toi
+tuong ung, so lieu sang giu dam. Khoa ca source Study va generated
+de palette-1 pastel khong quay lai khi rebuild/deploy.
 """
 from pathlib import Path
 
@@ -11,16 +11,6 @@ FILES = [
     ROOT / "frontend/src/content/study/index.html",
     ROOT / "frontend/index.html",
     ROOT / "frontend/content-only/study.html",
-]
-
-PALETTE1_RULES = [
-    ".bar-due { background-color: #E58A8A; }",
-    ".bar-half { background-color: #E7C46A; }",
-    ".bar-known { background-color: #7DD3A7; }",
-    ".dark .stat-known-num { color: #7DD3A7; }",
-    ".dark .stat-half-num { color: #E7C46A; }",
-    ".dark .stat-due-num { color: #E58A8A; }",
-    ".dark .stat-total-num { color: #E5E7EB; }",
 ]
 
 OLD_RULES = [
@@ -33,6 +23,16 @@ OLD_RULES = [
     ".dark .stat-total-num { color: #D1D5DB; }",
 ]
 
+PALETTE1_RULES = [
+    ".bar-due { background-color: #E58A8A; }",
+    ".bar-half { background-color: #E7C46A; }",
+    ".bar-known { background-color: #7DD3A7; }",
+    ".dark .stat-known-num { color: #7DD3A7; }",
+    ".dark .stat-half-num { color: #E7C46A; }",
+    ".dark .stat-due-num { color: #E58A8A; }",
+    ".dark .stat-total-num { color: #E5E7EB; }",
+]
+
 LIGHT_NUMBERS_KEPT = [
     ".stat-known-num { color: #15803D; }",
     ".stat-half-num { color: #B45309; }",
@@ -41,12 +41,12 @@ LIGHT_NUMBERS_KEPT = [
 ]
 
 
-def test_progress_bars_and_dark_numbers_use_palette1():
+def test_progress_bars_and_dark_numbers_use_old_colors():
     for f in FILES:
         s = f.read_text(encoding="utf-8")
-        for rule in PALETTE1_RULES:
-            assert rule in s, (f, rule)
         for rule in OLD_RULES:
+            assert rule in s, (f, rule)
+        for rule in PALETTE1_RULES:
             assert rule not in s, (f, rule)
 
 
