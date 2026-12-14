@@ -100,6 +100,12 @@ class RankingRecorder:
     def _add(self, **kw) -> None:
         self._session.add(RankingEvent(**kw))
 
+    async def has_grade_event(
+        self, user_id: UUID, client_event_id: str
+    ) -> bool:
+        """Event chấm này đã ghi chưa (retry cùng client_event_id)."""
+        return await self._exists(f"grade:{user_id}:{client_event_id}")
+
     async def record_grade(
         self,
         *,
