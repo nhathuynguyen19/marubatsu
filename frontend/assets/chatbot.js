@@ -4586,12 +4586,12 @@
 .mb-suggestions{max-width:780px;margin:0 auto 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .mb-suggestions[hidden]{display:none}
 .mb-suggestions-loading{font-size:11px;font-weight:600;color:var(--mb-ink3);margin-right:2px}
-#mbChatPanel .mb-suggestion-chip{appearance:none;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--mb-suggestion-border);background:var(--mb-surface);color:var(--mb-ink);border-radius:12px;padding:6px 10px;font:inherit;font-size:11.5px;font-style:italic;line-height:1.3;text-align:left;cursor:pointer;max-width:100%;overflow-wrap:anywhere;transition:background-color .14s ease,transform .14s ease}
+#mbChatPanel .mb-suggestion-chip{appearance:none;display:inline-flex;align-items:center;min-height:28px;border:1px solid var(--mb-suggestion-border);background:var(--mb-surface);color:var(--mb-ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:11.5px;font-style:italic;line-height:1.25;text-align:left;cursor:pointer;max-width:100%;overflow-wrap:anywhere;transition:background-color .14s ease,transform .14s ease}
 @media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover:not(:disabled):not(.is-pressed){background:var(--mb-surface2)}}
 #mbChatPanel .mb-suggestion-chip:active:not(:disabled),#mbChatPanel .mb-suggestion-chip.is-pressed{background:var(--mb-surface3);transform:translateY(1px) scale(.985)}
 #mbChatPanel .mb-suggestion-chip:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
 #mbChatPanel .mb-suggestion-chip:disabled{opacity:.55;cursor:default}
-@media(max-width:640px){.mb-suggestions{align-items:flex-start}#mbChatPanel .mb-suggestion-chip{flex:1 1 100%}}
+@media(max-width:640px){.mb-suggestions{align-items:flex-start}#mbChatPanel .mb-suggestion-chip{flex:0 1 auto}}
 @media(prefers-reduced-motion:reduce){#mbChatPanel .mb-suggestion-chip{transition:none}#mbChatPanel .mb-suggestion-chip:active:not(:disabled),#mbChatPanel .mb-suggestion-chip.is-pressed{transform:none}}
 .mb-composer{max-width:780px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
 .mb-composer textarea{flex:1;min-width:0;min-height:44px;font:inherit;font-size:14.5px;resize:none;overflow-y:hidden;max-height:120px;border:1px solid var(--mb-line2);border-radius:16px;padding:10px 14px;background:var(--mb-bg);color:var(--mb-ink)}
