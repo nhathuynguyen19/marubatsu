@@ -1705,13 +1705,23 @@
     return lines2.join('\n');
   }
 
-  function citations(hits, question) {
+  function citations(hits, question, answer) {
     // n = so thu tu trong CONTEXT gui model, de [n] model ghi khop
     // dung marker so hien tren giao dien.
     var pool = (hits || []).map(function (h, i) {
       return { hit: h, n: i + 1 };
     });
-    if (question && analyzeQuestion(question).translation) {
+    // Dap an da trich [n] that: giu dung cac nguon do lam chip,
+    // khong de bo loc loai/slice cat mat nguon model da dung.
+    var citedNums = {};
+    (String(answer || '').match(/\[(\d+)\]/g) || []).forEach(function (m) {
+      citedNums[Number(m.slice(1, -1))] = 1;
+    });
+    var citedPool = pool.filter(function (entry) {
+      return citedNums[entry.n];
+    });
+    if (citedPool.length) pool = citedPool;
+    if (!citedPool.length && question && analyzeQuestion(question).translation) {
       // Dich cau: dan chung gon 3 muc dung that (mau + nen + tu),
       // khong do ca context thanh dan chung.
       var picked = [], types = {};
@@ -1776,7 +1786,7 @@
       });
       pool = picked;
     }
-    if (question && !analyzeQuestion(question).translation) {
+    if (!citedPool.length && question && !analyzeQuestion(question).translation) {
       var cls2 = classifyQuestion(question);
       var tops2 = CATEGORY_TOP_TYPES[cls2.category] || [];
       var preferred = pool.filter(function (entry) {
@@ -1873,22 +1883,93 @@
       .trim();
   }
 
-  /* Model ghi ma nguon tho [grammar:g-...]/[word:...] thay vi [n]:
-   * he thong bien thanh marker so [n] theo dung thu tu hits de
-   * client gan trich dan nho bam duoc tu ban ghi that. Ma khong
-   * ton tai: bo marker tho, giu dap an, canh bao tieng Viet. */
+  /* Model ghi ma nguon tho [grammar:g-...]/[word:...], ma tran
+   * foundation:UUID hoac link Markdown noi bo kem UUID/query thay
+   * vi [n]: he thong bien thanh marker so [n] theo dung thu tu
+   * hits de client gan trich dan nho bam duoc tu ban ghi that,
+   * khong lo UUID/query tho. Ma khong ton tai: bo marker tho, giu
+   * dap an + nhan, canh bao tieng Viet. Link noi bo chung (khong
+   * phai ban ghi) giu dang Markdown de renderer lam chip link;
+   * link ngoai chi con nhan. */
+  function sourceIdFromInternalUrl(url) {
+    var m = /^\/(foundations|grammar|lookup|study|kanji)(?:\?([^#\s]*))?/
+      .exec(String(url || ''));
+    if (!m) return '';
+    var params = {};
+    (m[2] || '').split('&').forEach(function (pair) {
+      var eq = pair.indexOf('=');
+      if (eq < 1) return;
+      try {
+        params[pair.slice(0, eq)] =
+          decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' '));
+      } catch (e) { params[pair.slice(0, eq)] = pair.slice(eq + 1); }
+    });
+    if (m[1] === 'foundations' && params.id) return 'foundation:' + params.id;
+    if (m[1] === 'grammar' && params.id) return 'grammar:' + params.id;
+    if ((m[1] === 'lookup' || m[1] === 'study') && params.word) {
+      return 'word:' + params.word;
+    }
+    if (m[1] === 'kanji' && params.q) return 'kanji:' + params.q;
+    return '';
+  }
+  function extractSourceIds(text) {
+    var ids = [], seen = {};
+    function push(id) {
+      id = String(id || '').replace(/\.+$/, '');
+      if (id && !seen[id]) { seen[id] = 1; ids.push(id); }
+    }
+    var re = /\[[^\]\n]*\]\((\/[^)\s]+)\)|(\/(?:foundations|grammar|lookup|study|kanji)\?[^\s)\]]+)|\b((?:grammar|word|kanji|foundation|personal|lesson|course):[^\s\])}>,;]+)/gi;
+    var m;
+    while ((m = re.exec(String(text || '')))) {
+      push(m[3] || sourceIdFromInternalUrl(m[1] || m[2]));
+    }
+    return ids;
+  }
   function normalizeSourceMarkers(text, hits, badCites) {
     var byId = {};
     (hits || []).forEach(function (h, i) {
       if (h && h.doc && h.doc.id) byId[h.doc.id] = i + 1;
     });
-    return String(text || '').replace(
-      /\[\s*(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\s*\]/gi,
-      function (m, id) {
-        if (byId[id]) return '[' + byId[id] + ']';
-        if (badCites && badCites.indexOf(id) === -1) badCites.push(id);
-        return '';
-      });
+    function marker(id) {
+      id = String(id || '').replace(/\.+$/, '');
+      if (byId[id]) return '[' + byId[id] + ']';
+      if (badCites && badCites.indexOf(id) === -1) badCites.push(id);
+      return '';
+    }
+    var keptLinks = [];
+    var out = String(text || '')
+      .replace(/\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+        function (m, label, url) {
+          var id = sourceIdFromInternalUrl(url);
+          if (id) {
+            var mk = marker(id);
+            return label.trim() + (mk ? ' ' + mk : '');
+          }
+          if (/^\/(?!\/)/.test(url)) {
+            keptLinks.push(m);
+            return '\uE000' + (keptLinks.length - 1) + '\uE001';
+          }
+          return label;
+        })
+      .replace(
+        /\[\s*(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\s*\]/gi,
+        function (m, id) { return marker(id); })
+      .replace(/\/(?:foundations|grammar|lookup|study|kanji)\?[^\s)\]]+/g,
+        function (m) {
+          var id = sourceIdFromInternalUrl(m);
+          return id ? marker(id) : '';
+        })
+      .replace(
+        /\b((?:grammar|word|kanji|foundation|personal|lesson|course):[^\s\])}>,;]+)/gi,
+        function (m, id) {
+          var dots = (id.match(/\.+$/) || [''])[0];
+          return marker(id) + dots;
+        })
+      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '')
+      .replace(/(\[\d+\])(?:[ \t]*\1)+/g, '$1');
+    return out.replace(/\uE000(\d+)\uE001/g, function (m, i) {
+      return keptLinks[Number(i)] || '';
+    });
   }
 
   /* Cau tieng Nhat thieu dong kana/romaji (prompt yeu cau nhung
@@ -1901,6 +1982,8 @@
     var kanjiRe = /[\u3400-\u9fff]/;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].replace(/\[\d+\]/g, '').replace(/\*\*/g, '').trim();
+      // Dong bang Markdown: khong chen kana/romaji vao giua bang.
+      if (line.indexOf('|') !== -1) continue;
       if (!jpRe.test(line) || !kanjiRe.test(line)) continue;
       // Dong kana/romaji da co ngay sau thi khong nhan doi.
       var next = (lines[i + 1] || '').trim();
@@ -2841,6 +2924,7 @@
       .replace(/^["“”']|["“”']$/g, '').replace(/\s+/g, ' ').trim();
     if (!s || s.length > 140) return '';
     if (/(https?:\/\/|system prompt|api key|password|mật khẩu)/i.test(s)) return '';
+    if (/\[[^\]]+\]\([^)]+\)|\b(?:grammar|word|kanji|foundation|personal|lesson|course):|\/[a-z-]+\?|\||[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(s)) return '';
     return s;
   }
   function sanitizeSuggestions(input, fallback) {
@@ -3041,6 +3125,8 @@
     hasForeignJapanese: hasForeignJapanese, validateAnswer: validateAnswer,
     sanitizeAnswer: sanitizeAnswer, stripThink: stripThink,
     normalizeSourceMarkers: normalizeSourceMarkers,
+    extractSourceIds: extractSourceIds,
+    sourceIdFromInternalUrl: sourceIdFromInternalUrl,
     ensureKanaLine: ensureKanaLine, conversationKind: conversationKind,
     finalFallbackAnswer: finalFallbackAnswer,
     OUTSIDE_LABEL: OUTSIDE_LABEL, isOutsideAnswer: isOutsideAnswer,
@@ -3847,6 +3933,14 @@
 .mb-answer .mb-md-list{margin:4px 0;padding-left:20px;white-space:normal}
 .mb-answer .mb-md-list li{margin:2px 0}
 .mb-answer .mb-md-code{font-family:ui-monospace,monospace;font-size:13px;background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:6px;padding:0 5px}
+.mb-answer .mb-md-table-wrap{overflow-x:auto;max-width:100%;margin:8px 0;border:1px solid var(--mb-line);border-radius:10px;background:var(--mb-surface);white-space:normal;-webkit-overflow-scrolling:touch}
+.mb-answer .mb-md-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:13.5px;line-height:1.45}
+.mb-answer .mb-md-table th,.mb-answer .mb-md-table td{padding:7px 10px;border-bottom:1px solid var(--mb-line);border-right:1px solid var(--mb-line);text-align:left;vertical-align:top;max-width:280px;overflow-wrap:anywhere}
+.mb-answer .mb-md-table th{background:var(--mb-soft);font-weight:700}
+.mb-answer .mb-md-table th:last-child,.mb-answer .mb-md-table td:last-child{border-right:0}
+.mb-answer .mb-md-table tbody tr:last-child td{border-bottom:0}
+.mb-answer .mb-md-link{display:inline-flex;align-items:center;min-height:24px;padding:1px 9px;border:1px solid var(--mb-softline);border-radius:999px;background:var(--mb-soft);color:var(--mb-accent);text-decoration:none;font-size:13px;font-weight:600;line-height:1.35;vertical-align:middle}
+.mb-answer .mb-md-link:hover,.mb-answer .mb-md-link:focus-visible{background:var(--mb-surface3);outline:2px solid var(--mb-accent);outline-offset:1px}
 .mb-disclosure{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);overflow:hidden;width:100%}
 .mb-disclosure>button.d-head{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 12px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px}
 .mb-disclosure>button.d-head:hover{background:var(--mb-surface2)}
@@ -4313,10 +4407,9 @@ body.mb-chat-modal-open{overflow:hidden}
        * chi muc vao hitDocs truoc sanitize de marker thanh chip
        * trich dan + bo sung kana duoc, khong bao ma sai. */
       function absorbCited(raw) {
-        var ids = String(raw || '').match(
-          /\[(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\]/gi) || [];
-        ids.forEach(function (m) {
-          var id = m.replace(/^\[(?:source\s*:\s*)?/i, '').replace(/\]$/, '');
+        // Gom ca ma trong ngoac, ma tran foundation:UUID va link
+        // Markdown noi bo kem id de chip trich dan bam dung dich.
+        extractSourceIds(raw).forEach(function (id) {
           if (hitDocs[id]) return;
           var doc = ((index && index.docs) || []).concat(pDocs)
             .filter(function (d) { return d.id === id; })[0];
@@ -4378,7 +4471,13 @@ body.mb-chat-modal-open{overflow:hidden}
       return round(0).then(function (answer) {
         finishTimer();
         var hits = Object.keys(hitDocs).map(function (k) { return hitDocs[k]; });
-        if (hits.length && !relevant(hits, question, index)) hits = [];
+        var hasCitedHit = (String(answer).match(/\[(\d+)\]/g) || [])
+          .some(function (m) {
+            var n = Number(m.slice(1, -1));
+            return n >= 1 && n <= hits.length;
+          });
+        if (hits.length && !hasCitedHit &&
+            !relevant(hits, question, index)) hits = [];
         if (!usableModelAnswer(answer)) {
           // Provider van khong tra cau dung duoc sau luot ep cuoi:
           // bao loi goi model trung thuc, khong template/an.
@@ -4390,7 +4489,7 @@ body.mb-chat-modal-open{overflow:hidden}
           return true;
         }
         var outside = (!hits.length && classifyQuestion(question).category !== 'out_of_scope') || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1;
-        var cites = hits.length ? citations(hits, question) : [];
+        var cites = hits.length ? citations(hits, question, answer) : [];
         renderAnswerWithCites(thinking, answer, cites);
         appendCites(thinking, cites, answer);
         if (outside && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
@@ -4483,10 +4582,7 @@ body.mb-chat-modal-open{overflow:hidden}
               return r.json();
             }).then(function (json) {
               var rawLegacy = parseProviderResponse(json);
-              var ids = String(rawLegacy || '').match(
-                /\[(?:source\s*:\s*)?((?:grammar|word|kanji|foundation|personal|lesson|course):[^\]\s]+)\]/gi) || [];
-              ids.forEach(function (m) {
-                var id = m.replace(/^\[(?:source\s*:\s*)?/i, '').replace(/\]$/, '');
+              extractSourceIds(rawLegacy).forEach(function (id) {
                 if (hits.some(function (h) { return h.doc.id === id; })) return;
                 var doc = ((index && index.docs) || [])
                   .filter(function (d) { return d.id === id; })[0];
@@ -4500,7 +4596,7 @@ body.mb-chat-modal-open{overflow:hidden}
           }
           function showAnswer(answer, outside) {
             if (outside) answer = ensureOutsideLabel(answer);
-            if (index && hits.length) cites = citations(hits, question);
+            if (index && hits.length) cites = citations(hits, question, answer);
             renderAnswerWithCites(thinking, answer, cites);
             appendCites(thinking, cites, answer);
             if ((outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
@@ -4577,26 +4673,73 @@ body.mb-chat-modal-open{overflow:hidden}
    * trich dan [n] thanh chip nho bam duoc. */
   function appendInline(parent, text, byN) {
     var parts = String(text).split(
-      /(\[\d+\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g);
+      /(\[[^\]\n]+\]\([^)\s]+\)|\[\d+\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\b(?:grammar|word|kanji|foundation|personal|lesson|course):[^\s\])}>,;]+|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi);
     parts.forEach(function (part) {
       if (!part) return;
+      var link = /^\[([^\]\n]+)\]\(([^)\s]+)\)$/.exec(part);
       var m = /^\[(\d+)\]$/.exec(part);
       var cite = m ? byN[Number(m[1])] : null;
-      // Marker khong co dan chung that (vd canh bao [99]) giu
-      // nguyen dang chu o nhanh text ben duoi, khong xoa lang.
-      if (cite && cite.href) {
+      if (link) {
+        // Link noi bo thanh chip nho bam dung dich, khong hien
+        // query/UUID tho; link ngoai/unsafe chi con nhan chu.
+        if (/^\/(?!\/)/.test(link[2])) {
+          var a = el('a', 'mb-md-link');
+          a.href = link[2];
+          appendInline(a, link[1], byN);
+          parent.appendChild(a);
+        } else {
+          appendInline(parent, link[1], byN);
+        }
+      } else if (cite && cite.href) {
+        // Marker khong co dan chung that (vd canh bao [99]) giu
+        // nguyen dang chu o nhanh text ben duoi, khong xoa lang.
         parent.appendChild(document.createTextNode(' '));
         parent.appendChild(citeMarker(cite));
       } else if (/^\*\*[^*]+\*\*$/.test(part)) {
-        parent.appendChild(el('strong', null, part.slice(2, -2)));
+        var strong = el('strong');
+        appendInline(strong, part.slice(2, -2), byN);
+        parent.appendChild(strong);
       } else if (/^\*[^*\n]+\*$/.test(part)) {
-        parent.appendChild(el('em', null, part.slice(1, -1)));
+        var em = el('em');
+        appendInline(em, part.slice(1, -1), byN);
+        parent.appendChild(em);
       } else if (/^`[^`\n]+`$/.test(part)) {
-        parent.appendChild(el('code', 'mb-md-code', part.slice(1, -1)));
+        var codeText = part.slice(1, -1);
+        if (!/^(?:grammar|word|kanji|foundation|personal|lesson|course):/i
+              .test(codeText) &&
+            !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(codeText)) {
+          parent.appendChild(el('code', 'mb-md-code', codeText));
+        }
+      } else if (/^(?:grammar|word|kanji|foundation|personal|lesson|course):/i
+                   .test(part) ||
+                 /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+                   .test(part)) {
+        // Dap an cu da luu con ma nguon tran/UUID: khong hien lai.
+        return;
       } else {
         parent.appendChild(document.createTextNode(part));
       }
     });
+  }
+  function splitTableRow(line) {
+    var s = String(line || '').trim()
+      .replace(/\\\|/g, '\uE002')
+      .replace(/^\|/, '').replace(/\|$/, '');
+    return s.split('|').map(function (cell) {
+      return cell.replace(/\uE002/g, '|').trim();
+    });
+  }
+  function tableAligns(line, count) {
+    if (String(line || '').indexOf('-') === -1) return null;
+    var cells = splitTableRow(line);
+    if (cells.length !== count) return null;
+    var aligns = [];
+    for (var i = 0; i < cells.length; i++) {
+      if (!/^:?-{1,}:?$/.test(cells[i])) return null;
+      aligns.push(/^:-+:$/.test(cells[i]) ? 'center'
+        : /^-+:$/.test(cells[i]) ? 'right' : 'left');
+    }
+    return aligns;
   }
   function renderAnswerWithCites(msgEl, answer, cites) {
     msgEl.textContent = '';
@@ -4604,7 +4747,49 @@ body.mb-chat-modal-open{overflow:hidden}
     cites.forEach(function (c) { byN[c.n] = c; });
     var lines = String(answer || '').split('\n');
     var list = null;
-    lines.forEach(function (line, idx) {
+    for (var idx = 0; idx < lines.length; idx++) {
+      var line = lines[idx];
+      // Bang Markdown: dong tieu de chua | + dong phan cach
+      // |---|---| thanh bang that cuon ngang tren mobile, khong
+      // hien nguyen |---| va khong tran ngang trang.
+      var headerCells = line.indexOf('|') !== -1
+        ? splitTableRow(line) : null;
+      var aligns = headerCells && idx + 1 < lines.length
+        ? tableAligns(lines[idx + 1], headerCells.length) : null;
+      if (headerCells && headerCells.length >= 2 && aligns) {
+        list = null;
+        if (idx > 0) msgEl.appendChild(document.createTextNode('\n'));
+        var wrap = el('div', 'mb-md-table-wrap');
+        var table = el('table', 'mb-md-table');
+        var thead = el('thead'), headRow = el('tr');
+        headerCells.forEach(function (cell, ci) {
+          var th = el('th');
+          th.style.textAlign = aligns[ci];
+          appendInline(th, cell, byN);
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+        var tbody = el('tbody');
+        idx += 2;
+        for (; idx < lines.length; idx++) {
+          if (!lines[idx].trim() || lines[idx].indexOf('|') === -1) break;
+          var cells = splitTableRow(lines[idx]);
+          var tr = el('tr');
+          for (var ci = 0; ci < headerCells.length; ci++) {
+            var td = el('td');
+            td.style.textAlign = aligns[ci];
+            appendInline(td, cells[ci] || '', byN);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        idx -= 1;
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        msgEl.appendChild(wrap);
+        continue;
+      }
       var bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
       var heading = /^\s*#{1,4}\s+(.*)$/.exec(line);
       if (bullet) {
@@ -4615,7 +4800,7 @@ body.mb-chat-modal-open{overflow:hidden}
         var li = el('li');
         appendInline(li, bullet[1], byN);
         list.appendChild(li);
-        return;
+        continue;
       }
       list = null;
       if (idx > 0) msgEl.appendChild(document.createTextNode('\n'));
@@ -4626,7 +4811,7 @@ body.mb-chat-modal-open{overflow:hidden}
       } else {
         appendInline(msgEl, line, byN);
       }
-    });
+    }
   }
   function appendCites(msgEl, cites, answer) {
     if (!cites.length) return;
