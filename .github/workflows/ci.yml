@@ -136,7 +136,7 @@ jobs:
           tests/test_logout_dropdown_feedback_regression.py
           tests/test_feedback_context_admin.py
           tests/test_admin_audit.py tests/test_admin_foundations.py
-          tests/test_admin_grammar_delete.py
+          tests/test_admin_grammar_delete.py tests/test_admin_word_background_regression.py
           tests/test_catalog_cache.py tests/test_catalog_cache_step2.py
           tests/test_catalog_cache_step3.py tests/test_catalog_kanji_characters.py
           tests/test_catalog_lessons_ram.py tests/test_catalog_per_lesson_ram.py
