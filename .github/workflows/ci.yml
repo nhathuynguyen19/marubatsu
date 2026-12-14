@@ -59,3 +59,4 @@ jobs:
           tests/test_search_unicode_regression.py
           tests/test_audit_retention_prune.py
           tests/test_catalog_full_grammar_examples.py
+          tests/test_sync_full_cache_version.py
