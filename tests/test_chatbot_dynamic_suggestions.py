@@ -127,8 +127,8 @@ def test_ui_exact_sequence_and_local_only_history_contract():
     # Sau dap an: uu tien goi y model gui kem, thieu moi goi rieng.
     assert "setSuggestions(state.pendingSuggestions, 'model-followup')" in SRC
     assert "refreshSuggestions('after-answer')" in SRC
-    assert "captureAnswerSuggestions(rawAnswer)" in SRC
-    assert "captureAnswerSuggestions(rawLegacy)" in SRC
+    assert "captureAnswerSuggestions(rawAnswer, run)" in SRC
+    assert "captureAnswerSuggestions(rawLegacy, run)" in SRC
     # Lich su chi localStorage; ham ghi khong fetch/API Marubatsu.
     remember = SRC.split("function rememberLocalHistory", 1)[1] \
         .split("function currentFilterSnapshot", 1)[0]
