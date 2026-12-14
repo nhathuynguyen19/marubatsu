@@ -109,6 +109,16 @@ _WRITE_MODES = (None, "guide", "free")
 # là luật cũ (mặc định, giữ nguyên hành vi); "merge" là luật gộp
 # theo từng trường, chỉ dùng cho lần đồng bộ lúc đăng nhập qua modal.
 _PUSH_MODES = ("newer_wins", "merge")
+# Lệch giờ client tối đa được tin khi làm mốc gộp (progress/state):
+# mốc tương lai xa hơn server + 5 phút bị kẹp về trần này, tránh
+# đồng hồ máy lệch thắng newer-wins vĩnh viễn.
+_CLIENT_CLOCK_SKEW = timedelta(minutes=5)
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _clamp_client_stamp(stamp: datetime) -> datetime:
+    ceiling = datetime.now(timezone.utc) + _CLIENT_CLOCK_SKEW
+    return ceiling if stamp > ceiling else stamp
 
 
 @dataclass
@@ -508,6 +518,20 @@ class DefaultSyncService(ServiceBase):
             self._validate_progress_item(item)
         for item in states:
             self._validate_state_item(item)
+        if pull_since is not None:
+            if pull_since.tzinfo is None:
+                raise ValidationError(
+                    "pull_since phải có múi giờ (vd ...Z)"
+                )
+            if pull_since > (
+                datetime.now(timezone.utc) + _CLIENT_CLOCK_SKEW
+            ):
+                # Watermark hợp lệ lấy từ server_now của response
+                # trước nên không thể vượt giờ server + lệch nhỏ;
+                # tương lai xa là watermark nhiễm độc (đồng hồ máy
+                # lệch) — pull lại từ epoch để heal toàn bộ một lần
+                # thay vì trả rỗng và bỏ sót thay đổi máy khác.
+                pull_since = _EPOCH
         # Từ bổ sung local của khách: tạo hoặc khớp cặp đã có,
         # ánh xạ client_id sang id server cho tiến độ kèm theo.
         id_map: dict[UUID, UUID] = {}
@@ -652,9 +676,7 @@ class DefaultSyncService(ServiceBase):
             )
         # Kẹp giờ client lệch tương lai tối đa server + 5 phút,
         # tránh mốc tương lai xa thắng mọi đồng bộ sau đó.
-        max_marked = datetime.now(timezone.utc) + timedelta(minutes=5)
-        if item.last_marked_at > max_marked:
-            item.last_marked_at = max_marked
+        item.last_marked_at = _clamp_client_stamp(item.last_marked_at)
         if item.reps < 0:
             raise ValidationError(
                 f"reps không được âm, nhận {item.reps}"
@@ -684,6 +706,10 @@ class DefaultSyncService(ServiceBase):
             )
         if item.updated_at.tzinfo is None:
             raise ValidationError("updated_at phải có múi giờ (vd ...Z)")
+        # Cùng luật kẹp như last_marked_at: state updated_at tương
+        # lai xa thắng newer-wins vĩnh viễn, máy khác không bao giờ
+        # đồng bộ được vị trí học/checkpoint nữa.
+        item.updated_at = _clamp_client_stamp(item.updated_at)
         if item.write_mode not in _WRITE_MODES:
             raise ValidationError(
                 "write_mode phải là guide hoặc free, "
