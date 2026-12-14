@@ -2341,7 +2341,9 @@
   function providerRequest(settings, question, hits, retry, history) {
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
     var cls = classifyQuestion(question);
-    var messages = [{ role: 'system', content: activeSystemPrompt + SUGGESTION_ANSWER_INSTRUCTION }];
+    var messages = [{ role: 'system', content: activeSystemPrompt +
+      (archSettings(settings).suggestionsEnabled !== false
+        ? SUGGESTION_ANSWER_INSTRUCTION : '') }];
     /* Luot truoc bi Stop: kem cau hoi + phan do vao context de
      * "tiep tuc" viet tiep, ke ca duong legacy khong tool. */
     (history || []).forEach(function (m) {
@@ -2743,6 +2745,7 @@
   ];
   var ARCH_DEFAULTS = {
     embedTier: 'light', embedChosen: false, personalData: false,
+    suggestionsEnabled: true,
     toolRounds: 6, toolLimitMax: 4, ragTopK: 8,
     summaryThreshold: 80, contextLimitOverride: 0, supportsTools: null,
     temperature: null, maxTokens: null
@@ -2758,6 +2761,8 @@
     out.ragTopK = Math.max(1, Math.min(24, Number(out.ragTopK) || 8));
     out.summaryThreshold = Math.max(10, Math.min(100, Number(out.summaryThreshold) || 80));
     out.personalData = !!out.personalData;
+    /* Goi y mac dinh bat; chi tat khi nguoi dung chon tat ro rang. */
+    out.suggestionsEnabled = out.suggestionsEnabled !== false;
     out.embedChosen = !!out.embedChosen;
     // Nhiet do/token dau ra: mac dinh nha cung cap (null = khong
     // gui tham so), nguoi dung chinh trong cai dat.
@@ -3391,7 +3396,8 @@
     opts = opts || {};
     var s = archSettings(settings);
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
-    var messages = [{ role: 'system', content: activeSystemPrompt + SUGGESTION_ANSWER_INSTRUCTION }];
+    var messages = [{ role: 'system', content: activeSystemPrompt +
+      (s.suggestionsEnabled !== false ? SUGGESTION_ANSWER_INSTRUCTION : '') }];
     if (session && session.summary) {
       messages.push({ role: 'system', content: 'TÓM TẮT PHẦN HỘI THOẠI TRƯỚC:\n' + session.summary });
     }
@@ -3644,6 +3650,7 @@
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
   var LOCAL_HISTORY_KEY = 'marubatsu-chatbot-local-history-v1';
   function arch() { return archSettings(state.settings || {}); }
+  function suggestionsEnabled() { return arch().suggestionsEnabled !== false; }
   function currentSession() {
     var cur = state.sessions.filter(function (x) { return x.id === state.currentSessionId; })[0];
     if (!cur) { cur = newSession(); state.sessions.unshift(cur); state.currentSessionId = cur.id; }
@@ -3702,6 +3709,11 @@
   function renderSuggestions() {
     if (!els.suggestions) return;
     els.suggestions.textContent = '';
+    if (!suggestionsEnabled()) {
+      els.suggestions.hidden = true;
+      els.suggestions.setAttribute('aria-busy', 'false');
+      return;
+    }
     var items = sanitizeSuggestions(state.suggestions, []);
     els.suggestions.hidden = !items.length && !state.suggestionLoading;
     els.suggestions.setAttribute('data-suggestion-source',
@@ -3749,6 +3761,14 @@
     return clean;
   }
   function refreshSuggestions(reason) {
+    if (!suggestionsEnabled()) {
+      /* Tat goi y: khong truy van/request ngam nao lay goi y. */
+      state.suggestionSeq++;
+      state.suggestionLoading = false;
+      state.pendingSuggestions = [];
+      renderSuggestions();
+      return Promise.resolve([]);
+    }
     var session = currentSession();
     var seq = ++state.suggestionSeq;
     // Hien ngay 3 goi y chung moi trong luc cho model, tranh
@@ -3775,6 +3795,7 @@
             maxTokens: arch().maxTokens },
           suggestionContextNow(), session.messages || []);
         var ctrl = new AbortController();
+        state.suggestionAbort = ctrl;
         var timer = setTimeout(function () { ctrl.abort(); }, 20000);
         req.options.signal = ctrl.signal;
         return fetch(req.url, req.options).then(function (r) {
@@ -3808,6 +3829,11 @@
     });
   }
   function showSessionSuggestions() {
+    if (!suggestionsEnabled()) {
+      state.suggestionLoading = false;
+      renderSuggestions();
+      return Promise.resolve([]);
+    }
     var cur = currentSession();
     if (Array.isArray(cur.suggestions) && cur.suggestions.length) {
       state.suggestions = sanitizeSuggestions(cur.suggestions, []);
@@ -3820,7 +3846,9 @@
   }
   function captureAnswerSuggestions(raw, run) {
     var parsed = extractAnswerSuggestions(raw || '');
-    if (parsed.suggestions.length) state.pendingSuggestions = parsed.suggestions;
+    if (parsed.suggestions.length && suggestionsEnabled()) {
+      state.pendingSuggestions = parsed.suggestions;
+    }
     /* Final da khoa: mot cau hoi chi mot final answer bat bien,
      * tool/retry/error den muon khong ghi de (01:07 15/12). */
     if (run && isFinalAnswerText(raw)) {
@@ -5080,12 +5108,12 @@ body.mb-chat-modal-open{overflow:hidden}
   }
 
   function currentSettings() {
-    return state.settings || { provider: 'openrouter', baseUrl: PROVIDERS[0].baseUrl, model: '', keyMode: 'session' };
+    return state.settings || { provider: 'openrouter', baseUrl: PROVIDERS[0].baseUrl, model: '', keyMode: 'encrypted' };
   }
   function currentKey() {
     var s = currentSettings();
-    if (s.keyMode === 'encrypted') return loadEncryptedKey();
-    return Promise.resolve(sessionKey);
+    if (s.keyMode === 'session') return Promise.resolve(sessionKey);
+    return loadEncryptedKey();
   }
 
   /* Chu ky bo cai dat + key (hash, khong luu key tho): ket qua kiem
@@ -5263,7 +5291,8 @@ body.mb-chat-modal-open{overflow:hidden}
           'Không từ chối, không nói chưa tìm thấy, không nói chưa ghép được câu trả lời.' });
         var req = archProviderRequest(
           { provider: s.provider, baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
-            embedTier: a.embedTier, personalData: a.personalData, toolRounds: 0,
+            embedTier: a.embedTier, personalData: a.personalData,
+            suggestionsEnabled: a.suggestionsEnabled, toolRounds: 0,
             toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: false,
             temperature: a.temperature, maxTokens: a.maxTokens },
           session, null, { extraMessages: extra, noTools: true });
@@ -5287,7 +5316,8 @@ body.mb-chat-modal-open{overflow:hidden}
       function round(n) {
         var req = archProviderRequest(
           { provider: s.provider, baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
-            embedTier: a.embedTier, personalData: a.personalData, toolRounds: a.toolRounds,
+            embedTier: a.embedTier, personalData: a.personalData,
+            suggestionsEnabled: a.suggestionsEnabled, toolRounds: a.toolRounds,
             toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: a.supportsTools,
             temperature: a.temperature, maxTokens: a.maxTokens },
           session, null, { extraMessages: extra });
@@ -5451,7 +5481,11 @@ body.mb-chat-modal-open{overflow:hidden}
         state.providerCooldownUntil = 0;
         state.providerCooldownStatus = 0;
       }
-      if (run.stopped) { state.pendingSuggestions = []; return; }
+      if (run.stopped || !suggestionsEnabled()) {
+        state.pendingSuggestions = [];
+        if (!suggestionsEnabled()) renderSuggestions();
+        return;
+      }
       if (state.pendingSuggestions.length) {
         setSuggestions(state.pendingSuggestions, 'model-followup');
         state.pendingSuggestions = [];
@@ -5539,6 +5573,7 @@ body.mb-chat-modal-open{overflow:hidden}
               sessMsgs.slice(-2).some(function (m) { return m.stopped; });
             var req = providerRequest(
               { baseUrl: s.baseUrl, model: s.model, apiKey: apiKey,
+                suggestionsEnabled: arch().suggestionsEnabled,
                 temperature: arch().temperature, maxTokens: arch().maxTokens },
               question, reqHits, retry,
               wantHistory ? sessMsgs.slice(-6) : null);
@@ -5825,10 +5860,13 @@ body.mb-chat-modal-open{overflow:hidden}
     els.provider.value = s.provider;
     els.baseUrl.value = s.baseUrl || '';
     els.model.value = s.model || '';
-    els.keyMode.value = s.keyMode || 'session';
+    els.keyMode.value = s.keyMode || 'encrypted';
     var a = archSettings(s);
     if (els.embedTier) els.embedTier.value = a.embedTier;
     if (els.personalToggle) els.personalToggle.checked = a.personalData;
+    if (els.suggestionToggle) {
+      els.suggestionToggle.checked = a.suggestionsEnabled !== false;
+    }
     if (els.toolRounds) els.toolRounds.value = a.toolRounds;
     if (els.toolLimit) els.toolLimit.value = a.toolLimitMax;
     if (els.ragTopK) {
@@ -5941,6 +5979,8 @@ body.mb-chat-modal-open{overflow:hidden}
       keyMode: els.keyMode.value,
       embedTier: els.embedTier ? els.embedTier.value : prevArch.embedTier,
       personalData: els.personalToggle ? !!els.personalToggle.checked : false,
+      suggestionsEnabled: els.suggestionToggle
+        ? !!els.suggestionToggle.checked : prevArch.suggestionsEnabled,
       toolRounds: els.toolRounds ? Number(els.toolRounds.value) : prevArch.toolRounds,
       toolLimitMax: els.toolLimit ? Number(els.toolLimit.value) : prevArch.toolLimitMax,
       ragTopK: els.ragTopK ? Number(els.ragTopK.value) : prevArch.ragTopK,
@@ -6698,8 +6738,8 @@ body.mb-chat-modal-open{overflow:hidden}
     keyStatus.setAttribute('aria-live', 'polite');
     gKey.appendChild(keyStatus);
     var keyMode = field(gKey, 'Lưu key', el('select'));
-    [['session', 'Chỉ phiên này (khuyên dùng)'],
-     ['encrypted', 'Lưu mã hóa trên máy']].forEach(function (pair) {
+    [['encrypted', 'Lưu mã hóa trên máy (mặc định)'],
+     ['session', 'Chỉ phiên này']].forEach(function (pair) {
       var o = el('option', null, pair[1]); o.value = pair[0]; keyMode.appendChild(o);
     });
     var saveBtn = el('button', 'mb-btn primary', 'Lưu cài đặt');
@@ -6760,6 +6800,19 @@ body.mb-chat-modal-open{overflow:hidden}
     scope.appendChild(el('span', null,
       'Không gồm: email, tên, API key và thông tin tài khoản khác. Lịch sử gợi ý chỉ lưu trên máy, không gửi về máy chủ Marubatsu; chỉ khi bật mục này mới gửi thẳng tới nhà cung cấp của bạn để tạo gợi ý.'));
     gPersonal.appendChild(scope);
+
+    var gSuggestions = group('Gợi ý câu hỏi',
+      'Mặc định bật: hiện 3 gợi ý câu hỏi tiếp theo và model tạo gợi ý mới sau mỗi câu trả lời. ' +
+      'Tắt thì ẩn gợi ý và không gọi nhà cung cấp để tạo gợi ý nữa, giảm token/request; câu trả lời chính không đổi.');
+    var suggestionToggle = field(gSuggestions,
+      'Gợi ý câu hỏi tiếp theo (mặc định bật)', el('input'));
+    suggestionToggle.type = 'checkbox';
+    suggestionToggle.checked = true;
+    var suggestionNote = el('p', 'mb-note',
+      'Tắt: ẩn gợi ý hiện tại và không truy vấn gợi ý ngầm. Bật lại: hiện và tạo gợi ý như trước.');
+    suggestionNote.id = 'mbSuggestionToggleNote';
+    suggestionToggle.setAttribute('aria-describedby', suggestionNote.id);
+    gSuggestions.appendChild(suggestionNote);
 
     var gTool = group('Công cụ và context',
       'Model tự gọi công cụ tra cứu, tự đặt query/top_k trong giới hạn dưới đây. ' +
@@ -6837,7 +6890,8 @@ body.mb-chat-modal-open{overflow:hidden}
       deleteModelBtn: deleteModelBtn, deleteBothTierBtn: deleteBothTierBtn,
       deleteIndexBtn: deleteIndexBtn, deleteAllIndexBtn: deleteAllIndexBtn,
       rebuildIndexBtn: rebuildIndexBtn,
-      personalToggle: personalToggle, toolRounds: toolRoundsIn,
+      personalToggle: personalToggle, suggestionToggle: suggestionToggle,
+      toolRounds: toolRoundsIn,
       toolLimit: toolLimitIn, ragTopK: ragTopKIn, summaryThreshold: summaryIn,
       contextLimit: contextLimitIn, temperature: temperatureIn,
       maxTokens: maxTokensIn };
@@ -7085,6 +7139,30 @@ body.mb-chat-modal-open{overflow:hidden}
       if (p && p.baseUrl) baseUrl.value = p.baseUrl;
     });
     saveBtn.addEventListener('click', saveSettings);
+    /* Gat goi y ap dung ngay + luu ben vung, khong doi bam Luu:
+     * tat thi an ngay va huy truy van goi y dang bay (seq++),
+     * bat thi truy van lai theo luong hien tai. */
+    suggestionToggle.addEventListener('change', function () {
+      var enabled = !!suggestionToggle.checked;
+      var merged = {}, k;
+      var cur = currentSettings();
+      for (k in cur) merged[k] = cur[k];
+      merged.suggestionsEnabled = enabled;
+      state.settings = merged;
+      kvPut('settings', merged).catch(function () {});
+      if (!enabled) {
+        state.suggestionSeq++;
+        if (state.suggestionAbort) {
+          try { state.suggestionAbort.abort(); } catch (e) {}
+          state.suggestionAbort = null;
+        }
+        state.suggestionLoading = false;
+        state.pendingSuggestions = [];
+        renderSuggestions();
+      } else {
+        refreshSuggestions('toggle-on');
+      }
+    });
     testBtn.addEventListener('click', saveSettings);
     [provider, baseUrl, model, keyMode].forEach(function (c) {
       c.addEventListener('change', function () {
