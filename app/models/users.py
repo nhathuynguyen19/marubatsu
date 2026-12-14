@@ -386,11 +386,27 @@ class UserStudyState(Base):
     )
     # V15: khóa/bài đang học — cột thật để tải trước + đọc state
     # không phải soi checkpoint JSON (checkpoint vẫn giữ tương thích).
+    # V36: FK ON DELETE SET NULL + index như V17 — xóa khóa/bài thì
+    # vị trí resume trống, không chặn xóa, không mất tiến độ.
     current_course_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("courses.id"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey(
+            "courses.id",
+            name="fk_user_study_state_current_course_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
     )
     current_lesson_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("lessons.id"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey(
+            "lessons.id",
+            name="fk_user_study_state_current_lesson_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
     )
     # V17: khóa/bài đang chọn ở tab Ngữ pháp để lần sau chỉ tải ngữ
     # pháp của khóa/bài đó (Chủ tịch giao 11/12 ~15:59); NULL =
