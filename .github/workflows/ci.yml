@@ -60,6 +60,7 @@ jobs:
           tests/test_chatbot_render_thinking_citation.py
           tests/test_chatbot_stream_output.py
           tests/test_chatbot_stop_partial.py
+          tests/test_chatbot_thinking_stop_state.py
           tests/test_chatbot_provider_429_503.py tests/test_chatbot_citation_history_restore.py
           tests/test_chatbot_mobile_modal_regression.py
           tests/test_chatbot_dynamic_suggestions.py
