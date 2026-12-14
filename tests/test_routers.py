@@ -114,8 +114,9 @@ def test_register_sends_verification_mail():
             r = c.post(
                 "/auth/register",
                 json={
+                    "username": "new_user",
                     "email": "new@example.com",
-                    "password": "password123",
+                    "password": "MatKhau123!",
                     "name": "New",
                     "captcha": solve_captcha(c),
                     "consent": True,
@@ -159,8 +160,9 @@ def test_register_existing_email_422():
             r = c.post(
                 "/auth/register",
                 json={
+                    "username": "trung_user",
                     "email": "trung@example.com",
-                    "password": "password123",
+                    "password": "MatKhau123!",
                     "name": "Khác",
                     "captcha": solve_captcha(c),
                     "consent": True,
@@ -255,7 +257,7 @@ def test_register_then_login_via_router():
                 "/auth/login",
                 json={
                     "email": "nv@example.com",
-                    "password": "password123",
+                    "password": "MatKhau123!",
                     "captcha": solve_captcha(c),
                 },
             )
@@ -270,7 +272,7 @@ def test_register_then_login_via_router():
                 "/auth/login",
                 json={
                     "email": "nv@example.com",
-                    "password": "password123",
+                    "password": "MatKhau123!",
                     "captcha": solve_captcha(c),
                 },
             )
@@ -286,7 +288,7 @@ def test_login_and_me(client):
         "/auth/login",
         json={
             "email": "user@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "captcha": solve_captcha(client),
         },
     )
@@ -311,7 +313,7 @@ def test_me_requires_auth():
 def test_delete_own_account_requires_auth():
     """DELETE /auth/me không token → 401."""
     with TestClient(_app(), raise_server_exceptions=False) as c:
-        r = c.request("DELETE", "/auth/me", json={"password": "password123"})
+        r = c.request("DELETE", "/auth/me", json={"password": "MatKhau123!"})
         assert r.status_code == 401, r.text
 
 
@@ -319,7 +321,7 @@ def test_delete_own_account_success_204(client):
     """Có token + mật khẩu đúng → 204, không body; user mất hẳn."""
     w = client.world
     user = client.user
-    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    r = client.request("DELETE", "/auth/me", json={"password": "MatKhau123!"})
     assert r.status_code == 204, r.text
     assert r.content == b""
     assert (
@@ -352,7 +354,7 @@ def test_delete_own_account_only_self(client):
 
     _app().dependency_overrides[_deps().get_current_user] = _current_b
     client.headers.update({"Authorization": f"Bearer {_token(b)}"})
-    r = client.request("DELETE", "/auth/me", json={"password": "password123"})
+    r = client.request("DELETE", "/auth/me", json={"password": "MatKhau123!"})
     assert r.status_code == 204, r.text
     assert (
         run(
@@ -370,7 +372,7 @@ def test_refresh_and_logout(client):
         "/auth/login",
         json={
             "email": "user@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "captcha": solve_captcha(client),
         },
     )
@@ -393,14 +395,14 @@ def test_forgot_reset_flow(client):
     token = client.world.mailer.sent[-1].token
     r = client.post(
         "/auth/reset-password",
-        json={"token": token, "new_password": "newpassword123"},
+        json={"token": token, "new_password": "NewMatKhau123!"},
     )
     assert r.status_code == 200, r.text
     r = client.post(
         "/auth/login",
         json={
             "email": "user@example.com",
-            "password": "newpassword123",
+            "password": "NewMatKhau123!",
             "captcha": solve_captcha(client),
         },
     )
@@ -425,7 +427,7 @@ def test_captcha_challenge_shape(client):
 def test_register_missing_captcha_422(client):
     r = client.post(
         "/auth/register",
-        json={"email": "a@example.com", "password": "password123", "name": "A"},
+        json={"username": "a_user", "email": "a@example.com", "password": "MatKhau123!", "name": "A", "consent": True},
     )
     assert r.status_code == 422, r.text
 
@@ -435,8 +437,9 @@ def test_register_missing_consent_422(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "a_user",
             "email": "a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "A",
             "captcha": solve_captcha(client),
         },
@@ -449,8 +452,9 @@ def test_register_consent_false_422(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "a_user_2",
             "email": "a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "A",
             "captcha": solve_captcha(client),
             "consent": False,
@@ -463,8 +467,9 @@ def test_register_bad_captcha_422(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "a_user_3",
             "email": "a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "A",
             "captcha": "khong-phai-base64-hop-le",
             "consent": True,
@@ -491,8 +496,9 @@ def test_captcha_replay_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "a_user_4",
             "email": "a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "A",
             "captcha": captcha,
             "consent": True,
@@ -503,8 +509,9 @@ def test_captcha_replay_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "b_user",
             "email": "b@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "B",
             "captcha": captcha,
             "consent": True,
@@ -538,8 +545,9 @@ def test_captcha_expired_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "a_user_5",
             "email": "a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "A",
             "captcha": payload,
             "consent": True,
@@ -564,8 +572,9 @@ def test_register_v1_captcha_201(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "v1_user",
             "email": "v1@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "V1",
             "captcha": solve_captcha_v1(client),
             "consent": True,
@@ -579,8 +588,9 @@ def test_captcha_v1_replay_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "v1a",
             "email": "v1a@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "V1A",
             "captcha": captcha,
             "consent": True,
@@ -591,8 +601,9 @@ def test_captcha_v1_replay_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "v1b",
             "email": "v1b@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "V1B",
             "captcha": captcha,
             "consent": True,
@@ -632,8 +643,9 @@ def test_captcha_v1_expired_rejected(client):
     r = client.post(
         "/auth/register",
         json={
+            "username": "v1c",
             "email": "v1c@example.com",
-            "password": "password123",
+            "password": "MatKhau123!",
             "name": "V1C",
             "captcha": payload,
             "consent": True,
@@ -1195,10 +1207,10 @@ def _post_feedback(client, **json):
     return client.post("/feedback", json=json)
 
 
-def test_post_feedback_unauthenticated_401(feedback_client):
+def test_post_feedback_guest_201(feedback_client):
     client = feedback_client
-    # Gỡ ghi đè get_current_user để oauth2_scheme thật chạy — không
-    # có header Authorization thì 401 trước khi chạm service.
+    # Gỡ ghi đè get_current_user để oauth2_scheme thật chạy — khách
+    # không đăng nhập vẫn gửi góp ý được, user_id để trống.
     overrides = _app().dependency_overrides
     saved = overrides.pop(_deps().get_current_user, None)
     try:
@@ -1206,7 +1218,8 @@ def test_post_feedback_unauthenticated_401(feedback_client):
             r = c.post(
                 "/feedback", json={"type": "bug", "content": "lỗi"}
             )
-            assert r.status_code == 401, r.text
+            assert r.status_code == 201, r.text
+            assert r.json()["user_id"] is None
     finally:
         if saved is not None:
             overrides[_deps().get_current_user] = saved
@@ -1346,12 +1359,22 @@ def admin_client():
     _app().dependency_overrides[_deps().get_catalog_service] = (
         lambda: w.catalog
     )
+    holder = {"user": user}
+
+    async def _current_user():
+        return holder["user"]
+
+    # require_admin thật kiểm role trong JWT và gọi get_current_user
+    # để chặn tài khoản khóa/xóa; ghi đè riêng bước đọc DB bằng user
+    # giả trong World, không ghi đè chính require_admin.
+    _app().dependency_overrides[_deps().get_current_user] = _current_user
     with TestClient(_app(), raise_server_exceptions=False) as c:
         c.world = w
         c.user = user
         c.admin = admin
 
         def as_user(u):
+            holder["user"] = u or user
             if u is None:
                 c.headers.pop("Authorization", None)
             else:
