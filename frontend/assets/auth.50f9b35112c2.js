@@ -840,8 +840,7 @@
     window.addEventListener('marubatsu:last-sync', refreshSyncStatus);
   }
   function initialOf(user) {
-    var name = (user && user.name) || (user && user.username) ||
-      (user && user.email) || '?';
+    var name = (user && user.name) || (user && user.username) || '?';
     return name.trim().charAt(0).toUpperCase() || '?';
   }
   /* Sua ho so (ten hien thi/avatar) o cung tab: storage event khong
@@ -1005,7 +1004,7 @@
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
-        esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
+        esc(user.name || (user.username ? '@' + user.username : '')) +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
