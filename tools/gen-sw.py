@@ -57,7 +57,7 @@ shell_deferred = [
     'content-only/grammar.html', 'content-only/foundations.html',
     'content-only/kanji.html', 'content-only/ranking.html',
     'content-only/add-words.html', 'content-only/kana.html', 'content-only/chatbot.html',
-    'content-only/admin.html',
+    'content-only/admin.html', 'content-only/profile.html',
 ] + data + fonts
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —
 # phai dam bao khong co trung lap trong tung danh sach va giua hai danh sach.

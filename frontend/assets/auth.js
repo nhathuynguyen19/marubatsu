@@ -914,6 +914,10 @@
         btn.setAttribute('aria-expanded', 'true');
         closeOnIframeClick();
       }
+      /* Profile la view tab-shell: bam Ho so khong tai lai trang nen
+         menu phai tu dong (truoc day dieu huong day du tu dong). */
+      var profileLink = menu.querySelector('a[href="/profile"]');
+      if (profileLink) profileLink.addEventListener('click', closeMenu);
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
