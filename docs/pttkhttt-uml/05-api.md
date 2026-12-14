@@ -122,8 +122,8 @@ Quy ước chung:
 | GET | `/study/progress/custom/{custom_word_id}` |
 | DELETE | `/study/progress/word/{word_id}` |
 | DELETE | `/study/progress/custom/{custom_word_id}` |
-| GET | `/study/sidebar` |
-| PUT | `/study/sidebar` |
+| GET | `/study/states/sidebar` |
+| PUT | `/study/states/sidebar` |
 | GET | `/study/states` |
 | GET | `/study/states/{scope_key}` |
 | PUT | `/study/states/{scope_key}` |
