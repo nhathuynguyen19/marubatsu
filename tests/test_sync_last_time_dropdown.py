@@ -18,8 +18,9 @@ def test_mark_last_sync_writes_key_and_emits():
 
 
 def test_all_sync_success_paths_mark():
-    # modal merge + may tin cay tu dong + pushNow rong + pushNow thanh cong
-    assert SYNC.count("markLastSync();") == 4
+    # modal merge + may tin cay tu dong + pushNow thanh cong
+    # (15/12: push rong di cung duong slim pull nen khong con nhanh rieng)
+    assert SYNC.count("markLastSync();") == 3
     assert '"trusted-auto-sync"' in SYNC
 
 

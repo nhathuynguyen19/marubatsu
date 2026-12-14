@@ -1827,10 +1827,13 @@
      * Chi loai khi biet chac: catalog da tai du ma tu khong con,
      * hoac danh sach custom da biet ma custom khong con. Catalog
      * chua du/custom chua biet thi giu dem nhu cu, khong loai nham. */
-    var full = catalogFullyLoaded();
+    var full = typeof catalogFullyLoaded === "function" && catalogFullyLoaded();
     var catalogIds = full ? catalogWordIdSet() : null;
-    var customList = (customWordsCache && customWordsCache.length)
-      ? customWordsCache : readCustomWordsCache();
+    var customList = (typeof customWordsCache !== "undefined" &&
+        customWordsCache && customWordsCache.length)
+      ? customWordsCache
+      : (typeof readCustomWordsCache === "function"
+          ? readCustomWordsCache() : null);
     var customIds = null;
     if (Array.isArray(customList)) {
       customIds = {};
