@@ -620,9 +620,11 @@ def test_static_safety_invariants():
     # Key khong gui toi Marubatsu: khong endpoint chat phia server,
     # khong dua key vao localStorage/sessionStorage/sync.
     assert "/chat/ask" not in src
-    assert "localStorage.setItem" in src  # chi co co bat/tat
-    assert src.count("localStorage.setItem") == 1
+    # Hai cho ghi localStorage: co bat/tat + lich su goi y chi tren
+    # may ca nhan (khong key, khong gui may chu Marubatsu).
+    assert src.count("localStorage.setItem") == 2
     assert "ENABLED_KEY, '1'" in src
+    assert "localStorage.setItem(LOCAL_HISTORY_KEY" in src
     assert "sessionStorage" not in src
     # Render noi dung bang textContent; bo nut noi (16:48) nen khong con
     # innerHTML nao trong chatbot.js.
@@ -680,9 +682,11 @@ def test_system_prompt_v12_locked_by_hash(result):
     assert result["promptVersion"] == "marubatsu-chatbot-system-v12"
     digest = hashlib.sha256(result["systemPrompt"].encode("utf-8")).hexdigest()
     assert digest == SYSTEM_PROMPT_V12_SHA256
-    # Moi model deu nhan dung prompt goc; nhiet do/token mac dinh
-    # nha cung cap nen khong gui tham so.
-    assert result["reqSystem"] == result["systemPrompt"]
+    # Moi model nhan prompt goc v12 + chi dan khoi goi y tiep theo
+    # (Chu tich duyet 09:57 14/12); hash prompt goc o tren giu nguyen.
+    assert result["reqSystem"].startswith(result["systemPrompt"])
+    assert "<<<MARUBATSU_SUGGESTIONS>>>" in result["reqSystem"]
+    # Nhiet do/token mac dinh nha cung cap nen khong gui tham so.
     assert result.get("reqTemp") is None and result.get("reqMaxTokens") is None
     assert result["reqUser"].startswith("CONTEXT:\n[1] ")
     assert "\n\nCÂU HỎI: 雑誌 nghĩa là gì" in result["reqUser"]
