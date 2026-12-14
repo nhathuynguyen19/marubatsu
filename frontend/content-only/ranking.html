@@ -15,7 +15,7 @@
   .rk-crown { font-size: 30px; line-height: 1; margin-bottom: -8px; filter: drop-shadow(0 2px 4px rgba(245,158,11,.5)); }
   .rk-medal { position: absolute; top: 34px; right: calc(50% - 52px); width: 30px; height: 30px; border: 2px solid #fff; z-index: 2; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-weight: 800; }
   .rk-r1 .rk-medal { top: 64px; right: calc(50% - 62px); }
-  .rk-user { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-user { min-height: 40px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rk-ped { width: 100%; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; color: #fff; font-weight: 800; }
   .rk-ped .rk-num { font-size: 30px; line-height: 1; }
   .rk-ped .rk-st { font-size: 12.5px; font-weight: 600; opacity: .92; margin-top: 4px; padding: 0 6px; }
@@ -47,7 +47,7 @@
   .rk-reload:disabled { opacity: .55; cursor: default; }
   .rk-reload:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   .rk-updated { font-size: 12.5px; color: #6B7280; }
-  .rk-skeleton { min-height: 64px; border-radius: 14px; background: #E5E7EB; animation: rk-pulse 1.2s ease-in-out infinite; list-style: none; }
+  .rk-skeleton { min-height: 65px; border-radius: 14px; background: #E5E7EB; animation: rk-pulse 1.2s ease-in-out infinite; list-style: none; }
   .dark .rk-skeleton { background: #26262A; }
   @keyframes rk-pulse { 50% { opacity: .45; } }
   .dark .rk-updated { color: #9CA3AF; }
@@ -83,6 +83,31 @@
   .dark #myRank .rk-gap { color: #A9C1E8; }
   .rk-you { font-size: 12px; font-weight: 700; color: #2F4B7C; }
   .dark .rk-you { color: #A9C1E8; }
+  /* CLS: skeleton dung kich thuoc buc/banner/danh sach that truoc khi
+     du lieu ve (Marketing muc 18: #podiumWrap desktop no 92 -> 315px,
+     CLS 0,125; banner + note cung day noi dung xuong). */
+  #rkMain > div:first-child { height: 57px; overflow: hidden; }
+  @media (min-width: 768px) { #rkMain > div:first-child { height: 61px; } }
+  .rk-tabs { height: 52px; box-sizing: border-box; }
+  .rk-tabs button { height: 44px; }
+  .rk-loadrow { height: 40px; flex-wrap: nowrap; overflow: hidden; }
+  .rk-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-note { height: 76px; overflow: hidden; }
+  @media (min-width: 640px) { .rk-note { height: 38px; } }
+  @media (min-width: 1024px) { .rk-note { height: 19px; } }
+  .rk-banner { height: 155px; overflow: hidden; }
+  @media (min-width: 640px) { .rk-banner { height: 88px; } }
+  .rk-skel-line { display: block; width: 96px; max-width: 80%; height: 14px;
+    border-radius: 999px; background: rgba(255,255,255,.35); }
+  .rk-skel-line.dark-line { background: #D1D5DB; }
+  .dark .rk-skel-line.dark-line { background: #3A3A3A; }
+  .rk-ped.rk-skeleton { min-height: 0; }
+  li.rk-skeleton { min-height: 64px; }
+  li.rk-skeleton.rk-zone-skeleton { min-height: 29px; }
+  #myRank { min-height: 92px; }
+  @media (prefers-reduced-motion: reduce) {
+    .rk-skeleton { animation: none; }
+  }
   #rkMain.rk-minimal { max-width: 760px; }
   #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
   #rkMain.rk-minimal .rk-legend { display: none; }
@@ -135,7 +160,7 @@
         
       </section>
     </main>
-<script src="assets/auth.7c6f85b10d27.js" defer></script>
+<script src="assets/auth.0219d109a000.js" defer></script>
 <script>
 (function(){
   /* Xep hang retention-first (Chu tich chot 13/12): Tuan chinh,
@@ -207,7 +232,7 @@
     var color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
     var cls = 'inline-flex items-center justify-center rounded-full font-bold shrink-0 overflow-hidden ' + color + ' ' + size;
     if (avatarUrl) {
-      return '<span class="' + cls + '"><img alt="Ảnh đại diện" class="w-full h-full object-cover" src="' + esc(avatarUrl) +
+      return '<span class="' + cls + '"><img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(avatarUrl) +
         '" onerror="this.parentNode.textContent=\'' + esc(initial(name)) + '\'"></span>';
     }
     return '<span class="' + cls + '">' + initial(name) + '</span>';
@@ -424,10 +449,33 @@
     }, 250);
   }
   function renderSkeleton() {
-    if (podiumEl) podiumEl.innerHTML =
-      '<div class="rk-skeleton" aria-hidden="true"></div>'.repeat(3);
+    /* Note/legend biet truoc tu client: dien ngay, khong cho du lieu
+       moi hien roi day noi dung xuong. */
+    if (noteEl) noteEl.textContent = periodNote();
+    if (legendEl) legendEl.innerHTML = legendHtml();
+    if (bannerEl && PERIOD === 'week') {
+      bannerEl.hidden = false;
+      bannerEl.innerHTML =
+        '<div aria-hidden="true"><div class="rk-league">🏆 League tuần này</div>' +
+        '<div class="rk-small">Đang tải league, mục tiêu hôm nay và khoảng cách lên hạng…</div></div>' +
+        '<div class="rk-goal" aria-hidden="true"><div class="rk-row"><span>Mục tiêu hôm nay</span><span>…</span></div>' +
+        '<div class="rk-bar"><i style="width:0%"></i></div></div>';
+    }
+    if (podiumEl) {
+      podiumEl.innerHTML = [1, 2, 3].map(function (pos) {
+        return '<div class="rk-card rk-r' + pos + '" aria-hidden="true">' +
+          (pos === 1 ? '<div class="rk-crown">👑</div>' : '') +
+          '<div class="rk-top"><span class="rk-av rk-skeleton"></span>' +
+          '<span class="rk-user"><span class="rk-skel-line dark-line"></span></span></div>' +
+          '<div class="rk-ped rk-skeleton"><span class="rk-num">' + pos + '</span>' +
+          '<span class="rk-st">Đang tải…</span></div></div>';
+      }).join('');
+    }
     if (rankListEl) rankListEl.innerHTML =
-      '<li class="rk-skeleton" aria-hidden="true"></li>'.repeat(5);
+      '<li class="rk-skeleton rk-zone-skeleton" aria-hidden="true"></li>' +
+      '<li class="rk-skeleton" aria-hidden="true"></li>'.repeat(10);
+    if (myRankEl) myRankEl.innerHTML =
+      '<span class="rk-skel-line dark-line" aria-hidden="true"></span>';
     if (updatedEl) updatedEl.textContent = 'Đang tải xếp hạng…';
   }
   function loadAll() {
