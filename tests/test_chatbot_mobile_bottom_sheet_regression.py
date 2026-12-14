@@ -111,3 +111,26 @@ def test_mobile_sessions_settings_are_bottom_sheets():
     assert ".mb-sessions{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:min(72dvh,640px)" in JS
     assert ".mb-settings{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:min(82dvh,720px)" in JS
     assert "border-radius:24px 24px 0 0" in JS
+
+
+def test_chat_scroll_never_scrolls_horizontally():
+    # Chu tich 03:10 15/12: vuot cheo/ngang trong bottom sheet lam noi
+    # dung lech trai. Lop cuon tin chi cuon doc; bang cuon ngang trong
+    # khoi rieng; chuoi dai model/key/code/thinking phai wrap.
+    for needle in [
+        ".mb-chat-scroll{flex:1;min-height:0;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}",
+        ".mb-chat-inner{max-width:780px;margin:0 auto;padding:20px 16px 12px;display:flex;flex-direction:column;gap:20px;min-width:0;box-sizing:border-box}",
+        ".mb-msg{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}",
+        ".mb-a-body{width:100%;max-width:680px;display:flex;flex-direction:column;gap:8px;min-width:0;box-sizing:border-box}",
+        ".mb-answer{font-size:14.5px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;min-width:0;max-width:100%}",
+        ".mb-bubble-user{background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);border-radius:18px 18px 4px 18px;padding:11px 15px;max-width:min(85%,560px);font-size:14.5px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;min-width:0;box-sizing:border-box}",
+        ".mb-answer .mb-md-code{font-family:ui-monospace,monospace;font-size:13px;background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:6px;padding:0 5px;overflow-wrap:anywhere}",
+        ".mb-answer .mb-md-table-wrap{overflow-x:auto;max-width:100%;min-width:0;margin:8px 0;border:1px solid var(--mb-line);border-radius:10px;background:var(--mb-surface);white-space:normal;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;box-sizing:border-box}",
+        ".mb-thinking{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);width:100%;max-width:680px;padding:0;overflow:hidden;min-width:0;box-sizing:border-box}",
+        ".mb-thinking summary{cursor:pointer;padding:10px 14px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px;display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}",
+        ".mb-outside{display:flex;width:fit-content;max-width:100%;margin-top:6px;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mb-ink2);background:var(--mb-surface2);border:1px solid var(--mb-line);border-radius:99px;padding:2.5px 9px;white-space:normal;overflow-wrap:anywhere;align-self:flex-start;box-sizing:border-box}",
+        ".mb-stopped-label{display:flex;width:fit-content;max-width:100%;margin-top:6px;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mb-danger);background:var(--mb-danger-soft);border:1px solid var(--mb-line);border-radius:99px;padding:2.5px 9px;white-space:normal;overflow-wrap:anywhere;align-self:flex-start;box-sizing:border-box}",
+        ".mb-settings-body{overflow-x:hidden;overflow-y:auto;padding:8px 16px 24px;min-width:0}",
+        ".mb-sessions-list{overflow-x:hidden;overflow-y:auto;padding:2px 10px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}",
+    ]:
+        assert needle in JS, needle
