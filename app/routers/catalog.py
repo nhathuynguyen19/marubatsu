@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.heavy_queue import heavy_api_slot
+from app.http_etag import if_none_match_matches
 from app.rate_limit import CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
@@ -580,9 +581,7 @@ async def list_characters_of_lesson(
     etag = _lesson_characters_etag(rows)
     response.headers["ETag"] = etag
     response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
-    inm = request.headers.get("if-none-match", "")
-    candidates = [part.strip() for part in inm.split(",") if part.strip()]
-    if etag in candidates or "*" in candidates:
+    if if_none_match_matches(request.headers.get("if-none-match"), etag):
         return Response(
             status_code=304,
             headers={
