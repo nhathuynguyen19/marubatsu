@@ -82,3 +82,4 @@ jobs:
           tests/test_sync_modal_trusted_device.py
           tests/test_integration_head_assert_regression.py
           tests/test_lesson_label_l10_regression.py tests/test_username_setup_banner_regression.py
+          tests/test_avatar_webp_client_regression.py
