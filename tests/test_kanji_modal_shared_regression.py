@@ -70,3 +70,36 @@ def test_module_close_focus_and_missing_fields():
     assert "returnFocusTo" in MODULE
     assert 'value || "—"' in MODULE
     assert "closeBtn.focus()" in MODULE
+
+
+def test_stroke_order_collapsed_by_default_lazy_expand():
+    # Thu tu net thu gon mac dinh (modal gon tren mobile), chi tai/ve
+    # khi bam Mo rong; nut du vung cham 44px + aria day du.
+    assert 'id="kanjiStrokeToggle"' in PARTIAL
+    assert 'aria-expanded="false"' in PARTIAL
+    assert 'aria-controls="kanjiStrokePanel"' in PARTIAL
+    assert 'style="min-height:44px"' in PARTIAL
+    assert 'id="kanjiStrokePanel" class="hidden' in PARTIAL
+    assert 'id="kanjiStrokeToggleLabel">Mở rộng<' in PARTIAL
+    assert "Thứ tự nét viết" in PARTIAL
+    # Mo modal/chuyen chu (fill -> resetStroke) va dong modal deu
+    # thu gon lai; khong tu tai net khi chua mo rong.
+    assert "resetStroke(item);" in MODULE
+    assert MODULE.count("setStrokeExpanded(false)") >= 2
+    assert 'label.textContent = strokeExpanded ? "Thu gọn" : "Mở rộng"' in MODULE
+    assert 'toggle.setAttribute("aria-expanded"' in MODULE
+    assert 'panel.classList.toggle("hidden", !strokeExpanded)' in MODULE
+
+
+def test_stroke_expand_loads_once_and_hides_without_data():
+    # Bam mo rong moi loadStrokes; cache theo chu, dang tai khong
+    # tai trung, chi ve neu van dang xem dung chu do.
+    assert "if (strokeExpanded) loadStrokes(currentItem);" in MODULE
+    assert "strokeCache[ch]" in MODULE
+    assert "if (strokeLoading[ch]) return;" in MODULE
+    assert "if (current && current.char === ch) drawStrokes" in MODULE
+    assert 'note.textContent = "Đang tải thứ tự nét…"' in MODULE
+    assert '"Chưa có dữ liệu thứ tự nét."' in MODULE
+    # Khong co thong tin net thi an ca hop, khong nut mo rong thua.
+    assert "item.strokes > 0" in MODULE
+    assert 'box.classList.toggle("hidden", !hasStrokeInfo)' in MODULE
