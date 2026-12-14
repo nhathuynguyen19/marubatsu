@@ -155,11 +155,15 @@ def test_suggestion_frame_hover_pressed_then_send_without_label():
     assert SRC.count("--mb-suggestion-border:#111111") == 2
     assert SRC.count("--mb-suggestion-border:#E5E7EB") == 2
     assert "border:1px solid var(--mb-suggestion-border)" in SRC
-    assert "min-height:44px" in SRC
+    # Vien thuoc thap gon 11:27: bo tron hai dau, khong hinh chu
+    # nhat cao 44px; mobile khong keo full-width.
+    assert "min-height:28px" in SRC
+    assert "border-radius:999px;padding:3px 12px" in SRC
+    assert "#mbChatPanel .mb-suggestion-chip{flex:0 1 auto}" in SRC
+    assert "border-radius:12px;padding:6px 10px" not in SRC
     # Chu tich bo sung 11:01 14/12/2026: chu goi y font nho,
-    # nghieng de do chiem cho; giu vung bam 44px.
+    # nghieng de do chiem cho.
     assert "font-size:11.5px;font-style:italic" in SRC
-    assert "padding:6px 10px" in SRC
     # Hover nhe surface2 chi tren thiet bi co hover; pressed/active
     # manh hon surface3, ton trong reduced-motion.
     assert ("@media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover"
