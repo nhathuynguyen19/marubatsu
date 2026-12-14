@@ -6,7 +6,7 @@ SQL trực tiếp không context vẫn có log source=database/unknown;
 script đặt source riêng; rollback không để audit mồ côi; secret
 che (password_hash/token_hash/email); audit append-only (guard
 chặn UPDATE/DELETE, ngoại lệ FK actor SET NULL); counts không
-tính is_deleted; trigger phủ 24/25 bảng (trừ admin_audit_log).
+tính is_deleted; trigger V32 phủ 24 bảng gốc; ranking/abuse thêm trigger ở V33/V34, chỉ admin_audit_log + db_audit_log trừ.
 
 Chạy riêng: pytest tests/test_db_audit_v32.py
 """
@@ -32,7 +32,7 @@ from app.models import Base
 
 @pytest.fixture(scope="module")
 def pg_uri():
-    import pgserver
+    pgserver = pytest.importorskip("pgserver")
 
     tmp = tempfile.mkdtemp(prefix="marubatsu-audit-")
     server = pgserver.get_server(tmp, cleanup_mode="delete")
@@ -48,7 +48,7 @@ def pg_uri():
 
 
 def test_trigger_coverage_static():
-    """24/25 bảng nghiệp vụ có trigger; chỉ admin_audit_log trừ."""
+    """24 bảng V32 có trigger; ranking/abuse ở V33/V34, admin/db audit trừ."""
     import importlib.util
     from pathlib import Path
 
@@ -58,12 +58,11 @@ def test_trigger_coverage_static():
     spec.loader.exec_module(mod)
     assert mod.down_revision == "e31a2b3c4d5e"
     tables = set(Base.metadata.tables)
-    assert len(tables) == 28  # 25 cũ + db_audit_log + 2 bảng ranking V33
-    # V33 gắn trigger audit cho ranking_events/league trong migration
-    # của nó, nên AUDIT_TABLES của V32 thiếu đúng 2 bảng đó.
+    assert len(tables) == 30  # 24 V32 + admin/db audit + abuse + 2 ranking + chatbot prompt V38
     assert set(mod.AUDIT_TABLES) == tables - {
-        "admin_audit_log", "db_audit_log",
-        "ranking_events", "ranking_league_members"}
+        "admin_audit_log", "db_audit_log", "abuse_alerts",
+        "ranking_events", "ranking_league_members",
+        "chatbot_prompt_versions"}
     for table, pk_cols in mod.AUDIT_TABLES.items():
         real_pk = [c.name for c in
                    Base.metadata.tables[table].primary_key.columns]

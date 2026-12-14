@@ -35,6 +35,7 @@ from app.routers import (
     admin,
     auth,
     catalog,
+    chatbot_prompt,
     feedback,
     foundations,
     ranking,
@@ -171,6 +172,7 @@ app.add_exception_handler(
 
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(chatbot_prompt.router)
 app.include_router(catalog.router)
 app.include_router(words.router)
 app.include_router(study.router)

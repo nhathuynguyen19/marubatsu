@@ -24,6 +24,7 @@ from .content import (
     WrittenCharacter,
 )
 from .abuse import AbuseAlert
+from .chatbot_prompt import ChatbotPromptVersion
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
@@ -48,6 +49,7 @@ __all__ = [
     "AdminAuditLog",
     "DbAuditLog",
     "Base",
+    "ChatbotPromptVersion",
     "Course",
     "CustomWord",
     "Feedback",
