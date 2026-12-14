@@ -1360,3 +1360,53 @@
     document.addEventListener('DOMContentLoaded', start);
   } else { start(); }
 })();
+
+/* Tai khoan cu needs_username_setup: nhac dat username rieng qua
+ * PATCH /auth/me/username o Ho so, khong hien email lam username.
+ * Port tu cay marubatsu-username-setup 148a47c; dung inline style vi
+ * class Tailwind runtime khong co trong app.css build. Khong hien o
+ * /profile (da co form doi username), dong duoc trong phien. */
+(function () {
+  function check() {
+    try {
+      if (window !== window.top) return;
+      if (location.pathname === '/profile') return;
+      if (sessionStorage.getItem('usernameSetupDismissed')) return;
+      var me = JSON.parse(localStorage.getItem('marubatsu-me') || 'null');
+      if (!me || !me.needs_username_setup) return;
+      if (document.getElementById('usernameSetupBanner')) return;
+      var bar = document.createElement('div');
+      bar.id = 'usernameSetupBanner';
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);' +
+        'bottom:calc(' + (window.innerWidth < 768 ? '132px' : '84px') + ' + env(safe-area-inset-bottom,0px));z-index:60;' +
+        'background:#2F4B7C;color:#fff;border-radius:12px;padding:10px 14px;' +
+        'box-shadow:0 8px 24px rgba(15,23,42,.25);font-size:14px;' +
+        'display:flex;align-items:center;gap:12px;width:min(92vw,480px);box-sizing:border-box';
+      var text = document.createElement('span');
+      text.style.flex = '1';
+      text.textContent = 'Hãy đặt tên đăng nhập riêng cho tài khoản của bạn.';
+      var link = document.createElement('a');
+      link.href = '/profile';
+      link.textContent = 'Đặt ngay';
+      link.style.cssText = 'font-weight:700;text-decoration:underline;color:#fff;flex:none';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = '×';
+      close.setAttribute('aria-label', 'Đóng nhắc đặt tên đăng nhập');
+      close.style.cssText = 'background:none;border:0;color:#fff;font-size:18px;' +
+        'line-height:1;cursor:pointer;padding:2px 4px;flex:none';
+      close.addEventListener('click', function () {
+        try { sessionStorage.setItem('usernameSetupDismissed', '1'); } catch (e) {}
+        bar.remove();
+      });
+      bar.appendChild(text);
+      bar.appendChild(link);
+      bar.appendChild(close);
+      document.body.appendChild(bar);
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', check);
+  } else { check(); }
+})();
