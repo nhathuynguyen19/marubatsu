@@ -54,6 +54,7 @@
     }
     .mb-chat-page > :not(#mbChatMount) { display: none !important; }
     #mbChatMount { margin: 0 !important; height: 100%; }
+    #mbChatFallback { display: block !important; }
   }
 </style>
 </head>
@@ -158,7 +159,7 @@
   <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hỏi Marubatsu — embedding local, công cụ tra cứu và dẫn chứng từ dữ liệu bài học bằng API key của bạn</p>
 </div>
 
-      <div id="mbChatMount" class="mt-5"></div>
+      <div id="mbChatMount" class="mt-5"><div id="mbChatFallback" style="display:none;padding:24px 16px;text-align:center"><p>Đang tải chatbot…</p><p style="margin-top:8px;font-size:13px;opacity:.75">Nếu chờ lâu mà chưa hiện, mạng hoặc bản lưu trên máy có thể đã cũ.</p><button type="button" onclick="window.location.reload()" style="margin-top:14px;padding:10px 18px;border-radius:999px;background:#2F4B7C;color:#fff;font-weight:600">Tải lại trang</button></div></div>
       <p class="mt-3 hidden md:block text-sm text-gray-500 dark:text-gray-400">Trên tablet và máy tính, chatbot nằm ở bong bóng あ góc phải dưới — bấm để mở modal, sidebar phiên thu gọn/mở được.</p>
       <p class="mt-3 text-xs text-gray-400 dark:text-gray-500">Chatbot chỉ trả lời khi bạn nhập API key của riêng bạn và kiểm tra kết nối đạt; không tốn chi phí cho Marubatsu. Dẫn chứng hiện riêng dưới câu trả lời; kiến thức ngoài Marugoto được gắn nhãn riêng.</p>
 </main>
@@ -230,6 +231,6 @@
 <script src="assets/feedback-context.b23d20d53a16.js" defer></script>
 <script src="assets/chatbot.69eaea2d6c6b.js" defer></script>
 <script src="assets/auth.d701ed1ce580.js" defer></script>
-<script src="assets/tab-shell.0395edcaec90.js" defer></script>
+<script src="assets/tab-shell.c9f14c988b43.js" defer></script>
 </body>
 </html>
