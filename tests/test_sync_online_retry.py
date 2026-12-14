@@ -76,12 +76,12 @@ window.MarubatsuAuth = {
   logout: () => Promise.resolve(),
   api: (path, opts) => {
     calls.push({ path, method: (opts && opts.method) || "GET" });
-    if (path === "/sync/push" && pushFails) {
+    if (path.indexOf("/sync/push") === 0 && pushFails) {
       pushFails = false;
       return Promise.reject(new Error("network down"));
     }
     if (path === "/sync/full") return Promise.resolve(JSON.parse(JSON.stringify(full)));
-    if (path === "/sync/push") return Promise.resolve(JSON.parse(JSON.stringify(full)));
+    if (path.indexOf("/sync/push") === 0) return Promise.resolve(JSON.parse(JSON.stringify(full)));
     return Promise.resolve({});
   },
 };
@@ -147,7 +147,7 @@ def _run(scenario):
 
 
 def _pushes(r):
-    return [c for c in r["calls"] if c["path"] == "/sync/push"]
+    return [c for c in r["calls"] if c["path"].startswith("/sync/push")]
 
 
 def test_online_retries_after_network_failure_for_owner():

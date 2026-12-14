@@ -136,6 +136,10 @@ function snap() {
     pendingCard: !!document.getElementById("syncPendingCard"),
     pendingCardFirst: avatarMenu.children[0] && avatarMenu.children[0].id,
     pending: M.getPending(),
+    toastText: document.getElementById("syncToast") ?
+      document.getElementById("syncToast").children.map(c => c.textContent).join(" ") : "",
+    toastRetry: !!document.getElementById("syncToastRetry"),
+    confirmed: localStorage.getItem("marubatsu-sync-confirmed-v1:uid1"),
     owner: localStorage.getItem("marubatsu-grade-cache-owner-v1"),
     gradeKeys: Object.keys(JSON.parse(localStorage.getItem("marubatsu-grade-cache-v1") || "{}")),
     calls: calls.slice(),
@@ -307,7 +311,7 @@ def test_step1_select_only_step2_confirm_merge_trust():
     assert r["afterSelectDiscard"]["gradeKeys"] == ["w:1", "w:2"]
     assert r["step2"]["trust"] is True and r["step2"]["confirm"] is True
     assert r["step2"]["callsBeforeConfirm"] == []
-    assert r["res"]["choice"] == "synced"
+    assert r["res"]["choice"] == "syncing"  # dong ngay, dong bo ngam
     assert any(c["path"] == "/sync/push" and c["mode"] == "merge"
                for c in r["after"]["calls"])
     assert r["after"]["owner"] == "user:uid1"
@@ -369,11 +373,15 @@ def test_catalog_update_no_banner_no_fetch():
 
 
 def test_network_fail_merge_keeps_pending_and_data():
+    # 21:08 14/12: loi dong bo ngam khong mo lai modal treo; giu du
+    # lieu + lua chon da xac nhan, toast loi co nut Thu lai.
     r = _run("merge-netfail")
-    assert r["errorShown"] is True
-    assert r["afterFail"]["modalOpen"] is True
+    assert r["afterFail"]["modalOpen"] is False
+    assert r["afterFail"]["toastRetry"] is True
+    assert "Chưa đồng bộ được" in r["afterFail"]["toastText"]
+    assert r["afterFail"]["confirmed"]
     assert r["afterFail"]["gradeKeys"] == ["w:1", "w:2"]
-    assert r["afterLater"]["pending"]["count"] == 2
+    assert r["afterLater"]["pending"] is None  # da xac nhan, khong hoi lai
     assert r["afterLater"]["gradeKeys"] == ["w:1", "w:2"]
 
 

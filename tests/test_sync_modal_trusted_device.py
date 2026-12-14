@@ -134,6 +134,7 @@ const M = window.MarubatsuSyncModal;
     if (box) box.checked = true;
     document.body.find("syncModalConfirm").click();
     result.res = await p;
+    await new Promise(r => setTimeout(r, 30)); // dong bo ngam xong
     result.trusted = store.get("marubatsu-trusted-device-v1:uid1") || null;
     result.owner = store.get("marubatsu-grade-cache-owner-v1") || null;
     result.calls = calls;
@@ -211,7 +212,7 @@ def test_choosing_my_device_in_modal_records_trust_for_account():
     assert r["bannerVisible"] is True and r["modalBefore"] is False
     assert r["modalOpen"] is True and r["hasBoxStep1"] is False
     assert r["hasBox"] is True
-    assert r["res"]["choice"] == "synced"
+    assert r["res"]["choice"] == "syncing"  # dong ngay, dong bo ngam
     assert json.loads(r["trusted"])["trusted"] is True
     assert r["owner"] == "user:uid1"
 
