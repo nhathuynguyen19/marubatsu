@@ -1,7 +1,7 @@
 """v36: FK current_course/lesson ON DELETE SET NULL + index
 
 Revision ID: d36e7f8a9b0c
-Revises: c35d5e6f7a8b, c35d6e7f8a9b
+Revises: c35d6e7f8a9b
 Create Date: 2026-12-14
 
 - Port tu nhanh cu V15 (f77327be9bf7, cay feedback-page/grammar-state/
@@ -12,8 +12,9 @@ Create Date: 2026-12-14
 - Khoa/bai bi xoa thi vi tri resume trong (SET NULL), khong chan
   xoa khoa/bai, khong xoa dong state/tien do. Cung quy uoc V17
   grammar_course/lesson da SET NULL.
-- down_revision gom ca 2 head V35 (audit prune + ranking_public)
-  de alembic con 1 head.
+- Ban release main (duong A packet 624-636): down_revision chi
+  c35d6e7f8a9b (ranking_public) vi V35 audit prune c35d5e6f7a8b
+  chua len main; dev giu ban gom 2 head, back-merge giu ban dev.
 - Ten FK cu tren production khong chac (inline khong dat ten) nen
   drop theo pg_constraint tra dung cot, roi tao FK dat ten.
 - Downgrade: bo index + FK SET NULL, tao lai FK thuong khong ten
@@ -26,10 +27,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'd36e7f8a9b0c'
-down_revision: Union[str, Sequence[str], None] = (
-    'c35d5e6f7a8b',
-    'c35d6e7f8a9b',
-)
+down_revision: Union[str, Sequence[str], None] = 'c35d6e7f8a9b'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

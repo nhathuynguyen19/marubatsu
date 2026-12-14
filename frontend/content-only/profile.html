@@ -215,18 +215,37 @@
     if (file.size > 2 * 1024 * 1024) {
       showError('Ảnh tối đa 2MB.'); return;
     }
-    showError('');
+    showError('Đang tải ảnh lên…');
     var url = URL.createObjectURL(file);
     big.innerHTML = '<img alt="Ảnh đại diện xem trước" width="64" height="64" class="w-full h-full object-cover" src="' + url + '">';
-    var fd = new FormData();
-    fd.append('file', file);
-    if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
-      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'POST', body: fd })
+    // Chuyển WebP + thu cạnh dài tối đa 512px trước khi lên R2 (avatar
+    // chỉ hiện 64px) để đỡ quota; canvas/decode lỗi thì gửi file gốc.
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var scale = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (blob) { upload(blob || file); }, 'image/webp', 0.9);
+      } catch (e) { upload(file); }
+    };
+    img.onerror = function () { upload(file); };
+    img.src = url;
+    function upload(blob) {
+      if (!(window.MarubatsuAuth && window.MarubatsuAuth.api)) return;
+      window.MarubatsuAuth.api('/auth/me/avatar', { method: 'PUT', body: blob,
+        headers: { 'Content-Type': blob.type || file.type } })
         .then(function (data) {
+          showError('');
           var url2 = data && (data.avatar_url || (data.user && data.user.avatar_url));
           if (url2) { showImg(url2); syncMeAvatar(url2); }
         })
-        .catch(function (err) { showError((err && err.message) || 'Chưa tải được ảnh lên, thử lại nhé.'); });
+        .catch(function (err) {
+          showError(err && err.status === 503 ? 'Hệ thống đang bận, thử lại sau nhé.'
+            : ((err && err.message) || 'Chưa tải được ảnh lên, thử lại nhé.'));
+        });
     }
   }
   try {
@@ -260,7 +279,7 @@
   });
 })();
 </script>
-<script src="assets/auth.48a40accffcd.js" defer></script>
+<script src="assets/auth.08a409882872.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   /* Tab-shell phat DOMContentLoaded tong hop moi lan kich hoat view
@@ -287,10 +306,10 @@ document.addEventListener('DOMContentLoaded', function () {
    * @username (khong de "—" + email lam dinh danh chinh). */
   function headName(u) {
     if (!u) return '—';
-    return u.name || (u.username ? '@' + u.username : '') || u.email || '—';
+    return u.name || (u.username ? '@' + u.username : '') || '—';
   }
   function headInitial(u) {
-    var n = (u && (u.name || u.username || u.email)) || '?';
+    var n = (u && (u.name || u.username)) || '?';
     return n.trim().charAt(0).toUpperCase() || '?';
   }
 

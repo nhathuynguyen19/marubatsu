@@ -25,6 +25,11 @@
    * doi vai tro hoac sua ho so; dang xuat thi xoa. Iframe lay tu tai
    * lieu chinh (topAuth), khong tu goi rieng. */
   var KEY_ME = 'marubatsu-me';
+  /* Moc kiem tra lai /auth/me gan nhat: reload/chuyen trang trong
+   * 60s dung cache ngay, khong ban lai request nen moi document.
+   * Sau 60s moi revalidate 1 lan de cap nhat ten/avatar/vai tro. */
+  var KEY_ME_VALIDATED_AT = 'marubatsu-me-validated-at-v1';
+  var ME_REVALIDATE_MS = 60000;
   /* Access token luu sessionStorage (tang toc login/refresh, Chu tich
    * hoi 11/12): document moi (redirect sau login, chuyen trang) dung
    * lai token con han thay vi POST /auth/refresh noi tiep (~2,65s live)
@@ -63,7 +68,6 @@
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
-  var authStateVersion = 0;
 
   function apiBase() {
     // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
@@ -240,7 +244,6 @@
     } catch (e) {}
   }
   function clearTokens() {
-    authStateVersion += 1;
     clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
@@ -267,14 +270,28 @@
     } catch (e) { return null; }
   }
   function writeMeCache(u) {
-    try { if (u) localStorage.setItem(KEY_ME, JSON.stringify(u)); } catch (e) {}
+    try {
+      if (!u) return;
+      localStorage.setItem(KEY_ME, JSON.stringify(u));
+      localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now()));
+    } catch (e) {}
+  }
+  function readMeValidatedAt() {
+    try { return Number(localStorage.getItem(KEY_ME_VALIDATED_AT)) || 0; }
+    catch (e) { return 0; }
+  }
+  function markMeRevalidateAttempt() {
+    try { localStorage.setItem(KEY_ME_VALIDATED_AT, String(Date.now())); } catch (e) {}
   }
   /* Xoa cache /auth/me ca bo nho JS lan localStorage (dang nhap, dang
    * xuat, doi vai tro, sua ho so deu goi ham nay de lan sau tai lai). */
   function clearMeCache() {
     meCache = null;
     mePromise = null;
-    try { localStorage.removeItem(KEY_ME); } catch (e) {}
+    try {
+      localStorage.removeItem(KEY_ME);
+      localStorage.removeItem(KEY_ME_VALIDATED_AT);
+    } catch (e) {}
   }
   function invalidateMe() { clearMeCache(); }
 
@@ -530,22 +547,23 @@
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
-    var version = authStateVersion;
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
     var cached = readMeCache();
     if (cached) {
       meCache = cached;
-      /* Tra cache ngay (khong chan nap hoc), kiem tra lai /auth/me o
-       * nen 1 lan/document: doi vai tro/ten thi cap nhat cache + vung
-       * auth. Loi thi giu cache, khong pha trang. */
-      if (!meRevalidated) {
+      /* Tra cache ngay (khong chan nap hoc). Chi kiem tra lai
+       * /auth/me o nen khi moc kiem tra truoc da qua 60s; ghi moc
+       * truoc khi goi de reload lien tuc/offline khong ban lai.
+       * Doi vai tro/ten thi cap nhat cache + vung auth. Loi thi giu
+       * cache, khong pha trang. */
+      if (!meRevalidated && Date.now() - readMeValidatedAt() >= ME_REVALIDATE_MS) {
         meRevalidated = true;
+        markMeRevalidateAttempt();
         getAccessToken().then(function (token) {
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });
         }).then(function (u) {
-          if (version !== authStateVersion) return;
           if (u && u.id) {
             var changed = JSON.stringify(u) !== JSON.stringify(meCache);
             meCache = u;
@@ -559,15 +577,11 @@
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
       return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
-        if (version !== authStateVersion) return null;
         meCache = u;
         writeMeCache(u);
         return u;
       }).catch(function () { return null; });
-    }).then(function (u) {
-      mePromise = null;
-      return version === authStateVersion ? u : currentUser();
-    });
+    }).then(function (u) { mePromise = null; return u; });
     return mePromise;
   }
 
@@ -801,7 +815,6 @@
   var MENU_ICONS = {
     profile: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
     sync: '<svg id="syncIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
-    feedback: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
   };
   var KEY_LAST_SYNC = 'marubatsu-last-sync-at';
@@ -853,40 +866,6 @@
     if (typeof updateAuthArea === 'function') updateAuthArea();
     return merged;
   }
-  /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
-   * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
-   * khong ve lai vung auth; chi xu ly khi token xuat hien/bien mat,
-   * cache user doi, hoac access token dung chung bi xoa. */
-  window.addEventListener('storage', function (e) {
-    if (e.key === KEY_ACCESS_SHARED) {
-      authStateVersion += 1;
-      if (!e.newValue) {
-        accessToken = null;
-        accessExpiresAt = 0;
-        try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
-      } else {
-        var shared = readSharedAccess();
-        if (shared) {
-          accessToken = shared.token;
-          accessExpiresAt = shared.expiresAt;
-        }
-      }
-      return;
-    }
-    var refreshAppeared = e.key === KEY_REFRESH && !e.oldValue && !!e.newValue;
-    var refreshRemoved = e.key === KEY_REFRESH && !!e.oldValue && !e.newValue;
-    if (e.key !== KEY_ME && !refreshAppeared && !refreshRemoved && e.key !== null) return;
-    authStateVersion += 1;
-    meCache = null;
-    mePromise = null;
-    meRevalidated = false;
-    if (refreshRemoved || e.key === null) {
-      accessToken = null;
-      accessExpiresAt = 0;
-      try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
-    }
-    if (typeof updateAuthArea === 'function') updateAuthArea();
-  });
   function updateAuthArea() {
     var area = document.getElementById('authArea');
     var adminLink = document.getElementById('adminNavLink');
@@ -905,16 +884,6 @@
       var syncBtn = document.getElementById('syncBtn');
       var syncStatus = document.getElementById('syncStatus');
       var logoutBtn = document.getElementById('logoutBtn');
-      var feedbackMenuBtn = document.getElementById('feedbackMenuBtn');
-      if (feedbackMenuBtn) {
-        feedbackMenuBtn.addEventListener('click', function () {
-          var menu = document.getElementById('avatarMenu');
-          if (menu) menu.classList.add('hidden');
-          var btn = document.getElementById('avatarBtn');
-          if (btn) btn.setAttribute('aria-expanded', 'false');
-          if (typeof window.MarubatsuOpenFeedback === 'function') window.MarubatsuOpenFeedback();
-        });
-      }
       if (syncStatus && lastSyncText()) {
         syncStatus.textContent = lastSyncText();
         syncStatus.classList.remove('hidden');
@@ -1029,18 +998,8 @@
         });
       }
     }
-    var version = authStateVersion;
     return currentUser().then(function (user) {
-      if (version !== authStateVersion) return updateAuthArea();
       toggleAdminLink(user);
-      /* Gop y: da dang nhap dung muc trong dropdown profile; khach
-         dung nut o footer (Chu tich chot 12/12). Chi mot loi vao
-         theo trang thai dang nhap, khong trung. */
-      var footerFeedback = document.getElementById('feedbackFooterBtn');
-      if (footerFeedback) {
-        footerFeedback.classList.toggle('hidden', !!user);
-        footerFeedback.classList.toggle('inline-flex', !user);
-      }
       if (!area) return user;
       if (!user) {
         area.innerHTML = '<a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a>';
@@ -1052,13 +1011,8 @@
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
         '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
-<<<<<<<< HEAD:frontend/assets/auth.48a40accffcd.js
-        esc(user.name || (user.username ? '@' + user.username : '') || user.email || '') +
-        '" class="round-icon-btn-40 flex items-center justify-center bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
-========
         esc(user.name || (user.username ? '@' + user.username : '')) +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
->>>>>>>> 450e5ea (fix(auth): khong fallback email lam danh tinh avatar/ho so (#627)):frontend/assets/auth.50f9b35112c2.js
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
@@ -1066,7 +1020,6 @@
         '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
         '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="feedbackMenuBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
         '<button type="button" id="logoutBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5">' + MENU_ICONS.logout + 'Đăng xuất</button>' +
         '</div></div>';
       wireAvatarMenu();

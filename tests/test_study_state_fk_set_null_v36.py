@@ -32,9 +32,9 @@ def test_model_fk_set_null_named_and_indexed():
 def test_migration_v36_merges_v35_heads_and_set_null():
     text = MIGRATION.read_text(encoding="utf-8")
     assert "revision: str = 'd36e7f8a9b0c'" in text
-    # Gom cả 2 head V35 để alembic còn 1 head.
-    assert "'c35d5e6f7a8b'" in text
-    assert "'c35d6e7f8a9b'" in text
+    # Duong A release main: down_revision don ranking_public.
+    assert "down_revision: Union[str, Sequence[str], None] = 'c35d6e7f8a9b'" in text
+    assert "'c35d5e6f7a8b'," not in text
     assert "ondelete='SET NULL'" in text
     assert "fk_user_study_state_{column}" in text
     assert "ix_user_study_state_{column}" in text
