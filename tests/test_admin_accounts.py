@@ -23,13 +23,15 @@ from app.services.errors import (
 )
 from tests.world import World, run, seed_basic
 
+TEST_PASSWORD = "Password123!"
+
 
 def _register(w: World, email: str) -> User:
     """Đăng ký thường + xác minh qua link trong mail (dev yêu cầu
     consent + đăng nhập chặn khi chưa xác minh)."""
     result = run(
         w.auth.register(
-            email=email, password="MatKhau123!", name="Người dùng",
+            email=email, password=TEST_PASSWORD, name="Người dùng",
             consent=True,
         )
     )
@@ -56,7 +58,7 @@ def test_create_user_by_admin_ok():
         w.auth.create_user_by_admin(
             admin_id=admin.id,
             email="moi@x.co",
-            password="password123",
+            password=TEST_PASSWORD,
             name="Người mới",
         )
     )
@@ -67,7 +69,7 @@ def test_create_user_by_admin_ok():
     assert user.email_verified_at is not None
     # Đăng nhập được ngay bằng mật khẩu admin đặt.
     login = run(
-        w.auth.login(email="moi@x.co", password="password123")
+        w.auth.login(email="moi@x.co", password=TEST_PASSWORD)
     )
     assert login.user_id == user.id
 
@@ -82,19 +84,19 @@ def test_create_user_by_admin_marks_verified_immediately():
         w.auth.create_user_by_admin(
             admin_id=admin.id,
             email="moi@x.co",
-            password="password123",
+            password=TEST_PASSWORD,
             name="Người mới",
         )
     )
     assert created.email_verified_at is not None
     login = run(
-        w.auth.login(email="moi@x.co", password="password123")
+        w.auth.login(email="moi@x.co", password=TEST_PASSWORD)
     )
     assert login.user_id == created.id
     # Đăng ký thường vẫn chưa xác minh + đăng nhập bị chặn.
     result = run(
         w.auth.register(
-            email="thuong@x.co", password="MatKhau123!",
+            email="thuong@x.co", password=TEST_PASSWORD,
             name="Người thường", consent=True,
         )
     )
@@ -103,7 +105,7 @@ def test_create_user_by_admin_marks_verified_immediately():
     assert regular is not None
     assert regular.email_verified_at is None
     with pytest.raises(AuthenticationError, match="chưa xác minh"):
-        run(w.auth.login(email="thuong@x.co", password="password123"))
+        run(w.auth.login(email="thuong@x.co", password=TEST_PASSWORD))
 
 
 def test_create_user_by_admin_role_admin():
@@ -113,7 +115,7 @@ def test_create_user_by_admin_role_admin():
         w.auth.create_user_by_admin(
             admin_id=admin.id,
             email="admin2@x.co",
-            password="password123",
+            password=TEST_PASSWORD,
             name="Admin 2",
             role="admin",
         )
@@ -131,7 +133,7 @@ def test_create_user_by_admin_guards():
             w.auth.create_user_by_admin(
                 admin_id=user.id,
                 email="moi@x.co",
-                password="password123",
+                password=TEST_PASSWORD,
                 name="Người mới",
             )
         )
@@ -140,7 +142,7 @@ def test_create_user_by_admin_guards():
             w.auth.create_user_by_admin(
                 admin_id=admin.id,
                 email="thuong@x.co",
-                password="password123",
+                password=TEST_PASSWORD,
                 name="Trùng email",
             )
         )
@@ -149,7 +151,7 @@ def test_create_user_by_admin_guards():
             w.auth.create_user_by_admin(
                 admin_id=admin.id,
                 email="moi@x.co",
-                password="password123",
+                password=TEST_PASSWORD,
                 name="Role sai",
                 role="super",
             )
@@ -189,7 +191,7 @@ def test_delete_user_by_admin_soft_deletes_user_and_custom_words():
     user = _register(w, "thuong@x.co")
     cw = w.custom_word(user.id, w.lesson_a1_l1, "あさ", "あさ", "buổi sáng")
     # Đăng nhập 1 lần để có refresh token, rồi xóa.
-    run(w.auth.login(email="thuong@x.co", password="password123"))
+    run(w.auth.login(email="thuong@x.co", password=TEST_PASSWORD))
     deleted = run(
         w.auth.delete_user_by_admin(admin_id=admin.id, user_id=user.id)
     )
@@ -202,7 +204,7 @@ def test_delete_user_by_admin_soft_deletes_user_and_custom_words():
     assert len(rows) == 1
     assert all(u.id != user.id for u in rows)
     with pytest.raises(AuthenticationError):
-        run(w.auth.login(email="thuong@x.co", password="password123"))
+        run(w.auth.login(email="thuong@x.co", password=TEST_PASSWORD))
 
 
 def test_delete_user_by_admin_guards():
