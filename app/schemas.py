@@ -29,6 +29,24 @@ def _check_examples_size(value):
     return value
 
 
+# Checkpoint trạng thái học thật chỉ vài KB (khóa/bài/từ/vị trí, bài
+# đã chọn, deck mode/filter, session requeue, guide/minimal flags).
+# Trần rộng 128k ký tự serialize: đường PUT lưu trạng thái không nằm
+# trong payload guard 2MB của /sync + /feedback nên dict khổng lồ
+# phải 422 ở schema thay vì đi thẳng xuống cột JSONB.
+_CHECKPOINT_MAX_CHARS = 131072
+
+
+def _check_checkpoint_size(value):
+    if (
+        value is not None
+        and len(json.dumps(value, ensure_ascii=False))
+        > _CHECKPOINT_MAX_CHARS
+    ):
+        raise ValueError("checkpoint quá lớn")
+    return value
+
+
 class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -599,6 +617,10 @@ class SaveStateIn(BaseModel):
         default=None, ge=0, le=1, allow_inf_nan=False
     )
 
+    _checkpoint_size = field_validator("checkpoint")(
+        classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
+
 
 # -- Sync ---------------------------------------------------------------
 
@@ -744,6 +766,10 @@ class SyncPushStateIn(BaseModel):
         default=None, ge=0, le=1, allow_inf_nan=False
     )
     updated_at: datetime
+
+    _checkpoint_size = field_validator("checkpoint")(
+        classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
 
 
 class SyncPushCustomWordIn(BaseModel):

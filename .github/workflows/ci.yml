@@ -95,4 +95,8 @@ jobs:
           tests/test_foundations_v27.py tests/test_grammar_v28.py
           tests/test_quan_he_crud.py tests/test_sync_delta.py
           tests/test_cache_control.py tests/test_ranking_ready.py
-          tests/test_password_bounds.py
+          tests/test_no_duplicate_defs.py tests/test_pagination_bounds.py
+          tests/test_query_param_bounds.py tests/test_body_bounds.py
+          tests/test_admin_content_body_bounds.py tests/test_auth_feedback_body_bounds.py
+          tests/test_password_bounds.py tests/test_payload_guard.py
+          tests/test_checkpoint_size_bound.py
