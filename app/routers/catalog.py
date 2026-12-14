@@ -172,7 +172,7 @@ async def lookup_filters(
 
 @router.get("/courses", response_model=list[CourseOut])
 async def list_courses(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -206,7 +206,7 @@ async def get_course(
 )
 async def list_lessons(
     course_id: UUID,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -217,7 +217,7 @@ async def list_lessons(
 
 @router.get("/lessons", response_model=list[LessonOut])
 async def list_all_lessons(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(1000, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -243,7 +243,7 @@ async def get_lesson(
 )
 async def list_words_in_lesson(
     lesson_id: UUID,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     has_kanji: bool | None = None,
     catalog: CatalogService = Depends(get_catalog_service),
@@ -268,7 +268,7 @@ async def list_words_in_lesson(
 )
 async def list_grammar_in_lesson(
     lesson_id: UUID,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -308,7 +308,7 @@ async def get_word(
 )
 async def list_occurrences_of_word(
     word_id: UUID,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -323,7 +323,7 @@ async def list_occurrences_of_word(
 )
 async def list_characters_of_word(
     word_id: UUID,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -339,7 +339,7 @@ async def list_grammar_by_course(
     q: str | None = Query(None, max_length=200),
     tag: str | None = Query(None, max_length=100),
     light: bool = False,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
@@ -490,7 +490,7 @@ async def list_kanji(
     max_strokes: int | None = Query(None, ge=0, le=100),
     include_stroke_data: bool = False,
     limit: int | None = Query(None, ge=1, le=2000),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     """Chữ kanji công khai (on/kun/nghĩa/Hán-Việt), có phân trang.
@@ -519,7 +519,7 @@ async def list_characters(
     type: str | None = Query(
         None, pattern="^(kanji|hiragana|katakana)$"
     ),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),
 ):

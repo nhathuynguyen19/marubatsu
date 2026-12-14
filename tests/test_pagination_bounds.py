@@ -51,6 +51,11 @@ def test_negative_or_huge_pagination_is_422_not_500_or_dump():
         "/catalog/courses?limit=2001",
         "/catalog/characters?limit=-5",
         "/catalog/characters?offset=-5",
+        # Offset khong lo vuot int8 khi bind xuong Postgres -> 500;
+        # phai 422 o validation, khong cham service.
+        "/catalog/courses?offset=1000000000000000000000000000000",
+        "/catalog/courses?offset=1000001",
+        "/catalog/characters?offset=1000001",
     ):
         resp = client.get(url)
         assert resp.status_code == 422, (url, resp.status_code, resp.text)
@@ -71,6 +76,10 @@ def test_valid_pagination_bounds_still_work():
     assert client.get(
         "/catalog/courses?offset=10&limit=1").status_code == 200
     assert fake.calls[-1] == (10, 1)
+    # Dung bien tren offset van qua (trang sau cuoi tra rong).
+    assert client.get(
+        "/catalog/courses?offset=1000000").status_code == 200
+    assert fake.calls[-1] == (1000000, 100)
 
 
 def test_every_limit_offset_query_param_is_bounded():
@@ -92,8 +101,6 @@ def test_every_limit_offset_query_param_is_bounded():
                 bounded = any(
                     "minimum" in branch and "maximum" in branch
                     for branch in branches
-                ) if param["name"] == "limit" else any(
-                    "minimum" in branch for branch in branches
                 )
                 if not bounded:
                     unbounded.append((method, path, param["name"], schema))
