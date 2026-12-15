@@ -72,6 +72,10 @@ class FakeSession:
     async def scalars(self, _stmt):
         return SimpleNamespace(all=lambda: [])
 
+    async def execute(self, _stmt):
+        # Advisory lock trần phiên quản lý: no-op trong fake.
+        return SimpleNamespace(rowcount=1)
+
     def add(self, row):
         self.added.append(row)
 
