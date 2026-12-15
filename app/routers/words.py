@@ -13,10 +13,16 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from starlette.responses import JSONResponse
 
 from app.models import User
+from app.rate_limit import (
+    KHO_HEAVY_LIMIT,
+    KHO_WRITE_LIMIT,
+    _sync_user_key,
+    limiter,
+)
 from app.schemas import (
     CustomWordIn,
     CustomWordOut,
@@ -193,7 +199,9 @@ async def hard_delete_custom_word(
 
 
 @router.patch("/kho/words/{word_id}", response_model=WordOut)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def update_kho_word(
+    request: Request,
     word_id: UUID,
     body: UpdateKhoWordIn,
     claims: AccessClaims = Depends(require_admin),
@@ -207,6 +215,8 @@ async def update_kho_word(
         meaning=body.meaning,
         is_admin=True,
     )
+    if getattr(word, "_kho_noop", False):
+        return word
     # Bước 3 cache server: write-through từ vừa sửa + tái kiểm tra
     # ngay (bắt Đ18 tạo occurrence mà response không trả về).
     await catalog.sync_cache_after_write(words=[word])
@@ -214,7 +224,9 @@ async def update_kho_word(
 
 
 @router.post("/kho/words/{word_id}/soft-delete", response_model=WordOut)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def soft_delete_word(
+    request: Request,
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
@@ -226,13 +238,17 @@ async def soft_delete_word(
 
 
 @router.post("/kho/words/{word_id}/restore", response_model=WordOut)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def restore_word(
+    request: Request,
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
     catalog: CatalogService = Depends(get_catalog_service),
 ):
     word = await service.restore_word(word_id=word_id, is_admin=True)
+    if getattr(word, "_kho_noop", False):
+        return word
     await catalog.sync_cache_after_write(words=[word])
     return word
 
@@ -241,7 +257,9 @@ async def restore_word(
     "/kho/words/{word_id}/hard-delete-impact",
     response_model=HardDeleteWordImpactOut,
 )
+@limiter.limit(KHO_HEAVY_LIMIT, key_func=_sync_user_key)
 async def preview_hard_delete_word(
+    request: Request,
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),
@@ -255,7 +273,9 @@ async def preview_hard_delete_word(
     "/kho/words/{word_id}/remove-origin",
     response_model=ElectionResultOut,
 )
+@limiter.limit(KHO_HEAVY_LIMIT, key_func=_sync_user_key)
 async def remove_origin_occurrence(
+    request: Request,
     word_id: UUID,
     confirm_progress_destruction: bool = False,
     claims: AccessClaims = Depends(require_admin),
@@ -292,7 +312,9 @@ async def remove_origin_occurrence(
 
 
 @router.delete("/kho/words/{word_id}", status_code=204)
+@limiter.limit(KHO_HEAVY_LIMIT, key_func=_sync_user_key)
 async def delete_word_from_kho(
+    request: Request,
     word_id: UUID,
     confirm_progress_destruction: bool = False,
     claims: AccessClaims = Depends(require_admin),
@@ -317,7 +339,9 @@ async def delete_word_from_kho(
     "/kho/words/{word_id}/convert-matching",
     response_model=list[CustomWordResultOut],
 )
+@limiter.limit(KHO_HEAVY_LIMIT, key_func=_sync_user_key)
 async def convert_matching(
+    request: Request,
     word_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     service: WordService = Depends(get_word_service),

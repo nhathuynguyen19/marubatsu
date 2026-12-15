@@ -399,6 +399,13 @@ class GrammarFoundationRepository(EntityRepository[GrammarFoundation]):
         """Kiến thức nền theo chủ đề (vd 'nhóm động từ')."""
         ...
 
+    async def get_by_slug(
+        self, slug: str
+    ) -> GrammarFoundation | None:
+        """Kiến thức nền theo slug (unique index, kể cả đã xóa mềm
+        — kiểm trùng slug không quét toàn bảng, audit đợt 7)."""
+        ...
+
     async def version_stats(
         self, *, only_public: bool = False
     ) -> tuple[datetime | None, int]:

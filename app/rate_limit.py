@@ -97,6 +97,14 @@ SYNC_DELTA_LIMIT = "10/minute"
 # DB + audit mỗi lần — trần 5/phút theo Admin (key _sync_user_key),
 # dùng thật chỉ sau seed/migration/sửa SQL tay.
 CACHE_RELOAD_LIMIT = "5/minute"
+# Audit API spam đợt 7: ghi Kho trực tiếp (foundations/grammar/
+# words) mỗi lần kèm audit + tái kiểm cache + edited_at đẩy delta
+# cho mọi client — trần 120/giờ theo Admin (key _sync_user_key,
+# đổi IP không né, Admin khác không khóa oan); sửa tay thật
+# ~1 lần/30 giây sustained vẫn đủ. Đường nặng quét quan hệ
+# (convert-matching/remove-origin/hard-delete/impact) 30/giờ.
+KHO_WRITE_LIMIT = "120/hour"
+KHO_HEAVY_LIMIT = "30/hour"
 
 
 def _client_ip(request: Request) -> str:

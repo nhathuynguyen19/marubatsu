@@ -911,6 +911,14 @@ class PostgresGrammarFoundationRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def get_by_slug(
+        self, slug: str
+    ) -> GrammarFoundation | None:
+        stmt = select(GrammarFoundation).where(
+            GrammarFoundation.slug == slug
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
     async def version_stats(
         self, *, only_public: bool = False
     ) -> tuple[datetime | None, int]:

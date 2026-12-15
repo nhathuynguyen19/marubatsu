@@ -922,6 +922,12 @@ class FakeGrammarFoundationRepository(
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def get_by_slug(self, slug: str):
+        for row in self._rows():
+            if getattr(row, "slug", None) == slug:
+                return row
+        return None
+
 class FakeWrittenCharacterRepository(FakeEntityRepository[WrittenCharacter]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, WrittenCharacter)
@@ -1159,6 +1165,20 @@ class FakeCustomWordRepository(FakeEntityRepository[CustomWord]):
         ]
         return _page(rows, offset=offset, limit=limit)
 
+    async def list_by_pair(
+        self, written_form, reading, *, offset=0, limit=100
+    ) -> list[CustomWord]:
+        rows = [
+            r
+            for r in self._sorted(self._rows())
+            if r.written_form == written_form
+            and r.reading == reading
+            and _visible(
+                r, include_deleted=False, include_inactive=False
+            )
+        ]
+        return _page(rows, offset=offset, limit=limit)
+
     def _load_includes(self, row: CustomWord, relationships: tuple) -> None:
         for rel in relationships:
             name = rel if isinstance(rel, str) else rel.key
@@ -1339,6 +1359,18 @@ class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
             if r.current_word_id == word_id
         ]
         return _page(rows, offset=offset, limit=limit)
+
+    async def count_word_refs(self, word_id) -> tuple[int, int]:
+        rows = self._rows()
+        return (
+            sum(1 for r in rows if r.current_word_id == word_id),
+            sum(
+                1
+                for r in rows
+                if isinstance(r.checkpoint, dict)
+                and str(r.checkpoint.get("id")) == str(word_id)
+            ),
+        )
 
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         self._store.table(UserStudyState)[(state.user_id, state.scope_key)] = (

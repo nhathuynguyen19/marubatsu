@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
+from app.rate_limit import KHO_WRITE_LIMIT, _sync_user_key, limiter
 from app.services.audit import record_audit
 
 from app.schemas import (
@@ -28,7 +29,9 @@ router = APIRouter(prefix="/kho/foundations", tags=["kho"])
 
 
 @router.post("", response_model=FoundationOut, status_code=201)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def create_foundation(
+    request: Request,
     body: FoundationIn,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
@@ -39,6 +42,8 @@ async def create_foundation(
     )
     # Bước 3 cache server: write-through dòng vừa tạo + tái kiểm
     # tra ngay.
+    if getattr(row, "_kho_noop", False):
+        return row
     await catalog.sync_cache_after_write(foundations=[row])
     await record_audit(session, actor_id=claims.user_id, action='foundation.create', target_type='foundation', target_id=row.id, summary={'topic': getattr(row,'topic',None), 'slug': getattr(row,'slug',None)})
     return row
@@ -77,7 +82,9 @@ async def foundation_groups(
 
 
 @router.patch("/{foundation_id}", response_model=FoundationOut)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def update_foundation(
+    request: Request,
     foundation_id: UUID,
     body: FoundationUpdateIn,
     claims: AccessClaims = Depends(require_admin),
@@ -94,13 +101,17 @@ async def update_foundation(
     )
     # Bước 3 cache server: write-through dòng vừa sửa (kể cả khôi
     # phục qua is_deleted=False) + tái kiểm tra ngay.
+    if getattr(row, "_kho_noop", False):
+        return row
     await catalog.sync_cache_after_write(foundations=[row])
     await record_audit(session, actor_id=claims.user_id, action='foundation.update', target_type='foundation', target_id=row.id, summary={'topic': getattr(row,'topic',None), 'slug': getattr(row,'slug',None)})
     return row
 
 
 @router.delete("/{foundation_id}", response_model=FoundationOut)
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def delete_foundation(
+    request: Request,
     foundation_id: UUID,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
