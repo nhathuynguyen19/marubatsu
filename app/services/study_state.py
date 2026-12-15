@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import MAX_STUDY_STATE_SCOPES_PER_USER
@@ -142,6 +143,31 @@ class DefaultStudyStateService(ServiceBase):
 
     @atomic
     async def save_state(
+        self, user_id: UUID, scope_key: str, **kwargs
+    ) -> UserStudyState:
+        # Race lưu lần đầu scope mới: kiểm trước trống, hai máy
+        # cùng insert PK (user_id, scope_key) -> người thua
+        # IntegrityError. Rollback rồi thử lại đúng một lần: lần
+        # hai thấy dòng người thắng, áp trường đã gửi lên đó như
+        # đường cập nhật thường. Trong savepoint Manager
+        # (manager_defer_commit) ném lại cho caller quyết, không
+        # rollback toàn cục. Lần hai vẫn lỗi thì ném tiếp.
+        for attempt in range(2):
+            try:
+                return await self._save_state_once(
+                    user_id, scope_key, **kwargs
+                )
+            except IntegrityError:
+                defer = bool(
+                    getattr(self._session, "info", {}).get(
+                        "manager_defer_commit"
+                    )
+                )
+                if attempt == 1 or defer:
+                    raise
+                await self._rollback()
+
+    async def _save_state_once(
         self,
         user_id: UUID,
         scope_key: str,
