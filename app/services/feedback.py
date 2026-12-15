@@ -112,6 +112,10 @@ class DefaultFeedbackService(ServiceBase):
         context_type: str | None = None,
         context_id: str | None = None,
     ) -> Feedback:
+        # Enum canonical chữ thường: strip như khóa lọc Admin,
+        # nhưng giữ hoa thường/khoảng trắng bên trong để vẫn lỗi.
+        if isinstance(type, str):
+            type = type.strip()
         if type not in FEEDBACK_TYPES:
             raise ValidationError(
                 "type phải là bug, suggestion, question hoặc other, "
@@ -231,6 +235,10 @@ class DefaultFeedbackService(ServiceBase):
                 "phải đổi status hoặc admin_reply (ít nhất một thứ)"
             )
         if status is not _UNSET:
+            # Strip như khóa lọc Admin rồi lưu canonical; None,
+            # toàn khoảng trắng/hoa thường/sai thật vẫn lỗi.
+            if isinstance(status, str):
+                status = status.strip()
             if status is None or status not in FEEDBACK_STATUSES:
                 raise ValidationError(
                     "status phải là new, in_progress, resolved hoặc "
