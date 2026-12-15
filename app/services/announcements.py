@@ -327,8 +327,20 @@ class AnnouncementService:
             summary={"role": actor.role, "status": row.status,
                      "revision": row.revision, **summary}, ip=ip)
 
-    async def _get(self, announcement_id) -> Announcement:
-        row = await self.session.get(Announcement, announcement_id)
+    async def _get(self, announcement_id, *,
+                   for_update: bool = False) -> Announcement:
+        if for_update:
+            # Đường ghi (sửa/gửi/chuyển trạng thái) khóa dòng:
+            # hai Admin/bấm đúp song song tuần tự hóa tại đây, lượt
+            # sau kiểm trạng thái/revision trên dòng người thắng đã
+            # commit thay vì bản chụp cũ (cùng lớp race #943-#959:
+            # đăng hai lần audit hai lần, revision nhảy 2; sửa cùng
+            # revision ghi đè mất lượt trước).
+            row = await self.session.get(
+                Announcement, announcement_id, with_for_update=True)
+        else:
+            row = await self.session.get(
+                Announcement, announcement_id)
         if row is None:
             raise NotFoundError("Không tìm thấy thông báo.")
         return row
@@ -437,7 +449,7 @@ class AnnouncementService:
 
     async def update(self, *, actor, announcement_id, data, ip=None):
         _check_write_rate(actor.id)
-        row = await self._get(announcement_id)
+        row = await self._get(announcement_id, for_update=True)
         if row.status == "discarded":
             raise ConflictError("Nháp đã bỏ, không sửa được.")
         if actor.role != "admin":
@@ -485,7 +497,7 @@ class AnnouncementService:
 
     async def submit(self, *, actor, announcement_id, ip=None):
         _check_write_rate(actor.id)
-        row = await self._get(announcement_id)
+        row = await self._get(announcement_id, for_update=True)
         if actor.role != "admin" and (
                 row.created_by != actor.id or row.status != "draft"):
             raise ForbiddenError("Chỉ gửi nháp của mình.")
@@ -504,7 +516,7 @@ class AnnouncementService:
         if actor.role != "admin":
             raise ForbiddenError(
                 "Chỉ Admin duyệt đăng/ẩn/khôi phục/bỏ thông báo.")
-        row = await self._get(announcement_id)
+        row = await self._get(announcement_id, for_update=True)
         reason_clean = _clean_text(reason, "summary") \
             if reason else None
         creator_revoked = False
