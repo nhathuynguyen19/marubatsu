@@ -188,7 +188,9 @@ class FakeEntityRepository(Generic[T]):
         include_deleted: bool = False,
         include_inactive: bool = False,
         only_public: bool = False,
+        for_update: bool = False,
     ) -> T | None:
+        # Fake một luồng: for_update không đổi ngữ nghĩa đọc.
         key = entity_id if isinstance(entity_id, tuple) else (entity_id,)
         row = self._store.table(self._model).get(
             key[0] if len(key) == 1 else key
