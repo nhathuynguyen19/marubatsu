@@ -326,19 +326,22 @@ def _clean_foundation_level(value):
     return value
 
 
-def _strip_enum(value):
+def strip_enum(value):
     # Enum feedback/role/level da strip o duong ghi/schema
     # (#826/#830/#832); enum Hoc/dong bo con Literal nguyen van nen
     # " good "/" known "/" merge " bi 422 truoc service, rieng sync
-    # mot dong thua khoang trang hong ca lo push. Chi strip hai dau:
+    # mot dong thua khoang trang hong ca lo push; enum query
+    # period/type con pattern nguyen van o router cung dung ham
+    # nay qua BeforeValidator. Chi strip hai dau:
     # hoa thuong/khoang trang ben trong/fullwidth/sai that van loi.
     if isinstance(value, str):
         return value.strip()
     return value
 
 
-def _strip_optional_enum(value):
-    # Truong tuy chon (write_mode, sync grade) toan khoang trang
+def strip_optional_enum(value):
+    # Truong tuy chon (write_mode, sync grade, type ky tu viet)
+    # toan khoang trang
     # coi nhu khong gui -> None, nhu level kien thuc nen (#832).
     if isinstance(value, str):
         return value.strip() or None
@@ -614,7 +617,7 @@ class GradeWordIn(BaseModel):
     source: Literal["study_card", "lookup_mini_modal"] = "study_card"
 
     _grade_clean = field_validator("grade", mode="before")(
-        classmethod(lambda cls, v: _strip_enum(v))
+        classmethod(lambda cls, v: strip_enum(v))
     )
 
 
@@ -649,7 +652,7 @@ class GradeHistoryOut(_Out):
     created_at: datetime | None = None
 
     _grade_clean = field_validator("grade", mode="before")(
-        classmethod(lambda cls, v: _strip_enum(v))
+        classmethod(lambda cls, v: strip_enum(v))
     )
 
 
@@ -694,7 +697,7 @@ class SaveStateIn(BaseModel):
     )
 
     _write_mode_clean = field_validator("write_mode", mode="before")(
-        classmethod(lambda cls, v: _strip_optional_enum(v))
+        classmethod(lambda cls, v: strip_optional_enum(v))
     )
 
 
@@ -823,10 +826,10 @@ class SyncPushProgressIn(BaseModel):
     graded_at: datetime | None = None
 
     _mastery_clean = field_validator("mastery_level", mode="before")(
-        classmethod(lambda cls, v: _strip_enum(v))
+        classmethod(lambda cls, v: strip_enum(v))
     )
     _grade_clean = field_validator("grade", mode="before")(
-        classmethod(lambda cls, v: _strip_optional_enum(v))
+        classmethod(lambda cls, v: strip_optional_enum(v))
     )
 
 
@@ -861,7 +864,7 @@ class SyncPushStateIn(BaseModel):
     )
 
     _write_mode_clean = field_validator("write_mode", mode="before")(
-        classmethod(lambda cls, v: _strip_optional_enum(v))
+        classmethod(lambda cls, v: strip_optional_enum(v))
     )
 
 
@@ -898,7 +901,7 @@ class SyncPushIn(BaseModel):
     pull_since: datetime | None = None
 
     _mode_clean = field_validator("mode", mode="before")(
-        classmethod(lambda cls, v: _strip_enum(v))
+        classmethod(lambda cls, v: strip_enum(v))
     )
 
 

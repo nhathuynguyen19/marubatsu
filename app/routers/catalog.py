@@ -9,10 +9,11 @@ from __future__ import annotations
 from datetime import datetime
 import hashlib
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from pydantic import BeforeValidator
 
 from app.heavy_queue import heavy_api_slot
 from app.http_etag import if_none_match_matches
@@ -35,6 +36,7 @@ from app.schemas import (
     WordOccurrenceOut,
     WordOut,
     WrittenCharacterOut,
+    strip_optional_enum,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -516,9 +518,13 @@ async def list_kanji(
 
 @router.get("/characters", response_model=list[WrittenCharacterOut])
 async def list_characters(
-    type: str | None = Query(
-        None, pattern="^(kanji|hiragana|katakana)$"
-    ),
+    # Literal thay pattern: pattern khong ap duoc len None sau
+    # BeforeValidator (toan khoang trang -> khong loc).
+    type: Annotated[
+        Literal["kanji", "hiragana", "katakana"] | None,
+        Query(),
+        BeforeValidator(strip_optional_enum),
+    ] = None,
     offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     catalog: CatalogService = Depends(get_catalog_service),

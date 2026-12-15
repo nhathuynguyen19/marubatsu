@@ -152,7 +152,7 @@ jobs:
           tests/test_lesson_characters_ram.py tests/test_kanji_han_viet_meaning.py
           tests/test_grammar_examples_seed.py tests/test_q2_creator_is_public.py
           tests/test_no_conflict_markers.py tests/test_no_duplicate_defs.py
-          tests/test_pagination_bounds.py tests/test_query_param_bounds.py tests/test_body_bounds.py tests/test_admin_content_body_bounds.py tests/test_auth_feedback_body_bounds.py tests/test_password_bounds.py tests/test_checkpoint_size_bound.py tests/test_path_param_bounds.py
+          tests/test_pagination_bounds.py tests/test_query_param_bounds.py tests/test_query_enum_whitespace.py tests/test_body_bounds.py tests/test_admin_content_body_bounds.py tests/test_auth_feedback_body_bounds.py tests/test_password_bounds.py tests/test_checkpoint_size_bound.py tests/test_path_param_bounds.py
           tests/test_tour_seen_default.py
           tests/test_avatar_display.py tests/test_sync_online_retry.py
           tests/test_sync_last_time_dropdown.py tests/test_auth_redirect_regression.py
