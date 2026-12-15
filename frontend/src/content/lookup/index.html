@@ -32,6 +32,65 @@
   /* Tô sáng phần trùng khi tìm kiếm (module search dùng chung bọc <mark>) */
   mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
   .dark mark { background: rgba(245, 197, 66, 0.45); }
+  /* Modal học mini tại chỗ Tra cứu (A + đường cong quên 15/12/2026) */
+  #miniModal { align-items:flex-end; }
+  #miniSheet { max-height:92dvh; overflow-y:auto; }
+  @media (min-width:640px) { #miniModal { align-items:center; } #miniSheet { max-width:560px; } }
+  .mini-head { display:flex; align-items:center; gap:8px; min-height:44px; }
+  .mini-dot { flex:none; width:14px; height:14px; border-radius:999px; background:#6B7280; }
+  .mini-dot--none { background:#6B7280; } .mini-dot--good { background:#16A34A; }
+  .mini-dot--due { background:#075985; } .mini-dot--half { background:#EAB308; }
+  .mini-dot--bad { background:#B91C1C; } .mini-dot--forgotten { background:#7E22CE; }
+  .dark .mini-dot--none { background:#9CA3AF; } .dark .mini-dot--good { background:#4ADE80; }
+  .dark .mini-dot--due { background:#7DD3FC; } .dark .mini-dot--half { background:#FBBF24; }
+  .dark .mini-dot--bad { background:#FCA5A5; } .dark .mini-dot--forgotten { background:#D8B4FE; }
+  .mini-title { flex:1; min-width:0; font-size:13.5px; font-weight:600; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dark .mini-title { color:#D1D5DB; }
+  .mini-iconbtn { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; color:#2F4B7C; }
+  .mini-iconbtn svg { width:20px; height:20px; }
+  .mini-iconbtn:hover { background:#EEF2F8; } .dark .mini-iconbtn { color:#8AA6D6; }
+  .dark .mini-iconbtn:hover { background:rgba(255,255,255,.08); }
+  .mini-iconbtn:focus-visible, .mini-grade:focus-visible, .mini-btn:focus-visible, #miniWord:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
+  .mini-info { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
+  .mini-cell { background:#F8F9FA; border:1px solid #EDEDED; border-radius:11px; padding:7px 9px; min-width:0; }
+  .dark .mini-cell { background:#141416; border-color:#262626; }
+  .mini-k { display:block; font-size:11px; color:#6B7280; } .dark .mini-k { color:#9CA3AF; }
+  .mini-v { display:block; font-size:13.5px; font-weight:700; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-sched { margin-top:10px; border:1px solid #EDEDED; border-radius:13px; padding:10px 12px; }
+  .dark .mini-sched { border-color:#262626; }
+  .mini-sched-title { display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; }
+  .mini-legend { font-size:11px; font-weight:500; color:#6B7280; } .dark .mini-legend { color:#9CA3AF; }
+  .mini-curve-empty { border:1.5px dashed #E5E7EB; border-radius:11px; padding:14px 12px; text-align:center; color:#6B7280; font-size:12.5px; line-height:1.55; margin-top:8px; }
+  .dark .mini-curve-empty { border-color:#2A2A2A; color:#9CA3AF; }
+  #miniCurveSvg svg { width:100%; height:auto; display:block; margin-top:4px; }
+  .mini-note { font-size:12.5px; line-height:1.55; color:#6B7280; margin-top:8px; }
+  .dark .mini-note { color:#9CA3AF; }
+  #miniWord { margin-top:12px; border:1px solid #EDEDED; border-radius:16px; padding:18px 14px 14px; text-align:center; cursor:pointer; }
+  .dark #miniWord { border-color:#262626; }
+  #miniForm { font-size:clamp(36px,9vw,46px); line-height:1.3; font-weight:600; }
+  #miniForm .mini-kanji { font:inherit; color:inherit; background:none; border:none; padding:0 1px; margin:0; cursor:pointer; text-decoration:underline dotted #D97706 3px; text-underline-offset:6px; min-width:44px; min-height:44px; }
+  #miniHint { font-size:12px; color:#9CA3AF; margin-top:8px; }
+  #miniKana { font-size:24px; font-weight:600; margin-top:10px; }
+  #miniRomaji { font-size:14px; color:#6B7280; } .dark #miniRomaji { color:#9CA3AF; }
+  #miniMeaning { font-size:16px; font-weight:600; margin-top:4px; }
+  .mini-grades { display:flex; gap:8px; margin-top:12px; }
+  .mini-grade { flex:1; min-height:52px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px 4px; background:#fff; color:#1A1A1A; }
+  .mini-grade small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
+  .dark .mini-grade { background:#1C1C1E; border-color:#2A2A2A; color:#F5F5F5; }
+  .mini-grade--unknown { border-color:#FCA5A5; } .mini-grade--half { border-color:#FCD34D; }
+  .mini-grade--known { border-color:#86EFAC; } .mini-grade--forgotten { border-color:#D8B4FE; }
+  .mini-grade[aria-pressed="true"] { background:#EEF2F8; border-color:#2F4B7C; }
+  .dark .mini-grade[aria-pressed="true"] { background:#26344D; }
+  .mini-toast { margin-top:10px; border-radius:11px; background:#EEF2F8; color:#243A61; font-size:13px; line-height:1.55; padding:9px 12px; }
+  .dark .mini-toast { background:#26344D; color:#DCE7F5; }
+  .mini-actions { display:flex; gap:8px; margin-top:12px; }
+  .mini-btn { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
+  .mini-btn small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
+  .dark .mini-btn { background:#1C1C1E; border-color:#2A2A2A; color:#8AA6D6; }
+  .mini-btn--primary { background:#2F4B7C; border-color:#2F4B7C; color:#fff; }
+  .dark .mini-btn--primary { color:#fff; }
+  @media (min-width:640px) { #miniSheet { border-radius:20px !important; } }
+  @media (prefers-reduced-motion: reduce) { #miniSheet { transition:none !important; } }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -104,8 +163,73 @@
   </div>
 </div>
 
+<!-- Modal học mini tại chỗ (phương án A + đường cong quên, Chủ tịch chọn
+     10:30 15/12/2026): bấm Học mở ngay tại chỗ đúng từ bất kể bộ lọc
+     hàng đợi trang Học; không luyện viết; nút phụ Mở trang Học đầy đủ. -->
+<div id="miniModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" aria-describedby="miniGradeNote" class="hidden fixed inset-0 justify-center" style="z-index:86">
+  <div id="miniBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div id="miniSheet" class="relative bg-white dark:bg-[#1C1C1E] w-full shadow-xl border border-gray-200 dark:border-white/10" style="border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))">
+    <div class="mini-head">
+      <span id="miniStatusDot" class="mini-dot mini-dot--none" role="img" aria-label="Trạng thái: Chưa chấm" title="Chưa chấm"></span>
+      <span id="miniTitle" class="mini-title">Học tại chỗ</span>
+      <button type="button" id="miniListen" class="mini-iconbtn" aria-label="Nghe cách đọc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <button type="button" id="miniCopy" class="mini-iconbtn" aria-label="Sao chép cách viết">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      <button type="button" id="miniClose" class="mini-iconbtn" aria-label="Đóng, quay lại danh sách tra cứu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="mini-info" aria-label="Thông tin từ: độ khó, độ bền, ngày đến hạn, bài gốc, lần chấm gần nhất, số lượt thuộc">
+      <span class="mini-cell"><span class="mini-k">Độ khó</span><span class="mini-v" id="miniInfoDifficulty">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Độ bền</span><span class="mini-v" id="miniInfoStability">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Đến hạn</span><span class="mini-v" id="miniInfoDue">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Bài gốc</span><span class="mini-v" id="miniInfoLesson">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Chấm gần nhất</span><span class="mini-v" id="miniInfoLast">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Lượt thuộc</span><span class="mini-v" id="miniInfoReps">—</span></span>
+    </div>
+
+    <div class="mini-sched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
+      <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
+      <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
+      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần, chạm ngưỡng nhớ 90% là đến hạn ôn, ôn xong bật lại 100% rồi giãn dần"></div>
+      <p id="miniCurveNote" class="mini-note"></p>
+      <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
+    </div>
+
+    <div id="miniWord" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: chạm để lật xem cách đọc và nghĩa">
+      <p id="miniForm" class="font-jp"></p>
+      <p id="miniHint">Chạm thẻ để lật · bấm chữ gạch chân vàng để xem riêng từng kanji</p>
+      <div id="miniAnswer" class="hidden" aria-live="polite">
+        <p id="miniKana" class="font-jp hidden"></p>
+        <p id="miniRomaji"></p>
+        <p id="miniMeaning"></p>
+      </div>
+    </div>
+
+    <div class="mini-grades" role="group" aria-label="Chấm mức thuộc">
+      <button type="button" class="mini-grade mini-grade--unknown" data-mini-grade="Chưa thuộc">Chưa thuộc<small>ôn lại sớm</small></button>
+      <button type="button" class="mini-grade mini-grade--half" data-mini-grade="Thuộc 50-50">Thuộc 50-50<small>chưa chắc</small></button>
+      <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên<small>lượt thuộc về 0</small></button>
+      <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc<small>hẹn ôn xa hơn</small></button>
+    </div>
+    <p id="miniGradeNote" class="mini-note">Chấm ở đây <b>ghi tiến độ thật</b> như thẻ học chính (FSRS), đóng modal là nhãn trạng thái ở danh sách Tra cứu cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b> đúng luật hiện hành.</p>
+    <p id="miniGuestNote" class="mini-note hidden">Bạn đang học với tư cách <b>khách</b>: chấm vẫn ghi tiến độ <b>lưu trên máy này</b> như trang Học hiện tại. Đăng nhập để đồng bộ sang máy khác.</p>
+    <p id="miniToast" role="status" aria-live="polite" class="mini-toast hidden"></p>
+    <div class="mini-actions">
+      <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ<small>có luyện viết + hàng đợi, ép đúng từ này</small></button>
+      <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
+    </div>
+  </div>
+</div>
+<!-- @include:partials/kanji-modal.html -->
+
 <!-- @@SCRIPTS@@ -->
 <script src="assets/search.js"></script>
+<script src="assets/fsrs-grade.js" defer></script>
 <script src="assets/speak.js"></script>
 <script>
 (function(){
@@ -187,7 +311,12 @@
       var localAt = Date.parse(e.last_marked_at || 0) || 0;
       var serverAt = cur ? (Date.parse(cur.at || 0) || 0) : 0;
       if (!cur || localAt > serverAt) {
-        map[id] = { status: STATUS_FROM_MASTERY[e.mastery_level], mastery: e.mastery_level, at: e.last_marked_at || null };
+        map[id] = { status: STATUS_FROM_MASTERY[e.mastery_level], mastery: e.mastery_level, at: e.last_marked_at || null,
+          difficulty: (typeof e.difficulty === 'number') ? e.difficulty : null,
+          stability: (typeof e.stability === 'number') ? e.stability : null,
+          reps: (typeof e.reps === 'number') ? e.reps : null,
+          everKnown: !!e.ever_known || e.mastery_level === 'known' || e.mastery_level === 'forgotten',
+          grade: e.grade || null };
       }
     });
   }
@@ -637,8 +766,8 @@
     var act = btn.dataset.act;
     // Đọc cách đọc kana (không đưa mặt chữ kanji cho máy tự đoán, như trang Học)
     if (act === 'speak') { var d = rowParts(row); speak(d.kana || d.word); }
-    else if (act === 'detail') openWordModal(row);
-    else if (act === 'study') studyWord(row);
+    else if (act === 'detail') openWordModal(row, btn);
+    else if (act === 'study') openMiniModal(row, btn);
   });
 
   // ---- Modal xem chi tiết ----
@@ -715,8 +844,411 @@
     if (wordModalRow) { var d = rowParts(wordModalRow); speak(d.kana || d.word); }
   });
   document.getElementById('wordModalStudy').addEventListener('click', function(){
-    if (wordModalRow) studyWord(wordModalRow);
+    if (!wordModalRow) return;
+    var row = wordModalRow, opener = wordModalOpener;
+    closeWordModal();
+    openMiniModal(row, opener);
   });
+
+  // ---- Modal học mini tại chỗ (A + đường cong quên, 10:30 15/12/2026) ----
+  // Bấm Học mở modal đúng từ bất kể bộ lọc hàng đợi trang Học; chấm thật
+  // FSRS dùng chung MarubatsuGrade với thẻ chính, nguồn lookup_mini_modal,
+  // ghi gradeCache dùng chung + pending sync như trang Học. Đóng trả đúng
+  // vị trí cuộn/focus, nhãn dòng Tra cứu cập nhật ngay.
+  var miniModal = document.getElementById('miniModal');
+  var miniRow = null, miniWord = null, miniOpener = null;
+  var miniFlipped = false, miniScrollY = 0, miniGraded = false;
+  var miniSessionHistory = []; // sự kiện vừa chấm trong phiên (giữ quá khứ khi Quên)
+  var miniServerHistory = [];  // grade_history thật khi đã live, chưa live = []
+  var MINI_DOT = { none: 'none', known: 'good', due: 'due', half: 'half', unknown: 'bad', forgotten: 'forgotten' };
+  function miniEntryFromWord(w){
+    if (!w || !w.mastery) return null;
+    return { mastery_level: w.mastery, last_marked_at: w.progressAt || null,
+      difficulty: w.difficulty, stability: w.stability, reps: w.reps,
+      ever_known: !!w.everKnown, grade: w.grade || null };
+  }
+  function miniCurrentEntry(){
+    if (!miniWord) return null;
+    var cache = readGradeCache();
+    var key = (miniWord.custom ? 'c:' : 'w:') + miniWord.id;
+    var e = cache[key] || null;
+    var fromWord = miniEntryFromWord(miniWord);
+    if (e && fromWord) {
+      return (Date.parse(e.last_marked_at || 0) || 0) >=
+        (Date.parse(fromWord.last_marked_at || 0) || 0) ? e : fromWord;
+    }
+    return e || fromWord;
+  }
+  function miniStatusOf(entry){
+    if (!entry || !entry.mastery_level) return { kind: 'none', label: 'Chưa chấm' };
+    var due = window.MarubatsuGrade ? window.MarubatsuGrade.entryDue(entry) : false;
+    if (entry.mastery_level === 'known') return due ? { kind: 'due', label: 'Đến hạn' } : { kind: 'known', label: 'Đã thuộc' };
+    if (entry.mastery_level === 'half') return due ? { kind: 'half', label: 'Thuộc 50-50 · Đến hạn' } : { kind: 'half', label: 'Thuộc 50-50' };
+    if (entry.mastery_level === 'forgotten') return { kind: 'forgotten', label: 'Đã quên' };
+    return due ? { kind: 'unknown', label: 'Chưa thuộc · Đến hạn' } : { kind: 'unknown', label: 'Chưa thuộc' };
+  }
+  function miniFmtNum(v){ return (typeof v === 'number') ? v.toFixed(1).replace('.', ',') : '—'; }
+  function miniFmtDate(ms){
+    var d = new Date(ms);
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  }
+  function miniDueText(entry){
+    if (!entry || !entry.last_marked_at || typeof entry.stability !== 'number') return '—';
+    var due = Date.parse(entry.last_marked_at) +
+      window.MarubatsuGrade.fsrsInterval(entry.stability) * 86400000;
+    var days = Math.round((due - Date.now()) / 86400000);
+    if (days <= 0) return 'Hôm nay';
+    if (days === 1) return 'Ngày mai';
+    return days + ' ngày nữa · ' + miniFmtDate(due);
+  }
+  function miniMergedHistory(){
+    var seen = {}, out = [];
+    miniServerHistory.concat(miniSessionHistory).forEach(function(h){
+      var k = h.client_event_id || (h.graded_at + '|' + h.grade);
+      if (seen[k]) return;
+      seen[k] = true; out.push(h);
+    });
+    return out;
+  }
+  function renderMiniCurve(entry){
+    var host = document.getElementById('miniCurveSvg');
+    var empty = document.getElementById('miniCurveEmpty');
+    var note = document.getElementById('miniCurveNote');
+    var history = miniMergedHistory();
+    var segments = window.MarubatsuGrade
+      ? window.MarubatsuGrade.curveSegments(entry, history, Date.now()) : [];
+    if (!segments.length) {
+      host.innerHTML = ''; empty.classList.remove('hidden');
+      note.textContent = '';
+      return;
+    }
+    empty.classList.add('hidden');
+    var W = 340, H = 176, L = 34, Rr = 8, T = 16, B = 30;
+    var t0 = segments[0].start;
+    var totalDays = Math.max(1, (segments[segments.length - 1].end - t0) / 86400000);
+    function X(ms){ return L + (W - L - Rr) * Math.sqrt(Math.max(0, (ms - t0) / 86400000) / totalDays); }
+    function Y(r){ return T + (H - T - B) * (1 - (Math.max(0.8, Math.min(1, r)) - 0.8) / 0.2); }
+    var dark = document.documentElement.classList.contains('dark') ||
+      document.body.classList.contains('dark');
+    var brand = dark ? '#8AA6D6' : '#2F4B7C';
+    var muted = dark ? '#9CA3AF' : '#6B7280';
+    var border = dark ? '#2A2A2A' : '#E5E7EB';
+    var amber = '#D97706';
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    [1.0, 0.9, 0.8].forEach(function(r){
+      svg += '<line x1="' + L + '" y1="' + Y(r) + '" x2="' + (W - Rr) + '" y2="' + Y(r) +
+        '" stroke="' + (r === 0.9 ? amber : border) + '" stroke-width="1"' +
+        (r === 0.9 ? ' stroke-dasharray="4 3"' : '') + '/>' +
+        '<text x="' + (L - 4) + '" y="' + (Y(r) + 3) + '" font-size="9" fill="' + muted +
+        '" text-anchor="end">' + Math.round(r * 100) + '%</text>';
+    });
+    svg += '<text x="' + (W - Rr) + '" y="' + (Y(0.9) + 12) + '" font-size="9" font-weight="700" fill="' +
+      amber + '" text-anchor="end">ngưỡng nhớ 90% → đến hạn</text>';
+    segments.forEach(function(seg){
+      var pts = [], steps = 26;
+      for (var k = 0; k <= steps; k++) {
+        var ms = seg.start + (seg.end - seg.start) * k / steps;
+        var dt = (ms - seg.start) / 86400000;
+        var r = 1 / (1 + dt / (9 * seg.stability));
+        pts.push(X(ms).toFixed(1) + ',' + Y(r).toFixed(1));
+      }
+      var color = seg.kind === 'past' ? muted : brand;
+      svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color +
+        '" stroke-width="2.5" stroke-linejoin="round"' +
+        (seg.kind === 'projected' ? ' stroke-dasharray="5 3" opacity="0.75"' : '') + '/>';
+      svg += '<circle cx="' + X(seg.start) + '" cy="' + Y(1) + '" r="3.5" fill="' +
+        (seg.kind === 'projected' ? 'none' : color) + '" stroke="' + color + '" stroke-width="2"/>';
+    });
+    var now = Date.now();
+    if (now >= t0 && now <= segments[segments.length - 1].end) {
+      svg += '<line x1="' + X(now) + '" y1="' + T + '" x2="' + X(now) + '" y2="' + (H - B) +
+        '" stroke="' + brand + '" stroke-width="1" stroke-dasharray="2 3"/>' +
+        '<text x="' + L + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
+        brand + '" text-anchor="start">Hôm nay</text>';
+    }
+    var cur = segments.filter(function(s){ return s.kind === 'current'; })[0];
+    if (cur) {
+      svg += '<circle cx="' + X(cur.end) + '" cy="' + Y(0.9) + '" r="4" fill="' + amber + '"/>' +
+        '<text x="' + X(cur.end) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
+        amber + '" text-anchor="middle">Đến hạn</text>' +
+        '<text x="' + X(cur.end) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
+        '" text-anchor="middle">' + (cur.intervalDays === 1 ? 'ngày mai' : cur.intervalDays + ' ngày nữa') + '</text>';
+    }
+    var proj = segments.filter(function(s){ return s.kind === 'projected'; });
+    if (proj.length) {
+      var lastP = proj[proj.length - 1];
+      svg += '<text x="' + (W - Rr) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
+        muted + '" text-anchor="end">+' + lastP.intervalDays + ' ngày</text>' +
+        '<text x="' + (W - Rr) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
+        '" text-anchor="end">dự kiến</text>';
+    }
+    svg += '<text x="' + L + '" y="10" font-size="9" fill="' + muted +
+      '">Khả năng nhớ dự kiến (trục dọc rút gọn 80–100%)</text></svg>';
+    host.innerHTML = svg;
+    var pastCount = segments.filter(function(s){ return s.kind === 'past'; }).length;
+    note.innerHTML = pastCount
+      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt; lịch thật tính theo trí nhớ từng lần chấm, không cố định.'
+      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt; phần quá khứ thật chỉ có khi bảng lịch sử chấm đã lưu vào live.';
+  }
+  function renderMiniForm(){
+    var form = document.getElementById('miniForm');
+    var text = miniFlipped ? (miniWord.kana || miniWord.word) : miniWord.word;
+    var KM = window.MarubatsuKanjiModal;
+    form.textContent = '';
+    Array.from(String(text || '')).forEach(function(ch){
+      if (!miniFlipped && KM && KM.has(ch)) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mini-kanji'; b.dataset.kanji = ch;
+        b.textContent = ch;
+        b.setAttribute('aria-label', 'Xem riêng chữ ' + ch);
+        form.appendChild(b);
+      } else {
+        form.appendChild(document.createTextNode(ch));
+      }
+    });
+    document.getElementById('miniAnswer').classList.toggle('hidden', !miniFlipped);
+    document.getElementById('miniWord').setAttribute('aria-pressed', String(miniFlipped));
+    document.getElementById('miniCopy').setAttribute('aria-label',
+      miniFlipped ? 'Sao chép cách đọc' : 'Sao chép cách viết');
+  }
+  function renderMini(){
+    if (!miniWord) return;
+    var entry = miniCurrentEntry();
+    var st = miniStatusOf(entry);
+    var dot = document.getElementById('miniStatusDot');
+    dot.className = 'mini-dot mini-dot--' + MINI_DOT[st.kind];
+    dot.setAttribute('aria-label', 'Trạng thái: ' + st.label);
+    dot.title = st.label;
+    document.getElementById('miniTitle').textContent =
+      ((miniWord.course ? miniWord.course + ' · ' : '') +
+       (miniWord.lessonName || 'Từ tự tạo') + ' · học tại chỗ');
+    document.getElementById('miniInfoDifficulty').textContent =
+      entry ? miniFmtNum(entry.difficulty) + (typeof entry.difficulty === 'number' ? ' / 10' : '') : '—';
+    document.getElementById('miniInfoStability').textContent =
+      entry ? miniFmtNum(entry.stability) + (typeof entry.stability === 'number' ? ' ngày' : '') : '—';
+    document.getElementById('miniInfoDue').textContent = miniDueText(entry);
+    document.getElementById('miniInfoLesson').textContent =
+      (miniWord.course ? miniWord.course + ' · ' : '') + (miniWord.lessonName || 'Từ tự tạo');
+    var gradeText = { again: 'Chưa', hard: '50-50', good: 'Thuộc' };
+    document.getElementById('miniInfoLast').textContent =
+      (entry && entry.last_marked_at)
+        ? miniFmtDate(Date.parse(entry.last_marked_at)).slice(0, 5) +
+          (entry.mastery_level === 'forgotten' ? ' · Quên'
+            : (gradeText[entry.grade] ? ' · ' + gradeText[entry.grade] : ''))
+        : '—';
+    document.getElementById('miniInfoReps').textContent =
+      (entry && typeof entry.reps === 'number') ? String(entry.reps) : '—';
+    document.getElementById('miniKana').textContent = miniWord.kana || '';
+    document.getElementById('miniRomaji').textContent = miniWord.romaji || '';
+    document.getElementById('miniMeaning').textContent = miniWord.meaning || '';
+    var everKnown = window.MarubatsuGrade
+      ? window.MarubatsuGrade.everKnownOf(entry) : !!(entry && entry.ever_known);
+    document.querySelectorAll('[data-mini-grade]').forEach(function(btn){
+      var g = btn.dataset.miniGrade;
+      var show = everKnown ? (g === 'Quên' || g === 'Đã thuộc')
+                           : (g !== 'Quên');
+      btn.classList.toggle('hidden', !show);
+    });
+    var minimal = false;
+    try { minimal = localStorage.getItem('marubatsu-study-minimal-v1') === '1'; } catch (e) {}
+    document.getElementById('miniHint').classList.toggle('hidden', minimal);
+    document.getElementById('miniGradeNote').classList.toggle('hidden', minimal);
+    document.getElementById('miniGuestNote').classList.toggle('hidden', hasRefreshToken());
+    renderMiniForm();
+    renderMiniCurve(entry);
+  }
+  function loadMiniHistory(){
+    miniServerHistory = [];
+    if (!miniWord || !hasRefreshToken() || !window.MarubatsuAuth) return;
+    var q = (miniWord.custom ? 'custom_word_id=' : 'word_id=') +
+      encodeURIComponent(miniWord.id) + '&limit=500';
+    /* Nguồn lịch sử quá khứ dùng bảng grade_history khi đã live; chưa
+     * live endpoint lỗi thì giữ [] — vẽ trạng thái hiện tại + dự kiến,
+     * không bịa quá khứ. */
+    syncClient().api('/study/grade-history?' + q).then(function(rows){
+      if (!miniWord || !Array.isArray(rows)) return;
+      miniServerHistory = rows;
+      if (!miniModal.classList.contains('hidden')) renderMini();
+    }).catch(function(){});
+  }
+  function openMiniModal(row, opener){
+    if (!row) return;
+    var d = rowParts(row);
+    miniWord = allWords.filter(function(w){
+      return String(w.id) === String(d.wordId) && !!w.custom === d.custom;
+    })[0] || { id: d.wordId, word: d.word, kana: d.kana, romaji: d.romaji,
+      meaning: d.meaning, course: d.course, lessonName: d.lesson,
+      lessonId: d.lessonId, courseId: d.courseId, custom: d.custom,
+      status: row.dataset.status, mastery: row.dataset.mastery || '' };
+    miniRow = row;
+    miniOpener = opener || row.querySelector('[data-act="study"]');
+    miniFlipped = false;
+    miniGraded = false;
+    miniSessionHistory = [];
+    miniScrollY = window.scrollY || 0;
+    document.getElementById('miniToast').classList.add('hidden');
+    document.querySelectorAll('[data-mini-grade]').forEach(function(b){
+      b.setAttribute('aria-pressed', 'false');
+    });
+    miniModal.classList.remove('hidden');
+    miniModal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    renderMini();
+    loadMiniHistory();
+    if (window.MarubatsuKanjiModal) {
+      window.MarubatsuKanjiModal.ensureLoaded().then(function(){
+        if (!miniModal.classList.contains('hidden')) renderMiniForm();
+      }).catch(function(){});
+    }
+    document.getElementById('miniClose').focus();
+  }
+  function closeMiniModal(){
+    miniModal.classList.add('hidden');
+    miniModal.classList.remove('flex');
+    document.body.style.overflow = '';
+    var gradedId = miniGraded && miniWord ? String(miniWord.id) : null;
+    var gradedCustom = miniWord ? !!miniWord.custom : false;
+    refreshStatusesFromGradeCache();
+    if (gradedId) {
+      /* Nhãn dòng cập nhật ngay: dựng lại trang hiện tại rồi focus nút
+       * Học của đúng dòng (DOM cũ đã bị thay). */
+      applyFilter();
+      var newRow = null;
+      list.querySelectorAll('.word-row').forEach(function(r){
+        if (r.dataset.wordId === gradedId &&
+            (r.dataset.custom === '1') === gradedCustom) newRow = r;
+      });
+      if (newRow) miniOpener = newRow.querySelector('[data-act="study"]');
+    }
+    if (window.scrollY !== miniScrollY) window.scrollTo(0, miniScrollY);
+    if (miniOpener && document.contains(miniOpener)) miniOpener.focus();
+    miniRow = null; miniWord = null; miniOpener = null; miniGraded = false;
+  }
+  function trapMiniModalTab(e){
+    var focusable = Array.prototype.slice.call(
+      miniModal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+    if (!focusable.length) { e.preventDefault(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (focusable.indexOf(document.activeElement) === -1) {
+      e.preventDefault(); (e.shiftKey ? last : first).focus();
+    }
+  }
+  function miniGrade(gradeLabel){
+    if (!miniWord || !window.MarubatsuGrade) return;
+    var cache = readGradeCache();
+    var key = (miniWord.custom ? 'c:' : 'w:') + miniWord.id;
+    var fromWord = miniEntryFromWord(miniWord);
+    if (fromWord && (!cache[key] ||
+        (Date.parse(fromWord.last_marked_at || 0) || 0) >
+        (Date.parse(cache[key].last_marked_at || 0) || 0))) {
+      cache[key] = fromWord;
+    }
+    var before = cache[key] ? Object.assign({}, cache[key]) : null;
+    var entry = window.MarubatsuGrade.applyToCache(cache,
+      { kind: miniWord.custom ? 'custom' : 'kho', id: miniWord.id },
+      gradeLabel, 'lookup_mini_modal');
+    if (!entry) return;
+    try {
+      localStorage.setItem(GRADE_CACHE_KEY, JSON.stringify(cache));
+      var identity = cacheIdentity();
+      if (identity && !localStorage.getItem(GRADE_CACHE_OWNER_KEY)) {
+        localStorage.setItem(GRADE_CACHE_OWNER_KEY, identity);
+      }
+      localStorage.setItem('marubatsu-pending-sync', '1');
+    } catch (e) {}
+    /* Giữ quá khứ: sự kiện vừa chấm vào lịch sử phiên; Quên không xóa
+     * đoạn cũ, reps về 0 và đoạn hiện tại/dự kiến tính lại theo entry. */
+    miniSessionHistory.push({ graded_at: entry.last_marked_at, grade: entry.grade,
+      stability_after: entry.stability, difficulty_after: entry.difficulty,
+      reps_after: entry.reps, mastery_after: entry.mastery_level,
+      client_event_id: entry.client_event_id, source: 'lookup_mini_modal' });
+    miniWord.status = STATUS_FROM_MASTERY[entry.mastery_level] || miniWord.status;
+    miniWord.mastery = entry.mastery_level;
+    miniWord.progressAt = entry.last_marked_at;
+    miniWord.difficulty = entry.difficulty;
+    miniWord.stability = entry.stability;
+    miniWord.reps = entry.reps;
+    miniWord.everKnown = entry.ever_known;
+    miniWord.grade = entry.grade;
+    miniFlipped = true;
+    document.querySelectorAll('[data-mini-grade]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.miniGrade === gradeLabel));
+    });
+    var toast = document.getElementById('miniToast');
+    var repsMsg = entry.mastery_level === 'forgotten'
+      ? 'Quên: lượt thuộc đặt lại 0, biểu đồ giữ nguyên quá khứ và tính lại lịch ôn.'
+      : (before && entry.reps > (before.reps || 0)
+          ? 'Lượt thuộc +1 → ' + entry.reps + '.'
+          : 'Lượt thuộc giữ nguyên ' + entry.reps + '.');
+    toast.innerHTML = '✓ Đã ghi tiến độ: <b>' +
+      miniStatusOf(entry).label + '</b>. ' + repsMsg +
+      ' Đóng modal sẽ về đúng dòng, nhãn trạng thái đã đổi theo.';
+    toast.classList.remove('hidden');
+    miniGraded = true;
+    renderMini();
+  }
+  document.getElementById('miniClose').addEventListener('click', closeMiniModal);
+  document.getElementById('miniDone').addEventListener('click', closeMiniModal);
+  document.getElementById('miniBackdrop').addEventListener('click', closeMiniModal);
+  document.getElementById('miniOpenFull').addEventListener('click', function(){
+    if (miniRow) studyWord(miniRow);
+  });
+  document.getElementById('miniListen').addEventListener('click', function(){
+    if (miniWord) speak(miniWord.kana || miniWord.word);
+  });
+  document.getElementById('miniCopy').addEventListener('click', function(){
+    if (!miniWord) return;
+    var text = miniFlipped ? (miniWord.kana || miniWord.word) : miniWord.word;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopyToast).catch(function(){});
+    }
+  });
+  document.getElementById('miniWord').addEventListener('click', function(e){
+    var kb = e.target.closest ? e.target.closest('.mini-kanji') : null;
+    if (kb) {
+      e.preventDefault(); e.stopPropagation();
+      if (window.MarubatsuKanjiModal) {
+        var kmEl = document.getElementById('kanjiModal');
+        if (kmEl) kmEl.style.zIndex = '88';
+        window.MarubatsuKanjiModal.open(kb.dataset.kanji, {
+          context: 'Trong từ ' + miniWord.word +
+            (miniWord.kana ? ' ' + miniWord.kana : '') +
+            (miniWord.meaning ? ' · ' + miniWord.meaning : ''),
+          siblings: Array.from(miniWord.word).filter(function(ch){
+            return window.MarubatsuKanjiModal.has(ch);
+          }),
+          returnFocusTo: kb
+        });
+      }
+      return;
+    }
+    miniFlipped = !miniFlipped;
+    renderMiniForm();
+  });
+  document.getElementById('miniWord').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target.closest && e.target.closest('.mini-kanji')) return;
+      e.preventDefault();
+      miniFlipped = !miniFlipped;
+      renderMiniForm();
+    }
+  });
+  document.querySelectorAll('[data-mini-grade]').forEach(function(btn){
+    btn.addEventListener('click', function(){ miniGrade(btn.dataset.miniGrade); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (miniModal.classList.contains('hidden')) return;
+    if (e.key === 'Tab') trapMiniModalTab(e);
+    else if (e.key === 'Escape') {
+      var km = document.getElementById('kanjiModal');
+      if (km && !km.classList.contains('hidden')) return; // kanji modal đóng trước
+      e.stopPropagation();
+      closeMiniModal();
+    }
+  }, true);
 
   // ---- Tai du lieu 1 lan luc mo trang ----
   function hasRefreshToken(){
@@ -755,6 +1287,11 @@
       status: st,
       mastery: pr ? pr.mastery : '',
       progressAt: pr ? pr.at : null,
+      difficulty: pr ? pr.difficulty : null,
+      stability: pr ? pr.stability : null,
+      reps: pr ? pr.reps : null,
+      everKnown: pr ? !!pr.everKnown : false,
+      grade: pr ? pr.grade : null,
       serverStatus: srv ? srv.status : 'unknown',
       serverMastery: srv ? srv.mastery : '',
       serverProgressAt: srv ? srv.at : null,
@@ -824,7 +1361,12 @@
     var progressByWord = {};
     var progressByCustom = {};
     (data.progress || []).forEach(function(pr){
-      var entry = { status: STATUS_FROM_MASTERY[pr.mastery_level] || 'unknown', mastery: pr.mastery_level, at: pr.last_marked_at || null };
+      var entry = { status: STATUS_FROM_MASTERY[pr.mastery_level] || 'unknown', mastery: pr.mastery_level, at: pr.last_marked_at || null,
+        difficulty: (typeof pr.difficulty === 'number') ? pr.difficulty : null,
+        stability: (typeof pr.stability === 'number') ? pr.stability : null,
+        reps: (typeof pr.reps === 'number') ? pr.reps : null,
+        everKnown: !!pr.ever_known || pr.mastery_level === 'known' || pr.mastery_level === 'forgotten',
+        grade: null };
       if (pr.word_id) progressByWord[pr.word_id] = entry;
       if (pr.custom_word_id) progressByCustom[pr.custom_word_id] = entry;
     });
@@ -1204,6 +1746,11 @@
           st = STATUS_FROM_MASTERY[e.mastery_level];
           mastery = e.mastery_level;
           at = e.last_marked_at || '';
+          w.difficulty = (typeof e.difficulty === 'number') ? e.difficulty : null;
+          w.stability = (typeof e.stability === 'number') ? e.stability : null;
+          w.reps = (typeof e.reps === 'number') ? e.reps : null;
+          w.everKnown = !!e.ever_known || mastery === 'known' || mastery === 'forgotten';
+          w.grade = e.grade || null;
         }
       }
       if (w.status === st && w.mastery === mastery) { w.progressAt = at; return; }
@@ -1247,5 +1794,6 @@
 })();
 </script>
 
+<script src="assets/kanji-modal.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>

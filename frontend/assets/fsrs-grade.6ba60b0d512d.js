@@ -1,0 +1,194 @@
+/* MarubatsuGrade — logic chấm + FSRS-5 DÙNG CHUNG thẻ học chính (trang Học)
+ * và modal học mini tại chỗ trong Tra cứu (Chủ tịch chọn A + đường cong
+ * quên 10:30 15/12/2026). Một nguồn duy nhất, không chép logic riêng:
+ * mastery/reps/ever_known cục bộ giống máy trạng thái server
+ * (grading.py _transition), FSRS-5 19 tham số mặc định, mục tiêu nhớ
+ * 90% (Rd=0.9), interval = round(S) kẹp [1, 36500], không fuzz.
+ * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn) KHÔNG cộng
+ * reps; đúng hạn mới cộng. Quên đặt reps về 0. hard + ever_known:
+ * server từ chối 422 nhưng cache vẫn giữ mức chấm (local-first). */
+(function () {
+  if (window.MarubatsuGrade) return;
+  var GRADE_API = { "Chưa thuộc": "again", "Quên": "again", "Thuộc 50-50": "hard", "Đã thuộc": "good", "Thuộc": "good" };
+  var MASTERY_BY_GRADE = { again: "unknown", hard: "half", good: "known" };
+  var FSRS_W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+  var FSRS_GRADE_NUM = { again: 1, hard: 2, good: 3 };
+
+  function entryDue(e, nowMs) {
+    if (window.MarubatsuDue && window.MarubatsuDue.entryDue && !nowMs) {
+      return window.MarubatsuDue.entryDue(e);
+    }
+    if (!e || !e.last_marked_at) return true;
+    var t = Date.parse(e.last_marked_at);
+    if (!t) return true;
+    var s = parseFloat(e.stability);
+    var iv = (s > 0) ? Math.min(36500, Math.max(1, Math.round(s))) : 1;
+    return (nowMs || Date.now()) >= t + iv * 86400000;
+  }
+  function everKnownOf(existing) {
+    return existing ? (!!existing.ever_known ||
+      existing.mastery_level === "known" ||
+      existing.mastery_level === "forgotten") : false;
+  }
+  function localGradeResult(gradeLabel, existing, isDue) {
+    var g = GRADE_API[gradeLabel] || gradeLabel;
+    if (g !== "again" && g !== "hard" && g !== "good") return null;
+    var everKnown = everKnownOf(existing);
+    var mastery, reps;
+    if (!existing) {
+      mastery = MASTERY_BY_GRADE[g];
+      reps = (g === "again" ? 0 : 1);
+      everKnown = (g === "good");
+    } else if (everKnown) {
+      if (g === "again") { mastery = "forgotten"; reps = 0; }
+      else if (g === "hard") { mastery = "half"; reps = existing.reps + 1; }
+      else {
+        mastery = "known";
+        var due = (typeof isDue === "boolean") ? isDue : entryDue(existing);
+        reps = (existing.mastery_level === "known" && !due)
+          ? existing.reps : existing.reps + 1;
+      }
+    } else {
+      mastery = MASTERY_BY_GRADE[g];
+      reps = (g === "again" ? 0 : existing.reps + 1);
+      if (g === "good") everKnown = true;
+    }
+    return { grade: g, mastery: mastery, reps: reps, everKnown: everKnown };
+  }
+  function fsrsD0(g) {
+    return Math.min(10, Math.max(1, FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1));
+  }
+  function fsrsInterval(S) {
+    return Math.max(1, Math.min(36500, Math.round(S)));
+  }
+  function fsrsNext(existing, gradeLabel, nowMs) {
+    var grade = GRADE_API[gradeLabel] || gradeLabel;
+    if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
+    var w = FSRS_W, g = FSRS_GRADE_NUM[grade];
+    if (!existing || typeof existing.stability !== "number" ||
+        typeof existing.difficulty !== "number") {
+      var s0 = Math.max(w[g - 1], 0.1);
+      return { difficulty: fsrsD0(g), stability: s0, intervalDays: fsrsInterval(s0) };
+    }
+    var D = existing.difficulty, S = existing.stability;
+    var elapsedMs = (nowMs || Date.now()) - Date.parse(existing.last_marked_at || 0);
+    var t = isNaN(elapsedMs) ? 1 : elapsedMs / 86400000;
+    var dPrime = D + (-w[6] * (g - 3)) * (10 - D) / 9;
+    var dNext = Math.min(10, Math.max(1, w[7] * fsrsD0(4) + (1 - w[7]) * dPrime));
+    var sNext;
+    if (t < 1) {
+      sNext = S * Math.exp(w[17] * (g - 3 + w[18]));
+      if (g >= 2) sNext = Math.max(sNext, S);
+    } else {
+      var R = Math.pow(1 + (19 / 81) * t / S, -0.5);
+      if (grade === "again") {
+        var sF = w[11] * Math.pow(D, -w[12]) * (Math.pow(S + 1, w[13]) - 1) *
+          Math.exp(w[14] * (1 - R));
+        sNext = Math.min(sF, S);
+      } else {
+        var h = grade === "hard" ? w[15] : 1;
+        sNext = S * (1 + Math.exp(w[8]) * (11 - D) * Math.pow(S, -w[9]) *
+          (Math.exp(w[10] * (1 - R)) - 1) * h);
+      }
+    }
+    return { difficulty: dNext, stability: sNext, intervalDays: fsrsInterval(sNext) };
+  }
+  /* Ghi một lần chấm vào gradeCache dùng chung (local-first, pushed=false
+   * để Sync đẩy sau kèm grade/client_event_id/source). Trả entry mới
+   * hoặc null nếu mức chấm không hợp lệ. */
+  function applyToCache(cache, kind, gradeLabel, source, nowMs) {
+    if (!cache || !kind || !kind.id) return null;
+    var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
+    var existing = cache[key] || null;
+    var calc = localGradeResult(gradeLabel, existing);
+    if (!calc) return null;
+    var fsrs = fsrsNext(existing, gradeLabel, nowMs);
+    if (!fsrs) return null;
+    var entry = {
+      word_id: kind.kind === "custom" ? null : kind.id,
+      custom_word_id: kind.kind === "custom" ? kind.id : null,
+      mastery_level: calc.mastery,
+      last_marked_at: new Date(nowMs || Date.now()).toISOString(),
+      reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
+      ever_known: calc.everKnown, grade: calc.grade, pushed: false,
+      source: source || "study_card",
+      client_event_id: (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
+    };
+    cache[key] = entry;
+    return entry;
+  }
+
+  /* Đoạn đường cong quên cho modal mini Tra cứu.
+   * Luật biểu đồ (Chủ tịch bổ sung 10:32 15/12/2026):
+   * - Lần chấm đầu: chưa chấm -> [] (trạng thái trống, không bịa quá
+   *   khứ); chấm lần đầu xong chỉ có đoạn hiện tại bắt đầu hôm nay +
+   *   dự kiến, không đoạn quá khứ nào.
+   * - Quên (again khi đã từng thuộc): reps về 0 (localGradeResult) nhưng
+   *   biểu đồ GIỮ toàn bộ đoạn quá khứ từ lịch sử chấm; đoạn hiện tại
+   *   tính lại theo difficulty/stability mới sau Quên và dự kiến tính
+   *   lại từ đó — không xóa/làm lại quá khứ.
+   * - Quá khứ chỉ từ history thật (grade_history khi đã live hoặc sự
+   *   kiện vừa chấm trong phiên); không có history thì chỉ hiện tại +
+   *   dự kiến. Dự kiến: ôn Đã thuộc đúng hạn liên tiếp (FSRS good). */
+  function curveSegments(entry, history, nowMs) {
+    var now = nowMs || Date.now();
+    var rows = (history || []).filter(function (h) {
+      return h && h.graded_at && !isNaN(Date.parse(h.graded_at)) &&
+        typeof h.stability_after === "number" && h.stability_after > 0;
+    }).slice().sort(function (a, b) {
+      return Date.parse(a.graded_at) - Date.parse(b.graded_at);
+    });
+    var cur = entry || null;
+    if (!cur && rows.length) {
+      var last = rows[rows.length - 1];
+      cur = { difficulty: last.difficulty_after, stability: last.stability_after,
+        last_marked_at: last.graded_at, reps: last.reps_after,
+        mastery_level: last.mastery_after };
+    }
+    if (!cur || !cur.last_marked_at ||
+        typeof cur.stability !== "number" || !(cur.stability > 0)) return [];
+    var segments = [];
+    for (var i = 0; i + 1 < rows.length; i++) {
+      segments.push({ kind: "past",
+        start: Date.parse(rows[i].graded_at),
+        end: Date.parse(rows[i + 1].graded_at),
+        stability: rows[i].stability_after,
+        grade: rows[i].grade || null,
+        repsAfter: (typeof rows[i].reps_after === "number") ? rows[i].reps_after : null });
+    }
+    var curStart = Date.parse(cur.last_marked_at);
+    var curInterval = fsrsInterval(cur.stability);
+    var due = curStart + curInterval * 86400000;
+    segments.push({ kind: "current", start: curStart, end: due,
+      stability: cur.stability, intervalDays: curInterval,
+      grade: cur.grade || (rows.length ? rows[rows.length - 1].grade : null),
+      repsAfter: (typeof cur.reps === "number") ? cur.reps : null,
+      firstGrade: rows.length <= 1 && Math.abs(now - curStart) < 86400000 });
+    var sim = { difficulty: cur.difficulty, stability: cur.stability,
+      last_marked_at: new Date(curStart).toISOString() };
+    var simStart = due;
+    for (var k = 0; k < 3; k++) {
+      var nxt = fsrsNext(sim, "good", simStart);
+      if (!nxt) break;
+      var iv = fsrsInterval(nxt.stability);
+      segments.push({ kind: "projected", start: simStart,
+        end: simStart + iv * 86400000, stability: nxt.stability,
+        intervalDays: iv, grade: "good", repsAfter: null });
+      sim = { difficulty: nxt.difficulty, stability: nxt.stability,
+        last_marked_at: new Date(simStart).toISOString() };
+      simStart = simStart + iv * 86400000;
+    }
+    return segments;
+  }
+  window.MarubatsuGrade = {
+    GRADE_API: GRADE_API,
+    entryDue: entryDue,
+    everKnownOf: everKnownOf,
+    localGradeResult: localGradeResult,
+    fsrsNext: fsrsNext,
+    fsrsInterval: fsrsInterval,
+    applyToCache: applyToCache,
+    curveSegments: curveSegments
+  };
+})();
