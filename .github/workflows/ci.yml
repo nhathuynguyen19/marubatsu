@@ -63,7 +63,7 @@ jobs:
           tests/test_age_consent_checkbox_regression.py
           tests/test_lesson_label_l10_regression.py tests/test_username_setup_banner_regression.py
           tests/test_avatar_webp_client_regression.py
-          tests/test_username_register.py tests/test_register_race_email_priority.py tests/test_current_course_lesson_state.py tests/test_grammar_course_id.py tests/test_last_sync.py
+          tests/test_username_register.py tests/test_register_race_email_priority.py tests/test_admin_create_user_race.py tests/test_current_course_lesson_state.py tests/test_grammar_course_id.py tests/test_last_sync.py
           tests/test_foundation_group_name_regression.py
           tests/test_password_one_error_regression.py
           tests/test_multi_select_toggle_bar_regression.py
