@@ -320,6 +320,25 @@ def _clean_display_name(name: str | None) -> str | None:
     return cleaned or None
 
 
+def _clean_device_label(label: str | None) -> str | None:
+    """Nhãn thiết bị canonical trước khi ghi refresh_tokens.
+
+    NFC + gộp khoảng trắng như tên hiển thị, rỗng -> None. Khác
+    tên hiển thị ở hai điểm: ký tự điều khiển còn lại bị loại bỏ
+    thay vì chặn (nhãn rác của client không được làm hỏng đăng
+    nhập), và cắt về 100 sau chuẩn hóa thay vì lỗi (NFC có thể
+    tách một ký tự thành hai, nhãn đúng trần schema vẫn vượt
+    cột String(100) nếu ghi thẳng).
+    """
+    cleaned = " ".join(
+        unicodedata.normalize("NFC", label or "").split()
+    )
+    cleaned = "".join(
+        ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127
+    )
+    return cleaned[:100] or None
+
+
 def _derive_username_base(email: str) -> str:
     """Username suy từ email cho caller nội bộ/cũ không truyền
     username (API đăng ký bắt buộc truyền) — cùng luật backfill
@@ -1248,7 +1267,7 @@ class DefaultAuthService(ServiceBase):
             RefreshToken(
                 user_id=user.id,
                 token_hash=_sha256_hex(raw_refresh),
-                device_label=device_label,
+                device_label=_clean_device_label(device_label),
                 expires_at=refresh_expires_at,
             )
         )
