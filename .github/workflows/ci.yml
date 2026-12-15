@@ -92,7 +92,7 @@ jobs:
           tests/test_chatbot_mobile_keyboard_zoom_ios15.py
           tests/test_search_input_mobile_font16.py
           tests/test_chatbot_provider_429_503.py tests/test_chatbot_citation_history_restore.py \
-          tests/test_chatbot_provider_retry_tool_results.py
+          tests/test_chatbot_provider_retry_tool_results.py \
           tests/test_chatbot_mobile_modal_regression.py
           tests/test_chatbot_mobile_bottom_sheet_regression.py
           tests/test_chatbot_spacing_settings_border_regression.py
