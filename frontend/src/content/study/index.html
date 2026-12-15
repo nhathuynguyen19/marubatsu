@@ -365,7 +365,18 @@
   .dark #wordFace.card-peeking { background-color: #262626; }
   #wordFace:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   #cardFlipHint { font-size: 13px; color: #6B7280; margin-top: 2px;
-    text-align: center; }
+    text-align: center; display: flex; align-items: center; justify-content: center; }
+  /* Nut x tat hint vinh vien (Chu tich 15/12): nho, de bam 32px,
+     margin am doc de dong hint khong cao them/the khong lech; bam la
+     go han hint khoi layout, khong chua khoang trong. */
+  #cardFlipHintDismiss { flex: none; width: 32px; height: 32px; margin: -7px 0 -7px 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 999px; background: transparent; color: inherit;
+    cursor: pointer; padding: 0; }
+  #cardFlipHintDismiss svg { width: 14px; height: 14px; }
+  #cardFlipHintDismiss:hover { background: rgba(17,24,39,.08); color: #374151; }
+  .dark #cardFlipHintDismiss:hover { background: rgba(255,255,255,.12); color: #D1D5DB; }
+  #cardFlipHintDismiss:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; }
   #wordKindTag { text-align: center; }
   /* Mat truoc chi cach viet; hien thi cach doc THAY THE cach viet o
      hang chinh (khong ca hai), romaji/nghia o duoi. Hang cham ngay
@@ -1026,7 +1037,7 @@
           </div>
           <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
           <p id="requeueNote" role="status" aria-live="polite"></p>
-          <p id="cardFlipHint">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</p>
+          <p id="cardFlipHint"><span id="cardFlipHintText">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</span><button type="button" id="cardFlipHintDismiss" aria-label="Tắt gợi ý lật thẻ vĩnh viễn" title="Tắt gợi ý này vĩnh viễn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></p>
         </div>
         <!-- Hang nut hoc: mot hang nut nho — ‹ trai cung; cham trai
              sang phai Chua thuoc, Thuoc 50-50, Da thuoc (Chu tich
@@ -3774,10 +3785,31 @@
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
+  /* Nut x tat hint vinh vien (Chu tich 15/12): nho tren may nhu
+     beginner-guide/font Aa; bam la go han khoi layout, reload/dang
+     nhap lai khong hien lai. Delegation tren document de fragment
+     tab-shell nao cung bam duoc, khong gan trung. */
+  var CARD_FLIP_HINT_DISMISS_KEY = "marubatsu-card-flip-hint-dismissed-v1";
+  function cardFlipHintDismissed() {
+    try { return localStorage.getItem(CARD_FLIP_HINT_DISMISS_KEY) === "1"; }
+    catch (e) { return false; }
+  }
+  if (!window.__cardFlipHintDismissBound) {
+    window.__cardFlipHintDismissBound = true;
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("#cardFlipHintDismiss") : null;
+      if (!btn) return;
+      e.preventDefault(); e.stopPropagation();
+      try { localStorage.setItem(CARD_FLIP_HINT_DISMISS_KEY, "1"); } catch (err) {}
+      var h = $("cardFlipHint");
+      if (h) { h.classList.add("hidden"); h.remove(); }
+    });
+  }
   function showCardFlipHint() {
     var h = $("cardFlipHint"); if (!h) return;
-    h.classList.toggle("hidden", !curWord());
-    h.textContent = "Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án" +
+    h.classList.toggle("hidden", !curWord() || cardFlipHintDismissed());
+    var t = $("cardFlipHintText");
+    if (t) t.textContent = "Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án" +
       (kanjiCharsOf(curWord()).length ? " · Bấm chữ Hán để xem giải nghĩa" : "");
   }
   function markCardFlipHintSeen() { showCardFlipHint(); }
@@ -4078,7 +4110,7 @@
       if (!curWord()) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target && (/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "") ||
-          (e.target.closest && e.target.closest("#writeGrid, #gradeRow")))) return;
+          (e.target.closest && e.target.closest("button, a, input, select, textarea, #writeGrid, #gradeRow")))) return;
       press = { id: e.pointerId, x: e.clientX || 0, y: e.clientY || 0,
                 t: Date.now(), word: curWord(), cancelled: false };
       /* Giu the trong luc dem nguoc: tam dung thanh + hen de doc ky. */
