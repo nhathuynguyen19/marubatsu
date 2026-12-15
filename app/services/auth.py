@@ -390,6 +390,37 @@ def _derive_username_base(email: str) -> str:
     return base[:30].strip("._") or "user"
 
 
+# Tên constraint/index unique thật ở DB (models/users.py + V14):
+# email unique=True -> Postgres đặt tên users_email_key; username
+# là unique index lower(username) tên uq_users_username_lower.
+_EMAIL_UNIQUE_CONSTRAINT = "users_email_key"
+_USERNAME_UNIQUE_CONSTRAINT = "uq_users_username_lower"
+
+
+def _integrity_constraint_name(exc: IntegrityError) -> str | None:
+    """Tên constraint gây IntegrityError, không soi substring bừa.
+
+    asyncpg gắn ``constraint_name`` lên lỗi gốc, psycopg qua
+    ``diag.constraint_name``; driver khác/không có thì chỉ nhận
+    diện đúng hai tên constraint đã biết trong thông điệp (câu
+    INSERT luôn chứa cả cột email lẫn username nên substring
+    "username" không phân loại được — bug race 16/12/2026).
+    """
+    orig = getattr(exc, "orig", None)
+    name = getattr(orig, "constraint_name", None)
+    if not name:
+        name = getattr(getattr(orig, "diag", None),
+                       "constraint_name", None)
+    if name:
+        return str(name)
+    message = str(exc)
+    for known in (_EMAIL_UNIQUE_CONSTRAINT,
+                  _USERNAME_UNIQUE_CONSTRAINT):
+        if known in message:
+            return known
+    return None
+
+
 def create_access_token(
     *,
     user_id: UUID,
@@ -1189,20 +1220,75 @@ class DefaultAuthService(ServiceBase):
         try:
             await self._users.add(user)
         except IntegrityError as exc:
-            if "username" in str(exc).lower():
+            # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
+            # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
+            # kiểm trước — unique ở DB chặn lần insert thua race
+            # bằng IntegrityError ở flush trong add(); đổi thành
+            # lỗi trùng rõ thay vì để thành 500.
+            # Phân loại theo tên constraint thật, ưu tiên email
+            # trước username như đường kiểm trước (bug 16/12/2026:
+            # race cùng email, username suy từ email cũng trùng,
+            # DB báo constraint username trước mà soi substring
+            # "username" nên trả sai UsernameTakenError).
+            constraint = _integrity_constraint_name(exc)
+            if constraint == _EMAIL_UNIQUE_CONSTRAINT:
+                raise EmailTakenError(
+                    "Email đã được sử dụng."
+                ) from None
+            if constraint == _USERNAME_UNIQUE_CONSTRAINT:
+                # Cả email lẫn username cùng trùng thì DB chỉ báo
+                # một constraint; tra lại email để ưu tiên lỗi
+                # email. Transaction đã hỏng sau IntegrityError
+                # nên rollback trước khi tra (người thắng race đã
+                # commit mới gây được lỗi unique này). Trong
+                # savepoint của caller (manager_defer_commit) thì
+                # không rollback toàn cục, giữ lỗi username.
+                defer = bool(
+                    getattr(self._session, "info", {}).get(
+                        "manager_defer_commit"
+                    )
+                )
+                if not defer:
+                    await self._rollback()
+                    winner = await self._users.get_by_email(
+                        email,
+                        include_deleted=True,
+                        include_inactive=True,
+                    )
+                    if winner is not None:
+                        raise EmailTakenError(
+                            "Email đã được sử dụng."
+                        ) from None
                 raise UsernameTakenError(
                     "Tên đăng nhập này đã được sử dụng."
                 ) from None
-            # Chốt chặn thật ở DB (review Bảo mật): kiểm tra trước
-            # rồi insert thì 2 lần đăng ký cùng lúc vẫn lọt cả hai
-            # — email đã có unique=True nên lần insert thứ 2 ném
-            # IntegrityError ở flush trong add(); đổi thành lỗi
-            # trùng rõ thay vì để thành 500 (@atomic rollback rồi
-            # ném lại lỗi gốc). Trên 1 User mới thì unique duy
-            # nhất là email nên đổi thẳng, không cần soi tên
-            # constraint. Rollback vẫn xảy ra đúng (decorator
-            # @atomic rollback khi EmailTakenError này ném ra).
-            raise EmailTakenError("Email đã được sử dụng.") from None
+            # Constraint lạ: tra lại theo thứ tự email -> username
+            # sau rollback; không trùng cái nào thì ném lại lỗi
+            # gốc, không đoán mã lỗi.
+            defer = bool(
+                getattr(self._session, "info", {}).get(
+                    "manager_defer_commit"
+                )
+            )
+            if not defer:
+                await self._rollback()
+                if await self._users.get_by_email(
+                    email,
+                    include_deleted=True,
+                    include_inactive=True,
+                ) is not None:
+                    raise EmailTakenError(
+                        "Email đã được sử dụng."
+                    ) from None
+                if await self._users.get_by_username(
+                    username,
+                    include_deleted=True,
+                    include_inactive=True,
+                ) is not None:
+                    raise UsernameTakenError(
+                        "Tên đăng nhập này đã được sử dụng."
+                    ) from None
+            raise
         # Bằng chứng đồng ý — cùng transaction với tạo user (@atomic:
         # tạo user thất bại thì rollback luôn dòng này, không để lại
         # bằng chứng mồ côi). Phiên bản: client gửi kèm bản nó đã
