@@ -49,7 +49,7 @@ jobs:
           tests/test_ranking_route_regression.py
           tests/test_ranking.py tests/test_ranking_cache_event.py
           tests/test_ranking_load_once.py tests/test_grading.py
-          tests/test_grade_retry_idempotent.py tests/test_grade_history_keep_all.py
+          tests/test_grade_retry_idempotent.py tests/test_grade_history_keep_all.py tests/test_grade_first_race.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py
