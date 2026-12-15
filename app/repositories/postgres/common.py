@@ -146,6 +146,7 @@ class PostgresEntityRepository(Generic[T]):
         include_deleted: bool = False,
         include_inactive: bool = False,
         only_public: bool = False,
+        for_update: bool = False,
     ) -> T | None:
         stmt = (
             select(self._model)
@@ -158,6 +159,9 @@ class PostgresEntityRepository(Generic[T]):
                 )
             )
         )
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(
+                populate_existing=True)
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
     async def list(

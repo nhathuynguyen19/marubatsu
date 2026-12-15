@@ -840,8 +840,20 @@ class ManagerService:
         await self.session.commit()
         return {"feedback": out}
 
-    async def _load_feedback(self, feedback_id: UUID) -> Feedback:
-        row = await self.session.get(Feedback, feedback_id)
+    async def _load_feedback(self, feedback_id: UUID, *,
+                             for_update: bool = False) -> Feedback:
+        if for_update:
+            # Đường ghi (trả lời/đổi trạng thái/thu hồi) khóa
+            # dòng: hai Manager/bấm đúp song song tuần tự hóa tại
+            # đây, lượt sau kiểm phản hồi/trạng thái trên dòng
+            # người thắng đã commit thay vì bản chụp cũ (cùng lớp
+            # race #943-#962: cả hai cùng trả lời ghi đè nhau +
+            # audit hai lần; chuyển trạng thái ghi đè người thắng).
+            row = await self.session.get(
+                Feedback, feedback_id, with_for_update=True,
+                populate_existing=True)
+        else:
+            row = await self.session.get(Feedback, feedback_id)
         if row is None:
             raise NotFoundError("Không có góp ý này.")
         return row
@@ -886,11 +898,8 @@ class ManagerService:
 
     async def reply_feedback(self, actor: User, feedback_id: UUID,
                              reply: str) -> dict:
-        _rate_limit(
-            "feedback_reply", actor.id,
-            FEEDBACK_REPLY_PER_HOUR, FEEDBACK_REPLY_PER_DAY,
-        )
-        row = await self._load_feedback(feedback_id)
+        reply = self._validate_reply(reply)
+        row = await self._load_feedback(feedback_id, for_update=True)
         if row.admin_reply and row.reply_withdrawn_at is None:
             within = row.reply_updated_at and _aware(
                 row.reply_updated_at
@@ -902,7 +911,13 @@ class ManagerService:
                     "Góp ý đã có phản hồi; chỉ sửa trong 15 phút "
                     "hoặc Admin sửa."
                 )
-        row.admin_reply = self._validate_reply(reply)
+        # Trần chỉ tính khi thật ghi: lượt thua race nhận
+        # Conflict ở trên không bị tính lượt trả lời.
+        _rate_limit(
+            "feedback_reply", actor.id,
+            FEEDBACK_REPLY_PER_HOUR, FEEDBACK_REPLY_PER_DAY,
+        )
+        row.admin_reply = reply
         row.reply_author_id = actor.id
         # Khách anonymous: chỉ lưu nội bộ, không hiện/gửi cho khách.
         row.reply_visibility = (
@@ -932,7 +947,7 @@ class ManagerService:
                                      reason: str | None) -> dict:
         if not (reason or "").strip():
             raise ValidationError("Đổi trạng thái góp ý cần lý do.")
-        row = await self._load_feedback(feedback_id)
+        row = await self._load_feedback(feedback_id, for_update=True)
         if status != row.status and status not in (
             FEEDBACK_TRANSITIONS.get(row.status, set())
         ):
@@ -967,7 +982,7 @@ class ManagerService:
                              reason: str) -> dict:
         if not (reason or "").strip():
             raise ValidationError("Thu hồi phản hồi cần lý do.")
-        row = await self._load_feedback(feedback_id)
+        row = await self._load_feedback(feedback_id, for_update=True)
         if not row.admin_reply or row.reply_withdrawn_at is not None:
             raise ValidationError("Không có phản hồi để thu hồi.")
         within = row.reply_updated_at and _aware(

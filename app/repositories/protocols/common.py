@@ -41,8 +41,13 @@ class CommonRepository(Protocol[T]):
         include_deleted: bool = False,
         include_inactive: bool = False,
         only_public: bool = False,
+        for_update: bool = False,
     ) -> T | None:
         """Lấy 1 dòng theo khóa chính (mặc định loại hàng đã xóa/tắt).
+
+        ``for_update=True`` khóa dòng (SELECT ... FOR UPDATE +
+        nạp lại trạng thái người thắng) cho đường ghi kiểm-trước-
+        ghi-sau, tuần tự hóa hai lượt song song trên cùng dòng.
 
         Q2 cache server (V10): ``only_public=True`` thì chỉ lấy dòng
         công khai (``is_public = true``) — chỉ áp cho bảng Kho có cột

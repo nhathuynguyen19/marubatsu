@@ -336,7 +336,11 @@ class DefaultFeedbackService(ServiceBase):
                     "admin_reply tối đa 5000 ký tự, "
                     f"nhận {len(admin_reply)} ký tự"
                 )
-        row = await self._feedbacks.get_by_id(feedback_id)
+        # Khóa dòng như đường Manager: hai lượt PATCH song song
+        # tuần tự hóa, lượt sau kiểm guard trên dòng người thắng
+        # đã commit thay vì bản chụp cũ ghi đè phản hồi/trạng thái.
+        row = await self._feedbacks.get_by_id(
+            feedback_id, for_update=True)
         if row is None:
             raise NotFoundError(f"không có phản hồi {feedback_id}")
         # Đợt 3: PATCH /feedback/{id} là đường Manager/Admin thứ
