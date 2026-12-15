@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Ngữ pháp
-<!-- @@HEAD@@ -->
-<style>
+{% extends "layout.html" %}
+{% from "partials/page-header.html" import page_header %}
+{% block title %}Marubatsu · Ngữ pháp{% endblock %}
+{% block head %}<style>
   /* To sang phan trung khi tim kiem (module search dung chung boc <mark>) */
   mark { background: #FDE68A; color: inherit; border-radius: 3px; padding: 0 1px; }
   .dark mark { background: rgba(245, 197, 66, 0.45); }
@@ -9,13 +10,12 @@
   .course-opt, .lesson-opt { min-height: 44px; }
   .course-opt:focus-visible, .lesson-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
   @media (min-width: 640px) { #courseMenu { left: auto; right: 0; } }
-</style>
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+</style>{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
 
 
-      <!-- @include:partials/page-header.html | PAGE_TITLE: Ngữ pháp | PAGE_SUBTITLE: Các điểm ngữ pháp Marugoto | PAGE_SUBTITLE_ID_ATTR: id="grammarSubtitle" -->
+      {{ page_header(title='Ngữ pháp', subtitle='Các điểm ngữ pháp Marugoto', subtitle_id_attr='id="grammarSubtitle"') }}
 
       <!-- Search + Dropdown Khóa/Bài (như Tra cứu) -->
       <div class="flex flex-col sm:flex-row gap-3">
@@ -60,9 +60,8 @@
       <p id="grammarMoreLoading" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]" aria-live="polite">Đang tải dữ liệu ngữ pháp…</p>
       <p id="grammarEmpty" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF]">Không có điểm ngữ pháp nào cho lựa chọn này.</p>
 
-    </main>
-<!-- @@MODALS@@ -->
-  <div id="grammarModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="grammarModalTitle">
+    </main>{% endblock %}
+{% block modals %}  <div id="grammarModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="grammarModalTitle">
     <div id="grammarModalBackdrop" class="absolute inset-0 bg-black/50"></div>
     <div class="relative w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 md:p-6 shadow-xl">
       <button id="grammarModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
@@ -73,8 +72,8 @@
       <div id="grammarModalBody" class="text-[15px] mt-3"></div>
     </div>
   </div>
-<!-- @@SCRIPTS@@ -->
-<script src="assets/search.js" defer></script>
+{% endblock %}
+{% block scripts %}<script src="assets/search.js" defer></script>
 <script>
 (function () {
   // ---- Ngữ pháp: dữ liệu thật từ API catalog (không còn mock seed) ----
@@ -813,4 +812,4 @@
 })();
 </script>
 <script src="assets/auth.js" defer></script>
-<script src="assets/tab-shell.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>{% endblock %}

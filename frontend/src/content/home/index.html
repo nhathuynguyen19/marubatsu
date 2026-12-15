@@ -1,6 +1,6 @@
-<!-- @@TITLE@@ -->Marubatsu — Học tiếng Nhật mỗi ngày
-<!-- @@HEAD@@ -->
-<style>
+{% extends "layout.html" %}
+{% block title %}Marubatsu — Học tiếng Nhật mỗi ngày{% endblock %}
+{% block head %}<style>
 /* Home theo ngon ngu thi giac /gioi-thieu (Chu tich chon mock
    mock-home-gioi-thieu 12/12/2026): Fraunces + Be Vietnam Pro, cham
    #2F4B7C, nhan ho phach, kicker pill, the bo 16px, watermark maru.
@@ -171,9 +171,8 @@ html.dark .hm .course-badge{color:#B9CBE8}
 .hm .account p{color:var(--text-2);font-size:15px;line-height:1.65;margin-top:10px;max-width:44rem;position:relative}
 .hm .account .cta-row{margin-top:18px}
 @media (prefers-reduced-motion: reduce){.hm *{animation:none !important;transition:none !important}}
-</style>
-<!-- @@CONTENT@@ -->
-<main class="hm flex-1 w-full pb-24 md:pb-8">
+</style>{% endblock %}
+{% block content %}<main class="hm flex-1 w-full pb-24 md:pb-8">
 <div class="wrap">
 
   <!-- Hero: nhiem vu Home (khach / buoi do / den han), JS dien tu cache local -->
@@ -294,10 +293,9 @@ html.dark .hm .course-badge{color:#B9CBE8}
   </section>
 
 </div>
-</main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script src="assets/beginner-guide.js" defer></script>
+</main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script src="assets/beginner-guide.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>
 <script>
@@ -481,4 +479,4 @@ if (document.readyState === "loading") {
     });
   });
 })();
-</script>
+</script>{% endblock %}
