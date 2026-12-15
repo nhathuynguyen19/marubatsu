@@ -1013,19 +1013,22 @@ class DefaultCatalogService(ServiceBase):
                 f"trường kiến thức nền không hợp lệ: {sorted(unknown)}"
             )
         out = dict(fields)
-        for key in ("topic", "content", "group_name", "slug",
-                    "summary", "search_keywords", "level"):
+        for key in ("topic", "content", "example", "group_name",
+                    "slug", "summary", "search_keywords", "level"):
             if out.get(key) is not None:
                 out[key] = str(out[key]).strip() or None
         # Slug/tags/group_name là khóa so trùng/nhóm: chuẩn hóa NFC
         # như tag/nguồn ngữ pháp, nếu không slug NFD bị từ chối
         # (ký tự kết hợp không isalnum) dù dạng NFC hợp lệ, tags
-        # NFD+NFC lọt dedupe và group_name tách hai nhóm.
-        for key in ("group_name", "slug"):
+        # NFD+NFC lọt dedupe và group_name tách hai nhóm. Trường
+        # văn bản topic/content/example/summary/search_keywords
+        # cũng NFC như trường văn bản ngữ pháp, nếu không cùng một
+        # nội dung lưu hai dạng NFD/NFC tùy máy Admin gửi (topic
+        # còn là group_name mặc định khi không gửi group_name).
+        for key in ("topic", "content", "example", "summary",
+                    "search_keywords", "group_name", "slug"):
             if out.get(key) is not None:
                 out[key] = unicodedata.normalize("NFC", out[key])
-        if out.get("example") is not None:
-            out["example"] = str(out["example"]).strip() or None
         if out.get("slug") is not None:
             slug = out["slug"].lower()
             if len(slug) > 120 or not all(
