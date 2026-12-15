@@ -6,6 +6,9 @@
   .dark mark { background: rgba(245, 197, 66, 0.45); }
   .grammar-toggle svg { transition: transform .2s ease; }
   .grammar-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .course-opt, .lesson-opt { min-height: 44px; }
+  .course-opt:focus-visible, .lesson-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
+  @media (min-width: 640px) { #courseMenu { left: auto; right: 0; } }
 </style>
 <!-- @@CONTENT@@ -->
 <!-- Nội dung chính -->
@@ -18,25 +21,25 @@
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
           <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="grammarSearch" type="text" aria-label="Tìm mẫu ngữ pháp, tiếng Nhật hoặc tiếng Việt" placeholder="Tìm mẫu ngữ pháp, tiếng Nhật hoặc tiếng Việt..." autocomplete="off" class="w-full h-10 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+          <input id="grammarSearch" type="text" aria-label="Tìm mẫu ngữ pháp, tiếng Nhật hoặc tiếng Việt" placeholder="Tìm mẫu ngữ pháp, tiếng Nhật hoặc tiếng Việt..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-base sm:text-sm placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
         </div>
         <div class="flex flex-nowrap gap-2" id="grammarFilters">
         <div class="relative flex-1 min-w-0 sm:flex-none">
-          <button id="courseBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+          <button id="courseBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="courseMenu" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
             <span id="courseLabel" class="truncate min-w-0">Khóa</span>
             <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div id="courseMenu" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg overflow-hidden z-40">
-            <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
+          <div id="courseMenu" role="listbox" aria-label="Chọn khóa" class="hidden absolute left-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg overflow-hidden z-40">
+            <button type="button" role="option" aria-selected="true" tabindex="-1" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
           </div>
         </div>
         <div class="relative flex-1 min-w-0 sm:flex-none">
-          <button id="lessonBtn" type="button" aria-haspopup="true" aria-expanded="false" disabled class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed">
+          <button id="lessonBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lessonMenu" disabled class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed">
             <span id="lessonLabel" class="truncate min-w-0">Bài</span>
             <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div id="lessonMenu" class="hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg z-40">
-            <button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
+          <div id="lessonMenu" role="listbox" aria-label="Chọn bài" class="hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg z-40">
+            <button type="button" role="option" aria-selected="true" tabindex="-1" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
           </div>
         </div>
       </div>
@@ -255,7 +258,7 @@
   }
   function matchesFilter(p){
     return (currentCourse === 'all' || p.course === currentCourse)
-      && (currentLesson === 'all' || p.lessonId === currentLesson)
+      && (currentLesson === 'all' || String(p.lessonId) === String(currentLesson))
       && matchesQuery(p);
   }
   function hydrateBatch(n){
@@ -520,6 +523,7 @@
       b.textContent = c.code;
       courseMenu.appendChild(b);
     });
+    decorateGrammarDropdown(courseBtn, courseMenu, 'Chọn khóa', 'course', currentCourse);
   }
 
   function buildLessonMenu(){
@@ -545,37 +549,128 @@
     currentLesson = 'all';
     lessonLabel.textContent = 'Bài';
     lessonBtn.disabled = currentCourse === 'all';
+    decorateGrammarDropdown(lessonBtn, lessonMenu, 'Chọn bài', 'lesson', currentLesson);
   }
 
-  // Dropdown khóa/bài (ủy quyền click trên menu để không mất handler khi vẽ lại)
-  function closeGrammarMenus(except){
-    [courseMenu, lessonMenu].forEach(function(m){ if (m !== except) m.classList.add('hidden'); });
+  // Dropdown khóa/bài: listbox dùng bàn phím (theo mẫu Kanji/Tra cứu)
+  var grammarDropdownPairs = [
+    [courseBtn, courseMenu, 'Chọn khóa', 'course', function () { return currentCourse; }],
+    [lessonBtn, lessonMenu, 'Chọn bài', 'lesson', function () { return currentLesson; }]
+  ];
+  function grammarOptions(menu) {
+    return Array.prototype.slice.call(menu.querySelectorAll('[role="option"], button'));
+  }
+  function decorateGrammarDropdown(btn, menu, label, valueAttr, selectedValue) {
+    if (!btn || !menu) return;
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-controls', menu.id);
+    btn.setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', label);
+    grammarOptions(menu).forEach(function (option) {
+      var selected = String(option.dataset[valueAttr]) === String(selectedValue);
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(selected));
+      option.tabIndex = -1;
+    });
+  }
+  function decorateAllGrammarDropdowns() {
+    grammarDropdownPairs.forEach(function (pair) {
+      decorateGrammarDropdown(pair[0], pair[1], pair[2], pair[3], pair[4]());
+    });
+  }
+  function closeGrammarDropdown(btn, menu, returnFocus) {
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus && btn) btn.focus();
+  }
+  function closeGrammarMenus(except) {
+    grammarDropdownPairs.forEach(function (pair) {
+      if (pair[1] !== except) closeGrammarDropdown(pair[0], pair[1], false);
+    });
+  }
+  function openGrammarDropdown(btn, menu, focusMode) {
+    if (!btn || !menu || btn.disabled) return;
+    decorateAllGrammarDropdowns();
+    closeGrammarMenus(menu);
+    menu.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    if (!focusMode) return;
+    var options = grammarOptions(menu);
+    if (!options.length) return;
+    var target = options.filter(function (option) {
+      return option.getAttribute('aria-selected') === 'true';
+    })[0] || options[0];
+    if (focusMode === 'first') target = options[0];
+    if (focusMode === 'last') target = options[options.length - 1];
+    target.focus();
+  }
+  function onGrammarDropdownButtonKeydown(btn, menu, e) {
+    if (e.key === 'ArrowDown' || e.key === 'Home') {
+      e.preventDefault();
+      openGrammarDropdown(btn, menu, e.key === 'Home' ? 'first' : 'selected');
+    } else if (e.key === 'ArrowUp' || e.key === 'End') {
+      e.preventDefault();
+      openGrammarDropdown(btn, menu, 'last');
+    }
+  }
+  function onGrammarDropdownMenuKeydown(btn, menu, e) {
+    var options = grammarOptions(menu);
+    var index = options.indexOf(document.activeElement);
+    if (e.key === 'Tab') {
+      closeGrammarDropdown(btn, menu, false);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeGrammarDropdown(btn, menu, true);
+      return;
+    }
+    if (!options.length) return;
+    var next = null;
+    if (e.key === 'ArrowDown') next = options[(index + 1 + options.length) % options.length];
+    else if (e.key === 'ArrowUp') next = options[(index - 1 + options.length) % options.length];
+    else if (e.key === 'Home') next = options[0];
+    else if (e.key === 'End') next = options[options.length - 1];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
   }
   document.addEventListener('click', function(e){
-    if (!courseMenu.contains(e.target) && e.target !== courseBtn) courseMenu.classList.add('hidden');
-    if (!lessonMenu.contains(e.target) && e.target !== lessonBtn) lessonMenu.classList.add('hidden');
+    grammarDropdownPairs.forEach(function (pair) {
+      if (!pair[1].contains(e.target) && !pair[0].contains(e.target)) {
+        closeGrammarDropdown(pair[0], pair[1], false);
+      }
+    });
   });
-  courseBtn.addEventListener('click', function(e){
-    e.stopPropagation();
-    var wasHidden = courseMenu.classList.contains('hidden');
-    closeGrammarMenus(courseMenu);
-    courseMenu.classList.toggle('hidden', !wasHidden);
-    courseBtn.setAttribute('aria-expanded', String(wasHidden));
-  });
-  lessonBtn.addEventListener('click', function(e){
-    e.stopPropagation();
-    var wasHidden = lessonMenu.classList.contains('hidden');
-    closeGrammarMenus(lessonMenu);
-    lessonMenu.classList.toggle('hidden', !wasHidden);
-    lessonBtn.setAttribute('aria-expanded', String(wasHidden));
+  grammarDropdownPairs.forEach(function (pair) {
+    var btn = pair[0], menu = pair[1];
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (menu.classList.contains('hidden')) openGrammarDropdown(btn, menu, null);
+      else closeGrammarDropdown(btn, menu, false);
+    });
+    btn.addEventListener('keydown', function(e){
+      onGrammarDropdownButtonKeydown(btn, menu, e);
+    });
+    menu.addEventListener('keydown', function(e){
+      onGrammarDropdownMenuKeydown(btn, menu, e);
+    });
+    menu.addEventListener('focusout', function(e){
+      if (!menu.contains(e.relatedTarget) && e.relatedTarget !== btn) {
+        closeGrammarDropdown(btn, menu, false);
+      }
+    });
   });
   courseMenu.addEventListener('click', function(e){
     var btn = e.target.closest('.course-opt');
     if (!btn) return;
     currentCourse = btn.dataset.course;
     courseLabel.textContent = currentCourse === 'all' ? 'Khóa' : 'Khóa · ' + currentCourse;
-    courseMenu.classList.add('hidden');
     buildLessonMenu();
+    decorateAllGrammarDropdowns();
+    closeGrammarDropdown(courseBtn, courseMenu, true);
     visibleCount = GRAMMAR_PAGE_SIZE;
     renderCards();
   });
@@ -584,7 +679,8 @@
     if (!btn) return;
     currentLesson = btn.dataset.lesson;
     lessonLabel.textContent = currentLesson === 'all' ? 'Bài' : 'Bài · ' + btn.textContent;
-    lessonMenu.classList.add('hidden');
+    decorateAllGrammarDropdowns();
+    closeGrammarDropdown(lessonBtn, lessonMenu, true);
     visibleCount = GRAMMAR_PAGE_SIZE;
     renderCards();
   });

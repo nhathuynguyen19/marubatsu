@@ -13,6 +13,8 @@
   .md-body h3 { font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
   .md-body p { margin: 8px 0; line-height: 1.65; }
   .md-body ul { list-style: disc; padding-left: 22px; margin: 8px 0; line-height: 1.65; }
+  .group-opt { min-height: 44px; }
+  .group-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
   .md-body code { background: rgba(47,75,124,.1); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
   .dark .md-body code { background: rgba(255,255,255,.1); }
 </style>
@@ -28,19 +30,19 @@
       <div class="flex flex-col sm:flex-row gap-3">
         <label class="flex-1 flex items-center gap-2 h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10">
           <svg class="w-5 h-5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="foundationsSearch" type="search" placeholder="Tìm kiến thức nền..." class="flex-1 min-w-0 bg-transparent outline-none text-[15px]" aria-label="Tìm kiến thức nền">
+          <input id="foundationsSearch" type="search" placeholder="Tìm kiến thức nền..." class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-[15px]" aria-label="Tìm kiến thức nền">
         </label>
         <div class="relative sm:w-52">
-          <button id="groupBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
+          <button id="groupBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="groupMenu" class="h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
             <span id="groupLabel" class="truncate">Tất cả</span>
             <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div id="groupMenu" style="max-height:min(70vh,420px);overflow-y:auto" class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-40">
-            <button type="button" data-group="all" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
-            <button type="button" data-group="verb" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Động từ</button>
-            <button type="button" data-group="adjective" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Tính từ</button>
-            <button type="button" data-group="noun" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Danh từ</button>
-            <button type="button" data-group="particle" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Trợ từ</button>
+          <div id="groupMenu" role="listbox" aria-label="Chọn nhóm kiến thức nền" style="max-height:min(70vh,420px);overflow-y:auto" class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-40">
+            <button type="button" role="option" aria-selected="true" tabindex="-1" data-group="all" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
+            <button type="button" role="option" aria-selected="false" tabindex="-1" data-group="verb" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Động từ</button>
+            <button type="button" role="option" aria-selected="false" tabindex="-1" data-group="adjective" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Tính từ</button>
+            <button type="button" role="option" aria-selected="false" tabindex="-1" data-group="noun" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Danh từ</button>
+            <button type="button" role="option" aria-selected="false" tabindex="-1" data-group="particle" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">Trợ từ</button>
           </div>
         </div>
       </div>
@@ -254,6 +256,7 @@
     }).join('');
     var current = groups.filter(function (g) { return g.value === currentGroup; })[0];
     groupLabel.textContent = current ? current.label : 'Tất cả';
+    decorateGroupDropdown();
   }
   function render() {
     var q = normalize(searchInput.value).trim();
@@ -349,21 +352,97 @@
     if (e.key !== 'Escape') return;
     if (!modal.classList.contains('hidden')) { closeModal(); return; }
     if (!groupMenu.classList.contains('hidden')) {
-      groupMenu.classList.add('hidden');
-      groupBtn.setAttribute('aria-expanded', 'false');
-      groupBtn.focus();
+      closeGroupDropdown(groupBtn, groupMenu, true);
     }
   });
+  // Dropdown Nhóm: listbox dùng bàn phím (theo mẫu Kanji/Tra cứu)
+  function groupOptions() {
+    return Array.prototype.slice.call(groupMenu.querySelectorAll('[role="option"], button'));
+  }
+  function decorateGroupDropdown() {
+    groupBtn.setAttribute('aria-haspopup', 'listbox');
+    groupBtn.setAttribute('aria-controls', groupMenu.id);
+    groupBtn.setAttribute('aria-expanded', String(!groupMenu.classList.contains('hidden')));
+    groupMenu.setAttribute('role', 'listbox');
+    groupMenu.setAttribute('aria-label', 'Chọn nhóm kiến thức nền');
+    groupOptions().forEach(function (option) {
+      var selected = String(option.dataset.group) === String(currentGroup);
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(selected));
+      option.tabIndex = -1;
+    });
+  }
+  function closeGroupDropdown(btn, menu, returnFocus) {
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus && btn) btn.focus();
+  }
+  function openGroupDropdown(btn, menu, focusMode) {
+    if (!btn || !menu || btn.disabled) return;
+    decorateGroupDropdown();
+    menu.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    if (!focusMode) return;
+    var options = groupOptions();
+    if (!options.length) return;
+    var target = options.filter(function (option) {
+      return option.getAttribute('aria-selected') === 'true';
+    })[0] || options[0];
+    if (focusMode === 'first') target = options[0];
+    if (focusMode === 'last') target = options[options.length - 1];
+    target.focus();
+  }
+  function onGroupDropdownButtonKeydown(btn, menu, e) {
+    if (e.key === 'ArrowDown' || e.key === 'Home') {
+      e.preventDefault();
+      openGroupDropdown(btn, menu, e.key === 'Home' ? 'first' : 'selected');
+    } else if (e.key === 'ArrowUp' || e.key === 'End') {
+      e.preventDefault();
+      openGroupDropdown(btn, menu, 'last');
+    }
+  }
+  function onGroupDropdownMenuKeydown(btn, menu, e) {
+    var options = groupOptions();
+    var index = options.indexOf(document.activeElement);
+    if (e.key === 'Tab') {
+      closeGroupDropdown(btn, menu, false);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeGroupDropdown(btn, menu, true);
+      return;
+    }
+    if (!options.length) return;
+    var next = null;
+    if (e.key === 'ArrowDown') next = options[(index + 1 + options.length) % options.length];
+    else if (e.key === 'ArrowUp') next = options[(index - 1 + options.length) % options.length];
+    else if (e.key === 'Home') next = options[0];
+    else if (e.key === 'End') next = options[options.length - 1];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
+  }
   groupBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    var wasHidden = groupMenu.classList.contains('hidden');
-    groupMenu.classList.toggle('hidden', !wasHidden);
-    groupBtn.setAttribute('aria-expanded', String(wasHidden));
+    if (groupMenu.classList.contains('hidden')) openGroupDropdown(groupBtn, groupMenu, null);
+    else closeGroupDropdown(groupBtn, groupMenu, false);
+  });
+  groupBtn.addEventListener('keydown', function (e) {
+    onGroupDropdownButtonKeydown(groupBtn, groupMenu, e);
+  });
+  groupMenu.addEventListener('keydown', function (e) {
+    onGroupDropdownMenuKeydown(groupBtn, groupMenu, e);
+  });
+  groupMenu.addEventListener('focusout', function (e) {
+    if (!groupMenu.contains(e.relatedTarget) && e.relatedTarget !== groupBtn) {
+      closeGroupDropdown(groupBtn, groupMenu, false);
+    }
   });
   document.addEventListener('click', function (e) {
-    if (!groupMenu.contains(e.target) && e.target !== groupBtn) {
-      groupMenu.classList.add('hidden');
-      groupBtn.setAttribute('aria-expanded', 'false');
+    if (!groupMenu.contains(e.target) && !groupBtn.contains(e.target)) {
+      closeGroupDropdown(groupBtn, groupMenu, false);
     }
   });
   groupMenu.addEventListener('click', function (e) {
@@ -371,8 +450,8 @@
     if (!opt) return;
     currentGroup = opt.dataset.group;
     groupLabel.textContent = opt.textContent.trim();
-    groupMenu.classList.add('hidden');
-    groupBtn.setAttribute('aria-expanded', 'false');
+    decorateGroupDropdown();
+    closeGroupDropdown(groupBtn, groupMenu, true);
     render();
   });
   searchInput.addEventListener('input', render);
