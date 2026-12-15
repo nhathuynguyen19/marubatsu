@@ -139,7 +139,7 @@ def test_chart_and_card_labels_use_remaining_not_interval_length():
     assert "ngưỡng nhớ 90% → đến hạn" not in lookup
     assert "seg.renderEnd" in lookup
     assert "var yMin" in lookup
-    assert "Math.max(L + 18, Math.min(W - Rr - 18, X(now)))" in lookup
+    assert "miniCurveLabelLayout(X(nowMs)" in lookup  # nhãn Hôm nay neo đúng nét dọc, không kẹp tâm
     # Thẻ Học: S<0,5 vẫn interval kẹp 1 ngày như predicate chung.
     assert "Math.round(entry.stability) * 86400000" not in study
     assert "MarubatsuGrade.fsrsDueAt(entry)" in study
