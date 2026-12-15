@@ -792,10 +792,10 @@
   .dark .study-tour-dot { background: #4B5563; }
   .study-tour-dot.active { background: #16A34A; width: 20px; }
   #studyTourBtns { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-  #studyTourSkip { font-size: 13px; font-weight: 600; color: #6B7280; padding: 8px 4px; }
+  #studyTourSkip { font-size: 13px; font-weight: 600; color: #6B7280; padding: 8px 10px; min-height: 44px; }
   .dark #studyTourSkip { color: #9CA3AF; }
   #studyTourBack, #studyTourNext { border-radius: 10px; padding: 8px 14px;
-    font-size: 13px; font-weight: 700; }
+    font-size: 13px; font-weight: 700; min-height: 44px; }
   #studyTourBack { border: 1px solid #D1D5DB; color: #374151; }
   .dark #studyTourBack { border-color: #3A3A3A; color: #D1D5DB; }
   #studyTourBack:disabled { opacity: .35; }
@@ -803,7 +803,8 @@
   #multiSelectBar.tour-preview { display: flex !important; }
   #studyTourReplay { flex: none; margin-top: 4px; border-radius: 999px;
     border: 1px solid #3F8F6B; background-color: #17352A; color: #9FE3BD;
-    padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap;
+    min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   #studyTourReplay:hover { background-color: #1F4636; }
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
@@ -1223,7 +1224,7 @@
       </section>
 
       <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
-      <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle">
+      <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle" aria-describedby="studyTourStepLabel studyTourBody">
         <div id="studyTourSpot"></div>
         <div id="studyTourCard">
           <div id="studyTourArrow"></div>
@@ -1231,6 +1232,7 @@
           <h3 id="studyTourTitle">Chọn khóa học</h3>
           <p id="studyTourBody"></p>
           <div id="studyTourDots" aria-hidden="true"></div>
+          <p id="studyTourLive" class="sr-only-label" role="status" aria-live="polite"></p>
           <div id="studyTourBtns">
             <button type="button" id="studyTourSkip">Bỏ qua</button>
             <button type="button" id="studyTourBack">Quay lại</button>
@@ -6884,6 +6886,7 @@
    * ===================================================================== */
   var STUDY_TOUR_SEEN_PREFIX = "marubatsu-study-tour-seen-v1:";
   var tourStep = -1, tourOpen = false, tourPreviewBar = false, tourAutoTried = false;
+  var tourReturnFocus = null;
   /* Chong nhap nhay dien thoai: tourBelow giu phia modal cua buoc hien
      tai (scroll/resize thanh dia chi khong lat tren/duoi qua lai),
      tourPlaced de buoc dau dat thang khong truot tu goc man hinh,
@@ -7009,6 +7012,12 @@
     $("studyTourTitle").textContent = step.title;
     $("studyTourBody").textContent = step.body;
     $("studyTourBack").disabled = tourStep === 0;
+    $("studyTourLive").textContent = "Bước " + (tourStep + 1) + "/" +
+      TOUR_STEPS.length + ": " + step.title + ". " + step.body;
+    /* Quay ve buoc 1 lam nut Quay lai disabled: giu focus trong dialog. */
+    if (tourStep === 0 && document.activeElement === $("studyTourBack")) {
+      var nx0 = $("studyTourNext"); if (nx0) nx0.focus();
+    }
     $("studyTourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Hoàn thành" : "Tiếp theo";
     var dots = $("studyTourDots").children;
     for (var d = 0; d < dots.length; d++) dots[d].classList.toggle("active", d === tourStep);
@@ -7041,10 +7050,16 @@
     $("studyTourOverlay").classList.remove("open");
     $("studyTourOverlay").classList.remove("tour-glide");
     document.body.classList.remove("study-tour-open");
+    if (tourReturnFocus && document.contains(tourReturnFocus) &&
+        tourReturnFocus.getClientRects().length) tourReturnFocus.focus();
+    tourReturnFocus = null;
     if (markSeen) tourMarkSeen();
   }
   function tourStart() {
     if (tourOpen) return;
+    var ae = document.activeElement;
+    tourReturnFocus = (ae && ae !== document.body &&
+      !$("studyTourOverlay").contains(ae)) ? ae : $("studyTourReplay");
     tourOpen = true; tourPlaced = false; tourBelow = null;
     document.body.classList.add("study-tour-open");
     $("studyTourOverlay").classList.add("open");
@@ -7080,6 +7095,11 @@
     tourAutoTried = true;
     tourStart();
   }
+  function tourFocusableButtons() {
+    return ["studyTourSkip", "studyTourBack", "studyTourNext"]
+      .map(function (id) { return $(id); })
+      .filter(function (b) { return b && !b.disabled; });
+  }
   function tourInit() {
     var dots = $("studyTourDots");
     if (dots && !dots.children.length) {
@@ -7111,9 +7131,20 @@
         if (tourStep >= TOUR_STEPS.length - 1) tourClose(true);
         else tourShowStep(tourStep + 1);
       });
+      $("studyTourOverlay").addEventListener("wheel", function (e) {
+        if (tourOpen) e.preventDefault();
+      }, { passive: false });
       document.addEventListener("keydown", function (e) {
         if (!tourOpen) return;
-        if (e.key === "Escape") tourClose(true);
+        if (e.key === "Tab") {
+          var btns = tourFocusableButtons();
+          if (!btns.length) return;
+          var idx = btns.indexOf(document.activeElement);
+          e.preventDefault();
+          if (e.shiftKey) btns[idx <= 0 ? btns.length - 1 : idx - 1].focus();
+          else btns[idx === btns.length - 1 || idx < 0 ? 0 : idx + 1].focus();
+        }
+        else if (e.key === "Escape") tourClose(true);
         else if (e.key === "ArrowRight") next.click();
         else if (e.key === "ArrowLeft" && tourStep > 0) tourShowStep(tourStep - 1);
       });
