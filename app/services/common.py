@@ -114,7 +114,9 @@ def has_format_chars(value: str) -> bool:
 
 def strip_format_chars(value: str) -> str:
     """Loai ky tu Cf khoi khoa truy van (dan tu web/PDF) de khop
-    ban sach da luu; duong ghi thi chan han thay vi tu sua."""
+    ban sach da luu, va khoi khoa dedupe/scope_key de cung mot
+    su kien/scope khong tach thanh hai khoa nhin giong het nhau;
+    duong ghi noi dung tu thi chan han thay vi tu sua."""
     return "".join(
         ch for ch in value if unicodedata.category(ch) != "Cf"
     )
