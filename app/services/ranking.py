@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RankingEvent, RankingLeagueMember, User, Word
@@ -319,7 +320,18 @@ async def ensure_league_member(
         user_id=user_id, week_key=wk, league=league, group_no=group_no
     )
     session.add(member)
-    await session.flush()
+    try:
+        await session.flush()
+    except IntegrityError:
+        # Race đầu tuần: request song song đã insert member cùng
+        # PK (user_id, week_key) trước. Rollback rồi đọc lại dòng
+        # người thắng (giữ nguyên league/group_no của họ) thay vì
+        # 500; không thấy dòng nào thì ném tiếp lỗi gốc.
+        await session.rollback()
+        winner = await session.get(RankingLeagueMember, (user_id, wk))
+        if winner is None:
+            raise
+        return winner
     return member
 
 
