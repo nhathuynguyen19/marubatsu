@@ -50,6 +50,23 @@
    * progress/state/custom may khac mot lan (may cu truoc ban sua). */
   var PULL_AT_KEY_PREFIX = "marubatsu-progress-pull-at-v1:";
   var PULL_EPOCH = "1970-01-01T00:00:00Z";
+  /* Sync bi reload do deploy cat ngang (Chu tich bao 11:06 15/12):
+   * bam Dong bo -> ensureFresh thay version moi -> location.reload()
+   * TRUOC khi /sync/push gui, sync mat lang le, bo loc Den han con
+   * du lieu cu. Ghi marker y dinh dong bo TRUOC request; reload giua
+   * chung thi marker con, check() sau reload tu dong bo tiep + toast
+   * ro dang/chua/da. Xoa khi sync xong hoac loi da thong bao. */
+  var SYNC_RESUME_KEY_PREFIX = "marubatsu-sync-resume-v1:";
+  function markSyncResume(uid) {
+    if (uid) lsSet(SYNC_RESUME_KEY_PREFIX + uid, String(Date.now()));
+  }
+  function clearSyncResume(uid) {
+    if (!uid) return;
+    try { window.localStorage.removeItem(SYNC_RESUME_KEY_PREFIX + uid); } catch (e) {}
+  }
+  function getSyncResume(uid) {
+    return !!(uid && lsGet(SYNC_RESUME_KEY_PREFIX + uid));
+  }
 
   var els = null;          // {banner, bannerDesc, overlay, card, toast}
   var checkPromise = null; // check() dang chay (chong mo trung)
@@ -89,6 +106,7 @@
       uid ? (lsGet(SYNC_CHOICE_KEY_PREFIX + uid) || "") : "",
       uid ? (lsGet(SYNC_PENDING_KEY_PREFIX + uid) || "") : "",
       uid ? (lsGet(SYNC_CONFIRMED_KEY_PREFIX + uid) || "") : "",
+      uid ? (lsGet(SYNC_RESUME_KEY_PREFIX + uid) || "") : "",
       uid ? (lsGet(TRUSTED_DEVICE_KEY_PREFIX + uid) || "") : "",
       uid ? (ssGet(BANNER_DISMISSED_PREFIX + uid) || "") : ""
     ].join("\n");
@@ -1047,6 +1065,15 @@
         }).catch(function () { return { shown: false, reason: "error", fullFailed: true }; });
       }
       var gradeCache = readGradeCache(), studyState = readStudyState();
+      if (getSyncResume(uid) && !syncInFlight) {
+        /* Lan dong bo truoc bi reload (deploy/SW) cat ngang: tu dong
+         * bo tiep ngay, thong bao ro cho ca thi giac + trinh doc man
+         * hinh (toast role=status/aria-live). Marker chi ghi sau khi
+         * pushNow da qua guard chu du lieu nen khong tu push oan. */
+        showToast("Trang vừa tải lại nên lần đồng bộ trước chưa xong. Đang đồng bộ tiếp…", { sticky: true });
+        pushNow({ notify: true });
+        return { shown: false, reason: "resumed-sync" };
+      }
       if (!hasLocalUserData(gradeCache, studyState)) {
         clearConfirmed(uid);
         clearPendingChoice(uid);
@@ -1164,6 +1191,7 @@
           && !isTrustedDevice(uid)) {
         /* Chua gan tai khoan + may chua tin cay: khong tu day; phai qua
          * banner/modal 2 buoc xac nhan truoc. */
+        clearSyncResume(uid);
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
       }
       var built = buildPushBody(null, gradeCache, studyState, uid);
@@ -1172,6 +1200,7 @@
        * khac tu watermark. Truoc day body rong thi 0 request nen
        * dien thoai khong bao gio nhan tien do PC da cham. */
       built.body.pull_since = pullSince(uid);
+      markSyncResume(uid);
       return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
         if (full) {
           mergeServerProgress(gradeCache, full.progress);
@@ -1194,6 +1223,7 @@
         markStatePushed(uid, built.sentStateUpdatedAt);
         if (studyState) markStatePushed(uid, studyState.updated_at);
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
+        clearSyncResume(uid);
         if (uid) setFlag(uid, "synced");
         markLastSync();
         refreshLazyCatalog();
@@ -1201,8 +1231,9 @@
         emit("marubatsu:sync-now-done", { pushed: pushedN });
         return { pushed: pushedN, skipped422: 0, loggedIn: true };
       }).catch(function (err) {
+        clearSyncResume(uid);
         console.warn("[sync-modal] Sync /sync/push that bai (giu cache):", err);
-        if (!opts.quiet) showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.");
+        if (!opts.quiet) showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", { error: true });
         emit("marubatsu:sync-now-done", { pushed: 0, error: true });
         return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
       });
