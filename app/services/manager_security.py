@@ -20,7 +20,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -459,6 +459,17 @@ class ManagerSecurityService:
 
     async def _open_session(self, user: User, *,
                             via_trusted: bool) -> tuple[str, ManagementSession]:
+        # Race trần phiên: step-up được tuần tự hóa bởi khóa
+        # credential nhưng mở qua hai máy tin cậy khác nhau (mỗi
+        # lượt chỉ khóa dòng device của mình) hoặc step-up chạy
+        # đua máy tin cậy thì truy vấn thu hồi vượt trần chạy
+        # trên bản chụp không thấy phiên người thắng chưa commit,
+        # phiên thứ 11+ cùng sống. Advisory lock theo user tuần
+        # tự hóa insert + thu hồi vượt trần trong transaction.
+        await self.session.execute(text(
+            "SELECT pg_advisory_xact_lock("
+            f"hashtext('mgmt-session:{user.id}'))"
+        ))
         raw = _new_token()
         now = _now()
         row = ManagementSession(
