@@ -13,6 +13,7 @@ Quy ước (theo tầng repository):
 from __future__ import annotations
 
 import functools
+import math
 from datetime import timedelta
 from typing import Literal
 
@@ -55,7 +56,33 @@ def fsrs_interval_days(stability) -> int:
         return 1
     if not s > 0:
         return 1
-    return min(36500, max(1, round(s)))
+    return min(36500, max(1, math.floor(s + 0.5)))
+
+
+def fsrs_due_at(last_marked_at, stability):
+    """Một nguồn sự thật due: last_marked_at + interval FSRS ngày.
+
+    Interval nguyên ngày đã duyệt nên R thật tại due có thể trên
+    hoặc dưới 90% khi round(stability) lệch stability; biểu đồ/
+    nhãn phải hiện R thật này, không ép due thành mốc R=90%.
+    """
+    if last_marked_at is None:
+        return None
+    return last_marked_at + timedelta(days=fsrs_interval_days(stability))
+
+
+def fsrs_retrievability(stability, elapsed_days) -> float:
+    """R FSRS-5: (1 + (19/81) * t / S)^-0.5, t/S tính bằng ngày."""
+    try:
+        s = float(stability)
+        t = float(elapsed_days)
+    except (TypeError, ValueError):
+        return 0.0
+    if not s > 0:
+        return 0.0
+    if not t > 0:
+        return 1.0
+    return (1 + (19 / 81) * t / s) ** -0.5
 
 
 def is_known_repeat_before_due(
@@ -73,7 +100,7 @@ def is_known_repeat_before_due(
         return False
     if last_marked_at is None or at is None or stability is None:
         return False
-    due = last_marked_at + timedelta(days=fsrs_interval_days(stability))
+    due = fsrs_due_at(last_marked_at, stability)
     return at < due
 
 

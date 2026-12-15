@@ -45,7 +45,7 @@ var SHELL = [
     'assets/fonts.b2eb9a0a6687.css',
     'assets/tab-shell.6fa4d611917b.js',
     'assets/offline-data.a5c6c7457020.js',
-    'assets/layout.93d3051fb6db.js',
+    'assets/layout.c4eea6972401.js',
     'assets/auth.6b3781e6e5f2.js',
     'assets/sync-modal.4f3c03b7462b.js',
     'assets/sw-register.f2b722eff1e7.js',

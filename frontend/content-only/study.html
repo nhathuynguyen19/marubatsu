@@ -1694,11 +1694,17 @@
     var gradeLabel = entry.grade || status && status.textContent.replace(/^●\s*/, "") || "";
     setText("topInfoLast", isNaN(last) ? "—" :
       fmtTopDate(last) + (gradeLabel ? " · " + gradeLabel : ""));
-    if (typeof entry.stability === "number" && !isNaN(last)) {
-      var dueDate = new Date(last.getTime() + Math.round(entry.stability) * 86400000);
+    if (typeof entry.stability === "number" && !isNaN(last) &&
+        window.MarubatsuGrade && window.MarubatsuGrade.fsrsDueAt) {
+      var dueMs = window.MarubatsuGrade.fsrsDueAt(entry);
+      var dueDate = dueMs ? new Date(dueMs) : null;
       var today = new Date(); today.setHours(0, 0, 0, 0);
-      var dueDay = new Date(dueDate); dueDay.setHours(0, 0, 0, 0);
-      setText("topInfoDue", dueDay <= today ? "Hôm nay" : fmtTopDate(dueDate));
+      var tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+      var dueDay = dueDate ? new Date(dueDate) : null;
+      if (dueDay) dueDay.setHours(0, 0, 0, 0);
+      setText("topInfoDue", !dueDay ? "—" : dueDay <= today ? "Hôm nay" :
+        dueDay.getTime() === tomorrow.getTime() ? "Ngày mai" :
+        fmtTopDate(dueDate));
     } else setText("topInfoDue", "—");
     setText("topInfoReps", typeof entry.reps === "number" ? String(entry.reps) : "—");
     setText("topInfoDiff",
@@ -1790,7 +1796,7 @@
       })
     ]);
   }
-  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.d8c8a21f37ce.js (MarubatsuGrade)
+  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.e3d1601d5e5c.js (MarubatsuGrade)
    * với modal học mini Tra cứu — một nguồn duy nhất. Nhãn nút chấm ->
    * mức API again/hard/good; đã từng thuộc nút again ghi "Quên", good
    * ghi "Thuộc". reps chỉ +1 khi Thuộc đúng hạn, Quên về 0. */
@@ -5390,7 +5396,10 @@
       if (pending2 && pending2.word_id) sessionIds2[String(pending2.word_id)] = true;
       collectSelectedWords().forEach(function (w) {
         var e = gradeEntryFor(w);
+        var sessionOutsideFilter2 = deckFilter === "default" ||
+          deckFilter === "all" || wordMatchesDeckFilter(w);
         if (wanted2[String(w.id)] && sessionIds2[String(w.id)] && !mergedIds[String(w.id)] &&
+            sessionOutsideFilter2 &&
             !(e && e.mastery_level === "known")) {
           merged.push(w); mergedIds[String(w.id)] = true;
         }
@@ -7438,7 +7447,7 @@
   });
 })();
 </script>
-<script src="assets/fsrs-grade.d8c8a21f37ce.js" defer></script>
+<script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
 <script src="assets/kanji-modal.9c3b1edefcc2.js" defer></script>
 <script src="assets/sync-modal.4f3c03b7462b.js" defer></script>
