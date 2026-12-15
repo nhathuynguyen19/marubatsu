@@ -66,7 +66,10 @@ async def create_feedback(
     # Guest gửi được góp ý, user_id NULL; đăng nhập thì gắn tài khoản.
     return await service.create_feedback(
         user_id, type=body.type, content=body.content, page=body.page,
-        context_type=body.context_type, context_id=body.context_id
+        context_type=body.context_type, context_id=body.context_id,
+        client_key=(
+            request.client.host if request.client else None
+        ),
     )
 
 
@@ -155,7 +158,8 @@ async def update_feedback(
     if fields.pop("is_resolved", None):
         fields.setdefault("status", "resolved")
     row = await service.update_feedback(
-        feedback_id, is_admin=True, **fields
+        feedback_id, is_admin=True,
+        actor_id=user.id, actor_role=user.role, **fields
     )
     if "admin_reply" in fields:
         row.reply_author_id = user.id
