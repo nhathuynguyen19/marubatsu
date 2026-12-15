@@ -44,6 +44,7 @@ from datetime import datetime, timezone
 from typing import Literal, Protocol
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -360,6 +361,33 @@ class DefaultWordService(ServiceBase):
 
     # -- Tạo / sửa từ tự tạo ------------------------------------------
 
+    async def _save_custom_word_race_safe(self, factory):
+        """Chạy lưu từ tự tạo, thua race unique thì chạy lại 1 lần.
+
+        Bấm đúp / hai máy cùng thêm một cặp (user_id, written_form,
+        reading): cả hai qua kiểm trùng trước, insert thua race ném
+        IntegrityError thô -> 500 (cùng lớp bug race đăng ký/Admin
+        #943/#944, 16/12/2026). Người thắng đã commit mới gây được
+        lỗi unique, nên rollback rồi chạy lại đúng một lần: đường
+        kiểm trước tự trả blocked/duplicate_custom/linked như lần
+        gọi thường. Trong savepoint của caller
+        (manager_defer_commit) không rollback toàn cục, ném lại để
+        caller quyết. Lần hai vẫn IntegrityError thì ném tiếp,
+        không lặp vô hạn.
+        """
+        try:
+            return await factory()
+        except IntegrityError:
+            defer = bool(
+                getattr(self._session, "info", {}).get(
+                    "manager_defer_commit"
+                )
+            )
+            if defer:
+                raise
+            await self._rollback()
+            return await factory()
+
     @atomic
     async def create_custom_word(
         self,
@@ -373,16 +401,18 @@ class DefaultWordService(ServiceBase):
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
     ) -> CustomWordResult:
-        return await self._save_custom_word(
-            user_id=user_id,
-            lesson_id=lesson_id,
-            written_form=written_form,
-            reading=reading,
-            meaning=meaning,
-            existing=None,
-            is_admin=is_admin,
-            custom_duplicate_choice=custom_duplicate_choice,
-            meaning_choice=meaning_choice,
+        return await self._save_custom_word_race_safe(
+            lambda: self._save_custom_word(
+                user_id=user_id,
+                lesson_id=lesson_id,
+                written_form=written_form,
+                reading=reading,
+                meaning=meaning,
+                existing=None,
+                is_admin=is_admin,
+                custom_duplicate_choice=custom_duplicate_choice,
+                meaning_choice=meaning_choice,
+            )
         )
 
     @atomic
@@ -398,27 +428,33 @@ class DefaultWordService(ServiceBase):
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
     ) -> CustomWordResult:
-        existing = await self._load_own_custom_word(user_id, custom_word_id)
-        if existing.word_id is not None:
-            # (A) Đ16 điểm 5: dòng link là CHỈ ĐỌC — sửa cặp sẽ phá vỡ
-            # bất biến "cặp của dòng link khớp cặp từ Kho"; sửa nghĩa
-            # cũng không có ý nghĩa vì FE hiện nghĩa Kho theo Đ17.
-            raise ValidationError(
-                "Từ link tới từ Kho không sửa được — xóa link rồi "
-                "thêm từ tự tạo riêng nếu muốn nghĩa khác.",
-                reason="word_linked_readonly",
+        async def _update():
+            existing = await self._load_own_custom_word(
+                user_id, custom_word_id
             )
-        return await self._save_custom_word(
-            user_id=user_id,
-            lesson_id=existing.lesson_id,
-            written_form=written_form,
-            reading=reading,
-            meaning=meaning,
-            existing=existing,
-            is_admin=is_admin,
-            custom_duplicate_choice=custom_duplicate_choice,
-            meaning_choice=meaning_choice,
-        )
+            if existing.word_id is not None:
+                # (A) Đ16 điểm 5: dòng link là CHỈ ĐỌC — sửa cặp sẽ
+                # phá vỡ bất biến "cặp của dòng link khớp cặp từ
+                # Kho"; sửa nghĩa cũng không có ý nghĩa vì FE hiện
+                # nghĩa Kho theo Đ17.
+                raise ValidationError(
+                    "Từ link tới từ Kho không sửa được — xóa link "
+                    "rồi thêm từ tự tạo riêng nếu muốn nghĩa khác.",
+                    reason="word_linked_readonly",
+                )
+            return await self._save_custom_word(
+                user_id=user_id,
+                lesson_id=existing.lesson_id,
+                written_form=written_form,
+                reading=reading,
+                meaning=meaning,
+                existing=existing,
+                is_admin=is_admin,
+                custom_duplicate_choice=custom_duplicate_choice,
+                meaning_choice=meaning_choice,
+            )
+
+        return await self._save_custom_word_race_safe(_update)
 
     async def _save_custom_word(
         self,
