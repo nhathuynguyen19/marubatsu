@@ -87,6 +87,11 @@ from app.repositories.protocols import (
     WordRepository,
     WrittenCharacterRepository,
 )
+from app.constants import (
+    MAX_CUSTOM_WORDS_PER_USER,
+    MAX_STUDY_STATE_SCOPES_PER_USER,
+)
+
 from .catalog_cache import CatalogCache
 from .catalog_versions import (
     CatalogVersions,
@@ -587,6 +592,17 @@ class DefaultSyncService(ServiceBase):
             existing = await self._custom_words.get_by_user_pair(
                 user_id, written, reading, include_deleted=True
             )
+            if existing is None:
+                # Audit đợt 4: quota custom/user không vòng qua
+                # sync — vượt trần thì bỏ item này như ghost-lesson
+                # (không hỏng cả lô, progress trỏ client_id bị bỏ).
+                rows = await self._custom_words.list_by_user(
+                    user_id,
+                    limit=MAX_CUSTOM_WORDS_PER_USER,
+                    include_deleted=True,
+                )
+                if len(rows) >= MAX_CUSTOM_WORDS_PER_USER:
+                    continue
             if existing is None and item.lesson_id not in alive_lesson_ids:
                 # Khong null duoc lesson_id (NOT NULL), khong bia
                 # bai: bo custom nay, progress tro client_id cua no
@@ -1332,6 +1348,13 @@ class DefaultSyncService(ServiceBase):
         # Python thì entity trả về mang sẵn giá trị.
         assert item.updated_at is not None
         if existing is None:
+            # Audit đợt 4: trần scope/user không vòng qua sync —
+            # scope mới vượt trần bị bỏ, scope đã có vẫn gộp.
+            rows = await self._study_states.list_by_user(
+                user_id, limit=MAX_STUDY_STATE_SCOPES_PER_USER
+            )
+            if len(rows) >= MAX_STUDY_STATE_SCOPES_PER_USER:
+                return
             await self._study_states.add(
                 UserStudyState(
                     user_id=user_id,

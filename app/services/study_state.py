@@ -16,6 +16,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants import MAX_STUDY_STATE_SCOPES_PER_USER
 from app.models import UserStudyState
 from app.repositories.protocols import (
     CourseRepository,
@@ -219,6 +220,19 @@ class DefaultStudyStateService(ServiceBase):
         existing = await self._study_states.get_by_user_scope(
             user_id, scope_key
         )
+        if existing is None:
+            # Audit đợt 4: trần số scope/user — scope_key tùy ý +
+            # checkpoint tới 128k ký tự/scope phình DB vô hạn.
+            # Scope đã có cập nhật bình thường, không khóa oan.
+            rows = await self._study_states.list_by_user(
+                user_id, limit=MAX_STUDY_STATE_SCOPES_PER_USER
+            )
+            if len(rows) >= MAX_STUDY_STATE_SCOPES_PER_USER:
+                raise ValidationError(
+                    "Bạn đã đạt giới hạn "
+                    f"{MAX_STUDY_STATE_SCOPES_PER_USER} phạm vi "
+                    "trạng thái học."
+                )
         if existing is None:
             state = UserStudyState(
                 user_id=user_id,

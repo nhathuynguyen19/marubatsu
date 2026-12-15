@@ -142,7 +142,7 @@ jobs:
           tests/test_request_timing.py
           tests/test_auth.py tests/test_password_rules.py
           tests/test_rate_limit.py tests/test_refresh401_grace.py
-          tests/test_audit_api_spam_auth_guest.py tests/test_audit_api_spam_feedback_chatbot.py
+          tests/test_audit_api_spam_auth_guest.py tests/test_audit_api_spam_feedback_chatbot.py tests/test_audit_api_spam_custom_profile.py
           tests/test_refresh_expire_env.py tests/test_token_out_user.py
           tests/test_username_change.py tests/test_username_old_account.py
           tests/test_bcrypt11.py tests/test_mailer_config.py
