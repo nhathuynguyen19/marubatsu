@@ -5,7 +5,8 @@ def test_menu_item_a():
     a = read('frontend/assets/auth.js')
     assert 'feedbackMenuBtn' in a and 'Báo lỗi hoặc đề xuất' in a
     assert a.index('id="syncBtn"') < a.index('id="feedbackMenuBtn"') < a.index('id="logoutBtn"')
-    assert 'min-h-[44px]' in a and 'MarubatsuOpenFeedback' in a
+    # min-height inline: class min-h-[44px] chua co trong app.css da bien dich
+    assert 'min-height:44px' in a and 'MarubatsuOpenFeedback' in a
 def test_guest_footer_only_entry():
     # Chu tich chot 12/12: khach gop y o footer, dang nhap o dropdown
     # profile; khong con nut noi/sidebar trung loi vao.
