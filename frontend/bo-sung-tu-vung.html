@@ -52,7 +52,8 @@
   }
   .paper-lines input::placeholder { color: #4B5563; opacity: 1; font-style: italic; }
   .paper-lines input:disabled { opacity: 1; }
-  .paper-lines input:focus { outline: none; }
+  /* Focus ban phim tren giay ke dong: gach duoi xanh + nen nhat, khong chi con tro */
+  .paper-lines input:focus { outline: none; box-shadow: inset 0 -2px 0 #2F4B7C; background: rgba(47,75,124,.06); }
   /* Nút edit từng từ đã lưu: nằm ở lề đỏ, giữa đường kẻ đỏ */
   .saved-row { position: relative; }
   .row-edit {
