@@ -766,6 +766,10 @@ class FakeGrammarPointRepository(FakeEntityRepository[GrammarPoint]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, GrammarPoint)
 
+    async def lock_create(self, lesson_id) -> None:
+        # Fake một tiến trình: không có transaction song song thật.
+        return None
+
     async def list_by_lesson(
         self,
         lesson_id,
@@ -918,6 +922,10 @@ class FakeGrammarFoundationRepository(
 ):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, GrammarFoundation)
+
+    async def lock_create(self, key) -> None:
+        # Fake một tiến trình: không có transaction song song thật.
+        return None
 
     async def add(self, entity: GrammarFoundation) -> GrammarFoundation:
         # Áp giá trị mặc định phía server như Postgres (server_default):
