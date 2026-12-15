@@ -143,6 +143,19 @@ class CustomWordRepository(EntityRepository[CustomWord]):
         """Từ tự tạo gắn với một bài học."""
         ...
 
+    async def list_by_pair(
+        self,
+        written_form: str,
+        reading: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[CustomWord]:
+        """Mọi từ tự tạo (mọi user, đang hiện) trùng cặp mặt chữ/
+        cách đọc — convert-matching Đ18 không quét toàn bảng
+        custom_words (audit đợt 7)."""
+        ...
+
 
 class RefreshTokenRepository(EntityRepository[RefreshToken]):
     """Phiên đăng nhập — refresh token, 1 dòng / máy-trình duyệt (Đ8).
@@ -284,6 +297,14 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
         (mọi user, mọi phạm vi). Dùng khi xóa hẳn từ Kho (phương án (b),
         điểm lưu ý 2/4): gỡ vị trí đang học trước để FK không chặn
         lệnh xóa."""
+        ...
+
+    async def count_word_refs(
+        self, word_id: UUID
+    ) -> tuple[int, int]:
+        """(số state current_word_id trỏ tới từ, số state checkpoint
+        id trỏ tới từ) — đếm bằng query, không quét toàn bảng
+        study_states khi xem ảnh hưởng xóa hẳn (audit đợt 7)."""
         ...
 
     async def upsert(self, state: UserStudyState) -> UserStudyState:

@@ -974,6 +974,38 @@ class DefaultCatalogService(ServiceBase):
             fields["lesson_id"], fields.pop("course_id", None)
         )
         fields.setdefault("is_deleted", False)
+        # Audit đợt 7: tạo trùng hệt mọi trường lõi trong cùng bài
+        # (double-click/retry/approve lại, không extras) trả điểm
+        # cũ idempotent thay tạo dòng + audit + cache churn mới.
+        if not extras and not fields["is_deleted"]:
+            exact_keys = (
+                "lesson_id", "title", "pattern", "usage",
+                "examples", "url", "canonical_point_id",
+                "meaning_vi", "formula", "notes", "sort_order",
+                "search_keywords",
+            )
+            defaults = {"examples": [], "sort_order": 0}
+            offset = 0
+            while True:
+                page = await self._grammar_points.list_by_lesson(
+                    fields["lesson_id"], offset=offset, limit=500)
+                for existing in page:
+                    if existing.is_deleted:
+                        continue
+                    if all(
+                        (
+                            getattr(existing, key, None)
+                            if getattr(existing, key, None) is not None
+                            else defaults.get(key)
+                        )
+                        == fields.get(key, defaults.get(key))
+                        for key in exact_keys
+                    ):
+                        existing._kho_noop = True
+                        return existing
+                if len(page) < 500:
+                    break
+                offset += len(page)
         point = GrammarPoint(
             id=f"g-{uuid4()}",
             course_id=course_id,
@@ -985,6 +1017,7 @@ class DefaultCatalogService(ServiceBase):
             await self._grammar_points.replace_grammar_extras(
                 point, **extras
             )
+        point._kho_noop = False
         return point
 
     @atomic
@@ -1006,9 +1039,20 @@ class DefaultCatalogService(ServiceBase):
         )
         course_id = fields.pop("course_id", None)
         lesson_id = fields.get("lesson_id") or point.lesson_id
-        point.course_id = await self._grammar_course_id(
+        new_course_id = await self._grammar_course_id(
             lesson_id, course_id
         )
+        # Audit đợt 7: PATCH cùng giá trị (không extras) là no-op
+        # thật — không bump edited_at/delta churn, router bỏ qua
+        # audit + tái kiểm cache theo cờ _kho_noop.
+        if not extras and new_course_id == point.course_id and all(
+            value is None or getattr(point, key, None) == value
+            for key, value in fields.items()
+        ):
+            point._kho_noop = True
+            return point
+        point._kho_noop = False
+        point.course_id = new_course_id
         for key, value in fields.items():
             if value is not None:
                 setattr(point, key, value)
@@ -1031,6 +1075,7 @@ class DefaultCatalogService(ServiceBase):
             raise NotFoundError(
                 f"không có điểm ngữ pháp {grammar_point_id}"
             )
+        point._kho_noop = False
         point.edited_at = self._next_edited_at(point.edited_at)
         await self._grammar_points.delete(point)
         return point
@@ -1118,13 +1163,11 @@ class DefaultCatalogService(ServiceBase):
     async def _check_foundation_slug(self, slug, exclude_id=None):
         if not slug:
             return
-        items, _ = await self.list_foundations(limit=10000)
-        deleted, _ = await self.list_foundations(
-            is_deleted=True, limit=10000
-        )
-        for row in items + deleted:
-            if getattr(row, "slug", None) == slug and row.id != exclude_id:
-                raise ValidationError("slug kiến thức nền đã tồn tại")
+        # Audit đợt 7: tra slug bằng unique index thay quét
+        # list_foundations 2 lần (sống + xóa mềm) mỗi ghi có slug.
+        row = await self._foundations.get_by_slug(slug)
+        if row is not None and row.id != exclude_id:
+            raise ValidationError("slug kiến thức nền đã tồn tại")
 
     @staticmethod
     def _next_edited_at(prev):
@@ -1149,7 +1192,6 @@ class DefaultCatalogService(ServiceBase):
             raise ValidationError("chủ đề và nội dung không được trống")
         if len(topic) > 100:
             raise ValidationError("chủ đề tối đa 100 ký tự")
-        await self._check_foundation_slug(fields.get("slug"))
         # Không gửi group_name thì mặc định = topic (song song
         # grammar course_id; lọc theo group khớp ngay, /groups
         # không phải fallback).
@@ -1157,12 +1199,40 @@ class DefaultCatalogService(ServiceBase):
             fields["group_name"] = topic
         fields.setdefault("tags", [])
         fields.setdefault("sort_order", 0)
+        # Audit đợt 7: tạo trùng hệt mọi trường (double-click/
+        # retry/approve lại) trả dòng cũ idempotent, không tạo
+        # dòng + audit + cache churn mới; slug trùng nhưng nội
+        # dung khác vẫn chặn ở _check_foundation_slug dưới.
+        exact_keys = (
+            "topic", "content", "example", "group_name", "slug",
+            "summary", "tags", "level", "sort_order",
+            "search_keywords",
+        )
+        candidates = []
+        if fields.get("slug"):
+            by_slug = await self._foundations.get_by_slug(
+                fields["slug"])
+            candidates = [by_slug] if by_slug is not None else []
+        else:
+            candidates = await self._foundations.list_by_topic(
+                topic, limit=500)
+        for existing in candidates:
+            if existing is None or existing.is_deleted:
+                continue
+            if all(
+                getattr(existing, key, None) == fields.get(key)
+                for key in exact_keys
+            ):
+                existing._kho_noop = True
+                return existing
+        await self._check_foundation_slug(fields.get("slug"))
         row = GrammarFoundation(
             id=uuid4(),
             edited_at=datetime.now(timezone.utc),
             **fields,
         )
         await self._foundations.add(row)
+        row._kho_noop = False
         return row
 
     @atomic
@@ -1186,14 +1256,30 @@ class DefaultCatalogService(ServiceBase):
                 raise ValidationError("chủ đề và nội dung không được trống")
         if fields.get("topic") and len(fields["topic"]) > 100:
             raise ValidationError("chủ đề tối đa 100 ký tự")
+        # Audit đợt 7: PATCH cùng giá trị là no-op thật — không
+        # bump edited_at (delta churn mọi client), router bỏ qua
+        # audit + tái kiểm cache theo cờ _kho_noop.
+        effective = {
+            key: value
+            for key, value in fields.items()
+            if not (
+                value is None
+                and key in ("topic", "content", "tags",
+                            "sort_order", "is_deleted")
+            )
+        }
+        if all(
+            getattr(row, key, None) == value
+            for key, value in effective.items()
+        ):
+            row._kho_noop = True
+            return row
+        row._kho_noop = False
         if "slug" in fields:
             await self._check_foundation_slug(
                 fields["slug"], exclude_id=foundation_id
             )
-        for key, value in fields.items():
-            if value is None and key in ("topic", "content", "tags",
-                                         "sort_order", "is_deleted"):
-                continue
+        for key, value in effective.items():
             setattr(row, key, value)
         row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.update(row)
@@ -1208,6 +1294,7 @@ class DefaultCatalogService(ServiceBase):
         row = await self._foundations.get_by_id(foundation_id)
         if row is None:
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
+        row._kho_noop = False
         row.edited_at = self._next_edited_at(row.edited_at)
         await self._foundations.delete(row)
         return row
