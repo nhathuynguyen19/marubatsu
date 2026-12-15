@@ -9,6 +9,7 @@ thêm trùng — lỗi ném ra là ValueError (test chỉ cần thấy thất b�
 from __future__ import annotations
 
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Generic, TypeVar
 
@@ -61,6 +62,29 @@ class FakeSession:
 
     async def rollback(self) -> None:
         self.rollbacks += 1
+
+    async def flush(self) -> None:
+        pass
+
+    @asynccontextmanager
+    async def begin_nested(self):
+        # Savepoint giả: chụp bảng lúc vào, lỗi thì khôi phục
+        # đúng phần đã ghi trong savepoint (entity sửa tại chỗ
+        # không khôi phục được — đủ cho test race insert).
+        snapshot = (
+            {
+                model: dict(rows)
+                for model, rows in self._store.tables.items()
+            }
+            if self._store is not None
+            else None
+        )
+        try:
+            yield
+        except Exception:
+            if snapshot is not None:
+                self._store.tables = snapshot
+            raise
 
     async def execute(self, statement):
         from sqlalchemy.sql.dml import Delete, Update
