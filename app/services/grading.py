@@ -41,7 +41,7 @@ from .common import (
     Grade,
     MasteryLevel,
     ServiceBase,
-    is_known_repeat_before_due,
+    is_repeat_grade_before_due,
 )
 from .ranking import RankingRecorder, clean_client_event_id
 from .ranking_cache import invalidate_ranking_cache
@@ -339,12 +339,12 @@ class DefaultGradingService(ServiceBase):
                 and existing.stability is not None else None
             )
             prev_reps = existing.reps if existing is not None else 0
-            # BUG 'mikka' 13:21 15/12/2026: Thuộc lặp trước hạn không
-            # phải ôn đến hạn thật — giữ nguyên reps/difficulty/
+            # BUG 'mikka' 13:21 + spam Quên 22:09 15/12/2026: lặp cùng
+            # mức trước hạn không phải ôn thật — giữ nguyên reps/difficulty/
             # stability/last_marked_at (không kéo dài lịch ôn), lịch
             # sử vẫn ghi dòng before == after, ranking không cộng.
             repeat_before_due = existing is not None and (
-                is_known_repeat_before_due(
+                is_repeat_grade_before_due(
                     mastery_level=existing.mastery_level,
                     last_marked_at=existing.last_marked_at,
                     stability=existing.stability,

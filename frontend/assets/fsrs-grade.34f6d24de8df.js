@@ -4,10 +4,11 @@
  * mastery/reps/ever_known cục bộ giống máy trạng thái server
  * (grading.py _transition), FSRS-5 19 tham số mặc định, mục tiêu nhớ
  * 90% (Rd=0.9), interval = round(S) kẹp [1, 36500], không fuzz.
- * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn) KHÔNG cộng
- * reps và KHÔNG kéo dài lịch: difficulty/stability/last_marked_at/due
- * giữ nguyên (bug Chủ tịch báo 13:21 15/12/2026 — lặp Thuộc cùng buổi
- * nhân stability mỗi lần). Đúng hạn mới là ôn thật. Quên đặt reps về 0.
+ * Lặp cùng mức TRƯỚC HẠN (known+Thuộc, forgotten/unknown+Quên/
+ * Chưa thuộc, half+50-50) KHÔNG cộng reps và KHÔNG đổi lịch:
+ * difficulty/stability/last_marked_at/due giữ nguyên (bug Chủ tịch
+ * báo 13:21 Thuộc lặp + 22:09 15/12/2026 spam Quên). Đổi mức thật
+ * và chấm đúng hạn mới áp FSRS mới. Quên lần đầu đặt reps về 0.
  * hard + ever_known:
  * server từ chối 422 nhưng cache vẫn giữ mức chấm (local-first). */
 (function () {
@@ -44,16 +45,23 @@
     var due = fsrsDueAt(e);
     return due === null || (typeof nowMs === "number" ? nowMs : Date.now()) >= due;
   }
-  /* Đã known mà chưa tới hạn + chấm Thuộc lại: không phải ôn đến hạn
-   * thật, lịch phải đứng yên. Chỉ known mới chặn — unknown/half/
-   * forgotten chấm Thuộc là học lại thật, vẫn xếp lịch mới. */
-  function isKnownBeforeDue(existing, gradeLabel, nowMs) {
+  /* Lặp cùng mức khi chưa tới hạn: không phải ôn/học lại thật, lịch
+   * phải đứng yên. Đổi mức thật (known->Quên, forgotten->Thuộc,
+   * unknown->50-50/Thuộc, half->Thuộc/Chưa thuộc) vẫn áp. Khớp
+   * is_repeat_grade_before_due phía server (backend là chốt). */
+  var REPEAT_MASTERY = { good: ["known"], again: ["forgotten", "unknown"],
+    hard: ["half"] };
+  function isRepeatBeforeDue(existing, gradeLabel, nowMs) {
     var g = GRADE_API[gradeLabel] || gradeLabel;
-    return g === "good" && !!existing &&
-      existing.mastery_level === "known" &&
+    return !!existing &&
+      (REPEAT_MASTERY[g] || []).indexOf(existing.mastery_level) >= 0 &&
       typeof existing.stability === "number" && existing.stability > 0 &&
       typeof existing.difficulty === "number" &&
       !!existing.last_marked_at && !entryDue(existing, nowMs);
+  }
+  function isKnownBeforeDue(existing, gradeLabel, nowMs) {
+    var g = GRADE_API[gradeLabel] || gradeLabel;
+    return g === "good" && isRepeatBeforeDue(existing, gradeLabel, nowMs);
   }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||
@@ -80,7 +88,10 @@
       }
     } else {
       mastery = MASTERY_BY_GRADE[g];
-      reps = (g === "again" ? 0 : existing.reps + 1);
+      var due2 = (typeof isDue === "boolean") ? isDue : entryDue(existing);
+      reps = (g === "again" ? 0
+        : (existing.mastery_level === "half" && g === "hard" && !due2)
+          ? existing.reps : existing.reps + 1);
       if (g === "good") everKnown = true;
     }
     return { grade: g, mastery: mastery, reps: reps, everKnown: everKnown };
@@ -91,7 +102,7 @@
   function fsrsNext(existing, gradeLabel, nowMs) {
     var grade = GRADE_API[gradeLabel] || gradeLabel;
     if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
-    if (isKnownBeforeDue(existing, grade, nowMs)) {
+    if (isRepeatBeforeDue(existing, grade, nowMs)) {
       return { difficulty: existing.difficulty,
         stability: existing.stability,
         intervalDays: fsrsInterval(existing.stability),
@@ -138,7 +149,7 @@
     if (!calc) return null;
     var fsrs = fsrsNext(existing, gradeLabel, nowMs);
     if (!fsrs) return null;
-    /* Thuộc lặp trước hạn: giữ nguyên last_marked_at cũ — nếu ghi mốc
+    /* Lặp cùng mức trước hạn: giữ nguyên last_marked_at cũ — nếu ghi mốc
      * mới thì due tự trôi theo dù stability đứng yên. Vẫn sinh
      * client_event_id mới + pushed=false để sync ghi lịch sử chấm;
      * progress không mới hơn bản server nên không nhân đôi ranking. */
@@ -237,6 +248,7 @@
     GRADE_API: GRADE_API,
     entryDue: entryDue,
     isKnownBeforeDue: isKnownBeforeDue,
+    isRepeatBeforeDue: isRepeatBeforeDue,
     everKnownOf: everKnownOf,
     localGradeResult: localGradeResult,
     fsrsNext: fsrsNext,

@@ -98,7 +98,7 @@ from .common import (
     ServiceBase,
     atomic,
     has_format_chars,
-    is_known_repeat_before_due,
+    is_repeat_grade_before_due,
     strip_format_chars,
 )
 from .errors import ValidationError
@@ -892,18 +892,21 @@ class DefaultSyncService(ServiceBase):
             item.client_event_id = clean_client_event_id(
                 item.client_event_id
             )
-            # BUG 'mikka' 13:21 15/12/2026: bản sync Thuộc lặp trước
-            # hạn (stability phình same-day, last_marked_at dời) không
-            # được ghi đè lịch ôn server; lịch sử vẫn ghi, ranking 0.
+            # BUG 'mikka' 13:21 + spam Quên 22:09 15/12/2026: bản
+            # sync lặp cùng mức trước hạn (FSRS phình/tụt giả,
+            # last_marked_at dời) không được ghi đè lịch ôn server;
+            # lịch sử vẫn ghi before == after, ranking 0. Item phải
+            # ở đúng mức đích của nút (known/forgotten/unknown/half)
+            # mới là lặp; đổi mức thật vẫn qua newer-wins như cũ.
             repeat_before_due = (
                 existing is not None
-                and item.mastery_level == "known"
-                and item.grade == "good"
-                and is_known_repeat_before_due(
+                and item.mastery_level == existing.mastery_level
+                and item.grade in ("again", "hard", "good")
+                and is_repeat_grade_before_due(
                     mastery_level=existing.mastery_level,
                     last_marked_at=existing.last_marked_at,
                     stability=existing.stability,
-                    grade="good",
+                    grade=item.grade,
                     at=item.graded_at or item.last_marked_at,
                 )
             )
