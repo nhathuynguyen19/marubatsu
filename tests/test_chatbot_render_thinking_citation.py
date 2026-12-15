@@ -86,7 +86,7 @@ def test_thinking_panel_no_raw_reasoning_vietnamese_labels():
     assert "parseThinking(json)" not in ask
     assert "think.slice" not in ask
     # Panel mac dinh dong, nhan tieng Viet, khong lo ten tool tho.
-    assert "details.removeAttribute('open')" in src  # panel dung chung startThinkingPanel
+    assert "drop.removeAttribute('open')" in src  # side drop thinking/tool mac dinh dong
     assert "Đã suy nghĩ" in src
     label = node("c.toolLabel('rag_search')")
     assert "rag_search" not in label

@@ -4225,27 +4225,75 @@
     state.askRun = run;
     return run;
   }
+  /* Disclosure tach event thinking/tool/final (Chu tich 22:10
+   * 15/12): thinking mot side drop > rieng, moi tool thuc thi
+   * mot side drop > rieng, khong khung div bao chung, body mo
+   * rong duoc. Bong dap an phia duoi khong ghi trang thai cho
+   * trung ("Dang suy nghi..." o ca hai noi): an toi khi co noi
+   * dung/final/loi that moi hien. */
+  function answerWrap(run) {
+    return run && run.thinking && run.thinking.closest
+      ? run.thinking.closest('.mb-msg') : null;
+  }
+  function hideAnswerBubble(run) {
+    var wrap = answerWrap(run);
+    if (wrap) wrap.hidden = true;
+  }
+  function revealAnswerBubble(run) {
+    var wrap = answerWrap(run);
+    if (wrap) wrap.hidden = false;
+  }
+  /* Trang thai cho chi nam trong thinking drop, khong trung o
+   * bong dap an: xoa noi dung trung gian + an bong cho toi khi
+   * co chu that. */
+  function setThinkingNote(run, text) {
+    if (!run) return;
+    if (run.thinkingNote) run.thinkingNote.textContent = text;
+    if (run.thinking && !run.finalRendered) run.thinking.textContent = '';
+    hideAnswerBubble(run);
+  }
+  /* Moi tool thuc thi mot side drop rieng: summary la nhan tool
+   * + so ket qua, body mo rong chua truy van/chi tiet. */
+  function appendToolDrop(run, label, bodyText) {
+    if (!run || !run.details) return null;
+    var drop = el('details', 'mb-side-drop mb-tool-drop');
+    drop.removeAttribute('open'); // mac dinh dong
+    drop.appendChild(el('summary', null, label));
+    var body = el('div', 'mb-side-drop-body');
+    body.appendChild(el('p', 'mb-note', bodyText));
+    drop.appendChild(body);
+    run.details.appendChild(drop);
+    scrollMsgsBottom();
+    return drop;
+  }
   /* Thinking hien NGAY khi gui cau hoi (Chu tich 21:50 15/12),
    * truoc khi tai system prompt / kiem tra key / goi model: nguoi
    * dung thay AI dang suy nghi tu giay dau, tool chi xuat hien
-   * trong panel khi model tra tool call (nguyen tac vong lap
-   * model-tool cua OpenCode). Mot panel duy nhat cho ca duong
-   * tool lan legacy du phong, timer chot qua finishThinkingPanel. */
+   * thanh drop rieng khi model tra tool call (nguyen tac vong
+   * lap model-tool cua OpenCode). Stack disclosure dung chung
+   * duong tool lan legacy du phong, timer chot qua
+   * finishThinkingPanel. */
   function startThinkingPanel(run) {
     if (!run) return null;
     if (!run.details) {
-      var details = el('details', 'mb-thinking');
-      details.removeAttribute('open'); // mac dinh dong
+      var stack = el('div', 'mb-disclosure-stack');
+      var drop = el('details', 'mb-side-drop mb-thinking-drop');
+      drop.removeAttribute('open'); // mac dinh dong
       var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
-      details.appendChild(summary);
-      var toolList = el('div', 'mb-tool-list');
-      details.appendChild(toolList);
-      els.msgs.appendChild(details);
-      run.details = details; run.summary = summary;
-      run.toolList = toolList;
+      drop.appendChild(summary);
+      var body = el('div', 'mb-side-drop-body');
+      var note = el('p', 'mb-note', 'Đang chờ model trả lời…');
+      body.appendChild(note);
+      drop.appendChild(body);
+      stack.appendChild(drop);
+      els.msgs.appendChild(stack);
+      run.details = stack; run.summary = summary;
+      run.thinkingDrop = drop; run.thinkingNote = note;
+      run.toolList = stack;
       run.usedTools = run.usedTools || [];
       run.hitDocs = run.hitDocs || {};
-      run.thinking = addMsg('bot', 'Đang suy nghĩ…');
+      run.thinking = addMsg('bot', '');
+      hideAnswerBubble(run);
       scrollMsgsBottom();
     }
     if (run.thinkingFinished || !run.finishThinking) {
@@ -4325,6 +4373,7 @@
     persistSessions();
     var bubble = existingEl || addMsg('bot', '');
     if (run) { run.thinking = bubble; run.finalRendered = true; }
+    revealAnswerBubble(run);
     var hasPartial = !!(run && visiblePartialText(run.partial) &&
       existingEl && existingEl.textContent.trim() &&
       existingEl.textContent.indexOf('Đang ') !== 0);
@@ -4444,7 +4493,8 @@
         ? Object.keys(run.hitDocs).map(function (k) { return run.hitDocs[k]; })
         : []);
       var display = partialAnswerText(run.partial, hits);
-      if (!display) { run.thinking.textContent = 'Đang trả lời…'; return; }
+      if (!display) { setThinkingNote(run, 'Đang trả lời…'); return; }
+      revealAnswerBubble(run);
       var cites = hits.length ? citations(hits, run.question, display) : [];
       renderAnswerWithCites(run.thinking, display, cites);
       scrollMsgsBottom();
@@ -4459,6 +4509,7 @@
     run.finalRendered = true;
     var partial = visiblePartialText(run.partial);
     if (!run.thinking) run.thinking = addMsg('bot', '');
+    revealAnswerBubble(run);
     if (run.summary) {
       var nTools = run.usedTools ? run.usedTools.length : 0;
       run.summary.textContent = 'Đã dừng · ' +
@@ -4545,7 +4596,7 @@
         if (!msg || (run && (run.stopped || run.partial ||
             run.finalLocked || run.finalRendered))) return;
         if (run && run.thinking && !run.finalRendered) {
-          run.thinking.textContent = msg;
+          setThinkingNote(run, msg);
         }
         var bucket = elapsed >= 40000 ? 40 : 15;
         if (els.answerStatus && !waitAnnounced[bucket]) {
@@ -4665,7 +4716,7 @@
             contentDelta || reasoningDelta || toolDelta));
           if (reasoningDelta && run && run.thinking && !run.partial &&
               !run.finalLocked && !run.finalRendered) {
-            run.thinking.textContent = 'Model đang suy nghĩ…';
+            setThinkingNote(run, 'Model đang suy nghĩ…');
           }
           mergeStreamDelta(acc, json);
           if (!hasRealDelta) {
@@ -5419,10 +5470,17 @@ body.mb-chat-modal-open{overflow:hidden}
 }
 .mb-chat-msgs{display:flex;flex-direction:column;gap:20px;min-width:0;max-width:100%}
 .mb-msg.me{align-items:flex-end}.mb-msg.bot{align-items:flex-start}
-.mb-thinking{border:1px solid var(--mb-line);border-radius:12px;background:var(--mb-surface);width:100%;max-width:680px;padding:0;overflow:hidden;min-width:0;box-sizing:border-box}
-.mb-thinking summary{cursor:pointer;padding:10px 14px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:40px;display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
-.mb-tool-list{border-top:1px solid var(--mb-line);padding:8px 14px}
-.mb-tool-list .mb-note{margin:6px 0}
+.mb-disclosure-stack{display:flex;flex-direction:column;gap:2px;width:100%;max-width:680px;min-width:0;box-sizing:border-box}
+.mb-side-drop{border:0;background:transparent;width:100%;min-width:0;box-sizing:border-box}
+.mb-side-drop>summary{cursor:pointer;list-style:none;padding:6px 2px;font-size:13px;color:var(--mb-ink2);font-weight:500;min-height:32px;display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+.mb-side-drop>summary::-webkit-details-marker{display:none}
+.mb-side-drop>summary::before{content:">";flex:none;color:var(--mb-ink3);font-weight:700;transition:transform .15s ease}
+.mb-side-drop[open]>summary::before{transform:rotate(90deg)}
+.mb-side-drop>summary:hover{color:var(--mb-ink)}
+.mb-side-drop>summary:focus-visible{outline:2px solid var(--mb-accent);outline-offset:1px;border-radius:6px}
+.mb-side-drop-body{padding:2px 2px 8px 20px;min-width:0;box-sizing:border-box}
+.mb-side-drop-body .mb-note{margin:2px 0}
+@media(prefers-reduced-motion:reduce){.mb-side-drop>summary::before{transition:none}}
 .mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}
 .mb-cite-num{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);color:var(--mb-accent);text-decoration:none;background:var(--mb-soft);font-size:10.5px;font-weight:700;line-height:1;cursor:pointer}
 .mb-cite-num::after{content:"";position:absolute;inset:-6px -2px}
@@ -5702,7 +5760,7 @@ body.mb-chat-modal-open{overflow:hidden}
           run.partial = ''; run.finalLocked = false;
           run.finalPartial = '';
         }
-        if (thinking) thinking.textContent = 'Đang tra cứu…';
+        setThinkingNote(run, 'Đang tra cứu…');
         /* Lich su gui lai model phai dung vai assistant kem
          * tool_calls, khong de role null tu stream reconstruct. */
         extra.push(Object.assign({}, msg, { role: 'assistant' }));
@@ -5714,8 +5772,10 @@ body.mb-chat-modal-open{overflow:hidden}
           usedTools.push(c.name);
           if (run) run.toolResultCount =
             (run.toolResultCount || 0) + out.items.length;
-          toolList.appendChild(el('p', 'mb-note',
-            toolLabel(c.name) + ' — “' + (c.args.query || '') + '” → ' + out.items.length + ' kết quả'));
+          appendToolDrop(run,
+            toolLabel(c.name) + ' → ' + out.items.length + ' kết quả',
+            'Truy vấn: “' + (c.args.query || '') + '” · ' +
+            out.items.length + ' kết quả');
           out.items.forEach(function (it) {
             var doc = ((index && index.docs) || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
             if (doc) hitDocs[it.source_id] = { doc: doc, score: it.score || 1 };
@@ -5758,7 +5818,7 @@ body.mb-chat-modal-open{overflow:hidden}
       function forcedFinal(attempt) {
         if (run) { run.partial = ''; run.finalLocked = false;
           run.finalPartial = ''; }
-        if (thinking) thinking.textContent = 'Đang trả lời…';
+        setThinkingNote(run, 'Đang trả lời…');
         extra.push({ role: 'user', content:
           'Hãy trả lời ngay câu hỏi trên bằng câu trả lời cuối cùng, không gọi thêm công cụ. ' +
           'Ưu tiên dữ liệu Marubatsu từ kết quả công cụ và ghi trích dẫn [n] chỉ khi thật sự dùng dữ liệu đó; ' +
@@ -5844,6 +5904,7 @@ body.mb-chat-modal-open{overflow:hidden}
         var outside = (!hits.length && classifyQuestion(question).category !== 'out_of_scope') || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1;
         var cites = hits.length ? citations(hits, question, answer) : [];
         if (run) run.finalRendered = true;
+        revealAnswerBubble(run);
         renderAnswerWithCites(thinking, answer, cites);
         appendCites(thinking, cites, answer);
         if (outside && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
@@ -5876,7 +5937,7 @@ body.mb-chat-modal-open{overflow:hidden}
         kvPut('settings', state.settings).catch(function () {});
         /* Giu panel + bong suy nghi, legacy dung tiep ca hai;
          * startThinkingPanel mo lai timer cho duong du phong. */
-        thinking.textContent = 'Đang suy nghĩ…';
+        setThinkingNote(run, 'Đang suy nghĩ…');
         return false;
       }
       if (err && (err.provider || err.status)) {
@@ -5934,7 +5995,7 @@ body.mb-chat-modal-open{overflow:hidden}
       return gateForAsk();
     }).then(function (gateMsg) {
       if (run.stopped) return null;
-      if (gateMsg) { if (run.thinking) run.thinking.textContent = gateMsg; else addMsg('bot', gateMsg); return null; }
+      if (gateMsg) { if (run.thinking) { revealAnswerBubble(run); run.thinking.textContent = gateMsg; } else addMsg('bot', gateMsg); return null; }
       /* Retry sau loi provider ma da tra cuu xong: dung lai chinh
        * hits do lam context final, khong tra cuu lai/tool round lai. */
       if (opts && opts.toolHits && opts.toolHits.length) {
@@ -5998,8 +6059,8 @@ body.mb-chat-modal-open{overflow:hidden}
       startThinkingPanel(run);
       // Model luon tra loi ke ca ngoai trang: khong chan truoc.
       var thinking = run.thinking;
-      thinking.textContent = clsAsk.category === 'greeting'
-        ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…';
+      setThinkingNote(run, clsAsk.category === 'greeting'
+        ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…');
       if (run) { run.thinking = thinking; run.partial = ''; }
       // Hoi thoai ngan: model dap tu nhien, khong truy xuat/dan
       // chung, khong template san (Chu tich chot 23:19 13/12).
@@ -6029,17 +6090,19 @@ body.mb-chat-modal-open{overflow:hidden}
         }
         if (index && run && run.toolList) {
           legacyTools = 1;
-          if (!reuseHits && !run.legacyFallbackNoted) {
-            run.legacyFallbackNoted = true;
-            run.toolList.appendChild(el('p', 'mb-note',
-              'Model không hỗ trợ tool call — hệ thống tra cứu dự phòng (RAG), không phải AI ra lệnh gọi công cụ.'));
-          }
           run.usedTools = ['rag_search'];
-          run.toolList.appendChild(el('p', 'mb-note', reuseHits
-            ? 'Dùng lại ' + run.toolResultCount +
-              ' kết quả đã tra cứu ở lượt trước'
-            : toolLabel('rag_search') + ' — “' + question + '” → ' +
-              hits.length + ' kết quả'));
+          appendToolDrop(run,
+            toolLabel('rag_search') + ' → ' +
+              (reuseHits ? run.toolResultCount : hits.length) +
+              ' kết quả',
+            (!reuseHits && !run.legacyFallbackNoted
+              ? 'Model không hỗ trợ tool call — hệ thống tra cứu dự phòng (RAG), không phải AI ra lệnh gọi công cụ. '
+              : '') + (reuseHits
+              ? 'Dùng lại ' + run.toolResultCount +
+                ' kết quả đã tra cứu ở lượt trước'
+              : 'Truy vấn: “' + question + '” · ' +
+                hits.length + ' kết quả'));
+          run.legacyFallbackNoted = true;
         }
         var cites = index && hits.length ? citations(hits, question) : [];
         var initialCompactLevel = Number(opts && opts.compactLevel) || 0;
@@ -6080,6 +6143,7 @@ body.mb-chat-modal-open{overflow:hidden}
           function showAnswer(answer, outside) {
             finishThinkingPanel(run);
             if (run) run.finalRendered = true;
+            revealAnswerBubble(run);
             if (outside) answer = ensureOutsideLabel(answer);
             if (index && hits.length) cites = citations(hits, question, answer);
             renderAnswerWithCites(thinking, answer, cites);
@@ -6156,14 +6220,12 @@ body.mb-chat-modal-open{overflow:hidden}
                     visiblePartialText(run.partial)))) {
                 var nextLevel = level + 1;
                 var plan = compactRetryPlan(level, hits.length);
-                if (run && run.toolList) {
-                  run.toolList.appendChild(el('p', 'mb-note',
-                    'Model phản hồi chậm; đang thử lại gọn hơn với ' +
-                    Math.min(plan.hitLimit, hits.length) +
-                    ' kết quả và câu trả lời ngắn hơn'));
-                }
-                thinking.textContent =
-                  'Model phản hồi chậm; đang thử lại gọn hơn…';
+                appendToolDrop(run, 'Thử lại gọn hơn',
+                  'Model phản hồi chậm; đang thử lại gọn hơn với ' +
+                  Math.min(plan.hitLimit, hits.length) +
+                  ' kết quả và câu trả lời ngắn hơn');
+                setThinkingNote(run,
+                  'Model phản hồi chậm; đang thử lại gọn hơn…');
                 if (els.answerStatus) els.answerStatus.textContent =
                   'Model phản hồi chậm; đang thử lại gọn hơn.';
                 if (run) { run.partial = ''; run.finalLocked = false;
@@ -6199,6 +6261,7 @@ body.mb-chat-modal-open{overflow:hidden}
           showAskError(run, question, err, thinking);
           return;
         }
+        revealAnswerBubble(run);
         thinking.textContent = 'Chưa tải được dữ liệu Marubatsu trên máy. ' +
           'Kiểm tra mạng rồi thử lại; học vẫn bình thường.';
         scrollMsgsBottom();
