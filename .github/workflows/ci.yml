@@ -42,6 +42,11 @@ jobs:
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py
+          tests/test_fsrs_spam_alternating_v2.py
+          tests/test_client_event_id_whitespace.py
+          tests/test_dedupe_key_format_chars.py
+          tests/test_sync_push.py tests/test_sync_merge.py
+          tests/test_sync_push_batch.py tests/test_custom_words_local_sync.py
           tests/test_chatbot_arch.py tests/test_chatbot_always_answer_hotfix.py
           tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py tests/test_due_fsrs_unified_regression.py tests/test_unknown_due_grade_label_regression.py tests/test_half_due_grade_label_regression.py
           tests/test_chatbot_local_rag.py

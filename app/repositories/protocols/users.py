@@ -205,13 +205,14 @@ class LearningProgressRepository(EntityRepository[LearningProgress]):
     """
 
     async def get_by_user_word(
-        self, user_id: UUID, word_id: UUID
+        self, user_id: UUID, word_id: UUID, *, for_update: bool = False
     ) -> LearningProgress | None:
         """Tiến độ của user trên một từ Kho (UNIQUE(user_id, word_id))."""
         ...
 
     async def get_by_user_custom_word(
-        self, user_id: UUID, custom_word_id: UUID
+        self, user_id: UUID, custom_word_id: UUID,
+        *, for_update: bool = False
     ) -> LearningProgress | None:
         """Tiến độ của user trên một từ tự tạo
         (UNIQUE(user_id, custom_word_id))."""
