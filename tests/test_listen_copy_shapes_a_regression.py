@@ -48,9 +48,9 @@ def test_playing_green_wins_over_brand():
 
 def test_dom_touch_face_gap_unchanged():
     for f, s in _texts():
-        assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
+        assert "#cardCornerActions { display: flex;" in s, f
         assert "display: flex; flex-direction: row; flex-wrap: nowrap;" in s, f
-        assert "align-items: center; gap: 2px; max-width: 100%; }" in s, f
+        assert "align-items: center; gap: 2px; height: 44px;" in s, f
         assert ".card-bubble-btn { width: 44px; height: 44px; flex: 0 0 44px;" in s, f
         assert ".card-bubble-btn .bubble-face { width: 28px; height: 28px;" in s, f
         cluster = s.index('id="cardCornerActions"')

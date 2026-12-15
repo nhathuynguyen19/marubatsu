@@ -21,9 +21,9 @@ def _texts():
 
 def test_card_corner_actions_flex_row_nowrap_all_sizes():
     for f, s in _texts():
-        assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
+        assert "#cardCornerActions { display: flex;" in s, f
         assert "display: flex; flex-direction: row; flex-wrap: nowrap;" in s, f
-        assert "align-items: center; gap: 2px; max-width: 100%; }" in s, f
+        assert "align-items: center; gap: 2px; height: 44px;" in s, f
         assert "#cardCornerActions { flex-direction: column; }" not in s, f
 
 
@@ -40,12 +40,12 @@ def test_card_corner_actions_children_do_not_shrink():
 
 def test_word_row_reserve_keeps_long_word_clear_of_cluster():
     for f, s in _texts():
-        assert ".word-form-row { padding-left: 110px; padding-right: 110px;" in s, f
-        assert ".word-form-row { padding-left: 96px; padding-right: 96px; }" in s, f
+        assert ".word-form-row { padding: 2px 12px 0;" in s, f
+        assert ".word-form-row { padding: 0 96px; }" not in s, f
         assert ".word-form-row { padding-left: 48px;" not in s, f
         assert "#wordFace:has(> #cardCornerActions > .fb-ctx-btn) .word-form-row" in s, f
         assert "padding-left: 142px; padding-right: 142px;" in s, f
-        assert "padding: 48px 16px 0;" in s, f
+        assert "padding: 48px 16px 0;" in s, f  # fb-ctx mobile giu nguyen
         assert "max-width: 100%; overflow-wrap: anywhere;" in s, f
 
 

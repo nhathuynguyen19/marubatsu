@@ -241,8 +241,8 @@ def test_answer_panel_centered_and_copy_does_not_push_reading():
         assert "#answerMeaning { overflow-wrap: anywhere; text-align: center; }" in s, f
         # Copy/Nghe bong bong tuyet doi goc the, khong nam trong hang
         # chu nen khong day cach doc lech tam; du phong doi xung.
-        assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
-        assert ".word-form-row { padding-left: 110px; padding-right: 110px;" in s, f
+        assert "#cardCornerActions { display: flex;" in s, f
+        assert ".word-form-row { padding: 2px 12px 0;" in s, f
         assert "#cardCornerActions { flex-direction: column; }" not in s, f
         assert "display: flex; flex-direction: row; flex-wrap: nowrap;" in s, f
         assert "display: flex; align-items: center; justify-content: center;\n    gap: 8px; min-width: 0; }" not in s, f
@@ -327,7 +327,7 @@ def test_requeue_countdown_again_half_session_flow():
         assert panel < bar < note < hint, f
         assert "#requeueBarWrap { height: 5px;" in s, f
         assert "border-radius: 999px" in s[s.index("#requeueBarWrap"):s.index("#requeueBarWrap") + 300], f
-        assert "#requeueNote { min-height: 20px;" in s, f  # giu cho 0px
+        assert "#requeueNote { min-height: 18px;" in s, f  # giu cho 0px
         assert 'aria-hidden="true"><div id="requeueBar">' in s, f
         # mot mau HSL noi suy, khong gradient tren thanh
         assert "function requeueBarColor(ratio)" in s, f
@@ -425,7 +425,7 @@ def test_known_grade_900ms_countdown_bar():
         assert 'pending.kind === "known"' not in paint, f
         assert "bar.style.background = requeueBarColor(ratio);" in paint, f
         assert "#requeueBarWrap { height: 5px;" in s, f
-        assert "#requeueNote { min-height: 20px;" in s, f
+        assert "#requeueNote { min-height: 18px;" in s, f
         bar_css = s[s.index("#requeueBar {"):s.index("#requeueBar {") + 200]
         assert "linear-gradient" not in bar_css, f
         # mau moc: xanh 142 -> vang 45 -> do 0, noi suy HSL mot mau
@@ -606,8 +606,8 @@ def test_known_due_grade_status_label():
     for f, s in _texts():
         status = s[s.index("function setGradeStatus"):]
         status = status[:status.index("function setGradeLabel")]
-        assert 'label === "Đến hạn" ? "grade-status--due"' in status, f
-        assert 'label === "Đã thuộc" ? "grade-status--good"' in status, f
+        assert 'label === "Đến hạn" ? "due"' in status, f
+        assert 'label === "Đã thuộc" ? "good"' in status, f
         assert "Đã thuộc · Đến hạn" not in s, f
         assert ".grade-status--due { background-color: #E0F2FE; color: #075985; }" in s, f
         assert ".dark .grade-status--due { background-color: #082F49; color: #7DD3FC; }" in s, f

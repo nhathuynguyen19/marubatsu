@@ -16,7 +16,7 @@ FILES = [
 CHILD_IDS = [
     "studyToolbarRow2", "modeStroke", "modeFree", "resetWrite",
     "soundToggle", "soundState", "writeGrid", "wgrid",
-    "writeStatus", "firstLoadNote", "writeHelp",
+    "writeStatus",
 ]
 
 
@@ -28,19 +28,20 @@ def test_writecol_is_separate_section_below_study_card():
     for f, s in _texts():
         card = s.index('id="studyCard"')
         grade = s.index('id="studyButtonRow"')
-        link = s.index('id="writeLinkNote"')
         write = s.index('id="writeCol"')
         empty = s.index('id="studyEmpty"')
-        assert card < grade < link < write < empty, f
+        assert card < grade < write < empty, f
         # writeCol la section rieng, khong con div trong studyCard:
         # the hoc dong truoc dong noi/the viet.
         assert '<section id="writeCol"' in s, f
         assert '<div id="writeCol">' not in s, f
-        between = s[grade:link]
+        between = s[grade:write]
         assert "</section>" in between, f
-        assert "Cùng một từ với thẻ học ở trên" in s, f
-        assert 'id="writeCardTitle">Luyện viết</h2>' in s, f
-        assert 'id="writeWordChip"' in s, f
+        # 15/12 the viet sach: bo dong noi/tieu de/chip, giu aria-label.
+        assert 'id="writeLinkNote"' not in s, f
+        assert 'id="writeCardTitle"' not in s, f
+        assert 'id="writeWordChip"' not in s, f
+        assert 'aria-label="Luyện viết"' in s, f
 
 
 def test_writecol_child_ids_kept_unique():
@@ -49,20 +50,9 @@ def test_writecol_child_ids_kept_unique():
             assert s.count(f'id="{cid}"') == 1, (f, cid)
 
 
-def test_chip_updates_in_render_word_same_source():
+def test_no_chip_update_js_left():
     for f, s in _texts():
-        assert "function updateWriteWordChip()" in s, f
-        assert "frontWrittenForm(w)" in s, f
-        # Chip cap nhat trong renderWord cung badge/counter, luon cach
-        # viet (khong doi theo lat/nghe, khong lo cach doc/nghia).
-        render = s[s.index("function renderWord()"):]
-        assert "updateWriteWordChip();" in render, f
-        chip_fn = s[s.index("function updateWriteWordChip()"):]
-        chip_fn = chip_fn[:chip_fn.index("function setWriteCardVisible")]
-        assert "frontWrittenForm(w)" in chip_fn, f
-        assert "lessonDisplayName(srcLesson)" in chip_fn, f
-        assert "reading" not in chip_fn, f
-        assert "meaning" not in chip_fn, f
+        assert "updateWriteWordChip" not in s, f
 
 
 def test_write_card_visibility_follows_study_card_and_minimal():
@@ -72,9 +62,7 @@ def test_write_card_visibility_follows_study_card_and_minimal():
         assert "setWriteCardVisible(false);" in s, f
         # Minimal an han the viet + dong noi; tat Minimal hien lai.
         assert "body.study-minimal #writeCol { display: none; }" in s, f
-        assert "body.study-minimal #writeLinkNote," in s, f
-        # Hang doi rong: xoa chip, khong de chip tu cu.
-        assert 'var chip0 = $("writeWordChip"); if (chip0) chip0.textContent = "";' in s, f
+        assert 'id="writeLinkNote"' not in s, f
 
 
 def test_write_card_border_is_uniform_without_left_accent():
