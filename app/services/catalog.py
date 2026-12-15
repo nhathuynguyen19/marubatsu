@@ -13,6 +13,8 @@ không xác định (Phần 4 chốt cách hiển thị), xem §5.8.
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -52,7 +54,12 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic
+from .common import (
+    ServiceBase,
+    atomic,
+    has_format_chars,
+    strip_format_chars,
+)
 from .errors import (
     ForbiddenError,
     NotFoundError,
@@ -494,7 +501,12 @@ class DefaultCatalogService(ServiceBase):
         )
 
     async def get_course_by_code(self, code: str) -> Course | None:
-        return await self._courses.get_by_code(code, only_public=True)
+        # Ma khoa luu canonical chu hoa (vd 'A2-3'): chuan hoa khoa
+        # tra cuu strip + upper nhu tra tu theo cap/tra ky tu, tranh
+        # 'a2-3' hoac thua khoang trang hai dau tra 404 du khoa co.
+        return await self._courses.get_by_code(
+            code.strip().upper(), only_public=True
+        )
 
     async def list_lessons(
         self, course_id: UUID, *, offset: int = 0, limit: int = 100
@@ -627,8 +639,19 @@ class DefaultCatalogService(ServiceBase):
     async def find_word_by_pair(
         self, written_form: str, reading: str
     ) -> Word | None:
+        # Chuan hoa khoa tra cuu nhu duong ghi cap (words.py/sync.py):
+        # truy van thua khoang trang hai dau hoac dang NFD (ka +
+        # dakuten ket hop) van khop tu Kho dang NFC. Ky tu dinh
+        # dang vo hinh/bidi (Cf) dan tu web/PDF bi loai khoi khoa
+        # truy van de khop tu sach (duong ghi chan Cf han).
         return await self._words.get_by_pair(
-            written_form, reading, only_public=True
+            strip_format_chars(
+                unicodedata.normalize("NFC", written_form.strip())
+            ),
+            strip_format_chars(
+                unicodedata.normalize("NFC", reading.strip())
+            ),
+            only_public=True,
         )
 
     async def list_occurrences_of_word(
@@ -702,17 +725,250 @@ class DefaultCatalogService(ServiceBase):
                          else e for e in value]
                         if key == "examples_list" else value
                     )
+        # Ký tự định dạng vô hình/bidi (Cf) trong văn bản ngữ
+        # pháp: title/pattern/usage toàn Cf truthy nên qua kiểm
+        # trống thành điểm trắng, bidi đảo chiều hiển thị mẫu
+        # câu, search_keywords/tag/source_title chứa Cf tách
+        # khóa tìm kiếm/slug/unique nguồn khỏi bản sạch. Chặn
+        # trước mọi mutation như cặp từ/nghĩa (#866/#869).
+        def _reject_cf(value) -> None:
+            if value is not None and has_format_chars(str(value)):
+                raise ValidationError(
+                    "văn bản ngữ pháp không được chứa ký tự "
+                    "định dạng vô hình/bidi",
+                    reason="grammar_format_chars",
+                )
+
+        for key in ("title", "pattern", "usage", "meaning_vi",
+                    "formula", "notes", "search_keywords", "url"):
+            _reject_cf(fields.get(key))
+        _reject_cf(extras.get("source_title"))
+        _reject_cf(extras.get("source_url"))
+        for raw in extras.get("tags") or []:
+            _reject_cf(raw)
+        for raw in extras.get("examples_list") or []:
+            data = raw if isinstance(raw, dict) else {
+                "sentence_jp": raw
+            }
+            for key in ("sentence_jp", "reading", "meaning_vi"):
+                _reject_cf(data.get(key))
+        # Trường văn bản lõi mới strip, chưa chuẩn hóa NFC như
+        # tag/nguồn (#814) và nghĩa từ (#844): cùng một nội
+        # dung dạng NFD (tiếng Việt xếp dấu, dakuten kết hợp)
+        # và NFC lưu hai dạng tùy client. NFC sau strip, trống
+        # thành None, khoảng trắng bên trong giữ nguyên.
         for key in ("meaning_vi", "formula", "notes",
                     "search_keywords"):
             if fields.get(key) is not None:
-                fields[key] = str(fields[key]).strip() or None
+                fields[key] = unicodedata.normalize(
+                    "NFC", str(fields[key]).strip()
+                ) or None
+        # Trường lõi title/pattern/usage: schema chỉ kẹp trần độ
+        # dài nên rỗng/toàn khoảng trắng vẫn lọt thành điểm ngữ
+        # pháp trắng trong catalog. Cắt khoảng trắng hai đầu và
+        # chặn trống trước mọi mutation (tạo + sửa dùng chung).
+        for key in ("title", "pattern", "usage"):
+            if fields.get(key) is not None:
+                fields[key] = unicodedata.normalize(
+                    "NFC", str(fields[key]).strip()
+                )
+                if not fields[key]:
+                    raise ValidationError(
+                        "tiêu đề, mẫu và cách dùng ngữ pháp "
+                        "không được trống",
+                        reason="grammar_field_empty",
+                    )
+        # source_title toàn khoảng trắng là truthy nên repository
+        # tạo GrammarSource title rỗng; coi như không gửi nguồn.
+        # grammar_sources.title unique + get-or-create nguyên văn:
+        # chuẩn hóa NFC như cặp từ, không để cùng một nguồn dạng
+        # NFD/NFC thành hai dòng trùng nhau.
+        if extras.get("source_title") is not None:
+            extras["source_title"] = (
+                unicodedata.normalize(
+                    "NFC", str(extras["source_title"]).strip()
+                )
+                or None
+            )
+            if extras["source_title"] is None:
+                extras.pop("source_title")
+        # url/source_url khoảng trắng thành link hỏng/trắng;
+        # chuẩn hóa như source_title, trống thành None.
+        if fields.get("url") is not None:
+            fields["url"] = str(fields["url"]).strip() or None
+        if extras.get("source_url") is not None:
+            extras["source_url"] = (
+                str(extras["source_url"]).strip() or None
+            )
+        # Ví dụ: sentence_jp đã strip ở repository nhưng
+        # reading/meaning_vi ghi nguyên văn, toàn khoảng trắng
+        # thành chuỗi trắng. Chuẩn hóa tại service cho cả hai
+        # repository; khoảng trắng bên trong giữ nguyên.
+        if extras.get("examples_list") is not None:
+            examples = []
+            for raw in extras["examples_list"]:
+                data = dict(raw) if isinstance(raw, dict) else {
+                    "sentence_jp": str(raw)
+                }
+                sentence = unicodedata.normalize(
+                    "NFC",
+                    str(data.get("sentence_jp", "")).strip(),
+                )
+                if not sentence:
+                    continue
+                data["sentence_jp"] = sentence
+                for key in ("reading", "meaning_vi"):
+                    if data.get(key) is not None:
+                        data[key] = unicodedata.normalize(
+                            "NFC", str(data[key]).strip()
+                        ) or None
+                examples.append(data)
+            extras["examples_list"] = examples
         if fields.get("sort_order") is not None:
             fields["sort_order"] = int(fields["sort_order"])
+        if extras.get("tags") is not None:
+            # grammar_tags.slug unique: hai tag khác tên nhưng cùng
+            # slug ("A B"/"A-B", tag tiếng Việt mất dấu) là cùng một
+            # tag ở DB; giữ tên đầu tiên cho mỗi slug, không để
+            # repository add hai link cùng khóa chính thành 500.
+            seen_slugs: set[str] = set()
+            tags: list[str] = []
+            for raw in extras["tags"]:
+                # Tag tiếng Nhật dạng NFD (か + dakuten kết hợp)
+                # slug fallback name.lower() cũng NFD, khác slug
+                # NFC nên thành hai dòng tag trùng nhau; chuẩn
+                # hóa NFC trước dedupe slug/ghi như cặp từ.
+                name = unicodedata.normalize(
+                    "NFC", str(raw).strip()
+                )
+                if not name:
+                    continue
+                slug = re.sub(
+                    r"[^a-z0-9]+", "-", name.lower()
+                ).strip("-") or name.lower()
+                if slug in seen_slugs:
+                    continue
+                seen_slugs.add(slug)
+                tags.append(name)
+            extras["tags"] = tags
         return extras
+
+    async def _validate_grammar_links(
+        self, fields: dict, extras: dict, self_id: str | None = None
+    ) -> None:
+        """Chặn canonical/relation/foundation trỏ dòng đã xóa hẳn.
+
+        Admin còn cache id cũ mà service ghi thẳng xuống FK thì
+        Postgres IntegrityError thành 500, không rõ liên kết nào
+        hỏng. Kiểm tồn tại trước mọi mutation; dòng còn kể cả xóa
+        mềm/tắt vẫn thỏa FK nên giữ hành vi cũ.
+        """
+        canonical = fields.get("canonical_point_id")
+        if canonical is not None:
+            canonical = str(canonical).strip()
+            fields["canonical_point_id"] = canonical
+        relation_ids = extras.get("relation_ids")
+        if relation_ids is not None:
+            relation_ids = list(
+                dict.fromkeys(str(i).strip() for i in relation_ids)
+            )
+            extras["relation_ids"] = relation_ids
+        grammar_ids = list(
+            dict.fromkeys(
+                [canonical] if canonical else []
+            )
+        )
+        for relation_id in relation_ids or []:
+            if relation_id not in grammar_ids:
+                grammar_ids.append(relation_id)
+        if canonical == "" or "" in (relation_ids or []):
+            # Chuỗi rỗng không phải id của dòng nào; để xuống DB
+            # cũng chỉ là FK ghost.
+            if canonical == "":
+                raise NotFoundError(
+                    "không có điểm ngữ pháp chuẩn ",
+                    reason="grammar_canonical_not_found",
+                )
+            raise NotFoundError(
+                "không có điểm ngữ pháp liên quan ",
+                reason="grammar_relation_not_found",
+            )
+        if grammar_ids:
+            alive = {
+                row.id
+                for row in await self._grammar_points.get_many_by_ids(
+                    grammar_ids,
+                    include_deleted=True,
+                    include_inactive=True,
+                )
+            }
+            if canonical and canonical not in alive:
+                raise NotFoundError(
+                    f"không có điểm ngữ pháp chuẩn {canonical}",
+                    reason="grammar_canonical_not_found",
+                )
+            for relation_id in relation_ids or []:
+                if relation_id not in alive:
+                    raise NotFoundError(
+                        "không có điểm ngữ pháp liên quan "
+                        f"{relation_id}",
+                        reason="grammar_relation_not_found",
+                    )
+        if canonical:
+            # Canonical phải hội tụ về một gốc: tự trỏ hoặc vòng
+            # A->B->A (kể cả qua dòng xóa mềm) làm điểm chuẩn
+            # không còn là gốc. Đi theo chuỗi canonical hiện có;
+            # chạm chính điểm đang sửa hoặc lặp lại một id là vòng.
+            seen: set[str] = set()
+            cursor: str | None = canonical
+            while cursor:
+                if cursor == self_id or cursor in seen:
+                    raise ValidationError(
+                        "điểm ngữ pháp chuẩn tạo vòng lặp "
+                        f"canonical tại {cursor}",
+                        reason="grammar_canonical_cycle",
+                    )
+                seen.add(cursor)
+                row = await self._grammar_points.get_by_id(
+                    cursor,
+                    include_deleted=True,
+                    include_inactive=True,
+                )
+                cursor = (
+                    row.canonical_point_id if row is not None else None
+                )
+        foundation_ids = extras.get("foundation_ids")
+        if foundation_ids is not None:
+            foundation_ids = list(dict.fromkeys(foundation_ids))
+            extras["foundation_ids"] = foundation_ids
+            if foundation_ids:
+                alive = {
+                    row.id
+                    for row in await self._foundations.get_many_by_ids(
+                        foundation_ids,
+                        include_deleted=True,
+                        include_inactive=True,
+                    )
+                }
+                for foundation_id in foundation_ids:
+                    if foundation_id not in alive:
+                        raise NotFoundError(
+                            "không có kiến thức nền "
+                            f"{foundation_id}",
+                            reason="grammar_foundation_not_found",
+                        )
 
     @atomic
     async def create_grammar_point(self, **fields) -> GrammarPoint:
         extras = self._pop_grammar_extras(fields)
+        if not all(fields.get(k) for k in ("title", "pattern",
+                                           "usage")):
+            raise ValidationError(
+                "tiêu đề, mẫu và cách dùng ngữ pháp "
+                "không được trống",
+                reason="grammar_field_empty",
+            )
+        await self._validate_grammar_links(fields, extras)
         course_id = await self._grammar_course_id(
             fields["lesson_id"], fields.pop("course_id", None)
         )
@@ -744,6 +1000,9 @@ class DefaultCatalogService(ServiceBase):
                 f"không có điểm ngữ pháp {grammar_point_id}"
             )
         extras = self._pop_grammar_extras(fields)
+        await self._validate_grammar_links(
+            fields, extras, self_id=grammar_point_id
+        )
         course_id = fields.pop("course_id", None)
         lesson_id = fields.get("lesson_id") or point.lesson_id
         point.course_id = await self._grammar_course_id(
@@ -792,12 +1051,42 @@ class DefaultCatalogService(ServiceBase):
                 f"trường kiến thức nền không hợp lệ: {sorted(unknown)}"
             )
         out = dict(fields)
-        for key in ("topic", "content", "group_name", "slug",
-                    "summary", "search_keywords", "level"):
+        # Ký tự định dạng vô hình/bidi (Cf) trong văn bản kiến
+        # thức nền: topic/content toàn Cf truthy nên qua kiểm
+        # trống thành bản trắng, bidi đảo chiều hiển thị nội
+        # dung, group_name/tag/search_keywords chứa Cf tách
+        # nhóm/tag dedupe/khóa tìm kiếm khỏi bản sạch. Chặn
+        # trước mọi mutation như văn bản ngữ pháp (#873).
+        def _reject_cf(value) -> None:
+            if value is not None and has_format_chars(str(value)):
+                raise ValidationError(
+                    "văn bản kiến thức nền không được chứa ký tự "
+                    "định dạng vô hình/bidi",
+                    reason="foundation_format_chars",
+                )
+
+        for key in ("topic", "content", "example", "group_name",
+                    "slug", "summary", "search_keywords"):
+            _reject_cf(out.get(key))
+        if isinstance(out.get("tags"), (list, tuple)):
+            for raw in out["tags"]:
+                _reject_cf(raw)
+        for key in ("topic", "content", "example", "group_name",
+                    "slug", "summary", "search_keywords", "level"):
             if out.get(key) is not None:
                 out[key] = str(out[key]).strip() or None
-        if out.get("example") is not None:
-            out["example"] = str(out["example"]).strip() or None
+        # Slug/tags/group_name là khóa so trùng/nhóm: chuẩn hóa NFC
+        # như tag/nguồn ngữ pháp, nếu không slug NFD bị từ chối
+        # (ký tự kết hợp không isalnum) dù dạng NFC hợp lệ, tags
+        # NFD+NFC lọt dedupe và group_name tách hai nhóm. Trường
+        # văn bản topic/content/example/summary/search_keywords
+        # cũng NFC như trường văn bản ngữ pháp, nếu không cùng một
+        # nội dung lưu hai dạng NFD/NFC tùy máy Admin gửi (topic
+        # còn là group_name mặc định khi không gửi group_name).
+        for key in ("topic", "content", "example", "summary",
+                    "search_keywords", "group_name", "slug"):
+            if out.get(key) is not None:
+                out[key] = unicodedata.normalize("NFC", out[key])
         if out.get("slug") is not None:
             slug = out["slug"].lower()
             if len(slug) > 120 or not all(
@@ -815,7 +1104,9 @@ class DefaultCatalogService(ServiceBase):
                 raise ValidationError("tags phải là mảng chuỗi")
             tags = []
             for t in out["tags"]:
-                t = str(t).strip().lower()
+                t = unicodedata.normalize(
+                    "NFC", str(t).strip()
+                ).lower()
                 if t and t not in tags:
                     tags.append(t)
             out["tags"] = tags
@@ -950,6 +1241,10 @@ class DefaultCatalogService(ServiceBase):
             if group_name
             else None
         )
+        # Level ghi canonical strip + upper (A1/A2) o
+        # _clean_foundation_fields; loc cung strip + upper, toan
+        # khoang trang coi nhu khong loc nhu q/tag/group_name.
+        level_norm = level.strip().upper() if level else None
         matches: list[GrammarFoundation] = []
         page = 0
         while True:
@@ -970,7 +1265,7 @@ class DefaultCatalogService(ServiceBase):
                     getattr(row, "group_name", None)
                 ).strip() != group_norm:
                     continue
-                if level and getattr(row, "level", None) != level.upper():
+                if level_norm and getattr(row, "level", None) != level_norm:
                     continue
                 row_tags = getattr(row, "tags", None) or []
                 if tag_norm and tag_norm not in [
@@ -1210,8 +1505,12 @@ class DefaultCatalogService(ServiceBase):
     async def get_character(
         self, character: str
     ) -> WrittenCharacter | None:
+        # Chuan hoa khoa tra cuu nhu duong ghi cap tu (#811/#812):
+        # truy van thua khoang trang hai dau hoac dang NFD (ka +
+        # dakuten ket hop) van khop ky tu viet dang NFC.
         return await self._characters.get_by_character(
-            character, only_public=True
+            unicodedata.normalize("NFC", character.strip()),
+            only_public=True,
         )
 
     async def list_characters_of_lesson(

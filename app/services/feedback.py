@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 from uuid import UUID
@@ -31,6 +32,14 @@ from .common import (
     atomic,
 )
 from .errors import ForbiddenError, NotFoundError, ValidationError
+
+
+def _nfc_strip(value: str | None) -> str:
+    """Strip + NFC nhu cac duong ghi van ban khac (#844/#847/#849):
+    cung mot noi dung tieng Viet/tieng Nhat dang NFD (macOS/iOS)
+    va NFC luu mot dang duy nhat, khoa loc Admin khop dong da luu.
+    Khoang trang ben trong giu nguyen, khong NFKC."""
+    return unicodedata.normalize("NFC", (value or "").strip())
 
 # Chống spam: tối đa 10 phản hồi / giờ / user.
 MAX_FEEDBACK_PER_HOUR = 10
@@ -112,12 +121,16 @@ class DefaultFeedbackService(ServiceBase):
         context_type: str | None = None,
         context_id: str | None = None,
     ) -> Feedback:
+        # Enum canonical chữ thường: strip như khóa lọc Admin,
+        # nhưng giữ hoa thường/khoảng trắng bên trong để vẫn lỗi.
+        if isinstance(type, str):
+            type = type.strip()
         if type not in FEEDBACK_TYPES:
             raise ValidationError(
                 "type phải là bug, suggestion, question hoặc other, "
                 f"nhận {type!r}"
             )
-        text = (content or "").strip()
+        text = _nfc_strip(content)
         if not 1 <= len(text) <= MAX_CONTENT_LENGTH:
             raise ValidationError(
                 "content phải từ 1 đến 5000 ký tự, "
@@ -146,9 +159,9 @@ class DefaultFeedbackService(ServiceBase):
         return await self._feedbacks.add(
             Feedback(
                 user_id=user_id, type=type, content=text,
-                page=(page or "").strip()[:255] or None,
-                context_type=(context_type or "").strip()[:50] or None,
-                context_id=(context_id or "").strip()[:255] or None,
+                page=_nfc_strip(page)[:255] or None,
+                context_type=_nfc_strip(context_type)[:50] or None,
+                context_id=_nfc_strip(context_id)[:255] or None,
             )
         )
 
@@ -171,6 +184,15 @@ class DefaultFeedbackService(ServiceBase):
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
+        # Chuẩn hóa khóa lọc như đường tạo (strip page/context về
+        # None, status/type canonical chữ thường): thừa khoảng
+        # trắng hai đầu vẫn khớp, toàn khoảng trắng = không lọc.
+        # Khoảng trắng bên trong/hoa thường giữ nguyên.
+        status = (status or "").strip() or None
+        type = (type or "").strip() or None
+        page = _nfc_strip(page) or None
+        context_type = _nfc_strip(context_type) or None
+        context_id = _nfc_strip(context_id) or None
         if status is not None and status not in FEEDBACK_STATUSES:
             raise ValidationError(
                 "status phải là new, in_progress, resolved hoặc "
@@ -222,6 +244,10 @@ class DefaultFeedbackService(ServiceBase):
                 "phải đổi status hoặc admin_reply (ít nhất một thứ)"
             )
         if status is not _UNSET:
+            # Strip như khóa lọc Admin rồi lưu canonical; None,
+            # toàn khoảng trắng/hoa thường/sai thật vẫn lỗi.
+            if isinstance(status, str):
+                status = status.strip()
             if status is None or status not in FEEDBACK_STATUSES:
                 raise ValidationError(
                     "status phải là new, in_progress, resolved hoặc "
@@ -230,7 +256,13 @@ class DefaultFeedbackService(ServiceBase):
         if admin_reply is not _UNSET and admin_reply is not None:
             if not isinstance(admin_reply, str):
                 raise ValidationError("admin_reply phải là chuỗi")
-            if len(admin_reply) > MAX_CONTENT_LENGTH:
+            # Như content lúc tạo: cắt khoảng trắng hai đầu, toàn
+            # khoảng trắng là không có trả lời (xóa trả lời như
+            # admin_reply=None); bên trong giữ nguyên.
+            admin_reply = _nfc_strip(admin_reply) or None
+            if admin_reply is not None and (
+                len(admin_reply) > MAX_CONTENT_LENGTH
+            ):
                 raise ValidationError(
                     "admin_reply tối đa 5000 ký tự, "
                     f"nhận {len(admin_reply)} ký tự"

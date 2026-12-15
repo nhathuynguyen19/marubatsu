@@ -97,7 +97,7 @@ async def create_custom_word(
 
 @router.get("/custom-words", response_model=list[CustomWordOut])
 async def list_custom_words(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     user: User = Depends(get_current_user),
     service: WordService = Depends(get_word_service),

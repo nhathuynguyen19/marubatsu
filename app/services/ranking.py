@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RankingEvent, RankingLeagueMember, User, Word
 from app.models.ranking import LEAGUES
+from app.services.common import strip_format_chars
 from app.services.ranking_cache import RANKING_CACHE
 
 TZ = timezone(timedelta(hours=7))  # Asia/Saigon, không DST
@@ -37,6 +38,24 @@ COMEBACK_POINTS = 50
 LEAGUE_GROUP_SIZE = 20
 LEAGUE_MOVE = 5
 GRADE_KINDS = ("grade_good", "grade_hard", "grade_again")
+
+
+def clean_client_event_id(
+    client_event_id: str | None,
+) -> str | None:
+    """Chuẩn hóa khóa dedupe chấm: loại ký tự Cf + cắt khoảng
+    trắng hai đầu.
+
+    " evt-1 " và "evt-1" là cùng một sự kiện retry; id toàn
+    khoảng trắng coi như không gửi id (trước đây truthy nên mọi
+    lần chấm dùng chung một khóa, lần chấm khác bị coi là retry).
+    Ký tự định dạng vô hình/bidi (category Cf: U+200B, U+FEFF,
+    U+202E...) cũng vậy: "evt\\u200b-1" nhìn giống hệt "evt-1"
+    nhưng khác chuỗi nên retry né dedupe, áp FSRS/điểm lần hai;
+    id toàn Cf truthy nên mọi lần chấm dùng chung một khóa.
+    Khoảng trắng bên trong giữ nguyên.
+    """
+    return strip_format_chars(client_event_id or "").strip() or None
 
 
 def local_date(now: datetime) -> date:
@@ -100,6 +119,15 @@ class RankingRecorder:
     def _add(self, **kw) -> None:
         self._session.add(RankingEvent(**kw))
 
+    async def has_grade_event(
+        self, user_id: UUID, client_event_id: str
+    ) -> bool:
+        """Event chấm này đã ghi chưa (retry cùng client_event_id)."""
+        cleaned = clean_client_event_id(client_event_id)
+        if cleaned is None:
+            return False
+        return await self._exists(f"grade:{user_id}:{cleaned}")
+
     async def record_grade(
         self,
         *,
@@ -119,6 +147,7 @@ class RankingRecorder:
         """
         day = local_date(now)
         wk, mk = week_key(day), month_key(day)
+        client_event_id = clean_client_event_id(client_event_id)
         if client_event_id:
             dedupe = f"grade:{user_id}:{client_event_id}"
             if await self._exists(dedupe):

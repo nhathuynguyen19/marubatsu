@@ -651,6 +651,8 @@ class PostgresGrammarPointRepository(
                     n.lower() for n in names
                 ]:
                     names.append(name)
+            linked_names = []
+            seen_tag_ids = set()
             for name in names:
                 slug = _re.sub(
                     r"[^a-z0-9]+", "-", name.lower()
@@ -669,10 +671,16 @@ class PostgresGrammarPointRepository(
                     )
                     self._session.add(tag)
                     await self._session.flush()
+                # Hai tên khác nhau có thể khớp cùng một tag qua
+                # name/slug; add link lần hai là trùng khóa chính.
+                if tag.id in seen_tag_ids:
+                    continue
+                seen_tag_ids.add(tag.id)
+                linked_names.append(name)
                 self._session.add(GrammarPointTag(
                     grammar_point_id=point.id, grammar_tag_id=tag.id
                 ))
-            point._tags = sorted(names)
+            point._tags = sorted(linked_names)
         if extras.get("examples_list") is not None:
             await self._session.execute(
                 delete(GrammarExample).where(

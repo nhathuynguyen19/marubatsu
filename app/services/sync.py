@@ -52,6 +52,7 @@ Ghi chú về mốc thời gian:
 from __future__ import annotations
 
 import logging
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -93,8 +94,16 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic, is_known_repeat_before_due
+from .common import (
+    ServiceBase,
+    atomic,
+    has_format_chars,
+    is_known_repeat_before_due,
+    strip_format_chars,
+)
 from .errors import ValidationError
+from .ranking import clean_client_event_id
+from .study_state import clean_scope_key
 
 _log = logging.getLogger("marubatsu.sync")
 
@@ -109,6 +118,16 @@ _WRITE_MODES = (None, "guide", "free")
 # là luật cũ (mặc định, giữ nguyên hành vi); "merge" là luật gộp
 # theo từng trường, chỉ dùng cho lần đồng bộ lúc đăng nhập qua modal.
 _PUSH_MODES = ("newer_wins", "merge")
+# Lệch giờ client tối đa được tin khi làm mốc gộp (progress/state):
+# mốc tương lai xa hơn server + 5 phút bị kẹp về trần này, tránh
+# đồng hồ máy lệch thắng newer-wins vĩnh viễn.
+_CLIENT_CLOCK_SKEW = timedelta(minutes=5)
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _clamp_client_stamp(stamp: datetime) -> datetime:
+    ceiling = datetime.now(timezone.utc) + _CLIENT_CLOCK_SKEW
+    return ceiling if stamp > ceiling else stamp
 
 
 @dataclass
@@ -508,24 +527,80 @@ class DefaultSyncService(ServiceBase):
             self._validate_progress_item(item)
         for item in states:
             self._validate_state_item(item)
+        if pull_since is not None:
+            if pull_since.tzinfo is None:
+                raise ValidationError(
+                    "pull_since phải có múi giờ (vd ...Z)"
+                )
+            if pull_since > (
+                datetime.now(timezone.utc) + _CLIENT_CLOCK_SKEW
+            ):
+                # Watermark hợp lệ lấy từ server_now của response
+                # trước nên không thể vượt giờ server + lệch nhỏ;
+                # tương lai xa là watermark nhiễm độc (đồng hồ máy
+                # lệch) — pull lại từ epoch để heal toàn bộ một lần
+                # thay vì trả rỗng và bỏ sót thay đổi máy khác.
+                pull_since = _EPOCH
         # Từ bổ sung local của khách: tạo hoặc khớp cặp đã có,
         # ánh xạ client_id sang id server cho tiến độ kèm theo.
         id_map: dict[UUID, UUID] = {}
+        # Bai da xoa HAN (cache may cu): custom moi tro lesson_id do
+        # thi FK NOT NULL violation lam hong ca lo atomic (poison
+        # pill nhu state #791). Bai con ke ca xoa mem/tat thi FK
+        # thoa, giu nguyen; cap da co san khong tao dong moi nen
+        # khong cham FK, van anh xa binh thuong o duoi.
+        lesson_ids = list(dict.fromkeys(
+            item.lesson_id for item in custom_words or []
+            if item.lesson_id
+        ))
+        alive_lesson_ids = {
+            row.id
+            for row in await self._lessons.get_many_by_ids(
+                lesson_ids, include_deleted=True, include_inactive=True
+            )
+        } if lesson_ids else set()
         for item in custom_words or []:
-            written = item.written_form.strip()
-            reading = item.reading.strip()
-            if not written or not reading:
+            # Chuan hoa NFC nhu duong tao/sua tu tu tao (words.py):
+            # cap NFD (ka + dakuten ket hop) va NFC la cung mot cap,
+            # khong chuan hoa thi thanh hai dong custom trung nhau.
+            written = unicodedata.normalize(
+                "NFC", item.written_form.strip()
+            )
+            reading = unicodedata.normalize(
+                "NFC", item.reading.strip()
+            )
+            # Cap chua ky tu dinh dang vo hinh/bidi (Cf) bi chan o
+            # duong tao truc tiep (words.py); sync thi bo qua item
+            # nay nhu cap trong/ghost-lesson de khong tao dong
+            # trung vo hinh va khong hong ca lo, progress tro
+            # client_id cua no bi bo nhu custom khong ton tai.
+            if (
+                not written or not reading
+                or has_format_chars(written)
+                or has_format_chars(reading)
+            ):
                 continue
             existing = await self._custom_words.get_by_user_pair(
                 user_id, written, reading, include_deleted=True
             )
+            if existing is None and item.lesson_id not in alive_lesson_ids:
+                # Khong null duoc lesson_id (NOT NULL), khong bia
+                # bai: bo custom nay, progress tro client_id cua no
+                # bi bo nhu custom khong ton tai, lo con lai van ghi.
+                continue
             if existing is None:
                 existing = CustomWord(
                     user_id=user_id,
                     lesson_id=item.lesson_id,
                     written_form=written,
                     reading=reading,
-                    meaning=(item.meaning or "").strip() or None,
+                    # Nghia NFC nhu duong tao/sua tu tu tao; Cf
+                    # (zero-width/BOM/bidi) bi loai thay vi chan ca
+                    # item de giu anh xa tien do, toan Cf -> None.
+                    meaning=unicodedata.normalize(
+                        "NFC",
+                        strip_format_chars(item.meaning or "").strip(),
+                    ) or None,
                 )
                 await self._custom_words.add(existing)
             id_map[item.client_id] = existing.id
@@ -652,9 +727,7 @@ class DefaultSyncService(ServiceBase):
             )
         # Kẹp giờ client lệch tương lai tối đa server + 5 phút,
         # tránh mốc tương lai xa thắng mọi đồng bộ sau đó.
-        max_marked = datetime.now(timezone.utc) + timedelta(minutes=5)
-        if item.last_marked_at > max_marked:
-            item.last_marked_at = max_marked
+        item.last_marked_at = _clamp_client_stamp(item.last_marked_at)
         if item.reps < 0:
             raise ValidationError(
                 f"reps không được âm, nhận {item.reps}"
@@ -671,8 +744,10 @@ class DefaultSyncService(ServiceBase):
 
     @staticmethod
     def _validate_state_item(item: StatePushItem) -> None:
-        if not item.scope_key:
-            raise ValidationError("mỗi trạng thái phải có scope_key")
+        # " study " va "study" la hai dong PK khac nhau neu ghi
+        # nguyen van; chuan hoa nhu save_state, toan khoang trang
+        # bi chan thay vi thanh dong rac.
+        item.scope_key = clean_scope_key(item.scope_key)
         if len(item.scope_key) > 100:
             raise ValidationError(
                 "scope_key tối đa 100 ký tự, "
@@ -684,6 +759,10 @@ class DefaultSyncService(ServiceBase):
             )
         if item.updated_at.tzinfo is None:
             raise ValidationError("updated_at phải có múi giờ (vd ...Z)")
+        # Cùng luật kẹp như last_marked_at: state updated_at tương
+        # lai xa thắng newer-wins vĩnh viễn, máy khác không bao giờ
+        # đồng bộ được vị trí học/checkpoint nữa.
+        item.updated_at = _clamp_client_stamp(item.updated_at)
         if item.write_mode not in _WRITE_MODES:
             raise ValidationError(
                 "write_mode phải là guide hoặc free, "
@@ -807,6 +886,12 @@ class DefaultSyncService(ServiceBase):
                     continue
             key = (item.word_id, item.custom_word_id)
             existing = by_target.get(key)
+            # Khóa dedupe chuẩn hóa như grading/ranking: thừa
+            # khoảng trắng hai đầu vẫn là cùng sự kiện, toàn
+            # khoảng trắng coi như sync thường (0 điểm).
+            item.client_event_id = clean_client_event_id(
+                item.client_event_id
+            )
             # BUG 'mikka' 13:21 15/12/2026: bản sync Thuộc lặp trước
             # hạn (stability phình same-day, last_marked_at dời) không
             # được ghi đè lịch ôn server; lịch sử vẫn ghi, ranking 0.
@@ -1045,6 +1130,28 @@ class DefaultSyncService(ServiceBase):
                         setattr(item, field, UUID(str(item.checkpoint[key])))
                     except (ValueError, TypeError):
                         pass
+        # Id khóa/bài đã xóa hẳn (cache máy cũ) -> None như ON DELETE
+        # SET NULL, tránh FK violation làm hỏng cả lô sync atomic
+        # (progress đi kèm mất theo, retry nguyên lô mãi không qua).
+        # Dòng còn kể cả xóa mềm/tắt thì FK thỏa, giữ id.
+        for fields, repo in (
+            (("current_course_id", "grammar_course_id"), self._courses),
+            (("current_lesson_id", "grammar_lesson_id"), self._lessons),
+        ):
+            ids = list(dict.fromkeys(
+                getattr(item, f) for f in fields if getattr(item, f)
+            ))
+            if not ids:
+                continue
+            alive = {
+                row.id
+                for row in await repo.get_many_by_ids(
+                    ids, include_deleted=True, include_inactive=True
+                )
+            }
+            for f in fields:
+                if getattr(item, f) is not None and getattr(item, f) not in alive:
+                    setattr(item, f, None)
         existing = await self._study_states.get_by_user_scope(
             user_id, item.scope_key
         )

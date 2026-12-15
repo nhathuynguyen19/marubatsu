@@ -57,6 +57,7 @@ import logging
 import re
 import secrets
 import smtplib
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -129,6 +130,16 @@ PASSWORD_RESET_RESEND_SECONDS = 120
 TOKEN_BYTES = 32
 
 ROLES: tuple[str, str] = ("user", "admin")
+
+
+def _validate_role(role: str) -> str:
+    # Strip nhu enum feedback #826: role thua khoang trang hai dau
+    # van la gia tri canonical hop le; hoa thuong/khoang trang ben
+    # trong/sai that/None van bi chan, khong noi quyen.
+    role = role.strip() if isinstance(role, str) else role
+    if role not in ROLES:
+        raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+    return role
 
 
 # -- Hàm thuần -----------------------------------------------------------
@@ -256,12 +267,37 @@ def _validate_password(password: str) -> None:
 
 
 def _normalize_email(email: str) -> str:
-    return email.strip().lower()
+    # NFC nhu cac khoa tra cuu/ghi khac (#811/#812/#814): cot
+    # users.email unique va get_by_email so khop nguyen van, nen
+    # email co dau dang NFD va NFC phai ve cung mot khoa, neu
+    # khong dang ky mot dang/dang nhap dang kia khong khop va hai
+    # dang tao duoc hai tai khoan trung email nhin thay.
+    return unicodedata.normalize("NFC", email.strip()).lower()
 
 
 def _validate_email(email: str) -> None:
+    # Chi mot @, khong khoang trang noi bo/dieu khien/ky tu dinh
+    # dang vo hinh-bidi (category Cf), nhan domain khong rong:
+    # truoc day chi kiem co @ va domain chua dau cham nen email
+    # "a b@c.d", "a@@c.d", bien the Cf nhin giong het email that
+    # van dang ky duoc — khong gui duoc thu xac minh/dat lai va
+    # ne unique users.email tach tai khoan trung vo hinh. Email
+    # Unicode co dau/fullwidth da chot (#821) giu nguyen.
     local, sep, domain = email.partition("@")
-    if not sep or not local or "." not in domain:
+    if (
+        not sep
+        or not local
+        or "@" in domain
+        or "." not in domain
+        or any(not label for label in domain.split("."))
+        or any(
+            ch.isspace()
+            or ord(ch) < 32
+            or ord(ch) == 127
+            or unicodedata.category(ch) == "Cf"
+            for ch in email
+        )
+    ):
         raise ValidationError("Email không đúng định dạng.")
 
 
@@ -280,6 +316,55 @@ def _validate_username(username: str) -> str:
             "dưới, dấu chấm; bắt đầu bằng chữ hoặc số."
         )
     return username
+
+
+def _clean_display_name(name: str | None) -> str | None:
+    """Tên hiển thị canonical dùng chung mọi đường ghi users.name.
+
+    NFC như email, gộp mọi khoảng trắng (kể cả tab/xuống dòng/
+    NBSP/U+3000) thành một dấu cách, rỗng -> None, chặn ký tự
+    điều khiển còn lại, trần 100 ký tự sau chuẩn hóa. Trước đây
+    chỉ change_display_name gộp khoảng trắng/chặn điều khiển,
+    register/Admin tạo chỉ strip nên cùng một tên nhìn thấy lưu
+    hai dạng tùy đường. Ký tự định dạng Unicode (category Cf:
+    zero-width, BOM, bidi override/isolate) cũng bị chặn: tên
+    hiện ở hồ sơ/xếp hạng nên ký tự vô hình làm hai tên nhìn
+    giống hệt nhau lưu khác nhau, bidi còn đảo chiều hiển thị.
+    """
+    cleaned = " ".join(
+        unicodedata.normalize("NFC", name or "").split()
+    )
+    if any(
+        ord(ch) < 32
+        or ord(ch) == 127
+        or unicodedata.category(ch) == "Cf"
+        for ch in cleaned
+    ):
+        raise ValidationError(
+            "Tên hiển thị không chứa ký tự điều khiển."
+        )
+    if len(cleaned) > 100:
+        raise ValidationError("Tên hiển thị tối đa 100 ký tự.")
+    return cleaned or None
+
+
+def _clean_device_label(label: str | None) -> str | None:
+    """Nhãn thiết bị canonical trước khi ghi refresh_tokens.
+
+    NFC + gộp khoảng trắng như tên hiển thị, rỗng -> None. Khác
+    tên hiển thị ở hai điểm: ký tự điều khiển còn lại bị loại bỏ
+    thay vì chặn (nhãn rác của client không được làm hỏng đăng
+    nhập), và cắt về 100 sau chuẩn hóa thay vì lỗi (NFC có thể
+    tách một ký tự thành hai, nhãn đúng trần schema vẫn vượt
+    cột String(100) nếu ghi thẳng).
+    """
+    cleaned = " ".join(
+        unicodedata.normalize("NFC", label or "").split()
+    )
+    cleaned = "".join(
+        ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127
+    )
+    return cleaned[:100] or None
 
 
 def _derive_username_base(email: str) -> str:
@@ -986,6 +1071,7 @@ class DefaultAuthService(ServiceBase):
         # thị không bắt buộc nữa (V14 name NULL).
         if username is not None:
             username = _validate_username(username)
+        name = _clean_display_name(name)
         # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
         # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
         # email nào đã có tài khoản qua mã lỗi (§7.2).
@@ -1022,7 +1108,7 @@ class DefaultAuthService(ServiceBase):
             email=email,
             username=username,
             password_hash=await _hash_password_async(password),
-            name=(name or "").strip() or None,
+            name=name,
             role="user",
             # Chưa xác minh — bấm link trong email thì verify_email
             # đặt email_verified_at (Đ6 đảo lại 2026-12-10).
@@ -1131,8 +1217,11 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> LoginResult:
         ts = _now(now)
-        identifier = email.strip().lower()
-        email = _normalize_email(email)
+        # Khoa dem lan dang nhap sai dung cung dang chuan hoa NFC
+        # nhu email, neu khong luan phien NFD/NFC tach hai khoa dem
+        # va ne duoc khoa tam. Username ASCII khong doi.
+        identifier = _normalize_email(email)
+        email = identifier
         if self._attempts.is_locked(identifier, ts):
             raise AccountLockedError(
                 "Đăng nhập bị khóa tạm thời sau nhiều lần sai — "
@@ -1206,7 +1295,7 @@ class DefaultAuthService(ServiceBase):
             RefreshToken(
                 user_id=user.id,
                 token_hash=_sha256_hex(raw_refresh),
-                device_label=device_label,
+                device_label=_clean_device_label(device_label),
                 expires_at=refresh_expires_at,
             )
         )
@@ -1542,19 +1631,11 @@ class DefaultAuthService(ServiceBase):
         hiển thị, xếp hạng chỉ còn @username), tối đa 100 ký tự
         theo cột DB, chặn ký tự điều khiển.
         """
-        cleaned = " ".join((name or "").split())
-        if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
-            raise ValidationError(
-                "Tên hiển thị không chứa ký tự điều khiển."
-            )
-        if len(cleaned) > 100:
-            raise ValidationError(
-                "Tên hiển thị tối đa 100 ký tự."
-            )
+        cleaned = _clean_display_name(name)
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("không có tài khoản")
-        user.name = cleaned or None
+        user.name = cleaned
         await self._users.update(user)
         user_cache.invalidate(user_id)
         return user
@@ -1695,13 +1776,13 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> User:
         await self._require_admin(admin_id)
-        if role not in ROLES:
-            raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        role = _validate_role(role)
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
         if username is not None:
             username = _validate_username(username)
+        name = _clean_display_name(name)
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
@@ -1712,7 +1793,7 @@ class DefaultAuthService(ServiceBase):
             email=email,
             username=username,
             password_hash=await _hash_password_async(password),
-            name=(name or "").strip() or None,
+            name=name,
             role=role,
             # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
             # ngay — tài khoản đăng nhập được luôn, không cần gửi
@@ -1810,8 +1891,7 @@ class DefaultAuthService(ServiceBase):
         user_id: UUID,
         role: str,
     ) -> User:
-        if role not in ROLES:
-            raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        role = _validate_role(role)
         admin = await self._require_admin(admin_id)
         target = await self._users.get_by_id(
             user_id, include_inactive=True

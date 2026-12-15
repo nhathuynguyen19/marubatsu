@@ -64,7 +64,7 @@ from app.repositories.protocols import (
     WordOccurrenceRepository,
     WordRepository,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, has_format_chars
 from .errors import (
     ForbiddenError,
     NotFoundError,
@@ -75,6 +75,36 @@ from .origin_lesson import course_order_key, lesson_order_key
 
 CustomDuplicateChoice = Literal["keep", "replace"]
 MeaningChoice = Literal["new", "old"]
+
+
+def _validate_word_pair(written_form: str, reading: str) -> None:
+    if not written_form or not reading:
+        raise ValidationError(
+            "Mặt chữ và cách đọc không được trống.",
+            reason="word_empty",
+        )
+    # Ky tu dinh dang vo hinh/bidi (Cf) lot vao cap tu thi tu
+    # nhin giong het tu da co nhung khac chuoi: ne kiem trung
+    # theo mat chu, tach dong custom/tien do/counts, tra cap
+    # sach khong khop. Chan truoc moi mutation, khong tu sua.
+    if has_format_chars(written_form) or has_format_chars(reading):
+        raise ValidationError(
+            "Mặt chữ và cách đọc không được chứa ký tự "
+            "định dạng vô hình.",
+            reason="word_format_chars",
+        )
+
+
+def _validate_meaning(meaning: str | None) -> None:
+    # Nghia chua Cf (zero-width/BOM/bidi) thi nghia toan Cf qua
+    # kiem trong hien the trong, bidi dao chieu hien thi nghia
+    # tren the hoc/tra cuu. Chan truoc moi mutation, khong tu sua
+    # duong truc tiep (sync thi loai Cf, xem sync.py).
+    if meaning and has_format_chars(meaning):
+        raise ValidationError(
+            "Nghĩa không được chứa ký tự định dạng vô hình.",
+            reason="meaning_format_chars",
+        )
 
 
 @dataclass
@@ -403,11 +433,16 @@ class DefaultWordService(ServiceBase):
     ) -> CustomWordResult:
         written_form = unicodedata.normalize("NFC", written_form.strip())
         reading = unicodedata.normalize("NFC", reading.strip())
-        if not written_form or not reading:
-            raise ValidationError(
-                "Mặt chữ và cách đọc không được trống.",
-                reason="word_empty",
-            )
+        # Nghĩa toàn khoảng trắng là không có nghĩa (như sync
+        # custom đã strip về None); thừa khoảng trắng hai đầu cắt
+        # bỏ, khoảng trắng bên trong giữ nguyên. Chuẩn hóa NFC
+        # như cặp từ: cùng một nghĩa dạng NFD/NFC không lưu hai
+        # dạng tùy client gửi.
+        meaning = unicodedata.normalize(
+            "NFC", (meaning or "").strip()
+        ) or None
+        _validate_word_pair(written_form, reading)
+        _validate_meaning(meaning)
         lesson = await self._lessons.get_by_id(lesson_id)
         if lesson is None:
             raise NotFoundError(
@@ -758,11 +793,12 @@ class DefaultWordService(ServiceBase):
             raise ForbiddenError("chỉ admin mới sửa được dữ liệu Kho")
         written_form = unicodedata.normalize("NFC", written_form.strip())
         reading = unicodedata.normalize("NFC", reading.strip())
-        if not written_form or not reading:
-            raise ValidationError(
-                "Mặt chữ và cách đọc không được trống.",
-                reason="word_empty",
-            )
+        # Nghĩa NFC như cặp từ và đường tạo/sửa từ tự tạo.
+        meaning = unicodedata.normalize(
+            "NFC", (meaning or "").strip()
+        ) or None
+        _validate_word_pair(written_form, reading)
+        _validate_meaning(meaning)
         word = await self._words.get_by_id(word_id)
         if word is None:
             raise NotFoundError(

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+import unicodedata
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -29,14 +30,23 @@ from app.chatbot_prompt import (
 )
 from app.models.admin_audit import AdminAuditLog
 from app.models.chatbot_prompt import ChatbotPromptVersion
+from app.services.common import has_format_chars
 from app.services.errors import NotFoundError, ValidationError
 
 _CACHE_TTL_SECONDS = 30.0
 _cache: dict = {"expires": 0.0, "value": None}
 
 
+def _nfc_strip(value: str | None) -> str:
+    # NFC nhu van ban feedback/nghia tu: Admin gui tieng Viet dang
+    # NFD (macOS/iOS) thi prompt/label/note luu nguyen van, hash
+    # lech ban NFC cung noi dung; cat tran sau NFC de khong cat
+    # giua chuoi ket hop. Khong NFKC (fullwidth giu nguyen).
+    return unicodedata.normalize("NFC", (value or "").strip())
+
+
 def validate_prompt(content: str) -> str:
-    value = (content or "").strip()
+    value = _nfc_strip(content)
     if len(value) < PROMPT_MIN_CHARS:
         raise ValidationError(
             f"System prompt quá ngắn (tối thiểu {PROMPT_MIN_CHARS} ký tự)."
@@ -47,6 +57,15 @@ def validate_prompt(content: str) -> str:
         )
     if "\x00" in value:
         raise ValidationError("System prompt chứa ký tự không hợp lệ.")
+    # Ky tu Cf (zero-width/BOM/bidi) vo hinh hoac dao chieu hien
+    # thi: Admin ra soat khong thay chi dan an, ban active gui
+    # nguyen van cho provider. Chan truoc mutation nhu van ban
+    # ngu phap/kien thuc nen (#873/#874), khong tu loai bo.
+    if has_format_chars(value):
+        raise ValidationError(
+            "System prompt chứa ký tự định dạng vô hình/bidi.",
+            reason="prompt_format_chars",
+        )
     return value
 
 
@@ -160,6 +179,14 @@ async def create_draft(
     note: str | None, actor_id, ip: str | None,
 ) -> ChatbotPromptVersion:
     value = validate_prompt(content)
+    label_clean = _nfc_strip(label)
+    note_clean = _nfc_strip(note)
+    if has_format_chars(label_clean) or has_format_chars(note_clean):
+        raise ValidationError(
+            "Nhãn/ghi chú system prompt chứa ký tự định dạng "
+            "vô hình/bidi.",
+            reason="prompt_format_chars",
+        )
     # Khóa tư vấn theo transaction để version_no tăng đơn điệu kể cả
     # hai admin lưu cùng lúc; unique index vẫn là chốt cuối.
     await session.execute(
@@ -170,12 +197,12 @@ async def create_draft(
     ) or 0) + 1
     row = ChatbotPromptVersion(
         version_no=next_no,
-        label=(label or "").strip()[:120] or f"Bản nháp {next_no}",
+        label=label_clean[:120] or f"Bản nháp {next_no}",
         prompt_content=value,
         content_sha256=prompt_sha256(value),
         status="draft",
         is_default=False,
-        note=(note or "").strip()[:500] or None,
+        note=note_clean[:500] or None,
         created_by=actor_id,
     )
     session.add(row)

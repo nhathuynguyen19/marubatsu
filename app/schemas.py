@@ -316,6 +316,38 @@ class RankingAllOut(BaseModel):
     lifetime: RankingOut
 
 
+def _clean_foundation_level(value):
+    # Service strip + upper level (a1 -> A1, toan khoang trang ->
+    # None) va loc doc cung vay (#823); schema Literal chan 422
+    # truoc khi toi service neu khong chuan hoa cung dang o day.
+    # Khoang trang ben trong/fullwidth/sai that van loi Literal.
+    if isinstance(value, str):
+        return value.strip().upper() or None
+    return value
+
+
+def strip_enum(value):
+    # Enum feedback/role/level da strip o duong ghi/schema
+    # (#826/#830/#832); enum Hoc/dong bo con Literal nguyen van nen
+    # " good "/" known "/" merge " bi 422 truoc service, rieng sync
+    # mot dong thua khoang trang hong ca lo push; enum query
+    # period/type con pattern nguyen van o router cung dung ham
+    # nay qua BeforeValidator. Chi strip hai dau:
+    # hoa thuong/khoang trang ben trong/fullwidth/sai that van loi.
+    if isinstance(value, str):
+        return value.strip()
+    return value
+
+
+def strip_optional_enum(value):
+    # Truong tuy chon (write_mode, sync grade, type ky tu viet)
+    # toan khoang trang
+    # coi nhu khong gui -> None, nhu level kien thuc nen (#832).
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
@@ -329,6 +361,10 @@ class FoundationIn(BaseModel):
     level: Literal["A1", "A2"] | None = None
     sort_order: _SortOrder = 0
     search_keywords: str | None = Field(default=None, max_length=10000)
+
+    _level_clean = field_validator("level", mode="before")(
+        classmethod(lambda cls, v: _clean_foundation_level(v))
+    )
 
 
 class FoundationUpdateIn(BaseModel):
@@ -347,6 +383,10 @@ class FoundationUpdateIn(BaseModel):
     sort_order: _SortOrder | None = None
     search_keywords: str | None = Field(default=None, max_length=10000)
     is_deleted: bool | None = None
+
+    _level_clean = field_validator("level", mode="before")(
+        classmethod(lambda cls, v: _clean_foundation_level(v))
+    )
 
 
 class FoundationOut(_Out):
@@ -524,20 +564,40 @@ class CustomWordIn(BaseModel):
     written_form: str = Field(max_length=50)
     reading: str = Field(max_length=50)
     meaning: str | None = Field(default=None, max_length=200)
-    custom_duplicate_choice: str | None = Field(
-        default=None, max_length=20
-    )
-    meaning_choice: str = Field(default="new", max_length=20)
+    # Enum lua chon trung tu tu tao: truoc khai str tu do, service
+    # so =="keep"/=="new" nen " keep "/chuoi rac roi xuong nhanh
+    # replace (doi nghia, gop tien do, xoa han tu dang sua) thay vi
+    # 422. Literal + strip nhu enum #835; tuy chon toan khoang
+    # trang -> None (chua chon), sai that chan truoc mutation.
+    custom_duplicate_choice: Literal["keep", "replace"] | None = None
+    meaning_choice: Literal["new", "old"] = "new"
+
+    _choice_clean = field_validator(
+        "custom_duplicate_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_optional_enum(v)))
+    _meaning_choice_clean = field_validator(
+        "meaning_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_enum(v)))
 
 
 class CustomWordUpdateIn(BaseModel):
     written_form: str = Field(max_length=50)
     reading: str = Field(max_length=50)
     meaning: str | None = Field(default=None, max_length=200)
-    custom_duplicate_choice: str | None = Field(
-        default=None, max_length=20
-    )
-    meaning_choice: str = Field(default="new", max_length=20)
+    # Enum lua chon trung tu tu tao: truoc khai str tu do, service
+    # so =="keep"/=="new" nen " keep "/chuoi rac roi xuong nhanh
+    # replace (doi nghia, gop tien do, xoa han tu dang sua) thay vi
+    # 422. Literal + strip nhu enum #835; tuy chon toan khoang
+    # trang -> None (chua chon), sai that chan truoc mutation.
+    custom_duplicate_choice: Literal["keep", "replace"] | None = None
+    meaning_choice: Literal["new", "old"] = "new"
+
+    _choice_clean = field_validator(
+        "custom_duplicate_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_optional_enum(v)))
+    _meaning_choice_clean = field_validator(
+        "meaning_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_enum(v)))
 
 
 class UpdateKhoWordIn(BaseModel):
@@ -576,6 +636,10 @@ class GradeWordIn(BaseModel):
     # Nguồn chấm cho lịch sử: thẻ học hoặc modal mini Tra cứu.
     source: Literal["study_card", "lookup_mini_modal"] = "study_card"
 
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+
 
 class GradeCustomWordIn(BaseModel):
     custom_word_id: UUID
@@ -584,6 +648,14 @@ class GradeCustomWordIn(BaseModel):
     stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
     client_event_id: str | None = Field(default=None, max_length=100)
     source: Literal["study_card", "lookup_mini_modal"] = "study_card"
+
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+    _source_clean = field_validator("source", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+
 
 class GradeHistoryOut(_Out):
     """Một dòng lịch sử chấm của chính user (lưu hết)."""
@@ -606,6 +678,10 @@ class GradeHistoryOut(_Out):
     client_event_id: str | None = None
     graded_at: datetime
     created_at: datetime | None = None
+
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
 
 
 class UserStudyStateOut(_Out):
@@ -646,6 +722,10 @@ class SaveStateIn(BaseModel):
 
     _checkpoint_size = field_validator("checkpoint")(
         classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
+
+    _write_mode_clean = field_validator("write_mode", mode="before")(
+        classmethod(lambda cls, v: strip_optional_enum(v))
     )
 
 
@@ -773,6 +853,13 @@ class SyncPushProgressIn(BaseModel):
     # (không kéo dài lịch ôn) — lịch sử chấm ghi mốc này.
     graded_at: datetime | None = None
 
+    _mastery_clean = field_validator("mastery_level", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_optional_enum(v))
+    )
+
 
 class SyncPushStateIn(BaseModel):
     """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
@@ -802,6 +889,10 @@ class SyncPushStateIn(BaseModel):
 
     _checkpoint_size = field_validator("checkpoint")(
         classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
+
+    _write_mode_clean = field_validator("write_mode", mode="before")(
+        classmethod(lambda cls, v: strip_optional_enum(v))
     )
 
 
@@ -836,6 +927,10 @@ class SyncPushIn(BaseModel):
     # tra kem progress/state/custom thay doi tu moc nay (may khac).
     # Client cu khong gui -> giu hanh vi slim cu (chi phan vua push).
     pull_since: datetime | None = None
+
+    _mode_clean = field_validator("mode", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
 
 
 class SyncPushSlimOut(BaseModel):

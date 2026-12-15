@@ -178,7 +178,7 @@ async def save_sidebar(
 
 @router.get("/states", response_model=list[UserStudyStateOut])
 async def list_states(
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
     user: User = Depends(get_current_user),
     service: StudyStateService = Depends(get_study_state_service),

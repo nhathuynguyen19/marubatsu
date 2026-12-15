@@ -145,7 +145,10 @@ class World:
             word_kanji=self.word_kanji,
         )
         self.study_state = DefaultStudyStateService(
-            self.session, study_states=self.study_states
+            self.session,
+            study_states=self.study_states,
+            courses=self.courses,
+            lessons=self.lessons,
         )
         self.feedback_svc = DefaultFeedbackService(
             self.session, feedbacks=self.feedbacks

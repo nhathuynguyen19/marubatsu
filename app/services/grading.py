@@ -43,7 +43,7 @@ from .common import (
     ServiceBase,
     is_known_repeat_before_due,
 )
-from .ranking import RankingRecorder
+from .ranking import RankingRecorder, clean_client_event_id
 from .ranking_cache import invalidate_ranking_cache
 from .errors import (
     ForbiddenError,
@@ -285,6 +285,10 @@ class DefaultGradingService(ServiceBase):
         reading_snapshot: str = "",
     ) -> LearningProgress:
         marked_at = now or datetime.now(timezone.utc)
+        # Khóa dedupe chuẩn hóa như ranking/sync: thừa khoảng
+        # trắng hai đầu vẫn là cùng một sự kiện retry, toàn
+        # khoảng trắng coi như không gửi id.
+        client_event_id = clean_client_event_id(client_event_id)
         try:
             self._validate_inputs(grade, difficulty, stability)
             if source not in ("study_card", "lookup_mini_modal"):
@@ -294,13 +298,26 @@ class DefaultGradingService(ServiceBase):
             if (
                 client_event_id
                 and existing is not None
-                and self._grade_history is not None
-                and await self._grade_history.has_event(
-                    user_id, client_event_id
+                and (
+                    (
+                        self._grade_history is not None
+                        and await self._grade_history.has_event(
+                            user_id, client_event_id
+                        )
+                    )
+                    or (
+                        word_id is not None
+                        and not word_deleted
+                        and self._ranking is not None
+                        and await self._ranking.has_grade_event(
+                            user_id, client_event_id
+                        )
+                    )
                 )
             ):
                 # Retry cùng client_event_id (response lần đầu mất):
-                # lịch sử đã ghi, tiến độ/điểm không áp lần hai.
+                # lịch sử/điểm đã dedupe, tiến độ cũng không áp lần hai —
+                # reps/last_marked_at/FSRS giữ nguyên lần chấm thật.
                 return existing
             ever_known = existing.ever_known if existing is not None else False
             if grade == "hard" and ever_known:

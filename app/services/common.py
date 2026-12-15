@@ -15,6 +15,7 @@ from __future__ import annotations
 import functools
 import math
 from datetime import timedelta
+import unicodedata
 from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -102,6 +103,23 @@ def is_known_repeat_before_due(
         return False
     due = fsrs_due_at(last_marked_at, stability)
     return at < due
+def has_format_chars(value: str) -> bool:
+    """Ky tu dinh dang Unicode (category Cf: zero-width U+200B,
+    BOM U+FEFF, bidi override/isolate U+202E/U+2066...) — vo hinh
+    hoac dao chieu hien thi, khong thuoc mat chu/cach doc tu vung.
+    Lot vao cap tu thi tu nhin giong het nhung khac chuoi, ne kiem
+    trung va tach dong/tien do."""
+    return any(unicodedata.category(ch) == "Cf" for ch in value)
+
+
+def strip_format_chars(value: str) -> str:
+    """Loai ky tu Cf khoi khoa truy van (dan tu web/PDF) de khop
+    ban sach da luu, va khoi khoa dedupe/scope_key de cung mot
+    su kien/scope khong tach thanh hai khoa nhin giong het nhau;
+    duong ghi noi dung tu thi chan han thay vi tu sua."""
+    return "".join(
+        ch for ch in value if unicodedata.category(ch) != "Cf"
+    )
 
 
 class ServiceBase:
