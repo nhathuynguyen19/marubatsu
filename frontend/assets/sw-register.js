@@ -129,7 +129,30 @@
   window.addEventListener('online', askWarm);
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     pillReady();
-    if (!reloaded && hadController) { reloaded = true; window.location.reload(); }
+    if (reloaded || !hadController) return;
+    /* Khong reload cat ngang sync dang chay (Chu tich bao 11:06
+     * 15/12: deploy reload lam sync chua xong ma nguoi dung khong
+     * biet). Hoan toi khi sync xong, bao ro bang pill aria-live;
+     * marker resume trong sync-modal la lop du phong neu reload van
+     * xay ra vi duong khac. */
+    var syncing = false;
+    try {
+      syncing = !!(window.MarubatsuSyncModal && window.MarubatsuSyncModal.isSyncing
+        && window.MarubatsuSyncModal.isSyncing());
+    } catch (e) {}
+    if (!syncing) { reloaded = true; window.location.reload(); return; }
+    showPill('Đã có bản mới — sẽ tải lại sau khi đồng bộ xong');
+    var waitSync = setInterval(function () {
+      var still = false;
+      try {
+        still = !!(window.MarubatsuSyncModal && window.MarubatsuSyncModal.isSyncing
+          && window.MarubatsuSyncModal.isSyncing());
+      } catch (e) {}
+      if (!still) {
+        clearInterval(waitSync);
+        if (!reloaded) { reloaded = true; window.location.reload(); }
+      }
+    }, 500);
   });
 })();
 
