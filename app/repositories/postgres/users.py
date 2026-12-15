@@ -637,6 +637,14 @@ class PostgresFeedbackRepository(
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, Feedback)
 
+    async def lock_create(self, user_id: UUID) -> None:
+        # Khóa giao dịch theo user (như sync-progress): dedupe +
+        # trần giờ phải đọc sau khi lượt song song trước commit.
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"feedback-create:{user_id}"},
+        )
+
     async def list_by_user(
         self, user_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[Feedback]:

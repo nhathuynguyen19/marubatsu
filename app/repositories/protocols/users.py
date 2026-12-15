@@ -339,6 +339,16 @@ class FeedbackRepository(EntityRepository[Feedback]):
     (FK ON DELETE SET NULL). Mọi danh sách đều mới nhất trước.
     """
 
+    async def lock_create(self, user_id: UUID) -> None:
+        """Khóa tuần tự hóa tạo góp ý của một user trong transaction.
+
+        Dedupe trùng hệt + trần 10/giờ đọc danh sách gần đây rồi
+        mới insert: không khóa thì hai lượt song song cùng thấy
+        bản chụp cũ và cùng qua. Khóa theo user để lượt thua đọc
+        lại sau khi người thắng commit.
+        """
+        ...
+
     async def list_by_user(
         self, user_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[Feedback]:

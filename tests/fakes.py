@@ -1440,6 +1440,10 @@ class FakeFeedbackRepository(FakeEntityRepository[Feedback]):
             entity.updated_at = now
         return await super().add(entity)
 
+    async def lock_create(self, user_id) -> None:
+        # Fake một tiến trình: không có transaction song song thật.
+        return None
+
     async def list_by_user(
         self, user_id, *, offset: int = 0, limit: int = 100
     ) -> list[Feedback]:
