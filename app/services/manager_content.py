@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -331,8 +332,33 @@ class ManagerContentService:
     # -- áp dụng ---------------------------------------------------------
     async def apply(self, content_type: str, operation: str,
                     target_id: str | None, payload: dict) -> str:
-        """Trả id bản ghi đã áp dụng. Caller bọc savepoint+commit."""
+        """Trả id bản ghi đã áp dụng. Caller bọc savepoint+commit.
+
+        Race unique (cùng lớp #943-#956): caller giữ
+        ``manager_defer_commit`` nên retry ở service con ném lại
+        thay vì rollback toàn cục, còn tạo từ Kho/Kanji ở đây
+        kiểm trùng trước rồi insert+flush. Hai Admin duyệt hai
+        nháp cùng mặt chữ/slug/tag song song thì người thua ném
+        IntegrityError thô -> 500. Bọc savepoint TRONG quanh lần
+        áp dụng: thua race chỉ rollback phần nội dung, thử lại
+        đúng một lần để kiểm trùng lần hai thấy dòng người thắng
+        và trả ValidationError như đường thường; mục nháp/audit
+        của caller vẫn nguyên tử trong savepoint ngoài. Lần hai
+        vẫn IntegrityError thì ném tiếp, không lặp vô hạn.
+        """
         payload = clean_payload(content_type, operation, payload)
+        for attempt in range(2):
+            try:
+                async with self.session.begin_nested():
+                    return await self._apply_once(
+                        content_type, operation, target_id, payload
+                    )
+            except IntegrityError:
+                if attempt == 1:
+                    raise
+
+    async def _apply_once(self, content_type: str, operation: str,
+                          target_id: str | None, payload: dict) -> str:
         if content_type == "vocabulary":
             return await self._apply_word(operation, target_id, payload)
         if content_type == "grammar":
