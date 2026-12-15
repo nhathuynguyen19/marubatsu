@@ -195,7 +195,7 @@
     <div class="mini-sched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
       <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
       <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
-      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần, chạm ngưỡng nhớ 90% là đến hạn ôn, ôn xong bật lại 100% rồi giãn dần"></div>
+      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần theo độ bền thật, mốc đến hạn theo lịch ôn làm tròn ngày nên khả năng nhớ tại mốc có thể quanh 90%, ôn xong bật lại 100% rồi giãn dần"></div>
       <p id="miniCurveNote" class="mini-note"></p>
       <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên lượt thuộc và lịch ôn</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
     </div>
@@ -908,8 +908,12 @@
     var due = window.MarubatsuGrade.fsrsDueAt(entry);
     if (!due) return '—';
     var label = miniDueRelativeLabel(due, Date.now());
-    if (label === 'đã đến hạn') return 'Hôm nay';
-    if (label === 'hôm nay') return 'Hôm nay';
+    if (label === 'đã đến hạn') return 'Đã đến hạn';
+    if (label === 'hôm nay') {
+      var d = new Date(due);
+      return 'Hôm nay · ' + String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    }
     if (label === 'ngày mai') return 'Ngày mai';
     return label + ' · ' + miniFmtDate(due);
   }
@@ -1008,9 +1012,10 @@
       '">Khả năng nhớ dự kiến (trục dọc rút gọn ' + Math.round(yMin * 100) + '–100%)</text></svg>';
     host.innerHTML = svg;
     var pastCount = segments.filter(function(s){ return s.kind === 'past'; }).length;
-    note.innerHTML = pastCount
-      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt; lịch thật tính theo trí nhớ từng lần chấm, không cố định.'
-      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt; phần quá khứ thật chỉ có khi bảng lịch sử chấm đã lưu vào live.';
+    note.innerHTML = (pastCount
+      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt. '
+      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt. ') +
+      'Mốc Đến hạn theo lịch ôn làm tròn ngày; đường cong dùng độ bền thật nên khả năng nhớ tại mốc có thể quanh 90%.';
   }
   function renderMiniForm(){
     var form = document.getElementById('miniForm');
