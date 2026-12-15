@@ -1,5 +1,7 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
+  "announcements-admin.js": "announcements-admin.b0535b677b0d.js",
+  "announcements.js": "announcements.23d0d7a02f4b.js",
   "app.css": "app.3fffef06fe4b.css",
   "auth.js": "auth.339b79121acf.js",
   "beginner-guide.js": "beginner-guide.e4c34062f015.js",
@@ -197,7 +199,7 @@
   "fsrs-grade.js": "fsrs-grade.e3d1601d5e5c.js",
   "kanji-modal.js": "kanji-modal.457bf1414761.js",
   "layout.js": "layout.19add543faab.js",
-  "manager-admin.js": "manager-admin.6e6577e26407.js",
+  "manager-admin.js": "manager-admin.0a59a7cb53f3.js",
   "notify-dismiss.js": "notify-dismiss.5853a5ff0da7.js",
   "offline-data.js": "offline-data.548d54ca52f5.js",
   "pull-refresh.js": "pull-refresh.c03d26a81813.js",
