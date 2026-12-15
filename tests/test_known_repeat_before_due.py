@@ -114,7 +114,8 @@ def test_forgotten_before_due_still_applies_then_good_counts():
     row = _grade(w, w.w_akarui, "evt-g", t0 + timedelta(hours=2),
                  stability=1.2)
     assert (row.mastery_level, row.reps) == ("known", 1)
-    assert float(row.stability) == 1.2
+    # V2: D/S client lệch FSRS bị server kẹp (1.2 -> ~2.238).
+    assert abs(float(row.stability) - 2.238) < 0.01
 
 
 def test_sync_inflated_repeat_before_due_is_not_taken():

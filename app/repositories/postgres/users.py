@@ -407,23 +407,30 @@ class PostgresLearningProgressRepository(
         super().__init__(session, LearningProgress)
 
     async def get_by_user_word(
-        self, user_id: UUID, word_id: UUID
+        self, user_id: UUID, word_id: UUID, *, for_update: bool = False
     ) -> LearningProgress | None:
         stmt = (
             select(LearningProgress)
             .where(LearningProgress.user_id == user_id)
             .where(LearningProgress.word_id == word_id)
         )
+        if for_update:
+            # Chấm song song cùng từ: khóa dòng tới commit để
+            # guard luân phiên/history đọc trạng thái mới nhất.
+            stmt = stmt.with_for_update()
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
     async def get_by_user_custom_word(
-        self, user_id: UUID, custom_word_id: UUID
+        self, user_id: UUID, custom_word_id: UUID,
+        *, for_update: bool = False
     ) -> LearningProgress | None:
         stmt = (
             select(LearningProgress)
             .where(LearningProgress.user_id == user_id)
             .where(LearningProgress.custom_word_id == custom_word_id)
         )
+        if for_update:
+            stmt = stmt.with_for_update()
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
     async def list_by_word(

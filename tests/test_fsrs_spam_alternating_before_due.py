@@ -142,7 +142,8 @@ def test_study_relearn_chain_not_locked_then_flip_locked():
     locked = _grade(w, w.w_akarui, "r4", T0 + timedelta(minutes=4),
                     "again", 0.1, difficulty=9.0)
     assert locked.mastery_level == "known"
-    assert float(locked.stability) == 0.6
+    # V2: D/S client lệch FSRS bị server kẹp (0.6 -> ~0.40).
+    assert abs(float(locked.stability) - 0.3997) < 0.01
     assert locked.last_marked_at == T0 + timedelta(minutes=3)
 
 
