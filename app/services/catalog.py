@@ -988,7 +988,14 @@ class DefaultCatalogService(ServiceBase):
         # Audit đợt 7: tạo trùng hệt mọi trường lõi trong cùng bài
         # (double-click/retry/approve lại, không extras) trả điểm
         # cũ idempotent thay tạo dòng + audit + cache churn mới.
+        # Quét dedupe không khóa thì hai lượt song song cùng nội
+        # dung đều thấy trống và tạo hai dòng trùng (không unique
+        # nội dung chốt): khóa theo bài trước khi quét, lượt thua
+        # chờ người thắng commit rồi dedupe trả dòng người thắng.
         if not extras and not fields["is_deleted"]:
+            await self._grammar_points.lock_create(
+                fields["lesson_id"]
+            )
             exact_keys = (
                 "lesson_id", "title", "pattern", "usage",
                 "examples", "url", "canonical_point_id",
@@ -1260,6 +1267,14 @@ class DefaultCatalogService(ServiceBase):
         # retry/approve lại) trả dòng cũ idempotent, không tạo
         # dòng + audit + cache churn mới; slug trùng nhưng nội
         # dung khác vẫn chặn ở _check_foundation_slug dưới.
+        # Quét dedupe không khóa thì hai lượt song song cùng nội
+        # dung đều thấy trống và tạo hai dòng trùng (không slug
+        # thì không unique nào chốt): khóa theo slug/chủ đề trước
+        # khi quét, lượt thua chờ người thắng commit rồi dedupe
+        # trả dòng người thắng.
+        await self._foundations.lock_create(
+            fields.get("slug") or topic
+        )
         exact_keys = (
             "topic", "content", "example", "group_name", "slug",
             "summary", "tags", "level", "sort_order",

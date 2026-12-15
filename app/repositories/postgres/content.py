@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -408,6 +408,15 @@ class PostgresGrammarPointRepository(
 ):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, GrammarPoint)
+
+    async def lock_create(self, lesson_id: UUID) -> None:
+        # Khóa giao dịch theo bài (như feedback-create): quét
+        # dedupe trùng hệt phải đọc sau khi lượt song song trước
+        # commit, không thì hai dòng trùng hệt cùng sống.
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"grammar-point-create:{lesson_id}"},
+        )
 
     @staticmethod
     def _eager(stmt):
@@ -890,6 +899,15 @@ class PostgresGrammarFoundationRepository(
 ):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, GrammarFoundation)
+
+    async def lock_create(self, key: str) -> None:
+        # Khóa giao dịch theo slug/chủ đề (như feedback-create):
+        # quét dedupe trùng hệt phải đọc sau khi lượt song song
+        # trước commit; không slug thì không unique nào chốt.
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"foundation-create:{key}"},
+        )
 
     async def list_by_topic(
         self,

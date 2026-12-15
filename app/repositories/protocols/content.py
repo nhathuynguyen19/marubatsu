@@ -233,6 +233,12 @@ class WordOccurrenceRepository(EntityRepository[WordOccurrence]):
 class GrammarPointRepository(EntityRepository[GrammarPoint]):
     """Điểm ngữ pháp — id VARCHAR dạng g-uuid, KHÔNG phải UUID."""
 
+    async def lock_create(self, lesson_id: UUID) -> None:
+        """Khóa tạo theo bài trong transaction: dedupe trùng hệt
+        (audit đợt 7) phải quét sau khi lượt song song trước commit,
+        không thì hai lượt cùng nội dung tạo hai dòng trùng."""
+        ...
+
     async def list_by_lesson(
         self,
         lesson_id: UUID,
@@ -387,6 +393,12 @@ class KanjiRepository(EntityRepository[Kanji]):
 
 class GrammarFoundationRepository(EntityRepository[GrammarFoundation]):
     """Bảng tương lai — kiến thức nền tảng; chỉ có is_deleted."""
+
+    async def lock_create(self, key: str) -> None:
+        """Khóa tạo theo slug/chủ đề trong transaction: dedupe
+        trùng hệt (audit đợt 7) phải quét sau khi lượt song song
+        trước commit; không slug thì không unique nào chốt."""
+        ...
 
     async def list_by_topic(
         self,
