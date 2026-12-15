@@ -3,7 +3,8 @@
 Ban goc 1600px co noi dung chi chiem ~71% khung nen icon hien thi nho.
 Bo asset dung that (64/128/apple-touch 180/favicon.ico) phai la ban cat
 sat: noi dung alpha chiem ~96% khung, giu trong suot, dung kich thuoc
-khai bao. Khong co web manifest/PWA trong repo nen khong them 192/512.
+khai bao. PWA standalone 15/12/2026 them manifest + icon 192/512/maskable
+(khoa o tests/test_pwa_standalone_regression.py).
 """
 import struct
 import zlib
@@ -127,7 +128,7 @@ def test_icon_references_and_precache_stay_wired():
     for text in (layout, standalone):
         assert 'rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-marubatsu-64.png"' in text
         assert 'rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png"' in text
-        assert 'rel="manifest"' not in text
+        assert '<link rel="manifest" href="manifest.webmanifest">' in text
     for rel in ("src/partials/header.html", "src/partials/sidebar.html",
                 "src/partials/footer.html"):
         assert "assets/img/icon-marubatsu-64.png" in (

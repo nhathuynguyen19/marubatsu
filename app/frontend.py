@@ -134,7 +134,8 @@ _ALLOWED_ASSET_SUFFIXES = {
 
 
 def _is_allowed_rel(rel: str) -> bool:
-    if rel in {"sw.js", "404.html", "favicon.ico", "google0a6a69bb6f8258bc.html"} or rel in ROUTES.values():
+    if rel in {"sw.js", "404.html", "favicon.ico", "manifest.webmanifest",
+            "google0a6a69bb6f8258bc.html"} or rel in ROUTES.values():
         return True
     if rel.startswith("content-only/") and rel.endswith(".html"):
         return "/" not in rel[len("content-only/"):]
@@ -259,7 +260,7 @@ _HASHED_NAME = re.compile(r"\.[0-9a-f]{12}\.[^.]+$")
 
 def cache_control(path: str) -> str:
     name = os.path.basename(path)
-    if name == "sw.js":
+    if name in {"sw.js", "manifest.webmanifest"}:
         return "no-cache"
     if path.endswith(".html"):
         return "no-cache, stale-if-error=86400"
