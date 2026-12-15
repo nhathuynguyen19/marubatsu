@@ -407,12 +407,29 @@
     if (!t) {
       t = document.createElement('div');
       t.id = 'marubatsuToast';
-      t.className = 'fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[70] max-w-[90vw] rounded-xl bg-[#1F2937] dark:bg-white text-white dark:text-[#1F2937] text-sm font-medium px-4 py-3 shadow-lg';
+      /* Vien thuoc gon 1 hang (20:30 15/12): cao thi giac 36px qua
+       * .mb-notify-pill, X 44x44 tran tren/duoi khong phinh pill. */
+      t.className = 'fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[70] max-w-[calc(100vw-24px)] w-max bg-[#1F2937] dark:bg-white text-white dark:text-[#1F2937] text-sm font-medium shadow-lg';
       t.setAttribute('role', 'status');
+      t.setAttribute('aria-live', 'polite');
       document.body.appendChild(t);
     }
-    t.textContent = msg;
-    t.classList.remove('hidden');
+    while (t.firstChild) t.removeChild(t.firstChild);
+    var text = document.createElement('span');
+    text.textContent = msg;
+    t.appendChild(text);
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(t);
+      window.MarubatsuNotify.enhance(t, {
+        pill: true, label: msg,
+        onDismiss: function () {
+          clearTimeout(t._timer);
+          t.classList.add('hidden');
+        }
+      });
+    } else {
+      t.classList.remove('hidden');
+    }
     clearTimeout(t._timer);
     t._timer = setTimeout(function () { t.classList.add('hidden'); }, 4000);
   }

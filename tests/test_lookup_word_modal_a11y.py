@@ -16,7 +16,7 @@ def test_word_modal_dialog_semantics():
     for html in (LOOKUP, GENERATED):
         assert 'id="wordModal" role="dialog" aria-modal="true" ' \
                'aria-labelledby="wordModalWord" aria-describedby="wordModalMeaning"' in html
-        assert 'id="copyToast" role="status" aria-live="polite"' in html
+        assert 'id="copyToast" data-notify-dismissible role="status" aria-live="polite"' in html
 
 
 def test_word_modal_traps_tab_focus():

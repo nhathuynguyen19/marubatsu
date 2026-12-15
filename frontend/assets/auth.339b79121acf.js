@@ -989,7 +989,7 @@
             ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400');
           logoutStatus.setAttribute('role', error ? 'alert' : 'status');
           logoutStatus.textContent = error
-            ? 'Không đăng xuất được. Vui lòng thử lại.'
+            ? 'Chưa đăng xuất được · thử lại'
             : (busy ? 'Đang đăng xuất…' : '');
           if (!busy && !error) logoutStatus.classList.add('hidden');
         }
@@ -1138,24 +1138,24 @@
                 syncStatus.textContent = 'Cần đăng nhập để đồng bộ.';
               } else if (res.pushed > 0) {
                 try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
-                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục tiến độ. ' + lastSyncText();
+                syncStatus.textContent = 'Đã đồng bộ ' + res.pushed + ' mục · ' + lastSyncText();
               } else if (res.moduleMissing) {
-                syncStatus.textContent = 'Đang tải bộ đồng bộ — thử lại sau ít giây.';
+                syncStatus.textContent = 'Đang tải đồng bộ · thử lại sau';
               } else if (res.fullFailed) {
-                syncStatus.textContent = 'Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.';
+                syncStatus.textContent = 'Chưa kiểm tra được · sẽ thử lại';
               } else if (res.modal) {
                 syncStatus.textContent = res.choice === 'logout' ? 'Đã đăng xuất.'
-                  : res.choice === 'later' ? 'Đã để sau — xem lại việc chờ trong profile.'
-                  : 'Đã xử lý đồng bộ trên máy này.';
+                  : res.choice === 'later' ? 'Đã để sau'
+                  : 'Đã xử lý đồng bộ.';
               } else if (res.skipped422) {
-                syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
+                syncStatus.textContent = 'Đồng bộ lỗi · tiến độ vẫn còn';
               } else {
                 try { localStorage.setItem(KEY_LAST_SYNC, String(Date.now())); } catch (e) {}
-                syncStatus.textContent = 'Không có gì mới để đồng bộ. ' + lastSyncText();
+                syncStatus.textContent = 'Không có gì mới · ' + lastSyncText();
               }
             }
           }).catch(function () {
-            if (syncStatus) syncStatus.textContent = 'Đồng bộ lỗi — tiến độ vẫn giữ trong cache, thử lại sau.';
+            if (syncStatus) syncStatus.textContent = 'Đồng bộ lỗi · tiến độ vẫn còn';
           }).then(function () {
             syncBtn.disabled = false;
             var icon = document.getElementById('syncIcon');
@@ -1519,22 +1519,26 @@
       bar.setAttribute('role', 'status');
       bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);' +
         'bottom:calc(' + (window.innerWidth < 768 ? '132px' : '84px') + ' + env(safe-area-inset-bottom,0px));z-index:60;' +
-        'background:#2F4B7C;color:#fff;border-radius:12px;padding:10px 14px;' +
+        'background:#2F4B7C;color:#fff;border-radius:999px;padding:5px 8px 5px 14px;min-height:36px;' +
         'box-shadow:0 8px 24px rgba(15,23,42,.25);font-size:14px;' +
         'display:flex;align-items:center;gap:12px;width:min(92vw,480px);box-sizing:border-box';
       var text = document.createElement('span');
       text.style.flex = '1';
-      text.textContent = 'Hãy đặt tên đăng nhập riêng cho tài khoản của bạn.';
+      text.textContent = 'Đặt tên đăng nhập riêng cho tài khoản.';
       var link = document.createElement('a');
       link.href = '/profile';
       link.textContent = 'Đặt ngay';
-      link.style.cssText = 'font-weight:700;text-decoration:underline;color:#fff;flex:none';
+      link.className = 'mb-notify-action';
+      link.style.cssText = 'font-weight:700;text-decoration:underline;color:#fff;flex:none;display:inline-flex;align-items:center;padding:5px 8px;';
       var close = document.createElement('button');
       close.type = 'button';
       close.textContent = '×';
       close.setAttribute('aria-label', 'Đóng nhắc đặt tên đăng nhập');
+      /* X vung cham 44x44, margin doc am de thanh 1 hang van gon
+       * 36px khong phinh cao vi nut. */
       close.style.cssText = 'background:none;border:0;color:#fff;font-size:18px;' +
-        'line-height:1;cursor:pointer;padding:2px 4px;flex:none';
+        'line-height:1;cursor:pointer;padding:0;flex:none;width:44px;height:44px;' +
+        'margin:-4px 0;display:grid;place-items:center;border-radius:50%';
       close.addEventListener('click', function () {
         try { sessionStorage.setItem('usernameSetupDismissed', '1'); } catch (e) {}
         bar.remove();

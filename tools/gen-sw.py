@@ -44,7 +44,8 @@ data = sorted('assets/data/' + os.path.basename(p) for p in glob.glob(FE + '/ass
 shell_critical = [
     '/', '/study', '/lookup',
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
-    'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
+    'assets/offline-data.js', 'assets/notify-dismiss.js', 'assets/layout.js',
+    'assets/auth.js',
     'assets/sync-modal.js', 'assets/search.js', 'assets/speak.js',
     'assets/sw-register.js', 'assets/pull-refresh.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',

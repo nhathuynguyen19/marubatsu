@@ -130,7 +130,18 @@
   function showKanjiCopyToast() {
     var toast = el("kanjiCopyToast");
     if (!toast) return;
-    toast.classList.remove("hidden");
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(toast);
+      window.MarubatsuNotify.enhance(toast, {
+        pill: true, label: "đã sao chép",
+        onDismiss: function () {
+          clearTimeout(copyToastTimer);
+          toast.classList.add("hidden");
+        }
+      });
+    } else {
+      toast.classList.remove("hidden");
+    }
     clearTimeout(copyToastTimer);
     copyToastTimer = setTimeout(function () { toast.classList.add("hidden"); }, 1400);
   }

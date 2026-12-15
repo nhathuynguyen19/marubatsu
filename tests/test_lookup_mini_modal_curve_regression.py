@@ -87,4 +87,4 @@ def test_curve_first_grade_and_forgot_keeps_past():
     # Quên: reps về 0 trong logic dùng chung, lịch sử phiên được giữ để vẽ
     assert 'mastery = "forgotten"; reps = 0;' in js
     assert "miniSessionHistory" in LOOKUP
-    assert "Quên: lượt thuộc đặt lại 0" in LOOKUP
+    assert "Lượt thuộc về 0 · lịch tính lại." in LOOKUP

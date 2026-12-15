@@ -32,7 +32,7 @@ def test_resume_sync_is_silent_visually_but_announced():
     # Thành công của lượt resume chỉ announce ẩn, không toast.
     assert "else if (opts.announceSuccess) announceSync(" in sync
     # Lỗi thật vẫn hiện toast alert.
-    assert 'showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", { error: true })' in sync
+    assert 'showToast("Chưa đồng bộ được · sẽ thử lại", { error: true })' in sync
     assert 'opts.error ? "alert" : "status"' in sync
 
 
