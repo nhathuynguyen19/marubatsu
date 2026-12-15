@@ -361,16 +361,19 @@ class DefaultWordService(ServiceBase):
 
     # -- Tạo / sửa từ tự tạo ------------------------------------------
 
-    async def _save_custom_word_race_safe(self, factory):
-        """Chạy lưu từ tự tạo, thua race unique thì chạy lại 1 lần.
+    async def _integrity_race_safe(self, factory):
+        """Chạy ghi từ, thua race unique thì chạy lại 1 lần.
 
         Bấm đúp / hai máy cùng thêm một cặp (user_id, written_form,
-        reading): cả hai qua kiểm trùng trước, insert thua race ném
+        reading) từ tự tạo, hoặc hai Admin cùng sửa hai từ Kho
+        thành cùng một cặp (written_form, reading): cả hai qua
+        kiểm trùng trước, insert/update thua race ném
         IntegrityError thô -> 500 (cùng lớp bug race đăng ký/Admin
         #943/#944, 16/12/2026). Người thắng đã commit mới gây được
         lỗi unique, nên rollback rồi chạy lại đúng một lần: đường
-        kiểm trước tự trả blocked/duplicate_custom/linked như lần
-        gọi thường. Trong savepoint của caller
+        kiểm trước tự trả blocked/duplicate_custom/linked (từ tự
+        tạo) hay ValidationError trùng Kho (sửa Kho) như lần gọi
+        thường. Trong savepoint của caller
         (manager_defer_commit) không rollback toàn cục, ném lại để
         caller quyết. Lần hai vẫn IntegrityError thì ném tiếp,
         không lặp vô hạn.
@@ -401,7 +404,7 @@ class DefaultWordService(ServiceBase):
         custom_duplicate_choice: CustomDuplicateChoice | None = None,
         meaning_choice: MeaningChoice = "new",
     ) -> CustomWordResult:
-        return await self._save_custom_word_race_safe(
+        return await self._integrity_race_safe(
             lambda: self._save_custom_word(
                 user_id=user_id,
                 lesson_id=lesson_id,
@@ -454,7 +457,7 @@ class DefaultWordService(ServiceBase):
                 meaning_choice=meaning_choice,
             )
 
-        return await self._save_custom_word_race_safe(_update)
+        return await self._integrity_race_safe(_update)
 
     async def _save_custom_word(
         self,
@@ -847,6 +850,25 @@ class DefaultWordService(ServiceBase):
         meaning: str | None = None,
         is_admin: bool = False,
     ) -> Word:
+        return await self._integrity_race_safe(
+            lambda: self._update_kho_word_once(
+                word_id=word_id,
+                written_form=written_form,
+                reading=reading,
+                meaning=meaning,
+                is_admin=is_admin,
+            )
+        )
+
+    async def _update_kho_word_once(
+        self,
+        *,
+        word_id: UUID,
+        written_form: str,
+        reading: str,
+        meaning: str | None = None,
+        is_admin: bool = False,
+    ) -> Word:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới sửa được dữ liệu Kho")
         written_form = unicodedata.normalize("NFC", written_form.strip())
@@ -893,19 +915,40 @@ class DefaultWordService(ServiceBase):
             and word.reading == reading
             and word.meaning == meaning
         )
-        if not unchanged:
-            word.written_form = written_form
-            word.reading = reading
-            word.meaning = meaning
-            now = datetime.now(timezone.utc)
-            if word.edited_at is not None and now <= word.edited_at:
-                from datetime import timedelta
+        # Snapshot để thua race unique (uq_words_written_reading)
+        # khôi phục object trước khi _integrity_race_safe chạy lại:
+        # rollback DB không tự hoàn object trong bộ nhớ/fake, lần
+        # hai phải kiểm trùng từ bản cũ thay vì tưởng đã sửa xong
+        # (unchanged) rồi nuốt lỗi.
+        snapshot = (
+            word.written_form,
+            word.reading,
+            word.meaning,
+            word.edited_at,
+        )
+        try:
+            if not unchanged:
+                word.written_form = written_form
+                word.reading = reading
+                word.meaning = meaning
+                now = datetime.now(timezone.utc)
+                if word.edited_at is not None and now <= word.edited_at:
+                    from datetime import timedelta
 
-                now = word.edited_at + timedelta(milliseconds=1)
-            word.edited_at = now
-            await self._words.update(word)
-        # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành link ngay.
-        converted = await self._convert_matching(word)
+                    now = word.edited_at + timedelta(milliseconds=1)
+                word.edited_at = now
+                await self._words.update(word)
+            # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành
+            # link ngay.
+            converted = await self._convert_matching(word)
+        except IntegrityError:
+            (
+                word.written_form,
+                word.reading,
+                word.meaning,
+                word.edited_at,
+            ) = snapshot
+            raise
         word._kho_noop = unchanged and not converted
         return word
 
