@@ -96,6 +96,8 @@ API_PREFIXES = (
     "study/",
     "sync/",
     "feedback/",
+    "announcements/",
+    "admin/",
     "health",
     "openapi.json",
     "docs",

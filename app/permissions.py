@@ -20,6 +20,9 @@ _MANAGER_PERMISSIONS = frozenset(
         "feedback.read_masked",
         "feedback.reply",
         "feedback.status.update",
+        "announcement.draft.create",
+        "announcement.draft.edit_own",
+        "announcement.draft.preview",
     }
 )
 
@@ -38,6 +41,13 @@ _ADMIN_PERMISSIONS = _MANAGER_PERMISSIONS | frozenset(
         "admin.cache",
         "admin.feedback",
         "admin.content",
+        "announcement.publish",
+        "announcement.review",
+        "announcement.hide",
+        "announcement.restore",
+        "announcement.discard",
+        "announcement.edit_published",
+        "announcement.deploy_draft.review",
     }
 )
 

@@ -33,6 +33,7 @@ from app.request_timing import RequestTimingMiddleware
 from app.security_headers import SecurityHeadersMiddleware
 from app.routers import (
     admin,
+    announcements,
     auth,
     catalog,
     chatbot_prompt,
@@ -175,6 +176,7 @@ app.add_exception_handler(
 
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(announcements.router)
 app.include_router(chatbot_prompt.router)
 app.include_router(catalog.router)
 app.include_router(words.router)

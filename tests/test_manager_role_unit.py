@@ -69,7 +69,12 @@ def test_migration_v41_chain_and_groups():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.down_revision == "b40c1d2e3f4a"
-    assert mod.GROUPS == AUDIT_RETENTION_GROUPS
+    # V42 chuông thêm 2 bảng vào groups; V41 là bản lịch sử.
+    v41_tables = {t for _d, ts in mod.GROUPS.values() for t in ts}
+    now_tables = {t for _d, ts in AUDIT_RETENTION_GROUPS.values()
+                  for t in ts}
+    assert now_tables - v41_tables == {
+        "announcements", "announcement_reads"}
     text = path.read_text()
     assert "ciphertext" in text  # audit che pending_ciphertext
     assert "role IN ('user', 'manager', 'admin')" in text
