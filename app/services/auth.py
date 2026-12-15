@@ -276,8 +276,28 @@ def _normalize_email(email: str) -> str:
 
 
 def _validate_email(email: str) -> None:
+    # Chi mot @, khong khoang trang noi bo/dieu khien/ky tu dinh
+    # dang vo hinh-bidi (category Cf), nhan domain khong rong:
+    # truoc day chi kiem co @ va domain chua dau cham nen email
+    # "a b@c.d", "a@@c.d", bien the Cf nhin giong het email that
+    # van dang ky duoc — khong gui duoc thu xac minh/dat lai va
+    # ne unique users.email tach tai khoan trung vo hinh. Email
+    # Unicode co dau/fullwidth da chot (#821) giu nguyen.
     local, sep, domain = email.partition("@")
-    if not sep or not local or "." not in domain:
+    if (
+        not sep
+        or not local
+        or "@" in domain
+        or "." not in domain
+        or any(not label for label in domain.split("."))
+        or any(
+            ch.isspace()
+            or ord(ch) < 32
+            or ord(ch) == 127
+            or unicodedata.category(ch) == "Cf"
+            for ch in email
+        )
+    ):
         raise ValidationError("Email không đúng định dạng.")
 
 
