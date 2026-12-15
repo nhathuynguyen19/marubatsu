@@ -58,6 +58,7 @@ import re
 import secrets
 import smtplib
 import unicodedata
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -701,6 +702,32 @@ class LoginAttemptTracker:
         self._max_failures = max_failures
         self._lock = timedelta(minutes=lock_minutes)
         self._entries: dict[str, _AttemptEntry] = {}
+        self._guards: dict[str, asyncio.Lock] = {}
+
+    @asynccontextmanager
+    async def guard(self, email: str):
+        """Tuần tự hóa kiểm-khóa + kiểm mật khẩu + ghi lần sai theo
+        định danh. Không có khóa này, một loạt lượt song song cùng
+        định danh đều qua ``is_locked`` trước khi lần sai nào được
+        ghi (bcrypt ``await`` xếp hàng) nên dò được nhiều hơn
+        ``max_failures`` mật khẩu trong một loạt, né khóa tạm.
+        Tracker là singleton dùng chung mọi request (deps) nên khóa
+        ở đây bao được cả các service instance khác nhau; định danh
+        khác nhau không chặn nhau. Dọn khóa khi hết người chờ để
+        dict không phình theo định danh rác."""
+        lock = self._guards.get(email)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._guards[email] = lock
+        await lock.acquire()
+        try:
+            yield
+        finally:
+            lock.release()
+            waiters = getattr(lock, "_waiters", None)
+            if not lock.locked() and not waiters:
+                if self._guards.get(email) is lock:
+                    del self._guards[email]
 
     def _expire(self, email: str, now: datetime) -> _AttemptEntry | None:
         """Hết khóa thì reset bộ đếm (audit đợt 2: trước đây count
@@ -1383,8 +1410,27 @@ class DefaultAuthService(ServiceBase):
 
     # -- Đăng nhập / refresh / đăng xuất -------------------------------------
 
-    @atomic
     async def login(
+        self,
+        *,
+        email: str,
+        password: str,
+        device_label: str | None = None,
+        now: datetime | None = None,
+    ) -> LoginResult:
+        # Guard theo định danh đã chuẩn hóa: loạt song song cùng
+        # định danh tuần tự như đường thường, lượt thứ 6 thấy khóa
+        # thay vì cùng qua is_locked trước khi lần sai được ghi.
+        async with self._attempts.guard(_normalize_email(email)):
+            return await self._login_once(
+                email=email,
+                password=password,
+                device_label=device_label,
+                now=now,
+            )
+
+    @atomic
+    async def _login_once(
         self,
         *,
         email: str,
@@ -1774,8 +1820,27 @@ class DefaultAuthService(ServiceBase):
         )
         return user
 
-    @atomic
     async def change_password(
+        self,
+        *,
+        user_id: UUID,
+        current_password: str,
+        new_password: str,
+        now: datetime | None = None,
+    ) -> None:
+        # Guard theo user như login: kiểm khóa nằm ngoài khóa dòng
+        # user nên loạt song song xếp hàng trên dòng vẫn né được
+        # khóa 5 lần nếu không tuần tự hóa từ kiểm-khóa.
+        async with self._attempts.guard(f"change-password:{user_id}"):
+            return await self._change_password_once(
+                user_id=user_id,
+                current_password=current_password,
+                new_password=new_password,
+                now=now,
+            )
+
+    @atomic
+    async def _change_password_once(
         self,
         *,
         user_id: UUID,

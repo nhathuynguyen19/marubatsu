@@ -70,6 +70,7 @@ jobs:
           tests/test_quota_create_race.py
           tests/test_management_session_cap_race.py
           tests/test_catalog_create_dedupe_race.py
+          tests/test_login_lockout_race.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py
