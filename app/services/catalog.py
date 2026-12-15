@@ -54,7 +54,12 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic, strip_format_chars
+from .common import (
+    ServiceBase,
+    atomic,
+    has_format_chars,
+    strip_format_chars,
+)
 from .errors import (
     ForbiddenError,
     NotFoundError,
@@ -720,6 +725,33 @@ class DefaultCatalogService(ServiceBase):
                          else e for e in value]
                         if key == "examples_list" else value
                     )
+        # Ký tự định dạng vô hình/bidi (Cf) trong văn bản ngữ
+        # pháp: title/pattern/usage toàn Cf truthy nên qua kiểm
+        # trống thành điểm trắng, bidi đảo chiều hiển thị mẫu
+        # câu, search_keywords/tag/source_title chứa Cf tách
+        # khóa tìm kiếm/slug/unique nguồn khỏi bản sạch. Chặn
+        # trước mọi mutation như cặp từ/nghĩa (#866/#869).
+        def _reject_cf(value) -> None:
+            if value is not None and has_format_chars(str(value)):
+                raise ValidationError(
+                    "văn bản ngữ pháp không được chứa ký tự "
+                    "định dạng vô hình/bidi",
+                    reason="grammar_format_chars",
+                )
+
+        for key in ("title", "pattern", "usage", "meaning_vi",
+                    "formula", "notes", "search_keywords", "url"):
+            _reject_cf(fields.get(key))
+        _reject_cf(extras.get("source_title"))
+        _reject_cf(extras.get("source_url"))
+        for raw in extras.get("tags") or []:
+            _reject_cf(raw)
+        for raw in extras.get("examples_list") or []:
+            data = raw if isinstance(raw, dict) else {
+                "sentence_jp": raw
+            }
+            for key in ("sentence_jp", "reading", "meaning_vi"):
+                _reject_cf(data.get(key))
         # Trường văn bản lõi mới strip, chưa chuẩn hóa NFC như
         # tag/nguồn (#814) và nghĩa từ (#844): cùng một nội
         # dung dạng NFD (tiếng Việt xếp dấu, dakuten kết hợp)
