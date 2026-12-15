@@ -419,7 +419,7 @@
     <div class="mini-sched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
       <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
       <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
-      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần, chạm ngưỡng nhớ 90% là đến hạn ôn, ôn xong bật lại 100% rồi giãn dần"></div>
+      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần theo độ bền thật, mốc đến hạn theo lịch ôn làm tròn ngày nên khả năng nhớ tại mốc có thể quanh 90%, ôn xong bật lại 100% rồi giãn dần"></div>
       <p id="miniCurveNote" class="mini-note"></p>
       <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên lượt thuộc và lịch ôn</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
     </div>
@@ -1167,8 +1167,12 @@
     var due = window.MarubatsuGrade.fsrsDueAt(entry);
     if (!due) return '—';
     var label = miniDueRelativeLabel(due, Date.now());
-    if (label === 'đã đến hạn') return 'Hôm nay';
-    if (label === 'hôm nay') return 'Hôm nay';
+    if (label === 'đã đến hạn') return 'Đã đến hạn';
+    if (label === 'hôm nay') {
+      var d = new Date(due);
+      return 'Hôm nay · ' + String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    }
     if (label === 'ngày mai') return 'Ngày mai';
     return label + ' · ' + miniFmtDate(due);
   }
@@ -1181,13 +1185,39 @@
     });
     return out;
   }
+  /* Căn nhãn biểu đồ tại đúng x của mốc thời gian (bug 14:02
+   * 15/12/2026): không kẹp tâm nhãn Hôm nay vào giữa biểu đồ làm
+   * chữ rời nét kẻ dọc ở hai biên; gần biên thì neo start/end để
+   * mép chữ chạm đúng nét. Due sát now (<46px) thì tách hàng nhãn
+   * để Hôm nay/Đến hạn không chồng nhau; nhãn dự kiến ở biên phải
+   * nhường chỗ khi mốc now/due đã sát biên phải. */
+  function miniCurveLabelLayout(nowX, dueX, W, L, Rr){
+    function anchor(x){
+      if (x < L + 24) return 'start';
+      if (x > W - Rr - 24) return 'end';
+      return 'middle';
+    }
+    var close = (typeof dueX === 'number') && Math.abs(dueX - nowX) < 46;
+    return {
+      nowX: nowX, dueX: dueX,
+      nowAnchor: anchor(nowX),
+      dueAnchor: (typeof dueX === 'number') ? anchor(dueX) : 'middle',
+      close: close,
+      nowRow: 0,
+      dueRow: close ? 1 : 0,
+      showProjected: Math.max(nowX, (typeof dueX === 'number') ? dueX : 0) <= W - Rr - 64
+    };
+  }
   function renderMiniCurve(entry){
     var host = document.getElementById('miniCurveSvg');
     var empty = document.getElementById('miniCurveEmpty');
     var note = document.getElementById('miniCurveNote');
     var history = miniMergedHistory();
+    /* Một nguồn thời gian duy nhất cho segments, nét dọc Hôm nay,
+     * chấm/nhãn Đến hạn: không lấy giờ rời từng chỗ. */
+    var nowMs = Date.now();
     var segments = window.MarubatsuGrade
-      ? window.MarubatsuGrade.curveSegments(entry, history, Date.now()) : [];
+      ? window.MarubatsuGrade.curveSegments(entry, history, nowMs) : [];
     if (!segments.length) {
       host.innerHTML = ''; empty.classList.remove('hidden');
       note.textContent = '';
@@ -1239,24 +1269,35 @@
       svg += '<circle cx="' + X(seg.start) + '" cy="' + Y(1) + '" r="3.5" fill="' +
         (seg.kind === 'projected' ? 'none' : color) + '" stroke="' + color + '" stroke-width="2"/>';
     });
-    var now = Date.now();
-    if (now >= t0 && now <= segments[segments.length - 1].end) {
-      svg += '<line x1="' + X(now) + '" y1="' + T + '" x2="' + X(now) + '" y2="' + (H - B) +
-        '" stroke="' + brand + '" stroke-width="1" stroke-dasharray="2 3"/>' +
-        '<text x="' + Math.max(L + 18, Math.min(W - Rr - 18, X(now))) +
-        '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
-        brand + '" text-anchor="middle">Hôm nay</text>';
-    }
     var cur = segments.filter(function(s){ return s.kind === 'current'; })[0];
+    var labelLayout = miniCurveLabelLayout(X(nowMs), cur ? X(cur.end) : null, W, L, Rr);
+    if (nowMs >= t0 && nowMs <= segments[segments.length - 1].end) {
+      svg += '<line data-chart-marker="now-line" x1="' + labelLayout.nowX + '" y1="' + T +
+        '" x2="' + labelLayout.nowX + '" y2="' + (H - B) +
+        '" stroke="' + brand + '" stroke-width="1" stroke-dasharray="2 3"/>' +
+        '<text data-chart-marker="now-label" x="' + labelLayout.nowX +
+        '" y="' + (H - B + 14 + labelLayout.nowRow * 11) + '" font-size="9.5" font-weight="700" fill="' +
+        brand + '" text-anchor="' + labelLayout.nowAnchor + '">Hôm nay</text>';
+    }
     if (cur) {
-      svg += '<circle cx="' + X(cur.end) + '" cy="' + Y(cur.retrievabilityAtDue) + '" r="4" fill="' + amber + '"/>' +
-        '<text x="' + X(cur.end) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
-        amber + '" text-anchor="middle">Đến hạn</text>' +
-        '<text x="' + X(cur.end) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
-        '" text-anchor="middle">' + miniDueRelativeLabel(cur.end, now) + '</text>';
+      var dueRel = miniDueRelativeLabel(cur.end, nowMs);
+      svg += '<line data-chart-marker="due-tick" x1="' + labelLayout.dueX +
+        '" y1="' + Y(cur.retrievabilityAtDue) + '" x2="' + labelLayout.dueX +
+        '" y2="' + (H - B) + '" stroke="' + amber +
+        '" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>' +
+        '<circle data-chart-marker="due-dot" cx="' + labelLayout.dueX +
+        '" cy="' + Y(cur.retrievabilityAtDue) + '" r="4" fill="' + amber + '"/>' +
+        '<text data-chart-marker="due-label" x="' + labelLayout.dueX +
+        '" y="' + (H - B + 14 + labelLayout.dueRow * 11) + '" font-size="9.5" font-weight="700" fill="' +
+        amber + '" text-anchor="' + labelLayout.dueAnchor + '">Đến hạn' +
+        (labelLayout.close ? ' · ' + dueRel : '') + '</text>' +
+        (labelLayout.close ? '' :
+          '<text x="' + labelLayout.dueX + '" y="' + (H - B + 25) +
+          '" font-size="8.5" fill="' + muted + '" text-anchor="' +
+          labelLayout.dueAnchor + '">' + dueRel + '</text>');
     }
     var proj = segments.filter(function(s){ return s.kind === 'projected'; });
-    if (proj.length) {
+    if (proj.length && labelLayout.showProjected) {
       var lastP = proj[proj.length - 1];
       svg += '<text x="' + (W - Rr) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
         muted + '" text-anchor="end">+' + lastP.intervalDays + ' ngày</text>' +
@@ -1267,9 +1308,10 @@
       '">Khả năng nhớ dự kiến (trục dọc rút gọn ' + Math.round(yMin * 100) + '–100%)</text></svg>';
     host.innerHTML = svg;
     var pastCount = segments.filter(function(s){ return s.kind === 'past'; }).length;
-    note.innerHTML = pastCount
-      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt; lịch thật tính theo trí nhớ từng lần chấm, không cố định.'
-      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt; phần quá khứ thật chỉ có khi bảng lịch sử chấm đã lưu vào live.';
+    note.innerHTML = (pastCount
+      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt. '
+      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt. ') +
+      'Mốc Đến hạn theo lịch ôn làm tròn ngày; đường cong dùng độ bền thật nên khả năng nhớ tại mốc có thể quanh 90%.';
   }
   function renderMiniForm(){
     var form = document.getElementById('miniForm');

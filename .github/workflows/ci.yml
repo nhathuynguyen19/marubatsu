@@ -89,7 +89,11 @@ jobs:
           tests/test_known_repeat_before_due_fsrs_regression.py
           tests/test_study_reload_graded_return.py
           tests/test_study_request_dedupe_362_regression.py
-          tests/test_due_retrievability_unified.py
+          tests/test_due_fsrs_unified_regression.py tests/test_due_retrievability_unified.py tests/test_yobimasu_due_chart_filter_regression.py
+          tests/test_chart_now_due_alignment.py
+          tests/test_home_guest_hero_a_regression.py
+          tests/test_unknown_due_grade_label_regression.py
+          tests/test_half_due_grade_label_regression.py
           tests/test_progress_stats_order_regression.py
           tests/test_study_card_klee_one_regression.py
           tests/test_klee_fout_next_preload_regression.py

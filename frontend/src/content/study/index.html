@@ -1649,7 +1649,10 @@
       var tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
       var dueDay = dueDate ? new Date(dueDate) : null;
       if (dueDay) dueDay.setHours(0, 0, 0, 0);
-      setText("topInfoDue", !dueDay ? "—" : dueDay <= today ? "Hôm nay" :
+      setText("topInfoDue", !dueDay ? "—" : dueMs <= Date.now() ? "Đã đến hạn" :
+        dueDay.getTime() === today.getTime() ? "Hôm nay · " +
+          String(dueDate.getHours()).padStart(2, "0") + ":" +
+          String(dueDate.getMinutes()).padStart(2, "0") :
         dueDay.getTime() === tomorrow.getTime() ? "Ngày mai" :
         fmtTopDate(dueDate));
     } else setText("topInfoDue", "—");
