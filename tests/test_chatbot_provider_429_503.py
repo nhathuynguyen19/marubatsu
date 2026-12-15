@@ -129,9 +129,10 @@ console.log(JSON.stringify({
   note0: c.keptToolResultsNote(0, 0, 503),
 }));
 """)
-    assert "Đã dùng 1 công cụ" in out["summary"]
+    # 22:29 15/12: summary Suy nghi khong ghi cong cu (tool drop rieng).
+    assert "công cụ" not in out["summary"]
     assert "503" in out["summary"]
-    assert "Đã dùng 2 công cụ" in out["summary2"]
+    assert "công cụ" not in out["summary2"]
     assert "429" in out["summary2"]
     assert "4 kết quả" in out["note"]
     assert "vẫn giữ" in out["note"]
