@@ -316,6 +316,16 @@ class RankingAllOut(BaseModel):
     lifetime: RankingOut
 
 
+def _clean_foundation_level(value):
+    # Service strip + upper level (a1 -> A1, toan khoang trang ->
+    # None) va loc doc cung vay (#823); schema Literal chan 422
+    # truoc khi toi service neu khong chuan hoa cung dang o day.
+    # Khoang trang ben trong/fullwidth/sai that van loi Literal.
+    if isinstance(value, str):
+        return value.strip().upper() or None
+    return value
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
@@ -329,6 +339,10 @@ class FoundationIn(BaseModel):
     level: Literal["A1", "A2"] | None = None
     sort_order: _SortOrder = 0
     search_keywords: str | None = Field(default=None, max_length=10000)
+
+    _level_clean = field_validator("level", mode="before")(
+        classmethod(lambda cls, v: _clean_foundation_level(v))
+    )
 
 
 class FoundationUpdateIn(BaseModel):
@@ -347,6 +361,10 @@ class FoundationUpdateIn(BaseModel):
     sort_order: _SortOrder | None = None
     search_keywords: str | None = Field(default=None, max_length=10000)
     is_deleted: bool | None = None
+
+    _level_clean = field_validator("level", mode="before")(
+        classmethod(lambda cls, v: _clean_foundation_level(v))
+    )
 
 
 class FoundationOut(_Out):
