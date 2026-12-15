@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CustomWord, GradeHistory, LearningProgress, Word
@@ -160,26 +161,36 @@ class DefaultGradingService(ServiceBase):
         client_event_id: str | None = None,
         source: str = "study_card",
     ) -> LearningProgress:
-        word = await self._words.get_by_id(word_id)
-        if word is None:
-            raise NotFoundError(f"không có từ Kho {word_id}")
-        existing = await self._progress.get_by_user_word(
-            user_id, word_id, for_update=True
-        )
-        return await self._grade(
-            user_id=user_id,
-            existing=existing,
-            grade=grade,
-            difficulty=difficulty,
-            stability=stability,
-            now=now,
-            word_id=word_id,
-            word_deleted=bool(getattr(word, "is_deleted", False)),
-            client_event_id=client_event_id,
-            source=source,
-            written_form_snapshot=word.written_form,
-            reading_snapshot=word.reading,
-        )
+        # Race chấm lần đầu / cùng client_event_id: chưa có dòng
+        # tiến độ thì for_update không khóa được gì, hai máy cùng
+        # insert -> người thua IntegrityError. _grade đã rollback;
+        # thử lại đúng một lần, đọc lại dòng người thắng để dedupe
+        # event / chống spam trước hạn quyết như đường thường.
+        for attempt in range(2):
+            word = await self._words.get_by_id(word_id)
+            if word is None:
+                raise NotFoundError(f"không có từ Kho {word_id}")
+            existing = await self._progress.get_by_user_word(
+                user_id, word_id, for_update=True
+            )
+            try:
+                return await self._grade(
+                    user_id=user_id,
+                    existing=existing,
+                    grade=grade,
+                    difficulty=difficulty,
+                    stability=stability,
+                    now=now,
+                    word_id=word_id,
+                    word_deleted=bool(getattr(word, "is_deleted", False)),
+                    client_event_id=client_event_id,
+                    source=source,
+                    written_form_snapshot=word.written_form,
+                    reading_snapshot=word.reading,
+            )
+            except IntegrityError:
+                if attempt == 1:
+                    raise
 
     async def grade_custom_word(
         self,
@@ -193,27 +204,35 @@ class DefaultGradingService(ServiceBase):
         client_event_id: str | None = None,
         source: str = "study_card",
     ) -> LearningProgress:
-        custom = await self._custom_words.get_by_id(custom_word_id)
-        if custom is None:
-            raise NotFoundError(f"không có từ tự tạo {custom_word_id}")
-        if custom.user_id != user_id:
-            raise ForbiddenError("từ tự tạo này không phải của user")
-        existing = await self._progress.get_by_user_custom_word(
-            user_id, custom_word_id, for_update=True
-        )
-        return await self._grade(
-            user_id=user_id,
-            existing=existing,
-            grade=grade,
-            difficulty=difficulty,
-            stability=stability,
-            now=now,
-            custom_word_id=custom_word_id,
-            client_event_id=client_event_id,
-            source=source,
-            written_form_snapshot=custom.written_form,
-            reading_snapshot=custom.reading,
-        )
+        # Race như grade_word: thử lại một lần sau IntegrityError.
+        for attempt in range(2):
+            custom = await self._custom_words.get_by_id(custom_word_id)
+            if custom is None:
+                raise NotFoundError(
+                    f"không có từ tự tạo {custom_word_id}"
+                )
+            if custom.user_id != user_id:
+                raise ForbiddenError("từ tự tạo này không phải của user")
+            existing = await self._progress.get_by_user_custom_word(
+                user_id, custom_word_id, for_update=True
+            )
+            try:
+                return await self._grade(
+                    user_id=user_id,
+                    existing=existing,
+                    grade=grade,
+                    difficulty=difficulty,
+                    stability=stability,
+                    now=now,
+                    custom_word_id=custom_word_id,
+                    client_event_id=client_event_id,
+                    source=source,
+                    written_form_snapshot=custom.written_form,
+                    reading_snapshot=custom.reading,
+            )
+            except IntegrityError:
+                if attempt == 1:
+                    raise
 
     async def list_grade_history(
         self,
