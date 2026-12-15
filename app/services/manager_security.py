@@ -278,8 +278,18 @@ class ManagerSecurityService:
         self.session = session
 
     async def _credential(self, user_id: UUID,
-                          create: bool = False) -> UserTotpCredential | None:
-        row = await self.session.get(UserTotpCredential, user_id)
+                          create: bool = False,
+                          for_update: bool = False
+                          ) -> UserTotpCredential | None:
+        if for_update:
+            # Race replay 2FA: khóa dòng + nạp trạng thái người
+            # thắng đã commit (last_used_step/pending/đếm lần sai)
+            # trước khi kiểm mã dùng-một-lần.
+            row = await self.session.get(
+                UserTotpCredential, user_id,
+                with_for_update=True, populate_existing=True)
+        else:
+            row = await self.session.get(UserTotpCredential, user_id)
         if row is None and create:
             row = UserTotpCredential(user_id=user_id)
             self.session.add(row)
@@ -337,7 +347,7 @@ class ManagerSecurityService:
         }
 
     async def enroll_confirm(self, user: User, code: str) -> dict:
-        cred = await self._credential(user.id)
+        cred = await self._credential(user.id, for_update=True)
         if cred is None or not cred.pending_ciphertext:
             raise ValidationError("Chưa bắt đầu bật 2FA.")
         if _aware(cred.pending_expires_at) and _aware(
@@ -412,7 +422,7 @@ class ManagerSecurityService:
 
     async def _verify_code(self, user: User, code: str) -> bool:
         """TOTP hoặc recovery code; True nếu là step-up thật."""
-        cred = await self._credential(user.id)
+        cred = await self._credential(user.id, for_update=True)
         if cred is None or not cred.enabled_at or not cred.secret_ciphertext:
             raise StepUpRequiredError(
                 "Chưa bật 2FA — bật 2FA trước khi vào quản lý."
