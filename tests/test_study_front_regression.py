@@ -287,7 +287,8 @@ def test_listen_bubble_beside_always_visible_copy():
         copy_btn = s.index('id="copyWordBtn"')
         panel = s.index('id="answerPanel"')
         assert face < cluster < listen < copy_btn < panel, f
-        row2 = s[s.index('id="studyToolbarRow2"'):s.index('id="writeGrid"')]
+        # The tren B: row2 nam trong Cai dat the tren, truoc the hoc
+        row2 = s[s.index('id="studyToolbarRow2"'):s.index('id="studyCard"')]
         assert 'id="listenBtn"' not in row2, f
         assert s.count('id="listenBtn"') == 1, f
         # vung bam 44px, bong hien thi nho 36px
@@ -526,8 +527,9 @@ def test_toolbar_row1_without_redundant_lesson_info_span():
         assert 'id="lessonLink"' not in s, f
         assert "lessonLink" not in s, f
         assert "linkHomeLesson" not in s, f
-        row = s[s.index('id="studyToolbarRow1"'):]
-        row = row[:row.index('id="studyMainGrid"')]
+        # The tren B (Chu tich chon 03:24 15/12/2026): counter/trang thai
+        # o thanh tom tat, chip bai/Hang doi/Minimal trong Cai dat the tren.
+        top = s[s.index('id="todayStats"'):s.index('id="studyCard"')]
         for marker in (
             'id="lessonBadge"',
             'id="deckFilterLabel"',
@@ -537,10 +539,10 @@ def test_toolbar_row1_without_redundant_lesson_info_span():
             'id="wordCounter"',
             'id="gradeStatus"',
         ):
-            assert marker in row, (f, marker)
-        assert row.index('id="lessonBadge"') < row.index('id="deckFilterLabel"'), f
-        assert row.index('id="deckFilterLabel"') < row.index('id="minimalToggle"'), f
-        assert row.index('id="minimalToggle"') < row.index('id="wordCounterStatus"'), f
+            assert marker in top, (f, marker)
+        assert top.index('id="wordCounterStatus"') < top.index('id="studyToolbarRow1"'), f
+        assert top.index('id="lessonBadge"') < top.index('id="deckFilterLabel"'), f
+        assert top.index('id="deckFilterLabel"') < top.index('id="minimalToggle"'), f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     assert "CACHE = 'marubatsu-__BUILD__'" in gen_sw
 
