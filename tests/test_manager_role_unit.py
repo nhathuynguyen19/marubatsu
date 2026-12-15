@@ -78,3 +78,30 @@ def test_migration_v41_chain_and_groups():
     text = path.read_text()
     assert "ciphertext" in text  # audit che pending_ciphertext
     assert "role IN ('user', 'manager', 'admin')" in text
+
+
+def test_trusted_device_cookie_path_sent_to_admin_alias():
+    """Regression QA tích hợp thật 15/12/2026: UI gọi GET
+    /admin/session (alias) để máy tin cậy tự mở phiên; cookie đặt
+    path=/manager thì trình duyệt không gửi tới /admin/* nên
+    'Nhớ máy này' không bao giờ hoạt động qua UI thật (TestClient
+    cookie dict bỏ qua path nên exact-sequence cũ không bắt được).
+    Cookie phải path=/ như cookie phiên quản lý."""
+    from types import SimpleNamespace
+
+    from fastapi import Response
+
+    from app.routers.manager import _set_cookies
+
+    response = Response()
+    request = SimpleNamespace(url=SimpleNamespace(scheme="https"))
+    _set_cookies(response, request,
+                 {"session_token": "s", "trusted_token": "t"})
+    cookies = [v for k, v in response.raw_headers
+               if k.lower() == b"set-cookie"]
+    trusted = [c.decode() for c in cookies
+               if c.startswith(b"marubatsu_trusted_device=")]
+    assert len(trusted) == 1
+    assert "Path=/;" in trusted[0] or trusted[0].rstrip().endswith("Path=/")
+    assert "HttpOnly" in trusted[0]
+    assert "SameSite=strict" in trusted[0].lower().replace("samesite", "SameSite") or "samesite=strict" in trusted[0].lower()
