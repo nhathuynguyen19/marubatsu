@@ -31,7 +31,7 @@ def test_write_card_clean_only_grid():
             assert token not in s, (f, token)
         # Tên vùng cho trình đọc màn hình + status báo lỗi còn, role=status
         assert 'aria-label="Luyện viết"' in s, f
-        assert 'id="writeStatus" role="status"' in s, f
+        assert 'id="writeStatus" data-notify-dismissible role="status"' in s, f
         # Lưới bỏ mt-5, padding thẻ viết 12px
         assert '<div id="writeGrid">' in s, f
         assert "#writeCol { min-width: 0; margin-top: 14px; padding: 12px" in s, f
@@ -93,7 +93,7 @@ def test_requeue_note_gap_reduced_live_region_kept():
         assert "line-height: 18px;" in s, f
         assert "@media (max-width: 1023px) { #requeueNote { min-height: 36px; } }" in s, f
         assert "#requeueBarWrap { height: 5px; border-radius: 999px; margin-top: 6px;" in s, f
-        assert 'id="requeueNote" role="status" aria-live="polite"' in s, f
+        assert 'id="requeueNote" data-notify-dismissible role="status" aria-live="polite"' in s, f
 
 
 def test_regression_wired_into_ci():

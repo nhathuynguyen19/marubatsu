@@ -143,4 +143,4 @@ def test_sync_interrupted_by_deploy_reload_resumes_and_defers_sw_reload():
     assert "syncVersionCheck" in auth and "location.reload()" in auth
     # SW moi khong reload cat ngang sync dang chay.
     assert "isSyncing" in swreg
-    assert "sẽ tải lại sau khi đồng bộ xong" in swreg
+    assert "Bản mới sẽ tải lại sau đồng bộ" in swreg
