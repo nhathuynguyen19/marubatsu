@@ -27,7 +27,7 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.c4eea6972401.js" defer></script>
+<script src="assets/layout.1135dc52584e.js" defer></script>
 <title>Marubatsu · Học từ vựng</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -39,7 +39,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.632e735e70cb.css">
+<link rel="stylesheet" href="assets/app.f8d1cc89cf57.css">
 <meta name="referrer" content="no-referrer">
 <style>
   /* Ô lưới viết (Chủ tịch 11/12): tăng rõ rệt từ 140px, cỡ theo bề rộng
@@ -51,7 +51,7 @@
     border-color: #E5E7EB; box-shadow: none; }
   .dark #studyCard { background: #1A1A1A; border-color: #2A2A2A; }
   /* Tieu de Hoc tu vung: mau tuong minh sang/toi. */
-  #studyPageTitle { font-family: 'Fraunces', serif; font-size: 28px; line-height: 1.2; font-weight: 600; color: #111827; }
+  #studyPageTitle { font-size: 28px; line-height: 1.2; font-weight: 800; color: #111827; }
   #studyPageDesc { margin-top: 4px; font-size: 15px; color: #6B7280; }
   .dark #studyPageTitle { color: #F9FAFB; }
   .dark #studyPageDesc { color: #9CA3AF; }
@@ -84,17 +84,6 @@
      tu ke tiep. Giu cho thi nut Tiep dung yen ca ba co. */
   #gradeRow.hidden { visibility: hidden; pointer-events: none; }
   .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
-  .grade-btn[aria-disabled="true"] { opacity:.48; filter:saturate(.55); cursor:not-allowed; }
-  #gradeLockRow { display:flex; align-items:center; gap:8px; min-height:44px; margin-top:6px; }
-  #gradeLockNote { flex:1; font-size:12.5px; color:#6B7280; margin:0; }
-  .dark #gradeLockNote { color:#9CA3AF; }
-  #gradeRollback { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:#6B7280; cursor:pointer; border-radius:10px; font-size:20px; }
-  #gradeRollback:hover { background:#EEF2F8; color:#243A61; }
-  .dark #gradeRollback { color:#9CA3AF; } .dark #gradeRollback:hover { background:#26344D; color:#DCE7F5; }
-  #gradeRollbackConfirm.hidden { display:none; }
-  #gradeRollbackConfirm { display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:6px; }
-  #gradeRollbackConfirm button { min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid #D1D5DB; background:transparent; font-weight:700; cursor:pointer; }
-  .dark #gradeRollbackConfirm button { border-color:#3A3A3A; color:#F5F5F5; }
   .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
      #7DD3A7 nen #17352A vien #3F8F6B nut #9FE3BD; 50-50 #E7C46A/
@@ -135,6 +124,8 @@
     .grade-btn svg { display: none; }
     #nextWord { flex: 0 0 auto; height: 34px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
     #studyButtonRow .btn-row-spacer { display: none; }
+    .grade-btn.grade-half .grade-label { display: none; }
+    .grade-btn.grade-half .grade-label-short { display: inline; }
     #nextWord .next-label { display: none; }
     #nextWord .next-label-short { display: inline; }
   }
@@ -301,6 +292,7 @@
      khong bi cat chu; toggle/dropdown thu gon cho thoang hang. */
   @media (max-width: 767px) {
     #shelfTitle .course-prefix-sep, #shelfTitle .course-code { display: none; }
+    #multiSelectToggle { padding: 6px 8px; font-size: 12.5px; }
     #bookshelfCard .dropdown-btn { min-width: 0; padding-left: 8px; padding-right: 8px; }
   }
   /* (anh 12:54, hinh duyet) status cham ben canh bo dem "Tu x / y": chua
@@ -355,8 +347,12 @@
   .dark #reviewScheduleBtn:focus-visible { outline-color: #8AA6D6; }
   #reviewScheduleBtn .rs-chev { font-size: 15px; line-height: 1; opacity: .75; }
   body.study-minimal #reviewScheduleBtn { display: none; }
-  #reviewScheduleModal { position: fixed; inset: 0; margin: 0; z-index: 95; display: none;
-    align-items: end; justify-items: center; padding: 10px;
+  /* margin: 0 bat buoc: modal la con cua main.space-y-4/5 nen space-y
+     cong margin-top 16/20px, backdrop fixed inset 0 tut xuong ho dai
+     tren/header + vet lech canh sidebar (Chu tich bao 02:44 15/12).
+     z 95 tren sidebar 30/tabbar 50/bong bong chatbot 85. */
+  #reviewScheduleModal { position: fixed; inset: 0; margin: 0; z-index: 95;
+    display: none; align-items: end; justify-items: center; padding: 10px;
     background: rgba(15,23,42,.52); }
   #reviewScheduleModal.open { display: grid; }
   @media (min-width: 768px) { #reviewScheduleModal { align-items: center; } }
@@ -434,20 +430,22 @@
      hang chinh (khong ca hai), romaji/nghia o duoi. Hang cham ngay
      duoi the doc, tren vung viet (desktop/mobile, Minimal van hien). */
   /* Hang co dinh (ban Hoc cuoi 11/12): panel dap an luon chiem cho —
-     hang chu/doc, romaji, vung nghia co chieu cao toi
+     hang chu/doc, romaji, nhan NGHIA, vung nghia co chieu cao toi
      thieu co dinh; chua hien thi romaji/nghia la … mo + duong manh,
      giu/bam/cham ngoai Da thuoc khong xe dich nut cham/vung viet. */
   /* Can giua panel dap an moi che do (Chu tich 12/12: chua thay can
-     giua o #answerPanel) — romaji/nghia/placeholder …
+     giua o #answerPanel) — romaji/nhan NGHIA/nghia/placeholder …
      deu dung tam the, sang/toi, desktop/mobile, Minimal hay khong;
      hang co dinh giu nguyen nen khong nhay khi hien/an. */
   #answerPanel { display: grid; grid-template-columns: minmax(0,1fr);
     gap: 6px; margin-top: 10px; align-items: start;
     text-align: center; justify-items: center; }
   .word-form-row { min-height: 58px; }
+  .answer-label { min-height: 16px; }
   .answer-romaji-row { min-height: 24px; }
   .answer-meaning-row { min-height: 64px; align-items: flex-start; }
-  /* Chua hien: romaji/nghia chi la … mo; noi dung that da bi xoa
+  /* Chua hien: romaji/nghia chi la … mo + duong manh tren vung nghia
+     (border-top cua .answer-meaning-col); noi dung that da bi xoa
      khoi DOM trong renderReadingLine, chieu cao hang duoc giu bang
      min-height do tu noi dung that truoc khi xoa (cung frame, khong
      ve ra man hinh) nen giu/bam/cham khong xe dich. */
@@ -455,6 +453,12 @@
   #answerPanel.answer-hidden #answerMeaning { color: #C4C9D1; }
   .dark #answerPanel.answer-hidden #answerRomaji,
   .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
+  .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
+  .dark .answer-meaning-col { border-top-color: #2A2A2A; }
+  .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: #6B7280; margin-bottom: 2px;
+    text-align: center; }
+  .dark .answer-label { color: #9CA3AF; }
   .answer-romaji-row, .answer-meaning-row {
     display: flex; align-items: center; justify-content: center;
     gap: 8px; min-width: 0; width: 100%; text-align: center; }
@@ -467,6 +471,8 @@
     border-radius: 0; display: flex; flex-direction: column;
     justify-content: flex-start; align-items: center;
     min-width: 0; width: 100%; text-align: center; }
+  .answer-meaning-col .answer-label { color: #6B7280; }
+  .dark .answer-meaning-col .answer-label { color: #9CA3AF; }
   #answerMeaning { font-size: 24px; font-weight: 800; line-height: 1.3; color: #1F2937; }
   .dark #answerMeaning { color: #F3F4F6; }
   @media (max-width: 767px) {
@@ -508,12 +514,7 @@
      gian theo be rong the (clamp vw), khong cot hep ep xuong hang. */
   #studyMainGrid { display: block; margin-top: 0; }
   #studyMainGrid #wordFace { margin-top: 0; }
-  /* The viet sach chi luoi (Chu tich 15/12): bo dong noi/tieu de/chip,
-     padding 12px, giu the rieng duoi the hoc + id #writeCol. */
-  #writeCol { min-width: 0; margin-top: 14px; padding: 12px; background: #FCFCFC;
-    border: 1px solid #E5E7EB; box-shadow: none; }
-  .dark #writeCol { background: #1A1A1A; border-color: #2A2A2A; }
-  #writeCol.hidden { display: none; }
+  #writeCol { min-width: 0; margin-top: 14px; padding: 12px 0; }
   #writeCol #studyToolbarRow2 { margin-top: 0; }
   /* Cach viet/cach doc the hoc: Klee One 600 that (Chu tich chon E
      01:20 15/12/2026, dang kyokasho gan sach giao khoa, de nho mat
@@ -523,7 +524,7 @@
     font-weight: 600; letter-spacing: .01em;
     font-size: clamp(36px, 9vw, 46px); line-height: 1.3;
     overflow-wrap: anywhere; word-break: normal; flex: 0 1 auto;
-    text-align: center; text-wrap: balance; }
+    text-align: center; }
   /* Bam chu kanji mo modal dung chung (Chu tich 10:25-10:38 13/12):
      moi chu kanji CO du lieu la mot button rieng gach cham ho phach,
      vung cham >=44px; chu khong du lieu/kana giu chu thuong thuoc
@@ -721,19 +722,6 @@
   .dark .status-dot--bad { background-color: #FCA5A5; }
   .dark .status-dot--forgotten { background-color: #D8B4FE; }
   #cardCornerActions > * { flex: 0 0 auto; }
-  /* Neu cum co them nut thu ba (gop y ngu canh tren dev) thi tang
-     du phong doi xung de tu dai khong chui duoi cum; ban chi hai
-     nut Nghe/Copy giu du phong 96px o tren. */
-  @media (min-width: 640px) and (max-width: 1023px) {
-    #wordFace:has(> #cardCornerActions > .fb-ctx-btn) .word-form-row {
-      padding-left: 142px; padding-right: 142px; }
-  }
-  /* Mobile cum ba nut rong 136px: du phong doi xung ep tu ngan
-     xuong hang doc, nen hang tu xuong duoi cum, giua the nhu cu. */
-  @media (max-width: 639px) {
-    #wordFace:has(> #cardCornerActions > .fb-ctx-btn) .word-form-row {
-      padding: 48px 16px 0; }
-  }
   .card-bubble-btn { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex;
     align-items: center; justify-content: center; border: none; background: transparent;
     cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -831,10 +819,10 @@
   .dark .study-tour-dot { background: #4B5563; }
   .study-tour-dot.active { background: #16A34A; width: 20px; }
   #studyTourBtns { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-  #studyTourSkip { font-size: 13px; font-weight: 600; color: #6B7280; padding: 8px 4px; }
+  #studyTourSkip { font-size: 13px; font-weight: 600; color: #6B7280; padding: 8px 10px; min-height: 44px; }
   .dark #studyTourSkip { color: #9CA3AF; }
   #studyTourBack, #studyTourNext { border-radius: 10px; padding: 8px 14px;
-    font-size: 13px; font-weight: 700; }
+    font-size: 13px; font-weight: 700; min-height: 44px; }
   #studyTourBack { border: 1px solid #D1D5DB; color: #374151; }
   .dark #studyTourBack { border-color: #3A3A3A; color: #D1D5DB; }
   #studyTourBack:disabled { opacity: .35; }
@@ -842,7 +830,8 @@
   #multiSelectBar.tour-preview { display: flex !important; }
   #studyTourReplay { flex: none; margin-top: 4px; border-radius: 999px;
     border: 1px solid #3F8F6B; background-color: #17352A; color: #9FE3BD;
-    padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap;
+    min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   #studyTourReplay:hover { background-color: #1F4636; }
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
@@ -899,21 +888,21 @@
      luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
      hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
 <!-- z-index inline: class z-[90] khong co trong app.css da build (tailwind content khong quet partials) nen modal tung bi sach/header/bottomnav de len (13/12). -->
-<div id="feedbackModal" style="z-index:90" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+<div id="feedbackModal" style="z-index:90" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" aria-describedby="feedbackDesc">
   <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
     <div class="flex items-start justify-between gap-3">
       <p id="feedbackTitle" class="font-semibold text-lg">Góp ý / Báo lỗi</p>
-      <button id="feedbackClose" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
+      <button id="feedbackClose" type="button" style="width:44px;height:44px;border-radius:999px" class="shrink-0 inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
     </div>
-    <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
+    <p id="feedbackDesc" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
     <div id="feedbackContextChip" class="hidden mt-3 items-center gap-2 rounded-full bg-[#E8EDF5] dark:bg-[#223252] text-[#2F4B7C] dark:text-[#9DB8E8] pl-3 pr-1 py-1 text-xs font-semibold max-w-full">
       <span id="feedbackContextLabel" class="truncate"></span>
-      <button id="feedbackContextClear" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
+      <button id="feedbackContextClear" type="button" style="width:44px;height:44px;border-radius:999px" class="shrink-0 inline-flex items-center justify-center hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
     </div>
     <form id="feedbackForm" class="mt-4 space-y-3">
       <div>
         <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
-        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm">
+        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-base md:text-sm">
           <option value="other">Góp ý chung</option>
           <option value="bug">Báo lỗi</option>
           <option value="suggestion">Đề xuất tính năng</option>
@@ -923,29 +912,29 @@
       </div>
       <div>
         <label for="feedbackMessage" class="block text-sm font-medium mb-1">Nội dung góp ý</label>
-        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm resize-y"></textarea>
+        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" aria-describedby="feedbackError" aria-invalid="false" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-base md:text-sm resize-y"></textarea>
       </div>
-      <p id="feedbackError" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
+      <p id="feedbackError" role="alert" aria-live="assertive" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
       <div class="flex gap-2 justify-end pt-1">
-        <button id="feedbackCancel" type="button" class="h-10 px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
-        <button id="feedbackSubmit" type="submit" class="h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
+        <button id="feedbackCancel" type="button" class="min-h-[44px] px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
+        <button id="feedbackSubmit" type="submit" class="min-h-[44px] px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
       </div>
     </form>
-    <div id="feedbackSuccess" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+    <div id="feedbackSuccess" role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
       <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
     </div>
   </div>
 </div>
-  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
+  <div class="flex-1 flex flex-col min-w-0">
 <header id="appHeader" class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
-    <button id="collapseBtn" type="button" class="square-icon-btn-40 hidden lg:flex items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+    <button id="collapseBtn" type="button" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
     <a href="/" aria-label="Về trang chủ"><img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" width="64" height="64" class="md:hidden w-9 h-9 shrink-0"></a>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <button id="themeToggleMobile" type="button" class="round-icon-btn-40 md:hidden flex items-center justify-center border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
@@ -994,7 +983,7 @@
         <p id="multiSelectGuide">
           <span class="multi-guide-desktop">Bấm một bài học ngay · Giữ Ctrl để chọn nhiều bài · Shift để chọn một dãy</span>
           <span class="multi-guide-mobile">Bấm một bài học ngay · Chọn nhiều rồi chạm các bài</span>
-          <button type="button" id="multiSelectHintClose" class="round-icon-btn-40 hidden inline-flex items-center justify-center" aria-label="Đóng gợi ý">✕</button>
+          <button type="button" id="multiSelectHintClose" class="hidden" aria-label="Đóng gợi ý">✕</button>
         </p>
         <div id="multiSelectBarSlot">
           <div id="multiSelectBar">
@@ -1204,6 +1193,7 @@
               <span id="answerRomaji" class="min-w-0">…</span>
             </div>
             <div class="answer-meaning-col">
+              <p class="answer-label">Nghĩa</p>
               <div class="answer-meaning-row" id="answerMeaningRow">
                 <span id="answerMeaning" class="min-w-0">…</span>
               </div>
@@ -1213,49 +1203,35 @@
           <p id="requeueNote" role="status" aria-live="polite"></p>
           <p id="cardFlipHint"><span id="cardFlipHintText">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</span><button type="button" id="cardFlipHintDismiss" aria-label="Tắt gợi ý lật thẻ vĩnh viễn" title="Tắt gợi ý này vĩnh viễn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></p>
         </div>
-        <!-- Hang nut hoc: mot hang nut nho — ‹ trai cung; cham trai
-             sang phai Chua thuoc, Thuoc 50-50, Da thuoc (Chu tich
-             dao lai 13/12); Tu tiep theo phai cung. Desktop nhom
-             cham/next le phai, dien thoai hang can giua rut 50-50/Tiep.
-             Tu da tung thuoc (ever_known): chi Quen/Thuoc, an 50-50 —
-             updateGradeButtons doi nhan + an/hien theo tung tu, thu tu
-             DOM/focus/aria giu nguyen Chua/Quen truoc, Thuoc sau. -->
+        <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
+             nho — ‹ trai cung; Thuoc 50-50, Da thuoc giua, Chua thuoc
+             phai; Tu tiep theo phai cung. Desktop nhom cham/next le
+             phai, dien thoai hang can giua rut 50-50/Tiep. Tu da tung
+             thuoc (ever_known): chi Quen/Thuoc, an 50-50 —
+             updateGradeButtons doi nhan + an/hien theo tung tu. -->
         <div id="studyButtonRow">
           <button type="button" id="prevWord" aria-label="Từ trước" title="Từ trước" class="rounded-lg font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-40">‹</button>
           <div class="btn-row-spacer"></div>
           <div id="gradeRow">
-            <button type="button" class="grade-btn grade-again flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Chưa thuộc" aria-label="Chưa thuộc">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              <span class="grade-label">Chưa thuộc</span>
-            </button>
-            <button type="button" class="grade-btn grade-half flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Thuộc 50-50" aria-label="Thuộc 50-50">
+            <button type="button" class="grade-btn grade-half flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Thuộc 50-50">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/><path d="m15.5 8.5-7 7"/></svg>
-              <span class="grade-label">50/50</span>
+              <span class="grade-label">Thuộc 50-50</span><span class="grade-label-short">50-50</span>
             </button>
-            <button type="button" class="grade-btn grade-known grade-selected flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Đã thuộc" aria-label="Đã thuộc">
+            <button type="button" class="grade-btn grade-known grade-selected flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Đã thuộc">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
               <span class="grade-label">Đã thuộc</span>
+            </button>
+            <button type="button" class="grade-btn grade-again flex items-center justify-center gap-1.5 rounded-lg font-semibold border" data-grade="Chưa thuộc">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <span class="grade-label">Chưa thuộc</span>
             </button>
           </div>
           <button type="button" id="nextWord" class="rounded-lg font-semibold bg-brand-soft dark:bg-[#2A3448] text-brand dark:text-white hover:brightness-105 disabled:opacity-40"><span class="next-label">Từ tiếp theo →</span><span class="next-label-short">Tiếp ›</span></button>
         </div>
 
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
-        <div id="gradeLockRow">
-          <p id="gradeLockNote" role="status" aria-live="polite"></p>
-          <button type="button" id="gradeRollback" class="hidden" aria-label="Hoàn tác lần chấm gần nhất" title="Hoàn tác lần chấm gần nhất">↩</button>
-        </div>
-        <div id="gradeRollbackConfirm" class="hidden">
-          <span>Xóa lần chấm gần nhất và chấm lại?</span>
-          <button type="button" id="gradeRollbackYes">Hoàn tác</button>
-          <button type="button" id="gradeRollbackNo">Hủy</button>
-        </div>
-        </div>
-        <div id="copyToast" role="status" aria-live="polite"></div>
-      </section>
 
-      <!-- The viet sach chi luoi ben duoi the hoc (Chu tich 15/12). -->
-      <section id="writeCol" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm" aria-label="Luyện viết">
+          <div id="writeCol" role="region" aria-label="Luyện viết">
         <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
         <!-- Lưới viết (ý 15 — sửa 10/12 theo kiểm live: không còn cap
              760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
@@ -1263,6 +1239,12 @@
           <div id="wgrid"></div>
           <p id="writeStatus" role="status" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
         </div>
+
+
+
+          </div>
+        </div>
+        <div id="copyToast" role="status" aria-live="polite"></div>
 
       </section>
 
@@ -1278,7 +1260,7 @@
       </section>
 
       <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
-      <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle">
+      <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle" aria-describedby="studyTourStepLabel studyTourBody">
         <div id="studyTourSpot"></div>
         <div id="studyTourCard">
           <div id="studyTourArrow"></div>
@@ -1286,6 +1268,7 @@
           <h3 id="studyTourTitle">Chọn khóa học</h3>
           <p id="studyTourBody"></p>
           <div id="studyTourDots" aria-hidden="true"></div>
+          <p id="studyTourLive" class="sr-only-label" role="status" aria-live="polite"></p>
           <div id="studyTourBtns">
             <button type="button" id="studyTourSkip">Bỏ qua</button>
             <button type="button" id="studyTourBack">Quay lại</button>
@@ -1321,7 +1304,7 @@
 </div>
 <nav id="bottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
   <div class="grid grid-cols-4 gap-1">
-    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></button>
+    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="studySubMenu" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl bg-[#E3E9F2] dark:bg-[#2F4B7C] text-[#2F4B7C] dark:text-white font-semibold"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px]">Học</span></button>
     <a href="/lookup" data-nav="lookup" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
     <a href="/add-words" data-nav="add-words" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
     <a href="/ranking" data-nav="ranking" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Xếp hạng</span></a>
@@ -1331,38 +1314,38 @@
        Xep hang la tab cap chinh thay Chatbot, chatbot mo bang bong bong GIF;
        bam tab Hoc thi hien ben tren nut Hoc; bam 1 muc thi toi do. An mac dinh; layout.js bat/tat. -->
   <div id="studySubMenu" class="hidden absolute left-2 bottom-full mb-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg py-1" role="menu" aria-label="Chọn mục Học">
-    <a href="/study" aria-current="page" data-nav="vocab" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
-    <a href="/grammar" data-nav="grammar" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
-    <a href="/foundations" data-nav="foundations" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
-    <a href="/kanji" data-nav="kanji" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg>Kanji</a>
-    <a href="/kana" data-nav="kana" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>Bảng chữ cái</a>
+    <a href="/study" aria-current="page" data-nav="vocab" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
+    <a href="/grammar" data-nav="grammar" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
+    <a href="/foundations" data-nav="foundations" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
+    <a href="/kanji" data-nav="kanji" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg>Kanji</a>
+    <a href="/kana" data-nav="kana" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>Bảng chữ cái</a>
   </div>
-  <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
+  <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.0d51f7fe544b.js" defer></script>
-<script src="assets/pull-refresh.d80be9ffa44c.js" defer></script>
-<script src="assets/offline-data.a5c6c7457020.js" defer></script>
-<script src="assets/chatbot.01b83d35c031.js" defer></script>
+<script src="assets/offline-data.548d54ca52f5.js" defer></script>
+<script src="assets/chatbot.b92cf81ddc61.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.9c3b1edefcc2.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.db70e9968d6c.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
-<div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-label="Giải nghĩa chữ Kanji">
+<div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-labelledby="kanjiModalChar" aria-describedby="kanjiModalMeaning kanjiModalMeta">
   <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
-    <button id="kanjiModalClose" type="button" aria-label="Đóng" class="round-icon-btn absolute top-3 right-3 inline-flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
+    <button id="kanjiModalClose" type="button" aria-label="Đóng" style="width:44px;height:44px" class="round-icon-btn absolute top-2 right-2 inline-flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
-    <p id="kanjiModalChar" class="font-jp text-5xl font-bold pr-8"></p>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalChar" class="font-jp text-5xl font-bold flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalChar" aria-label="Sao chép chữ" title="Sao chép chữ"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="kanjiModalContext" class="hidden font-jp text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
-    <p id="kanjiModalHanViet" class="text-[15px] mt-3"></p>
-    <p id="kanjiModalMeaning" class="text-[15px] mt-1"></p>
-    <p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1"></p>
-    <p id="kanjiModalOn" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></p>
-    <p id="kanjiModalKun" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanViet" class="text-[15px] mt-3 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanViet" aria-label="Sao chép Hán-Việt" title="Sao chép Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalMeaning" class="text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div id="kanjiModalHanVietMeaningRow" class="hidden flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanVietMeaning" aria-label="Sao chép nghĩa Hán-Việt" title="Sao chép nghĩa Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalOn" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-2 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalOn" aria-label="Sao chép âm On" title="Sao chép âm On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalKun" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalKun" aria-label="Sao chép âm Kun" title="Sao chép âm Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <p id="kanjiCopyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
@@ -1590,12 +1573,6 @@
   var queueApplySeq = 0; // chong race khi chon/doi loc lien tiep
   var queueDetermined = false; // da biet hang doi co tu/rong that (chua biet: an the, khong hien …/so sai)
   var queueCountSnapshot = null; // so tu con trong hang doi da luu: hien dung ngay luc tai dau/partial
-  /* Tien do buoi cho #wordCounter: mau so = tong hang doi dau buoi
-   * (on dinh), tu so = da qua (cham Thuoc roi hang) + vi tri trong
-   * phan con lai. Truoc day mau so = deck con lai bi co dan khi cham
-   * Thuoc (splice) con tu so dung yen -> "Tu 1/14" sau 12/24 tu. */
-  var sessionTotalCount = null; // tong tu hang doi dau buoi
-  var sessionDoneCount = 0; // so tu da roi hang doi trong buoi (Thuoc)
   var selectedCountSnapshot = null; // tong tu cac bai da chon da luu
   var pendingExcludedWordId = null; // tu vua cham da ra khoi loc: tru mau so ngay, bo khoi deck khi roi tu
   var pendingGradeAdvance = null; // {word, gradeLabel, kind}: nut Tu tiep theo tieu thu dung luot tu chuyen nay
@@ -1729,10 +1706,6 @@
         : (localDeckOrder ? localDeckOrder.length : null));
       selectedCountSnapshot = typeof studyState.selected_word_count === "number" ? studyState.selected_word_count
         : (typeof localCp.selected_word_count === "number" ? localCp.selected_word_count : null);
-      sessionTotalCount = typeof studyState.session_total_count === "number" ? studyState.session_total_count
-        : (typeof localCp.session_total_count === "number" ? localCp.session_total_count : null);
-      sessionDoneCount = typeof studyState.session_done_count === "number" ? studyState.session_done_count
-        : (typeof localCp.session_done_count === "number" ? localCp.session_done_count : 0);
       minimalMode = studyState.minimal_mode === true ||
         (studyState.checkpoint && studyState.checkpoint.minimal_mode === true) ||
         lsGet(MINIMAL_KEY) === "1";
@@ -1741,7 +1714,7 @@
     }
     var owner = gradeCacheOwner(), id = cacheIdentity();
     if (owner && owner.indexOf("user:") === 0 && id && owner !== id) {
-      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "random"; deckFilter = "all"; queueCountSnapshot = null; selectedCountSnapshot = null; sessionTotalCount = null; sessionDoneCount = 0; minimalMode = lsGet(MINIMAL_KEY) === "1";
+      foreignGradeCache = true; gradeCache = {}; studyState = null; selectedLessonIds = []; queueEmpty = false; deckMode = "random"; deckFilter = "all"; queueCountSnapshot = null; selectedCountSnapshot = null; minimalMode = lsGet(MINIMAL_KEY) === "1";
     }
   }
   function persistLocalCaches() {
@@ -1908,20 +1881,11 @@
     var gradeLabel = entry.grade || status && status.textContent.replace(/^●\s*/, "") || "";
     setText("topInfoLast", isNaN(last) ? "—" :
       fmtTopDate(last) + (gradeLabel ? " · " + gradeLabel : ""));
-    if (typeof entry.stability === "number" && !isNaN(last) &&
-        window.MarubatsuGrade && window.MarubatsuGrade.fsrsDueAt) {
-      var dueMs = window.MarubatsuGrade.fsrsDueAt(entry);
-      var dueDate = dueMs ? new Date(dueMs) : null;
+    if (typeof entry.stability === "number" && !isNaN(last)) {
+      var dueDate = new Date(last.getTime() + Math.round(entry.stability) * 86400000);
       var today = new Date(); today.setHours(0, 0, 0, 0);
-      var tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-      var dueDay = dueDate ? new Date(dueDate) : null;
-      if (dueDay) dueDay.setHours(0, 0, 0, 0);
-      setText("topInfoDue", !dueDay ? "—" : dueMs <= Date.now() ? "Đã đến hạn" :
-        dueDay.getTime() === today.getTime() ? "Hôm nay · " +
-          String(dueDate.getHours()).padStart(2, "0") + ":" +
-          String(dueDate.getMinutes()).padStart(2, "0") :
-        dueDay.getTime() === tomorrow.getTime() ? "Ngày mai" :
-        fmtTopDate(dueDate));
+      var dueDay = new Date(dueDate); dueDay.setHours(0, 0, 0, 0);
+      setText("topInfoDue", dueDay <= today ? "Hôm nay" : fmtTopDate(dueDate));
     } else setText("topInfoDue", "—");
     setText("topInfoReps", typeof entry.reps === "number" ? String(entry.reps) : "—");
     setText("topInfoDiff",
@@ -2013,7 +1977,7 @@
       })
     ]);
   }
-  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.dc48f600ba7d.js (MarubatsuGrade)
+  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.6ba60b0d512d.js (MarubatsuGrade)
    * với modal học mini Tra cứu — một nguồn duy nhất. Nhãn nút chấm ->
    * mức API again/hard/good; đã từng thuộc nút again ghi "Quên", good
    * ghi "Thuộc". reps chỉ +1 khi Thuộc đúng hạn, Quên về 0. */
@@ -2065,21 +2029,6 @@
     if (typeof state.queue_word_count === "number") queueCountSnapshot = state.queue_word_count;
     else if (Array.isArray(state.deck_order)) queueCountSnapshot = state.deck_order.length;
     if (typeof state.selected_word_count === "number") selectedCountSnapshot = state.selected_word_count;
-    if (typeof state.session_total_count === "number") sessionTotalCount = state.session_total_count;
-    if (typeof state.session_done_count === "number") sessionDoneCount = state.session_done_count;
-  }
-  /* Dong bo tong buoi voi deck hien tai: tong = da qua + con lai.
-   * Dung khi dung/khoi phuc/reconcile hang doi; cham Thuoc chi tang
-   * done (deck co tuong ung) nen tong khong doi giua buoi. */
-  function syncSessionTotal() {
-    if (queuePartial) {
-      if (typeof sessionTotalCount !== "number" || sessionTotalCount < sessionDoneCount + words.length) {
-        sessionTotalCount = sessionDoneCount + Math.max(words.length,
-          typeof queueCountSnapshot === "number" ? queueCountSnapshot : 0);
-      }
-      return;
-    }
-    sessionTotalCount = sessionDoneCount + words.length;
   }
   function refreshCountSnapshots() {
     if (!selectedLessonIds.length) { queueCountSnapshot = 0; selectedCountSnapshot = 0; return; }
@@ -2103,19 +2052,8 @@
     var counter = $("wordCounter");
     if (!counter) return;
     if (!curWord()) { counter.textContent = queueDetermined ? "Từ 0 / 0" : "Từ – / –"; return; }
-    var total = (typeof sessionTotalCount === "number" && sessionTotalCount > 0)
-      ? sessionTotalCount : queueDenominator();
-    /* Tu vua cham Thuoc dang cho roi hang (900ms hien nghia) da tinh
-     * vao done nhung van dang hien: giu tu so dung yen toi khi chuyen. */
-    var pendingHere = (pendingExcludedWordId && curWord() &&
-      String(pendingExcludedWordId) === String(curWord().id)) ? 1 : 0;
-    var pos = Math.min(total, sessionDoneCount - pendingHere + curIdx + 1);
-    counter.textContent = "Từ " + pos + " / " + total;
+    counter.textContent = "Từ " + (curIdx + 1) + " / " + queueDenominator();
     if (typeof renderTopCardInfo === "function") renderTopCardInfo();
-  }
-  function setWriteCardVisible(visible) {
-    var wc = $("writeCol");
-    if (wc) wc.classList.toggle("hidden", !visible);
   }
   function updateNavButtons() {
     var pv = $("prevWord"), nx = $("nextWord");
@@ -2152,8 +2090,6 @@
       queue_empty: false,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
-      session_total_count: sessionTotalCount,
-      session_done_count: sessionDoneCount,
       session_requeue_counts: sessionRequeueCounts,
       session_review_rounds: sessionReviewRounds,
       session_pending_requeue: sessionPendingRequeue,
@@ -2188,8 +2124,6 @@
       queue_empty: selectedLessonIds.length === 0,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
-      session_total_count: sessionTotalCount,
-      session_done_count: sessionDoneCount,
       session_requeue_counts: sessionRequeueCounts,
       session_review_rounds: sessionReviewRounds,
       session_pending_requeue: sessionPendingRequeue,
@@ -2214,7 +2148,7 @@
       study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null,
       guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt),
       minimal_mode: studyState.minimal_mode === true || minimalMode,
-      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : selectedCountSnapshot, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : queueCountSnapshot, session_total_count: typeof studyState.session_total_count === "number" ? studyState.session_total_count : sessionTotalCount, session_done_count: typeof studyState.session_done_count === "number" ? studyState.session_done_count : sessionDoneCount, resume_word_id: studyState.resume_word_id || null, resume_at_end: studyState.resume_at_end === true, session_requeue_counts: studyState.session_requeue_counts || sessionRequeueCounts, session_review_rounds: studyState.session_review_rounds || sessionReviewRounds, session_pending_requeue: studyState.session_pending_requeue || sessionPendingRequeue, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
+      checkpoint: { course_id: studyState.course_id, lesson_id: studyState.lesson_id, word_id: studyState.word_id, word_index: studyState.word_index, deck_order: studyState.deck_order || null, selected_lesson_ids: Array.isArray(studyState.selected_lesson_ids) ? studyState.selected_lesson_ids : [], deck_mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), mode: deckModeForFilter(normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode)), deck_filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), filter: normalizeDeckFilter(studyState.deck_filter || studyState.filter, studyState.deck_mode || studyState.mode), queue_empty: studyState.queue_empty === true, selected_word_count: typeof studyState.selected_word_count === "number" ? studyState.selected_word_count : selectedCountSnapshot, queue_word_count: typeof studyState.queue_word_count === "number" ? studyState.queue_word_count : queueCountSnapshot, resume_word_id: studyState.resume_word_id || null, resume_at_end: studyState.resume_at_end === true, session_requeue_counts: studyState.session_requeue_counts || sessionRequeueCounts, session_review_rounds: studyState.session_review_rounds || sessionReviewRounds, session_pending_requeue: studyState.session_pending_requeue || sessionPendingRequeue, study_tour_seen_at: studyState.study_tour_seen_at || studyTourSeenAt || null, guide_seen: !!(studyState.study_tour_seen_at || studyTourSeenAt), minimal_mode: studyState.minimal_mode === true || minimalMode },
       write_mode: studyState.write_mode || "guide",
       sound_on: (typeof soundOn !== "undefined") ? !!soundOn : undefined
     };
@@ -2257,10 +2191,6 @@
         : (typeof row.queue_word_count === "number" ? row.queue_word_count
         : (Array.isArray(cp.deck_order) ? cp.deck_order.length
         : (Array.isArray(row.deck_order) ? row.deck_order.length : null))),
-      session_total_count: typeof cp.session_total_count === "number" ? cp.session_total_count
-        : (typeof row.session_total_count === "number" ? row.session_total_count : null),
-      session_done_count: typeof cp.session_done_count === "number" ? cp.session_done_count
-        : (typeof row.session_done_count === "number" ? row.session_done_count : 0),
       study_tour_seen_at: row.study_tour_seen_at || cp.study_tour_seen_at || ((row.guide_seen || cp.guide_seen) ? 'seen' : null),
       minimal_mode: row.minimal_mode === true || cp.minimal_mode === true,
       session_requeue_counts: (cp.session_requeue_counts && typeof cp.session_requeue_counts === "object") ? cp.session_requeue_counts
@@ -2513,8 +2443,7 @@
    * + owner để Home/layout tính lại due và không lộ cache tài khoản khác. */
   function updateSidebarTotal(total, due, save, catalogTotal, customTotal) {
     var els = document.querySelectorAll(".side-total");
-    var txt = "Tổng " + (total === null || total === undefined ? "…"
-      : String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ".")) +
+    var txt = "Tổng " + (total === null || total === undefined ? "…" : String(total)) +
       " từ · đến hạn " + String(due);
     for (var i = 0; i < els.length; i++) els[i].textContent = txt;
     if (save) {
@@ -2563,16 +2492,7 @@
       var cachedCustom = readCustomWordsCache();
       var hasLocalUser = Object.keys(gradeCache).length > 0 || !!studyState
         || cachedCustom !== null;
-      /* GradeCache rong nhung state/custom con + owner dung tai
-       * khoan + chua heal: keo full mot lan, khong coi state/custom
-       * la du progress (bug so lieu gan 0, 16/12). Marker heal chan
-       * tai full lap khi server that su chua co progress. */
-      var identity = cacheIdentity();
-      var healEmptyProgress = !Object.keys(gradeCache).length &&
-        identity && gradeCacheOwner() === identity &&
-        !lsGet("marubatsu-progress-heal-v1:" + identity.slice(5));
-      var coldUserPull = !pre && !prefetchedFullFailed &&
-        (!hasLocalUser || healEmptyProgress);
+      var coldUserPull = !pre && !prefetchedFullFailed && !hasLocalUser;
       if (!pre && !coldUserPull) {
         customWordsCache = cachedCustom || [];
         var localTarget = studyState ? normalizeStateRow(studyState) : null;
@@ -2611,12 +2531,6 @@
          * cold loader tiêu thụ (đặt lại null) khi chạy. */
         lastFullCatalog = full;
         mergeServerProgress(full.progress);
-        if (identity && identity.indexOf("user:") === 0) {
-          lsSet("marubatsu-progress-heal-v1:" + identity.slice(5),
-            "empty:" + ((full.progress || []).length));
-          lsSet("marubatsu-progress-pull-at-v1:" + identity.slice(5),
-            new Date().toISOString());
-        }
         /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
            chặng gộp sau). */
@@ -2656,7 +2570,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.54b49a6faf50.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.f5580b5b7270.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -2681,30 +2595,20 @@
    * (last_marked hom nay, interval >= 1 ngay) da ra khoi bo loc,
    * nhung deck dang mo tren may nay van giu tu cu neu chi nap
    * cache/counts (Chu tich bao 11:03 15/12/2026). Tia deck theo
-   * bo loc hien tai sau sync; session hoc lai ngoai predicate chi
-   * giu o Tuan tu/Ngau nhien, bo loc nghiem Den han/Chua thuoc/Chua
-   * hoc phai khop predicate that (sugu 14:03 15/12/2026). Tu dang
-   * hien vua cham dang dem nguoc van giu toi khi roi tu. Tu moi
+   * bo loc hien tai sau sync; giu tu session hoc lai cua CHINH may
+   * nay (sessionRequeueCounts/sessionReviewRounds/pending) va tu
+   * vua cham dang dem nguoc, khong nhay the giua chung. Tu moi
    * vao bo loc tu may khac khong chen vao deck dang hoc (ap khi
    * doi loc/tai lai), chi loai tu da ra khoi loc. */
   function pruneDeckAfterSync() {
     if (!words.length || !queueDetermined) return 0;
     var keepSession = {};
-    if (sessionOutsideFilterAllowed()) {
-      [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
-        if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
-          if (m[id]) keepSession[String(id)] = true;
-        });
+    [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
+      if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
+        if (m[id]) keepSession[String(id)] = true;
       });
-      if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
-        keepSession[String(sessionPendingRequeue.word_id)] = true;
-      }
-    }
-    /* Dang dem nguoc tren the hien tai: giu toi khi advance roi tu,
-       ke ca bo loc nghiem; session cu/tu khac khong duoc giu. */
-    var curBeforePrune = curWord();
-    if (sessionPendingRequeue && sessionPendingRequeue.word_id && curBeforePrune &&
-        String(sessionPendingRequeue.word_id) === String(curBeforePrune.id)) {
+    });
+    if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
       keepSession[String(sessionPendingRequeue.word_id)] = true;
     }
     if (pendingExcludedWordId) keepSession[String(pendingExcludedWordId)] = true;
@@ -2739,32 +2643,9 @@
     renderMultiSelectBar();
     if (typeof updateWordCounter === "function") updateWordCounter();
   }
-  /* Tien do doi o modal Tra cuu/tab khac ghi thang grade cache:
-   * quay lai Hoc phai nap lai + tia deck cu, khong giu sugu vua
-   * cham Chua thuoc trong deck Den han dung san trong bo nho.
-   * Chi nap grade cache, khong ghi de selected/filter/state dang hoc. */
-  function refreshExternalGradeCache() {
-    if (foreignGradeCache) return false;
-    var owner = gradeCacheOwner(), id = cacheIdentity();
-    if (owner && owner.indexOf("user:") === 0 && id && owner !== id) return false;
-    try {
-      var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null");
-      if (!g || typeof g !== "object") return false;
-      gradeCache = g;
-    } catch (e) { return false; }
-    pruneDeckAfterSync();
-    if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
-    renderTodayStats();
-    renderMultiSelectBar();
-    if (typeof updateWordCounter === "function") updateWordCounter();
-    return true;
-  }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
     window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
-    window.addEventListener("storage", function (e) {
-      if (e && e.key === GRADE_CACHE_KEY) refreshExternalGradeCache();
-    });
   }
   function checkLoginSyncModal() {
     prefetchedFull = null;
@@ -2868,8 +2749,6 @@
       queue_empty: false,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
-      session_total_count: sessionTotalCount,
-      session_done_count: sessionDoneCount,
       session_requeue_counts: sessionRequeueCounts,
       session_review_rounds: sessionReviewRounds,
       session_pending_requeue: sessionPendingRequeue,
@@ -3767,12 +3646,6 @@
      an thi ve cach viet). Bam/giu the giua luc nghe chi doi manual
      doc lap, khong tat listenReveal. */
   var listenReveal = false;
-  /* Toggle Nghe: dang phat thi nut van bam duoc; bam lan hai dung
-     audio/giong ngay va coi nhu da phat xong. listenPlaybackId la
-     ma the he de callback onended/onerror/play-catch cua phien da
-     dung khong fallback hay ghi de trang thai phien sau. */
-  var listenPlaying = false;
-  var listenPlaybackId = 0;
   function endListenReveal() {
     if (!listenReveal) return;
     listenReveal = false;
@@ -3801,43 +3674,26 @@
     return t;
   }
   function setListenPlaying(playing) {
-    listenPlaying = !!playing;
     var lb = $("listenBtn"), ll = $("listenLabel");
     if (lb) {
       lb.classList.toggle("is-playing", !!playing);
       lb.setAttribute("aria-pressed", playing ? "true" : "false");
-      lb.setAttribute("aria-label", playing ? "Dừng nghe cách đọc của từ này" : "Nghe cách đọc của từ này");
-      lb.title = playing ? "Đang phát… Bấm để dừng" : "Nghe";
+      lb.title = playing ? "Đang phát…" : "Nghe";
     }
-    if (ll) ll.textContent = playing ? "Đang phát… Bấm để dừng" : "Nghe";
+    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe";
   }
   function stopSpeaking() {
-    listenPlaybackId++; // vo hieu callback cua phien dang phat
-    try {
-      if (_ttsAudio) {
-        _ttsAudio.onended = null;
-        _ttsAudio.onerror = null;
-        _ttsAudio.pause();
-        _ttsAudio.removeAttribute("src");
-        _ttsAudio.load();
-      }
-    } catch (e) {}
+    try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
     var lb = $("listenBtn");
     setListenPlaying(false);
     if (lb) lb.disabled = !curWord();
-    endListenReveal(); // dung am: tra ve manual, khong lat/lo nghia
+    endListenReveal(); // dung am: tra ve manual
   }
   function speakWord() {
-    if (listenPlaying) { stopSpeaking(); return; } // bam lan hai: tat nghe
     var w = curWord();
     var lb = $("listenBtn"), ll = $("listenLabel");
-    var playbackId = listenPlaybackId;
-    var fellBack = false;
-    function isCurrentPlayback() { return playbackId === listenPlaybackId; }
     function done(msg) {
-      if (!isCurrentPlayback()) return;
-      listenPlaybackId++;
       setListenPlaying(false);
       if (lb) lb.disabled = !curWord();
       endListenReveal(); // phat het/loi: tra ve manual truoc do
@@ -3848,14 +3704,11 @@
     if (!text) { done("Chưa có cách đọc"); return; }
     if (navigator.onLine === false) { done("Không có mạng"); return; }
     stopSpeaking();
-    playbackId = ++listenPlaybackId;
-    if (lb) lb.disabled = false; // van bam duoc de dung giua chung
+    if (lb) lb.disabled = true;
     setListenPlaying(true);
     listenReveal = true; // Nghe chi doi #wordForm sang cach doc
     renderReadingLine();
     function fallback() {
-      if (!isCurrentPlayback() || fellBack) return;
-      fellBack = true;
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { done("Chưa phát được"); return; }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "ja-JP";
@@ -3868,11 +3721,11 @@
     }
     try {
       if (!_ttsAudio) _ttsAudio = new Audio();
-      _ttsAudio.onended = function () { if (isCurrentPlayback()) done(); };
-      _ttsAudio.onerror = function () { if (isCurrentPlayback()) fallback(); };
+      _ttsAudio.onended = function () { done(); };
+      _ttsAudio.onerror = function () { fallback(); };
       _ttsAudio.src = ttsUrlFor(text);
       var pr = _ttsAudio.play();
-      if (pr && pr.catch) pr.catch(function () { if (isCurrentPlayback()) fallback(); });
+      if (pr && pr.catch) pr.catch(function () { fallback(); });
     } catch (e) { fallback(); }
   }
 
@@ -4532,7 +4385,6 @@
   function setGradeLabel(btn, label) {
     if (!btn) return;
     btn.dataset.grade = label;
-    btn.setAttribute("aria-label", label);
     var sp = btn.querySelector ? btn.querySelector(".grade-label") : null;
     if (sp) sp.textContent = label;
   }
@@ -4559,28 +4411,6 @@
       if (g === "Chưa thuộc" || g === "Quên") btnAgain = b;
       else if (g === "Thuộc 50-50") btnHard = b;
       else if (g === "Đã thuộc" || g === "Thuộc") btnGood = b;
-    });
-    var entry2 = null;
-    if (w) {
-      var kind2 = wordKind(w);
-      entry2 = kind2 && kind2.id ? gradeCache[gradeCacheKey(kind2)] : null;
-    }
-    var locked = !!(window.MarubatsuGrade && entry2 &&
-      window.MarubatsuGrade.isBeforeDue(entry2));
-    var lockNote = $("gradeLockNote");
-    if (lockNote) {
-      lockNote.textContent = locked
-        ? "Chưa đến hạn ôn — chấm lại từ " +
-          new Date(window.MarubatsuGrade.fsrsDueAt(entry2))
-            .toLocaleDateString("vi-VN") + "."
-        : "";
-    }
-    var rb = $("gradeRollback");
-    if (rb) rb.classList.toggle("hidden", !entry2);
-    document.querySelectorAll(".grade-btn").forEach(function (b) {
-      b.setAttribute("aria-disabled", String(locked));
-      if (locked) b.setAttribute("aria-describedby", "gradeLockNote");
-      else b.removeAttribute("aria-describedby");
     });
     if (everKnown) {
       setGradeLabel(btnAgain, "Quên");
@@ -4746,11 +4576,9 @@
     var stillMatches = wordMatchesDeckFilter(w);
     if (!stillMatches && String(pendingExcludedWordId) !== String(w.id)) {
       pendingExcludedWordId = w.id;
-      sessionDoneCount += 1; // tu roi hang doi: tien do buoi tien 1
       if (typeof queueCountSnapshot === "number") queueCountSnapshot = Math.max(0, queueCountSnapshot - 1);
     } else if (stillMatches && String(pendingExcludedWordId) === String(w.id)) {
       pendingExcludedWordId = null;
-      sessionDoneCount = Math.max(0, sessionDoneCount - 1);
       if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
     }
     updateWordCounter();
@@ -4806,8 +4634,6 @@
       queue_empty: false,
       selected_word_count: selectedCountSnapshot,
       queue_word_count: queueCountSnapshot,
-      session_total_count: sessionTotalCount,
-      session_done_count: sessionDoneCount,
       session_requeue_counts: sessionRequeueCounts,
       session_review_rounds: sessionReviewRounds,
       session_pending_requeue: null,
@@ -4833,20 +4659,6 @@
    * so khong doi, tu ke truot vao dung curIdx khong nhay coc). */
   function advanceFromRequeue(pending) {
     var w = pending.word;
-    if (pending.leavesQueue) {
-      /* Bo loc nghiem: tu da ra khoi predicate roi deck han, khong
-         xep lai cuoi/chen lai va khong panel hoc lai cuoi buoi. */
-      removePendingExcludedCurrent();
-      sessionEndWord = null;
-      sessionPendingRequeue = null;
-      if (curIdx > words.length) curIdx = words.length;
-      lastKnownAdvanceAt = performance.now();
-      renderWord();
-      if (curWord()) saveStudyState(); else saveQueueState();
-      scrollStudyCardIntoView(true);
-      renderMultiSelectBar();
-      return true;
-    }
     var remaining = words.length - 1 - curIdx;
     if (remaining <= 0) {
       /* Tu cuoi/con 1 tu: khong tu lap vo han, panel het buoi. */
@@ -4926,33 +4738,23 @@
     var kind = isHalfGradeLabel(gradeLabel) ? "half" : "again";
     var durationMs = kind === "half" ? 3000 : 4000;
     var count = sessionRequeueCounts[String(gradedWord.id)] || 0;
-    var willRequeue = shouldSessionRequeue(gradedWord, count);
-    var leavesQueue = !wordMatchesDeckFilter(gradedWord) &&
-      !sessionOutsideFilterAllowed();
+    var willRequeue = count < SESSION_REQUEUE_MAX;
     if (!restored && willRequeue) {
       sessionRequeueCounts[String(gradedWord.id)] = count + 1;
     }
-    if (leavesQueue) {
-      /* Den han/Chua thuoc/Chua hoc nghiem: tru mau so ngay va bo
-         khoi deck khi roi tu nhu Thuoc roi hang doi. */
-      noteGradedQueueMembership(gradedWord);
-    } else if (String(pendingExcludedWordId) === String(gradedWord.id)) {
-      /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
+    /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
+    if (String(pendingExcludedWordId) === String(gradedWord.id)) {
       pendingExcludedWordId = null;
-      sessionDoneCount = Math.max(0, sessionDoneCount - 1);
       if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
     }
     sessionEndWord = null;
-    sessionPendingRequeue = leavesQueue ? null
-      : { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
+    sessionPendingRequeue = { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
     pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: kind,
       durationMs: durationMs, remainingMs: durationMs, deadline: 0,
-      paused: false, willRequeue: willRequeue, leavesQueue: leavesQueue };
+      paused: false, willRequeue: willRequeue };
     var note = $("requeueNote");
     if (note) {
-      note.textContent = leavesQueue
-        ? "Đã rời hàng đợi " + deckFilterLabel(deckFilter) + " · sẽ gặp lại khi tới hạn ôn. Tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
-        : !willRequeue
+      note.textContent = !willRequeue
         ? "Đã ôn lại đủ 3 lần trong buổi này · tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
         : kind === "half"
           ? "Sẽ gặp lại sớm trong buổi này · tự chuyển sau 3 giây. Bấm Từ tiếp theo để qua ngay."
@@ -4983,7 +4785,6 @@
   function renderStudyEmptyPanel(message) {
     var card = $("studyCard"), empty = $("studyEmpty");
     if (card) card.classList.add("hidden");
-    setWriteCardVisible(false);
     if (!empty) return;
     if (!queueDetermined || queuePartial) { empty.classList.add("hidden"); return; }
     var txt = $("studyEmptyText");
@@ -5056,7 +4857,6 @@
     }
     var studyCardEl = $("studyCard"), studyEmptyEl = $("studyEmpty");
     if (studyCardEl) studyCardEl.classList.remove("hidden");
-    setWriteCardVisible(true);
     if (studyEmptyEl) studyEmptyEl.classList.add("hidden");
     placeDeckFilterDropdown(false);
     var badge = $("lessonBadge");
@@ -5065,7 +4865,7 @@
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     updateWordCounter();
     var wf = $("wordForm");
-    setWordFormText(frontWrittenForm(w), true);
+    if (wf) wf.textContent = frontWrittenForm(w);
     /* Nhan loai tu duoi mat chu: chi tu tu tao; tu lien ket an han,
      * khong de khoang trong thua. */
     var kindTag = $("wordKindTag");
@@ -5316,8 +5116,6 @@
     refreshCountSnapshots();
     studyState.selected_word_count = selectedCountSnapshot;
     studyState.queue_word_count = queueCountSnapshot;
-    studyState.session_total_count = sessionTotalCount;
-    studyState.session_done_count = sessionDoneCount;
     persistLocalCaches();
   }
   function toggleLessonSelection(ls) {
@@ -5407,21 +5205,6 @@
     if (f === "due") return statsEntryDue(e);
     if (f === "unknown") return e.mastery_level === "unknown";
     return true;
-  }
-  /* Session hoc lai trong buoi chi duoc o NGOAI predicate o Tuan
-   * tu/Ngau nhien. Bo loc nghiem Den han/Chua thuoc/Chua hoc phai
-   * khop predicate that: sugu vua cham Chua thuoc (interval >= 1
-   * ngay) khong con Den han thi khong duoc xep lai/giu trong deck
-   * Den han (Chu tich bao 14:03 15/12/2026). Mot cong dung chung
-   * cho cham, restore, reconcile catalog va tia deck sau sync/cache. */
-  function sessionOutsideFilterAllowed(filter) {
-    var f = filter || deckFilter;
-    return f === "default" || f === "all";
-  }
-  function shouldSessionRequeue(w, count, filter) {
-    var f = filter || deckFilter;
-    return (count || 0) < SESSION_REQUEUE_MAX &&
-      (sessionOutsideFilterAllowed(f) || wordMatchesDeckFilter(w, f));
   }
   function collectSelectedWords() {
     var seen = {}, out = [];
@@ -5521,12 +5304,6 @@
       } else if (!opts.restore) {
         sessionRequeueCounts = {};
         sessionReviewRounds = {};
-        sessionDoneCount = 0; // hang doi moi = buoi moi
-        sessionTotalCount = null;
-      }
-      if (opts.restore && opts.restoreTarget) {
-        if (typeof opts.restoreTarget.session_done_count === "number") sessionDoneCount = opts.restoreTarget.session_done_count;
-        if (typeof opts.restoreTarget.session_total_count === "number") sessionTotalCount = opts.restoreTarget.session_total_count;
       }
       pendingExcludedWordId = null;
       queuePartial = !!(opts.allowPartial && selectedLessonIds.some(function (lid) { return !wordsByLesson[lid]; }));
@@ -5585,7 +5362,7 @@
            * Unknown/Half da ra khoi Den han vao deck Den han tren
            * may nay (Chu tich 11:03 15/12/2026). Session ngoai bo
            * loc chi giu o Tuan tu/Ngau nhien nhu cu. */
-          var sessionOutsideFilter = sessionOutsideFilterAllowed() ||
+          var sessionOutsideFilter = deckFilter === "default" || deckFilter === "all" ||
             wordMatchesDeckFilter(w);
           if (wanted[String(w.id)] && sessionIds[String(w.id)] && !inDeck[String(w.id)] &&
               sessionOutsideFilter &&
@@ -5605,7 +5382,6 @@
           pendingRestoreWordId = null;
         }
       }
-      syncSessionTotal();
       renderWord();
       if (opts.restore && target && target.resume_at_end && curIdx >= words.length) {
         var endTxt = $("studyEmptyText");
@@ -5721,10 +5497,7 @@
       if (pending2 && pending2.word_id) sessionIds2[String(pending2.word_id)] = true;
       collectSelectedWords().forEach(function (w) {
         var e = gradeEntryFor(w);
-        var sessionOutsideFilter2 = sessionOutsideFilterAllowed() ||
-          wordMatchesDeckFilter(w);
         if (wanted2[String(w.id)] && sessionIds2[String(w.id)] && !mergedIds[String(w.id)] &&
-            sessionOutsideFilter2 &&
             !(e && e.mastery_level === "known")) {
           merged.push(w); mergedIds[String(w.id)] = true;
         }
@@ -5742,7 +5515,6 @@
     }
     words = merged;
     queuePartial = false;
-    syncSessionTotal();
     queueDetermined = true;
     mixedRestored = true;
     var provisionalId = currentId;
@@ -5762,7 +5534,6 @@
       } else {
         var card = $("studyCard"), empty = $("studyEmpty");
         if (card) card.classList.remove("hidden");
-        setWriteCardVisible(true);
         if (empty) empty.classList.add("hidden");
         placeDeckFilterDropdown(false);
         updateWordCounter();
@@ -6545,8 +6316,7 @@
     if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
     viewShown = true;
     try { window.__marubatsuViewShownAck = "/study"; } catch (e) {}
-    if (loadStarted) refreshExternalGradeCache();
-    else startInitialLoad();
+    startInitialLoad();
   }
   function shouldLoadImmediately() {
     /* Chỉ tải ngay khi mở trực tiếp (top-level). Trong iframe thì LUÔN đợi
@@ -7129,6 +6899,7 @@
    * ===================================================================== */
   var STUDY_TOUR_SEEN_PREFIX = "marubatsu-study-tour-seen-v1:";
   var tourStep = -1, tourOpen = false, tourPreviewBar = false, tourAutoTried = false;
+  var tourReturnFocus = null;
   /* Chong nhap nhay dien thoai: tourBelow giu phia modal cua buoc hien
      tai (scroll/resize thanh dia chi khong lat tren/duoi qua lai),
      tourPlaced de buoc dau dat thang khong truot tu goc man hinh,
@@ -7181,7 +6952,7 @@
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Chưa thuộc, 50/50 hoặc Đã thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50/50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
+      body: "Chấm Thuộc 50-50, Đã thuộc hoặc Chưa thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50-50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
@@ -7254,6 +7025,12 @@
     $("studyTourTitle").textContent = step.title;
     $("studyTourBody").textContent = step.body;
     $("studyTourBack").disabled = tourStep === 0;
+    $("studyTourLive").textContent = "Bước " + (tourStep + 1) + "/" +
+      TOUR_STEPS.length + ": " + step.title + ". " + step.body;
+    /* Quay ve buoc 1 lam nut Quay lai disabled: giu focus trong dialog. */
+    if (tourStep === 0 && document.activeElement === $("studyTourBack")) {
+      var nx0 = $("studyTourNext"); if (nx0) nx0.focus();
+    }
     $("studyTourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Hoàn thành" : "Tiếp theo";
     var dots = $("studyTourDots").children;
     for (var d = 0; d < dots.length; d++) dots[d].classList.toggle("active", d === tourStep);
@@ -7286,10 +7063,16 @@
     $("studyTourOverlay").classList.remove("open");
     $("studyTourOverlay").classList.remove("tour-glide");
     document.body.classList.remove("study-tour-open");
+    if (tourReturnFocus && document.contains(tourReturnFocus) &&
+        tourReturnFocus.getClientRects().length) tourReturnFocus.focus();
+    tourReturnFocus = null;
     if (markSeen) tourMarkSeen();
   }
   function tourStart() {
     if (tourOpen) return;
+    var ae = document.activeElement;
+    tourReturnFocus = (ae && ae !== document.body &&
+      !$("studyTourOverlay").contains(ae)) ? ae : $("studyTourReplay");
     tourOpen = true; tourPlaced = false; tourBelow = null;
     document.body.classList.add("study-tour-open");
     $("studyTourOverlay").classList.add("open");
@@ -7325,6 +7108,11 @@
     tourAutoTried = true;
     tourStart();
   }
+  function tourFocusableButtons() {
+    return ["studyTourSkip", "studyTourBack", "studyTourNext"]
+      .map(function (id) { return $(id); })
+      .filter(function (b) { return b && !b.disabled; });
+  }
   function tourInit() {
     var dots = $("studyTourDots");
     if (dots && !dots.children.length) {
@@ -7356,9 +7144,20 @@
         if (tourStep >= TOUR_STEPS.length - 1) tourClose(true);
         else tourShowStep(tourStep + 1);
       });
+      $("studyTourOverlay").addEventListener("wheel", function (e) {
+        if (tourOpen) e.preventDefault();
+      }, { passive: false });
       document.addEventListener("keydown", function (e) {
         if (!tourOpen) return;
-        if (e.key === "Escape") tourClose(true);
+        if (e.key === "Tab") {
+          var btns = tourFocusableButtons();
+          if (!btns.length) return;
+          var idx = btns.indexOf(document.activeElement);
+          e.preventDefault();
+          if (e.shiftKey) btns[idx <= 0 ? btns.length - 1 : idx - 1].focus();
+          else btns[idx === btns.length - 1 || idx < 0 ? 0 : idx + 1].focus();
+        }
+        else if (e.key === "Escape") tourClose(true);
         else if (e.key === "ArrowRight") next.click();
         else if (e.key === "ArrowLeft" && tourStep > 0) tourShowStep(tourStep - 1);
       });
@@ -7655,13 +7454,6 @@
         if (pendingGradeAdvance) return; // dang cho tu chuyen: chong cham dup
         var w = curWord();
         if (!w) return;
-        var kindG = wordKind(w);
-        var entryG = kindG && kindG.id ? gradeCache[gradeCacheKey(kindG)] : null;
-        if (window.MarubatsuGrade && entryG &&
-            window.MarubatsuGrade.isBeforeDue(entryG)) {
-          updateGradeButtons();
-          return; // hiện đủ nhưng chặn bấm tới hạn FSRS thật
-        }
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
         btn.classList.add("grade-selected");
         var grade = btn.dataset.grade || btn.textContent.trim();
@@ -7686,14 +7478,12 @@
         var nx = $("nextWord");
         if (nx) { nx.classList.remove("next-graded"); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
-        updateGradeButtons(); // khóa nút tới hạn + hiện rollback ngay
         if (knownGrade) {
           noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
           scheduleGradeAdvance(w, grade);
         } else {
-          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham
-           * o Tuan tu/Ngau nhien/Chua thuoc; bo loc nghiem Den han tu
-           * da ra khoi due thi roi deck, khong hoc lai trong buoi. */
+          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham;
+           * tu o lai deck buoi nen khong tru mau so/summary. */
           scheduleRequeueAdvance(w, grade);
         }
         saveStudyState(); // luu vi tri + dem on buoi + y dinh dang cho
@@ -7701,80 +7491,6 @@
         renderMultiSelectBar();
       });
     });
-    function studyRollbackGrade() {
-      var w = curWord();
-      if (!w || !window.MarubatsuGrade) return;
-      var kind = wordKind(w);
-      var res = window.MarubatsuGrade.rollbackCache(gradeCache, kind);
-      var confirmEl = $("gradeRollbackConfirm");
-      if (confirmEl) confirmEl.classList.add("hidden");
-      if (!res) return;
-      function afterRollback() {
-        cancelGradeAdvance(); // hủy tự chuyển/requeue của lần chấm vừa hủy
-        var gr2 = $("gradeRow"); if (gr2) gr2.classList.remove("hidden");
-        persistLocalCaches(); renderTodayStats(); resetGradeUI();
-        var n = $("gradeNote");
-        if (n) {
-          n.textContent = "Đã hủy lần chấm gần nhất — chấm lại được ngay.";
-          n.classList.remove("hidden");
-        }
-      }
-      if (res.needsServer) {
-        var q = (kind.kind === "custom" ? "custom_word_id=" : "word_id=") +
-          encodeURIComponent(kind.id) + "&limit=1";
-        authedApi("/study/grade-history?" + q).then(function (rows) {
-          var latest = rows && rows[0];
-          if (!latest || !latest.client_event_id) throw new Error("no-history");
-          var rbId = (window.crypto && crypto.randomUUID)
-            ? crypto.randomUUID() : ("rb-" + Date.now());
-          return authedApi("/study/grade-rollback", { method: "POST", body: {
-            word_id: kind.kind === "custom" ? null : kind.id,
-            custom_word_id: kind.kind === "custom" ? kind.id : null,
-            expected_client_event_id: latest.client_event_id,
-            rollback_event_id: rbId } });
-        }).then(function (out) {
-          var key = gradeCacheKey(kind);
-          if (out && out.progress) {
-            gradeCache[key] = Object.assign({}, out.progress, { pushed: true });
-          } else { delete gradeCache[key]; }
-          afterRollback();
-        }).catch(function () {
-          var n = $("gradeNote");
-          if (n) {
-            n.textContent = "Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.";
-            n.classList.remove("hidden");
-          }
-        });
-        return;
-      }
-      try {
-        if (res.wasPushed && !res.restored) {
-          var tomb = [];
-          try { tomb = JSON.parse(lsGet("marubatsu-pending-rollbacks-v1") || "[]"); } catch (e) {}
-          tomb.push({ word_id: kind.kind === "custom" ? null : kind.id,
-            custom_word_id: kind.kind === "custom" ? kind.id : null,
-            expected_client_event_id: res.expected_client_event_id,
-            rollback_event_id: res.rollback_event_id });
-          lsSet("marubatsu-pending-rollbacks-v1", JSON.stringify(tomb));
-        }
-        if (res.wasPushed) markPendingSync();
-      } catch (e) {}
-      afterRollback();
-    }
-    var rbBtn = $("gradeRollback");
-    if (rbBtn) rbBtn.addEventListener("click", function () {
-      var c = $("gradeRollbackConfirm");
-      if (c) c.classList.remove("hidden");
-      var y = $("gradeRollbackYes"); if (y) y.focus();
-    });
-    var rbNo = $("gradeRollbackNo");
-    if (rbNo) rbNo.addEventListener("click", function () {
-      var c = $("gradeRollbackConfirm");
-      if (c) c.classList.add("hidden");
-      if (rbBtn) rbBtn.focus();
-    });
-    var rbYes = $("gradeRollbackYes");
-    if (rbYes) rbYes.addEventListener("click", studyRollbackGrade);
     var minToggle = $("minimalToggle");
     if (minToggle) minToggle.addEventListener("click", function () { loadUserInteracted = true; setMinimalMode(!minimalMode); });
     /* Cach xep lich on B (00:58 15/12): dong nho duoi tien do mo modal
@@ -7856,11 +7572,11 @@
   });
 })();
 </script>
-<script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
-<script src="assets/beginner-guide.e4c34062f015.js" defer></script>
-<script src="assets/kanji-modal.9c3b1edefcc2.js" defer></script>
-<script src="assets/sync-modal.54b49a6faf50.js" defer></script>
-<script src="assets/auth.341ba91d6833.js" defer></script>
-<script src="assets/tab-shell.6fa4d611917b.js" defer></script>
+<script src="assets/fsrs-grade.6ba60b0d512d.js" defer></script>
+<script src="assets/beginner-guide.5ad72b4f6b97.js" defer></script>
+<script src="assets/kanji-modal.db70e9968d6c.js" defer></script>
+<script src="assets/sync-modal.f5580b5b7270.js" defer></script>
+<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 </body>
 </html>

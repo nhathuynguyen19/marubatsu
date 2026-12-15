@@ -69,7 +69,10 @@ html.dark .hm h1 .hl{color:#B9CBE8}
 .hm .guest-stage .mascot-row{display:flex;align-items:center;gap:12px;position:relative}
 .hm .mascot-row picture{flex:0 0 auto;line-height:0}
 .hm .mascot-row img{width:64px;height:64px;display:block;object-fit:contain}
-.hm .mascot-bubble{background:#fff;color:#243A61;font-weight:700;font-size:14.5px;border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.45;margin:0}
+.hm .mascot-bubble{position:relative;background:#fff;color:#243A61;font-weight:700;font-size:14.5px;border-radius:16px;padding:10px 14px;line-height:1.45;margin:0;box-shadow:0 4px 14px rgba(15,23,42,.18)}
+/* Duoi bong bong chat chi sang trai vao linh vat (linh vat luon ben trai
+   bong bong o moi co): tam giac trang mui trai, giua chieu cao bong bong. */
+.hm .mascot-bubble::after{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);border:7px solid transparent;border-right-color:#fff;border-left:0}
 html.dark .hm .guest-stage h1 .hl,.hm .guest-stage h1 .hl{color:#FBBF24}
 .hm .guest-stage .lede{color:#DCE4F0}
 .hm .guest-stage .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
@@ -79,26 +82,30 @@ html.dark .hm .guest-stage .btn-primary,.hm .guest-stage .btn-primary{background
 .hm .demo{padding:18px;display:flex;flex-direction:column;justify-content:center}
 .hm .demo[hidden],.hm .side .stat[hidden]{display:none}
 .hm .demo-label{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 10px}
-.hm .demo-flip{width:100%;border:2px solid var(--brand);background:var(--card);color:var(--text);border-radius:20px;padding:20px 16px 16px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:0 10px 26px rgba(47,75,124,.16)}
-.hm .demo-flip:focus-visible,.hm .demo-grades button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
-.hm .demo-word{display:block;font-size:52px;font-weight:700;font-family:'Shippori Mincho B1','Noto Serif JP',serif;line-height:1.15}
+/* The thu trung tinh xam/xanh xam (Chu tich 02:29 15/12: giam mau me):
+   vien mong xam, bong nhe, cach doc slate; nut cham gon, nen slate nhat,
+   phan biet bang cham mau tram + pressed dam slate, chu dam tuong phan cao. */
+.hm .demo-flip{width:100%;border:1px solid var(--border-2);background:var(--card);color:var(--text);border-radius:16px;padding:18px 16px 14px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.hm .demo-flip:focus-visible,.hm .demo-grades button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+html.dark .hm .demo-flip:focus-visible,html.dark .hm .demo-grades button:focus-visible{outline-color:#B9CBE8}
+.hm .demo-word{display:block;font-size:48px;font-weight:700;font-family:'Shippori Mincho B1','Noto Serif JP',serif;line-height:1.15}
 .hm .demo-hint{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:8px}
 .hm .demo-answer{display:none}
 .hm .demo-flip[aria-expanded="true"] .demo-answer{display:block}
 .hm .demo-flip[aria-expanded="true"] .demo-hint{display:none}
-.hm .demo-reading{display:block;font-size:24px;font-weight:700;color:var(--brand);margin-top:6px}
-html.dark .hm .demo-reading{color:#B9CBE8}
+.hm .demo-reading{display:block;font-size:22px;font-weight:700;color:#475569;margin-top:6px}
+html.dark .hm .demo-reading{color:#CBD5E1}
 .hm .demo-meaning{display:block;font-size:16px;color:var(--text-2);margin-top:2px}
-.hm .demo-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
-.hm .demo-grades button{min-height:52px;border-radius:14px;font-weight:700;font-size:14.5px;border:2px solid;cursor:pointer;font-family:inherit;padding:0 6px}
+.hm .demo-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.hm .demo-grades button{min-height:46px;border-radius:10px;font-weight:600;font-size:13.5px;border:1px solid #CBD5E1;background:#F1F5F9;color:#334155;cursor:pointer;font-family:inherit;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.hm .demo-grades button::before{content:"";width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#94A3B8}
+.hm .demo-grades .g-unknown::before{background:#94A3B8}
+.hm .demo-grades .g-half::before{background:#B08D57}
+.hm .demo-grades .g-known::before{background:#6B9080}
 .hm .demo-grades button:disabled{opacity:.45;cursor:not-allowed}
-.hm .demo-grades button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
-.hm .g-unknown{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
-.hm .g-half{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
-.hm .g-known{background:#F0FDF4;color:#166534;border-color:#BBF7D0}
-html.dark .hm .g-unknown{background:#2A1518;color:#FCA5A5;border-color:#7F1D1D}
-html.dark .hm .g-half{background:#2A2110;color:#FCD34D;border-color:#92400E}
-html.dark .hm .g-known{background:#12261A;color:#86EFAC;border-color:#166534}
+.hm .demo-grades button[aria-pressed="true"]{background:#334155;color:#fff;border-color:#334155}
+html.dark .hm .demo-grades button{background:#23272E;color:#E2E8F0;border-color:#3A4149}
+html.dark .hm .demo-grades button[aria-pressed="true"]{background:#E2E8F0;color:#1E293B;border-color:#E2E8F0}
 .hm .demo-note{font-size:13px;color:var(--muted);font-weight:600;text-align:center;margin:12px 0 0}
 .hm .demo-live{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(min-width:560px) and (max-width:899px){.hm .side .demo{grid-column:1/-1}}
@@ -121,7 +128,7 @@ html.dark .hm .g-known{background:#12261A;color:#86EFAC;border-color:#166534}
 .hm .demo-reading{font-size:20px}
 .hm .demo-flip{padding:12px}
 .hm .demo-grades{margin-top:10px}
-.hm .demo-grades button{min-height:48px}
+.hm .demo-grades button{min-height:44px}
 .hm .demo-note{margin-top:9px}
 }
 /* counts nhu hero-stats /gioi-thieu */
@@ -174,7 +181,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
       <article class="card main-card guest-stage" id="homeGuestStage" aria-labelledby="homeHeroTitle">
         <span class="watermark" aria-hidden="true">まる</span>
         <div class="mascot-row">
-          <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/img/chatbot-mascot-idle-front.png"><img src="assets/img/chatbot-mascot-idle.gif" alt="" width="96" height="96"></picture>
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/img/chatbot-mascot-idle-front.png"><img src="assets/img/chatbot-mascot-idle.gif" alt="" width="96" height="96" fetchpriority="high"></picture>
           <p class="mascot-bubble">Chào bạn! Chạm vào thẻ học thử xem sao.</p>
         </div>
         <span class="kicker" id="homeKicker">Học tiếng Nhật theo giáo trình Marugoto</span>
@@ -212,7 +219,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
           <p class="demo-note" id="homeDemoNote">Thẻ thử — chấm thử không ghi tiến độ của bạn.</p>
           <p class="demo-live" id="homeDemoLive" role="status" aria-live="polite"></p>
         </div>
-        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đã đến hạn ôn</p></div>
+        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đến hạn ôn hôm nay</p></div>
         <div class="card stat" hidden><p class="n" id="homeStatKnown">0</p><p class="l" id="homeStatKnownLabel">từ đã thuộc</p></div>
       </div>
     </div>
@@ -287,19 +294,17 @@ html.dark .hm .course-badge{color:#B9CBE8}
 
 </div>
 </main>
-<script src="assets/beginner-guide.e4c34062f015.js" defer></script>
-<script src="assets/auth.341ba91d6833.js" defer></script>
+<script src="assets/beginner-guide.5ad72b4f6b97.js" defer></script>
+<script src="assets/auth.9c779cec804c.js" defer></script>
 <script>
-function initHomeHero() {
+(function () {
   /* Hero Home theo mock /gioi-thieu: trang thai that tu cache local.
      - Buoi do: study-state co deck_order chua het + vi tri tu.
-     - Den han: dem grade-cache bang predicate chung MarubatsuDue
-       o layout.js, moi mastery gom half va tu tu tao, cung dinh
-       nghia sidebar/the tien do/bo loc Hoc.
+     - Den han: dem grade-cache cung dinh nghia the tien do trang Hoc
+       (known den han / unknown / forgotten; half tach rieng khong dem).
      - Da thuoc: known chua den han. Khach co tien do local van Hoc tiep
        tren may nay, khong ep dang nhap. Cache thuoc tai khoan khac
-       (may chung) thi khong hien tien do cua nguoi truoc.
-     layout.js nap defer nen chi chay o DOMContentLoaded. */
+       (may chung) thi khong hien tien do cua nguoi truoc. */
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsJson(k) { try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; } }
   function identity() {
@@ -314,14 +319,25 @@ function initHomeHero() {
   var state = foreign ? null : lsJson("marubatsu-study-state-v1");
   var cp = (state && state.checkpoint) || {};
 
+  function intervalDays(stability) {
+    var s = parseFloat(stability);
+    if (!(s > 0)) return 1;
+    return Math.min(36500, Math.max(1, Math.round(s)));
+  }
+  function entryDue(e) {
+    if (!e || !e.last_marked_at) return true;
+    var t = Date.parse(e.last_marked_at);
+    if (!t) return true;
+    return Date.now() >= t + intervalDays(e.stability) * 86400000;
+  }
   var due = 0, known = 0;
   Object.keys(grade).forEach(function (k) {
-    if (!((k.charAt(0) === "w" || k.charAt(0) === "c") &&
-          k.charAt(1) === ":")) return;
+    if (k.charAt(0) !== "w") return; /* chi tu Kho, tu tu tao khong tinh */
     var e = grade[k];
-    if (!e || typeof e !== "object") return;
-    if (window.MarubatsuDue.entryDue(e)) due++;
-    else if (e.mastery_level === "known") known++;
+    if (!e || e.custom_word_id) return;
+    if (e.mastery_level === "half") return;
+    if (e.mastery_level === "known") { if (entryDue(e)) due++; else known++; }
+    else due++; /* unknown / forgotten / la -> den han */
   });
 
   var deck = (state && Array.isArray(state.deck_order)) ? state.deck_order
@@ -382,7 +398,7 @@ function initHomeHero() {
       if (el && el.parentElement) el.parentElement.hidden = false;
     });
     set("homeStatDue", String(due));
-    set("homeStatDueLabel", "từ đã đến hạn ôn");
+    set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
     set("homeStatKnown", String(known));
     set("homeStatKnownLabel", "từ đã thuộc");
   }
@@ -431,15 +447,11 @@ function initHomeHero() {
     if (acc) acc.style.display = "none";
   }
   if (loggedIn) hideAccount();
-  if (window.MarubatsuAuth) {
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.MarubatsuAuth) return;
     window.MarubatsuAuth.currentUser().then(function (user) { if (user) hideAccount(); }).catch(function () {});
-  }
-}
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initHomeHero, { once: true });
-} else {
-  initHomeHero();
-}
+  });
+})();
 
 /* The hoc thu hero khach: demo thuan client, khong ghi tien do/FSRS/
    ranking, khong goi API. Lat the moi mo nut cham thu. */

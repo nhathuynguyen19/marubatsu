@@ -27,7 +27,7 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.c4eea6972401.js" defer></script>
+<script src="assets/layout.1135dc52584e.js" defer></script>
 <title>Marubatsu · Quản trị</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -39,12 +39,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.632e735e70cb.css">
+<link rel="stylesheet" href="assets/app.f8d1cc89cf57.css">
 <style>
   .dropdown-menu { display: none; }
   .dropdown.open .dropdown-menu { display: block; }
   .dropdown.open .dropdown-chevron { transform: rotate(180deg); }
   .dropdown-chevron { transition: transform .15s ease; }
+  .tab-btn:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   /* Nut phan trang (giong Tra cuu) */
   .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
   .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
@@ -106,21 +107,21 @@
      luu) la viec cua phong Backend, noi API sau khi ho ban giao. Nut Gui chi
      hien trang thai cam on truoc (chua luu that), theo quy tac HTML-first. -->
 <!-- z-index inline: class z-[90] khong co trong app.css da build (tailwind content khong quet partials) nen modal tung bi sach/header/bottomnav de len (13/12). -->
-<div id="feedbackModal" style="z-index:90" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+<div id="feedbackModal" style="z-index:90" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" aria-describedby="feedbackDesc">
   <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-xl p-5 md:p-6">
     <div class="flex items-start justify-between gap-3">
       <p id="feedbackTitle" class="font-semibold text-lg">Góp ý / Báo lỗi</p>
-      <button id="feedbackClose" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
+      <button id="feedbackClose" type="button" style="width:44px;height:44px;border-radius:999px" class="shrink-0 inline-flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Đóng">✕</button>
     </div>
-    <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
+    <p id="feedbackDesc" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Bạn gặp lỗi, có đề xuất, hay muốn góp ý điều gì? Hãy cho mình biết nhé.</p>
     <div id="feedbackContextChip" class="hidden mt-3 items-center gap-2 rounded-full bg-[#E8EDF5] dark:bg-[#223252] text-[#2F4B7C] dark:text-[#9DB8E8] pl-3 pr-1 py-1 text-xs font-semibold max-w-full">
       <span id="feedbackContextLabel" class="truncate"></span>
-      <button id="feedbackContextClear" type="button" class="round-icon-btn-40 shrink-0 inline-flex items-center justify-center hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
+      <button id="feedbackContextClear" type="button" style="width:44px;height:44px;border-radius:999px" class="shrink-0 inline-flex items-center justify-center hover:bg-white/60 dark:hover:bg-white/10" aria-label="Bỏ ngữ cảnh, góp ý về toàn trang">×</button>
     </div>
     <form id="feedbackForm" class="mt-4 space-y-3">
       <div>
         <label for="feedbackType" class="block text-sm font-medium mb-1">Loại góp ý</label>
-        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm">
+        <select id="feedbackType" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-base md:text-sm">
           <option value="other">Góp ý chung</option>
           <option value="bug">Báo lỗi</option>
           <option value="suggestion">Đề xuất tính năng</option>
@@ -130,44 +131,47 @@
       </div>
       <div>
         <label for="feedbackMessage" class="block text-sm font-medium mb-1">Nội dung góp ý</label>
-        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-sm resize-y"></textarea>
+        <textarea id="feedbackMessage" rows="4" placeholder="Bạn muốn góp ý điều gì?" aria-describedby="feedbackError" aria-invalid="false" class="w-full rounded-xl border border-[#E0E0E0] dark:border-[#333333] bg-white dark:bg-[#262626] px-3 py-2 text-base md:text-sm resize-y"></textarea>
       </div>
-      <p id="feedbackError" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
+      <p id="feedbackError" role="alert" aria-live="assertive" class="hidden text-xs text-red-600 dark:text-red-400">Vui lòng nhập nội dung góp ý.</p>
       <div class="flex gap-2 justify-end pt-1">
-        <button id="feedbackCancel" type="button" class="h-10 px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
-        <button id="feedbackSubmit" type="submit" class="h-10 px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
+        <button id="feedbackCancel" type="button" class="min-h-[44px] px-4 rounded-xl border border-[#E0E0E0] dark:border-[#333333] font-semibold text-sm hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
+        <button id="feedbackSubmit" type="submit" class="min-h-[44px] px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
       </div>
     </form>
-    <div id="feedbackSuccess" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+    <div id="feedbackSuccess" role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
       <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
     </div>
   </div>
 </div>
-  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
+  <div class="flex-1 flex flex-col min-w-0">
 <header id="appHeader" class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
-    <button id="collapseBtn" type="button" class="square-icon-btn-40 hidden lg:flex items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+    <button id="collapseBtn" type="button" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Thu gọn sidebar"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
     <a href="/" aria-label="Về trang chủ"><img src="assets/img/icon-marubatsu-64.png" alt="Marubatsu" width="64" height="64" class="md:hidden w-9 h-9 shrink-0"></a>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <button id="themeToggleMobile" type="button" class="round-icon-btn-40 md:hidden flex items-center justify-center border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
 </header>
 <section id="content" style="display:contents">
 <!-- Nội dung chính -->
-    <main class="flex-1 min-w-0 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
-  <h1 class="font-fraunces text-[26px] md:text-[28px] leading-tight font-semibold">Quản trị</h1>
-  <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này.</p>
+  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Quản trị</h1>
+  <p id="adminPageSubtitle" class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này.</p>
 </div>
 
 
       <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang kiểm tra quyền...</div>
+
+      <!-- Manager/Admin: badge, 2FA step-up, nhap/duyet/cap quyen (assets/manager-admin.edaa188d7ff8.js) -->
+      <div id="managerAdminRoot"></div>
 
       <!-- Khong co quyen -->
       <div id="deniedBox" class="hidden rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
@@ -176,20 +180,20 @@
         <a href="/profile" class="inline-flex items-center justify-center h-10 px-4 mt-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Về hồ sơ của tôi</a>
       </div>
 
-      <div id="adminBox" class="hidden min-w-0 space-y-4">
+      <div id="adminBox" class="hidden space-y-4">
         <!-- Tab bar -->
         <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Chức năng quản trị">
-          <button type="button" data-tab="vocab" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
-          <button type="button" data-tab="accounts" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
-          <button type="button" data-tab="grammar" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
-          <button type="button" data-tab="foundations" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
-          <button type="button" data-tab="chatbot-prompt" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Prompt chatbot</button>
-          <button type="button" data-tab="feedback" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
-          <button type="button" data-tab="audit" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
+          <button type="button" role="tab" id="adminTab-vocab" data-tab="vocab" aria-selected="true" aria-controls="tab-vocab" tabindex="0" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
+          <button type="button" role="tab" id="adminTab-accounts" data-tab="accounts" aria-selected="false" aria-controls="tab-accounts" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
+          <button type="button" role="tab" id="adminTab-grammar" data-tab="grammar" aria-selected="false" aria-controls="tab-grammar" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
+          <button type="button" role="tab" id="adminTab-foundations" data-tab="foundations" aria-selected="false" aria-controls="tab-foundations" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
+          <button type="button" role="tab" id="adminTab-chatbot-prompt" data-tab="chatbot-prompt" aria-selected="false" aria-controls="tab-chatbot-prompt" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Prompt chatbot</button>
+          <button type="button" role="tab" id="adminTab-feedback" data-tab="feedback" aria-selected="false" aria-controls="tab-feedback" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
+          <button type="button" role="tab" id="adminTab-audit" data-tab="audit" aria-selected="false" aria-controls="tab-audit" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
         </div>
 
         <!-- Tab: Tu vung (chinh sua Kho) -->
-        <section id="tab-vocab" class="min-w-0 space-y-4">
+        <section id="tab-vocab" role="tabpanel" aria-labelledby="adminTab-vocab" tabindex="0" class="space-y-4">
           <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
@@ -215,7 +219,7 @@
 
             <div class="relative flex-1 min-w-0">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="wordSearchInput" type="text" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="wordSearchInput" type="text" aria-label="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- Loc theo trang thai (nhu Tra cuu): Tat ca / Dang dung / Da xoa -->
             <select id="wordStatusFilter" aria-label="Lọc theo trạng thái" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
@@ -227,11 +231,11 @@
           </div>
 
           <div id="vocabErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
-          <div id="vocabStatusBox" role="status" aria-live="polite" class="hidden rounded-xl bg-[#EEF2F8] dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm px-3.5 py-2.5 flex items-center gap-3 flex-wrap"><span id="vocabStatusText"></span><button id="vocabRetryBtn" type="button" class="hidden h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Thử lại</button></div>
+          <div id="vocabStatusBox" role="status" aria-live="polite" class="hidden rounded-xl bg-[#EEF2F8] dark:bg-[#26344D] border border-[#C7D3E8] dark:border-[#35507E] text-sm px-3.5 py-2.5 flex items-center gap-3 flex-wrap"><span id="vocabStatusText"></span><button id="vocabRetryBtn" type="button" class="hidden h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Thử lại</button></div>
           <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
 
-          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto min-w-0">
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -266,16 +270,17 @@
         </section>
 
         <!-- Tab: Tai khoan -->
-        <section id="tab-accounts" class="hidden min-w-0 space-y-4">
-          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
-            <div class="relative flex-1 min-w-[220px]">
+        <section id="tab-accounts" role="tabpanel" aria-labelledby="adminTab-accounts" tabindex="0" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="searchInput" type="text" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="searchInput" type="text" aria-label="Tìm người dùng theo email hoặc tên" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- Loc theo vai tro + trang thai (nhu Tra cuu) -->
             <select id="roleFilter" aria-label="Lọc theo vai trò" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               <option value="all">Tất cả vai trò</option>
               <option value="user">user</option>
+              <option value="manager">Manager</option>
               <option value="admin">admin</option>
             </select>
             <select id="activatedFilter" aria-label="Lọc theo trạng thái" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
@@ -289,8 +294,8 @@
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
           <p id="countText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
 
-          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto min-w-0">
+          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -327,7 +332,7 @@
 
           <!-- Form tao tai khoan (backend CO API: POST /auth/admin/users) -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-fraunces font-semibold text-base">Tạo tài khoản mới</h2>
+            <h2 class="font-bold text-base">Tạo tài khoản mới</h2>
             <form id="userAddForm" class="space-y-4">
               <div>
                 <label for="uName" class="block text-sm font-medium mb-1.5">Tên</label>
@@ -345,6 +350,7 @@
                 <label for="uRole" class="block text-sm font-medium mb-1.5">Vai trò</label>
                 <select id="uRole" class="h-11 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
                   <option value="user">user</option>
+                  <option value="manager">Manager</option>
                   <option value="admin">admin</option>
                 </select>
               </div>
@@ -359,8 +365,8 @@
         </section>
 
         <!-- Tab: Ngu phap -->
-        <section id="tab-grammar" class="hidden min-w-0 space-y-4">
-          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+        <section id="tab-grammar" role="tabpanel" aria-labelledby="adminTab-grammar" tabindex="0" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
   <button  type="button"   class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px]">
@@ -383,9 +389,9 @@
   </ul>
 </div>
 
-            <div class="relative flex-1 min-w-[220px]">
+            <div class="relative flex-1">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="grammarSearchInput" type="text" placeholder="Tìm tiêu đề, mẫu câu hoặc cách dùng..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="grammarSearchInput" type="text" aria-label="Tìm tiêu đề, mẫu câu hoặc cách dùng ngữ pháp" placeholder="Tìm tiêu đề, mẫu câu hoặc cách dùng..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
           </div>
 
@@ -415,7 +421,7 @@
           </section>
 
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-fraunces font-semibold text-base">Thêm điểm ngữ pháp</h2>
+            <h2 class="font-bold text-base">Thêm điểm ngữ pháp</h2>
             <form id="grammarAddForm" class="space-y-4">
               <div>
                 <label for="gTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -456,9 +462,9 @@
         </section>
 
         <!-- Tab: Kien thuc nen (API /kho/foundations) -->
-        <section id="tab-foundations" class="hidden space-y-4">
+        <section id="tab-foundations" role="tabpanel" aria-labelledby="adminTab-foundations" tabindex="0" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
-            <h2 class="font-fraunces font-semibold text-base">Quản lý kiến thức nền</h2>
+            <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
             <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
             <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Nội dung sửa ở đây hiển thị tại trang Kiến thức nền (/foundations) qua API.</p>
           </section>
@@ -473,7 +479,7 @@
 
           <!-- Form them kien thuc nen (da noi API that POST /kho/foundations) -->
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
-            <h2 class="font-fraunces font-semibold text-base">Thêm kiến thức nền</h2>
+            <h2 class="font-bold text-base">Thêm kiến thức nền</h2>
             <form id="foundationAddForm" class="space-y-4">
               <div>
                 <label for="fTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -504,7 +510,7 @@
         </section>
 
         <!-- Tab: Prompt chatbot (Admin sua system prompt versioned) -->
-        <section id="tab-chatbot-prompt" class="hidden space-y-4" aria-labelledby="promptHeading">
+        <section id="tab-chatbot-prompt" role="tabpanel" aria-labelledby="adminTab-chatbot-prompt" tabindex="0" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
             <div class="flex flex-wrap items-start gap-3">
               <div class="flex-1 min-w-[220px]">
@@ -545,7 +551,7 @@
           </section>
         </section>
         <!-- Tab: Gop y / Bao loi (danh sach quan tri) -->
-        <section id="tab-feedback" class="hidden space-y-4">
+        <section id="tab-feedback" role="tabpanel" aria-labelledby="adminTab-feedback" tabindex="0" class="hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="feedbackCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải góp ý…</p>
             <button id="feedbackReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
@@ -566,7 +572,7 @@
           <div id="feedbackList" class="space-y-3"></div>
         </section>
         <!-- Tab: Nhat ky quan tri (GET /admin/audit-log, chi admin) -->
-        <section id="tab-audit" class="hidden space-y-4">
+        <section id="tab-audit" role="tabpanel" aria-labelledby="adminTab-audit" tabindex="0" class="hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="auditCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải nhật ký…</p>
             <button id="auditReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
@@ -607,7 +613,7 @@
 </div>
 <nav id="bottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
   <div class="grid grid-cols-4 gap-1">
-    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="true" aria-expanded="false" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Học</span></button>
+    <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="studySubMenu" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Học</span></button>
     <a href="/lookup" data-nav="lookup" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
     <a href="/add-words" data-nav="add-words" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Ghi chép</span></a>
     <a href="/ranking" data-nav="ranking" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Xếp hạng</span></a>
@@ -617,28 +623,27 @@
        Xep hang la tab cap chinh thay Chatbot, chatbot mo bang bong bong GIF;
        bam tab Hoc thi hien ben tren nut Hoc; bam 1 muc thi toi do. An mac dinh; layout.js bat/tat. -->
   <div id="studySubMenu" class="hidden absolute left-2 bottom-full mb-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] shadow-lg py-1" role="menu" aria-label="Chọn mục Học">
-    <a href="/study" data-nav="vocab" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
-    <a href="/grammar" data-nav="grammar" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
-    <a href="/foundations" data-nav="foundations" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
-    <a href="/kanji" data-nav="kanji" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg>Kanji</a>
-    <a href="/kana" data-nav="kana" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>Bảng chữ cái</a>
+    <a href="/study" data-nav="vocab" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Từ vựng</a>
+    <a href="/grammar" data-nav="grammar" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Ngữ pháp</a>
+    <a href="/foundations" data-nav="foundations" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Kiến thức nền</a>
+    <a href="/kanji" data-nav="kanji" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/></svg>Kanji</a>
+    <a href="/kana" data-nav="kana" role="menuitem" class="study-sub-item flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626] rounded-lg mx-1" style="min-height:44px"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>Bảng chữ cái</a>
   </div>
-  <style>#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
+  <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.0d51f7fe544b.js" defer></script>
-<script src="assets/pull-refresh.d80be9ffa44c.js" defer></script>
-<script src="assets/offline-data.a5c6c7457020.js" defer></script>
-<script src="assets/chatbot.01b83d35c031.js" defer></script>
+<script src="assets/offline-data.548d54ca52f5.js" defer></script>
+<script src="assets/chatbot.b92cf81ddc61.js" defer></script>
 <!-- Modal xac nhan xoa mem trong trang (thay window.confirm: hop thoai
      native bi trinh duyet tu dong huy trong mot so moi truong, bam Xoa
      khong hien gi va khong xoa duoc — loi QA live 12/12) -->
 <div id="adminConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-admin-confirm></div>
-  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmText">
-    <h2 class="font-fraunces font-semibold text-lg">Xác nhận xóa mềm</h2>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmText">
+    <h2 id="adminConfirmTitle" class="font-bold text-lg">Xác nhận xóa mềm</h2>
     <p id="adminConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
     <div class="flex gap-2.5 justify-end">
-      <button type="button" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="adminConfirmCancelBtn" data-close-admin-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
       <button type="button" id="adminConfirmOkBtn" class="h-11 px-4 rounded-xl bg-red-600 text-white font-semibold hover:opacity-90">Xóa mềm</button>
     </div>
   </div>
@@ -650,7 +655,7 @@
     <h2 id="promptConfirmTitle" class="font-bold text-lg">Xác nhận</h2>
     <p id="promptConfirmText" class="text-sm text-[#374151] dark:text-[#D1D5DB]"></p>
     <div class="flex gap-2.5 justify-end">
-      <button type="button" data-close-prompt-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="promptConfirmCancelBtn" data-close-prompt-confirm class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
       <button type="button" id="promptConfirmOkBtn" class="h-11 px-4 rounded-xl bg-brand text-white font-semibold hover:opacity-90">Xác nhận</button>
     </div>
   </div>
@@ -658,8 +663,8 @@
 <!-- Modal sua tu vung (Kho) -->
 <div id="wordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-fraunces font-semibold text-lg">Sửa từ vựng</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
+    <h2 id="wordModalTitle" class="font-bold text-lg">Sửa từ vựng</h2>
     <form id="wordEditForm" class="space-y-4">
       <div>
         <label for="editWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -688,8 +693,8 @@
      nhom 1, giam doc giao 10/12 ~22:06) -->
 <div id="wordAddModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-word-add-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-fraunces font-semibold text-lg">Thêm từ vựng vào Kho</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="wordAddModalTitle">
+    <h2 id="wordAddModalTitle" class="font-bold text-lg">Thêm từ vựng vào Kho</h2>
     <form id="wordAddForm" class="space-y-4">
       <div>
         <label for="addWritten" class="block text-sm font-medium mb-1.5">Từ</label>
@@ -718,8 +723,8 @@
      tren VM, nhom 2, giam doc giao 10/12 ~22:06; DELETE la xoa mem) -->
 <div id="grammarEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-grammar-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-fraunces font-semibold text-lg">Sửa điểm ngữ pháp</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="grammarEditModalTitle">
+    <h2 id="grammarEditModalTitle" class="font-bold text-lg">Sửa điểm ngữ pháp</h2>
     <form id="grammarEditForm" class="space-y-4">
       <div>
         <label for="editGTitle" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -763,8 +768,8 @@
 <!-- Modal sua kien thuc nen -->
 <div id="foundationEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/50" data-close-foundation-modal></div>
-  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4">
-    <h2 class="font-fraunces font-semibold text-lg">Sửa kiến thức nền</h2>
+  <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="foundationEditModalTitle">
+    <h2 id="foundationEditModalTitle" class="font-bold text-lg">Sửa kiến thức nền</h2>
     <form id="foundationEditForm" class="space-y-4">
       <div>
         <label for="editFTopic" class="block text-sm font-medium mb-1.5">Tiêu đề</label>
@@ -796,9 +801,10 @@
     </form>
   </div>
 </div>
-<script src="assets/auth.341ba91d6833.js" defer></script>
+<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/manager-admin.edaa188d7ff8.js" defer></script>
 <script src="assets/search.6e4edc983b38.js" defer></script>
-<script src="assets/tab-shell.6fa4d611917b.js" defer></script>
+<script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -828,6 +834,88 @@ document.addEventListener('DOMContentLoaded', function () {
     var box = $(id);
     if (box) box.classList.add('hidden');
   }
+
+
+  /* ---- Modal Admin dung chung: aria-modal phai giu focus ben trong,
+     focus dau an toan, Escape dong dung luong, dong tra focus va mo
+     khoa cuon nen. Stack de modal xac nhan mo tren modal sua neu co. ---- */
+  var adminModalStack = [];
+  function adminModalFocusables(modal) {
+    return Array.prototype.slice.call(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), ' +
+      'select:not([disabled]), textarea:not([disabled]), ' +
+      '[tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) {
+      return el.getClientRects().length > 0 &&
+        window.getComputedStyle(el).visibility !== 'hidden';
+    });
+  }
+  function openAdminModal(modalId, initialFocusSelector) {
+    var modal = $(modalId);
+    if (!modal) return;
+    if (!adminModalStack.some(function (x) { return x.id === modalId; })) {
+      adminModalStack.push({
+        id: modalId,
+        returnFocus: document.activeElement,
+        prevOverflow: document.body.style.overflow
+      });
+    }
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    var initial = initialFocusSelector
+      ? modal.querySelector(initialFocusSelector) : null;
+    if (!initial) initial = adminModalFocusables(modal)[0];
+    if (initial) initial.focus();
+  }
+  function closeAdminModal(modalId) {
+    var modal = $(modalId);
+    if (modal) modal.classList.add('hidden');
+    var entry = null;
+    adminModalStack = adminModalStack.filter(function (x) {
+      if (x.id === modalId) { entry = x; return false; }
+      return true;
+    });
+    if (!adminModalStack.length) {
+      document.body.style.overflow = entry ? entry.prevOverflow : '';
+    }
+    var back = entry && entry.returnFocus;
+    if (back && document.contains(back) && typeof back.focus === 'function' &&
+        !(modal && modal.contains(back))) {
+      back.focus();
+    }
+  }
+  function trapAdminModalTab(e) {
+    if (!adminModalStack.length) return;
+    var top = adminModalStack[adminModalStack.length - 1];
+    var modal = $(top.id);
+    if (!modal || modal.classList.contains('hidden')) return;
+    var items = adminModalFocusables(modal);
+    if (!items.length) { e.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    } else if (!modal.contains(document.activeElement)) {
+      e.preventDefault(); first.focus();
+    }
+  }
+  function closeTopAdminModalWithEscape() {
+    if (!adminModalStack.length) return false;
+    var topId = adminModalStack[adminModalStack.length - 1].id;
+    if (topId === 'adminConfirmModal') closeAdminConfirm(false);
+    else if (topId === 'promptConfirmModal') closePromptConfirm(false);
+    else if (topId === 'wordModal') closeWordModal();
+    else if (topId === 'wordAddModal') closeWordAddModal();
+    else if (topId === 'grammarEditModal') closeGrammarModal();
+    else if (topId === 'foundationEditModal') closeFoundationModal();
+    else closeAdminModal(topId);
+    return true;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') trapAdminModalTab(e);
+    else if (e.key === 'Escape') closeTopAdminModalWithEscape();
+  });
 
   /* ---- Tai all: nap het du lieu theo lo (mac dinh tai tat ca, phan trang
      chi de lat trang khi da tai). fetchPage(offset, limit) -> Promise<[]> ---- */
@@ -929,6 +1017,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var btn = document.querySelector('[data-tab="' + t + '"]');
       if (btn) {
         var active = t === name;
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
         btn.classList.toggle('bg-brand', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('border-brand', active);
@@ -939,8 +1029,29 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-  document.querySelectorAll('[data-tab]').forEach(function (btn) {
-    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); if (btn.dataset.tab === 'audit') loadAudit(); if (btn.dataset.tab === 'chatbot-prompt') loadPromptAdmin(); });
+  var adminTabEls = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+  function activateAdminTab(btn, focusTab) {
+    showTab(btn.dataset.tab);
+    if (focusTab) btn.focus();
+    if (btn.dataset.tab === 'feedback') loadFeedback();
+    if (btn.dataset.tab === 'audit') loadAudit();
+    if (btn.dataset.tab === 'chatbot-prompt') loadPromptAdmin();
+  }
+  function onAdminTabKeydown(e) {
+    var idx = adminTabEls.indexOf(e.currentTarget);
+    var next = null;
+    if (e.key === 'ArrowRight') next = adminTabEls[(idx + 1) % adminTabEls.length];
+    else if (e.key === 'ArrowLeft') next = adminTabEls[(idx - 1 + adminTabEls.length) % adminTabEls.length];
+    else if (e.key === 'Home') next = adminTabEls[0];
+    else if (e.key === 'End') next = adminTabEls[adminTabEls.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    /* Kich hoat ngay khi di chuyen (APG automatic activation). */
+    activateAdminTab(next, true);
+  }
+  adminTabEls.forEach(function (btn) {
+    btn.addEventListener('click', function () { activateAdminTab(btn, false); });
+    btn.addEventListener('keydown', onAdminTabKeydown);
   });
 
   /* ---- Xac nhan xoa mem trong trang (thay window.confirm) ---- */
@@ -949,12 +1060,11 @@ document.addEventListener('DOMContentLoaded', function () {
     return new Promise(function (resolve) {
       adminConfirmResolve = resolve;
       $('adminConfirmText').textContent = message;
-      $('adminConfirmModal').classList.remove('hidden');
-      $('adminConfirmOkBtn').focus();
+      openAdminModal('adminConfirmModal', '#adminConfirmCancelBtn');
     });
   }
   function closeAdminConfirm(ok) {
-    $('adminConfirmModal').classList.add('hidden');
+    closeAdminModal('adminConfirmModal');
     if (adminConfirmResolve) { var r = adminConfirmResolve; adminConfirmResolve = null; r(ok); }
   }
   $('adminConfirmOkBtn').addEventListener('click', function () { closeAdminConfirm(true); });
@@ -1069,20 +1179,16 @@ document.addEventListener('DOMContentLoaded', function () {
       promptConfirmResolve = resolve;
       $('promptConfirmTitle').textContent = title;
       $('promptConfirmText').textContent = text;
-      $('promptConfirmModal').classList.remove('hidden');
-      $('promptConfirmOkBtn').focus();
+      openAdminModal('promptConfirmModal', '#promptConfirmCancelBtn');
     });
   }
   function closePromptConfirm(ok) {
-    $('promptConfirmModal').classList.add('hidden');
+    closeAdminModal('promptConfirmModal');
     if (promptConfirmResolve) { var r = promptConfirmResolve; promptConfirmResolve = null; r(ok); }
   }
   $('promptConfirmOkBtn').addEventListener('click', function () { closePromptConfirm(true); });
   document.querySelectorAll('[data-close-prompt-confirm]').forEach(function (el) {
     el.addEventListener('click', function () { closePromptConfirm(false); });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('promptConfirmModal').classList.contains('hidden')) closePromptConfirm(false);
   });
   $('promptContent').addEventListener('input', promptDirtyCheck);
   window.addEventListener('beforeunload', function (e) {
@@ -1598,7 +1704,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editReading').value = w.reading || '';
       $('editMeaning').value = w.meaning || '';
       hideBox('wordEditErrorBox');
-      $('wordModal').classList.remove('hidden');
+      openAdminModal('wordModal', '#editWritten');
     } else if (el.dataset.action === 'softdel-word') {
       if (!window.confirm('Xóa mềm từ "' + (w.written_form || '') + '"? Vẫn khôi phục được sau.')) return;
       startVocabWordOp('soft-delete', id);
@@ -1606,7 +1712,7 @@ document.addEventListener('DOMContentLoaded', function () {
       startVocabWordOp('restore', id);
     }
   });
-  function closeWordModal() { $('wordModal').classList.add('hidden'); editingWordId = null; }
+  function closeWordModal() { closeAdminModal('wordModal'); editingWordId = null; }
   document.querySelectorAll('[data-close-word-modal]').forEach(function (el) {
     el.addEventListener('click', closeWordModal);
   });
@@ -1634,7 +1740,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* ---- Them tu vung vao Kho (HTML-first: backend chua co API tao tu Kho) ---- */
-  function closeWordAddModal() { $('wordAddModal').classList.add('hidden'); }
+  function closeWordAddModal() { closeAdminModal('wordAddModal'); }
   document.querySelectorAll('[data-close-word-add-modal]').forEach(function (el) {
     el.addEventListener('click', closeWordAddModal);
   });
@@ -1644,7 +1750,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     hideBox('wordAddErrorBox');
-    $('wordAddModal').classList.remove('hidden');
+    openAdminModal('wordAddModal', '#addWritten');
   });
   $('wordAddForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1711,7 +1817,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var body = $('usersBody');
     body.innerHTML = page.map(function (u) {
       var isSelf = me && u.id === me.id;
-      var roleSel = '<select data-action="role" data-id="' + esc(u.id) + '"' +
+      var roleSel = '<select data-action="role" data-id="' + esc(u.id) + '" aria-label="Vai trò của ' + esc(u.name || u.email || u.id) + '"' +
         (isSelf ? ' disabled' : '') +
         ' class="h-9 px-2 rounded-lg bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 outline-none focus:border-[#2F4B7C] disabled:opacity-50">' +
         '<option value="user"' + (u.role === 'user' ? ' selected' : '') + '>user</option>' +
@@ -1998,7 +2104,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ex && typeof ex === 'object') return JSON.stringify(ex);
     return '';
   }
-  function closeGrammarModal() { $('grammarEditModal').classList.add('hidden'); editingGrammarId = null; }
+  function closeGrammarModal() { closeAdminModal('grammarEditModal'); editingGrammarId = null; }
   document.querySelectorAll('[data-close-grammar-modal]').forEach(function (el) {
     el.addEventListener('click', closeGrammarModal);
   });
@@ -2035,7 +2141,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editGUrl').value = g.url || '';
       fillGrammarExtra('editG', g);
       hideBox('grammarEditErrorBox');
-      $('grammarEditModal').classList.remove('hidden');
+      openAdminModal('grammarEditModal', '#editGTitle');
     } else if (el.dataset.action === 'delete-grammar') {
       /* DELETE /catalog/kho/grammar/{id} — XOA MEM (tra GrammarPointOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
@@ -2167,7 +2273,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '</div></div></div>';
     }).join('');
   }
-  function closeFoundationModal() { $('foundationEditModal').classList.add('hidden'); editingFoundationId = null; }
+  function closeFoundationModal() { closeAdminModal('foundationEditModal'); editingFoundationId = null; }
   document.querySelectorAll('[data-close-foundation-modal]').forEach(function (el) {
     el.addEventListener('click', closeFoundationModal);
   });
@@ -2202,7 +2308,7 @@ document.addEventListener('DOMContentLoaded', function () {
       $('editFExample').value = f.example || '';
       fillFoundationExtra('editF', f);
       hideBox('foundationEditErrorBox');
-      $('foundationEditModal').classList.remove('hidden');
+      openAdminModal('foundationEditModal', '#editFTopic');
     } else if (el.dataset.action === 'delete-foundation') {
       /* DELETE /kho/foundations/{id} — XOA MEM (tra FoundationOut voi
          is_deleted=true); khoi phuc qua PATCH is_deleted=false. */
@@ -2287,12 +2393,24 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  /* ---- Gate: chi admin ---- */
-  A.requireAdmin().then(function (user) {
-    if (!user) return;
+  /* ---- Gate: Admin (khu cu) + Manager (UI rieng manager-admin.js).
+   * Ca hai qua 2FA step-up khi Backend da bat /admin/session. ---- */
+  A.requireAuth().then(function (user) {
+    if (!user) return null;
     me = user;
-    $('loadingBox').style.display = 'none';
-    $('adminBox').classList.remove('hidden');
+    var role = user.role || 'user';
+    if (role !== 'admin' && role !== 'manager') {
+      var err = new Error('Tài khoản này không có quyền quản lý nội dung.');
+      err.status = 403;
+      throw err;
+    }
+    var gate = window.MarubatsuManagerAdmin
+      ? window.MarubatsuManagerAdmin.gate(user)
+      : Promise.resolve(role === 'admin');
+    return gate.then(function (allowed) {
+      $('loadingBox').style.display = 'none';
+      if (!allowed || role !== 'admin') return;
+      $('adminBox').classList.remove('hidden');
     loadUsers();
     loadVocabCourses();
     loadGrammarCourses();
@@ -2303,6 +2421,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('marubatsu:view-shown', function () {
       loadUsers();
       loadFoundations();
+    });
     });
   }).catch(function (err) {
     $('loadingBox').style.display = 'none';
