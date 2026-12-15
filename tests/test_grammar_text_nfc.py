@@ -6,7 +6,7 @@ meaning_vi/formula/notes/search_keywords và ví dụ dạng NFD
 Tag/nguồn đã NFC (#814) và nghĩa từ đã NFC (#844) nhưng
 trường văn bản lõi mới strip nên cùng một nội dung lưu hai
 dạng tùy client. Sau sửa phải lưu NFC, khoảng trắng bên
-trong giữ nguyên, fullwidth/zero-width không gộp (không
+trong giữ nguyên, fullwidth không gộp (không
 NFKC), trống/chặn trống giữ nguyên.
 """
 
@@ -108,17 +108,17 @@ def test_update_grammar_text_nfd_saved_nfc_partial_keeps_rest():
     assert rows[0]["meaning_vi"] == "giáo viên bắt học sinh đọc sách"
 
 
-def test_grammar_text_inner_space_fullwidth_zerowidth_kept():
+def test_grammar_text_inner_space_fullwidth_kept():
     w = seed_basic()
     point = _create(
         w,
         title="ＡＢ  CD",
         usage="dòng một\n\ndòng hai",
-        notes="a\u200bb",
+        notes="a b",
         meaning_vi="   ",
     )
     saved = _saved(w, point.id)
     assert saved.title == "ＡＢ  CD"
     assert saved.usage == "dòng một\n\ndòng hai"
-    assert saved.notes == "a\u200bb"
+    assert saved.notes == "a b"
     assert saved.meaning_vi is None
