@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -31,7 +33,12 @@ from .common import (
     ServiceBase,
     atomic,
 )
-from .errors import ForbiddenError, NotFoundError, ValidationError
+from .errors import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 def _nfc_strip(value: str | None) -> str:
@@ -46,6 +53,20 @@ MAX_FEEDBACK_PER_HOUR = 10
 _FEEDBACK_WINDOW = timedelta(hours=1)
 MAX_CONTENT_LENGTH = 5000
 
+# Audit API spam đợt 3: góp ý khách trùng hệt từ cùng client trong
+# 2 phút là double-click/retry/spam — chặn, không tạo dòng mới.
+# Bộ nhớ tiến trình (reset khi redeploy) như tracker đợt 2; không
+# lưu IP vào DB. Người đã đăng nhập dedupe theo dòng thật của mình.
+_GUEST_DUP_WINDOW_SECONDS = 120.0
+_guest_recent: dict[tuple[str, str], float] = {}
+
+
+def _feedback_fingerprint(type_: str, content: str, page, ctx_t, ctx_i):
+    raw = "\x1f".join(
+        [type_, content, page or "", ctx_t or "", ctx_i or ""]
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
 # Sentinel phân biệt "không truyền" với "truyền None (= xóa giá trị)".
 _UNSET: object = object()
 
@@ -58,6 +79,7 @@ class FeedbackService(Protocol):
         page: str | None = None,
         context_type: str | None = None,
         context_id: str | None = None,
+        client_key: str | None = None,
     ) -> Feedback:
         """User gửi phản hồi mới (mặc định status='new')."""
         ...
@@ -100,6 +122,8 @@ class FeedbackService(Protocol):
         status: str | None | object = _UNSET,
         admin_reply: str | None | object = _UNSET,
         is_admin: bool = False,
+        actor_id: UUID | None = None,
+        actor_role: str | None = None,
     ) -> Feedback:
         """Admin đổi status và/hoặc admin_reply."""
         ...
@@ -120,6 +144,7 @@ class DefaultFeedbackService(ServiceBase):
         page: str | None = None,
         context_type: str | None = None,
         context_id: str | None = None,
+        client_key: str | None = None,
     ) -> Feedback:
         # Enum canonical chữ thường: strip như khóa lọc Admin,
         # nhưng giữ hoa thường/khoảng trắng bên trong để vẫn lỗi.
@@ -136,16 +161,52 @@ class DefaultFeedbackService(ServiceBase):
                 "content phải từ 1 đến 5000 ký tự, "
                 f"nhận {len(text)} ký tự"
             )
+        page_clean = _nfc_strip(page)[:255] or None
+        context_type_clean = _nfc_strip(context_type)[:50] or None
+        context_id_clean = _nfc_strip(context_id)[:255] or None
         # Chống spam: đếm phản hồi của user trong 1 giờ qua — dòng
         # chưa có created_at (chưa insert) thì tính là mới gửi.
         now = datetime.now(timezone.utc)
         recent = (
             await self._feedbacks.list_by_user(
-                user_id, offset=0, limit=MAX_FEEDBACK_PER_HOUR
+                user_id, offset=0, limit=50
             )
             if user_id is not None
             else []
         )
+        # Đợt 3: trùng hệt (type+content+page+context) trong 1 giờ
+        # là double-click/retry/spam — trả dòng cũ, không tạo mới,
+        # không tính thêm lượt. Nội dung khác vẫn gửi bình thường.
+        fingerprint = _feedback_fingerprint(
+            type, text, page_clean, context_type_clean,
+            context_id_clean,
+        )
+        if user_id is not None:
+            for row in recent:
+                if (
+                    row.type == type and row.content == text
+                    and (row.page or None) == page_clean
+                    and (row.context_type or None)
+                    == context_type_clean
+                    and (row.context_id or None) == context_id_clean
+                    and (
+                        row.created_at is None
+                        or _as_aware(row.created_at)
+                        >= now - _FEEDBACK_WINDOW
+                    )
+                ):
+                    return row
+        elif client_key:
+            mono = time.monotonic()
+            for key in [
+                k for k, ts in _guest_recent.items()
+                if mono - ts >= _GUEST_DUP_WINDOW_SECONDS
+            ]:
+                del _guest_recent[key]
+            if (client_key, fingerprint) in _guest_recent:
+                raise ValidationError(
+                    "Góp ý trùng vừa gửi — chờ 2 phút rồi thử lại."
+                )
         sent_last_hour = sum(
             1
             for row in recent
@@ -156,14 +217,19 @@ class DefaultFeedbackService(ServiceBase):
             raise ValidationError(
                 "Bạn gửi quá nhiều phản hồi — thử lại sau 1 giờ."
             )
-        return await self._feedbacks.add(
+        row = await self._feedbacks.add(
             Feedback(
                 user_id=user_id, type=type, content=text,
-                page=_nfc_strip(page)[:255] or None,
-                context_type=_nfc_strip(context_type)[:50] or None,
-                context_id=_nfc_strip(context_id)[:255] or None,
+                page=page_clean,
+                context_type=context_type_clean,
+                context_id=context_id_clean,
             )
         )
+        if user_id is None and client_key:
+            _guest_recent[(client_key, fingerprint)] = (
+                time.monotonic()
+            )
+        return row
 
     async def list_mine(
         self, user_id: UUID, *, offset: int = 0, limit: int = 100
@@ -236,6 +302,8 @@ class DefaultFeedbackService(ServiceBase):
         status: str | None | object = _UNSET,
         admin_reply: str | None | object = _UNSET,
         is_admin: bool = False,
+        actor_id: UUID | None = None,
+        actor_role: str | None = None,
     ) -> Feedback:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xử lý phản hồi")
@@ -270,6 +338,64 @@ class DefaultFeedbackService(ServiceBase):
         row = await self._feedbacks.get_by_id(feedback_id)
         if row is None:
             raise NotFoundError(f"không có phản hồi {feedback_id}")
+        # Đợt 3: PATCH /feedback/{id} là đường Manager/Admin thứ
+        # hai — Manager phải qua đúng guard của Manager service
+        # (trần trả lời dùng chung bộ đếm, validate link/script,
+        # cửa sổ sửa 15 phút, chuyển trạng thái), không vòng qua.
+        # Admin giữ quyền sửa thẳng như trước.
+        if actor_role == "manager":
+            # Main chưa có Manager service đầy đủ: guard trích
+            # tối thiểu ở manager_feedback_guard (cùng trần/bộ đếm
+            # phải dùng chung khi Manager deploy, xem module đó).
+            from app.services.manager_feedback_guard import (
+                FEEDBACK_REPLY_PER_DAY,
+                FEEDBACK_REPLY_PER_HOUR,
+                FEEDBACK_TRANSITIONS,
+                REPLY_EDIT_MINUTES,
+                rate_limit as _rate_limit,
+                validate_reply,
+            )
+            if (
+                status is not _UNSET and status != row.status
+                and status not in FEEDBACK_TRANSITIONS.get(
+                    row.status, set()
+                )
+            ):
+                raise ValidationError(
+                    f"Không chuyển góp ý {row.status} → {status}."
+                )
+            if admin_reply is not _UNSET and admin_reply is not None:
+                admin_reply = validate_reply(
+                    admin_reply
+                )
+                if (
+                    row.admin_reply
+                    and getattr(row, "reply_withdrawn_at", None)
+                    is None
+                    and admin_reply != row.admin_reply
+                ):
+                    within = (
+                        getattr(row, "reply_updated_at", None)
+                        and _as_aware(row.reply_updated_at)
+                        + timedelta(minutes=REPLY_EDIT_MINUTES)
+                        > datetime.now(timezone.utc)
+                    )
+                    if not (
+                        getattr(row, "reply_author_id", None)
+                        == actor_id and within
+                    ):
+                        raise ConflictError(
+                            "Góp ý đã có phản hồi; chỉ sửa trong "
+                            "15 phút hoặc Admin sửa."
+                        )
+                if actor_id is not None and (
+                    admin_reply != row.admin_reply
+                ):
+                    _rate_limit(
+                        "feedback_reply", actor_id,
+                        FEEDBACK_REPLY_PER_HOUR,
+                        FEEDBACK_REPLY_PER_DAY,
+                    )
         if status is not _UNSET:
             row.status = status  # type: ignore[assignment]
         if admin_reply is not _UNSET:
