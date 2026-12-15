@@ -530,6 +530,7 @@ self.addEventListener('fetch', function (event) {
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
+      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,

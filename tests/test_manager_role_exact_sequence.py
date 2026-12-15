@@ -1082,7 +1082,7 @@ def draft_item(content_type, operation, payload=None, target_id=None,
 # ---------------------------------------------------------------------------
 
 
-def test_migration_role_manager_and_38_tables(h):
+def test_migration_role_manager_and_40_tables(h):
     tables = {
         row["tablename"]
         for row in h.db_all(
@@ -1090,7 +1090,7 @@ def test_migration_role_manager_and_38_tables(h):
             "AND tablename <> 'alembic_version'"
         )
     }
-    assert len(tables) == 38, sorted(tables)
+    assert len(tables) == 40, sorted(tables)
 
     constraints = [
         row["definition"]

@@ -52,6 +52,8 @@ AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
         "custom_words",
         "feedbacks",
         "manager_notifications",
+        # V42: trạng thái đã đọc theo tài khoản.
+        "announcement_reads",
     )),
     "content_730d": (730, (
         "courses",
@@ -75,6 +77,8 @@ AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
         # V41: nháp nội dung theo nhóm Kho/nội dung 2 năm.
         "content_drafts",
         "content_draft_items",
+        # V42: thông báo sản phẩm theo nhóm Kho/nội dung.
+        "announcements",
     )),
 }
 
