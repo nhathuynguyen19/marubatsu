@@ -6,15 +6,25 @@
  *   tra trang — de nguoi dung luon thay ban moi nhat, khong ket ban cu.
  *   Mat mang hoac server khong tra manifest thi bo qua buoc nay, dung cache nhu cu.
  * - /__manifest va /__version khong qua SW (di thang mang) de luon lay so tuoi.
- * - Dieu huong (mo trang): mang truoc, mat mang thi lay ban trong cache.
- * - content-only/*.html: cache-first THUAN, khong fetch nen (Chu tich chot
- *   13/12: chua doi thi khong lay lai; ban moi do checkManifest khi dieu
- *   huong + bump CACHE moi release lo). Chi fetch khi cache chua co.
+ * - HTML/content-only: cache dai han marubatsu-html-long-v1 giu qua bump
+ *   CACHE release. Reload/dieu huong kiem /__manifest dung mot lan (dedupe
+ *   inflight toi khi xong that, khong race timeout), chi GET file HTML SHA
+ *   doi/thieu that, roi tra ban long cache (0 GET HTML khi chua doi).
+ *   Chuyen tab trong phien (content-only) doc long cache, khong kiem lai.
+ *   File doi tai/put loi KHONG danh dau da dong bo trong manifest da luu,
+ *   lan kiem sau retry dung file do. Dieu huong la (404/redirect cu): mang
+ *   truoc sau khi kiem manifest, khong cache ban 404.
+ *   Gioi han counts: fallback/meta trong HTML long cache co the cu neu
+ *   counts DB doi ma SHA file chua doi; JS van ghi de counts dong qua
+ *   /sync/version, crawler khong dung SW cache nen meta lay tuoi tu server.
  * - Bang chu cai (/kana, content-only/kana.html, kana-strokes.json):
- *   cache lau dai rieng marubatsu-kana-long-v1, khong xoa khi bump CACHE,
- *   cache-first thuan khong fetch nen; HTML chi tai lai khi manifest SHA
- *   doi, net kana chi pull khi version written_characters doi (trang
- *   fetch kem ?v=<version>, SW bypass duong do).
+ *   cache lau dai rieng marubatsu-kana-long-v1, khong xoa khi CACHE
+ *   release doi, cache-first thuan khong fetch nen; HTML chi tai lai
+ *   khi manifest SHA doi, net kana chi pull khi version
+ *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
+ * - content-only/*.html: cache-first THUAN tu long cache, khong fetch nen
+ *   (chua doi thi khong lay lai; ban moi do checkManifest khi reload tai
+ *   dung file SHA doi). Chi fetch khi long cache + CACHE deu chua co.
  * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
@@ -24,8 +34,80 @@
  */
 var CACHE = 'marubatsu-__BUILD__';
 var LONG_CACHE = 'marubatsu-kana-long-v1';
+var HTML_LONG_CACHE = 'marubatsu-html-long-v1';
 var KANA_LONG_PATHS = ['/kana', '/bang-chu-cai.html',
   '/content-only/kana.html', '/assets/data/kana-strokes.json'];
+/* Route sach -> file HTML (khop ROUTES o app/frontend.py). HTML long cache
+ * khoa theo route sach/content-only, manifest khoa theo ten file. */
+var HTML_ROUTE_FILES = {
+  '/': 'home.html', '/study': 'index.html', '/grammar': 'ngu-phap.html',
+  '/foundations': 'kien-thuc-nen.html', '/lookup': 'tra-cuu.html',
+  '/add-words': 'bo-sung-tu-vung.html', '/kana': 'bang-chu-cai.html',
+  '/chatbot': 'chatbot.html', '/kanji': 'kanji.html',
+  '/ranking': 'xep-hang.html', '/login': 'dang-nhap.html',
+  '/register': 'dang-ky.html', '/forgot-password': 'quen-mat-khau.html',
+  '/reset-password': 'dat-lai-mat-khau.html',
+  '/verify-email': 'xac-minh-email.html', '/profile': 'ho-so.html',
+  '/admin': 'quan-tri.html', '/privacy-policy': 'chinh-sach-bao-mat.html',
+  '/terms-of-use': 'dieu-khoan-su-dung.html', '/gioi-thieu': 'gioi-thieu.html'
+};
+var HTML_FILE_ROUTES = { '404.html': '/404.html' };
+Object.keys(HTML_ROUTE_FILES).forEach(function (route) {
+  HTML_FILE_ROUTES[HTML_ROUTE_FILES[route]] = route;
+});
+var HTML_CONTENT_PATHS = ['home', 'study', 'grammar', 'foundations',
+  'kanji', 'ranking', 'lookup', 'add-words', 'kana', 'chatbot', 'admin']
+  .map(function (n) { return '/content-only/' + n + '.html'; });
+var HTML_LONG_PATHS = Object.keys(HTML_ROUTE_FILES)
+  .concat(['/404.html'], HTML_CONTENT_PATHS);
+
+function htmlPathForRel(f) {
+  if (HTML_FILE_ROUTES[f]) return HTML_FILE_ROUTES[f];
+  if (f.indexOf('content-only/') === 0 && f.slice(-5) === '.html') {
+    return '/' + f;
+  }
+  return null;
+}
+function isHtmlLongPath(path) {
+  return HTML_LONG_PATHS.indexOf(path) !== -1;
+}
+function putHtmlLong(path, res) {
+  if (KANA_LONG_PATHS.indexOf(path) !== -1) return Promise.resolve();
+  return caches.open(HTML_LONG_CACHE).then(function (lc) {
+    return lc.put(path, res);
+  });
+}
+/* Tra HTML tu long cache; thieu thi lay ban CACHE release (chep sang long),
+ * ca hai deu thieu moi fetch mang roi luu ca hai. Khong fetch nen. */
+function serveHtmlLong(path, isNavigate) {
+  return caches.open(HTML_LONG_CACHE).then(function (lc) {
+    return lc.match(path).then(function (hit) {
+      if (hit) return hit;
+      return caches.match(path).then(function (shellHit) {
+        if (shellHit) {
+          lc.put(path, shellHit.clone()).catch(function () {});
+          return shellHit;
+        }
+        return fetch(path).then(function (res) {
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            lc.put(path, copy).catch(function () {});
+            caches.open(CACHE).then(function (c) {
+              return c.put(path, res.clone());
+            }).catch(function () {});
+          }
+          return res;
+        }).catch(function (err) {
+          if (!isNavigate) throw err;
+          return caches.match('/').then(function (home) {
+            if (home) return home;
+            throw err;
+          });
+        });
+      });
+    });
+  });
+}
 var SHELL = [
     '/',
     '/study',
@@ -35,12 +117,19 @@ var SHELL = [
     '/add-words',
     '/kana',
     '/chatbot',
+    '/kanji',
+    '/ranking',
     '/login',
     '/register',
     '/forgot-password',
     '/reset-password',
+    '/verify-email',
     '/profile',
     '/admin',
+    '/privacy-policy',
+    '/terms-of-use',
+    '/gioi-thieu',
+    '/404.html',
     'assets/app.632e735e70cb.css',
     'assets/fonts.b2eb9a0a6687.css',
     'assets/tab-shell.6fa4d611917b.js',
@@ -225,13 +314,82 @@ var SHELL = [
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (c) {
-      return c.addAll(SHELL).then(function () {
-        // Luu manifest hien tai de lan mo trang sau so sanh SHA.
-        return fetch('/__manifest', { cache: 'no-store' }).then(function (r) {
-          return r.ok ? r.json() : { version: '', files: {} };
-        }).catch(function () { return { version: '', files: {} }; }).then(function (m) {
-          return c.put('__manifest', new Response(JSON.stringify(m)));
+    caches.open(HTML_LONG_CACHE).then(function (lc) {
+      /* Chuyen HTML + manifest da luu tu cache release cu sang long cache
+       * (neu long chua co) truoc khi activate xoa cache cu: ban chua doi
+       * khong phai tai lai, SHA da dong bo khong mat. */
+      var copies = HTML_LONG_PATHS.filter(function (path) {
+        return KANA_LONG_PATHS.indexOf(path) === -1;
+      }).map(function (path) {
+        return lc.match(path).then(function (hit) {
+          if (hit) return null;
+          return caches.match(path).then(function (old) {
+            return old ? lc.put(path, old) : null;
+          });
+        }).catch(function () {});
+      });
+      copies.push(lc.match('__manifest').then(function (hit) {
+        if (hit) return null;
+        return caches.match('__manifest').then(function (old) {
+          return old ? lc.put('__manifest', old) : null;
+        });
+      }).catch(function () {}));
+      return Promise.all(copies).then(function () { return lc; });
+    }).then(function (lc) {
+      var fetchedFreshHtml = {};
+      return caches.open(CACHE).then(function (c) {
+        // Tung muc rieng le (allSettled): thieu/hong 1 file shell khong
+        // lam hong ca install nhu addAll atomic — trang van co vo offline.
+        // HTML da co trong long cache thi bo qua (0 GET), chua co thi tai
+        // vao CACHE roi chep sang long cache.
+        return Promise.allSettled(SHELL.map(function (u) {
+          var path = u.charAt(0) === '/' ? u : '/' + u;
+          if (!isHtmlLongPath(path) ||
+              KANA_LONG_PATHS.indexOf(path) !== -1) return c.add(u);
+          return lc.match(path).then(function (hit) {
+            if (hit) return null;
+            return c.add(u).then(function () {
+              fetchedFreshHtml[path] = true;
+              return c.match(u).then(function (fresh) {
+                return fresh ? lc.put(path, fresh) : null;
+              });
+            });
+          });
+        })).then(function () {
+          /* Gieo manifest da luu: asset + HTML vua precache tuoi
+           * ghi SHA moi; HTML khac giu SHA cu (neu co) de checkManifest
+           * lan reload sau chi tai dung file doi/thieu, khong tai lai
+           * toan bo. Manifest loi/mat mang thi giu ban cu da chep. */
+          return fetch('/__manifest', { cache: 'no-store' }).then(function (r) {
+            return r.ok ? r.json() : null;
+          }).catch(function () { return null; }).then(function (manifest) {
+            if (!manifest || !manifest.files) return null;
+            return lc.match('__manifest').then(function (storedRes) {
+              return storedRes
+                ? storedRes.json().catch(function () { return null; })
+                : null;
+            }).then(function (stored) {
+              var files = {};
+              var oldFiles = stored && stored.files ? stored.files : {};
+              Object.keys(manifest.files).forEach(function (f) {
+                var path = htmlPathForRel(f);
+                /* Chi HTML tai tuoi that luc install moi ghi SHA moi;
+                 * HTML bo qua vi da co long cache giu SHA cu de
+                 * checkManifest tai dung file doi o reload sau. */
+                var shellFresh = path && fetchedFreshHtml[path];
+                if ((!path && f !== 'assets/data/kana-strokes.json') ||
+                    shellFresh) {
+                  files[f] = manifest.files[f];
+                } else if (oldFiles[f]) {
+                  files[f] = oldFiles[f];
+                }
+              });
+              return lc.put('__manifest', new Response(JSON.stringify({
+                version: (stored && stored.version) || '',
+                files: files
+              })));
+            });
+          });
         });
       });
     }).then(function () {
@@ -249,10 +407,11 @@ self.addEventListener('install', function (event) {
   );
 });
 
+
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE && k !== HTML_LONG_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -262,71 +421,153 @@ function isApi(url) {
   return url.origin !== self.location.origin;
 }
 
-// So sanh SHA: lay manifest moi tu server, doi tung file voi ban da luu.
-// File nao doi hash thi tai lai (bo qua HTTP cache) va cap nhat cache + manifest.
-// Tra true neu co file doi (trang se duoc tra ban moi o buoc sau).
-// Mat mang / het 3s / server khong co manifest thi tra false (dung cache nhu cu).
-/* Kiem tra manifest dang chay (neu co): 6 tab mo cung luc (tai lieu chinh +
- * 5 iframe an) se goi checkManifest() gan nhu dong thoi — dung chung 1
- * promise dang chay thay vi goi /__manifest 6 lan. */
+// So sanh SHA: lay manifest moi tu server, doi tung file voi ban da luu
+// trong HTML long cache. Chi file HTML (route/content-only) + net kana
+// SHA doi/thieu that moi tai lai (cache:'reload', concurrency 5) va cap
+// nhat CACHE + long cache; asset ten-hash/SWR/precache tu cap nhat nen
+// khong tai o day. File tai/put loi KHONG danh dau da dong bo: manifest
+// da luu chi ghi SHA moi cho file thanh cong, file loi giu SHA cu (hoac
+// chua co) de lan kiem sau retry dung file do. Mat mang/server khong co
+// manifest thi bo qua, dung long cache nhu cu.
+/* Kiem tra manifest dang chay (neu co): nhieu tab/dieu huong dong thoi
+ * dung chung 1 promise; inflight chi xoa khi work xong that (khong race
+ * timeout 3s lam mat dedupe va phuc vu truoc khi file doi cap nhat). */
 var checkManifestInflight = null;
 function checkManifest() {
   if (checkManifestInflight) return checkManifestInflight;
-  var done = false;
-  var timeout = new Promise(function (resolve) {
-    setTimeout(function () { if (!done) { done = true; resolve(false); } }, 3000);
-  });
   var work = fetch('/__manifest', { cache: 'no-store' }).then(function (res) {
     if (!res.ok) return false;
     return res.json();
   }).then(function (manifest) {
     if (!manifest || !manifest.files) return false;
-    return caches.open(CACHE).then(function (c) {
-      return c.match('__manifest').then(function (storedRes) {
-        return storedRes ? storedRes.json().catch(function () { return null; }) : null;
-      }).then(function (stored) {
-        var oldFiles = stored ? stored.files : {};
-        var changed = Object.keys(manifest.files).filter(function (f) {
-          return oldFiles[f] !== manifest.files[f];
-        });
-        var removed = Object.keys(oldFiles).filter(function (f) {
-          return !Object.prototype.hasOwnProperty.call(manifest.files, f);
-        });
-        var jobs = changed.map(function (f) {
-          return fetch(f, { cache: 'reload' }).then(function (r) {
-            /* Luu theo URL cuoi cung sau redirect (vd 'tra-cuu.html' -> '/lookup')
-             * de khoa cache luon la route sach va khong lech URL phan hoi. */
-            if (r && r.status === 200) {
-              var path = new URL(r.url).pathname;
-              var jobs2 = [c.put(path, r.clone())];
-              // HTML/net Bang chu cai doi that (SHA manifest doi) thi cap
-              // nhat ca cache lau dai; chua doi thi khong cham vao do.
-              if (KANA_LONG_PATHS.indexOf(path) !== -1) {
-                jobs2.push(caches.open(LONG_CACHE).then(function (lc) {
-                  return lc.put(path, r);
-                }));
-              }
-              return Promise.all(jobs2);
+    return Promise.all([caches.open(CACHE), caches.open(HTML_LONG_CACHE)])
+      .then(function (opened) {
+        var c = opened[0];
+        var lc = opened[1];
+        return lc.match('__manifest').then(function (storedRes) {
+          if (storedRes) return storedRes;
+          return caches.match('__manifest');
+        }).then(function (storedRes) {
+          return storedRes
+            ? storedRes.json().catch(function () { return null; })
+            : null;
+        }).then(function (stored) {
+          var oldFiles = stored && stored.files ? stored.files : {};
+          var nextFiles = {};
+          Object.keys(oldFiles).forEach(function (f) {
+            nextFiles[f] = oldFiles[f];
+          });
+          var removed = Object.keys(oldFiles).filter(function (f) {
+            return !Object.prototype.hasOwnProperty.call(manifest.files, f);
+          });
+          /* Asset khong phai HTML/net kana: danh dau dong bo theo SHA moi
+           * ma khong tai o day (ten file co hash, SWR, precache/warm lo). */
+          Object.keys(manifest.files).forEach(function (f) {
+            if (!htmlPathForRel(f) &&
+                f !== 'assets/data/kana-strokes.json') {
+              nextFiles[f] = manifest.files[f];
             }
-          }).catch(function () {});
+          });
+          /* Chi tai khi SHA cu ton tai va khac SHA moi. SHA cu vang ma
+           * ban long cache da co (precache/warm vua tai tuoi luc cai SW,
+           * hoac ban chep tu cache cu kem manifest cu da chep theo) thi
+           * coi da dong bo, khong tai lai toan bo HTML o reload dau. */
+          var toFetch = Object.keys(manifest.files).filter(function (f) {
+            var path = htmlPathForRel(f);
+            if (!path && f !== 'assets/data/kana-strokes.json') return false;
+            return !!oldFiles[f] && oldFiles[f] !== manifest.files[f];
+          });
+          /* HTML SHA chua doi nhung long cache thieu (warm chua xong/bi
+           * xoa): co ban CACHE thi chep sang long (0 GET), ca hai thieu
+           * moi tai dung file thieu. */
+          var presence = Object.keys(manifest.files).filter(function (f) {
+            var path = htmlPathForRel(f);
+            return path && KANA_LONG_PATHS.indexOf(path) === -1 &&
+              (!oldFiles[f] || oldFiles[f] === manifest.files[f]);
+          }).map(function (f) {
+            var path = htmlPathForRel(f);
+            return lc.match(path).then(function (hit) {
+              if (hit) return null;
+              return caches.match(path).then(function (shellHit) {
+                if (shellHit) return lc.put(path, shellHit);
+                toFetch.push(f);
+                return null;
+              });
+            }).catch(function () {});
+          });
+          return Promise.all(presence).then(function () {
+            /* HTML da co ban long cache va khong nam trong toFetch thi
+             * danh dau dong bo SHA moi (tru file se tai o duoi, chi ghi
+             * khi fetch+put thanh cong). */
+            Object.keys(manifest.files).forEach(function (f) {
+              if (htmlPathForRel(f) && toFetch.indexOf(f) === -1) {
+                nextFiles[f] = manifest.files[f];
+              }
+            });
+            var queue = toFetch.slice();
+            function fetchWorker() {
+              var f = queue.shift();
+              if (!f) return Promise.resolve();
+              var path = htmlPathForRel(f) || ('/' + f);
+              return fetch(path, { cache: 'reload' }).then(function (r) {
+                if (!r || r.status !== 200) {
+                  throw new Error('manifest fetch ' + r.status);
+                }
+                var puts = [c.put(path, r.clone())];
+                if (KANA_LONG_PATHS.indexOf(path) !== -1) {
+                  puts.push(caches.open(LONG_CACHE).then(function (kc) {
+                    return kc.put(path, r);
+                  }));
+                } else {
+                  puts.push(lc.put(path, r));
+                }
+                return Promise.all(puts);
+              }).then(function () {
+                /* Chi khi fetch + put thanh cong moi danh dau dong bo. */
+                nextFiles[f] = manifest.files[f];
+              }).catch(function () {
+                /* Giu SHA cu/chua co trong nextFiles: lan kiem sau retry. */
+              }).then(fetchWorker);
+            }
+            var workers = [];
+            for (var i = 0; i < 5; i++) workers.push(fetchWorker());
+            var removals = removed.map(function (f) {
+              var path = htmlPathForRel(f) || f;
+              var dels = [c.delete(path)];
+              if (KANA_LONG_PATHS.indexOf(path) !== -1) {
+                dels.push(caches.open(LONG_CACHE).then(function (kc) {
+                  return kc.delete(path);
+                }));
+              } else if (htmlPathForRel(f)) {
+                dels.push(lc.delete(path));
+              }
+              return Promise.all(dels).then(function () {
+                delete nextFiles[f];
+              }).catch(function () {});
+            });
+            return Promise.all(workers.concat(removals)).then(function () {
+              var allSynced = Object.keys(manifest.files).every(
+                function (f) { return nextFiles[f] === manifest.files[f]; });
+              var toStore = {
+                version: allSynced ? manifest.version
+                  : ((stored && stored.version) || ''),
+                files: nextFiles
+              };
+              return lc.put('__manifest',
+                new Response(JSON.stringify(toStore)));
+            }).then(function () {
+              return toFetch.length > 0 || removed.length > 0;
+            });
+          });
         });
-        removed.forEach(function (f) {
-          jobs.push(c.delete(f));
-          if (KANA_LONG_PATHS.indexOf(f) !== -1) {
-            jobs.push(caches.open(LONG_CACHE).then(function (lc) {
-              return lc.delete(f);
-            }));
-          }
-        });
-        return Promise.all(jobs).then(function () {
-          return c.put('__manifest', new Response(JSON.stringify(manifest)));
-        }).then(function () { return changed.length > 0 || removed.length > 0; });
       });
-    });
   }).catch(function () { return false; });
-  checkManifestInflight = Promise.race([work, timeout]).then(function (r) {
+  checkManifestInflight = work.then(function (r) {
     checkManifestInflight = null;
     return r;
+  }, function () {
+    checkManifestInflight = null;
+    return false;
   });
   return checkManifestInflight;
 }
@@ -413,14 +654,35 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Dieu huong: kiem tra SHA truoc, roi mang truoc, mat mang lay cache,
-  // khong co thi ve trang Hoc.
+  // HTML route sach + content-only: long cache cache-first thuan.
+  // Reload/dieu huong kiem /__manifest dung mot lan truoc khi tra trang
+  // (chi GET file SHA doi/thieu trong checkManifest, chua doi thi 0 GET
+  // HTML); chuyen tab trong phien fetch content-only doc thang long
+  // cache, khong kiem version lai, khong fetch nen.
+  if (url.origin === self.location.origin &&
+      isHtmlLongPath(url.pathname)) {
+    var htmlPath = url.pathname;
+    if (req.mode === 'navigate') {
+      event.respondWith(checkManifest().then(function () {
+        return serveHtmlLong(htmlPath, true);
+      }));
+    } else {
+      event.respondWith(serveHtmlLong(htmlPath, false));
+    }
+    return;
+  }
+
+  // Dieu huong la (route cu redirect, unknown 404): kiem manifest mot
+  // lan, roi mang truoc; chi cache ban 200, khong cache 404/redirect
+  // vao long cache. Mat mang thi lay cache, khong co thi ve trang Hoc.
   if (req.mode === 'navigate') {
     event.respondWith(
       checkManifest().then(function () {
         return fetch(req).then(function (res) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
           return res;
         }).catch(function () {
           return caches.match(req).then(function (hit) {
@@ -432,7 +694,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // content-only/*.html: cache-first THUAN (Chu tich chot 13/12).
+  // content-only con lai (profile): cache-first THUAN, khong fetch nen.
   // Prefetch tab-shell (ranking/lookup) va go() khi bam tab deu qua day:
   // da co trong precache thi tra ngay, TUYET DOI khong fetch nen lay lai
   // ban chua doi. Ban moi: checkManifest khi dieu huong tai file doi +
