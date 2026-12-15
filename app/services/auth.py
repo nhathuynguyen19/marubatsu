@@ -298,6 +298,28 @@ def _validate_username(username: str) -> str:
     return username
 
 
+def _clean_display_name(name: str | None) -> str | None:
+    """Tên hiển thị canonical dùng chung mọi đường ghi users.name.
+
+    NFC như email, gộp mọi khoảng trắng (kể cả tab/xuống dòng/
+    NBSP/U+3000) thành một dấu cách, rỗng -> None, chặn ký tự
+    điều khiển còn lại, trần 100 ký tự sau chuẩn hóa. Trước đây
+    chỉ change_display_name gộp khoảng trắng/chặn điều khiển,
+    register/Admin tạo chỉ strip nên cùng một tên nhìn thấy lưu
+    hai dạng tùy đường.
+    """
+    cleaned = " ".join(
+        unicodedata.normalize("NFC", name or "").split()
+    )
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        raise ValidationError(
+            "Tên hiển thị không chứa ký tự điều khiển."
+        )
+    if len(cleaned) > 100:
+        raise ValidationError("Tên hiển thị tối đa 100 ký tự.")
+    return cleaned or None
+
+
 def _derive_username_base(email: str) -> str:
     """Username suy từ email cho caller nội bộ/cũ không truyền
     username (API đăng ký bắt buộc truyền) — cùng luật backfill
@@ -1002,6 +1024,7 @@ class DefaultAuthService(ServiceBase):
         # thị không bắt buộc nữa (V14 name NULL).
         if username is not None:
             username = _validate_username(username)
+        name = _clean_display_name(name)
         # Audit pháp lý (lỗi đỏ): đăng ký bắt buộc có cờ đồng ý —
         # kiểm tra TRƯỚC khi tra email đã tồn tại để không tiết lộ
         # email nào đã có tài khoản qua mã lỗi (§7.2).
@@ -1038,7 +1061,7 @@ class DefaultAuthService(ServiceBase):
             email=email,
             username=username,
             password_hash=await _hash_password_async(password),
-            name=(name or "").strip() or None,
+            name=name,
             role="user",
             # Chưa xác minh — bấm link trong email thì verify_email
             # đặt email_verified_at (Đ6 đảo lại 2026-12-10).
@@ -1561,19 +1584,11 @@ class DefaultAuthService(ServiceBase):
         hiển thị, xếp hạng chỉ còn @username), tối đa 100 ký tự
         theo cột DB, chặn ký tự điều khiển.
         """
-        cleaned = " ".join((name or "").split())
-        if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
-            raise ValidationError(
-                "Tên hiển thị không chứa ký tự điều khiển."
-            )
-        if len(cleaned) > 100:
-            raise ValidationError(
-                "Tên hiển thị tối đa 100 ký tự."
-            )
+        cleaned = _clean_display_name(name)
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("không có tài khoản")
-        user.name = cleaned or None
+        user.name = cleaned
         await self._users.update(user)
         user_cache.invalidate(user_id)
         return user
@@ -1720,6 +1735,7 @@ class DefaultAuthService(ServiceBase):
         _validate_password(password)
         if username is not None:
             username = _validate_username(username)
+        name = _clean_display_name(name)
         existing = await self._users.get_by_email(
             email, include_deleted=True, include_inactive=True
         )
@@ -1730,7 +1746,7 @@ class DefaultAuthService(ServiceBase):
             email=email,
             username=username,
             password_hash=await _hash_password_async(password),
-            name=(name or "").strip() or None,
+            name=name,
             role=role,
             # Hướng (a), anh duyệt 11/12: admin đánh dấu xác minh
             # ngay — tài khoản đăng nhập được luôn, không cần gửi
