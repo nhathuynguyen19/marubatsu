@@ -258,6 +258,45 @@ class ManagerService:
             raise NotFoundError("Không có nháp này.")
         return draft
 
+    async def _lock_items(self, draft: ContentDraft) -> None:
+        """Khóa dòng mọi mục nháp trước khi chủ nháp ghi trạng thái.
+
+        Cùng lớp race chuông #961: ``_load_draft`` đọc không khóa
+        nên submit/withdraw/cancel/update kiểm trạng thái trên bản
+        chụp cũ — thua race hủy/duyệt vẫn ghi đè trạng thái người
+        thắng (hồi sinh mục cancelled, kéo mục approved_applied về
+        draft để áp dụng lại). Khóa FOR UPDATE theo thứ tự id
+        (cùng khóa dòng mục ``review_item`` dùng) tuần tự hóa các
+        lượt ghi; ``populate_existing`` nạp trạng thái người thắng
+        đã commit vào object trong session trước khi kiểm lại.
+        Tập mục lệch bản chụp (lượt sửa song song thêm/xóa mục)
+        thì Conflict để tải lại, không đoán trạng thái.
+        """
+        locked = (await self.session.scalars(
+            select(ContentDraftItem)
+            .where(ContentDraftItem.draft_id == draft.id)
+            .order_by(ContentDraftItem.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )).all()
+        by_id = {item.id: item for item in locked}
+        if set(by_id) != {item.id for item in draft.items}:
+            raise ConflictError(
+                "Nháp vừa được sửa ở lượt khác — tải lại rồi thử lại."
+            )
+        for item in draft.items:
+            winner = by_id[item.id]
+            if winner is item:
+                continue
+            for field in (
+                "position", "content_type", "operation", "target_id",
+                "payload", "status", "base_hash", "base_snapshot",
+                "depends_on_item_id", "review_reason",
+                "reviewed_by_id", "reviewed_at", "applied_target_id",
+                "version", "updated_at",
+            ):
+                setattr(item, field, getattr(winner, field))
+
     async def _expire_stale(self, draft: ContentDraft) -> None:
         cutoff = _now() - timedelta(days=DRAFT_EXPIRY_DAYS)
         changed = False
@@ -444,6 +483,13 @@ class ManagerService:
                 "Nháp đang chờ duyệt — rút về trước khi sửa."
             )
         prepared = await self._validate_items(items)
+        # Khóa dòng mục rồi kiểm lại: lượt submit song song vừa
+        # thắng thì mục đã pending_review, không xóa/sửa đè được.
+        await self._lock_items(draft)
+        if any(i.status == "pending_review" for i in draft.items):
+            raise ConflictError(
+                "Nháp đang chờ duyệt — rút về trước khi sửa."
+            )
         terminal = [i for i in draft.items if i.status in (
             "approved_applied", "rejected", "cancelled", "expired"
         )]
@@ -476,13 +522,16 @@ class ManagerService:
         if draft.owner_id != owner.id:
             raise ForbiddenError("Chỉ chủ nháp mới thao tác nháp này.")
         await self._expire_stale(draft)
+        # Khóa dòng mục (sau expire, vì expire có thể commit nhả
+        # khóa) rồi mới kiểm trạng thái người thắng đã commit.
+        await self._lock_items(draft)
         if action == "submit":
-            _rate_limit("draft_submit", owner.id, DRAFT_SUBMIT_PER_HOUR)
             editable = [i for i in draft.items if i.status in (
                 "draft", "changes_requested", "conflict"
             )]
             if not editable:
                 raise ValidationError("Không có mục nào để gửi duyệt.")
+            _rate_limit("draft_submit", owner.id, DRAFT_SUBMIT_PER_HOUR)
             for item in editable:
                 item.status = "pending_review"
                 item.review_reason = None
@@ -544,14 +593,22 @@ class ManagerService:
                 "Không tự duyệt nháp của chính mình."
             )
         # Khóa dòng mục: hai Admin duyệt cùng lúc chỉ một thắng.
+        # populate_existing nạp trạng thái/version người thắng đã
+        # commit (object trong session giữ bản chụp cũ nếu không).
         locked = await self.session.scalar(
             select(ContentDraftItem)
             .where(ContentDraftItem.id == item_id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         item = next((i for i in draft.items if i.id == item_id), None)
-        if locked is not None and item is not None:
-            item.status = locked.status
+        if locked is not None and item is not None and locked is not item:
+            for field in (
+                "status", "version", "review_reason",
+                "reviewed_by_id", "reviewed_at", "applied_target_id",
+                "payload", "target_id", "updated_at",
+            ):
+                setattr(item, field, getattr(locked, field))
         if item is None:
             raise NotFoundError("Không có mục nháp này.")
         if item.status != "pending_review":
