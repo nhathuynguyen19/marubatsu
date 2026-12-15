@@ -70,56 +70,115 @@ h6 {
 }
 
 /* SQUIRCLE-BEGIN */
-/* Bo goc lien tuc kieu Apple (squircle/continuous curvature) cho tat ca
-   loai nut + div vien thuoc (Chu tich chi dao 20:58 15/12/2026).
+/* Bo goc lien tuc kieu Apple (squircle/continuous curvature) toan UI:
+   nut, vien thuoc pill/chip/badge/toast/notify, dropdown, div, card,
+   modal/dialog/sheet/panel, input/select/textarea, menu/listbox
+   (Chu tich chi dao 20:58 15/12/2026 + bo sung toan UI).
    - corner-shape: superellipse(1.6) ~ lam muot 60%: canh thang phang
      lau hon, dau vien thuoc day hon, do cong chuyen tiep lien tuc,
      khong gay khuc nhu cung tron border-radius thuong.
-   - border-radius hien co cua tung nut/vien thuoc GIU NGUYEN lam
-     fallback: trinh duyet chua ho tro corner-shape (iOS Safari 15.8)
-     bo qua khai bao la, van bo tron nhu cu, khong vo layout/a11y.
+   - Selector pho quat * chi tac dong noi da co border-radius; phan tu
+     vuong goc radius 0 khong doi hinh, khong can liet ke sot selector
+     dropdown/card/modal/input hien tai va tuong lai.
+   - border-radius hien co GIU NGUYEN lam fallback: trinh duyet chua ho
+     tro corner-shape (iOS Safari 15.8) bo qua khai bao la, van bo tron
+     nhu cu, khong vo layout/a11y.
    - Khong JS, khong thu vien, khong clip-path/mask: vien, shadow va
      focus outline khong bi cat; khong phai ve lai khi resize/font.
    - Nested radius: bo trong = bo ngoai - khoang cach (token duoi),
-     dung khi nut nam trong vien thuoc/toast co padding nho.
-   - Cham trang thai/avatar/spinner/progress tron that khong phai
-     nut/vien thuoc nen khong ap (khong selector .rounded-full chung).
+     dung khi nut nam trong vien thuoc/toast/card co padding nho.
    Dat ngoai @layer de thang utilities nhu cac rule chung o tren. */
 :root {
   --mb-corner-smoothing: 0.6;
   --mb-corner-shape: superellipse(1.6);
   --mb-radius-pill: 999px;
-  --mb-radius-nested: max(0px, calc(var(--mb-radius-outer, 22px) - var(--mb-radius-gap, 6px)));
+  --mb-radius-nested: max(0px, calc(var(--mb-radius-outer, 22px) - var(--mb-radius-gap, 8px)));
 }
 
-button,
-[role="button"],
-input[type="button"],
-input[type="submit"],
-input[type="reset"],
-input[type="file"]::file-selector-button,
-summary,
-a[class*="rounded-"],
-a[class*="-btn"],
-[class*="-pill"],
-[class*="-chip"],
-[class*="-badge"],
-[class*="-toast"],
-.mb-notify-pill,
-.mb-summary-pill,
-.mb-suggestion-chip,
-.mb-retry,
-[data-notify-dismissible],
-#feedbackContextChip {
+*,
+*::before,
+*::after {
   corner-shape: squircle;
   corner-shape: var(--mb-corner-shape);
 }
 
-/* Vong hover X + num cong tac + cham xung: tron that, giu round. */
+/* Tron that giu round: vong hover X, num cong tac, cham xung/trang
+   thai, avatar, spinner, progress. Day khong phai bo goc lien tuc. */
 .mb-notify-x::before,
 .mb-switch input::after,
 .mb-disclosure .pulse,
-#syncPendingDot {
+#syncPendingDot,
+[class*="avatar"],
+#avatarBtn,
+#avatarBig,
+.rk-av,
+[class*="spinner"],
+[class*="animate-spin"],
+.row-spinner::before,
+[role="progressbar"] {
   corner-shape: round;
 }
 /* SQUIRCLE-END */
+/* SPACING-8PT-BEGIN */
+/* Chuan margin/padding/gap theo luoi 8pt (audit 15/12/2026):
+   - Don vi luoi 8px; buoc nua 4px cho khoang chat (12/20/28...).
+     Token so theo bac Tailwind quen thuoc: --mb-space-N = N x 4px,
+     bac chan la boi so 8 day du, bac le la nua buoc.
+   - Margin/padding/gap MOI cua layout/card/modal/input/dropdown
+     dung token duoi (boi so 4, uu tien boi so 8); khong them so le
+     2/6/10/14 ngoai ngoai le: chip/icon rat chat, can quang hoc,
+     vung cham 44px, safe-area, bu vien 1px.
+   - Audit hien trang (src + asset khong hash, 2.628 gia tri):
+     boi so 8: 33,3%; nua buoc 4: 27,6%; le 2/6/10/14...: 38,7%.
+     Khong doi hang loat gia tri cu trong dot squircle (tranh vo
+     nut gon/compact da duyet); chuyen dan theo token khi sua
+     tung component, kem QA anh ba co. */
+:root {
+  --mb-space-unit: 8px;
+  --mb-space-0: 0;
+  --mb-space-1: 4px;
+  --mb-space-2: 8px;
+  --mb-space-3: 12px;
+  --mb-space-4: 16px;
+  --mb-space-5: 20px;
+  --mb-space-6: 24px;
+  --mb-space-8: 32px;
+  --mb-space-10: 40px;
+  --mb-space-12: 48px;
+  --mb-space-16: 64px;
+  --mb-space-20: 80px;
+  --mb-space-24: 96px;
+  /* Token ngu nghia margin/padding/gap dung chung. */
+  --mb-pad-control-y: var(--mb-space-2);
+  --mb-pad-control-x: var(--mb-space-4);
+  --mb-pad-card: var(--mb-space-4);
+  --mb-pad-card-lg: var(--mb-space-6);
+  --mb-pad-modal: var(--mb-space-6);
+  --mb-pad-page-x: var(--mb-space-3);
+  --mb-gap-control: var(--mb-space-2);
+  --mb-gap-section: var(--mb-space-4);
+  --mb-margin-block: var(--mb-space-4);
+  --mb-margin-section: var(--mb-space-6);
+}
+@media (min-width: 768px) {
+  :root {
+    --mb-pad-page-x: var(--mb-space-5);
+  }
+}
+.mb-pad-control {
+  padding: var(--mb-pad-control-y) var(--mb-pad-control-x);
+}
+.mb-pad-card {
+  padding: var(--mb-pad-card);
+}
+.mb-pad-card-lg {
+  padding: var(--mb-pad-card-lg);
+}
+.mb-pad-modal {
+  padding: var(--mb-pad-modal);
+}
+.mb-gap-control {
+  gap: var(--mb-gap-control);
+}
+/* SPACING-8PT-END */
+
