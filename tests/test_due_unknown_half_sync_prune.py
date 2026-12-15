@@ -8,7 +8,7 @@ Nguyên nhân: (1) sync xong reloadCachesFromLocal chỉ nạp cache/counts,
 không loại khỏi deck đang mở các từ FSRS đã ra khỏi bộ lọc; (2) restore
 snapshot deck_order + session_requeue_counts chèn lại từ session của
 máy kia vào bộ lọc nghiêm (due/unknown/unlearned) dù không còn khớp.
-Từ session của chính máy này (học lại trong buổi) vẫn giữ.
+Cập nhật sugu 14:03: session học lại ngoài predicate chỉ giữ ở Tuần tự/Ngẫu nhiên; deck Đến hạn nghiêm tỉa cả session đã ra khỏi due.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def test_laptop_due_deck_prunes_phone_graded_unknown_half_after_sync():
     assert "pruneDeckAfterSync()" in study
     # Restore snapshot: bộ lọc nghiêm chỉ chèn lại từ còn khớp bộ lọc;
     # session deck chỉ giữ ngoài bộ lọc ở Tuần tự/Ngẫu nhiên.
-    assert 'deckFilter === "default" || deckFilter === "all" ||' in study
+    assert 'sessionOutsideFilterAllowed()' in study
     assert "wordMatchesDeckFilter(w)" in study.split(
         "Snapshot buoi: chi tu Chua/Quen/50-50"
     )[1].split("reorderDeckByIds(target.deck_order)")[0]
@@ -59,6 +59,7 @@ def test_laptop_due_deck_prunes_phone_graded_unknown_half_after_sync():
             _extract_fn(study, "gradeEntryFor"),
             _extract_fn(study, "entryEverKnown"),
             _extract_fn(study, "wordMatchesDeckFilter"),
+            _extract_fn(study, "sessionOutsideFilterAllowed"),
             _extract_fn(study, "pruneDeckAfterSync"),
         ]
     )
@@ -76,7 +77,7 @@ let deckFilter = 'due', deckMode = 'sequential';
 let words = [{id:'w-unknown'},{id:'w-half'},{id:'w-due'},{id:'w-session'}];
 let curIdx = 0, queueDetermined = true, queuePartial = false;
 let pendingExcludedWordId = null, sessionPendingRequeue = null;
-// Chỉ w-session là session học lại của chính laptop.
+// w-session là session học lại nhưng deck Đến hạn nghiêm không giữ ngoài due.
 let sessionRequeueCounts = {'w-session': 1};
 let sessionReviewRounds = {};
 function curWord() { return words[curIdx] || null; }
@@ -94,10 +95,10 @@ assert.strictEqual(words.filter(w => wordMatchesDeckFilter(w)).length, 3);
 gradeCache['w:w-unknown'] = {mastery_level:'unknown', last_marked_at:TODAY, stability:0.4, ever_known:true};
 gradeCache['w:w-half'] = {mastery_level:'half', last_marked_at:TODAY, stability:2, ever_known:true};
 const removed = pruneDeckAfterSync();
-assert.strictEqual(removed, 2);
-assert.deepStrictEqual(words.map(w => w.id), ['w-due', 'w-session']);
+assert.strictEqual(removed, 3);
+assert.deepStrictEqual(words.map(w => w.id), ['w-due']);
 assert.strictEqual(curIdx, 0);
-// Counts due thật = 1 (w-session chỉ ở lại deck buổi, không tính due).
+// Counts due thật = 1; session chỉ ở lại deck Tuần tự/Ngẫu nhiên.
 assert.strictEqual(words.filter(w => statsEntryDue(gradeEntryFor(w))).length, 1);
 console.log(JSON.stringify({deck: words.map(w => w.id), removed}));
 """
@@ -106,7 +107,7 @@ console.log(JSON.stringify({deck: words.map(w => w.id), removed}));
         cwd=ROOT, capture_output=True, text=True, timeout=30,
     )
     assert out.returncode == 0, out.stdout + out.stderr
-    assert json.loads(out.stdout)["removed"] == 2
+    assert json.loads(out.stdout)["removed"] == 3
 
 
 def test_due_sync_prune_generated_and_ci_wiring():

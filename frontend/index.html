@@ -2644,20 +2644,30 @@
    * (last_marked hom nay, interval >= 1 ngay) da ra khoi bo loc,
    * nhung deck dang mo tren may nay van giu tu cu neu chi nap
    * cache/counts (Chu tich bao 11:03 15/12/2026). Tia deck theo
-   * bo loc hien tai sau sync; giu tu session hoc lai cua CHINH may
-   * nay (sessionRequeueCounts/sessionReviewRounds/pending) va tu
-   * vua cham dang dem nguoc, khong nhay the giua chung. Tu moi
+   * bo loc hien tai sau sync; session hoc lai ngoai predicate chi
+   * giu o Tuan tu/Ngau nhien, bo loc nghiem Den han/Chua thuoc/Chua
+   * hoc phai khop predicate that (sugu 14:03 15/12/2026). Tu dang
+   * hien vua cham dang dem nguoc van giu toi khi roi tu. Tu moi
    * vao bo loc tu may khac khong chen vao deck dang hoc (ap khi
    * doi loc/tai lai), chi loai tu da ra khoi loc. */
   function pruneDeckAfterSync() {
     if (!words.length || !queueDetermined) return 0;
     var keepSession = {};
-    [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
-      if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
-        if (m[id]) keepSession[String(id)] = true;
+    if (sessionOutsideFilterAllowed()) {
+      [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
+        if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
+          if (m[id]) keepSession[String(id)] = true;
+        });
       });
-    });
-    if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
+      if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
+        keepSession[String(sessionPendingRequeue.word_id)] = true;
+      }
+    }
+    /* Dang dem nguoc tren the hien tai: giu toi khi advance roi tu,
+       ke ca bo loc nghiem; session cu/tu khac khong duoc giu. */
+    var curBeforePrune = curWord();
+    if (sessionPendingRequeue && sessionPendingRequeue.word_id && curBeforePrune &&
+        String(sessionPendingRequeue.word_id) === String(curBeforePrune.id)) {
       keepSession[String(sessionPendingRequeue.word_id)] = true;
     }
     if (pendingExcludedWordId) keepSession[String(pendingExcludedWordId)] = true;
@@ -2692,9 +2702,32 @@
     renderMultiSelectBar();
     if (typeof updateWordCounter === "function") updateWordCounter();
   }
+  /* Tien do doi o modal Tra cuu/tab khac ghi thang grade cache:
+   * quay lai Hoc phai nap lai + tia deck cu, khong giu sugu vua
+   * cham Chua thuoc trong deck Den han dung san trong bo nho.
+   * Chi nap grade cache, khong ghi de selected/filter/state dang hoc. */
+  function refreshExternalGradeCache() {
+    if (foreignGradeCache) return false;
+    var owner = gradeCacheOwner(), id = cacheIdentity();
+    if (owner && owner.indexOf("user:") === 0 && id && owner !== id) return false;
+    try {
+      var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null");
+      if (!g || typeof g !== "object") return false;
+      gradeCache = g;
+    } catch (e) { return false; }
+    pruneDeckAfterSync();
+    if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
+    renderTodayStats();
+    renderMultiSelectBar();
+    if (typeof updateWordCounter === "function") updateWordCounter();
+    return true;
+  }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
     window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
+    window.addEventListener("storage", function (e) {
+      if (e && e.key === GRADE_CACHE_KEY) refreshExternalGradeCache();
+    });
   }
   function checkLoginSyncModal() {
     prefetchedFull = null;
@@ -4741,6 +4774,20 @@
    * so khong doi, tu ke truot vao dung curIdx khong nhay coc). */
   function advanceFromRequeue(pending) {
     var w = pending.word;
+    if (pending.leavesQueue) {
+      /* Bo loc nghiem: tu da ra khoi predicate roi deck han, khong
+         xep lai cuoi/chen lai va khong panel hoc lai cuoi buoi. */
+      removePendingExcludedCurrent();
+      sessionEndWord = null;
+      sessionPendingRequeue = null;
+      if (curIdx > words.length) curIdx = words.length;
+      lastKnownAdvanceAt = performance.now();
+      renderWord();
+      if (curWord()) saveStudyState(); else saveQueueState();
+      scrollStudyCardIntoView(true);
+      renderMultiSelectBar();
+      return true;
+    }
     var remaining = words.length - 1 - curIdx;
     if (remaining <= 0) {
       /* Tu cuoi/con 1 tu: khong tu lap vo han, panel het buoi. */
@@ -4820,24 +4867,33 @@
     var kind = isHalfGradeLabel(gradeLabel) ? "half" : "again";
     var durationMs = kind === "half" ? 3000 : 4000;
     var count = sessionRequeueCounts[String(gradedWord.id)] || 0;
-    var willRequeue = count < SESSION_REQUEUE_MAX;
+    var willRequeue = shouldSessionRequeue(gradedWord, count);
+    var leavesQueue = !wordMatchesDeckFilter(gradedWord) &&
+      !sessionOutsideFilterAllowed();
     if (!restored && willRequeue) {
       sessionRequeueCounts[String(gradedWord.id)] = count + 1;
     }
-    /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
-    if (String(pendingExcludedWordId) === String(gradedWord.id)) {
+    if (leavesQueue) {
+      /* Den han/Chua thuoc/Chua hoc nghiem: tru mau so ngay va bo
+         khoi deck khi roi tu nhu Thuoc roi hang doi. */
+      noteGradedQueueMembership(gradedWord);
+    } else if (String(pendingExcludedWordId) === String(gradedWord.id)) {
+      /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
       pendingExcludedWordId = null;
       sessionDoneCount = Math.max(0, sessionDoneCount - 1);
       if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
     }
     sessionEndWord = null;
-    sessionPendingRequeue = { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
+    sessionPendingRequeue = leavesQueue ? null
+      : { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
     pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: kind,
       durationMs: durationMs, remainingMs: durationMs, deadline: 0,
-      paused: false, willRequeue: willRequeue };
+      paused: false, willRequeue: willRequeue, leavesQueue: leavesQueue };
     var note = $("requeueNote");
     if (note) {
-      note.textContent = !willRequeue
+      note.textContent = leavesQueue
+        ? "Đã rời hàng đợi " + deckFilterLabel(deckFilter) + " · sẽ gặp lại khi tới hạn ôn. Tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
+        : !willRequeue
         ? "Đã ôn lại đủ 3 lần trong buổi này · tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
         : kind === "half"
           ? "Sẽ gặp lại sớm trong buổi này · tự chuyển sau 3 giây. Bấm Từ tiếp theo để qua ngay."
@@ -5293,6 +5349,21 @@
     if (f === "unknown") return e.mastery_level === "unknown";
     return true;
   }
+  /* Session hoc lai trong buoi chi duoc o NGOAI predicate o Tuan
+   * tu/Ngau nhien. Bo loc nghiem Den han/Chua thuoc/Chua hoc phai
+   * khop predicate that: sugu vua cham Chua thuoc (interval >= 1
+   * ngay) khong con Den han thi khong duoc xep lai/giu trong deck
+   * Den han (Chu tich bao 14:03 15/12/2026). Mot cong dung chung
+   * cho cham, restore, reconcile catalog va tia deck sau sync/cache. */
+  function sessionOutsideFilterAllowed(filter) {
+    var f = filter || deckFilter;
+    return f === "default" || f === "all";
+  }
+  function shouldSessionRequeue(w, count, filter) {
+    var f = filter || deckFilter;
+    return (count || 0) < SESSION_REQUEUE_MAX &&
+      (sessionOutsideFilterAllowed(f) || wordMatchesDeckFilter(w, f));
+  }
   function collectSelectedWords() {
     var seen = {}, out = [];
     selectedLessonIds.forEach(function (lid) {
@@ -5455,7 +5526,7 @@
            * Unknown/Half da ra khoi Den han vao deck Den han tren
            * may nay (Chu tich 11:03 15/12/2026). Session ngoai bo
            * loc chi giu o Tuan tu/Ngau nhien nhu cu. */
-          var sessionOutsideFilter = deckFilter === "default" || deckFilter === "all" ||
+          var sessionOutsideFilter = sessionOutsideFilterAllowed() ||
             wordMatchesDeckFilter(w);
           if (wanted[String(w.id)] && sessionIds[String(w.id)] && !inDeck[String(w.id)] &&
               sessionOutsideFilter &&
@@ -5591,8 +5662,8 @@
       if (pending2 && pending2.word_id) sessionIds2[String(pending2.word_id)] = true;
       collectSelectedWords().forEach(function (w) {
         var e = gradeEntryFor(w);
-        var sessionOutsideFilter2 = deckFilter === "default" ||
-          deckFilter === "all" || wordMatchesDeckFilter(w);
+        var sessionOutsideFilter2 = sessionOutsideFilterAllowed() ||
+          wordMatchesDeckFilter(w);
         if (wanted2[String(w.id)] && sessionIds2[String(w.id)] && !mergedIds[String(w.id)] &&
             sessionOutsideFilter2 &&
             !(e && e.mastery_level === "known")) {
@@ -6415,7 +6486,8 @@
     if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
     viewShown = true;
     try { window.__marubatsuViewShownAck = "/study"; } catch (e) {}
-    startInitialLoad();
+    if (loadStarted) refreshExternalGradeCache();
+    else startInitialLoad();
   }
   function shouldLoadImmediately() {
     /* Chỉ tải ngay khi mở trực tiếp (top-level). Trong iframe thì LUÔN đợi
@@ -7552,8 +7624,9 @@
           noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
           scheduleGradeAdvance(w, grade);
         } else {
-          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham;
-           * tu o lai deck buoi nen khong tru mau so/summary. */
+          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham
+           * o Tuan tu/Ngau nhien/Chua thuoc; bo loc nghiem Den han tu
+           * da ra khoi due thi roi deck, khong hoc lai trong buoi. */
           scheduleRequeueAdvance(w, grade);
         }
         saveStudyState(); // luu vi tri + dem on buoi + y dinh dang cho
