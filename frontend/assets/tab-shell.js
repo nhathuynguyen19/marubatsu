@@ -46,17 +46,17 @@
   };
   var TITLES = {
     '/': 'Marubatsu — Học tiếng Nhật mỗi ngày',
-    '/study': 'Học — Từ vựng · Marubatsu',
-    '/grammar': 'Học — Ngữ pháp · Marubatsu',
-    '/foundations': 'Học — Kiến thức nền · Marubatsu',
-    '/kanji': 'Kanji · Marubatsu',
-    '/ranking': 'Xếp hạng · Marubatsu',
-    '/lookup': 'Tra cứu · Marubatsu',
-    '/add-words': 'Ghi chép từ vựng · Marubatsu',
-    '/kana': 'Học — Bảng chữ cái · Marubatsu',
-    '/chatbot': 'Chatbot · Marubatsu',
-    '/admin': 'Quản trị · Marubatsu',
-    '/profile': 'Hồ sơ · Marubatsu'
+    '/study': 'Marubatsu · Học từ vựng',
+    '/grammar': 'Marubatsu · Ngữ pháp',
+    '/foundations': 'Marubatsu · Kiến thức nền',
+    '/kanji': 'Marubatsu · Kanji',
+    '/ranking': 'Marubatsu · Xếp hạng',
+    '/lookup': 'Marubatsu · Tra cứu',
+    '/add-words': 'Marubatsu · Ghi chép từ vựng',
+    '/kana': 'Marubatsu · Bảng chữ cái',
+    '/chatbot': 'Marubatsu · Chatbot',
+    '/admin': 'Marubatsu · Quản trị',
+    '/profile': 'Marubatsu · Hồ sơ'
   };
   /* page_id theo data-nav trong sidebar/bottomnav (khop build-pages). */
   var PAGE_IDS = {
