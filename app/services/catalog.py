@@ -1170,6 +1170,10 @@ class DefaultCatalogService(ServiceBase):
             if group_name
             else None
         )
+        # Level ghi canonical strip + upper (A1/A2) o
+        # _clean_foundation_fields; loc cung strip + upper, toan
+        # khoang trang coi nhu khong loc nhu q/tag/group_name.
+        level_norm = level.strip().upper() if level else None
         matches: list[GrammarFoundation] = []
         page = 0
         while True:
@@ -1190,7 +1194,7 @@ class DefaultCatalogService(ServiceBase):
                     getattr(row, "group_name", None)
                 ).strip() != group_norm:
                     continue
-                if level and getattr(row, "level", None) != level.upper():
+                if level_norm and getattr(row, "level", None) != level_norm:
                     continue
                 row_tags = getattr(row, "tags", None) or []
                 if tag_norm and tag_norm not in [
