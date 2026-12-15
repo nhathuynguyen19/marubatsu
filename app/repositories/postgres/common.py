@@ -306,6 +306,7 @@ class PostgresEntityRepository(Generic[T]):
         *relationships: Include,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        for_update: bool = False,
     ) -> T | None:
         stmt = (
             select(self._model)
@@ -318,6 +319,11 @@ class PostgresEntityRepository(Generic[T]):
                 )
             )
         )
+        if for_update:
+            # Chỉ khóa dòng chính, không khóa dòng quan hệ nạp kèm.
+            stmt = stmt.with_for_update(
+                of=self._model).execution_options(
+                populate_existing=True)
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
     async def get_list_with_includes(

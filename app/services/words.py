@@ -795,8 +795,11 @@ class DefaultWordService(ServiceBase):
     async def restore_custom_word(
         self, *, user_id: UUID, custom_word_id: UUID
     ) -> CustomWordResult:
+        # Race chuyển trạng thái: khóa dòng trước khi kiểm
+        # is_deleted — khôi phục chạy đua xóa hẳn phải thấy dòng
+        # người thắng đã xóa (NotFound) thay vì ghi lên bản chụp cũ.
         row = await self._custom_words.get_by_id(
-            custom_word_id, include_deleted=True
+            custom_word_id, include_deleted=True, for_update=True
         )
         if row is None or row.user_id != user_id:
             raise NotFoundError(
@@ -830,8 +833,12 @@ class DefaultWordService(ServiceBase):
     async def hard_delete_custom_word(
         self, *, user_id: UUID, custom_word_id: UUID
     ) -> None:
+        # Race chuyển trạng thái: khóa dòng chính trước khi xóa
+        # tiến độ + dòng — xóa hẳn hai lượt song song lượt thua
+        # nhận NotFound như tuần tự thay vì cùng "thành công".
         row = await self._custom_words.get_by_id_with_includes(
-            custom_word_id, "progress_rows", include_deleted=True
+            custom_word_id, "progress_rows", include_deleted=True,
+            for_update=True,
         )
         if row is None or row.user_id != user_id:
             raise NotFoundError(
@@ -1231,7 +1238,11 @@ class DefaultWordService(ServiceBase):
     async def _load_own_custom_word(
         self, user_id: UUID, custom_word_id: UUID
     ) -> CustomWord:
-        row = await self._custom_words.get_by_id(custom_word_id)
+        # Race chuyển trạng thái: khóa dòng trước khi kiểm/ghi —
+        # sửa/xóa mềm chạy đua nhau lượt thua kiểm trên trạng thái
+        # người thắng đã commit thay vì bản chụp cũ.
+        row = await self._custom_words.get_by_id(
+            custom_word_id, for_update=True)
         if row is None:
             raise NotFoundError(
                 "Không có từ bổ sung này hoặc từ đã bị xóa.",

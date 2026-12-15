@@ -139,8 +139,13 @@ class EntityRepository(CommonRepository[T], Protocol[T]):
         *relationships: Include,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        for_update: bool = False,
     ) -> T | None:
-        """Như ``get_by_id`` nhưng nạp kèm các quan hệ truyền vào."""
+        """Như ``get_by_id`` nhưng nạp kèm các quan hệ truyền vào.
+
+        ``for_update=True`` khóa dòng chính (FOR UPDATE +
+        populate_existing) như ``get_by_id``.
+        """
         ...
 
     async def get_list_with_includes(
