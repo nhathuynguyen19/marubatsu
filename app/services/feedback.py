@@ -167,6 +167,11 @@ class DefaultFeedbackService(ServiceBase):
         # Chống spam: đếm phản hồi của user trong 1 giờ qua — dòng
         # chưa có created_at (chưa insert) thì tính là mới gửi.
         now = datetime.now(timezone.utc)
+        if user_id is not None:
+            # Race tạo song song: khóa theo user trước khi đọc
+            # danh sách gần đây để dedupe/trần giờ kiểm trên trạng
+            # thái người thắng đã commit, không phải bản chụp cũ.
+            await self._feedbacks.lock_create(user_id)
         recent = (
             await self._feedbacks.list_by_user(
                 user_id, offset=0, limit=50
@@ -207,6 +212,9 @@ class DefaultFeedbackService(ServiceBase):
                 raise ValidationError(
                     "Góp ý trùng vừa gửi — chờ 2 phút rồi thử lại."
                 )
+            # Ghi dấu ngay trước await add: hai lượt khách song
+            # song cùng client không cùng lọt qua kiểm trùng.
+            _guest_recent[(client_key, fingerprint)] = mono
         sent_last_hour = sum(
             1
             for row in recent
@@ -217,18 +225,20 @@ class DefaultFeedbackService(ServiceBase):
             raise ValidationError(
                 "Bạn gửi quá nhiều phản hồi — thử lại sau 1 giờ."
             )
-        row = await self._feedbacks.add(
-            Feedback(
-                user_id=user_id, type=type, content=text,
-                page=page_clean,
-                context_type=context_type_clean,
-                context_id=context_id_clean,
+        try:
+            row = await self._feedbacks.add(
+                Feedback(
+                    user_id=user_id, type=type, content=text,
+                    page=page_clean,
+                    context_type=context_type_clean,
+                    context_id=context_id_clean,
+                )
             )
-        )
-        if user_id is None and client_key:
-            _guest_recent[(client_key, fingerprint)] = (
-                time.monotonic()
-            )
+        except Exception:
+            # Thêm thất bại thì gỡ dấu khách để gửi lại được ngay.
+            if user_id is None and client_key:
+                _guest_recent.pop((client_key, fingerprint), None)
+            raise
         return row
 
     async def list_mine(
