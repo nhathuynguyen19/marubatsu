@@ -13,6 +13,9 @@
  * POST /admin/drafts/{id}/items/{itemId}/approve|request-changes|reject,
  * GET /feedback (Manager da che email), PATCH /feedback/{id},
  * POST /auth/admin/users/{id}/manager-role {action, reason}.
+ * Tu vung/ngu phap: payload.lesson_id la bai hoc Manager chon tu
+ * GET /catalog/courses + GET /catalog/lessons (create bat buoc,
+ * update de trong = giu bai cu; khong tu bia/mac dinh bai).
  * Backend chua san sang (404 /admin/session): Admin giu luong cu,
  * Manager thay thong bao ro rang, khong khoa Admin hien tai.
  * An UI khong phai bao mat: server van chan 403 theo permission. */
@@ -20,8 +23,8 @@
   'use strict';
   var MAX_ITEMS = 50;
   var CONTENT_TYPES = [
-    { id: 'vocabulary', label: 'Từ vựng', fields: [['written_form', 'Cách viết'], ['reading', 'Cách đọc'], ['meaning', 'Nghĩa']] },
-    { id: 'grammar', label: 'Ngữ pháp', fields: [['title', 'Tiêu đề'], ['pattern', 'Mẫu câu'], ['meaning', 'Nghĩa/cách dùng']] },
+    { id: 'vocabulary', label: 'Từ vựng', needsLesson: true, fields: [['written_form', 'Cách viết'], ['reading', 'Cách đọc'], ['meaning', 'Nghĩa']] },
+    { id: 'grammar', label: 'Ngữ pháp', needsLesson: true, fields: [['title', 'Tiêu đề'], ['pattern', 'Mẫu câu'], ['usage', 'Cách dùng'], ['meaning_vi', 'Nghĩa tiếng Việt']] },
     { id: 'foundation', label: 'Kiến thức nền', fields: [['topic', 'Chủ đề'], ['content', 'Nội dung']] },
     { id: 'kanji', label: 'Kanji', fields: [['character', 'Mặt chữ'], ['on_reading', 'Âm On'], ['kun_reading', 'Âm Kun'], ['han_viet', 'Hán-Việt'], ['meaning', 'Nghĩa']] }
   ];
@@ -41,6 +44,8 @@
   var state = {
     user: null, role: 'user', session: null, legacy: false,
     items: [], drafts: [], queue: [], feedback: [], users: [],
+    courses: [], lessons: [], lessonsState: 'idle', lessonsError: '',
+    composerCourseId: '', composerLessonId: '',
     activeTab: null, sensitiveResolve: null
   };
 
@@ -240,6 +245,131 @@
   }
 
   /* ---------- Manager: soan nhap ---------- */
+  /* Khoa/bai that tu catalog cho tu vung/ngu phap (Backend #881 can
+   * payload.lesson_id). Khong tu chon bai dau tien: Manager tu chon
+   * khoa roi bai; create thieu bai thi chan them vao nhap. */
+  function courseLabel(c) {
+    return [c.code, c.name].filter(Boolean).join(' · ') || String(c.id || '');
+  }
+  function lessonLabel(l) {
+    var name = String(l.name || '').trim().replace(/\s+/g, ' ');
+    if (/^L\d+(\s+\S+.*)?$/.test(name)) return name;
+    return 'L' + (l.lesson_number != null ? l.lesson_number : '') +
+      (name ? ' ' + name : '') + (l.book_type ? ' · ' + l.book_type : '');
+  }
+  function lessonById(id) {
+    for (var i = 0; i < state.lessons.length; i++) {
+      if (String(state.lessons[i].id) === String(id)) return state.lessons[i];
+    }
+    return null;
+  }
+  function lessonsOfCourse(courseId) {
+    return state.lessons.filter(function (l) {
+      return String(l.course_id) === String(courseId);
+    }).sort(function (a, b) {
+      return (a.lesson_number || 0) - (b.lesson_number || 0) ||
+        String(a.name || '').localeCompare(String(b.name || ''));
+    });
+  }
+  function lessonSelectHTML() {
+    var loading = state.lessonsState === 'loading' || state.lessonsState === 'idle';
+    var courseOpts = '<option value="">' +
+      (loading ? 'Đang tải khóa học…' : 'Chọn khóa học') + '</option>' +
+      state.courses.map(function (c) {
+        return '<option value="' + esc(c.id) + '"' +
+          (String(c.id) === String(state.composerCourseId) ? ' selected' : '') +
+          '>' + esc(courseLabel(c)) + '</option>';
+      }).join('');
+    var lessons = state.composerCourseId ? lessonsOfCourse(state.composerCourseId) : [];
+    var lessonOpts = '<option value="">' +
+      (loading ? 'Đang tải bài học…'
+        : state.composerCourseId ? 'Chọn bài học' : 'Chọn khóa học trước') +
+      '</option>' + lessons.map(function (l) {
+        return '<option value="' + esc(l.id) + '"' +
+          (String(l.id) === String(state.composerLessonId) ? ' selected' : '') +
+          '>' + esc(lessonLabel(l)) + '</option>';
+      }).join('');
+    return '<div><label class="mgr-label" for="mgrCourse">Khóa học</label>' +
+      '<select class="mgr-select" id="mgrCourse" aria-describedby="mgrLessonHint"' +
+      (loading || state.lessonsState === 'error' ? ' disabled' : '') + '>' +
+      courseOpts + '</select></div>' +
+      '<div><label class="mgr-label" for="mgrLesson">Bài học</label>' +
+      '<select class="mgr-select" id="mgrLesson" aria-describedby="mgrLessonHint"' +
+      (!state.composerCourseId || loading || state.lessonsState === 'error' ? ' disabled' : '') + '>' +
+      lessonOpts + '</select></div>' +
+      '<p class="mgr-muted" id="mgrLessonHint" style="grid-column:1/-1">' +
+      (state.lessonsState === 'error'
+        ? esc(state.lessonsError || 'Chưa tải được danh sách khóa/bài học.') +
+          ' <button class="mgr-btn" type="button" id="mgrLessonsRetry">Tải lại danh sách bài</button>'
+        : 'Đề xuất thêm bắt buộc chọn đúng khóa và bài học. Đề xuất sửa để trống bài học là Giữ bài hiện tại; chọn bài khác chỉ khi muốn chuyển bài.') +
+      '</p>';
+  }
+  function refreshLessonSelects(root) {
+    var course = $('mgrCourse'), lesson = $('mgrLesson');
+    if (!course || !lesson) return;
+    var host = course.closest('.mgr-grid');
+    /* Cap nhat tai cho, khong render lai de khong mat noi dung dang go. */
+    var tmp = document.createElement('div');
+    tmp.innerHTML = lessonSelectHTML();
+    ['mgrCourse', 'mgrLesson', 'mgrLessonHint'].forEach(function (id) {
+      var oldEl = $(id), newEl = tmp.querySelector('#' + id);
+      if (oldEl && newEl) oldEl.replaceWith(newEl);
+    });
+    bindLessonSelects(root);
+    void host;
+  }
+  function ensureLessons(root) {
+    if (state.lessonsState === 'loading' || state.lessonsState === 'ready') return;
+    state.lessonsState = 'loading';
+    state.lessonsError = '';
+    Promise.all([
+      api('/catalog/courses'),
+      api('/catalog/lessons?limit=1000')
+    ]).then(function (res) {
+      state.courses = Array.isArray(res[0]) ? res[0] : ((res[0] && res[0].items) || []);
+      state.lessons = Array.isArray(res[1]) ? res[1] : ((res[1] && res[1].items) || []);
+      state.courses.sort(function (a, b) {
+        return String(a.code || a.name || '').localeCompare(String(b.code || b.name || ''));
+      });
+      /* Lua chon cu khong con trong catalog thi bo, khong giu id la. */
+      if (state.composerLessonId && !lessonById(state.composerLessonId)) {
+        state.composerLessonId = '';
+      }
+      if (state.composerCourseId && !state.courses.some(function (c) {
+        return String(c.id) === String(state.composerCourseId);
+      })) {
+        state.composerCourseId = '';
+        state.composerLessonId = '';
+      }
+      state.lessonsState = 'ready';
+      refreshLessonSelects(root);
+    }).catch(function (err) {
+      state.lessonsState = 'error';
+      state.lessonsError = errText(err, 'Chưa tải được danh sách khóa/bài học.');
+      refreshLessonSelects(root);
+    });
+  }
+  function bindLessonSelects(root) {
+    var course = $('mgrCourse'), lesson = $('mgrLesson'), retry = $('mgrLessonsRetry');
+    if (course) course.addEventListener('change', function () {
+      state.composerCourseId = course.value;
+      state.composerLessonId = '';
+      refreshLessonSelects(root);
+      var next = $('mgrLesson');
+      if (next && !next.disabled) next.focus();
+    });
+    if (lesson) lesson.addEventListener('change', function () {
+      state.composerLessonId = lesson.value;
+      var picked = lessonById(lesson.value);
+      if (picked) state.composerCourseId = String(picked.course_id || state.composerCourseId);
+    });
+    if (retry) retry.addEventListener('click', function () {
+      state.lessonsState = 'idle';
+      refreshLessonSelects(root);
+      ensureLessons(root);
+    });
+  }
+
   function composerHTML(type) {
     var fields = type.fields.map(function (f) {
       return '<div><label class="mgr-label" for="mgrF-' + f[0] + '">' + esc(f[1]) + '</label>' +
@@ -251,7 +381,8 @@
       ACTIONS.map(function (a) { return '<option value="' + a.id + '">' + esc(a.label) + '</option>'; }).join('') +
       '</select></div>' +
       '<div><label class="mgr-label" for="mgrTargetId">Mã bản ghi (khi sửa/xóa mềm/khôi phục)</label>' +
-      '<input class="mgr-input" id="mgrTargetId" inputmode="numeric"></div>' + fields + '</div>' +
+      '<input class="mgr-input" id="mgrTargetId"></div>' +
+      (type.needsLesson ? lessonSelectHTML() : '') + fields + '</div>' +
       '<div class="mgr-row" style="margin-top:12px"><button class="mgr-btn mgr-btn-primary" type="button" id="mgrAddItem">Thêm vào nháp</button></div>';
   }
 
@@ -263,7 +394,9 @@
       '<div class="mgr-progress" role="progressbar" aria-label="Số mục trong nháp" aria-valuemin="0" aria-valuemax="' + MAX_ITEMS + '" aria-valuenow="' + n + '" style="margin:10px 0"><div style="width:' + Math.min(100, n * 100 / MAX_ITEMS) + '%"></div></div>' +
       (n ? '<ul class="mgr-grid" style="list-style:none;padding:0;margin:0">' + state.items.map(function (it, i) {
         return '<li class="mgr-row" style="justify-content:space-between"><span>' + esc(typeLabel(it.content_type)) + ' · ' +
-          esc(actionLabel(it.action)) + ' · ' + esc(it.payload.written_form || it.payload.title || it.payload.topic || it.payload.character || ('#' + (it.target_id || ''))) + '</span>' +
+          esc(actionLabel(it.action)) + ' · ' + esc(it.payload.written_form || it.payload.title || it.payload.topic || it.payload.character || ('#' + (it.target_id || ''))) +
+          (it.payload.lesson_id && lessonById(it.payload.lesson_id)
+            ? ' · ' + esc(lessonLabel(lessonById(it.payload.lesson_id))) : '') + '</span>' +
           '<button class="mgr-btn" type="button" data-remove-item="' + i + '" aria-label="Bỏ mục ' + (i + 1) + ' khỏi nháp">Bỏ mục</button></li>';
       }).join('') + '</ul>'
         : '<p class="mgr-muted">Chưa có mục nào. Thêm mục từ các tab nội dung; tối đa ' + MAX_ITEMS + ' mục mỗi nháp.</p>') +
@@ -273,6 +406,10 @@
   }
 
   function bindComposer(root, type) {
+    if (type.needsLesson) {
+      bindLessonSelects(root);
+      ensureLessons(root);
+    }
     var add = $('mgrAddItem');
     if (!add) return;
     add.addEventListener('click', function () {
@@ -290,9 +427,27 @@
         live(root, 'Đề xuất sửa/xóa mềm/khôi phục cần mã bản ghi.', true);
         return;
       }
+      if (type.needsLesson && (action === 'create' || action === 'update')) {
+        var lessonEl = $('mgrLesson');
+        var lessonId = lessonEl ? lessonEl.value : state.composerLessonId;
+        if (action === 'create' && !lessonId) {
+          live(root, 'Chọn khóa và bài học cho mục này trước khi thêm vào nháp.', true);
+          var focusEl = lessonEl && !lessonEl.disabled ? lessonEl : $('mgrCourse');
+          if (focusEl) focusEl.focus();
+          return;
+        }
+        if (lessonId) {
+          if (!lessonById(lessonId)) {
+            live(root, 'Bài học đã chọn không còn trong danh sách. Chọn lại khóa và bài học.', true);
+            return;
+          }
+          payload.lesson_id = lessonId;
+          state.composerLessonId = lessonId;
+        }
+      }
       state.items.push({
         content_type: type.id, action: action,
-        target_id: targetId ? Number(targetId) : null, payload: payload
+        target_id: targetId || null, payload: payload
       });
       renderManager(root);
       live(root, 'Đã thêm mục ' + state.items.length + '/' + MAX_ITEMS + ' vào nháp. Bản đang xuất bản chưa đổi.');
