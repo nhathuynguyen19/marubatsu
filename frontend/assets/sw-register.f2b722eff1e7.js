@@ -32,7 +32,37 @@
   var hadController = false;
   try { hadController = !!navigator.serviceWorker.controller; } catch (e) {}
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!reloaded && hadController) { reloaded = true; window.location.reload(); }
+    if (reloaded || !hadController) return;
+    /* Khong reload cat ngang sync dang chay (Chu tich bao 11:06
+     * 15/12). Hoan toi khi sync xong, bao ro aria-live; marker
+     * resume trong sync-modal la lop du phong. */
+    var syncing = false;
+    try {
+      syncing = !!(window.MarubatsuSyncModal && window.MarubatsuSyncModal.isSyncing
+        && window.MarubatsuSyncModal.isSyncing());
+    } catch (e) {}
+    if (!syncing) { reloaded = true; window.location.reload(); return; }
+    try {
+      var pill = document.createElement('div');
+      pill.setAttribute('role', 'status');
+      pill.setAttribute('aria-live', 'polite');
+      pill.textContent = 'Đã có bản mới — sẽ tải lại sau khi đồng bộ xong';
+      pill.style.cssText = 'position:fixed;left:16px;bottom:84px;z-index:90;' +
+        'padding:8px 14px;border-radius:999px;font-size:13px;' +
+        'background:#111827;color:#F9FAFB;box-shadow:0 4px 16px rgba(0,0,0,.18)';
+      document.body.appendChild(pill);
+    } catch (e) {}
+    var waitSync = setInterval(function () {
+      var still = false;
+      try {
+        still = !!(window.MarubatsuSyncModal && window.MarubatsuSyncModal.isSyncing
+          && window.MarubatsuSyncModal.isSyncing());
+      } catch (e) {}
+      if (!still) {
+        clearInterval(waitSync);
+        if (!reloaded) { reloaded = true; window.location.reload(); }
+      }
+    }, 500);
   });
 })();
 

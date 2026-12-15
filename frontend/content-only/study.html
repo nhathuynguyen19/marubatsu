@@ -2493,7 +2493,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.eb0f9efec89a.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.024dac59370f.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -2514,12 +2514,53 @@
     if (!uid) return null;
     try { var v = JSON.parse(lsGet(SYNC_CHOICE_KEY_PREFIX + uid) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; }
   }
+  /* Sync pull may khac cham Unknown/Half tu Den han: progress moi
+   * (last_marked hom nay, interval >= 1 ngay) da ra khoi bo loc,
+   * nhung deck dang mo tren may nay van giu tu cu neu chi nap
+   * cache/counts (Chu tich bao 11:03 15/12/2026). Tia deck theo
+   * bo loc hien tai sau sync; giu tu session hoc lai cua CHINH may
+   * nay (sessionRequeueCounts/sessionReviewRounds/pending) va tu
+   * vua cham dang dem nguoc, khong nhay the giua chung. Tu moi
+   * vao bo loc tu may khac khong chen vao deck dang hoc (ap khi
+   * doi loc/tai lai), chi loai tu da ra khoi loc. */
+  function pruneDeckAfterSync() {
+    if (!words.length || !queueDetermined) return 0;
+    var keepSession = {};
+    [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
+      if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
+        if (m[id]) keepSession[String(id)] = true;
+      });
+    });
+    if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
+      keepSession[String(sessionPendingRequeue.word_id)] = true;
+    }
+    if (pendingExcludedWordId) keepSession[String(pendingExcludedWordId)] = true;
+    var before = words.length;
+    var cur = curWord();
+    var curId = cur ? String(cur.id) : null;
+    words = words.filter(function (w) {
+      return keepSession[String(w.id)] || wordMatchesDeckFilter(w);
+    });
+    var removed = before - words.length;
+    if (!removed) return 0;
+    var idx = -1;
+    for (var i = 0; i < words.length; i++) {
+      if (String(words[i].id) === curId) { idx = i; break; }
+    }
+    /* Tu dang hien bi tia: tu ke truot vao dung vi tri cu; het deck
+     * thi curIdx = words.length de panel het hang doi hien dung. */
+    curIdx = idx >= 0 ? idx : Math.min(curIdx, words.length);
+    if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
+    renderWord();
+    return removed;
+  }
   function reloadCachesFromLocal() {
     loadLocalCaches();
     /* Sync pull custom may khac ghi cache custom: nap lai vao bo nho
      * de tong/selected khong giu custom cu (15/12). */
     var cachedCustom = readCustomWordsCache();
     if (Array.isArray(cachedCustom)) customWordsCache = cachedCustom;
+    pruneDeckAfterSync();
     if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
     renderTodayStats();
     renderMultiSelectBar();
@@ -5262,7 +5303,15 @@
         }
         collectSelectedWords().forEach(function (w) {
           var e = gradeEntryFor(w);
+          /* Bo loc nghiem (due/unknown/unlearned) phai khop predicate
+           * that: session may khac sync sang khong duoc hoi sinh tu
+           * Unknown/Half da ra khoi Den han vao deck Den han tren
+           * may nay (Chu tich 11:03 15/12/2026). Session ngoai bo
+           * loc chi giu o Tuan tu/Ngau nhien nhu cu. */
+          var sessionOutsideFilter = deckFilter === "default" || deckFilter === "all" ||
+            wordMatchesDeckFilter(w);
           if (wanted[String(w.id)] && sessionIds[String(w.id)] && !inDeck[String(w.id)] &&
+              sessionOutsideFilter &&
               !(e && e.mastery_level === "known")) {
             words.push(w); inDeck[String(w.id)] = true;
           }
@@ -7426,6 +7475,6 @@
 </script>
 <script src="assets/beginner-guide.0db78cb650bd.js" defer></script>
 <script src="assets/kanji-modal.9c3b1edefcc2.js" defer></script>
-<script src="assets/sync-modal.eb0f9efec89a.js" defer></script>
+<script src="assets/sync-modal.024dac59370f.js" defer></script>
 <script src="assets/auth.6b3781e6e5f2.js" defer></script>
 </div>
