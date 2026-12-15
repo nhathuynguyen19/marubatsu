@@ -184,7 +184,7 @@
                 <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu của bạn" class="w-full h-11 px-3.5 pr-11 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
                 <!-- Nut an/hien mat khau (muc mail 3, anh chot 11/12): mat
                      khau mac dinh an; bam de hien/tat. -->
-                <button id="togglePassword" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white" aria-label="Hiện mật khẩu">
+                <button id="togglePassword" type="button" class="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white" style="width:44px;height:44px" aria-label="Hiện mật khẩu">
                   <svg id="eyeOpen" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg id="eyeClosed" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                 </button>
@@ -192,7 +192,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span></span>
-              <a href="/forgot-password" class="text-sm font-medium text-brand dark:text-[#8AA6D6] hover:underline">Quên mật khẩu?</a>
+              <a href="/forgot-password" class="inline-flex items-center px-1 text-sm font-medium text-brand dark:text-[#8AA6D6] hover:underline" style="min-height:44px;margin-top:-10px;margin-bottom:-10px">Quên mật khẩu?</a>
             </div>
             <!-- CAPTCHA ALTCHA (backend bat buoc tu 10/12, Đ6): widget tu giai
                  proof-of-work trong nen (auto=onload); challenge gan bang JS (cung API base). -->
@@ -217,9 +217,9 @@
       <span class="font-mincho font-bold text-[#2F4B7C] dark:text-[#8AA6D6]">· まるばつ</span>
     </span>
     <span>Học tiếng Nhật mỗi ngày</span>
-    <a id="footerGioiThieuLink" href="/gioi-thieu" class="hover:underline">Giới thiệu</a>
-    <a href="/privacy-policy" class="hover:underline">Chính sách bảo mật</a>
-    <a href="/terms-of-use" class="hover:underline">Điều khoản sử dụng</a>
+    <a id="footerGioiThieuLink" href="/gioi-thieu" class="inline-flex items-center px-1 hover:underline" style="min-height:44px">Giới thiệu</a>
+    <a href="/privacy-policy" class="inline-flex items-center px-1 hover:underline" style="min-height:44px">Chính sách bảo mật</a>
+    <a href="/terms-of-use" class="inline-flex items-center px-1 hover:underline" style="min-height:44px">Điều khoản sử dụng</a>
     <!-- Loi Gop y cua khach chua dang nhap (Chu tich chot 12/12): an mac
          dinh, auth.js chi hien khi chua dang nhap; da dang nhap dung muc
          Gop y trong dropdown profile, khong trung loi vao. -->
