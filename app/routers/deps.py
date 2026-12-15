@@ -140,6 +140,8 @@ def _build_mailer():
 _mailer = _build_mailer()
 _attempts = LoginAttemptTracker()
 _reset_cooldown = PasswordResetCooldown()
+_resend_cooldown = PasswordResetCooldown()
+_notice_cooldown = PasswordResetCooldown()
 # CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
 _captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
@@ -302,6 +304,8 @@ def get_auth_service(
         refresh_token_expire_days=settings.refresh_token_expire_days,
         attempts=_attempts,
         reset_cooldown=_reset_cooldown,
+        resend_cooldown=_resend_cooldown,
+        notice_cooldown=_notice_cooldown,
     )
 
 

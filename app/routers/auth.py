@@ -36,6 +36,7 @@ from app.rate_limit import (
     FORGOT_PASSWORD_LIMIT,
     LOGIN_LIMIT,
     REGISTER_LIMIT,
+    RESET_PASSWORD_LIMIT,
     RESEND_VERIFICATION_LIMIT,
     limiter,
 )
@@ -229,7 +230,9 @@ async def forgot_password(
 
 
 @router.post("/reset-password", response_model=MessageOut)
+@limiter.limit(RESET_PASSWORD_LIMIT)
 async def reset_password(
+    request: Request,
     body: ResetPasswordIn,
     auth: AuthService = Depends(get_auth_service),
 ):
