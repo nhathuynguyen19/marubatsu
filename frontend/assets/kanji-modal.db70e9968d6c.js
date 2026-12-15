@@ -34,6 +34,7 @@
   var current = null;        // {char, context, siblings, returnFocusTo}
   var currentItem = null;
   var bound = false;
+  var previousOverflow = null;
 
   function normalizeReading(v) {
     if (!v) return "";
@@ -257,7 +258,8 @@
         open(ch, {
           context: current.context,
           siblings: current.siblings,
-          returnFocusTo: current.returnFocusTo
+          returnFocusTo: current.returnFocusTo,
+          focusSiblingAfterOpen: true
         });
       });
       wrap.appendChild(b);
@@ -291,6 +293,43 @@
     resetStroke(item);
   }
 
+  function focusableInKanjiModal() {
+    var modal = el("kanjiModal");
+    if (!modal) return [];
+    return Array.prototype.slice.call(modal.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), ' +
+      'select:not([disabled]), textarea:not([disabled]), ' +
+      '[tabindex]:not([tabindex="-1"])'
+    )).filter(function (node) {
+      return !node.hidden && node.offsetParent !== null;
+    });
+  }
+
+  /* Modal la aria-modal: Tab/Shift+Tab phai vong trong modal, khong
+   * thoat ra the hoc/danh sach phia sau (nguoi khiem thi dung ban phim). */
+  function trapKanjiModalTab(e) {
+    var items = focusableInKanjiModal();
+    if (!items.length) { e.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey && (active === first || items.indexOf(active) === -1)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || items.indexOf(active) === -1)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function focusCurrentSibling() {
+    var wrap = el("kanjiModalSiblings");
+    if (!wrap) return false;
+    var btn = wrap.querySelector('[aria-current="true"]');
+    if (!btn) return false;
+    btn.focus();
+    return true;
+  }
+
   function bindOnce() {
     if (bound) return;
     bound = true;
@@ -307,7 +346,9 @@
       if (strokeExpanded) loadStrokes(currentItem);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && current) close();
+      if (!current) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "Tab") trapKanjiModalTab(e);
     });
   }
 
@@ -316,18 +357,31 @@
     var modal = el("kanjiModal");
     if (!modal || !ch) return Promise.resolve(false);
     bindOnce();
+    var wasOpen = !!current;
+    var previousReturnFocus = wasOpen ? current.returnFocusTo : null;
     current = {
       char: ch,
       context: opts.context || "",
       siblings: Array.isArray(opts.siblings) ? opts.siblings.slice() : [],
-      returnFocusTo: opts.returnFocusTo || document.activeElement || null
+      returnFocusTo: opts.returnFocusTo || previousReturnFocus ||
+        document.activeElement || null,
+      focusSiblingAfterOpen: !!opts.focusSiblingAfterOpen
     };
+    if (!wasOpen) previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     var item = normalize(opts.data) || get(ch);
     modal.classList.remove("hidden");
     modal.classList.add("flex");
+    if (item) {
+      fill(item);
+      if (!(current.focusSiblingAfterOpen && focusCurrentSibling())) {
+        var closeBtn = el("kanjiModalClose");
+        if (closeBtn) closeBtn.focus();
+      }
+      return Promise.resolve(true);
+    }
     var closeBtn = el("kanjiModalClose");
     if (closeBtn) closeBtn.focus();
-    if (item) { fill(item); return Promise.resolve(true); }
     /* Chua co dataset (vd trang Kanji truyen data san thi khong vao
        day): hien chu ngay, tai dataset roi dien; khong co du lieu
        thi dong lai, khong bia nghia. */
@@ -338,6 +392,7 @@
       var loaded = get(ch);
       if (!loaded) { close(); return false; }
       fill(loaded);
+      if (current.focusSiblingAfterOpen) focusCurrentSibling();
       return true;
     });
   }
@@ -351,6 +406,10 @@
     var back = current && current.returnFocusTo;
     current = null;
     currentItem = null;
+    if (previousOverflow !== null) {
+      document.body.style.overflow = previousOverflow;
+      previousOverflow = null;
+    }
     setStrokeExpanded(false);
     if (back && back.focus && document.contains(back)) back.focus();
   }

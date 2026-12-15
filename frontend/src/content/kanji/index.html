@@ -6,6 +6,7 @@
   .kanji-page-btn { min-width: 44px; }
   @media (max-width: 639px) { .kanji-page-edge { display: none; } }
   .kanji-page-btn:focus-visible, #kanjiRetry:focus-visible { outline: 3px solid #D97706; outline-offset: 2px; }
+  .kanji-row:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -280,7 +281,18 @@
     li.querySelector('.kanji-reading').textContent = readingLines(k).join(' · ');
     li.querySelector('.kanji-meaning').textContent = meaningLines(k).join(' · ');
     li.querySelector('.kanji-meta').textContent = k.strokes + ' nét' + (k.lessonName ? ' · ' + k.lessonName : '');
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', 'Xem chi tiết chữ ' + k.kanji +
+      (k.hanviet ? ', Hán-Việt ' + k.hanviet : '') +
+      (k.meaning ? ', nghĩa ' + k.meaning : ''));
     li.addEventListener('click', function () { openModal(k, li); });
+    li.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openModal(k, li);
+      }
+    });
     return li;
   }
   function filtered() {
