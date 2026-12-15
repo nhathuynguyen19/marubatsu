@@ -226,6 +226,7 @@ class CatalogService(Protocol):
         level: str | None = None,
         tag: str | None = None,
         q: str | None = None,
+        public_only: bool = False,
     ) -> tuple[list[GrammarFoundation], int]:
         """Danh sách admin của kiến thức nền (lọc trạng thái xóa mềm,
         phân trang; không limit thì trả tất cả). Trả (items, total)."""
@@ -1229,6 +1230,7 @@ class DefaultCatalogService(ServiceBase):
         level: str | None = None,
         tag: str | None = None,
         q: str | None = None,
+        public_only: bool = False,
     ) -> tuple[list[GrammarFoundation], int]:
         if offset < 0:
             raise ValidationError("offset không được âm")
@@ -1246,13 +1248,25 @@ class DefaultCatalogService(ServiceBase):
         # khoang trang coi nhu khong loc nhu q/tag/group_name.
         level_norm = level.strip().upper() if level else None
         matches: list[GrammarFoundation] = []
+        # Audit đợt 5: đường công khai phục vụ từ RAM cache (preload
+        # only_public chưa xóa) thay quét DB toàn bảng mỗi request;
+        # Admin/slug-check (public_only=False) giữ DB để thấy cả
+        # dòng ẩn/xóa mềm. Cache chưa sẵn thì fallback DB như cũ.
+        source_rows = None
+        if public_only and await self._use_cache():
+            cache = self._cache
+            if cache is not None and cache.available:
+                source_rows = list(cache.foundations.values())
         page = 0
         while True:
-            rows = await self._foundations.list(
-                offset=page * _PAGE,
-                limit=_PAGE,
-                include_deleted=True,
-            )
+            if source_rows is not None:
+                rows = source_rows
+            else:
+                rows = await self._foundations.list(
+                    offset=page * _PAGE,
+                    limit=_PAGE,
+                    include_deleted=True,
+                )
             if not rows:
                 break
             for row in rows:
@@ -1272,6 +1286,8 @@ class DefaultCatalogService(ServiceBase):
                     normalize_search_text(t).strip() for t in row_tags
                 ]:
                     continue
+                if public_only and not getattr(row, "is_public", True):
+                    continue
                 if q_norm and not search_text_matches(
                     q_norm,
                     row.topic,
@@ -1281,7 +1297,7 @@ class DefaultCatalogService(ServiceBase):
                 ):
                     continue
                 matches.append(row)
-            if len(rows) < _PAGE:
+            if source_rows is not None or len(rows) < _PAGE:
                 break
             page += 1
         matches.sort(

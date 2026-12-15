@@ -29,7 +29,12 @@ from fastapi.responses import JSONResponse
 
 from app.models import User
 from app.heavy_queue import heavy_api_slot
-from app.rate_limit import SYNC_FULL_LIMIT, _sync_user_key, limiter
+from app.rate_limit import (
+    SYNC_DELTA_LIMIT,
+    SYNC_FULL_LIMIT,
+    _sync_user_key,
+    limiter,
+)
 from app.schemas import (
     CatalogVersionsOut,
     CustomWordOut,
@@ -100,13 +105,16 @@ async def get_version(
     # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /catalog/full).
     response_model_exclude_none=True,
 )
+@limiter.limit(SYNC_DELTA_LIMIT, key_func=_sync_user_key)
 async def get_delta(
+    request: Request,
     since: datetime = Query(
         ...,
         description="Mốc ISO 8601 có múi giờ, vd 2026-12-09T00:00:00Z",
     ),
     user: User = Depends(get_current_user),
     service: SyncService = Depends(get_sync_service),
+    _slot: None = Depends(heavy_api_slot),
 ):
     return await service.get_delta(user_id=user.id, since=since)
 

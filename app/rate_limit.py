@@ -88,6 +88,11 @@ AVATAR_LIMIT = "10/hour"
 #   _sync_user_key) — 1 user spam không khóa user khác chung IP/NAT.
 CATALOG_FULL_LIMIT = "10/minute"
 SYNC_FULL_LIMIT = "10/minute"
+# Audit API spam đợt 5: delta since=epoch trả gần toàn bộ Kho nên
+# cùng trần nặng như full (catalog theo IP, sync theo user), không
+# vòng qua bằng mốc cũ; delta thật chỉ gọi khi version đổi.
+CATALOG_DELTA_LIMIT = "10/minute"
+SYNC_DELTA_LIMIT = "10/minute"
 
 
 def _client_ip(request: Request) -> str:
