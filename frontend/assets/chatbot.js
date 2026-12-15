@@ -5594,6 +5594,13 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-btn-new .lbl-short{display:inline}
 .mb-ctx-btn{padding-right:6px}
 }
+@media(max-width:359px){
+/* Reflow 320px WCAG 1.4.10 (ra 16/12): nut cai dat vuot mep phai 19px.
+   Thu brand/gap/padding, giu cao cham 40px. */
+.mb-topbar{padding:8px 6px;gap:4px}
+.mb-brand-txt{max-width:32px}
+.mb-btn-new{padding:6px 8px}
+}
 @media(prefers-reduced-motion:reduce){
 .mb-disclosure .pulse{animation:none!important}
 .mb-disclosure .chev,.mb-switch input,.mb-switch input::after{transition:none}
