@@ -22,7 +22,7 @@ from app.repositories.protocols import (
     LessonRepository,
     UserStudyStateRepository,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, strip_format_chars
 from .errors import NotFoundError, ValidationError
 
 # Sentinel phân biệt "không truyền" với "truyền None (= xóa giá trị)".
@@ -30,14 +30,18 @@ _UNSET: object = object()
 
 
 def clean_scope_key(scope_key: str) -> str:
-    """Chuẩn hóa scope_key: cắt khoảng trắng hai đầu, chặn trống.
+    """Chuẩn hóa scope_key: loại ký tự Cf + cắt khoảng trắng
+    hai đầu, chặn trống.
 
     PK là (user_id, scope_key) nên " study " và "study" là hai
     dòng riêng, hai máy lệch vị trí học/checkpoint; scope_key
-    toàn khoảng trắng truthy nên lọt thành dòng rác. Khoảng
-    trắng bên trong giữ nguyên (vẫn là scope khác).
+    toàn khoảng trắng truthy nên lọt thành dòng rác. Ký tự
+    định dạng vô hình/bidi (category Cf: U+200B, U+FEFF,
+    U+202E...) cũng vậy: "study\\ufeff" nhìn giống hệt "study"
+    nhưng là dòng riêng, scope_key toàn Cf qua kiểm trống.
+    Khoảng trắng bên trong giữ nguyên (vẫn là scope khác).
     """
-    cleaned = (scope_key or "").strip()
+    cleaned = strip_format_chars(scope_key or "").strip()
     if not cleaned:
         raise ValidationError("mỗi trạng thái phải có scope_key")
     return cleaned
