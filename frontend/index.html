@@ -42,7 +42,7 @@
    * rộng tối đa 184px không khổng lồ), căn giữa khối + hàng cuối. */
   .write-cell { position: relative; width: var(--cell-size, 176px); height: var(--cell-size, 176px); flex: none; touch-action: pan-y; cursor: crosshair; }
   /* Thẻ học: chừa chỗ cho header sticky khi cuộn lên đầu sau bấm next/prev. */
-  #studyCard { scroll-margin-top: 76px; padding-top: 10px; background: #FCFCFC;
+  #studyCard { scroll-margin-top: 76px; margin-top: 6px; padding-top: 10px; background: #FCFCFC;
     border-color: #E5E7EB; box-shadow: none; }
   .dark #studyCard { background: #1A1A1A; border-color: #2A2A2A; }
   /* Tieu de Hoc tu vung: mau tuong minh sang/toi. */
@@ -332,7 +332,7 @@
      thanh tien do/chu thich trong the #todayStats, khong dau ? canh
      Den han, khong Home, Minimal an theo the tien do. Vung cham 44px. */
   #reviewScheduleBtn { display: inline-flex; align-items: center; gap: 4px;
-    min-height: 44px; margin-top: 2px; padding: 6px 2px; border: 0;
+    min-height: 44px; margin-top: 6px; margin-left: 4px; padding: 6px 2px; border: 0;
     background: transparent; color: #4B5563; font-size: 12.5px;
     font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #reviewScheduleBtn:hover { color: #2F4B7C; }
@@ -1058,7 +1058,6 @@
             <span class="stat-half-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-half"></span>Thuộc 50-50 · chưa tới hạn</span>
             <span class="stat-known-num inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bar-known"></span>Đã thuộc · chưa tới hạn</span>
           </p>
-          <button type="button" id="reviewScheduleBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reviewScheduleModal">Cách xếp lịch ôn <span class="rs-chev" aria-hidden="true">›</span></button>
         </div>
         </div>
         <div id="topSettingsPanel" class="top-panel" role="region" aria-label="Cài đặt học" hidden>
@@ -1114,6 +1113,10 @@
 
         </div>
       </section>
+
+      <!-- Cach xep lich on duoi the chi tiet (Chu tich 15/12): luon thay
+           khi thu gon/mo Thong tin/Cai dat, Minimal an nhu cu. -->
+      <button type="button" id="reviewScheduleBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reviewScheduleModal">Cách xếp lịch ôn <span class="rs-chev" aria-hidden="true">›</span></button>
 
       <div id="reviewScheduleModal" hidden>
         <section class="rs-dialog" role="dialog" aria-modal="true" aria-labelledby="reviewScheduleTitle" aria-describedby="reviewScheduleLead">

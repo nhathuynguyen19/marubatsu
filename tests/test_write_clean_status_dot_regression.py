@@ -81,7 +81,7 @@ def test_word_padding_reduced_row_above_word():
         assert ".word-form-row { padding: 0 96px; }" not in s, f
         # Bù khoảng trên thẻ: grid margin 20 -> 0, card padding-top gọn
         assert "#studyMainGrid { display: block; margin-top: 0; }" in s, f
-        assert "#studyCard { scroll-margin-top: 76px; padding-top: 10px;" in s, f
+        assert "#studyCard { scroll-margin-top: 76px; margin-top: 6px; padding-top: 10px;" in s, f
         # Minimal: mặt chữ không còn padding-top thừa
         assert "body.study-minimal #wordFace { text-align: center; padding: 0 8px 8px;" in s, f
 
@@ -99,3 +99,19 @@ def test_requeue_note_gap_reduced_live_region_kept():
 def test_regression_wired_into_ci():
     ci = CI.read_text(encoding="utf-8")
     assert "tests/test_write_clean_status_dot_regression.py" in ci
+
+
+def test_review_schedule_below_top_card_not_in_info():
+    for f, s in _texts():
+        assert s.count('id="reviewScheduleBtn"') == 1, f
+        info = s[s.index('id="topInfoPanel"'):s.index('id="topSettingsPanel"')]
+        assert 'id="reviewScheduleBtn"' not in info, f
+        top_end = s.index('id="topSettingsPanel"')
+        btn = s.index('id="reviewScheduleBtn"')
+        card = s.index('id="studyCard"')
+        assert top_end < btn < card, f
+        # Minimal giu an, vung cham 44, backdrop margin 0 phu viewport
+        assert "body.study-minimal #reviewScheduleBtn { display: none; }" in s, f
+        assert "min-height: 44px; margin-top: 6px;" in s, f
+        assert "#reviewScheduleModal { position: fixed; inset: 0; margin: 0; z-index: 95;" in s, f
+        assert 'aria-haspopup="dialog"' in s and 'aria-controls="reviewScheduleModal"' in s, f
