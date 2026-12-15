@@ -593,7 +593,23 @@
 
   function managerTabs() {
     return CONTENT_TYPES.map(function (t) { return { id: t.id, label: t.label }; })
-      .concat([{ id: 'drafts', label: 'Bản nháp' }, { id: 'feedback', label: 'Góp ý' }]);
+      .concat([{ id: 'drafts', label: 'Bản nháp' },
+               { id: 'announcements', label: 'Thông báo' },
+               { id: 'feedback', label: 'Góp ý' }]);
+  }
+
+  /* Khu Thong bao chuong (announcements-admin.js): Manager soan
+   * nhap/gui cho duyet, Admin duyet dang/an/khoi phuc/bo. Qua
+   * cung phien quan ly 2FA step-up + ensureSensitive o day. */
+  function mountAnnouncements(root) {
+    var host = $('mgrAnnouncementsRoot');
+    if (host && window.MarubatsuAnnouncementsAdmin) {
+      window.MarubatsuAnnouncementsAdmin.mount(host, {
+        role: state.role, user: state.user,
+        ensureSensitive: function () { return ensureSensitive(root); },
+        live: function (msg, isError) { live(root, msg, isError); }
+      });
+    }
   }
 
   function renderManager(root) {
@@ -618,11 +634,13 @@
       '<div id="mgrPanel" role="tabpanel" aria-labelledby="mgrTab-' + state.activeTab + '" tabindex="0">' +
       (type ? composerHTML(type) + '<div style="margin-top:14px">' + draftSummaryHTML() + '</div>'
         : state.activeTab === 'drafts' ? draftSummaryHTML() + '<h3 style="font-weight:700;margin:18px 0 10px">Nháp của mọi Manager</h3><div id="mgrDraftList"></div>'
+        : state.activeTab === 'announcements' ? '<div id="mgrAnnouncementsRoot"></div>'
         : '<div id="mgrFeedbackList"></div>') +
       '</div><p class="mgr-live" aria-live="polite"></p></section>';
     bindTabs(root, tabs, function () { renderManager(root); });
     if (type || state.activeTab === 'drafts') bindComposer(root, type || CONTENT_TYPES[0]);
     if (state.activeTab === 'drafts') loadDrafts(root);
+    if (state.activeTab === 'announcements') mountAnnouncements(root);
     if (state.activeTab === 'feedback') loadFeedback(root);
   }
 
@@ -796,6 +814,7 @@
   function renderAdminExtra(root) {
     var tabs = [
       { id: 'review', label: 'Chờ duyệt' },
+      { id: 'announcements', label: 'Thông báo' },
       { id: 'grant', label: 'Cấp/thu hồi Manager' },
       { id: 'devices', label: 'Máy tin cậy' }
     ];
@@ -816,6 +835,7 @@
       }).join('') + '</div>' +
       '<div id="mgrPanel" role="tabpanel" aria-labelledby="mgrTab-' + state.activeTab + '" tabindex="0">' +
       (state.activeTab === 'review' ? '<div id="mgrQueueList"></div>'
+        : state.activeTab === 'announcements' ? '<div id="mgrAnnouncementsRoot"></div>'
         : state.activeTab === 'grant'
           ? '<div style="margin-bottom:12px"><label class="mgr-label" for="mgrGrantReason">Lý do cấp/thu hồi (bắt buộc)</label>' +
             '<input class="mgr-input" id="mgrGrantReason" placeholder="Ví dụ: phụ trách nội dung A2-1"></div><div id="mgrGrantList"></div>'
@@ -823,6 +843,7 @@
       '</div><p class="mgr-live" aria-live="polite"></p></section>';
     bindTabs(root, tabs, function () { renderAdminExtra(root); });
     if (state.activeTab === 'review') loadQueue(root);
+    if (state.activeTab === 'announcements') mountAnnouncements(root);
     if (state.activeTab === 'grant') loadGrant(root);
     if (state.activeTab === 'devices') loadTrustedDevices(root);
   }

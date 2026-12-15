@@ -27,7 +27,10 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.1135dc52584e.js" defer></script>
+<style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden]{display:none}</style>
+<script src="assets/notify-dismiss.5853a5ff0da7.js" defer></script>
+<script src="assets/layout.19add543faab.js" defer></script>
+<script src="assets/announcements.23d0d7a02f4b.js" defer></script>
 <title>Marubatsu · Học từ vựng</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -39,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.f8d1cc89cf57.css">
+<link rel="stylesheet" href="assets/app.3fffef06fe4b.css">
 <meta name="referrer" content="no-referrer">
 <style>
   /* Ô lưới viết (Chủ tịch 11/12): tăng rõ rệt từ 140px, cỡ theo bề rộng
@@ -770,10 +773,10 @@
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
-    z-index: 70; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    z-index: 70; font-size: 13px; font-weight: 600;
     background: #111827; color: #F9FAFB; box-shadow: 0 4px 16px rgba(0,0,0,.25);
     opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
-    max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    max-width: calc(100vw - 24px); width: max-content; }
   #copyToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .dark #copyToast { background: #F9FAFB; color: #111827; }
   @media (max-width: 767px) { #copyToast { bottom: 88px; } }
@@ -920,13 +923,13 @@
         <button id="feedbackSubmit" type="submit" class="min-h-[44px] px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
       </div>
     </form>
-    <div id="feedbackSuccess" role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+    <div id="feedbackSuccess" data-notify-dismissible role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] px-3.5 py-2.5">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
-      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">Phản hồi sẽ được xem xét.</p>
     </div>
   </div>
 </div>
-  <div class="flex-1 flex flex-col min-w-0">
+  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
 <header id="appHeader" class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
@@ -935,6 +938,7 @@
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="announcementBell" type="button" class="mb-bell-btn" aria-haspopup="dialog" aria-controls="announcementPanel" aria-expanded="false" aria-label="Thông báo, không có thông báo chưa đọc" style="width:44px;height:44px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .738-1.674C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span id="announcementBellBadge" class="mb-bell-badge" aria-hidden="true" hidden></span></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
@@ -1200,7 +1204,7 @@
             </div>
           </div>
           <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
-          <p id="requeueNote" role="status" aria-live="polite"></p>
+          <p id="requeueNote" data-notify-dismissible role="status" aria-live="polite"></p>
           <p id="cardFlipHint"><span id="cardFlipHintText">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</span><button type="button" id="cardFlipHintDismiss" aria-label="Tắt gợi ý lật thẻ vĩnh viễn" title="Tắt gợi ý này vĩnh viễn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></p>
         </div>
         <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
@@ -1237,14 +1241,14 @@
              760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
         <div id="writeGrid">
           <div id="wgrid"></div>
-          <p id="writeStatus" role="status" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+          <p id="writeStatus" data-notify-dismissible role="status" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
         </div>
 
 
 
           </div>
         </div>
-        <div id="copyToast" role="status" aria-live="polite"></div>
+        <div id="copyToast" data-notify-dismissible role="status" aria-live="polite"></div>
 
       </section>
 
@@ -1322,13 +1326,14 @@
   </div>
   <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
-<script src="assets/sw-register.0d51f7fe544b.js" defer></script>
+<script src="assets/sw-register.c6beeb6b7182.js" defer></script>
+<script src="assets/pull-refresh.c03d26a81813.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.b92cf81ddc61.js" defer></script>
+<script src="assets/chatbot.f70f081c7e02.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.db70e9968d6c.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.457bf1414761.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -1345,7 +1350,7 @@
     <div id="kanjiModalHanVietMeaningRow" class="hidden flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanVietMeaning" aria-label="Sao chép nghĩa Hán-Việt" title="Sao chép nghĩa Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalOn" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-2 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalOn" aria-label="Sao chép âm On" title="Sao chép âm On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalKun" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalKun" aria-label="Sao chép âm Kun" title="Sao chép âm Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
-    <p id="kanjiCopyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
+    <p id="kanjiCopyToast" data-notify-dismissible class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
@@ -1881,11 +1886,20 @@
     var gradeLabel = entry.grade || status && status.textContent.replace(/^●\s*/, "") || "";
     setText("topInfoLast", isNaN(last) ? "—" :
       fmtTopDate(last) + (gradeLabel ? " · " + gradeLabel : ""));
-    if (typeof entry.stability === "number" && !isNaN(last)) {
-      var dueDate = new Date(last.getTime() + Math.round(entry.stability) * 86400000);
+    if (typeof entry.stability === "number" && !isNaN(last) &&
+        window.MarubatsuGrade && window.MarubatsuGrade.fsrsDueAt) {
+      var dueMs = window.MarubatsuGrade.fsrsDueAt(entry);
+      var dueDate = dueMs ? new Date(dueMs) : null;
       var today = new Date(); today.setHours(0, 0, 0, 0);
-      var dueDay = new Date(dueDate); dueDay.setHours(0, 0, 0, 0);
-      setText("topInfoDue", dueDay <= today ? "Hôm nay" : fmtTopDate(dueDate));
+      var tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+      var dueDay = dueDate ? new Date(dueDate) : null;
+      if (dueDay) dueDay.setHours(0, 0, 0, 0);
+      setText("topInfoDue", !dueDay ? "—" : dueMs <= Date.now() ? "Đã đến hạn" :
+        dueDay.getTime() === today.getTime() ? "Hôm nay · " +
+          String(dueDate.getHours()).padStart(2, "0") + ":" +
+          String(dueDate.getMinutes()).padStart(2, "0") :
+        dueDay.getTime() === tomorrow.getTime() ? "Ngày mai" :
+        fmtTopDate(dueDate));
     } else setText("topInfoDue", "—");
     setText("topInfoReps", typeof entry.reps === "number" ? String(entry.reps) : "—");
     setText("topInfoDiff",
@@ -1977,7 +1991,7 @@
       })
     ]);
   }
-  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.6ba60b0d512d.js (MarubatsuGrade)
+  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.e3d1601d5e5c.js (MarubatsuGrade)
    * với modal học mini Tra cứu — một nguồn duy nhất. Nhãn nút chấm ->
    * mức API again/hard/good; đã từng thuộc nút again ghi "Quên", good
    * ghi "Thuộc". reps chỉ +1 khi Thuộc đúng hạn, Quên về 0. */
@@ -2570,7 +2584,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.f5580b5b7270.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.41550de9a49e.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -2595,20 +2609,30 @@
    * (last_marked hom nay, interval >= 1 ngay) da ra khoi bo loc,
    * nhung deck dang mo tren may nay van giu tu cu neu chi nap
    * cache/counts (Chu tich bao 11:03 15/12/2026). Tia deck theo
-   * bo loc hien tai sau sync; giu tu session hoc lai cua CHINH may
-   * nay (sessionRequeueCounts/sessionReviewRounds/pending) va tu
-   * vua cham dang dem nguoc, khong nhay the giua chung. Tu moi
+   * bo loc hien tai sau sync; session hoc lai ngoai predicate chi
+   * giu o Tuan tu/Ngau nhien, bo loc nghiem Den han/Chua thuoc/Chua
+   * hoc phai khop predicate that (sugu 14:03 15/12/2026). Tu dang
+   * hien vua cham dang dem nguoc van giu toi khi roi tu. Tu moi
    * vao bo loc tu may khac khong chen vao deck dang hoc (ap khi
    * doi loc/tai lai), chi loai tu da ra khoi loc. */
   function pruneDeckAfterSync() {
     if (!words.length || !queueDetermined) return 0;
     var keepSession = {};
-    [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
-      if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
-        if (m[id]) keepSession[String(id)] = true;
+    if (sessionOutsideFilterAllowed()) {
+      [sessionRequeueCounts, sessionReviewRounds].forEach(function (m) {
+        if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
+          if (m[id]) keepSession[String(id)] = true;
+        });
       });
-    });
-    if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
+      if (sessionPendingRequeue && sessionPendingRequeue.word_id) {
+        keepSession[String(sessionPendingRequeue.word_id)] = true;
+      }
+    }
+    /* Dang dem nguoc tren the hien tai: giu toi khi advance roi tu,
+       ke ca bo loc nghiem; session cu/tu khac khong duoc giu. */
+    var curBeforePrune = curWord();
+    if (sessionPendingRequeue && sessionPendingRequeue.word_id && curBeforePrune &&
+        String(sessionPendingRequeue.word_id) === String(curBeforePrune.id)) {
       keepSession[String(sessionPendingRequeue.word_id)] = true;
     }
     if (pendingExcludedWordId) keepSession[String(pendingExcludedWordId)] = true;
@@ -2643,9 +2667,32 @@
     renderMultiSelectBar();
     if (typeof updateWordCounter === "function") updateWordCounter();
   }
+  /* Tien do doi o modal Tra cuu/tab khac ghi thang grade cache:
+   * quay lai Hoc phai nap lai + tia deck cu, khong giu sugu vua
+   * cham Chua thuoc trong deck Den han dung san trong bo nho.
+   * Chi nap grade cache, khong ghi de selected/filter/state dang hoc. */
+  function refreshExternalGradeCache() {
+    if (foreignGradeCache) return false;
+    var owner = gradeCacheOwner(), id = cacheIdentity();
+    if (owner && owner.indexOf("user:") === 0 && id && owner !== id) return false;
+    try {
+      var g = JSON.parse(lsGet(GRADE_CACHE_KEY) || "null");
+      if (!g || typeof g !== "object") return false;
+      gradeCache = g;
+    } catch (e) { return false; }
+    pruneDeckAfterSync();
+    if (typeof refreshCountSnapshots === "function") refreshCountSnapshots();
+    renderTodayStats();
+    renderMultiSelectBar();
+    if (typeof updateWordCounter === "function") updateWordCounter();
+    return true;
+  }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("marubatsu:sync-modal-resolved", function () { syncChoiceUnknown = false; reloadCachesFromLocal(); });
     window.addEventListener("marubatsu:sync-now-done", function () { reloadCachesFromLocal(); });
+    window.addEventListener("storage", function (e) {
+      if (e && e.key === GRADE_CACHE_KEY) refreshExternalGradeCache();
+    });
   }
   function checkLoginSyncModal() {
     prefetchedFull = null;
@@ -2804,11 +2851,11 @@
   }
   function syncNow() {
     if (syncChoiceUnknown && hasUnpushedProgress()) {
-      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      showLoadNotice("Chưa kiểm tra được · sẽ thử lại", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true });
     }
     if (isSyncModalShown()) {
-      showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+      showLoadNotice("Chờ bạn chọn đồng bộ", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
     }
     if (syncInFlightNow()) {
@@ -2822,7 +2869,7 @@
       if (res && res.loggedIn && !res.skipped) clearPendingSync();
       reloadCachesFromLocal();
       if (res && res.loggedIn && res.pushed === 0 && res.skipped422) {
-        showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
+        showLoadNotice("Chưa đồng bộ được · sẽ thử lại", false);
       }
       return res;
     });
@@ -4017,7 +4064,21 @@
   var copyToastTimer = null;
   function showCopyToast(text) {
     var t = $("copyToast"); if (!t) return;
-    t.textContent = text;
+    while (t.firstChild) t.removeChild(t.firstChild);
+    var span = document.createElement("span");
+    span.textContent = text;
+    t.appendChild(span);
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(t);
+      window.MarubatsuNotify.enhance(t, {
+        pill: true, label: text,
+        onDismiss: function () {
+          if (copyToastTimer) clearTimeout(copyToastTimer);
+          t.classList.remove("show");
+          t.classList.add("hidden");
+        }
+      });
+    }
     t.classList.add("show");
     if (copyToastTimer) clearTimeout(copyToastTimer);
     copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
@@ -4659,6 +4720,20 @@
    * so khong doi, tu ke truot vao dung curIdx khong nhay coc). */
   function advanceFromRequeue(pending) {
     var w = pending.word;
+    if (pending.leavesQueue) {
+      /* Bo loc nghiem: tu da ra khoi predicate roi deck han, khong
+         xep lai cuoi/chen lai va khong panel hoc lai cuoi buoi. */
+      removePendingExcludedCurrent();
+      sessionEndWord = null;
+      sessionPendingRequeue = null;
+      if (curIdx > words.length) curIdx = words.length;
+      lastKnownAdvanceAt = performance.now();
+      renderWord();
+      if (curWord()) saveStudyState(); else saveQueueState();
+      scrollStudyCardIntoView(true);
+      renderMultiSelectBar();
+      return true;
+    }
     var remaining = words.length - 1 - curIdx;
     if (remaining <= 0) {
       /* Tu cuoi/con 1 tu: khong tu lap vo han, panel het buoi. */
@@ -4738,23 +4813,32 @@
     var kind = isHalfGradeLabel(gradeLabel) ? "half" : "again";
     var durationMs = kind === "half" ? 3000 : 4000;
     var count = sessionRequeueCounts[String(gradedWord.id)] || 0;
-    var willRequeue = count < SESSION_REQUEUE_MAX;
+    var willRequeue = shouldSessionRequeue(gradedWord, count);
+    var leavesQueue = !wordMatchesDeckFilter(gradedWord) &&
+      !sessionOutsideFilterAllowed();
     if (!restored && willRequeue) {
       sessionRequeueCounts[String(gradedWord.id)] = count + 1;
     }
-    /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
-    if (String(pendingExcludedWordId) === String(gradedWord.id)) {
+    if (leavesQueue) {
+      /* Den han/Chua thuoc/Chua hoc nghiem: tru mau so ngay va bo
+         khoi deck khi roi tu nhu Thuoc roi hang doi. */
+      noteGradedQueueMembership(gradedWord);
+    } else if (String(pendingExcludedWordId) === String(gradedWord.id)) {
+      /* Tu o lai deck buoi du FSRS da doi khoi filter: mau so giu nguyen. */
       pendingExcludedWordId = null;
       if (typeof queueCountSnapshot === "number") queueCountSnapshot += 1;
     }
     sessionEndWord = null;
-    sessionPendingRequeue = { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
+    sessionPendingRequeue = leavesQueue ? null
+      : { word_id: gradedWord.id, kind: kind, gradeLabel: gradeLabel };
     pendingGradeAdvance = { word: gradedWord, gradeLabel: gradeLabel, kind: kind,
       durationMs: durationMs, remainingMs: durationMs, deadline: 0,
-      paused: false, willRequeue: willRequeue };
+      paused: false, willRequeue: willRequeue, leavesQueue: leavesQueue };
     var note = $("requeueNote");
     if (note) {
-      note.textContent = !willRequeue
+      note.textContent = leavesQueue
+        ? "Đã rời hàng đợi " + deckFilterLabel(deckFilter) + " · sẽ gặp lại khi tới hạn ôn. Tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
+        : !willRequeue
         ? "Đã ôn lại đủ 3 lần trong buổi này · tự chuyển sau " + (durationMs / 1000) + " giây. Bấm Từ tiếp theo để qua ngay."
         : kind === "half"
           ? "Sẽ gặp lại sớm trong buổi này · tự chuyển sau 3 giây. Bấm Từ tiếp theo để qua ngay."
@@ -5206,6 +5290,21 @@
     if (f === "unknown") return e.mastery_level === "unknown";
     return true;
   }
+  /* Session hoc lai trong buoi chi duoc o NGOAI predicate o Tuan
+   * tu/Ngau nhien. Bo loc nghiem Den han/Chua thuoc/Chua hoc phai
+   * khop predicate that: sugu vua cham Chua thuoc (interval >= 1
+   * ngay) khong con Den han thi khong duoc xep lai/giu trong deck
+   * Den han (Chu tich bao 14:03 15/12/2026). Mot cong dung chung
+   * cho cham, restore, reconcile catalog va tia deck sau sync/cache. */
+  function sessionOutsideFilterAllowed(filter) {
+    var f = filter || deckFilter;
+    return f === "default" || f === "all";
+  }
+  function shouldSessionRequeue(w, count, filter) {
+    var f = filter || deckFilter;
+    return (count || 0) < SESSION_REQUEUE_MAX &&
+      (sessionOutsideFilterAllowed(f) || wordMatchesDeckFilter(w, f));
+  }
   function collectSelectedWords() {
     var seen = {}, out = [];
     selectedLessonIds.forEach(function (lid) {
@@ -5362,7 +5461,7 @@
            * Unknown/Half da ra khoi Den han vao deck Den han tren
            * may nay (Chu tich 11:03 15/12/2026). Session ngoai bo
            * loc chi giu o Tuan tu/Ngau nhien nhu cu. */
-          var sessionOutsideFilter = deckFilter === "default" || deckFilter === "all" ||
+          var sessionOutsideFilter = sessionOutsideFilterAllowed() ||
             wordMatchesDeckFilter(w);
           if (wanted[String(w.id)] && sessionIds[String(w.id)] && !inDeck[String(w.id)] &&
               sessionOutsideFilter &&
@@ -5497,7 +5596,10 @@
       if (pending2 && pending2.word_id) sessionIds2[String(pending2.word_id)] = true;
       collectSelectedWords().forEach(function (w) {
         var e = gradeEntryFor(w);
+        var sessionOutsideFilter2 = sessionOutsideFilterAllowed() ||
+          wordMatchesDeckFilter(w);
         if (wanted2[String(w.id)] && sessionIds2[String(w.id)] && !mergedIds[String(w.id)] &&
+            sessionOutsideFilter2 &&
             !(e && e.mastery_level === "known")) {
           merged.push(w); mergedIds[String(w.id)] = true;
         }
@@ -6316,7 +6418,8 @@
     if (view && view !== "/study" && view !== "study") return; // sự kiện của trang khác
     viewShown = true;
     try { window.__marubatsuViewShownAck = "/study"; } catch (e) {}
-    startInitialLoad();
+    if (loadStarted) refreshExternalGradeCache();
+    else startInitialLoad();
   }
   function shouldLoadImmediately() {
     /* Chỉ tải ngay khi mở trực tiếp (top-level). Trong iframe thì LUÔN đợi
@@ -6362,23 +6465,42 @@
     box.setAttribute("role", "status");
     box.style.position = "fixed"; box.style.left = "50%"; box.style.bottom = "20px";
     box.style.transform = "translateX(-50%)"; box.style.zIndex = "90";
+    box.style.width = "max-content";
     box.style.maxWidth = "calc(100vw - 32px)"; box.style.boxSizing = "border-box";
     box.style.background = "#111827"; box.style.color = "#fff";
-    box.style.borderRadius = "12px"; box.style.padding = "10px 14px";
-    box.style.fontSize = "14px"; box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
-    box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "10px";
+    box.style.borderRadius = "999px"; box.style.padding = "5px 46px 5px 12px";
+    box.style.minHeight = "36px";
+    box.style.fontSize = "12.5px"; box.style.lineHeight = "1.35";
+    box.style.fontWeight = "600";
+    box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
+    box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "8px";
     var text = el("span", "");
     text.id = "loadNoticeText";
+    text.style.flex = "1 1 auto"; text.style.minWidth = "0";
+    text.style.overflowWrap = "anywhere";
     var btn = el("button", "");
     btn.id = "loadRetryBtn"; btn.setAttribute("type", "button");
     btn.textContent = "Thử lại";
+    btn.style.position = "relative"; btn.style.flex = "0 0 auto";
+    btn.style.width = "max-content"; btn.style.height = "28px";
+    btn.style.minHeight = "28px"; btn.style.whiteSpace = "nowrap";
     btn.style.background = "#fff"; btn.style.color = "#111827";
     btn.style.border = "0"; btn.style.borderRadius = "999px";
-    btn.style.padding = "4px 12px"; btn.style.fontWeight = "700"; btn.style.cursor = "pointer";
+    btn.className = "mb-notify-action";
+    btn.style.padding = "3px 11px"; btn.style.fontSize = "11px";
+    btn.style.fontWeight = "600"; btn.style.lineHeight = "1.2";
+    btn.style.cursor = "pointer";
+    if (!document.getElementById("loadNoticeStyle")) {
+      var noticeStyle = el("style", "");
+      noticeStyle.id = "loadNoticeStyle";
+      noticeStyle.textContent =
+        '#loadRetryBtn::after{content:"";position:absolute;inset:-8px -4px}';
+      document.head.appendChild(noticeStyle);
+    }
     btn.addEventListener("click", function () {
       if (studyRenderVisible()) { markFirstRenderDone(); hideLoadNotice(); return; }
       hideLoadNotice();
-      if (loadChainInFlight) { showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false); return; }
+      if (loadChainInFlight) { showLoadNotice("Tải lâu hơn thường · đang thử lại…", false); return; }
       loadCourses();
     });
     box.appendChild(text); box.appendChild(btn);
@@ -6390,7 +6512,7 @@
     try {
       var n = buildLoadNotice();
       var prio = retry ? 2 : 1;
-      var kind = retry ? "retry" : (text.indexOf("Tải dữ liệu lâu") === 0 ? "slow" : "background");
+      var kind = retry ? "retry" : (text.indexOf("Tải lâu hơn thường") === 0 ? "slow" : "background");
       if ((kind === "retry" || kind === "slow") && studyRenderVisible()) {
         markFirstRenderDone();
         if (loadNoticeKind === "retry" || loadNoticeKind === "slow") hideLoadNotice();
@@ -6409,8 +6531,17 @@
       }
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
+      n.box.setAttribute("role", retry ? "alert" : "status");
+      n.box.setAttribute("aria-live", retry ? "assertive" : "polite");
       n.box.classList.remove("hidden");
       n.box.style.display = "flex";
+      if (window.MarubatsuNotify) {
+        window.MarubatsuNotify.show(n.box);
+        window.MarubatsuNotify.enhance(n.box, {
+          pill: true, label: text,
+          onDismiss: function () { hideLoadNotice(); }
+        });
+      }
     } catch (e) { setStatus(text); }
   }
   function hideLoadNotice() {
@@ -6439,13 +6570,13 @@
     if (loadWatchdogTimer) clearTimeout(loadWatchdogTimer);
     loadSlowTimer = setTimeout(function () {
       if (studyRenderVisible()) { markFirstRenderDone(); return; }
-      if (!firstRenderDone) showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false);
+      if (!firstRenderDone) showLoadNotice("Tải lâu hơn thường · đang thử lại…", false);
     }, 5000);
     loadWatchdogTimer = setTimeout(function () {
       if (studyRenderVisible()) { markFirstRenderDone(); return; }
       if (!firstRenderDone) {
         console.error("[write] load watchdog timeout: chua render the sau 10s");
-        showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+        showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
       }
     }, 10000);
   }
@@ -6717,7 +6848,7 @@
         }).catch(function (err) {
           console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
           if (!firstRenderDone) return loadCoursesLegacy(target);
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          showLoadNotice("Chưa cập nhật được · dùng dữ liệu đã lưu", false);
           renderTodayStats();
           return null;
         });
@@ -6726,7 +6857,7 @@
       .then(function () {
         if (!markFirstRenderDone(true)) {
           setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
-          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+          showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
           renderTodayStats();
           return false;
         }
@@ -6740,10 +6871,10 @@
         if (!studyRenderVisible()) {
           firstRenderDone = false;
           setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
-          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+          showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
         } else {
           markFirstRenderDone();
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          showLoadNotice("Chưa cập nhật được · dùng dữ liệu đã lưu", false);
         }
         return false;
       })
@@ -7447,7 +7578,7 @@
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (isSyncModalShown()) {
-          showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+          showLoadNotice("Chờ bạn chọn đồng bộ", false);
           return;
         }
         loadUserInteracted = true;
@@ -7482,8 +7613,9 @@
           noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
           scheduleGradeAdvance(w, grade);
         } else {
-          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham;
-           * tu o lai deck buoi nen khong tru mau so/summary. */
+          /* Chua/Quen 4s xep cuoi, 50-50 3s chen dau nhom dot da cham
+           * o Tuan tu/Ngau nhien/Chua thuoc; bo loc nghiem Den han tu
+           * da ra khoi due thi roi deck, khong hoc lai trong buoi. */
           scheduleRequeueAdvance(w, grade);
         }
         saveStudyState(); // luu vi tri + dem on buoi + y dinh dang cho
@@ -7566,17 +7698,17 @@
       /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);
       setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì bấm Thử lại nhé.");
-      if (studyRenderVisible()) showLoadNotice("Một phần giao diện gặp lỗi khi khởi tạo, dữ liệu học vẫn dùng được.", false);
-      else showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+      if (studyRenderVisible()) showLoadNotice("Một phần giao diện lỗi · dữ liệu học vẫn dùng được", false);
+      else showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
     }
   });
 })();
 </script>
-<script src="assets/fsrs-grade.6ba60b0d512d.js" defer></script>
-<script src="assets/beginner-guide.5ad72b4f6b97.js" defer></script>
-<script src="assets/kanji-modal.db70e9968d6c.js" defer></script>
-<script src="assets/sync-modal.f5580b5b7270.js" defer></script>
-<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
+<script src="assets/beginner-guide.e4c34062f015.js" defer></script>
+<script src="assets/kanji-modal.457bf1414761.js" defer></script>
+<script src="assets/sync-modal.41550de9a49e.js" defer></script>
+<script src="assets/auth.339b79121acf.js" defer></script>
 <script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 </body>
 </html>

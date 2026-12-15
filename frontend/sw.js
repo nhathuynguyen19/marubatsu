@@ -115,17 +115,20 @@ var SHELL_CRITICAL = [
     '/',
     '/study',
     '/lookup',
-    'assets/app.f8d1cc89cf57.css',
+    'assets/app.3fffef06fe4b.css',
     'assets/fonts.b2eb9a0a6687.css',
     'assets/tab-shell.595d4daa1f7c.js',
     'assets/offline-data.548d54ca52f5.js',
-    'assets/layout.1135dc52584e.js',
-    'assets/auth.9c779cec804c.js',
-    'assets/sync-modal.f5580b5b7270.js',
+    'assets/notify-dismiss.5853a5ff0da7.js',
+    'assets/layout.19add543faab.js',
+    'assets/announcements.23d0d7a02f4b.js',
+    'assets/auth.339b79121acf.js',
+    'assets/sync-modal.41550de9a49e.js',
     'assets/search.6e4edc983b38.js',
     'assets/speak.e8d84129ee9a.js',
-    'assets/sw-register.0d51f7fe544b.js',
-    'assets/chatbot.b92cf81ddc61.js',
+    'assets/sw-register.c6beeb6b7182.js',
+    'assets/pull-refresh.c03d26a81813.js',
+    'assets/chatbot.f70f081c7e02.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
@@ -636,11 +639,13 @@ self.addEventListener('fetch', function (event) {
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
   // Du lieu theo tai khoan / kho quan tri: bypass, khong cache SW.
+  // /announcements: is_read/unread theo tai khoan, khong precache
+  // noi dung thong bao (chi asset JS chuong o SHELL_CRITICAL).
   if (url.pathname.indexOf('/custom-words') === 0 ||
+      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
-      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,

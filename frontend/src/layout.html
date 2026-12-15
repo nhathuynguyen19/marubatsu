@@ -26,8 +26,11 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
+<style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden]{display:none}</style>
+<script src="assets/notify-dismiss.js" defer></script>
 <script src="assets/layout.js" defer></script>
-<title>@@TITLE@@</title>
+<script src="assets/announcements.js" defer></script>
+<title>{% block title %}{{ title }}{% endblock %}</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-marubatsu-64.png">
@@ -39,24 +42,26 @@
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/app.css">
-@@HEAD@@
+{% block head %}{{ head }}{% endblock %}
 </head>
-<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased@@BODY_CLASS@@">
+<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased{% block body_class %}{{ body_class }}{% endblock %}">
 <div class="flex min-h-screen">
-@@SIDEBAR@@
+{% include "partials/sidebar.html" %}
+
+{% include "partials/feedback-modal.html" %}
   <div id="appColumn" class="flex-1 flex flex-col min-w-0">
-@@HEADER@@
+{% include "partials/header.html" %}
 <section id="content" style="display:contents">
-@@CONTENT@@
+{% block content %}{{ content }}{% endblock %}
 </section>
-@@FOOTER@@
+{% include "partials/footer.html" %}
   </div>
 </div>
-@@BOTTOMNAV@@
+{% include "partials/bottomnav.html" %}
 <script src="assets/sw-register.js" defer></script>
 <script src="assets/pull-refresh.js" defer></script>
 <script src="assets/offline-data.js" defer></script>
 <script src="assets/chatbot.js" defer></script>
-@@SCRIPTS@@
+{% block modals %}{% endblock %}{% block scripts %}{{ scripts }}{% endblock %}
 </body>
 </html>

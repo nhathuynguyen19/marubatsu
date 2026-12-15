@@ -27,7 +27,10 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.1135dc52584e.js" defer></script>
+<style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden]{display:none}</style>
+<script src="assets/notify-dismiss.5853a5ff0da7.js" defer></script>
+<script src="assets/layout.19add543faab.js" defer></script>
+<script src="assets/announcements.23d0d7a02f4b.js" defer></script>
 <title>Marubatsu — Học tiếng Nhật mỗi ngày</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -39,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.f8d1cc89cf57.css">
+<link rel="stylesheet" href="assets/app.3fffef06fe4b.css">
 <style>
 /* Home theo ngon ngu thi giac /gioi-thieu (Chu tich chon mock
    mock-home-gioi-thieu 12/12/2026): Fraunces + Be Vietnam Pro, cham
@@ -295,13 +298,13 @@ html.dark .hm .course-badge{color:#B9CBE8}
         <button id="feedbackSubmit" type="submit" class="min-h-[44px] px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
       </div>
     </form>
-    <div id="feedbackSuccess" role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+    <div id="feedbackSuccess" data-notify-dismissible role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] px-3.5 py-2.5">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
-      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">Phản hồi sẽ được xem xét.</p>
     </div>
   </div>
 </div>
-  <div class="flex-1 flex flex-col min-w-0">
+  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
 <header id="appHeader" class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
@@ -310,6 +313,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="announcementBell" type="button" class="mb-bell-btn" aria-haspopup="dialog" aria-controls="announcementPanel" aria-expanded="false" aria-label="Thông báo, không có thông báo chưa đọc" style="width:44px;height:44px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .738-1.674C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span id="announcementBellBadge" class="mb-bell-badge" aria-hidden="true" hidden></span></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
@@ -362,7 +366,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
           <p class="demo-note" id="homeDemoNote">Thẻ thử — chấm thử không ghi tiến độ của bạn.</p>
           <p class="demo-live" id="homeDemoLive" role="status" aria-live="polite"></p>
         </div>
-        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đến hạn ôn hôm nay</p></div>
+        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đã đến hạn ôn</p></div>
         <div class="card stat" hidden><p class="n" id="homeStatKnown">0</p><p class="l" id="homeStatKnownLabel">từ đã thuộc</p></div>
       </div>
     </div>
@@ -482,21 +486,24 @@ html.dark .hm .course-badge{color:#B9CBE8}
   </div>
   <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
-<script src="assets/sw-register.0d51f7fe544b.js" defer></script>
+<script src="assets/sw-register.c6beeb6b7182.js" defer></script>
+<script src="assets/pull-refresh.c03d26a81813.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.b92cf81ddc61.js" defer></script>
-<script src="assets/beginner-guide.5ad72b4f6b97.js" defer></script>
-<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/chatbot.f70f081c7e02.js" defer></script>
+<script src="assets/beginner-guide.e4c34062f015.js" defer></script>
+<script src="assets/auth.339b79121acf.js" defer></script>
 <script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 <script>
-(function () {
+function initHomeHero() {
   /* Hero Home theo mock /gioi-thieu: trang thai that tu cache local.
      - Buoi do: study-state co deck_order chua het + vi tri tu.
-     - Den han: dem grade-cache cung dinh nghia the tien do trang Hoc
-       (known den han / unknown / forgotten; half tach rieng khong dem).
+     - Den han: dem grade-cache bang predicate chung MarubatsuDue
+       o layout.js, moi mastery gom half va tu tu tao, cung dinh
+       nghia sidebar/the tien do/bo loc Hoc.
      - Da thuoc: known chua den han. Khach co tien do local van Hoc tiep
        tren may nay, khong ep dang nhap. Cache thuoc tai khoan khac
-       (may chung) thi khong hien tien do cua nguoi truoc. */
+       (may chung) thi khong hien tien do cua nguoi truoc.
+     layout.js nap defer nen chi chay o DOMContentLoaded. */
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsJson(k) { try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; } }
   function identity() {
@@ -511,25 +518,14 @@ html.dark .hm .course-badge{color:#B9CBE8}
   var state = foreign ? null : lsJson("marubatsu-study-state-v1");
   var cp = (state && state.checkpoint) || {};
 
-  function intervalDays(stability) {
-    var s = parseFloat(stability);
-    if (!(s > 0)) return 1;
-    return Math.min(36500, Math.max(1, Math.round(s)));
-  }
-  function entryDue(e) {
-    if (!e || !e.last_marked_at) return true;
-    var t = Date.parse(e.last_marked_at);
-    if (!t) return true;
-    return Date.now() >= t + intervalDays(e.stability) * 86400000;
-  }
   var due = 0, known = 0;
   Object.keys(grade).forEach(function (k) {
-    if (k.charAt(0) !== "w") return; /* chi tu Kho, tu tu tao khong tinh */
+    if (!((k.charAt(0) === "w" || k.charAt(0) === "c") &&
+          k.charAt(1) === ":")) return;
     var e = grade[k];
-    if (!e || e.custom_word_id) return;
-    if (e.mastery_level === "half") return;
-    if (e.mastery_level === "known") { if (entryDue(e)) due++; else known++; }
-    else due++; /* unknown / forgotten / la -> den han */
+    if (!e || typeof e !== "object") return;
+    if (window.MarubatsuDue.entryDue(e)) due++;
+    else if (e.mastery_level === "known") known++;
   });
 
   var deck = (state && Array.isArray(state.deck_order)) ? state.deck_order
@@ -590,7 +586,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
       if (el && el.parentElement) el.parentElement.hidden = false;
     });
     set("homeStatDue", String(due));
-    set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
+    set("homeStatDueLabel", "từ đã đến hạn ôn");
     set("homeStatKnown", String(known));
     set("homeStatKnownLabel", "từ đã thuộc");
   }
@@ -639,11 +635,15 @@ html.dark .hm .course-badge{color:#B9CBE8}
     if (acc) acc.style.display = "none";
   }
   if (loggedIn) hideAccount();
-  document.addEventListener("DOMContentLoaded", function () {
-    if (!window.MarubatsuAuth) return;
+  if (window.MarubatsuAuth) {
     window.MarubatsuAuth.currentUser().then(function (user) { if (user) hideAccount(); }).catch(function () {});
-  });
-})();
+  }
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initHomeHero, { once: true });
+} else {
+  initHomeHero();
+}
 
 /* The hoc thu hero khach: demo thuan client, khong ghi tien do/FSRS/
    ranking, khong goi API. Lat the moi mo nut cham thu. */

@@ -27,7 +27,10 @@
 })();
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
-<script src="assets/layout.1135dc52584e.js" defer></script>
+<style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden]{display:none}</style>
+<script src="assets/notify-dismiss.5853a5ff0da7.js" defer></script>
+<script src="assets/layout.19add543faab.js" defer></script>
+<script src="assets/announcements.23d0d7a02f4b.js" defer></script>
 <title>Marubatsu · Tra cứu</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -39,7 +42,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.f8d1cc89cf57.css">
+<link rel="stylesheet" href="assets/app.3fffef06fe4b.css">
 <meta name="referrer" content="no-referrer">
 <style>
   html { -webkit-text-size-adjust: 100%; }
@@ -78,7 +81,7 @@
   .dark mark { background: rgba(245, 197, 66, 0.45); }
   /* Modal học mini tại chỗ Tra cứu (A + đường cong quên 15/12/2026) */
   #miniModal { align-items:flex-end; }
-  #miniSheet { max-height:92dvh; overflow-y:auto; }
+  #miniSheet { max-height:92dvh; overflow-y:auto; scrollbar-width:thin; }
   @media (min-width:640px) { #miniModal { align-items:center; } #miniSheet { max-width:560px; } }
   .mini-head { display:flex; align-items:center; gap:8px; min-height:44px; }
   .mini-dot { flex:none; width:14px; height:14px; border-radius:999px; background:#6B7280; }
@@ -95,40 +98,49 @@
   .mini-iconbtn:hover { background:#EEF2F8; } .dark .mini-iconbtn { color:#8AA6D6; }
   .dark .mini-iconbtn:hover { background:rgba(255,255,255,.08); }
   .mini-iconbtn:focus-visible, .mini-grade:focus-visible, .mini-btn:focus-visible, #miniWord:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
-  .mini-info { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
-  .mini-cell { background:#F8F9FA; border:1px solid #EDEDED; border-radius:11px; padding:7px 9px; min-width:0; }
+  .mini-statusline { font-size:12.5px; font-weight:600; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .dark .mini-statusline { color:#D1D5DB; }
+  .mini-info { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .mini-cell { background:#F8F9FA; border:1px solid #EDEDED; border-radius:10px; padding:5px 7px; min-width:0; text-align:center; }
   .dark .mini-cell { background:#141416; border-color:#262626; }
-  .mini-k { display:block; font-size:11px; color:#6B7280; } .dark .mini-k { color:#9CA3AF; }
-  .mini-v { display:block; font-size:13.5px; font-weight:700; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .mini-sched { margin-top:10px; border:1px solid #EDEDED; border-radius:13px; padding:10px 12px; }
+  .mini-k { display:block; font-size:10.5px; color:#6B7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .dark .mini-k { color:#9CA3AF; }
+  .mini-v { display:block; font-size:13px; font-weight:700; margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-sched { margin-top:8px; border:1px solid #EDEDED; border-radius:12px; padding:7px 10px 4px; }
   .dark .mini-sched { border-color:#262626; }
   .mini-sched-title { display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; }
   .mini-legend { font-size:11px; font-weight:500; color:#6B7280; } .dark .mini-legend { color:#9CA3AF; }
-  .mini-curve-empty { border:1.5px dashed #E5E7EB; border-radius:11px; padding:14px 12px; text-align:center; color:#6B7280; font-size:12.5px; line-height:1.55; margin-top:8px; }
+  .mini-curve-empty { border:1.5px dashed #E5E7EB; border-radius:10px; padding:8px 10px; text-align:center; color:#6B7280; font-size:12px; line-height:1.45; margin-top:6px; }
   .dark .mini-curve-empty { border-color:#2A2A2A; color:#9CA3AF; }
-  #miniCurveSvg svg { width:100%; height:auto; display:block; margin-top:4px; }
-  .mini-note { font-size:12.5px; line-height:1.55; color:#6B7280; margin-top:8px; }
+  #miniCurveSvg svg { width:min(100%,360px); height:auto; display:block; margin:4px auto 0; }
+  .mini-note { font-size:12px; line-height:1.5; color:#6B7280; margin-top:6px; }
   .dark .mini-note { color:#9CA3AF; }
-  #miniWord { margin-top:12px; border:1px solid #EDEDED; border-radius:16px; padding:18px 14px 14px; text-align:center; cursor:pointer; }
+  #miniWord { margin-top:6px; border:1px solid #EDEDED; border-radius:14px; padding:10px 12px 8px; text-align:center; cursor:pointer; }
   .dark #miniWord { border-color:#262626; }
-  #miniForm { font-size:clamp(36px,9vw,46px); line-height:1.3; font-weight:600; }
+  #miniForm { font-size:clamp(34px,9vw,42px); line-height:1.25; font-weight:600; }
   #miniForm .mini-kanji { font:inherit; color:inherit; background:none; border:none; padding:0 1px; margin:0; cursor:pointer; text-decoration:underline dotted #D97706 3px; text-underline-offset:6px; min-width:44px; min-height:44px; }
-  #miniHint { font-size:12px; color:#9CA3AF; margin-top:8px; }
-  #miniKana { font-size:24px; font-weight:600; margin-top:10px; }
+  #miniHint { font-size:11.5px; color:#9CA3AF; margin-top:4px; }
+  #miniKana { font-size:21px; font-weight:600; margin-top:6px; }
   #miniRomaji { font-size:14px; color:#6B7280; } .dark #miniRomaji { color:#9CA3AF; }
-  #miniMeaning { font-size:16px; font-weight:600; margin-top:4px; }
-  .mini-grades { display:flex; gap:8px; margin-top:12px; }
-  .mini-grade { flex:1; min-height:52px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px 4px; background:#fff; color:#1A1A1A; }
+  #miniMeaning { font-size:15px; font-weight:600; margin-top:2px; }
+  .mini-grades { position:sticky; bottom:0; z-index:2; display:flex; gap:7px; margin-top:8px; padding:6px 0 calc(2px + env(safe-area-inset-bottom)); background:#fff; }
+  .dark .mini-grades { background:#1C1C1E; }
+  .mini-grade { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:13.5px; padding:6px 3px; white-space:nowrap; } background:#fff; color:#1A1A1A; }
   .mini-grade small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
   .dark .mini-grade { background:#1C1C1E; border-color:#2A2A2A; color:#F5F5F5; }
   .mini-grade--unknown { border-color:#FCA5A5; } .mini-grade--half { border-color:#FCD34D; }
   .mini-grade--known { border-color:#86EFAC; } .mini-grade--forgotten { border-color:#D8B4FE; }
   .mini-grade[aria-pressed="true"] { background:#EEF2F8; border-color:#2F4B7C; }
   .dark .mini-grade[aria-pressed="true"] { background:#26344D; }
-  .mini-toast { margin-top:10px; border-radius:11px; background:#EEF2F8; color:#243A61; font-size:13px; line-height:1.55; padding:9px 12px; }
+  .mini-toast { position:relative; margin-top:8px; border-radius:10px; background:#EEF2F8; color:#243A61; font-size:12.5px; line-height:1.45; min-height:36px; padding:7px 46px 7px 12px; display:flex; align-items:center; box-sizing:border-box; }
   .dark .mini-toast { background:#26344D; color:#DCE7F5; }
-  .mini-actions { display:flex; gap:8px; margin-top:12px; }
-  .mini-btn { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
+  .mini-more { margin-top:6px; }
+  .mini-more summary { min-height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; font-weight:700; color:#2F4B7C; border-radius:10px; list-style:none; }
+  .mini-more summary::-webkit-details-marker { display:none; }
+  .dark .mini-more summary { color:#8AA6D6; }
+  .mini-more summary:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
+  .mini-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+  .mini-actions { display:flex; gap:8px; margin-top:8px; }
+  .mini-btn { flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
   .mini-btn small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
   .dark .mini-btn { background:#1C1C1E; border-color:#2A2A2A; color:#8AA6D6; }
   .mini-btn--primary { background:#2F4B7C; border-color:#2F4B7C; color:#fff; }
@@ -219,13 +231,13 @@
         <button id="feedbackSubmit" type="submit" class="min-h-[44px] px-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Gửi góp ý</button>
       </div>
     </form>
-    <div id="feedbackSuccess" role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] p-4">
+    <div id="feedbackSuccess" data-notify-dismissible role="status" aria-live="polite" tabindex="-1" class="hidden mt-4 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D] border border-[#BBF7D0] dark:border-[#166534] px-3.5 py-2.5">
       <p class="font-semibold text-sm">Cảm ơn bạn đã góp ý!</p>
-      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Phản hồi của bạn sẽ được xem xét.</p>
+      <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">Phản hồi sẽ được xem xét.</p>
     </div>
   </div>
 </div>
-  <div class="flex-1 flex flex-col min-w-0">
+  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
 <header id="appHeader" class="sticky top-0 z-20 bg-[#F8F9FA]/95 dark:bg-[#0F0F0F]/95 backdrop-blur px-3 md:px-5 pt-3 pb-2">
   <div class="flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2 md:gap-3">
@@ -234,6 +246,7 @@
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button id="themeToggleMobile" type="button" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-[#374151] dark:text-[#D1D5DB]" aria-label="Đổi giao diện sáng / tối"><svg class="w-5 h-5 theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="w-5 h-5 theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button id="announcementBell" type="button" class="mb-bell-btn" aria-haspopup="dialog" aria-controls="announcementPanel" aria-expanded="false" aria-label="Thông báo, không có thông báo chưa đọc" style="width:44px;height:44px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .738-1.674C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span id="announcementBellBadge" class="mb-bell-badge" aria-hidden="true" hidden></span></button>
       <div id="authArea" class="shrink-0"><a href="/login" class="flex items-center justify-center h-9 px-3 rounded-full bg-brand text-white text-sm font-semibold shrink-0">Đăng nhập</a></div>
     </div>
   </div>
@@ -361,9 +374,10 @@
   </div>
   <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
-<script src="assets/sw-register.0d51f7fe544b.js" defer></script>
+<script src="assets/sw-register.c6beeb6b7182.js" defer></script>
+<script src="assets/pull-refresh.c03d26a81813.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.b92cf81ddc61.js" defer></script>
+<script src="assets/chatbot.f70f081c7e02.js" defer></script>
 <!-- Modal xem chi tiết từ -->
 <div id="wordModal" role="dialog" aria-modal="true" aria-labelledby="wordModalWord" aria-describedby="wordModalMeaning" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="wordModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -377,7 +391,7 @@
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalMeaning" class="text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
-    <p id="copyToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
+    <p id="copyToast" data-notify-dismissible role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none">Đã sao chép</p>
     <div class="flex gap-2 mt-4">
       <button id="wordModalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -394,9 +408,9 @@
 <!-- Modal học mini tại chỗ (phương án A + đường cong quên, Chủ tịch chọn
      10:30 15/12/2026): bấm Học mở ngay tại chỗ đúng từ bất kể bộ lọc
      hàng đợi trang Học; không luyện viết; nút phụ Mở trang Học đầy đủ. -->
-<div id="miniModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" aria-describedby="miniGradeNote" class="hidden fixed inset-0 justify-center" style="z-index:86">
+<div id="miniModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" aria-describedby="miniStatusLine" class="hidden fixed inset-0 justify-center" style="z-index:86">
   <div id="miniBackdrop" class="absolute inset-0 bg-black/50"></div>
-  <div id="miniSheet" class="relative bg-white dark:bg-[#1C1C1E] w-full shadow-xl border border-gray-200 dark:border-white/10" style="border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))">
+  <div id="miniSheet" class="relative bg-white dark:bg-[#1C1C1E] w-full shadow-xl border border-gray-200 dark:border-white/10" style="border-radius:20px 20px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))">
     <div class="mini-head">
       <span id="miniStatusDot" class="mini-dot mini-dot--none" role="img" aria-label="Trạng thái: Chưa chấm" title="Chưa chấm"></span>
       <span id="miniTitle" class="mini-title">Học tại chỗ</span>
@@ -411,26 +425,11 @@
       </button>
     </div>
 
-    <div class="mini-info" aria-label="Thông tin từ: độ khó, độ bền, ngày đến hạn, bài gốc, lần chấm gần nhất, số lượt thuộc">
-      <span class="mini-cell"><span class="mini-k">Độ khó</span><span class="mini-v" id="miniInfoDifficulty">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Độ bền</span><span class="mini-v" id="miniInfoStability">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Đến hạn</span><span class="mini-v" id="miniInfoDue">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Bài gốc</span><span class="mini-v" id="miniInfoLesson">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Chấm gần nhất</span><span class="mini-v" id="miniInfoLast">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Lượt thuộc</span><span class="mini-v" id="miniInfoReps">—</span></span>
-    </div>
-
-    <div class="mini-sched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
-      <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
-      <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
-      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần, chạm ngưỡng nhớ 90% là đến hạn ôn, ôn xong bật lại 100% rồi giãn dần"></div>
-      <p id="miniCurveNote" class="mini-note"></p>
-      <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
-    </div>
+    <p id="miniStatusLine" class="mini-statusline" role="status">Chưa chấm</p>
 
     <div id="miniWord" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: chạm để lật xem cách đọc và nghĩa">
       <p id="miniForm" class="font-jp"></p>
-      <p id="miniHint">Chạm thẻ để lật · bấm chữ gạch chân vàng để xem riêng từng kanji</p>
+      <p id="miniHint">Chạm để lật · bấm kanji gạch vàng xem riêng</p>
       <div id="miniAnswer" class="hidden" aria-live="polite">
         <p id="miniKana" class="font-jp hidden"></p>
         <p id="miniRomaji"></p>
@@ -439,24 +438,47 @@
     </div>
 
     <div class="mini-grades" role="group" aria-label="Chấm mức thuộc">
-      <button type="button" class="mini-grade mini-grade--unknown" data-mini-grade="Chưa thuộc">Chưa thuộc<small>ôn lại sớm</small></button>
-      <button type="button" class="mini-grade mini-grade--half" data-mini-grade="Thuộc 50-50">Thuộc 50-50<small>chưa chắc</small></button>
-      <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên<small>lượt thuộc về 0</small></button>
-      <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc<small>hẹn ôn xa hơn</small></button>
+      <button type="button" class="mini-grade mini-grade--unknown" data-mini-grade="Chưa thuộc">Chưa thuộc</button>
+      <button type="button" class="mini-grade mini-grade--half" data-mini-grade="Thuộc 50-50">Thuộc 50-50</button>
+      <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên</button>
+      <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc</button>
     </div>
-    <p id="miniGradeNote" class="mini-note">Chấm ở đây <b>ghi tiến độ thật</b> như thẻ học chính (FSRS), đóng modal là nhãn trạng thái ở danh sách Tra cứu cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b> đúng luật hiện hành.</p>
-    <p id="miniGuestNote" class="mini-note hidden">Bạn đang học với tư cách <b>khách</b>: chấm vẫn ghi tiến độ <b>lưu trên máy này</b> như trang Học hiện tại. Đăng nhập để đồng bộ sang máy khác.</p>
-    <p id="miniToast" role="status" aria-live="polite" class="mini-toast hidden"></p>
-    <div class="mini-actions">
-      <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ<small>có luyện viết + hàng đợi, ép đúng từ này</small></button>
-      <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
+    <p id="miniToast" data-notify-dismissible role="status" aria-live="polite" class="mini-toast hidden"></p>
+
+    <div class="mini-info" aria-label="Độ khó, độ bền, đến hạn, lượt thuộc">
+      <span class="mini-cell"><span class="mini-k">Độ khó</span><span class="mini-v" id="miniInfoDifficulty">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Độ bền</span><span class="mini-v" id="miniInfoStability">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Đến hạn</span><span class="mini-v" id="miniInfoDue">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Lượt thuộc</span><span class="mini-v" id="miniInfoReps">—</span></span>
     </div>
+
+    <div class="mini-sched" id="miniSched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
+      <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
+      <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong dự kiến.</div>
+      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần theo độ bền thật, mốc đến hạn theo lịch ôn làm tròn ngày nên khả năng nhớ tại mốc có thể quanh 90%, ôn xong bật lại 100% rồi giãn dần"></div>
+    </div>
+
+    <details class="mini-more" id="miniMore">
+      <summary>Xem thêm</summary>
+      <div class="mini-detail-grid">
+        <span class="mini-cell"><span class="mini-k">Bài gốc</span><span class="mini-v" id="miniInfoLesson">—</span></span>
+        <span class="mini-cell"><span class="mini-k">Chấm gần nhất</span><span class="mini-v" id="miniInfoLast">—</span></span>
+      </div>
+      <p id="miniCurveNote" class="mini-note"></p>
+      <p class="mini-note"><b>Lượt thuộc:</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; trước hạn giữ nguyên lượt và lịch; <b>Quên: lượt thuộc đặt lại 0</b>, biểu đồ giữ quá khứ.</p>
+      <p id="miniGradeNote" class="mini-note">Chấm ở đây ghi tiến độ thật (FSRS) như thẻ học chính; đóng modal nhãn ở danh sách cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b>.</p>
+      <p id="miniGuestNote" class="mini-note hidden">Khách: tiến độ <b>lưu trên máy này</b>. Đăng nhập để đồng bộ.</p>
+      <div class="mini-actions">
+        <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ</button>
+        <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
+      </div>
+    </details>
   </div>
 </div>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.db70e9968d6c.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.457bf1414761.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -473,7 +495,7 @@
     <div id="kanjiModalHanVietMeaningRow" class="hidden flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanVietMeaning" aria-label="Sao chép nghĩa Hán-Việt" title="Sao chép nghĩa Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalOn" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-2 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalOn" aria-label="Sao chép âm On" title="Sao chép âm On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalKun" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalKun" aria-label="Sao chép âm Kun" title="Sao chép âm Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
-    <p id="kanjiCopyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
+    <p id="kanjiCopyToast" data-notify-dismissible class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
@@ -493,7 +515,7 @@
 </div>
 
 <script src="assets/search.6e4edc983b38.js"></script>
-<script src="assets/fsrs-grade.6ba60b0d512d.js" defer></script>
+<script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
 <script src="assets/speak.e8d84129ee9a.js"></script>
 <script>
 (function(){
@@ -1156,7 +1178,18 @@
   function showCopyToast(){
     var toast = document.getElementById('copyToast');
     if (!toast) return;
-    toast.classList.remove('hidden');
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(toast);
+      window.MarubatsuNotify.enhance(toast, {
+        pill: true, label: 'đã sao chép',
+        onDismiss: function () {
+          clearTimeout(copyToastTimer);
+          toast.classList.add('hidden');
+        }
+      });
+    } else {
+      toast.classList.remove('hidden');
+    }
     clearTimeout(copyToastTimer);
     copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
   }
@@ -1281,14 +1314,30 @@
     var d = new Date(ms);
     return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
   }
+  function miniDueRelativeLabel(dueMs, nowMs){
+    var now = new Date(typeof nowMs === 'number' ? nowMs : Date.now());
+    var due = new Date(dueMs);
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+    var days = Math.round((dueDay - today) / 86400000);
+    if (dueMs <= (typeof nowMs === 'number' ? nowMs : Date.now())) return 'đã đến hạn';
+    if (days <= 0) return 'hôm nay';
+    if (days === 1) return 'ngày mai';
+    return days + ' ngày nữa';
+  }
   function miniDueText(entry){
     if (!entry || !entry.last_marked_at || typeof entry.stability !== 'number') return '—';
-    var due = Date.parse(entry.last_marked_at) +
-      window.MarubatsuGrade.fsrsInterval(entry.stability) * 86400000;
-    var days = Math.round((due - Date.now()) / 86400000);
-    if (days <= 0) return 'Hôm nay';
-    if (days === 1) return 'Ngày mai';
-    return days + ' ngày nữa · ' + miniFmtDate(due);
+    var due = window.MarubatsuGrade.fsrsDueAt(entry);
+    if (!due) return '—';
+    var label = miniDueRelativeLabel(due, Date.now());
+    if (label === 'đã đến hạn') return 'Đã đến hạn';
+    if (label === 'hôm nay') {
+      var d = new Date(due);
+      return 'Hôm nay · ' + String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    }
+    if (label === 'ngày mai') return 'Ngày mai';
+    return label + ' · ' + miniFmtDate(due);
   }
   function miniMergedHistory(){
     var seen = {}, out = [];
@@ -1299,24 +1348,58 @@
     });
     return out;
   }
+  /* Căn nhãn biểu đồ tại đúng x của mốc thời gian (bug 14:02
+   * 15/12/2026): không kẹp tâm nhãn Hôm nay vào giữa biểu đồ làm
+   * chữ rời nét kẻ dọc ở hai biên; gần biên thì neo start/end để
+   * mép chữ chạm đúng nét. Due sát now (<46px) thì tách hàng nhãn
+   * để Hôm nay/Đến hạn không chồng nhau; nhãn dự kiến ở biên phải
+   * nhường chỗ khi mốc now/due đã sát biên phải. */
+  function miniCurveLabelLayout(nowX, dueX, W, L, Rr){
+    function anchor(x){
+      if (x < L + 24) return 'start';
+      if (x > W - Rr - 24) return 'end';
+      return 'middle';
+    }
+    var close = (typeof dueX === 'number') && Math.abs(dueX - nowX) < 78;
+    return {
+      nowX: nowX, dueX: dueX,
+      nowAnchor: anchor(nowX),
+      dueAnchor: (typeof dueX === 'number') ? anchor(dueX) : 'middle',
+      close: close,
+      nowRow: 0,
+      dueRow: close ? 1 : 0,
+      showProjected: Math.max(nowX, (typeof dueX === 'number') ? dueX : 0) <= W - Rr - 64
+    };
+  }
   function renderMiniCurve(entry){
     var host = document.getElementById('miniCurveSvg');
     var empty = document.getElementById('miniCurveEmpty');
     var note = document.getElementById('miniCurveNote');
     var history = miniMergedHistory();
+    /* Một nguồn thời gian duy nhất cho segments, nét dọc Hôm nay,
+     * chấm/nhãn Đến hạn: không lấy giờ rời từng chỗ. */
+    var nowMs = Date.now();
     var segments = window.MarubatsuGrade
-      ? window.MarubatsuGrade.curveSegments(entry, history, Date.now()) : [];
+      ? window.MarubatsuGrade.curveSegments(entry, history, nowMs) : [];
     if (!segments.length) {
       host.innerHTML = ''; empty.classList.remove('hidden');
       note.textContent = '';
       return;
     }
     empty.classList.add('hidden');
-    var W = 340, H = 176, L = 34, Rr = 8, T = 16, B = 30;
+    var W = 340, H = 118, L = 34, Rr = 8, T = 14, B = 30;
     var t0 = segments[0].start;
     var totalDays = Math.max(1, (segments[segments.length - 1].end - t0) / 86400000);
     function X(ms){ return L + (W - L - Rr) * Math.sqrt(Math.max(0, (ms - t0) / 86400000) / totalDays); }
-    function Y(r){ return T + (H - T - B) * (1 - (Math.max(0.8, Math.min(1, r)) - 0.8) / 0.2); }
+    var minR = segments.reduce(function(m, seg){
+      var end = seg.renderEnd || seg.end;
+      var r = window.MarubatsuGrade.fsrsRetrievability(
+        seg.stability, (end - seg.start) / 86400000);
+      return Math.min(m, r, seg.retrievabilityAtDue || 1);
+    }, 1);
+    var yMin = Math.max(0, Math.min(0.8, Math.floor(minR * 10) / 10));
+    function Y(r){ return T + (H - T - B) *
+      (1 - (Math.max(yMin, Math.min(1, r)) - yMin) / (1 - yMin)); }
     var dark = document.documentElement.classList.contains('dark') ||
       document.body.classList.contains('dark');
     var brand = dark ? '#8AA6D6' : '#2F4B7C';
@@ -1324,7 +1407,7 @@
     var border = dark ? '#2A2A2A' : '#E5E7EB';
     var amber = '#D97706';
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
-    [1.0, 0.9, 0.8].forEach(function(r){
+    [1.0, 0.9, 0.8].concat(yMin < 0.8 ? [yMin] : []).forEach(function(r){
       svg += '<line x1="' + L + '" y1="' + Y(r) + '" x2="' + (W - Rr) + '" y2="' + Y(r) +
         '" stroke="' + (r === 0.9 ? amber : border) + '" stroke-width="1"' +
         (r === 0.9 ? ' stroke-dasharray="4 3"' : '') + '/>' +
@@ -1332,13 +1415,14 @@
         '" text-anchor="end">' + Math.round(r * 100) + '%</text>';
     });
     svg += '<text x="' + (W - Rr) + '" y="' + (Y(0.9) + 12) + '" font-size="9" font-weight="700" fill="' +
-      amber + '" text-anchor="end">ngưỡng nhớ 90% → đến hạn</text>';
+      amber + '" text-anchor="end">ngưỡng nhớ 90%</text>';
     segments.forEach(function(seg){
       var pts = [], steps = 26;
+      var segEnd = seg.renderEnd || seg.end;
       for (var k = 0; k <= steps; k++) {
-        var ms = seg.start + (seg.end - seg.start) * k / steps;
+        var ms = seg.start + (segEnd - seg.start) * k / steps;
         var dt = (ms - seg.start) / 86400000;
-        var r = 1 / (1 + dt / (9 * seg.stability));
+        var r = window.MarubatsuGrade.fsrsRetrievability(seg.stability, dt);
         pts.push(X(ms).toFixed(1) + ',' + Y(r).toFixed(1));
       }
       var color = seg.kind === 'past' ? muted : brand;
@@ -1348,36 +1432,48 @@
       svg += '<circle cx="' + X(seg.start) + '" cy="' + Y(1) + '" r="3.5" fill="' +
         (seg.kind === 'projected' ? 'none' : color) + '" stroke="' + color + '" stroke-width="2"/>';
     });
-    var now = Date.now();
-    if (now >= t0 && now <= segments[segments.length - 1].end) {
-      svg += '<line x1="' + X(now) + '" y1="' + T + '" x2="' + X(now) + '" y2="' + (H - B) +
-        '" stroke="' + brand + '" stroke-width="1" stroke-dasharray="2 3"/>' +
-        '<text x="' + L + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
-        brand + '" text-anchor="start">Hôm nay</text>';
-    }
     var cur = segments.filter(function(s){ return s.kind === 'current'; })[0];
+    var labelLayout = miniCurveLabelLayout(X(nowMs), cur ? X(cur.end) : null, W, L, Rr);
+    if (nowMs >= t0 && nowMs <= segments[segments.length - 1].end) {
+      svg += '<line data-chart-marker="now-line" x1="' + labelLayout.nowX + '" y1="' + T +
+        '" x2="' + labelLayout.nowX + '" y2="' + (H - B) +
+        '" stroke="' + brand + '" stroke-width="1" stroke-dasharray="2 3"/>' +
+        '<text data-chart-marker="now-label" x="' + labelLayout.nowX +
+        '" y="' + (H - B + 14 + labelLayout.nowRow * 11) + '" font-size="9.5" font-weight="700" fill="' +
+        brand + '" text-anchor="' + labelLayout.nowAnchor + '">Hôm nay</text>';
+    }
     if (cur) {
-      svg += '<circle cx="' + X(cur.end) + '" cy="' + Y(0.9) + '" r="4" fill="' + amber + '"/>' +
-        '<text x="' + X(cur.end) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
-        amber + '" text-anchor="middle">Đến hạn</text>' +
-        '<text x="' + X(cur.end) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
-        '" text-anchor="middle">' + (cur.intervalDays === 1 ? 'ngày mai' : cur.intervalDays + ' ngày nữa') + '</text>';
+      var dueRel = miniDueRelativeLabel(cur.end, nowMs);
+      svg += '<line data-chart-marker="due-tick" x1="' + labelLayout.dueX +
+        '" y1="' + Y(cur.retrievabilityAtDue) + '" x2="' + labelLayout.dueX +
+        '" y2="' + (H - B) + '" stroke="' + amber +
+        '" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>' +
+        '<circle data-chart-marker="due-dot" cx="' + labelLayout.dueX +
+        '" cy="' + Y(cur.retrievabilityAtDue) + '" r="4" fill="' + amber + '"/>' +
+        '<text data-chart-marker="due-label" x="' + labelLayout.dueX +
+        '" y="' + (H - B + 14 + labelLayout.dueRow * 11) + '" font-size="9.5" font-weight="700" fill="' +
+        amber + '" text-anchor="' + labelLayout.dueAnchor + '">Đến hạn' +
+        (labelLayout.close ? ' · ' + dueRel : '') + '</text>' +
+        (labelLayout.close ? '' :
+          '<text x="' + labelLayout.dueX + '" y="' + (H - B + 25) +
+          '" font-size="8.5" fill="' + muted + '" text-anchor="' +
+          labelLayout.dueAnchor + '">' + dueRel + '</text>');
     }
     var proj = segments.filter(function(s){ return s.kind === 'projected'; });
-    if (proj.length) {
+    if (proj.length && labelLayout.showProjected) {
       var lastP = proj[proj.length - 1];
       svg += '<text x="' + (W - Rr) + '" y="' + (H - B + 14) + '" font-size="9.5" font-weight="700" fill="' +
         muted + '" text-anchor="end">+' + lastP.intervalDays + ' ngày</text>' +
         '<text x="' + (W - Rr) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
         '" text-anchor="end">dự kiến</text>';
     }
-    svg += '<text x="' + L + '" y="10" font-size="9" fill="' + muted +
-      '">Khả năng nhớ dự kiến (trục dọc rút gọn 80–100%)</text></svg>';
+    svg += '</svg>';
     host.innerHTML = svg;
     var pastCount = segments.filter(function(s){ return s.kind === 'past'; }).length;
-    note.innerHTML = pastCount
-      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt; lịch thật tính theo trí nhớ từng lần chấm, không cố định.'
-      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt; phần quá khứ thật chỉ có khi bảng lịch sử chấm đã lưu vào live.';
+    note.innerHTML = (pastCount
+      ? 'Quá khứ thật từ lịch sử chấm (' + history.length + ' lần) + hiện tại + dự kiến giãn dần nếu ôn nhớ tốt. '
+      : 'Đường cong vẽ từ <b>trạng thái hiện tại + dự kiến</b> giãn dần nếu ôn nhớ tốt. ') +
+      'Mốc Đến hạn theo lịch ôn làm tròn ngày; đường cong dùng độ bền thật nên khả năng nhớ tại mốc có thể quanh 90%.';
   }
   function renderMiniForm(){
     var form = document.getElementById('miniForm');
@@ -1408,9 +1504,11 @@
     dot.className = 'mini-dot mini-dot--' + MINI_DOT[st.kind];
     dot.setAttribute('aria-label', 'Trạng thái: ' + st.label);
     dot.title = st.label;
-    document.getElementById('miniTitle').textContent =
-      ((miniWord.course ? miniWord.course + ' · ' : '') +
-       (miniWord.lessonName || 'Từ tự tạo') + ' · học tại chỗ');
+    document.getElementById('miniTitle').textContent = 'Học tại chỗ';
+    document.getElementById('miniStatusLine').textContent = st.label +
+      ((miniWord.course || miniWord.lessonName)
+        ? ' · ' + (miniWord.course ? miniWord.course + ' · ' : '') +
+          (miniWord.lessonName || 'Từ tự tạo') : '');
     document.getElementById('miniInfoDifficulty').textContent =
       entry ? miniFmtNum(entry.difficulty) + (typeof entry.difficulty === 'number' ? ' / 10' : '') : '—';
     document.getElementById('miniInfoStability').textContent =
@@ -1441,7 +1539,8 @@
     var minimal = false;
     try { minimal = localStorage.getItem('marubatsu-study-minimal-v1') === '1'; } catch (e) {}
     document.getElementById('miniHint').classList.toggle('hidden', minimal);
-    document.getElementById('miniGradeNote').classList.toggle('hidden', minimal);
+    document.getElementById('miniSched').classList.toggle('hidden', minimal);
+    document.getElementById('miniMore').classList.toggle('hidden', minimal);
     document.getElementById('miniGuestNote').classList.toggle('hidden', hasRefreshToken());
     renderMiniForm();
     renderMiniCurve(entry);
@@ -1476,6 +1575,7 @@
     miniSessionHistory = [];
     miniScrollY = window.scrollY || 0;
     document.getElementById('miniToast').classList.add('hidden');
+    document.getElementById('miniMore').open = false;
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
       b.setAttribute('aria-pressed', 'false');
     });
@@ -1568,14 +1668,19 @@
     });
     var toast = document.getElementById('miniToast');
     var repsMsg = entry.mastery_level === 'forgotten'
-      ? 'Quên: lượt thuộc đặt lại 0, biểu đồ giữ nguyên quá khứ và tính lại lịch ôn.'
+      ? 'Quên: lượt về 0 · giữ quá khứ.'
       : (before && entry.reps > (before.reps || 0)
-          ? 'Lượt thuộc +1 → ' + entry.reps + '.'
-          : 'Lượt thuộc giữ nguyên ' + entry.reps + '.');
-    toast.innerHTML = '✓ Đã ghi tiến độ: <b>' +
-      miniStatusOf(entry).label + '</b>. ' + repsMsg +
-      ' Đóng modal sẽ về đúng dòng, nhãn trạng thái đã đổi theo.';
-    toast.classList.remove('hidden');
+          ? 'Lượt thuộc → ' + entry.reps + '.'
+          : 'Lượt thuộc giữ ' + entry.reps +
+            (entry.schedule_unchanged ? ' · lịch không kéo dài.' : '.'));
+    toast.innerHTML = '✓ Đã ghi: <b>' +
+      miniStatusOf(entry).label + '</b>. ' + repsMsg;
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(toast);
+      window.MarubatsuNotify.enhance(toast, { label: 'đã ghi tiến độ' });
+    } else {
+      toast.classList.remove('hidden');
+    }
     miniGraded = true;
     renderMini();
   }
@@ -2183,8 +2288,8 @@
 })();
 </script>
 
-<script src="assets/kanji-modal.db70e9968d6c.js" defer></script>
-<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/kanji-modal.457bf1414761.js" defer></script>
+<script src="assets/auth.339b79121acf.js" defer></script>
 <script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 </body>
 </html>
