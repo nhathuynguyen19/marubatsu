@@ -17,7 +17,7 @@ from pydantic import BeforeValidator
 
 from app.heavy_queue import heavy_api_slot
 from app.http_etag import if_none_match_matches
-from app.rate_limit import CATALOG_FULL_LIMIT, limiter
+from app.rate_limit import CATALOG_DELTA_LIMIT, CATALOG_FULL_LIMIT, limiter
 from app.schemas import (
     CatalogDeltaOut,
     FoundationListOut,
@@ -73,6 +73,7 @@ async def public_foundations(
     """
     items, _ = await catalog.list_foundations(
         is_deleted=False,
+        public_only=True,
         limit=10000,
         group_name=group_name,
         level=level,
@@ -126,12 +127,15 @@ async def get_full_catalog(
     # Slim A (giải pháp 1): bỏ field null khỏi payload (xem /full).
     response_model_exclude_none=True,
 )
+@limiter.limit(CATALOG_DELTA_LIMIT)
 async def get_catalog_delta(
+    request: Request,
     since: datetime = Query(
         ...,
         description="Mốc ISO 8601 có múi giờ, vd 2026-12-09T00:00:00Z",
     ),
     catalog: CatalogService = Depends(get_catalog_service),
+    _slot: None = Depends(heavy_api_slot),
 ):
     """Phần thay đổi của Kho kể từ `since` — công khai (dữ liệu Kho
     công khai), không cần đăng nhập, không có dữ liệu cá nhân. Guest
@@ -502,17 +506,25 @@ async def list_kanji(
     Không truyền `limit` thì trả toàn bộ như trước (tương thích
     client cũ cache + lọc/tìm phía client, §3.4).
     """
+    # Audit đợt 5: stroke_data nặng theo từng chữ — kèm nét thì
+    # kẹp tối đa 200 chữ/request (frontend tải danh sách không nét
+    # limit 1000-2000, nét từng chữ qua /characters/{ch}).
+    effective_limit = limit
+    if include_stroke_data:
+        effective_limit = min(limit or 200, 200)
     rows, total = await catalog.list_kanji_page(
         stroke_count=stroke_count,
         min_strokes=min_strokes,
         max_strokes=max_strokes,
         include_stroke_data=include_stroke_data,
-        limit=limit,
+        limit=effective_limit,
         offset=offset,
     )
     response.headers["X-Total-Count"] = str(total)
     response.headers["X-Offset"] = str(offset)
-    response.headers["X-Limit"] = str(limit if limit is not None else total)
+    response.headers["X-Limit"] = str(
+        effective_limit if effective_limit is not None else total
+    )
     return rows
 
 
