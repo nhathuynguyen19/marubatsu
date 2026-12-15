@@ -64,6 +64,8 @@ import re
 import sys
 import json
 
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
 # Hash JS/CSS/font theo noi dung (muc cache 2, anh chot 11/12): build-pages.py
 # doi tham chieu assets/<ten goc> sang assets/<ten>.<hash12>.<ext> theo
 # manifest do tools/hash-assets.py sinh (tools/asset-hashes.json). Neu chua
@@ -169,6 +171,42 @@ HEADER = ('<!-- DO NOT EDIT — file nay do tools/build-pages.py sinh ra tu '
           'lai build. -->\n')
 
 
+def make_jinja_env():
+    """Jinja2 chi dung luc build (giai doan 1, 15/12/2026).
+
+    StrictUndefined: bien thieu la loi build ngay, khong lot trang rong.
+    autoescape tat co chu dich: moi gia tri truyen vao la HTML da soan
+    san trong frontend/src/ (layout/partials/content do doi viet), khong
+    phai du lieu nguoi dung; bat autoescape se escape toan bo HTML.
+    keep_trailing_newline giu dau ra giong het tung byte nhu he ghep cu.
+    """
+    return Environment(
+        loader=FileSystemLoader(SRC),
+        undefined=StrictUndefined,
+        autoescape=False,
+        keep_trailing_newline=True,
+    )
+
+
+JINJA_ENV = make_jinja_env()
+
+# Slot @@TEN@@ trong layout (giai doan 1 van o src) -> bien Jinja ten
+# thuong. Giai doan 2 layout thanh base template block/include that.
+_LAYOUT_SLOTS = (
+    'TITLE', 'HEAD', 'BODY_CLASS', 'SIDEBAR', 'HEADER',
+    'HEADER_LANDING', 'FOOTER', 'BOTTOMNAV', 'FEEDBACK_MODAL',
+    'CONTENT', 'SCRIPTS',
+)
+
+
+def render_layout(layout, **context):
+    source = layout
+    for slot in _LAYOUT_SLOTS:
+        source = source.replace('@@%s@@' % slot,
+                                '{{ %s }}' % slot.lower())
+    return JINJA_ENV.from_string(source).render(**context)
+
+
 def read(path):
     with open(path, encoding='utf-8') as fh:
         return fh.read()
@@ -272,26 +310,27 @@ def build_one(slug, layout, partials):
     scripts = sections['SCRIPTS']
     head = sections['HEAD']
     is_auth = slug in AUTH_PAGES
-    html = layout
-    html = html.replace('@@TITLE@@', sections['TITLE'].strip())
-    html = html.replace('@@HEAD@@', head)
-    html = html.replace('@@BODY_CLASS@@', ' page-auth' if is_auth else '')
-    html = html.replace('@@SIDEBAR@@', partials['sidebar'])
-    html = html.replace('@@HEADER@@', partials['header'])
-    html = html.replace('@@HEADER_LANDING@@', partials['header-landing'])
     footer = partials['footer']
     if slug in STANDALONE_PAGES:
         # Landing khong tabbar: bo dem pb-24; khong trung link Gioi thieu
         # trong footer cua chinh trang gioi thieu.
         footer = footer.replace('pt-5 pb-24 md:pb-8', 'pt-5 pb-8')
         footer = re.sub(r'\s*<a id="footerGioiThieuLink"[^>]*>.*?</a>', '', footer)
-    html = html.replace('@@FOOTER@@', footer)
-    html = html.replace('@@BOTTOMNAV@@', partials['bottomnav'])
-    html = html.replace('@@FEEDBACK_MODAL@@', partials['feedback-modal'])
-    html = html.replace('@@CONTENT@@', content)
-    html = html.replace('@@SCRIPTS@@',
-                        (modals + '\n' + scripts).strip('\n') if (modals or scripts)
-                        else '')
+    html = render_layout(
+        layout,
+        title=sections['TITLE'].strip(),
+        head=head,
+        body_class=' page-auth' if is_auth else '',
+        sidebar=partials['sidebar'],
+        header=partials['header'],
+        header_landing=partials['header-landing'],
+        footer=footer,
+        bottomnav=partials['bottomnav'],
+        feedback_modal=partials['feedback-modal'],
+        content=content,
+        scripts=(modals + '\n' + scripts).strip('\n')
+        if (modals or scripts) else '',
+    )
     html = mark_nav(html, page_id)
     leftover = re.findall(r'@@[A-Z_]+@@', html)
     if leftover:
@@ -312,12 +351,18 @@ def build_content_only(slug):
         r'<script[^>]*src="assets/tab-shell\.js"[^>]*></script>\s*',
         '', sections['SCRIPTS'])
     title = html_lib.escape(sections['TITLE'].strip(), quote=True)
-    fragment = (
-        '<div data-content-only="%s" data-title="%s">\n' % (slug, title)
-        + sections['HEAD'].strip('\n') + '\n'
-        + content.strip('\n') + '\n'
-        + (modals.strip('\n') + '\n' if modals.strip() else '')
-        + scripts.strip('\n') + '\n</div>\n'
+    fragment = JINJA_ENV.from_string(
+        '<div data-content-only="{{ slug }}" data-title="{{ title }}">\n'
+        '{{ head }}\n'
+        '{{ content }}\n'
+        '{% if modals %}{{ modals }}\n{% endif %}'
+        '{{ scripts }}\n</div>\n'
+    ).render(
+        slug=slug, title=title,
+        head=sections['HEAD'].strip('\n'),
+        content=content.strip('\n'),
+        modals=modals.strip('\n') if modals.strip() else '',
+        scripts=scripts.strip('\n'),
     )
     leftover = re.findall(r'@@[A-Z_]+@@', fragment)
     if leftover:
