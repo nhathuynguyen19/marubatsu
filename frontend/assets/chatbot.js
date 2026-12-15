@@ -34,6 +34,35 @@
   function norm(s) { return stripDiacritics(String(s || '').toLowerCase()).trim(); }
 
   var JP_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
+
+  /* BUG 15:15 15/12/2026: dan doan van dai bi cat im lang o 500
+   * ky tu (maxlength o nhap + slice trong ask). Gioi han that
+   * 20.000 ky tu cho mot luot hoi (du dan doan van/bai doc dai;
+   * provider dung key cua nguoi dung nen chi phi/token la cua ho).
+   * Vuot gioi han thi bao ro vuot bao nhieu va chan gui, tuyet doi
+   * khong cat va khong xoa phan da dan de nguoi dung tu rut gon. */
+  var CHAT_INPUT_MAX_CHARS = 20000;
+  function chatInputState(text) {
+    var raw = String(text || '');
+    var length = Array.from(raw).length;
+    var over = Math.max(0, length - CHAT_INPUT_MAX_CHARS);
+    var remaining = Math.max(0, CHAT_INPUT_MAX_CHARS - length);
+    var message = '';
+    if (over > 0) {
+      message = 'Đoạn văn vượt giới hạn ' +
+        CHAT_INPUT_MAX_CHARS.toLocaleString('vi-VN') + ' ký tự: đang có ' +
+        length.toLocaleString('vi-VN') + ' ký tự, vượt ' +
+        over.toLocaleString('vi-VN') +
+        ' ký tự. Nội dung vẫn giữ nguyên trong ô nhập — hãy rút gọn ' +
+        'hoặc chia thành nhiều lượt gửi.';
+    } else if (length >= CHAT_INPUT_MAX_CHARS * 0.8) {
+      message = length.toLocaleString('vi-VN') + '/' +
+        CHAT_INPUT_MAX_CHARS.toLocaleString('vi-VN') +
+        ' ký tự · còn ' + remaining.toLocaleString('vi-VN') + ' ký tự';
+    }
+    return { length: length, remaining: remaining, over: over,
+      canSend: !!raw.trim() && over === 0, message: message };
+  }
   /* Chuan hoa chi muc + truy van (quyet dinh 09:02-09:11 14/12):
    * katakana/hiragana ve mot dang khi truy xuat, du lieu hien thi
    * giu nguyen. Tieng Viet co/khong dau, hoa/thuong, khoang trang
@@ -3491,7 +3520,9 @@
     recordLocalHistory: recordLocalHistory,
     buildSuggestionContext: buildSuggestionContext,
     suggestionPrompt: suggestionPrompt,
-    suggestionProviderRequest: suggestionProviderRequest
+    suggestionProviderRequest: suggestionProviderRequest,
+    CHAT_INPUT_MAX_CHARS: CHAT_INPUT_MAX_CHARS,
+    chatInputState: chatInputState
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof window === 'undefined') return;
@@ -4814,6 +4845,10 @@
 .mb-send svg{width:19px;height:19px}
 .mb-icon-btn svg{width:20px;height:20px}
 .mb-composer-note{max-width:780px;margin:8px auto 0;font-size:11px;color:var(--mb-ink3);text-align:center;overflow-wrap:anywhere}
+.mb-composer-count{max-width:780px;margin:8px auto 0;font-size:12px;line-height:1.45;color:var(--mb-ink2);text-align:right;overflow-wrap:anywhere}
+.mb-composer-count[hidden]{display:none}
+.mb-composer-count.over{color:var(--mb-danger);font-weight:600;text-align:left}
+.mb-composer textarea[aria-invalid="true"]{border-color:var(--mb-danger)}
 .mb-orb{position:relative;flex:none;display:inline-block;width:38px;height:38px}
 .mb-orb-core{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;user-select:none;pointer-events:none}
 .mb-mascot{display:block;width:100%;height:100%}
@@ -5087,6 +5122,18 @@ body.mb-chat-modal-open{overflow:hidden}
     var h = Math.min(els.input.scrollHeight, 120);
     els.input.style.height = h + 'px';
     els.input.style.overflowY = els.input.scrollHeight > 120 ? 'auto' : 'hidden';
+  }
+  /* Dem ky tu chi hien khi gan/vuot gioi han that: con lai bao
+   * nhieu, vuot bao nhieu; noi dung da dan giu nguyen trong o. */
+  function updateComposerCount() {
+    if (!els.input || !els.composerCount) return chatInputState('');
+    var st = chatInputState(els.input.value);
+    els.composerCount.hidden = !st.message;
+    els.composerCount.textContent = st.message;
+    els.composerCount.classList.toggle('over', st.over > 0);
+    if (st.over > 0) els.input.setAttribute('aria-invalid', 'true');
+    else els.input.removeAttribute('aria-invalid');
+    return st;
   }
 
   function addMsg(kind, text, cites) {
@@ -5429,8 +5476,17 @@ body.mb-chat-modal-open{overflow:hidden}
 
 
   function ask(question, opts) {
-    question = String(question || '').trim().slice(0, 500);
+    question = String(question || '').trim();
     if (!question || state.processing) return;
+    var inputState = chatInputState(question);
+    if (inputState.over > 0) {
+      /* Khong cat im lang: bao ro vuot bao nhieu, khong gui ban
+       * da bi cat; phan da dan van nam trong o nhap de rut gon. */
+      addMsg('bot', inputState.message);
+      updateComposerCount();
+      if (els.input) els.input.focus();
+      return;
+    }
     state.pendingSuggestions = []; state.answerCompleted = false;
     state.streamFallback = false;
     var isRetry = !!(opts && opts.retry);
@@ -6676,9 +6732,11 @@ body.mb-chat-modal-open{overflow:hidden}
     var form = el('form', 'mb-composer');
     var input = el('textarea', 'mb-chat-input');
     input.rows = 1;
-    input.maxLength = 500;
+    /* Khong dat maxlength: dan dai phai giu nguyen trong o, vuot
+     * gioi han that thi dem ky tu bao ro va chan gui (khong cat). */
     input.placeholder = 'Hỏi từ, ngữ pháp, kanji, bài học…';
     input.setAttribute('aria-label', 'Câu hỏi');
+    input.setAttribute('aria-describedby', 'mbChatComposerCount');
     var send = el('button', 'mb-send mb-send-btn');
     send.type = 'submit';
     send.setAttribute('aria-label', 'Gửi');
@@ -6686,6 +6744,12 @@ body.mb-chat-modal-open{overflow:hidden}
     send.appendChild(svgIcon(['m22 2-7 20-4-9-9-4z', 'M22 2 11 13']));
     form.appendChild(input); form.appendChild(send);
     formWrap.appendChild(form);
+    var composerCount = el('p', 'mb-composer-count');
+    composerCount.id = 'mbChatComposerCount';
+    composerCount.setAttribute('role', 'status');
+    composerCount.setAttribute('aria-live', 'polite');
+    composerCount.hidden = true;
+    formWrap.appendChild(composerCount);
     formWrap.appendChild(el('p', 'mb-composer-note',
       'Enter gửi · Shift+Enter xuống hàng · Dẫn chứng lấy từ dữ liệu Marubatsu thật'));
     mainCol.appendChild(formWrap);
@@ -6875,7 +6939,8 @@ body.mb-chat-modal-open{overflow:hidden}
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
       optin: optin, main: main, msgs: msgs, scroll: scroll,
       chatInner: chatInner, formWrap: formWrap, suggestions: suggestions, settingsBtn: settingsBtn,
-      input: input, send: send, answerStatus: status, settings: settings, provider: provider, baseUrl: baseUrl,
+      input: input, send: send, composerCount: composerCount,
+      answerStatus: status, settings: settings, provider: provider, baseUrl: baseUrl,
       model: model, apiKey: apiKey, keyMode: keyMode, metaLine: metaLine,
       keyStatus: keyStatus, testBtn: testBtn,
       sessionsBtn: sessionsBtn, contextLabel: contextLabel,
@@ -7183,7 +7248,9 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     });
     disableBtn.addEventListener('click', disableChat);
-    input.addEventListener('input', autoGrowInput);
+    input.addEventListener('input', function () {
+      autoGrowInput(); updateComposerCount();
+    });
     input.addEventListener('keydown', function (e) {
       /* Enter gui, Shift+Enter xuong hang; dang go IME thi khong gui. */
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing &&
@@ -7199,8 +7266,17 @@ body.mb-chat-modal-open{overflow:hidden}
        * chu dang go trong o nhap. */
       if (state.processing) { stopAsk(); return; }
       var q = input.value;
+      var st = chatInputState(q);
+      if (st.over > 0) {
+        /* Vuot gioi han: giu nguyen phan da dan, bao ro vuot bao
+         * nhieu, khong xoa o nhap va khong gui ban bi cat. */
+        updateComposerCount();
+        input.focus();
+        return;
+      }
       input.value = '';
       autoGrowInput();
+      updateComposerCount();
       ask(q);
       scrollMsgsBottom();
     });
