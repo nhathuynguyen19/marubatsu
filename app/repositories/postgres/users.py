@@ -226,6 +226,14 @@ class PostgresCustomWordRepository(
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, CustomWord)
 
+    async def lock_create(self, user_id: UUID) -> None:
+        # Khóa giao dịch theo user (như feedback-create): đếm
+        # trần custom phải đọc sau khi lượt song song trước commit.
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"custom-word-create:{user_id}"},
+        )
+
     async def get_by_user_pair(
         self,
         user_id: UUID,
@@ -554,6 +562,14 @@ class PostgresUserStudyStateRepository(
 
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, UserStudyState)
+
+    async def lock_create(self, user_id: UUID) -> None:
+        # Khóa giao dịch theo user (như feedback-create): đếm
+        # trần scope phải đọc sau khi lượt song song trước commit.
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"study-state-create:{user_id}"},
+        )
 
     async def get_by_user_scope(
         self, user_id: UUID, scope_key: str

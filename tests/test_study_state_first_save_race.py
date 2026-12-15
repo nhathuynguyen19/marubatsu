@@ -55,6 +55,12 @@ class RaceRepo:
         self.lost = False
         self.upserts = 0
 
+    async def lock_create(self, user_id):
+        # Người thắng chưa commit lúc xin khóa (insert chen sau
+        # khóa) nên vẫn thua IntegrityError ở upsert: lưới thử
+        # lại một lần của save_state vẫn phải đúng.
+        return None
+
     async def get_by_user_scope(self, user_id, scope_key):
         if self.lost and (user_id, scope_key) == (
             self.winner.user_id, self.winner.scope_key

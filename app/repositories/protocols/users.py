@@ -105,6 +105,16 @@ class UserRepository(EntityRepository[User]):
 class CustomWordRepository(EntityRepository[CustomWord]):
     """Từ tự tạo của mỗi user — model riêng, KHÔNG FK tới words."""
 
+    async def lock_create(self, user_id: UUID) -> None:
+        """Khóa tuần tự hóa tạo từ tự tạo của một user trong transaction.
+
+        Trần tổng custom/user đếm dòng rồi mới insert: không khóa
+        thì hai lượt song song tạo hai cặp khác nhau ở mốc trần-1
+        cùng thấy chưa chạm trần và cùng qua. Khóa theo user để
+        lượt thua đếm lại sau khi người thắng commit.
+        """
+        ...
+
     async def get_by_user_pair(
         self,
         user_id: UUID,
@@ -289,6 +299,17 @@ class UserStudyStateRepository(EntityRepository[UserStudyState]):
     Khóa chính tổ hợp (user_id, scope_key) — KHÔNG có cột id riêng.
     Không có dòng = trạng thái mới; reset LÀ xóa vật lý dòng.
     """
+
+    async def lock_create(self, user_id: UUID) -> None:
+        """Khóa tuần tự hóa tạo scope trạng thái mới của một user.
+
+        Trần số scope/user đếm dòng rồi mới insert scope mới:
+        không khóa thì hai lượt song song tạo hai scope khác nhau
+        ở mốc trần-1 cùng qua (checkpoint mỗi scope tới 128k ký
+        tự). Khóa theo user để lượt thua đếm lại sau khi người
+        thắng commit; scope đã có cập nhật không qua khóa này.
+        """
+        ...
 
     async def get_by_user_scope(
         self, user_id: UUID, scope_key: str

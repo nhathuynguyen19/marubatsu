@@ -1094,6 +1094,10 @@ class FakeCustomWordRepository(FakeEntityRepository[CustomWord]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, CustomWord)
 
+    async def lock_create(self, user_id) -> None:
+        # Fake một tiến trình: không có transaction song song thật.
+        return None
+
     def _check_unique(self, entity: CustomWord, exclude: Any) -> None:
         for row in self._rows():
             if row is exclude or row.id == entity.id:
@@ -1362,6 +1366,10 @@ class FakeGradeHistoryRepository(FakeEntityRepository[GradeHistory]):
 class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):
     def __init__(self, store: FakeStore) -> None:
         super().__init__(store, UserStudyState)
+
+    async def lock_create(self, user_id) -> None:
+        # Fake một tiến trình: không có transaction song song thật.
+        return None
 
     async def get_by_user_scope(
         self, user_id, scope_key: str

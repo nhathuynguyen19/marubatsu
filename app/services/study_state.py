@@ -247,6 +247,15 @@ class DefaultStudyStateService(ServiceBase):
             user_id, scope_key
         )
         if existing is None:
+            # Race né trần: khóa tạo theo user rồi tra lại — lượt
+            # thua thấy scope người thắng vừa tạo (cập nhật lên đó)
+            # hoặc đếm trần sau khi người thắng commit. Scope đã có
+            # từ đầu không qua khóa, học thật không bị tuần tự hóa.
+            await self._study_states.lock_create(user_id)
+            existing = await self._study_states.get_by_user_scope(
+                user_id, scope_key
+            )
+        if existing is None:
             # Audit đợt 4: trần số scope/user — scope_key tùy ý +
             # checkpoint tới 128k ký tự/scope phình DB vô hạn.
             # Scope đã có cập nhật bình thường, không khóa oan.
