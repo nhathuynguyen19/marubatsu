@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.announcement import Announcement, AnnouncementRead
@@ -407,9 +408,26 @@ class AnnouncementService:
             return admin_out(
                 existing, await self._creator_name(existing))
         _check_write_rate(actor.id)
-        return await self.create(
-            actor=actor, data=data, source="deploy",
-            deploy_ref=deploy_ref, ip=ip, _rate_checked=True)
+        try:
+            return await self.create(
+                actor=actor, data=data, source="deploy",
+                deploy_ref=deploy_ref, ip=ip, _rate_checked=True)
+        except IntegrityError:
+            # Race hai lượt deploy/retry cùng deploy_ref: cả hai
+            # qua kiểm idempotent ở trên, insert thua race chạm
+            # unique uq_announcements_deploy_ref. Người thắng đã
+            # commit mới gây được lỗi unique, nên rollback rồi tra
+            # lại: có dòng người thắng thì trả idempotent như
+            # đường kiểm trước (không commit/audit/tính lượt ghi
+            # thêm); không có thì ném lỗi gốc, không đoán.
+            await self.session.rollback()
+            existing = await self.session.scalar(
+                select(Announcement).where(
+                    Announcement.deploy_ref == deploy_ref))
+            if existing is None:
+                raise
+            return admin_out(
+                existing, await self._creator_name(existing))
 
     async def preview(self, *, actor, announcement_id):
         row = await self._get(announcement_id)
