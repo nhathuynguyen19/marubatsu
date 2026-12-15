@@ -67,3 +67,17 @@ def test_waiting_status_stays_in_thinking_drop_not_answer_bubble():
     assert "setThinkingNote(run" in SRC
     # Noi dung that/final/loi/dung moi hien bong dap an.
     assert "revealAnswerBubble(run)" in SRC
+
+
+def test_side_drop_a11y_aria_expanded_and_touch_target():
+    # Chu tich 22:10: a11y keyboard/aria-expanded, squircle/spacing.
+    # Summary native Enter/Space; aria-expanded dong bo toggle;
+    # vung cham summary >= 44px, spacing luoi 8pt.
+    assert "function wireSideDropA11y(" in SRC
+    helper = _body("function wireSideDropA11y(", "function startThinkingPanel")
+    assert "aria-expanded" in helper and "'toggle'" in helper
+    assert "wireSideDropA11y(drop)" in SRC
+    summary_css = SRC.split(".mb-side-drop>summary{")[1].split("}")[0]
+    assert "min-height:44px" in summary_css
+    assert "gap:8px" in summary_css
+    assert ".mb-side-drop>summary:focus-visible" in SRC
