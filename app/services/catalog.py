@@ -962,6 +962,16 @@ class DefaultCatalogService(ServiceBase):
 
     @atomic
     async def create_grammar_point(self, **fields) -> GrammarPoint:
+        # Tag/nguồn trong extras kiểm trước rồi insert (unique
+        # name/slug/title): thua race thì thử lại một lần, lần hai
+        # liên kết tag/nguồn người thắng thay vì 500.
+        return await self._integrity_race_safe(
+            lambda: self._create_grammar_point_once(**dict(fields))
+        )
+
+    async def _create_grammar_point_once(
+        self, **fields
+    ) -> GrammarPoint:
         extras = self._pop_grammar_extras(fields)
         if not all(fields.get(k) for k in ("title", "pattern",
                                            "usage")):
@@ -1023,6 +1033,15 @@ class DefaultCatalogService(ServiceBase):
 
     @atomic
     async def update_grammar_point(
+        self, grammar_point_id: str, **fields
+    ) -> GrammarPoint:
+        return await self._integrity_race_safe(
+            lambda: self._update_grammar_point_once(
+                grammar_point_id, **dict(fields)
+            )
+        )
+
+    async def _update_grammar_point_once(
         self, grammar_point_id: str, **fields
     ) -> GrammarPoint:
         point = await self._grammar_points.get_by_id(
@@ -1179,8 +1198,8 @@ class DefaultCatalogService(ServiceBase):
             return prev + timedelta(milliseconds=1)
         return now
 
-    async def _foundation_race_safe(self, factory):
-        """Chạy ghi kiến thức nền, thua race slug thì chạy lại 1 lần.
+    async def _integrity_race_safe(self, factory):
+        """Chạy ghi catalog, thua race unique thì chạy lại 1 lần.
 
         Slug có unique index một phần; hai Admin/bấm đúp cùng tạo
         một slug (hoặc sửa sang slug người khác vừa lấy) đều qua
@@ -1211,7 +1230,7 @@ class DefaultCatalogService(ServiceBase):
     async def create_foundation(
         self, *, is_admin: bool = False, **fields
     ) -> GrammarFoundation:
-        return await self._foundation_race_safe(
+        return await self._integrity_race_safe(
             lambda: self._create_foundation_once(
                 is_admin=is_admin, **dict(fields)
             )
@@ -1281,7 +1300,7 @@ class DefaultCatalogService(ServiceBase):
         is_admin: bool = False,
         **fields,
     ) -> GrammarFoundation:
-        return await self._foundation_race_safe(
+        return await self._integrity_race_safe(
             lambda: self._update_foundation_once(
                 foundation_id=foundation_id,
                 is_admin=is_admin,
