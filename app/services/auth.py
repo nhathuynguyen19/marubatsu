@@ -132,6 +132,16 @@ TOKEN_BYTES = 32
 ROLES: tuple[str, str] = ("user", "admin")
 
 
+def _validate_role(role: str) -> str:
+    # Strip nhu enum feedback #826: role thua khoang trang hai dau
+    # van la gia tri canonical hop le; hoa thuong/khoang trang ben
+    # trong/sai that/None van bi chan, khong noi quyen.
+    role = role.strip() if isinstance(role, str) else role
+    if role not in ROLES:
+        raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+    return role
+
+
 # -- Hàm thuần -----------------------------------------------------------
 
 
@@ -1704,8 +1714,7 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> User:
         await self._require_admin(admin_id)
-        if role not in ROLES:
-            raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        role = _validate_role(role)
         email = _normalize_email(email)
         _validate_email(email)
         _validate_password(password)
@@ -1819,8 +1828,7 @@ class DefaultAuthService(ServiceBase):
         user_id: UUID,
         role: str,
     ) -> User:
-        if role not in ROLES:
-            raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        role = _validate_role(role)
         admin = await self._require_admin(admin_id)
         target = await self._users.get_by_id(
             user_id, include_inactive=True
