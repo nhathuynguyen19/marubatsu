@@ -50,9 +50,9 @@ def test_unknown_due_keeps_bad_color_and_due_filter_predicate():
         status = s[s.index("function setGradeStatus"):]
         status = status[:status.index("function setGradeLabel")]
         # Nhan dai van mau do Chua thuoc, khong nham xanh troi known-due.
-        assert 'label === "Chưa thuộc · Đến hạn"' in status, f
-        assert '"grade-status--bad"' in status, f
-        assert 'label === "Đến hạn" ? "grade-status--due"' in status, f
+        assert '"Chưa thuộc · Đến hạn"' in s, f  # nhan chi tiet giu, mau bad mac dinh
+        assert '"bad"' in status, f
+        assert 'label === "Đến hạn" ? "due"' in status, f
         # Bo loc Den han dung cung predicate FSRS that.
         filt = s[s.index("function wordMatchesDeckFilter"):]
         filt = filt[:filt.index("function collectSelectedWords")]

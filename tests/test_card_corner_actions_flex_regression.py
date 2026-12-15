@@ -24,9 +24,9 @@ def _texts():
 
 def test_card_corner_actions_flex_row_nowrap_all_sizes():
     for f, s in _texts():
-        assert "#cardCornerActions { position: absolute; top: 0; right: 0;" in s, f
-        assert "display: flex; flex-direction: row; flex-wrap: nowrap;" in s, f
-        assert "align-items: center; gap: 2px; max-width: 100%; }" in s, f
+        # 15/12: hang trong suot trong luong tren vung chu (cham trai,
+        # Nghe/Copy phai), khong con tuyet doi goc the.
+        assert "#cardCornerActions { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 2px; height: 44px; background: transparent; border: none; box-shadow: none; }" in s, f
         assert "#cardCornerActions { flex-direction: column; }" not in s, f
 
 
@@ -45,10 +45,10 @@ def test_card_corner_actions_children_do_not_shrink():
 
 def test_word_row_reserve_keeps_long_word_clear_of_cluster():
     for f, s in _texts():
-        # Man hep/vua: hang tu xuong duoi cum 44px, tam dung giua the.
-        assert ".word-form-row { padding: 48px 12px 0;" in s, f
-        # Desktop: du phong doi xung 96px hai ben cum.
-        assert ".word-form-row { padding: 0 96px; }" in s, f
+        # 15/12: hang tren chiem hang rieng 44px, padding-top chu 48->2px
+        # moi co, desktop bo du phong 96px hai ben.
+        assert ".word-form-row { padding: 2px 12px 0;" in s, f
+        assert ".word-form-row { padding: 0 96px; }" not in s, f
         assert "grid-template-columns: minmax(0,1fr) fit-content(100%) minmax(0,1fr);" in s, f
         assert "max-width: 100%; overflow-wrap: anywhere;" in s, f
 
