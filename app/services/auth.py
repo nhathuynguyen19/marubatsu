@@ -1794,7 +1794,13 @@ class DefaultAuthService(ServiceBase):
                 "Đổi mật khẩu bị khóa tạm thời sau nhiều lần sai — "
                 "thử lại sau 15 phút."
             )
-        user = await self._users.get_by_id(user_id)
+        # Khóa dòng user trước khi kiểm mật khẩu hiện tại: hai lượt
+        # đổi song song cùng biết mật khẩu cũ (chính chủ đá kẻ lộ
+        # mật khẩu, kẻ đó chạy đua) thì lượt sau chờ người thắng
+        # commit rồi kiểm trên hash mới — mật khẩu cũ không còn
+        # khớp nên bị từ chối như đường tuần tự, không ghi đè mật
+        # khẩu người thắng/thu hồi phiên lần hai.
+        user = await self._users.get_by_id(user_id, for_update=True)
         if user is None:
             raise NotFoundError("Không tìm thấy tài khoản.")
         if not await _check_password_async(
