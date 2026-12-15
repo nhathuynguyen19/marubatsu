@@ -85,3 +85,21 @@ h6 {
   font-weight: 600;
   font-synthesis: none;
 }
+
+/* Thanh tim kiem mobile/tablet: font 16px de iOS Safari khong tu zoom
+   khi focus (Chu tich bao 10:07 15/12/2026, cung nguyen nhan #715).
+   Rule theo ID thang utility text-sm/text-[15px]/md:text-[15px];
+   desktop >=1024px giu nguyen co chu cu. Khong khoa zoom viewport. */
+@media (max-width: 1023px) {
+  #pageSearch,
+  #grammarSearch,
+  #kanjiSearch,
+  #foundationsSearch,
+  #listSearch,
+  #wordSearchInput,
+  #searchInput,
+  #grammarSearchInput,
+  #feedbackContextIdFilter {
+    font-size: 16px;
+  }
+}

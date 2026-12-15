@@ -41,7 +41,7 @@ var SHELL = [
     '/reset-password',
     '/profile',
     '/admin',
-    'assets/app.f4da3757d561.css',
+    'assets/app.632e735e70cb.css',
     'assets/fonts.b2eb9a0a6687.css',
     'assets/tab-shell.d97f73764839.js',
     'assets/offline-data.a5c6c7457020.js',
