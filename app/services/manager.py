@@ -64,6 +64,9 @@ FEEDBACK_REPLY_PER_DAY = 100
 ROLE_CHANGE_PER_HOUR = 10
 ROLE_CHANGE_PER_DAY = 30
 DRAFT_SUBMIT_PER_HOUR = 60
+# Audit đợt 6: tạo/sửa nháp (mỗi nháp tới 50 mục) cùng trần ghi
+# như submit; không giới hạn tổng nháp chờ theo chốt Chủ tịch.
+DRAFT_WRITE_PER_HOUR = 60
 REPLY_EDIT_MINUTES = 15
 ALLOWED_LINK_HOSTS = {
     "marubatsu.koyeb.app",
@@ -225,6 +228,7 @@ class ManagerService:
 
     async def create_draft(self, owner: User, title: str,
                            items: list[dict]) -> ContentDraft:
+        _rate_limit("draft_write", owner.id, DRAFT_WRITE_PER_HOUR)
         prepared = await self._validate_items(items)
         draft = ContentDraft(
             owner_id=owner.id, title=self._clean_title(title)
@@ -431,6 +435,7 @@ class ManagerService:
     async def update_draft(self, owner: User, draft_id: UUID,
                            title: str | None,
                            items: list[dict]) -> dict:
+        _rate_limit("draft_write", owner.id, DRAFT_WRITE_PER_HOUR)
         draft = await self._load_draft(draft_id)
         if draft.owner_id != owner.id:
             raise ForbiddenError("Chỉ chủ nháp mới sửa nháp của mình.")
@@ -878,6 +883,13 @@ class ManagerService:
                 f"Không chuyển góp ý {row.status} → {status}."
             )
         before = row.status
+        if status == before:
+            # Audit đợt 6: cùng trạng thái là no-op, không audit.
+            sender = (
+                await self.session.get(User, row.user_id)
+                if row.user_id else None
+            )
+            return self._serialize_feedback(row, sender)
         row.status = status
         add_audit_in_tx(
             self.session, actor_id=actor.id,
@@ -1055,6 +1067,7 @@ class ManagerService:
                                      notification_id)
         if row is None or row.user_id != user.id:
             raise NotFoundError("Không có thông báo này.")
-        row.read_at = _now()
-        await self.session.commit()
+        if row.read_at is None:
+            row.read_at = _now()
+            await self.session.commit()
         return {"id": str(row.id), "read_at": row.read_at}
