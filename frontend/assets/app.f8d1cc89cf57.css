@@ -3219,3 +3219,19 @@ h6 {
   font-weight: 600;
   font-synthesis: none;
 }
+
+/* Thanh tim kiem mobile/tablet font 16px chong iOS tu zoom khi focus
+   (nguon: tools/input.css, Chu tich bao 10:07 15/12/2026). */
+@media (max-width: 1023px) {
+  #pageSearch,
+  #grammarSearch,
+  #kanjiSearch,
+  #foundationsSearch,
+  #listSearch,
+  #wordSearchInput,
+  #searchInput,
+  #grammarSearchInput,
+  #feedbackContextIdFilter {
+    font-size: 16px;
+  }
+}
