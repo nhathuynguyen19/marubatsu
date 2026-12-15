@@ -2814,7 +2814,8 @@
       return { kind: 'auth', status: status, transient: false, waitMs: 0 };
     }
     if (status === 400 || status === 404 || status === 422) {
-      return { kind: 'bad-request', status: status, transient: false, waitMs: 0 };
+      return { kind: 'bad-request', status: status, transient: false,
+        waitMs: 0, message: safeProviderMessage(hint && hint.message) };
     }
     if (status >= 500) {
       return { kind: 'provider-error', status: status, transient: true,
@@ -2859,16 +2860,47 @@
         info.status + '). Mở Cài đặt kiểm tra lại key/model rồi bấm ' +
         '“Kiểm tra kết nối”.';
     }
+    if (info.kind === 'bad-request') {
+      /* Hien dung ly do provider tra (vd sai ten model) thay vi
+       * doan "model khong ho tro tool call" (BUG 00:10 16/12). */
+      return 'Nhà cung cấp từ chối yêu cầu (lỗi ' + info.status + ')' +
+        (info.message ? ': ' + info.message : '') +
+        '. Kiểm tra lại tên model/Base URL trong Cài đặt rồi bấm ' +
+        '“Thử lại” nhé.';
+    }
     return 'Mình chưa gọi được câu trả lời từ model' +
       (info.status ? ' (lỗi ' + info.status + ')' : '') +
       '. Câu hỏi của bạn đã được giữ nguyên; bấm “Thử lại” nhé.';
   }
-  /* Chi model khong ho tro tool calls (400/404/422) moi duoc ve
-   * legacy RAG. 429/503/auth/mang/timeout: khong goi lai duong
-   * khac, tranh nhan doi request vao nha cung cap dang qua tai. */
+  /* Chi model khong ho tro tool calls moi duoc ve legacy RAG.
+   * 429/503/auth/mang/timeout: khong goi lai duong khac, tranh
+   * nhan doi request vao nha cung cap dang qua tai. BUG 00:10
+   * 16/12/2026: moi 400/404/422 deu bi bao "model khong dung
+   * duoc tool call" + luu supportsTools=false, trong khi model
+   * meta/muse-ember-1.1:free goi tool that duoc tren OpenRouter
+   * va 404 that la "No endpoints found for <model>" (sai ten
+   * model/thieu hau to :free). Co thong diep loi thi chi fallback
+   * khi provider noi ro tool/function khong duoc ho tro; khong co
+   * thong diep (body rong) giu hanh vi cu cho provider tra bare
+   * 400 khi khong ho tro tools. */
   function shouldFallbackToLegacy(err) {
-    return !!(err && (err.status === 400 || err.status === 404 ||
-      err.status === 422));
+    if (!err || !(err.status === 400 || err.status === 404 ||
+        err.status === 422)) return false;
+    var msg = String(err.message || '').trim();
+    if (!msg) return true;
+    return /(tool|function)[^.]*(not supported|unsupported|does not support|not available|disabled)/i
+      .test(msg) ||
+      /no endpoints[^.]*\b(tool|function)/i.test(msg) ||
+      /(not supported|unsupported|does not support)[^.]*\b(tool|function)/i
+        .test(msg);
+  }
+  /* Thong diep loi provider hien cho nguoi dung: cat ngan, che
+   * chuoi giong key/token neu provider vo tinh echo lai. */
+  function safeProviderMessage(message) {
+    return String(message || '')
+      .replace(/(bearer\s+|sk-[a-z0-9_-]*|api[_-]?key\s*[:=]\s*)\S+/gi,
+        '$1••••')
+      .trim().slice(0, 300);
   }
   /* Tool da chay xong mot phan roi provider loi 429/503 (quan sat
    * 11:32 14/12: thanh tool bien mat khoi hieu): nhan thanh tool
@@ -3727,6 +3759,7 @@
     providerErrorInfo: providerErrorInfo,
     providerErrorMessage: providerErrorMessage,
     shouldFallbackToLegacy: shouldFallbackToLegacy,
+    safeProviderMessage: safeProviderMessage,
     toolErrorSummary: toolErrorSummary,
     keptToolResultsNote: keptToolResultsNote,
     toolResultsState: toolResultsState,
@@ -4428,7 +4461,8 @@
   function noteProviderError(err) {
     var info = providerErrorInfo(err && err.status,
       err && err.retryAfterMs, state.providerFailStreak,
-      err && err.kind ? { kind: err.kind, timeoutMs: err.timeoutMs } : null);
+      { kind: err && err.kind, timeoutMs: err && err.timeoutMs,
+        message: err && err.message });
     if (info.transient) {
       if (!(err && err.cooldownOnly)) {
         state.providerFailStreak++;
@@ -4724,17 +4758,25 @@
           }
           var status = resp.status;
           return resp.text().then(function (text) {
-            if (retryAfterMs == null && text) {
+            var errMessage = '';
+            if (text) {
               try {
                 var j = JSON.parse(text);
                 var meta = (j.error && j.error.metadata) || {};
                 var sec = meta.retry_after_seconds != null
                   ? meta.retry_after_seconds : meta.retry_after;
-                if (sec != null) retryAfterMs = Number(sec) * 1000;
+                if (retryAfterMs == null && sec != null) {
+                  retryAfterMs = Number(sec) * 1000;
+                }
+                /* Giu thong diep loi that de phan loai fallback
+                 * (BUG 00:10 16/12: 404 sai ten model bi bao thanh
+                 * "model khong ho tro tool call"). */
+                errMessage = safeProviderMessage(
+                  j.error && j.error.message);
               } catch (e) {}
             }
             throw { status: status, provider: true,
-              retryAfterMs: retryAfterMs };
+              retryAfterMs: retryAfterMs, message: errMessage };
           }, function () {
             throw { status: status, provider: true,
               retryAfterMs: retryAfterMs };
