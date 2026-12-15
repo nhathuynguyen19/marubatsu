@@ -16,6 +16,9 @@
   .md-body ul { list-style: disc; padding-left: 22px; margin: 8px 0; line-height: 1.65; }
   .group-opt { min-height: 44px; }
   .group-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
+  /* O tim trong label bao: doi mau vien khung khi focus, nhu cac o tim khac */
+  .foundations-search:focus-within { border-color: #2F4B7C; }
+  .dark .foundations-search:focus-within { border-color: #5B7DB8; }
   .md-body code { background: rgba(47,75,124,.1); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
   .dark .md-body code { background: rgba(255,255,255,.1); }
 </style>{% endblock %}
@@ -24,7 +27,7 @@
       {{ page_header(title='Kiến thức nền', subtitle='Nền tảng cần nhớ trước khi học từ và ngữ pháp', subtitle_id_attr='id="foundationsSubtitle"') }}
 
       <div class="flex flex-col sm:flex-row gap-3">
-        <label class="flex-1 flex items-center gap-2 h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10">
+        <label class="foundations-search flex-1 flex items-center gap-2 h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10">
           <svg class="w-5 h-5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="foundationsSearch" type="search" placeholder="Tìm kiến thức nền..." class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-[15px]" aria-label="Tìm kiến thức nền">
         </label>
