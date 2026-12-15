@@ -1,11 +1,12 @@
-<!-- @@TITLE@@ -->Marubatsu · Đặt lại mật khẩu
-<!-- @@HEAD@@ -->
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+{% extends "layout.html" %}
+{% from "partials/btn-block.html" import btn_block %}{% from "partials/btn-submit.html" import btn_submit %}{% from "partials/page-header-card.html" import page_header_card %}
+{% block title %}Marubatsu · Đặt lại mật khẩu{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <div class="max-w-md mx-auto pt-4 md:pt-8">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-          <!-- @include:partials/page-header-card.html | PAGE_TITLE: Đặt lại mật khẩu | PAGE_SUBTITLE: Nhập mật khẩu mới cho tài khoản của bạn. -->
+          {{ page_header_card(title='Đặt lại mật khẩu', subtitle='Nhập mật khẩu mới cho tài khoản của bạn.') }}
 
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
@@ -15,7 +16,7 @@
               <p class="font-semibold">Link đặt lại không hợp lệ.</p>
               <p class="mt-1">Link này có thể đã được dùng rồi hoặc không đúng. Hãy yêu cầu link mới.</p>
             </div>
-            <!-- @include:partials/btn-block.html | BTN_HREF: /forgot-password | BTN_LABEL: Yêu cầu link mới -->
+            {{ btn_block(href='/forgot-password', label='Yêu cầu link mới') }}
           </div>
 
           <!-- Link het han -->
@@ -24,7 +25,7 @@
               <p class="font-semibold">Link đặt lại đã hết hạn.</p>
               <p class="mt-1">Link đặt lại mật khẩu chỉ có hạn 1 giờ. Hãy yêu cầu link mới.</p>
             </div>
-            <!-- @include:partials/btn-block.html | BTN_HREF: /forgot-password | BTN_LABEL: Yêu cầu link mới -->
+            {{ btn_block(href='/forgot-password', label='Yêu cầu link mới') }}
           </div>
 
           <form id="resetForm" class="space-y-4 mt-5" novalidate>
@@ -36,7 +37,7 @@
               <label for="password2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu mới</label>
               <input id="password2" name="password2" type="password" autocomplete="new-password" required placeholder="Nhập lại mật khẩu mới" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
-            <!-- @include:partials/btn-submit.html | BTN_LABEL: Đặt lại mật khẩu | BTN_ID_ATTR: id="submitBtn" -->
+            {{ btn_submit(label='Đặt lại mật khẩu', id_attr='id="submitBtn"') }}
           </form>
 
           <!-- Dat lai xong -->
@@ -45,14 +46,13 @@
               <p class="font-semibold">Đã đặt lại mật khẩu.</p>
               <p class="mt-1">Các phiên đăng nhập khác đã bị đăng xuất. Đăng nhập lại bằng mật khẩu mới.</p>
             </div>
-            <!-- @include:partials/btn-block.html | BTN_HREF: /login | BTN_LABEL: Đăng nhập ngay -->
+            {{ btn_block(href='/login', label='Đăng nhập ngay') }}
           </div>
         </div>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script src="assets/auth.js" defer></script>
+    </main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script src="assets/auth.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var token = null;
@@ -104,4 +104,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-</script>
+</script>{% endblock %}

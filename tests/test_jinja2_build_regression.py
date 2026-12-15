@@ -113,3 +113,21 @@ def test_stage2_button_macros_shared_params():
     out = str(header(title="Tra cứu", subtitle="Đang tải…",
                      subtitle_id_attr='id="lookupSubtitle"'))
     assert "<h1" in out and 'id="lookupSubtitle"' in out
+
+
+def test_stage3_content_extends_blocks_macros_no_old_syntax():
+    for slug in bp.PAGES:
+        text = open(os.path.join(bp.CONTENT, slug, "index.html"),
+                    encoding="utf-8").read()
+        layout = ("layout-landing.html" if slug in bp.STANDALONE_PAGES
+                  else "layout.html")
+        assert text.startswith('{%% extends "%s" %%}' % layout), slug
+        for block in ("title", "head", "content", "modals", "scripts"):
+            assert "{%% block %s %%}" % block in text, (slug, block)
+        assert "@@" not in text and "@include" not in text, slug
+        assert "@param" not in text, slug
+    study = open(os.path.join(bp.CONTENT, "study", "index.html"),
+                 encoding="utf-8").read()
+    assert 'from "partials/dropdown.html" import dropdown' in study
+    assert "{{ dropdown(" in study
+    assert '{% include "partials/kanji-modal.html" %}' in study

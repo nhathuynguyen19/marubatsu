@@ -1,11 +1,12 @@
-<!-- @@TITLE@@ -->Marubatsu · Xác minh email
-<!-- @@HEAD@@ -->
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+{% extends "layout.html" %}
+{% from "partials/btn-primary.html" import btn_primary %}{% from "partials/btn-submit.html" import btn_submit %}{% from "partials/page-header-card.html" import page_header_card %}
+{% block title %}Marubatsu · Xác minh email{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <div class="max-w-md mx-auto pt-4 md:pt-8">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-          <!-- @include:partials/page-header-card.html | PAGE_TITLE: Xác minh email | PAGE_SUBTITLE: Kích hoạt tài khoản Marubatsu của bạn. -->
+          {{ page_header_card(title='Xác minh email', subtitle='Kích hoạt tài khoản Marubatsu của bạn.') }}
 
           <!-- Đang xác minh (bấm link trong email) -->
           <div id="verifyingBox" class="hidden mt-5">
@@ -25,7 +26,7 @@
               <p class="font-semibold">Đã xác minh email — tài khoản đã kích hoạt.</p>
               <p class="mt-1">Giờ bạn đăng nhập và dùng Marubatsu bình thường.</p>
             </div>
-            <p class="text-sm text-center mt-4"><!-- @include:partials/btn-primary.html | BTN_HREF: /login | BTN_LABEL: Đăng nhập ngay --></p>
+            <p class="text-sm text-center mt-4">{{ btn_primary(href='/login', label='Đăng nhập ngay') }}</p>
           </div>
 
           <!-- Link lỗi/hết hạn (hoặc vào thẳng trang không có token): gửi lại link -->
@@ -38,7 +39,7 @@
                 <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
                 <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               </div>
-              <!-- @include:partials/btn-submit.html | BTN_LABEL: Gửi lại link xác thực | BTN_ID_ATTR: id="submitBtn" -->
+              {{ btn_submit(label='Gửi lại link xác thực', id_attr='id="submitBtn"') }}
             </form>
             <p id="resendMsg" class="hidden text-sm text-center mt-3"></p>
           </div>
@@ -46,10 +47,9 @@
           <p id="loginHint" class="text-sm text-center text-[#6B7280] dark:text-[#9CA3AF] mt-5">Đã xác minh rồi? <a href="/login" class="font-semibold text-brand dark:text-[#8AA6D6] hover:underline">Đăng nhập</a></p>
         </div>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script src="assets/auth.js" defer></script>
+    </main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script src="assets/auth.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var verifyingBox = document.getElementById('verifyingBox');
@@ -113,4 +113,4 @@ document.addEventListener('DOMContentLoaded', function () {
     showResend((err && err.message) || 'Link xác minh không hợp lệ hoặc đã hết hạn (24 giờ).');
   });
 });
-</script>
+</script>{% endblock %}

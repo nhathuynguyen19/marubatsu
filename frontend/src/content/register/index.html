@@ -1,11 +1,12 @@
-<!-- @@TITLE@@ -->Marubatsu · Đăng ký
-<!-- @@HEAD@@ -->
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+{% extends "layout.html" %}
+{% from "partials/btn-primary.html" import btn_primary %}{% from "partials/btn-submit.html" import btn_submit %}{% from "partials/page-header-card.html" import page_header_card %}
+{% block title %}Marubatsu · Đăng ký{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <div class="max-w-md mx-auto pt-4 md:pt-8">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-          <!-- @include:partials/page-header-card.html | PAGE_TITLE: Đăng ký | PAGE_SUBTITLE: Tạo tài khoản Marubatsu miễn phí. -->
+          {{ page_header_card(title='Đăng ký', subtitle='Tạo tài khoản Marubatsu miễn phí.') }}
 
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
@@ -50,7 +51,7 @@
                 <span>Tôi xác nhận mình đủ 16 tuổi, hoặc dưới 16 tuổi nhưng đã có sự đồng ý của cha mẹ/người giám hộ. Marubatsu thu thập tên, email, mật khẩu và tiến độ học của bạn để tạo tài khoản và lưu tiến độ. Xem chi tiết trong <a href="/privacy-policy" class="text-brand dark:text-[#8AA6D6] underline">Chính sách bảo mật</a> và <a href="/terms-of-use" class="text-brand dark:text-[#8AA6D6] underline">Điều khoản sử dụng</a>.</span>
               </label>
             </div>
-            <!-- @include:partials/btn-submit.html | BTN_LABEL: Tạo tài khoản | BTN_ID_ATTR: id="submitBtn" -->
+            {{ btn_submit(label='Tạo tài khoản', id_attr='id="submitBtn"') }}
           </form>
 
           <!-- Dang ky xong: gui email xac thuc (Đ6 ĐẢO LẠI 10/12 — đưa xác minh
@@ -73,17 +74,16 @@
             <p id="verifyWaitMsg" class="hidden text-sm text-center text-[#2F4B7C] dark:text-[#8AA6D6] mt-3">Đang chờ bạn xác minh email... Trang này sẽ tự chuyển sang đăng nhập khi bạn bấm link trong email.</p>
             <div class="flex flex-col gap-2 mt-4">
               <button id="resendBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
-              <p class="text-sm text-center"><!-- @include:partials/btn-primary.html | BTN_HREF: /login | BTN_LABEL: Đăng nhập --></p>
+              <p class="text-sm text-center">{{ btn_primary(href='/login', label='Đăng nhập') }}</p>
             </div>
           </div>
 
           <p id="loginHint" class="text-sm text-center text-[#6B7280] dark:text-[#9CA3AF] mt-5">Đã có tài khoản? <a href="/login" class="font-semibold text-brand dark:text-[#8AA6D6] hover:underline">Đăng nhập</a></p>
         </div>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script async defer src="assets/altcha.min.js" type="module"></script>
+    </main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script async defer src="assets/altcha.min.js" type="module"></script>
 <script src="assets/sha256.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script>
@@ -313,4 +313,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-</script>
+</script>{% endblock %}

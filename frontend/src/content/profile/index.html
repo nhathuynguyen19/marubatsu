@@ -1,11 +1,12 @@
-<!-- @@TITLE@@ -->Marubatsu · Hồ sơ
-<!-- @@HEAD@@ -->
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+{% extends "layout.html" %}
+{% from "partials/btn-primary-sm.html" import btn_primary_sm %}{% from "partials/page-header.html" import page_header %}
+{% block title %}Marubatsu · Hồ sơ{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <button id="backBtn" type="button" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Trở về trang trước"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Trở về</button>
 
-      <!-- @include:partials/page-header.html | PAGE_TITLE: Hồ sơ | PAGE_SUBTITLE: Thông tin tài khoản của bạn. -->
+      {{ page_header(title='Hồ sơ', subtitle='Thông tin tài khoản của bạn.') }}
 
       <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
 
@@ -45,7 +46,7 @@
             </div>
           </dl>
           <div id="adminBox" class="hidden mt-4">
-            <!-- @include:partials/btn-primary-sm.html | BTN_HREF: /admin | BTN_LABEL: Quản trị người dùng -->
+            {{ btn_primary_sm(href='/admin', label='Quản trị người dùng') }}
           </div>
         </section>
 
@@ -130,9 +131,8 @@
           </div>
         </section>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- Modal xóa tài khoản — 2 bước (mục pháp lý 2).
+    </main>{% endblock %}
+{% block modals %}<!-- Modal xóa tài khoản — 2 bước (mục pháp lý 2).
      Bước 1: hậu quả mất vĩnh viễn + "Để sau".
      Bước 2: nhập lại mật khẩu → DELETE /auth/me. -->
 <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -169,8 +169,8 @@
     </div>
   </div>
 </div>
-<!-- @@SCRIPTS@@ -->
-<script>
+{% endblock %}
+{% block scripts %}<script>
 (function () {
   var drop = document.getElementById('avatarDrop');
   var input = document.getElementById('avatarInput');
@@ -664,4 +664,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-</script>
+</script>{% endblock %}

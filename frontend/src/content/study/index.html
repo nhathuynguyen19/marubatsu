@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Học từ vựng
-<!-- @@HEAD@@ -->
-<meta name="referrer" content="no-referrer">
+{% extends "layout.html" %}
+{% from "partials/dropdown.html" import dropdown %}
+{% block title %}Marubatsu · Học từ vựng{% endblock %}
+{% block head %}<meta name="referrer" content="no-referrer">
 <style>
   /* Ô lưới viết (Chủ tịch 11/12): tăng rõ rệt từ 140px, cỡ theo bề rộng
    * thẻ qua --cell-size (JS layoutGrid đặt: hẹp ~157–172px vừa 2 ô,
@@ -796,9 +797,8 @@
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
   }
-</style>
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+</style>{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
 
       <!-- Tieu de trang Hoc tu vung (Chu tich duyet 11/12): chi tieu de
@@ -819,7 +819,7 @@
           <!-- Tiêu đề kệ (anh yêu cầu hiện lại 10/12) -->
           <h2 class="text-lg font-bold min-w-0 truncate" id="shelfTitle">Kệ sách</h2>
           <!-- Dropdown Khóa (gọn, cùng hàng với tiêu đề kệ, góc phải) -->
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative shrink-0 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px] | DROPDOWN_LABEL_ID_ATTR: id="courseLabel" | DROPDOWN_LABEL_CLASS: dropdown-label min-w-0 truncate | DROPDOWN_LABEL: Đang tải khóa học… | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="courseMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS:  -->
+          {{ dropdown(wrapper_class='dropdown relative shrink-0', wrapper_attrs='data-dropdown', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[92px]', label_id_attr='id="courseLabel"', label_class='dropdown-label min-w-0 truncate', label='Đang tải khóa học…', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="courseMenu"', menu_tag='ul', menu_class='dropdown-menu absolute right-0 z-30 mt-1 w-56 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='') }}
         </div>
         <div id="bookGrid" class="grid">
         </div>
@@ -935,7 +935,7 @@
           <p class="top-set-label">Bài · Hàng đợi · Minimal</p>
         <div id="studyToolbarRow1" class="flex flex-wrap items-center gap-1.5 md:gap-2">
           <span id="lessonBadge" class="rounded-full bg-brand text-white text-xs md:text-[13px] font-semibold px-2.5 py-1 whitespace-nowrap">…</span>
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: dropdown relative flex shrink-0 items-center gap-1.5 | DROPDOWN_WRAPPER_ATTRS: data-dropdown | DROPDOWN_BTN_ARIA: aria-label="Hàng đợi: Ngẫu nhiên" | DROPDOWN_BTN_ATTRS: title="Hàng đợi: Ngẫu nhiên" style="min-width:122px" | DROPDOWN_BTN_CLASS: dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold | DROPDOWN_LABEL_ID_ATTR: id="deckFilterLabel" | DROPDOWN_LABEL_CLASS: dropdown-label | DROPDOWN_LABEL: Ngẫu nhiên | DROPDOWN_CHEVRON_CLASS: dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280] | DROPDOWN_MENU_ID_ATTR: id="deckFilterMenu" | DROPDOWN_MENU_TAG: ul | DROPDOWN_MENU_CLASS: dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm | DROPDOWN_ITEMS: <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tuần tự" data-deck-filter="default">Tuần tự</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li> -->
+          {{ dropdown(wrapper_class='dropdown relative flex shrink-0 items-center gap-1.5', wrapper_attrs='data-dropdown', btn_aria='aria-label="Hàng đợi: Ngẫu nhiên"', btn_attrs='title="Hàng đợi: Ngẫu nhiên" style="min-width:122px"', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-[13px] font-semibold', label_id_attr='id="deckFilterLabel"', label_class='dropdown-label', label='Ngẫu nhiên', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="deckFilterMenu"', menu_tag='ul', menu_class='dropdown-menu absolute right-0 z-30 mt-1 w-44 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='<li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Tuần tự" data-deck-filter="default">Tuần tự</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626] font-semibold" data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa học" data-deck-filter="unlearned">Chưa học</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Chưa thuộc" data-deck-filter="unknown">Chưa thuộc</button></li> <li><button type="button" class="dropdown-item deck-filter-item block w-full text-left px-3.5 py-2 hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" data-value="Đến hạn" data-deck-filter="due">Đến hạn</button></li>') }}
           <button type="button" id="minimalToggle" aria-pressed="false" aria-label="Chế độ Minimal: chỉ thẻ lớn và nút chấm, ẩn vùng viết" title="Minimal: chỉ thẻ lớn + chấm"><span>Minimal</span><span class="minimal-knob" aria-hidden="true"></span></button>
           <!-- Status cham (anh 12:54, hinh duyet): nam canh bo dem "Tu x / y",
                goc phai tren cua the hoc. -->
@@ -1114,11 +1114,10 @@
           </div>
         </div>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @include:partials/kanji-modal.html -->
-<!-- @@SCRIPTS@@ -->
-<script>
+    </main>{% endblock %}
+{% block modals %}{% include "partials/kanji-modal.html" %}
+{% endblock %}
+{% block scripts %}<script>
 (function () {
   "use strict";
   /* =====================================================================
@@ -7458,4 +7457,4 @@
 <script src="assets/kanji-modal.js" defer></script>
 <script src="assets/sync-modal.js" defer></script>
 <script src="assets/auth.js" defer></script>
-<script src="assets/tab-shell.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>{% endblock %}

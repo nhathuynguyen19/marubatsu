@@ -26,7 +26,6 @@ bp = _load_build_pages()
 
 EXPECTED_LAYOUT_BLOCKS = {"title", "head", "body_class", "content",
                           "modals", "scripts"}
-KNOWN_SECTIONS = {"TITLE", "HEAD", "CONTENT", "MODALS", "SCRIPTS"}
 
 
 
@@ -51,11 +50,10 @@ def test_layout_slots_and_content_sections():
         assert "@@" not in layout, name
     for slug in bp.PAGES:
         text = bp.read(os.path.join(bp.CONTENT, slug, "index.html"))
-        _params, text = bp.collect_params(text)
-        sections = bp.parse_content(text, slug)
-        assert set(sections) <= KNOWN_SECTIONS, slug
-        for need in ("TITLE", "CONTENT", "SCRIPTS"):
-            assert need in sections, (slug, need)
+        assert text.startswith('{% extends "layout'), slug
+        assert set(re.findall(r"{% block (\w+) %}", text)) == \
+            {"title", "head", "content", "modals", "scripts"}, slug
+        assert "@@" not in text and "@include" not in text, slug
 
 
 def test_generated_pages_equal_rebuild_from_src():

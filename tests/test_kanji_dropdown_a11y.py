@@ -48,4 +48,4 @@ def test_kanji_dropdown_options_touch_target_and_search_no_ios_zoom():
     # O tim 16px mobile tranh iOS tu zoom, 15px tu sm tro len.
     assert "text-base sm:text-[15px]" in KANJI
     # Menu Khoa can trai de khong bi cat me trai tren mobile 390.
-    assert 'id="courseMenu" role="listbox" aria-label="Chọn khóa" | DROPDOWN_MENU_CLASS: hidden absolute left-0' in KANJI
+    assert "menu_id_attr='id=\"courseMenu\" role=\"listbox\" aria-label=\"Chọn khóa\"', menu_class='hidden absolute left-0" in KANJI

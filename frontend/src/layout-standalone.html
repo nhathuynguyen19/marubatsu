@@ -14,7 +14,7 @@ try {
   }
 } catch (e) {}
 </script>
-<title>@@TITLE@@</title>
+<title>{% block title %}{{ title }}{% endblock %}</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-marubatsu-64.png">
@@ -26,12 +26,12 @@ try {
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/app.css">
-@@HEAD@@
+{% block head %}{{ head }}{% endblock %}
 </head>
-<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased min-h-screen flex flex-col">
-@@CONTENT@@
+<body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased{% block body_class %}{{ body_class }}{% endblock %} min-h-screen flex flex-col">
+{% block content %}{{ content }}{% endblock %}
 <script src="assets/notify-dismiss.js" defer></script>
 <script src="assets/sw-register.js" defer></script>
-@@SCRIPTS@@
+{% block modals %}{% endblock %}{% block scripts %}{{ scripts }}{% endblock %}
 </body>
 </html>

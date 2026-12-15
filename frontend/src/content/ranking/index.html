@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Xếp hạng
-<!-- @@HEAD@@ -->
-<style>
+{% extends "layout.html" %}
+{% from "partials/page-header.html" import page_header %}
+{% block title %}Marubatsu · Xếp hạng{% endblock %}
+{% block head %}<style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
   /* Top 3 phuong an A buc vinh danh (Chu tich chon 13/12): DOM 1-2-3,
@@ -112,10 +113,9 @@
   #rkMain.rk-minimal { max-width: 760px; }
   #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
   #rkMain.rk-minimal .rk-legend { display: none; }
-</style>
-<!-- @@CONTENT@@ -->
-<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
-      <!-- @include:partials/page-header.html | PAGE_TITLE: Xếp hạng | PAGE_SUBTITLE: Học đều mỗi ngày, leo hạng mỗi tuần -->
+</style>{% endblock %}
+{% block content %}<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      {{ page_header(title='Xếp hạng', subtitle='Học đều mỗi ngày, leo hạng mỗi tuần') }}
 
       <!-- Tab ky: Tuan chinh, Thang/Tron doi phu -->
       <div class="rk-tabs" role="tablist" aria-label="Kỳ xếp hạng">
@@ -158,10 +158,9 @@
         
       </section>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script src="assets/auth.js" defer></script>
+    </main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>
 <script>
 (function(){
@@ -577,4 +576,4 @@
     loadAll();
   }
 })();
-</script>
+</script>{% endblock %}

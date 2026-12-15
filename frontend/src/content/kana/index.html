@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Bảng chữ cái
-<!-- @@HEAD@@ -->
-<meta name="referrer" content="no-referrer">
+{% extends "layout.html" %}
+{% from "partials/page-title.html" import page_title %}
+{% block title %}Marubatsu · Bảng chữ cái{% endblock %}
+{% block head %}<meta name="referrer" content="no-referrer">
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
@@ -12,10 +13,9 @@
   .dark .write-cell .cross-h { border-color: #333333; }
   .write-cell .cross-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #D8D5CE; pointer-events: none; }
   .dark .write-cell .cross-v { border-color: #333333; }
-</style>
-<!-- @@CONTENT@@ -->
-<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
-      <!-- @include:partials/page-title.html | PAGE_TITLE: Bảng chữ cái -->
+</style>{% endblock %}
+{% block content %}<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      {{ page_title(title='Bảng chữ cái') }}
 
       <!-- Hai bang tren grid: man rong cung mot hang, man hep tu day xuong hang duoi (Chu tich giao 11/12) -->
       <div class="mt-5 grid gap-5 lg:grid-cols-2 items-start">
@@ -225,9 +225,8 @@
         </div>
       </section>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- ============ MODAL CHI TIẾT CHỮ ============ -->
+    </main>{% endblock %}
+{% block modals %}<!-- ============ MODAL CHI TIẾT CHỮ ============ -->
 <div id="kanaModal" role="dialog" aria-modal="true" aria-labelledby="modalRomaji" aria-describedby="modalStrokeCount" class="fixed inset-0 z-[60] hidden items-center justify-center p-5">
   <div id="kanaModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative w-full max-w-[320px] rounded-2xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-xl p-5">
@@ -252,8 +251,8 @@
     <p id="modalStrokeCount" class="text-center text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
   </div>
 </div>
-<!-- @@SCRIPTS@@ -->
-<script src="assets/speak.js" defer></script>
+{% endblock %}
+{% block scripts %}<script src="assets/speak.js" defer></script>
 <script>
 (function(){
   // ---- Top search: Enter thì sang trang Tra cứu ----
@@ -408,4 +407,4 @@
 })();
 </script>
 <script src="assets/auth.js" defer></script>
-<script src="assets/tab-shell.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>{% endblock %}

@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Ghi chép từ vựng
-<!-- @@HEAD@@ -->
-<style>
+{% extends "layout.html" %}
+{% from "partials/dropdown.html" import dropdown %}{% from "partials/page-header.html" import page_header %}
+{% block title %}Marubatsu · Ghi chép từ vựng{% endblock %}
+{% block head %}<style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
   /* Giấy kẻ dòng: mỗi dòng cao 64px, kẻ ngang ở đáy dòng */
@@ -103,15 +104,14 @@
   }
   button.queue-badge { cursor: pointer; }
   .dark .queue-badge { color: #FCD34D; background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.4); }
-</style>
-<!-- @@CONTENT@@ -->
-<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
-      <!-- @include:partials/page-header.html | PAGE_TITLE: Ghi chép từ vựng | PAGE_SUBTITLE: Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu -->
+</style>{% endblock %}
+{% block content %}<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      {{ page_header(title='Ghi chép từ vựng', subtitle='Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu') }}
 
       <!-- Chon khoa + bai truoc khi them (API can lesson_id; chua chon thi khong luu duoc) -->
       <div class="flex flex-wrap gap-2 sm:gap-3 mt-5">
-        <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn khóa</button> -->
-        <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_ATTRS:  disabled | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Chọn bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn bài</button> -->
+        {{ dropdown(wrapper_class='relative flex-1 min-w-0 sm:flex-none', btn_id_attr='id="courseBtn"', btn_aria='aria-haspopup="true" aria-expanded="false"', btn_class='h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]', label_id_attr='id="courseLabel"', label_class='truncate min-w-0', label='Chọn khóa', chevron_class='w-4 h-4 shrink-0 text-gray-400', menu_tag='div', menu_id_attr='id="courseMenu"', menu_class='hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40', items='<button type="button" data-course="" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn khóa</button>') }}
+        {{ dropdown(wrapper_class='relative flex-1 min-w-0 sm:flex-none', btn_id_attr='id="lessonBtn"', btn_aria='aria-haspopup="true" aria-expanded="false"', btn_attrs='disabled', btn_class='h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] disabled:opacity-50 disabled:cursor-not-allowed', label_id_attr='id="lessonLabel"', label_class='truncate min-w-0', label='Chọn bài', chevron_class='w-4 h-4 shrink-0 text-gray-400', menu_tag='div', menu_id_attr='id="lessonMenu"', menu_class='hidden absolute left-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40', items='<button type="button" data-lesson="" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Chọn bài</button>') }}
       </div>
       <!-- Luu y (Chu tich 11/12): phai chon khoa + bai truoc moi xem duoc
            tu tu tao va them tu; chua chon du thi hien dong huong dan nay o
@@ -204,9 +204,8 @@
         <p class="text-gray-500 dark:text-gray-400">Enter để lưu từ · Tab để sang dòng mới</p>
         <p class="text-[#2F4B7C] dark:text-[#8AA6D6] font-semibold">✓ <span id="savedCount">Đã lưu 0 từ</span></p>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- Modal xác nhận xoá từ -->
+    </main>{% endblock %}
+{% block modals %}<!-- Modal xác nhận xoá từ -->
 <div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
@@ -260,8 +259,8 @@
     </div>
   </div>
 </div>
-<!-- @@SCRIPTS@@ -->
-<script>
+{% endblock %}
+{% block scripts %}<script>
 (function(){
   var A = null; /* Lay o init() (khi DOMContentLoaded) — auth.js nap dang defer, luc script inline chay thi window.MarubatsuAuth chua co. */
   /* (P) Uy quyen goi API co xac thuc cho document top (11/12, loi
@@ -2282,4 +2281,4 @@
 </script>
 <script src="assets/search.js" defer></script>
 <script src="assets/auth.js" defer></script>
-<script src="assets/tab-shell.js" defer></script>
+<script src="assets/tab-shell.js" defer></script>{% endblock %}

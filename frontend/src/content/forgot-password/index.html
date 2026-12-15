@@ -1,11 +1,12 @@
-<!-- @@TITLE@@ -->Marubatsu · Quên mật khẩu
-<!-- @@HEAD@@ -->
-<!-- @@CONTENT@@ -->
-<!-- Nội dung chính -->
+{% extends "layout.html" %}
+{% from "partials/btn-submit.html" import btn_submit %}{% from "partials/page-header-card.html" import page_header_card %}
+{% block title %}Marubatsu · Quên mật khẩu{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}<!-- Nội dung chính -->
     <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <div class="max-w-md mx-auto pt-4 md:pt-8">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
-          <!-- @include:partials/page-header-card.html | PAGE_TITLE: Quên mật khẩu | PAGE_SUBTITLE: Nhập email đã đăng ký, chúng mình sẽ gửi link đặt lại mật khẩu. Link có hạn 1 giờ. -->
+          {{ page_header_card(title='Quên mật khẩu', subtitle='Nhập email đã đăng ký, chúng mình sẽ gửi link đặt lại mật khẩu. Link có hạn 1 giờ.') }}
 
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
@@ -14,7 +15,7 @@
               <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
               <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
-            <!-- @include:partials/btn-submit.html | BTN_LABEL: Gửi link đặt lại | BTN_ID_ATTR: id="submitBtn" -->
+            {{ btn_submit(label='Gửi link đặt lại', id_attr='id="submitBtn"') }}
           </form>
 
           <!-- Da gui -->
@@ -30,10 +31,9 @@
           </div>
         </div>
       </div>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @@SCRIPTS@@ -->
-<script src="assets/auth.js" defer></script>
+    </main>{% endblock %}
+{% block modals %}{% endblock %}
+{% block scripts %}<script src="assets/auth.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('forgotForm');
@@ -108,4 +108,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-</script>
+</script>{% endblock %}

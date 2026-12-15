@@ -1,6 +1,7 @@
-<!-- @@TITLE@@ -->Marubatsu · Kanji
-<!-- @@HEAD@@ -->
-<style>
+{% extends "layout.html" %}
+{% from "partials/dropdown.html" import dropdown %}{% from "partials/page-header.html" import page_header %}
+{% block title %}Marubatsu · Kanji{% endblock %}
+{% block head %}<style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
   .kanji-page-btn { min-width: 44px; }
@@ -9,10 +10,9 @@
   .kanji-row:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
   .course-opt, .lesson-opt, .stroke-opt { min-height: 44px; }
   .course-opt:focus-visible, .lesson-opt:focus-visible, .stroke-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
-</style>
-<!-- @@CONTENT@@ -->
-<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
-      <!-- @include:partials/page-header.html | PAGE_TITLE: Kanji | PAGE_SUBTITLE: Học chữ Hán · Đang tải dữ liệu… | PAGE_SUBTITLE_ID_ATTR: id="kanjiSubtitle" -->
+</style>{% endblock %}
+{% block content %}<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+      {{ page_header(title='Kanji', subtitle='Học chữ Hán · Đang tải dữ liệu…', subtitle_id_attr='id="kanjiSubtitle"') }}
 
 
       <!-- Search + filter -->
@@ -22,9 +22,9 @@
           <input id="kanjiSearch" type="text" aria-label="Tìm kanji, cách đọc hoặc nghĩa" placeholder="Tìm kanji, cách đọc hoặc nghĩa..." autocomplete="off" class="w-full h-12 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-base sm:text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
         </div>
         <div class="flex flex-nowrap gap-2 sm:gap-3 sm:shrink-0">
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="courseMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" role="listbox" aria-label="Chọn khóa" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button> <button type="button" role="option" aria-selected="false" tabindex="-1" data-course="A1-1" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">A1-1</button> -->
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="lessonMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" role="listbox" aria-label="Chọn bài" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button> -->
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="strokeBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="strokeMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="strokeLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Số nét | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="strokeMenu" role="listbox" aria-label="Chọn số nét" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button> -->
+          {{ dropdown(wrapper_class='relative flex-1 min-w-0 sm:flex-none', btn_id_attr='id="courseBtn"', btn_aria='aria-haspopup="listbox" aria-expanded="false" aria-controls="courseMenu"', btn_class='h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]', label_id_attr='id="courseLabel"', label_class='truncate min-w-0', label='Khóa', chevron_class='w-4 h-4 shrink-0 text-gray-400', menu_tag='div', menu_id_attr='id="courseMenu" role="listbox" aria-label="Chọn khóa"', menu_class='hidden absolute left-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40', items='<button type="button" role="option" aria-selected="true" tabindex="-1" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button> <button type="button" role="option" aria-selected="false" tabindex="-1" data-course="A1-1" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">A1-1</button>') }}
+          {{ dropdown(wrapper_class='relative flex-1 min-w-0 sm:flex-none', btn_id_attr='id="lessonBtn"', btn_aria='aria-haspopup="listbox" aria-expanded="false" aria-controls="lessonMenu"', btn_class='h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]', label_id_attr='id="lessonLabel"', label_class='truncate min-w-0', label='Bài', chevron_class='w-4 h-4 shrink-0 text-gray-400', menu_tag='div', menu_id_attr='id="lessonMenu" role="listbox" aria-label="Chọn bài"', menu_class='hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40', items='<button type="button" role="option" aria-selected="true" tabindex="-1" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button>') }}
+          {{ dropdown(wrapper_class='relative flex-1 min-w-0 sm:flex-none', btn_id_attr='id="strokeBtn"', btn_aria='aria-haspopup="listbox" aria-expanded="false" aria-controls="strokeMenu"', btn_class='h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]', label_id_attr='id="strokeLabel"', label_class='truncate min-w-0', label='Số nét', chevron_class='w-4 h-4 shrink-0 text-gray-400', menu_tag='div', menu_id_attr='id="strokeMenu" role="listbox" aria-label="Chọn số nét"', menu_class='hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40', items='<button type="button" role="option" aria-selected="true" tabindex="-1" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button>') }}
         </div>
       </div>
 
@@ -49,12 +49,10 @@
         </div>
       </section>
       <p id="kanjiFootnote" class="mt-3 text-[13px] text-gray-400 dark:text-gray-500">Chạm vào một chữ để xem chi tiết.</p>
-    </main>
-<!-- @@MODALS@@ -->
-<!-- @include:partials/kanji-modal.html -->
-
-<!-- @@SCRIPTS@@ -->
-<script src="assets/search.js" defer></script>
+    </main>{% endblock %}
+{% block modals %}{% include "partials/kanji-modal.html" %}
+{% endblock %}
+{% block scripts %}<script src="assets/search.js" defer></script>
 <script src="assets/kanji-modal.js" defer></script>
 <script src="assets/auth.js" defer></script>
 <script src="assets/tab-shell.js" defer></script>
@@ -600,4 +598,4 @@
     }
   });
 })();
-</script>
+</script>{% endblock %}

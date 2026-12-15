@@ -1,62 +1,49 @@
 #!/usr/bin/env python3
-"""Build cac trang .html phuc vu tu src/ (layout + partials + content).
+"""Build cac trang .html phuc vu tu src/ bang Jinja2 luc build.
 
-Kien truc (anh chi 10/12):
-  frontend/src/layout.html            — khung trang (header, footer, sidebar,
-                                        tabbar, o content la block) — CHI
-                                        dung cho trang chinh (Hoc, Tra cuu,
-                                        Bo sung, Bang chu cai, Home, Profile
-                                        + Ngu phap/Kien thuc nen thuoc nhom
-                                        Hoc).
-  frontend/src/layout-standalone.html — khung trang doc lap (KHONG sidebar/
-                                        header/tabbar/footer, KHONG layout.js)
-                                        — dung cho trang login, dang ky, quen/
-                                        dat lai mat khau, admin, 404 (anh dan
-                                        10/12 ~12:00: cac trang nay mo trang
-                                        rieng, doc lap). Theme bootstrap nho
-                                        nam inline trong <head> (cung key
-                                        'marubatsu-theme'); SW van dang ky
-                                        qua sw-register.js.
-  frontend/src/partials/*.html        — muc tai su dung (sidebar, header,
-                                        bottomnav, footer, page-header,
-                                        dropdown, buttons)
-  frontend/src/content/<slug>/index.html — block content cua tung trang/tab
-                                        (title, head, content, modals, scripts)
-                                        (moi tab 1 thu muc, index.html la content)
+Kien truc (Jinja2 3 giai doan, Chu tich lenh 21:08 15/12/2026):
+  frontend/src/layout.html            — base template trang chinh
+                                        (block title/head/body_class/
+                                        content/modals/scripts, include
+                                        sidebar/header/footer/bottomnav/
+                                        feedback-modal).
+  frontend/src/layout-landing.html    — base template landing /gioi-thieu
+                                        (header-landing + footer +
+                                        feedback-modal, khong sidebar/
+                                        tabbar).
+  frontend/src/partials/*.html        — include (sidebar, header,
+                                        bottomnav, footer, feedback-modal,
+                                        header-landing, kanji-modal) va
+                                        macro dung chung co tham so
+                                        (dropdown, btn-*, page-header*).
+  frontend/src/content/<slug>/index.html — template con extends layout,
+                                        ghi de block title/head/content/
+                                        modals/scripts; import macro o dau
+                                        file khi dung.
 
 Cach dung:  python3 tools/build-pages.py
-  Doc src/layout.html (+ layout-standalone.html), nap partials, ghep content
-  tung trang, ghi ra frontend/<ten-file>.html. File build co dong dau
-  "DO NOT EDIT" — sua o src/, khong sua truc tiep file build.
+  (can Jinja2 tu requirements-build.txt, chi luc build khong runtime)
+  Render tung content template, ghi ra frontend/<ten-file>.html, xuat
+  them 12 fragment content-only tu block head/content/modals/scripts.
+  File build co dong dau "DO NOT EDIT" — sua o src/, khong sua truc
+  tiep file build. Thu tu build: hash-assets -> build-pages -> gen-sw.
 
 Co che:
-  - Slot trong layout: @@TITLE@@ @@HEAD@@ @@SIDEBAR@@ @@HEADER@@
-    @@CONTENT@@ @@FOOTER@@ @@BOTTOMNAV@@ @@SCRIPTS@@.
-  - Section trong file content, mo dau bang comment:
-      <!-- @@TITLE@@ -->...  <!-- @@HEAD@@ -->...  <!-- @@CONTENT@@ -->...
-      <!-- @@MODALS@@ -->... <!-- @@SCRIPTS@@ -->...
-    (MODALS hien chua co trang nao dung rieng; de san cho sau.)
-  - Include partial trong content: <!-- @include:partials/ten.html -->
-    Tham so cho partial: <!-- @param TEN: gia tri --> (thay @@TEN@@).
-    Include rieng co the ghi de tham so: <!-- @include:partials/x.html |
-    TEN: gia tri | TEN2: gia tri2 --> (chi ap cho include do, de dung
-    cung partial nhieu lan trong 1 file voi gia tri khac nhau; gia tri
-    viet tren 1 dong, co the chua '>' va ':' — build doc toi ' -->'.
-  - Partial dropdown (partials/dropdown.html) — dung chung cho tab Hoc
-    (compact) va Tra cuu (lon). Tham so (gia tri KHONG co dau cach dau,
-    khoang cach nam trong template cua partial):
-      DROPDOWN_WRAPPER_CLASS, DROPDOWN_WRAPPER_ATTRS (vd "data-dropdown"),
-      DROPDOWN_BTN_ID_ATTR (vd 'id="filterBtn"'), DROPDOWN_BTN_ARIA,
-      DROPDOWN_BTN_ATTRS (vd "disabled"), DROPDOWN_BTN_CLASS,
-      DROPDOWN_LABEL_ID_ATTR, DROPDOWN_LABEL_CLASS, DROPDOWN_LABEL,
-      DROPDOWN_CHEVRON_CLASS, DROPDOWN_MENU_TAG ("div" hay "ul"),
-      DROPDOWN_MENU_ID_ATTR, DROPDOWN_MENU_CLASS, DROPDOWN_ITEMS
-      (HTML cac muc, 1 dong; khoang trang giua cac muc khong anh huong
-      hien thi vi cac muc deu full-width).
-  - Nav active: partial sidebar/bottomnav de link o trang thai idle kem
-    data-nav="<id>"; build thay lop idle bang lop active cho trang dang
-    build (id lay theo bang PAGES). Nhom Hoc (vocab/grammar/foundations)
-    kich hoat ca muc cha "study-parent".
+  - Environment StrictUndefined, autoescape tat co chu dich (HTML da
+    soan san trong src, khong phai du lieu nguoi dung),
+    keep_trailing_newline de dau ra giu nguyen tung byte.
+  - Macro dropdown(partials/dropdown.html) schema day du: wrapper_class,
+    wrapper_attrs, btn_id_attr, btn_aria, btn_attrs, btn_class,
+    label_id_attr, label_class, label, chevron_class, menu_tag (mac
+    dinh div), menu_id_attr, menu_class, items. Thieu tham so mac dinh
+    rong. Gia tri attr co the bat dau bang dau cach khi can (vd
+    btn_id_attr=' id="courseBtn"').
+  - Macro button: btn_primary/btn_secondary(href, label, id_attr),
+    btn_submit(label, id_attr), btn_block/btn_primary_sm(href, label);
+    page_header(title, subtitle, subtitle_id_attr),
+    page_header_card(title, subtitle), page_title(title).
+  - Nav active truyen bien page_id/in_study vao sidebar/bottomnav
+    (lop active + aria-current), footer truyen bien standalone.
 """
 import html as html_lib
 import os
@@ -197,24 +184,37 @@ def read(path):
         return fh.read()
 
 
-def parse_content(text, slug):
-    """Cat file content thanh cac section theo comment @@TEN@@."""
-    parts = re.split(r'<!-- @@([A-Z]+)@@ -->', text)
-    # parts: ['', 'TITLE', '...', 'HEAD', '...', ...]
-    sections = {}
-    for i in range(1, len(parts) - 1, 2):
-        sections[parts[i]] = parts[i + 1].strip('\n')
-    for need in ('TITLE', 'CONTENT', 'SCRIPTS'):
-        if need not in sections:
-            raise ValueError('%s: thieu section %s' % (slug, need))
-    sections.setdefault('HEAD', '')
-    sections.setdefault('MODALS', '')
-    return sections
 
 
-# Partial co tham so -> macro Jinja dung chung (giai doan 2). Ten macro
-# va schema tham so day du o tung file partial; tham so thieu mac dinh
-# rong (menu_tag mac dinh div) nhu he @include cu.
+
+
+def _page_context(slug):
+    _out_name, page_id = PAGES[slug]
+    return {
+        # Mac dinh block layout khi content khong ghi de (body_class);
+        # title/head/content/scripts do block content cung cap.
+        'title': '', 'head': '', 'content': '', 'scripts': '',
+        'body_class': ' page-auth' if slug in AUTH_PAGES else '',
+        'page_id': page_id,
+        'in_study': page_id in STUDY_GROUP,
+        'standalone': slug in STANDALONE_PAGES,
+        'nav_idle': NAV_IDLE, 'nav_active': NAV_ACTIVE,
+        'nav_active_parent': NAV_ACTIVE_PARENT,
+        'bnav_idle': BNAV_IDLE, 'bnav_active': BNAV_ACTIVE,
+    }
+
+
+def build_one(slug):
+    template = JINJA_ENV.get_template('content/%s/index.html' % slug)
+    html = template.render(**_page_context(slug))
+    leftover = re.findall(r'@@[A-Z_]+@@', html)
+    if leftover:
+        raise ValueError('%s: con slot chua thay: %s' % (slug, sorted(set(leftover))))
+    return HEADER + apply_asset_hashes(html)
+
+
+# Macro partial dung chung; content template import o dau file cho trang
+# day du, con trich block content-only can nap macro vao context rieng.
 PARTIAL_MACROS = {
     'dropdown.html': 'dropdown',
     'btn-primary.html': 'btn_primary',
@@ -228,92 +228,27 @@ PARTIAL_MACROS = {
 }
 
 
-def _macro_param(key):
-    for prefix in ('DROPDOWN_', 'BTN_', 'PAGE_'):
-        if key.startswith(prefix):
-            key = key[len(prefix):]
-            break
-    return key.lower()
-
-
-def apply_includes(text, params):
-    """Thay <!-- @include:partials/x.html | TEN: gia tri --> bang ket qua
-    goi macro Jinja cua partial do (giai doan 3 content goi macro truc
-    tiep trong block). Partial khong tham so (kanji-modal) render nhu
-    template include thuong."""
-    def repl(m):
-        name = m.group(1).strip()
-        local = dict(params)
-        if m.group(2):
-            for part in m.group(2).split('|'):
-                if ':' not in part:
-                    continue
-                key, val = part.split(':', 1)
-                local[key.strip()] = val.strip()
-        template = JINJA_ENV.get_template('partials/' + name)
-        macro_name = PARTIAL_MACROS.get(name)
-        if macro_name is None:
-            return template.render()
-        kwargs = {_macro_param(k): v for k, v in local.items()}
-        return str(getattr(template.module, macro_name)(**kwargs))
-    return re.sub(r'<!-- @include:partials/([^>|]+?)(?:\|(.*?))? -->', repl, text)
-
-
-def collect_params(text):
-    params = {}
-    for m in re.finditer(r'<!-- @param ([A-Z_]+): (.*?) -->', text):
-        params[m.group(1)] = m.group(2).strip()
-    text = re.sub(r'<!-- @param [A-Z_]+: .*? -->\n?', '', text)
-    return params, text
-
-
-
-
-def build_one(slug):
-    out_name, page_id = PAGES[slug]
-    text = read(os.path.join(CONTENT, slug, 'index.html'))
-    params, text = collect_params(text)
-    sections = parse_content(text, slug)
-    content = apply_includes(sections['CONTENT'], params)
-    modals = apply_includes(sections['MODALS'], params)
-    scripts = sections['SCRIPTS']
-    head = sections['HEAD']
-    is_auth = slug in AUTH_PAGES
-    layout_name = ('layout-landing.html' if slug in STANDALONE_PAGES
-                   else 'layout.html')
-    html = JINJA_ENV.get_template(layout_name).render(
-        title=sections['TITLE'].strip(),
-        head=head,
-        body_class=' page-auth' if is_auth else '',
-        content=content,
-        scripts=(modals + '\n' + scripts).strip('\n')
-        if (modals or scripts) else '',
-        page_id=page_id,
-        in_study=page_id in STUDY_GROUP,
-        standalone=slug in STANDALONE_PAGES,
-        nav_idle=NAV_IDLE, nav_active=NAV_ACTIVE,
-        nav_active_parent=NAV_ACTIVE_PARENT,
-        bnav_idle=BNAV_IDLE, bnav_active=BNAV_ACTIVE,
-    )
-    leftover = re.findall(r'@@[A-Z_]+@@', html)
-    if leftover:
-        raise ValueError('%s: con slot chua thay: %s' % (slug, sorted(set(leftover))))
-    html = apply_asset_hashes(html)
-    return HEADER + html
+def _macro_context():
+    context = {}
+    for fname, macro_name in PARTIAL_MACROS.items():
+        module = JINJA_ENV.get_template('partials/' + fname).module
+        context[macro_name] = getattr(module, macro_name)
+    return context
 
 
 def build_content_only(slug):
-    """Fragment content-only cho 1 view: head rieng + main + modals +
-    scripts trang (bo the tab-shell.js vi shell da nap san)."""
-    text = read(os.path.join(CONTENT, slug, 'index.html'))
-    params, text = collect_params(text)
-    sections = parse_content(text, slug)
-    content = apply_includes(sections['CONTENT'], params)
-    modals = apply_includes(sections['MODALS'], params)
+    """Fragment content-only cho 1 view: trich block head/content/modals/
+    scripts tu template content (bo the tab-shell.js vi shell da nap)."""
+    template = JINJA_ENV.get_template('content/%s/index.html' % slug)
+    ctx = template.new_context({**_page_context(slug),
+                                **_macro_context()})
+    blocks = {name: ''.join(fn(ctx))
+              for name, fn in template.blocks.items()}
     scripts = re.sub(
         r'<script[^>]*src="assets/tab-shell\.js"[^>]*></script>\s*',
-        '', sections['SCRIPTS'])
-    title = html_lib.escape(sections['TITLE'].strip(), quote=True)
+        '', blocks.get('scripts', ''))
+    title = html_lib.escape(blocks.get('title', '').strip(), quote=True)
+    modals = blocks.get('modals', '')
     fragment = JINJA_ENV.from_string(
         '<div data-content-only="{{ slug }}" data-title="{{ title }}">\n'
         '{{ head }}\n'
@@ -322,8 +257,8 @@ def build_content_only(slug):
         '{{ scripts }}\n</div>\n'
     ).render(
         slug=slug, title=title,
-        head=sections['HEAD'].strip('\n'),
-        content=content.strip('\n'),
+        head=blocks.get('head', '').strip('\n'),
+        content=blocks.get('content', '').strip('\n'),
         modals=modals.strip('\n') if modals.strip() else '',
         scripts=scripts.strip('\n'),
     )
