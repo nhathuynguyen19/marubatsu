@@ -496,7 +496,12 @@ class DefaultCatalogService(ServiceBase):
         )
 
     async def get_course_by_code(self, code: str) -> Course | None:
-        return await self._courses.get_by_code(code, only_public=True)
+        # Ma khoa luu canonical chu hoa (vd 'A2-3'): chuan hoa khoa
+        # tra cuu strip + upper nhu tra tu theo cap/tra ky tu, tranh
+        # 'a2-3' hoac thua khoang trang hai dau tra 404 du khoa co.
+        return await self._courses.get_by_code(
+            code.strip().upper(), only_public=True
+        )
 
     async def list_lessons(
         self, course_id: UUID, *, offset: int = 0, limit: int = 100
