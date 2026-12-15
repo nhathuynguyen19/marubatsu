@@ -405,8 +405,12 @@ class DefaultWordService(ServiceBase):
         reading = unicodedata.normalize("NFC", reading.strip())
         # Nghĩa toàn khoảng trắng là không có nghĩa (như sync
         # custom đã strip về None); thừa khoảng trắng hai đầu cắt
-        # bỏ, khoảng trắng bên trong giữ nguyên.
-        meaning = (meaning or "").strip() or None
+        # bỏ, khoảng trắng bên trong giữ nguyên. Chuẩn hóa NFC
+        # như cặp từ: cùng một nghĩa dạng NFD/NFC không lưu hai
+        # dạng tùy client gửi.
+        meaning = unicodedata.normalize(
+            "NFC", (meaning or "").strip()
+        ) or None
         if not written_form or not reading:
             raise ValidationError(
                 "Mặt chữ và cách đọc không được trống.",
@@ -762,7 +766,10 @@ class DefaultWordService(ServiceBase):
             raise ForbiddenError("chỉ admin mới sửa được dữ liệu Kho")
         written_form = unicodedata.normalize("NFC", written_form.strip())
         reading = unicodedata.normalize("NFC", reading.strip())
-        meaning = (meaning or "").strip() or None
+        # Nghĩa NFC như cặp từ và đường tạo/sửa từ tự tạo.
+        meaning = unicodedata.normalize(
+            "NFC", (meaning or "").strip()
+        ) or None
         if not written_form or not reading:
             raise ValidationError(
                 "Mặt chữ và cách đọc không được trống.",

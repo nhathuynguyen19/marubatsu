@@ -579,7 +579,10 @@ class DefaultSyncService(ServiceBase):
                     lesson_id=item.lesson_id,
                     written_form=written,
                     reading=reading,
-                    meaning=(item.meaning or "").strip() or None,
+                    # Nghia NFC nhu duong tao/sua tu tu tao.
+                    meaning=unicodedata.normalize(
+                        "NFC", (item.meaning or "").strip()
+                    ) or None,
                 )
                 await self._custom_words.add(existing)
             id_map[item.client_id] = existing.id
