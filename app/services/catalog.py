@@ -54,7 +54,7 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, strip_format_chars
 from .errors import (
     ForbiddenError,
     NotFoundError,
@@ -636,10 +636,16 @@ class DefaultCatalogService(ServiceBase):
     ) -> Word | None:
         # Chuan hoa khoa tra cuu nhu duong ghi cap (words.py/sync.py):
         # truy van thua khoang trang hai dau hoac dang NFD (ka +
-        # dakuten ket hop) van khop tu Kho dang NFC.
+        # dakuten ket hop) van khop tu Kho dang NFC. Ky tu dinh
+        # dang vo hinh/bidi (Cf) dan tu web/PDF bi loai khoi khoa
+        # truy van de khop tu sach (duong ghi chan Cf han).
         return await self._words.get_by_pair(
-            unicodedata.normalize("NFC", written_form.strip()),
-            unicodedata.normalize("NFC", reading.strip()),
+            strip_format_chars(
+                unicodedata.normalize("NFC", written_form.strip())
+            ),
+            strip_format_chars(
+                unicodedata.normalize("NFC", reading.strip())
+            ),
             only_public=True,
         )
 
