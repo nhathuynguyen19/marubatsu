@@ -1,6 +1,8 @@
 /* Marubatsu — Service Worker (che do offline).
  * Sinh boi tools/gen-sw.py — sua file goc o do, khong sua truc tiep file nay.
- * - Cai dat: tai truoc (precache) toan bo vo trang (6 trang + CSS + font + JS + anh + du lieu du phong).
+ * - Cai dat: chi precache SHELL_CRITICAL (vo + Hoc/Tra cuu + CSS/JS loi + icon)
+ *   de activated/controller som; font/data/route phu (SHELL_DEFERRED) warm nen
+ *   sau activate theo lo concurrency 5, loi tung muc khong lam hong install.
  * - Moi lan mo trang (navigation): lay /__manifest tu server (SHA-256 tung file),
  *   so voi ban manifest da luu; file nao doi thi tai lai (cache:'reload') truoc khi
  *   tra trang — de nguoi dung luon thay ban moi nhat, khong ket ban cu.
@@ -108,12 +110,33 @@ function serveHtmlLong(path, isNavigate) {
     });
   });
 }
-var SHELL = [
+var SHELL_CRITICAL = [
     '/',
     '/study',
+    '/lookup',
+    'assets/app.632e735e70cb.css',
+    'assets/fonts.b2eb9a0a6687.css',
+    'assets/tab-shell.6fa4d611917b.js',
+    'assets/offline-data.a5c6c7457020.js',
+    'assets/layout.c4eea6972401.js',
+    'assets/auth.6b3781e6e5f2.js',
+    'assets/sync-modal.4cbc31d3859d.js',
+    'assets/search.6e4edc983b38.js',
+    'assets/speak.e8d84129ee9a.js',
+    'assets/sw-register.0d51f7fe544b.js',
+    'assets/pull-refresh.d80be9ffa44c.js',
+    'assets/chatbot.c7c0f46a5555.js',
+    'assets/img/icon-marubatsu-64.png',
+    'assets/img/icon-marubatsu-128.png',
+    'assets/img/apple-touch-icon.png',
+    'favicon.ico',
+    'content-only/home.html',
+    'content-only/study.html',
+    'content-only/lookup.html'
+];
+var SHELL_DEFERRED = [
     '/grammar',
     '/foundations',
-    '/lookup',
     '/add-words',
     '/kana',
     '/chatbot',
@@ -130,27 +153,10 @@ var SHELL = [
     '/terms-of-use',
     '/gioi-thieu',
     '/404.html',
-    'assets/app.632e735e70cb.css',
-    'assets/fonts.b2eb9a0a6687.css',
-    'assets/tab-shell.6fa4d611917b.js',
-    'assets/offline-data.a5c6c7457020.js',
-    'assets/layout.c4eea6972401.js',
-    'assets/auth.6b3781e6e5f2.js',
-    'assets/sync-modal.4cbc31d3859d.js',
-    'assets/sw-register.f2b722eff1e7.js',
-    'assets/pull-refresh.d80be9ffa44c.js',
-    'assets/chatbot.c7c0f46a5555.js',
-    'assets/img/icon-marubatsu-64.png',
-    'assets/img/icon-marubatsu-128.png',
-    'assets/img/apple-touch-icon.png',
-    'favicon.ico',
-    'content-only/home.html',
-    'content-only/study.html',
     'content-only/grammar.html',
     'content-only/foundations.html',
     'content-only/kanji.html',
     'content-only/ranking.html',
-    'content-only/lookup.html',
     'content-only/add-words.html',
     'content-only/kana.html',
     'content-only/admin.html',
@@ -342,7 +348,7 @@ self.addEventListener('install', function (event) {
         // lam hong ca install nhu addAll atomic — trang van co vo offline.
         // HTML da co trong long cache thi bo qua (0 GET), chua co thi tai
         // vao CACHE roi chep sang long cache.
-        return Promise.allSettled(SHELL.map(function (u) {
+        return Promise.allSettled(SHELL_CRITICAL.map(function (u) {
           var path = u.charAt(0) === '/' ? u : '/' + u;
           if (!isHtmlLongPath(path) ||
               KANA_LONG_PATHS.indexOf(path) !== -1) return c.add(u);
@@ -356,7 +362,7 @@ self.addEventListener('install', function (event) {
             });
           });
         })).then(function () {
-          /* Gieo manifest da luu: asset + HTML vua precache tuoi
+          /* Gieo manifest da luu: asset + HTML critical vua precache tuoi
            * ghi SHA moi; HTML khac giu SHA cu (neu co) de checkManifest
            * lan reload sau chi tai dung file doi/thieu, khong tai lai
            * toan bo. Manifest loi/mat mang thi giu ban cu da chep. */
@@ -407,6 +413,55 @@ self.addEventListener('install', function (event) {
   );
 });
 
+// Warm SHELL_DEFERRED sau activate: theo lo concurrency 5, bo qua muc da
+// co trong cache (vd font da tai runtime), loi tung muc thi bo qua de lan
+// mo sau warm tiep. Khong chan controller: claim truoc, warm sau.
+// Muc Bang chu cai warm xong chep sang cache lau dai rieng.
+function warmDeferred() {
+  return caches.open(CACHE).then(function (c) {
+    var queue = SHELL_CRITICAL.concat(SHELL_DEFERRED);
+    function worker() {
+      var u = queue.shift();
+      if (!u) return Promise.resolve();
+      var path = u.charAt(0) === '/' ? u : '/' + u;
+      var isKanaLong = KANA_LONG_PATHS.indexOf(path) !== -1;
+      var check = isKanaLong
+        ? caches.open(LONG_CACHE).then(function (lc) { return lc.match(path); })
+        : (isHtmlLongPath(path)
+          ? caches.open(HTML_LONG_CACHE).then(function (lc) {
+              return lc.match(path).then(function (hit) {
+                return hit || c.match(u);
+              });
+            })
+          : c.match(u));
+      return check.then(function (hit) {
+        if (hit) return null;
+        return c.add(u).then(function () {
+          if (!isKanaLong && !isHtmlLongPath(path)) return null;
+          return c.match(u).then(function (fresh) {
+            if (!fresh) return null;
+            var target = isKanaLong ? LONG_CACHE : HTML_LONG_CACHE;
+            return caches.open(target).then(function (lc) {
+              return lc.put(path, fresh);
+            });
+          });
+        });
+      }).catch(function () {}).then(worker);
+    }
+    var workers = [];
+    for (var i = 0; i < 5; i++) workers.push(worker());
+    return Promise.all(workers);
+  }).catch(function () {});
+}
+
+// Lan mo sau / khi co mang lai: warm tiep muc con thieu (deferred loi
+// luc mat mang khong ket mai toi ban SW sau). sw-register gui message
+// nay khi trang tai xong va khi su kien online.
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'marubatsu-warm-offline') {
+    event.waitUntil(warmDeferred());
+  }
+});
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
@@ -414,6 +469,7 @@ self.addEventListener('activate', function (event) {
       return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE && k !== HTML_LONG_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () { return warmDeferred(); })
   );
 });
 
