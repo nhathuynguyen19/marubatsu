@@ -344,11 +344,13 @@ class FakeEntityRepository(Generic[T]):
         *relationships: Include,
         include_deleted: bool = False,
         include_inactive: bool = False,
+        for_update: bool = False,
     ) -> T | None:
         row = await self.get_by_id(
             entity_id,
             include_deleted=include_deleted,
             include_inactive=include_inactive,
+            for_update=for_update,
         )
         if row is not None:
             self._load_includes(row, relationships)
