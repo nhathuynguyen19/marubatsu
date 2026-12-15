@@ -61,7 +61,7 @@ def test_study_load_toast_retry_not_squeezed_into_circle():
     # Toast gon hon: chu/padding nho, text duoc co, nut khong bi co.
     assert 'box.style.fontSize = "12.5px"' in body
     assert 'box.style.lineHeight = "1.35"' in body
-    assert 'box.style.padding = "8px 10px"' in body
+    assert 'box.style.padding = "5px 46px 5px 12px"' in body  # chua X 44px, pill 1 hang gon
     assert 'box.style.gap = "8px"' in body
     assert 'box.style.width = "max-content"' in body
     assert 'text.style.flex = "1 1 auto"' in body
@@ -83,13 +83,17 @@ def test_study_load_toast_retry_not_squeezed_into_circle():
 
 def test_sync_toast_retry_small_pill_one_row():
     toast = _rule("#syncToast", SYNC)
-    assert _decl(toast, "padding") == "8px 10px"
     assert _decl(toast, "font-size") == "12.5px"
-    assert _decl(toast, "border-radius") == "18px"
-    assert _decl(toast, "display") == "flex"
-    assert _decl(toast, "align-items") == "center"
-    assert _decl(toast, "gap") == "8px"
-    retry = _rule("#syncToast button", SYNC)
+    # Padding/radius/flex/gap den tu .mb-notify-pill (vien thuoc gon
+    # 1 hang 36px, chua X 44px o phai) trong notify-dismiss.js.
+    notify = (ROOT / "frontend/assets/notify-dismiss.js").read_text(encoding="utf-8")
+    pill = _rule(".mb-notify-pill", notify)
+    assert _decl(pill, "padding") == "5px 46px 5px 14px"
+    assert _decl(pill, "border-radius") == "999px"
+    assert _decl(pill, "display") == "flex"
+    assert _decl(pill, "align-items") == "center"
+    assert _decl(pill, "gap") == "8px"
+    retry = _rule("#syncToast button:not(.mb-notify-x)", SYNC)
     assert _decl(retry, "height") == "28px"
     assert _decl(retry, "min-height") == "28px"
     assert _decl(retry, "padding") == "3px 11px"
@@ -100,7 +104,7 @@ def test_sync_toast_retry_small_pill_one_row():
     assert _decl(retry, "white-space") == "nowrap"
     assert _decl(retry, "flex") == "none"
     assert _decl(retry, "width") == "max-content"
-    after = _rule("#syncToast button::after", SYNC)
+    after = _rule("#syncToast button:not(.mb-notify-x)::after", SYNC)
     assert _decl(after, "inset") == "-8px -4px"
 
 

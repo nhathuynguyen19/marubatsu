@@ -13,7 +13,7 @@ def test_logout_dropdown_immediate_feedback_and_error_restore():
         "aria-busy",
         "aria-live=\"polite\"",
         "setAttribute('role', error ? 'alert' : 'status')",
-        "Không đăng xuất được. Vui lòng thử lại.",
+        "Chưa đăng xuất được · thử lại",
         "logoutBusy",
         "throwOnError",
     ]:

@@ -85,7 +85,7 @@
   .mini-grade--known { border-color:#86EFAC; } .mini-grade--forgotten { border-color:#D8B4FE; }
   .mini-grade[aria-pressed="true"] { background:#EEF2F8; border-color:#2F4B7C; }
   .dark .mini-grade[aria-pressed="true"] { background:#26344D; }
-  .mini-toast { margin-top:10px; border-radius:11px; background:#EEF2F8; color:#243A61; font-size:13px; line-height:1.55; padding:9px 12px; }
+  .mini-toast { position:relative; margin-top:10px; border-radius:11px; background:#EEF2F8; color:#243A61; font-size:13px; line-height:1.45; min-height:36px; padding:7px 46px 7px 12px; display:flex; align-items:center; box-sizing:border-box; }
   .dark .mini-toast { background:#26344D; color:#DCE7F5; }
   .mini-actions { display:flex; gap:8px; margin-top:12px; }
   .mini-btn { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
@@ -153,7 +153,7 @@
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalMeaning" class="text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
-    <p id="copyToast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none">Đã sao chép</p>
+    <p id="copyToast" data-notify-dismissible role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none">Đã sao chép</p>
     <div class="flex gap-2 mt-4">
       <button id="wordModalSpeak" type="button" class="inline-flex items-center gap-2 rounded-full bg-[#2F4B7C] text-white px-4 py-2 text-sm font-semibold hover:brightness-110">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -222,7 +222,7 @@
     </div>
     <p id="miniGradeNote" class="mini-note">Chấm ở đây <b>ghi tiến độ thật</b> như thẻ học chính (FSRS), đóng modal là nhãn trạng thái ở danh sách Tra cứu cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b> đúng luật hiện hành.</p>
     <p id="miniGuestNote" class="mini-note hidden">Bạn đang học với tư cách <b>khách</b>: chấm vẫn ghi tiến độ <b>lưu trên máy này</b> như trang Học hiện tại. Đăng nhập để đồng bộ sang máy khác.</p>
-    <p id="miniToast" role="status" aria-live="polite" class="mini-toast hidden"></p>
+    <p id="miniToast" data-notify-dismissible role="status" aria-live="polite" class="mini-toast hidden"></p>
     <div class="mini-actions">
       <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ<small>có luyện viết + hàng đợi, ép đúng từ này</small></button>
       <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
@@ -896,7 +896,18 @@
   function showCopyToast(){
     var toast = document.getElementById('copyToast');
     if (!toast) return;
-    toast.classList.remove('hidden');
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(toast);
+      window.MarubatsuNotify.enhance(toast, {
+        pill: true, label: 'đã sao chép',
+        onDismiss: function () {
+          clearTimeout(copyToastTimer);
+          toast.classList.add('hidden');
+        }
+      });
+    } else {
+      toast.classList.remove('hidden');
+    }
     clearTimeout(copyToastTimer);
     copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
   }
@@ -1372,15 +1383,19 @@
     });
     var toast = document.getElementById('miniToast');
     var repsMsg = entry.mastery_level === 'forgotten'
-      ? 'Quên: lượt thuộc đặt lại 0, biểu đồ giữ nguyên quá khứ và tính lại lịch ôn.'
+      ? 'Lượt thuộc về 0 · lịch tính lại.'
       : (before && entry.reps > (before.reps || 0)
-          ? 'Lượt thuộc +1 → ' + entry.reps + '.'
-          : 'Lượt thuộc giữ nguyên ' + entry.reps +
-            (entry.schedule_unchanged ? ', lịch ôn không kéo dài.' : '.'));
-    toast.innerHTML = '✓ Đã ghi tiến độ: <b>' +
-      miniStatusOf(entry).label + '</b>. ' + repsMsg +
-      ' Đóng modal sẽ về đúng dòng, nhãn trạng thái đã đổi theo.';
-    toast.classList.remove('hidden');
+          ? 'Lượt thuộc → ' + entry.reps + '.'
+          : 'Lượt thuộc giữ ' + entry.reps +
+            (entry.schedule_unchanged ? ' · lịch không kéo dài.' : '.'));
+    toast.innerHTML = '✓ Đã ghi: <b>' +
+      miniStatusOf(entry).label + '</b>. ' + repsMsg;
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(toast);
+      window.MarubatsuNotify.enhance(toast, { label: 'đã ghi tiến độ' });
+    } else {
+      toast.classList.remove('hidden');
+    }
     miniGraded = true;
     renderMini();
   }

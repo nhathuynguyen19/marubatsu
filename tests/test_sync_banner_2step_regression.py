@@ -378,7 +378,7 @@ def test_network_fail_merge_keeps_pending_and_data():
     r = _run("merge-netfail")
     assert r["afterFail"]["modalOpen"] is False
     assert r["afterFail"]["toastRetry"] is True
-    assert "Chưa đồng bộ được" in r["afterFail"]["toastText"]
+    assert "Chưa đồng bộ · dữ liệu còn" in r["afterFail"]["toastText"]
     assert r["afterFail"]["confirmed"]
     assert r["afterFail"]["gradeKeys"] == ["w:1", "w:2"]
     assert r["afterLater"]["pending"] is None  # da xac nhan, khong hoi lai
