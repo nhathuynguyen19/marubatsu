@@ -136,14 +136,14 @@
      Bước 1: hậu quả mất vĩnh viễn + "Để sau".
      Bước 2: nhập lại mật khẩu → DELETE /auth/me. -->
 <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-  <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] shadow-xl p-5 md:p-6" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div id="deleteDialog" class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] shadow-xl p-5 md:p-6" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteStep1Desc">
     <div class="flex items-start justify-between gap-3">
       <h3 id="deleteModalTitle" class="text-lg font-bold text-red-600 dark:text-red-400">Xóa tài khoản</h3>
-      <button id="deleteModalClose" type="button" class="text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white text-xl leading-none" aria-label="Đóng">×</button>
+      <button id="deleteModalClose" type="button" style="width:44px;height:44px;flex:0 0 44px" class="h-11 -mr-2 -mt-2 inline-flex items-center justify-center rounded-full text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 text-xl leading-none" aria-label="Đóng">×</button>
     </div>
     <!-- Bước 1: hậu quả -->
     <div id="deleteStep1">
-      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Xóa tài khoản sẽ <strong>mất vĩnh viễn</strong> và <strong>không khôi phục được</strong>:</p>
+      <p id="deleteStep1Desc" class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Xóa tài khoản sẽ <strong>mất vĩnh viễn</strong> và <strong>không khôi phục được</strong>:</p>
       <ul class="list-disc list-inside text-sm text-[#374151] dark:text-[#D1D5DB] mt-2 space-y-1">
         <li>Tài khoản của bạn (tên, email)</li>
         <li>Toàn bộ từ tự tạo của bạn</li>
@@ -152,19 +152,19 @@
       <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-2">Email của bạn sẽ được giải phóng, có thể đăng ký lại bằng email này sau đó.</p>
       <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">Tiến độ học chỉ lưu trên máy này (chưa đồng bộ) sẽ không bị ảnh hưởng.</p>
       <div class="flex flex-wrap gap-2.5 mt-4">
-        <button id="deleteContinueBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Tôi hiểu, tiếp tục xóa</button>
-        <button id="deleteLaterBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Để sau</button>
+        <button id="deleteContinueBtn" type="button" class="h-11 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Tôi hiểu, tiếp tục xóa</button>
+        <button id="deleteLaterBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Để sau</button>
       </div>
     </div>
     <!-- Bước 2: nhập lại mật khẩu -->
     <div id="deleteStep2" class="hidden">
-      <p class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để xác nhận, vui lòng nhập lại mật khẩu của bạn. Tài khoản sẽ bị xóa ngay sau khi bạn bấm "Xóa tài khoản của tôi".</p>
+      <p id="deleteStep2Desc" class="text-sm text-[#374151] dark:text-[#D1D5DB] mt-3">Để xác nhận, vui lòng nhập lại mật khẩu của bạn. Tài khoản sẽ bị xóa ngay sau khi bạn bấm "Xóa tài khoản của tôi".</p>
       <label for="deletePassword" class="block text-sm font-semibold mt-3">Mật khẩu</label>
-      <input id="deletePassword" type="password" autocomplete="current-password" class="mt-1 w-full h-11 px-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#262626] text-sm" placeholder="Nhập mật khẩu của bạn" />
-      <p id="deleteError" class="hidden text-sm text-red-600 dark:text-red-400 mt-2"></p>
+      <input id="deletePassword" type="password" autocomplete="current-password" aria-describedby="deleteError" aria-invalid="false" class="mt-1 w-full h-11 px-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#262626] text-base md:text-sm" placeholder="Nhập mật khẩu của bạn" />
+      <p id="deleteError" role="alert" aria-live="assertive" class="hidden text-sm text-red-600 dark:text-red-400 mt-2"></p>
       <div class="flex flex-wrap gap-2.5 mt-4">
-        <button id="deleteConfirmBtn" type="button" class="h-10 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Xóa tài khoản của tôi</button>
-        <button id="deleteBackBtn" type="button" class="h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Quay lại</button>
+        <button id="deleteConfirmBtn" type="button" class="h-11 px-4 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Xóa tài khoản của tôi</button>
+        <button id="deleteBackBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Quay lại</button>
       </div>
     </div>
   </div>
@@ -565,18 +565,60 @@ document.addEventListener('DOMContentLoaded', function () {
   var delPw = document.getElementById('deletePassword');
   var delErr = document.getElementById('deleteError');
   var delConfirm = document.getElementById('deleteConfirmBtn');
-  function openDeleteModal() {
-    delStep2.classList.add('hidden');
-    delStep1.classList.remove('hidden');
+  var delDialog = document.getElementById('deleteDialog');
+  var deleteReturnFocus = null;
+  var deletePreviousOverflow = '';
+  function clearDeleteErr() {
     delErr.classList.add('hidden');
     delErr.textContent = '';
+    delPw.setAttribute('aria-invalid', 'false');
+  }
+  function openDeleteModal() {
+    deleteReturnFocus = document.activeElement;
+    deletePreviousOverflow = document.body.style.overflow;
+    delStep2.classList.add('hidden');
+    delStep1.classList.remove('hidden');
+    delDialog.setAttribute('aria-describedby', 'deleteStep1Desc');
+    clearDeleteErr();
     delPw.value = '';
     delModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('deleteLaterBtn').focus();
   }
-  function closeDeleteModal() { delModal.classList.add('hidden'); }
+  function closeDeleteModal() {
+    if (delConfirm.disabled) return;
+    delModal.classList.add('hidden');
+    document.body.style.overflow = deletePreviousOverflow;
+    delPw.value = '';
+    clearDeleteErr();
+    if (deleteReturnFocus && document.contains(deleteReturnFocus)) {
+      deleteReturnFocus.focus();
+    }
+    deleteReturnFocus = null;
+  }
   function showDeleteErr(msg) {
     delErr.textContent = msg;
     delErr.classList.remove('hidden');
+    delPw.setAttribute('aria-invalid', 'true');
+    delPw.focus();
+  }
+  function trapDeleteModalTab(e) {
+    var focusable = Array.prototype.slice.call(
+      delDialog.querySelectorAll('button:not([disabled]), input:not([disabled])')
+    ).filter(function (el) { return el.getClientRects().length > 0; });
+    if (!focusable.length) return;
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    } else if (focusable.indexOf(document.activeElement) === -1) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
   }
   delBtn.addEventListener('click', openDeleteModal);
   document.getElementById('deleteModalClose').addEventListener('click', closeDeleteModal);
@@ -584,18 +626,23 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('deleteContinueBtn').addEventListener('click', function () {
     delStep1.classList.add('hidden');
     delStep2.classList.remove('hidden');
+    delDialog.setAttribute('aria-describedby', 'deleteStep2Desc');
     delPw.focus();
   });
   document.getElementById('deleteBackBtn').addEventListener('click', function () {
     delStep2.classList.add('hidden');
     delStep1.classList.remove('hidden');
-    delErr.classList.add('hidden');
+    delDialog.setAttribute('aria-describedby', 'deleteStep1Desc');
+    clearDeleteErr();
+    document.getElementById('deleteContinueBtn').focus();
   });
   delModal.addEventListener('click', function (e) { if (e.target === delModal) closeDeleteModal(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !delModal.classList.contains('hidden')) closeDeleteModal();
+    if (delModal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeDeleteModal();
+    else if (e.key === 'Tab') trapDeleteModalTab(e);
   });
-  delPw.addEventListener('input', function () { delErr.classList.add('hidden'); });
+  delPw.addEventListener('input', clearDeleteErr);
   delPw.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); delConfirm.click(); }
   });
