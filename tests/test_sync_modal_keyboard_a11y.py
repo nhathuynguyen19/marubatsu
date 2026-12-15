@@ -30,10 +30,15 @@ def test_describedby_per_step_and_touch_targets():
     assert SYNC.count('desc.id = "syncModalDesc"') >= 2
     assert 'danger.id = "syncModalDanger"' in SYNC
     assert 'setAttribute("aria-describedby", "syncModalDanger")' in SYNC
-    # Nut link De sau/Dang xuat va Thu lai toast >= 44px.
+    # Nut link De sau/Dang xuat >= 44px. Nut Thu lai toast la vien
+    # thuoc nho 28px theo phan hoi Chu tich 20:42, vung cham mo rong
+    # vo hinh ::after -8px tren/duoi thanh 44px.
     assert "#syncModalCard .sm-link{display:block;width:100%" in SYNC
     assert "min-height:44px" in SYNC.split("#syncModalCard .sm-link")[1].split("}")[0]
-    assert "min-height:44px" in SYNC.split("#syncToast button")[1].split("}")[0]
+    retry = SYNC.split("#syncToast button{")[1].split("}")[0]
+    assert "height:28px" in retry and "white-space:nowrap" in retry
+    assert "#syncToast button::after" in SYNC
+    assert "inset:-8px -4px" in SYNC.split("#syncToast button::after")[1].split("}")[0]
     # Generated hash file cung chua ban sua (rebuild dung thu tu).
     gen = list((ROOT / "frontend/assets").glob("sync-modal.*.js"))
     assert gen, "thieu generated sync-modal hash"

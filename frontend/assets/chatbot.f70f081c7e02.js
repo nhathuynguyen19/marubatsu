@@ -5389,7 +5389,8 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);background:transparent;color:var(--mb-accent);font-size:11px;font-weight:700;line-height:1;cursor:pointer}
 .mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}
 .mb-outside-label{display:inline-flex;margin-top:2px}
-.mb-retry{margin-top:8px;min-height:44px}
+#mbChatPanel .mb-retry{position:relative;margin-top:8px;height:28px;min-height:28px;padding:3px 11px;font-size:11px;font-weight:500;line-height:1.2;border-radius:999px;white-space:nowrap;flex:none;width:max-content;max-width:100%}
+#mbChatPanel .mb-retry::after{content:"";position:absolute;inset:-8px -4px}
 .mb-provider-error{margin:0}
 .mb-chat-optin{width:100%}
 .mb-settings .mb-btn{width:100%;margin-top:8px}

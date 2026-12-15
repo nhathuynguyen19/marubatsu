@@ -1325,7 +1325,7 @@
 <script src="assets/sw-register.0d51f7fe544b.js" defer></script>
 <script src="assets/pull-refresh.d80be9ffa44c.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.a5ca2769c0ad.js" defer></script>
+<script src="assets/chatbot.f70f081c7e02.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -2580,7 +2580,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.0c0063a0c715.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.627914424a7c.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -6447,19 +6447,35 @@
     box.setAttribute("role", "status");
     box.style.position = "fixed"; box.style.left = "50%"; box.style.bottom = "20px";
     box.style.transform = "translateX(-50%)"; box.style.zIndex = "90";
+    box.style.width = "max-content";
     box.style.maxWidth = "calc(100vw - 32px)"; box.style.boxSizing = "border-box";
     box.style.background = "#111827"; box.style.color = "#fff";
-    box.style.borderRadius = "12px"; box.style.padding = "10px 14px";
-    box.style.fontSize = "14px"; box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
-    box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "10px";
+    box.style.borderRadius = "18px"; box.style.padding = "8px 10px";
+    box.style.fontSize = "12.5px"; box.style.lineHeight = "1.35";
+    box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
+    box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "8px";
     var text = el("span", "");
     text.id = "loadNoticeText";
+    text.style.flex = "1 1 auto"; text.style.minWidth = "0";
+    text.style.overflowWrap = "anywhere";
     var btn = el("button", "");
     btn.id = "loadRetryBtn"; btn.setAttribute("type", "button");
     btn.textContent = "Thử lại";
+    btn.style.position = "relative"; btn.style.flex = "0 0 auto";
+    btn.style.width = "max-content"; btn.style.height = "28px";
+    btn.style.minHeight = "28px"; btn.style.whiteSpace = "nowrap";
     btn.style.background = "#fff"; btn.style.color = "#111827";
     btn.style.border = "0"; btn.style.borderRadius = "999px";
-    btn.style.padding = "4px 12px"; btn.style.fontWeight = "700"; btn.style.cursor = "pointer";
+    btn.style.padding = "3px 11px"; btn.style.fontSize = "11px";
+    btn.style.fontWeight = "600"; btn.style.lineHeight = "1.2";
+    btn.style.cursor = "pointer";
+    if (!document.getElementById("loadNoticeStyle")) {
+      var noticeStyle = el("style", "");
+      noticeStyle.id = "loadNoticeStyle";
+      noticeStyle.textContent =
+        '#loadRetryBtn::after{content:"";position:absolute;inset:-8px -4px}';
+      document.head.appendChild(noticeStyle);
+    }
     btn.addEventListener("click", function () {
       if (studyRenderVisible()) { markFirstRenderDone(); hideLoadNotice(); return; }
       hideLoadNotice();
@@ -7661,7 +7677,7 @@
 <script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
 <script src="assets/kanji-modal.db70e9968d6c.js" defer></script>
-<script src="assets/sync-modal.0c0063a0c715.js" defer></script>
+<script src="assets/sync-modal.627914424a7c.js" defer></script>
 <script src="assets/auth.9c779cec804c.js" defer></script>
 <script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 </body>
