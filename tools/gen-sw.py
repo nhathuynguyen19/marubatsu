@@ -33,23 +33,34 @@ fonts = sorted('assets/fonts/' + os.path.basename(p) for p in glob.glob(FE + '/a
                if not re.search(r'\.[0-9a-f]{12}\.woff2$', p)
                and not os.path.basename(p).startswith('studyfont-'))
 data = sorted('assets/data/' + os.path.basename(p) for p in glob.glob(FE + '/assets/data/*.json'))
-shell = [
-    '/', '/study', '/grammar', '/foundations',
-    '/lookup', '/add-words', '/kana', '/chatbot', '/kanji', '/ranking',
-    '/login', '/register', '/forgot-password', '/reset-password',
-    '/verify-email', '/profile', '/admin', '/privacy-policy',
-    '/terms-of-use', '/gioi-thieu', '/404.html',
+# Giam precache #367 (12/12): install chi tai SHELL_CRITICAL (vo +
+# Hoc/Tra cuu) de SW activated/controller som; font/data/route phu vao
+# SHELL_DEFERRED, warm nen sau activate theo lo. Truoc day addAll toan
+# bo (~193 muc gom font/data) mat ~20s, tat mang trong luc installing
+# la trang loi trinh duyet. Tap muc giu nguyen tap SHELL cua main,
+# chi tach critical/deferred (+ search/speak loi Hoc/Tra cuu nhu #367).
+shell_critical = [
+    '/', '/study', '/lookup',
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
-    'assets/sync-modal.js',
-    'assets/sw-register.js', 'assets/pull-refresh.js', 'assets/chatbot.js',
+    'assets/sync-modal.js', 'assets/search.js', 'assets/speak.js',
+    'assets/sw-register.js', 'assets/pull-refresh.js',
+    'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png', 'favicon.ico',
     'content-only/home.html', 'content-only/study.html',
+    'content-only/lookup.html',
+]
+shell_deferred = [
+    '/grammar', '/foundations', '/add-words', '/kana', '/chatbot',
+    '/kanji', '/ranking',
+    '/login', '/register', '/forgot-password', '/reset-password',
+    '/verify-email', '/profile', '/admin', '/privacy-policy',
+    '/terms-of-use', '/gioi-thieu', '/404.html',
     'content-only/grammar.html', 'content-only/foundations.html',
     'content-only/kanji.html', 'content-only/ranking.html',
-    'content-only/lookup.html', 'content-only/add-words.html',
-    'content-only/kana.html', 'content-only/admin.html', 'content-only/chatbot.html',
+    'content-only/add-words.html', 'content-only/kana.html',
+    'content-only/admin.html', 'content-only/chatbot.html',
     'content-only/profile.html',
     'assets/img/icon-marubatsu-192.png',
     'assets/img/icon-marubatsu-512.png',
@@ -60,15 +71,24 @@ shell = [
     'assets/img/chatbot-mascot-working-front.png',
 ] + fonts + data
 # addAll() TU CHOI ca danh sach neu co URL trung nhau ('./' va '/' la mot) —
-# phai dam bao khong co trung lap.
+# phai dam bao khong co trung lap trong tung danh sach va giua hai danh sach.
 # Doi ten asset JS/CSS/font sang ten co hash (neu co manifest).
-shell = [hash_asset(s) for s in shell]
-assert len(set(shell)) == len(shell), 'SHELL co URL trung: %s' % [s for s in shell if shell.count(s) > 1]
+shell_critical = [hash_asset(s) for s in shell_critical]
+shell_deferred = [hash_asset(s) for s in shell_deferred]
+assert len(shell_critical) <= 35, 'SHELL_CRITICAL qua 35 muc: %d' % len(shell_critical)
+assert len(set(shell_critical)) == len(shell_critical), 'CRITICAL trung URL'
+assert len(set(shell_deferred)) == len(shell_deferred), 'DEFERRED trung URL'
+assert not set(shell_critical) & set(shell_deferred), 'CRITICAL/DEFERRED trung nhau'
+assert not any('.woff2' in s or 'assets/data/' in s for s in shell_critical), \
+    'font/data phai o DEFERRED, khong o CRITICAL'
 
-items = ',\n    '.join("'%s'" % s for s in shell)
+critical_items = ',\n    '.join("'%s'" % s for s in shell_critical)
+deferred_items = ',\n    '.join("'%s'" % s for s in shell_deferred)
 sw = """/* Marubatsu — Service Worker (che do offline).
  * Sinh boi tools/gen-sw.py — sua file goc o do, khong sua truc tiep file nay.
- * - Cai dat: tai truoc (precache) toan bo vo trang (6 trang + CSS + font + JS + anh + du lieu du phong).
+ * - Cai dat: chi precache SHELL_CRITICAL (vo + Hoc/Tra cuu + CSS/JS loi + icon)
+ *   de activated/controller som; font/data/route phu (SHELL_DEFERRED) warm nen
+ *   sau activate theo lo concurrency 5, loi tung muc khong lam hong install.
  * - Moi lan mo trang (navigation): lay /__manifest tu server (SHA-256 tung file),
  *   so voi ban manifest da luu; file nao doi thi tai lai (cache:'reload') truoc khi
  *   tra trang — de nguoi dung luon thay ban moi nhat, khong ket ban cu.
@@ -176,7 +196,10 @@ function serveHtmlLong(path, isNavigate) {
     });
   });
 }
-var SHELL = [
+var SHELL_CRITICAL = [
+    %s
+];
+var SHELL_DEFERRED = [
     %s
 ];
 
@@ -210,7 +233,7 @@ self.addEventListener('install', function (event) {
         // lam hong ca install nhu addAll atomic — trang van co vo offline.
         // HTML da co trong long cache thi bo qua (0 GET), chua co thi tai
         // vao CACHE roi chep sang long cache.
-        return Promise.allSettled(SHELL.map(function (u) {
+        return Promise.allSettled(SHELL_CRITICAL.map(function (u) {
           var path = u.charAt(0) === '/' ? u : '/' + u;
           if (!isHtmlLongPath(path) ||
               KANA_LONG_PATHS.indexOf(path) !== -1) return c.add(u);
@@ -224,7 +247,7 @@ self.addEventListener('install', function (event) {
             });
           });
         })).then(function () {
-          /* Gieo manifest da luu: asset + HTML vua precache tuoi
+          /* Gieo manifest da luu: asset + HTML critical vua precache tuoi
            * ghi SHA moi; HTML khac giu SHA cu (neu co) de checkManifest
            * lan reload sau chi tai dung file doi/thieu, khong tai lai
            * toan bo. Manifest loi/mat mang thi giu ban cu da chep. */
@@ -275,6 +298,55 @@ self.addEventListener('install', function (event) {
   );
 });
 
+// Warm SHELL_DEFERRED sau activate: theo lo concurrency 5, bo qua muc da
+// co trong cache (vd font da tai runtime), loi tung muc thi bo qua de lan
+// mo sau warm tiep. Khong chan controller: claim truoc, warm sau.
+// Muc Bang chu cai warm xong chep sang cache lau dai rieng.
+function warmDeferred() {
+  return caches.open(CACHE).then(function (c) {
+    var queue = SHELL_CRITICAL.concat(SHELL_DEFERRED);
+    function worker() {
+      var u = queue.shift();
+      if (!u) return Promise.resolve();
+      var path = u.charAt(0) === '/' ? u : '/' + u;
+      var isKanaLong = KANA_LONG_PATHS.indexOf(path) !== -1;
+      var check = isKanaLong
+        ? caches.open(LONG_CACHE).then(function (lc) { return lc.match(path); })
+        : (isHtmlLongPath(path)
+          ? caches.open(HTML_LONG_CACHE).then(function (lc) {
+              return lc.match(path).then(function (hit) {
+                return hit || c.match(u);
+              });
+            })
+          : c.match(u));
+      return check.then(function (hit) {
+        if (hit) return null;
+        return c.add(u).then(function () {
+          if (!isKanaLong && !isHtmlLongPath(path)) return null;
+          return c.match(u).then(function (fresh) {
+            if (!fresh) return null;
+            var target = isKanaLong ? LONG_CACHE : HTML_LONG_CACHE;
+            return caches.open(target).then(function (lc) {
+              return lc.put(path, fresh);
+            });
+          });
+        });
+      }).catch(function () {}).then(worker);
+    }
+    var workers = [];
+    for (var i = 0; i < 5; i++) workers.push(worker());
+    return Promise.all(workers);
+  }).catch(function () {});
+}
+
+// Lan mo sau / khi co mang lai: warm tiep muc con thieu (deferred loi
+// luc mat mang khong ket mai toi ban SW sau). sw-register gui message
+// nay khi trang tai xong va khi su kien online.
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'marubatsu-warm-offline') {
+    event.waitUntil(warmDeferred());
+  }
+});
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
@@ -282,6 +354,7 @@ self.addEventListener('activate', function (event) {
       return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LONG_CACHE && k !== HTML_LONG_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () { return warmDeferred(); })
   );
 });
 
@@ -633,6 +706,6 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
-""" % (CACHE, items)
+""" % (CACHE, critical_items, deferred_items)
 open(FE + '/sw.js', 'w', encoding='utf-8').write(sw)
-print('da sinh sw.js, precache %d file' % len(shell))
+print('da sinh sw.js, critical %d + deferred %d file' % (len(shell_critical), len(shell_deferred)))

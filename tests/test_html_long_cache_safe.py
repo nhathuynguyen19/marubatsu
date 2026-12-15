@@ -82,10 +82,13 @@ def test_install_copy_unchanged_html_no_get():
     # tai dung file doi o reload sau (khong ket ban cu).
     assert "fetchedFreshHtml[path] = true;" in install
     assert "var shellFresh = path && fetchedFreshHtml[path];" in install
-    # Ban port len main giu mot SHELL duy nhat, khong gop precache
-    # critical/deferred + warm cua #367 (packet rieng).
-    assert "SHELL_CRITICAL" not in gen
-    assert "warmDeferred" not in gen
+    # #367 gop tren nen #590: install chi precache SHELL_CRITICAL,
+    # SHELL_DEFERRED warm nen sau activate; long cache/manifest seeding
+    # cua #590 giu nguyen (assert o tren).
+    assert "SHELL_CRITICAL.map" in install
+    assert "SHELL_DEFERRED.map" not in install
+    assert "function warmDeferred" in gen
+    assert "marubatsu-warm-offline" in gen
 
 
 def test_bypass_and_unknown_navigation_not_cached():

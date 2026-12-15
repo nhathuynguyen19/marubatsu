@@ -30,7 +30,7 @@ def test_sw_content_only_cache_first_no_background_fetch():
     # serveHtmlLong: long cache truoc, CACHE sau, ca hai thieu moi fetch,
     # khong fetch nen song song voi hit.
     gen = read("tools/gen-sw.py")
-    fn = gen[gen.index("function serveHtmlLong"):gen.index("var SHELL = [")]
+    fn = gen[gen.index("function serveHtmlLong"):gen.index("var SHELL_CRITICAL = [")]
     assert fn.index("lc.match(path)") < fn.index("caches.match(path)")
     assert fn.index("caches.match(path)") < fn.index("fetch(path)")
     assert fn.count("fetch(path)") == 1
