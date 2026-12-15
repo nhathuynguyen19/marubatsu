@@ -421,7 +421,7 @@
       <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
       <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần, chạm ngưỡng nhớ 90% là đến hạn ôn, ôn xong bật lại 100% rồi giãn dần"></div>
       <p id="miniCurveNote" class="mini-note"></p>
-      <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
+      <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên lượt thuộc và lịch ôn</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
     </div>
 
     <div id="miniWord" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: chạm để lật xem cách đọc và nghĩa">
@@ -488,7 +488,7 @@
 </div>
 
 <script src="assets/search.6e4edc983b38.js"></script>
-<script src="assets/fsrs-grade.6ba60b0d512d.js" defer></script>
+<script src="assets/fsrs-grade.e851dc361c7e.js" defer></script>
 <script src="assets/speak.e8d84129ee9a.js"></script>
 <script>
 (function(){
@@ -1441,7 +1441,8 @@
       ? 'Quên: lượt thuộc đặt lại 0, biểu đồ giữ nguyên quá khứ và tính lại lịch ôn.'
       : (before && entry.reps > (before.reps || 0)
           ? 'Lượt thuộc +1 → ' + entry.reps + '.'
-          : 'Lượt thuộc giữ nguyên ' + entry.reps + '.');
+          : 'Lượt thuộc giữ nguyên ' + entry.reps +
+            (entry.schedule_unchanged ? ', lịch ôn không kéo dài.' : '.'));
     toast.innerHTML = '✓ Đã ghi tiến độ: <b>' +
       miniStatusOf(entry).label + '</b>. ' + repsMsg +
       ' Đóng modal sẽ về đúng dòng, nhãn trạng thái đã đổi theo.';
