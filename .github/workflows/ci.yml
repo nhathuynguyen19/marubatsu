@@ -40,7 +40,7 @@ jobs:
           tests/test_sync_custom_nfc.py
           tests/test_word_by_pair_nfc.py
           tests/test_character_lookup_nfc.py
-          tests/test_course_code_lookup.py
+          tests/test_course_code_lookup.py tests/test_email_nfc.py
           tests/test_ranking_retention.py
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py
