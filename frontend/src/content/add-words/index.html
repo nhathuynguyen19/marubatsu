@@ -740,7 +740,7 @@
     inMeaning.value = e.meaning || '';
     setStatus('Đã đưa từ lên lại phần viết — chỉnh xong nhấn Enter để lưu lại.');
     inWord.focus();
-    inWord.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inWord.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'center' });
   });
   document.getElementById('saveErrorDelete').addEventListener('click', function () {
     if (!saveErrorRow) { closeSaveErrorModal(); return; }
@@ -1251,7 +1251,7 @@
     else b.addEventListener('click', function () {
       currentPage = page;
       applyFilters();
-      savedList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      savedList.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
     });
     return b;
   }

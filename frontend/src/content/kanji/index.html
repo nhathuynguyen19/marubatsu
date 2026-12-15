@@ -322,7 +322,7 @@
     currentPage = Math.min(Math.max(1, page), totalPages);
     render();
     var section = list.closest('section');
-    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (section) section.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
   }
   function renderPagination(totalRows, totalPages, start, end) {
     var show = dataLoaded && totalRows > 0;

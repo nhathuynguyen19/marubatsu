@@ -367,8 +367,13 @@
       path.setAttribute('stroke-linejoin', 'round');
       path.setAttribute('pathLength', '1');
       path.style.strokeDasharray = '1';
-      path.style.strokeDashoffset = '1';
-      path.style.transition = 'stroke-dashoffset 0.55s ease ' + (i * 0.6) + 's';
+      if (window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        path.style.strokeDashoffset = '0';
+      } else {
+        path.style.strokeDashoffset = '1';
+        path.style.transition = 'stroke-dashoffset 0.55s ease ' + (i * 0.6) + 's';
+      }
       svg.appendChild(path);
     });
     modalStrokeBox.appendChild(svg);

@@ -1731,7 +1731,7 @@
       change.addEventListener("click", function () {
         if (minimalMode) setMinimalMode(false);
         var shelf = $("bookshelfCard");
-        if (shelf) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (shelf) shelf.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "start" });
       });
     }
     var aa = $("fontAaBtn"), sheet = $("fontSheet");
@@ -7371,7 +7371,7 @@
       loadUserInteracted = true;
       if (minimalMode) setMinimalMode(false);
       var shelf = $("bookshelfCard");
-      if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "start" });
     });
     /* Đánh giá: cache trước, POST nền. Thuộc hiện nghĩa 900ms tự
      * chuyển rời hàng đợi; Chưa/Quên hiện đáp án 4s xếp cuối buổi,

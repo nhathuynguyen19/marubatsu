@@ -870,7 +870,7 @@
     else b.addEventListener('click', function(){
       currentPage = page;
       applyFilter();
-      list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      list.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
     });
     return b;
   }
