@@ -5,6 +5,7 @@ ba điểm vào, nhớ đã xem/bỏ qua trên máy, không ép người có ti�
 dialog a11y, không hứa tính năng bấm từng từ kana.
 """
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HOME = (ROOT / "frontend/src/content/home/index.html").read_text(encoding="utf-8")
@@ -25,12 +26,28 @@ def test_three_entry_points_position_b():
 
 
 def test_six_steps_content_no_kana_tap_promise():
-    for title in ("Ba loại chữ", "Vì sao kanji bấm được?", "Lật thẻ để xem đáp án",
+    for title in ("Ba loại chữ", "Chữ gạch vàng bấm được", "Lật thẻ để xem đáp án",
                   "Chấm mức nhớ của bạn", "“Đến hạn” là gì?", "Luyện viết từng chữ"):
         assert title in GUIDE
     assert "学校" in GUIDE and "がっこう" in GUIDE and "ガッコウ" in GUIDE
-    assert "chưa bấm riêng từng chữ kana" in GUIDE
     assert "FSRS" not in GUIDE
+
+
+def test_kanji_step_exact_approved_text():
+    """Chủ tịch duyệt nguyên văn 13:08 15/12/2026; bỏ thẻ HTML vẫn đúng chữ."""
+    segment = GUIDE.split('title: "Chữ gạch vàng bấm được"', 1)[1].split(
+        'title: "Lật thẻ để xem đáp án"', 1)[0]
+    visible = re.sub(r"<[^>]+>", "", segment.replace('\\"', '"'))
+    assert (
+        "学校 gồm 学 “học” và 校 “trường”. Mỗi chữ kanji có nghĩa riêng, "
+        "nên bạn bấm từng chữ để xem nghĩa, cách đọc và thứ tự nét."
+    ) in visible
+    assert (
+        "がっこう chỉ ghi lại âm đọc. Từng chữ kana không có nghĩa riêng "
+        "nên không bấm riêng; muốn xem nghĩa cả từ, bạn lật thẻ."
+    ) in visible
+    assert "Vì sao kanji bấm được?" not in GUIDE
+    assert "hiện chưa bấm riêng từng chữ kana" not in GUIDE
 
 
 def test_seen_skip_remembered_and_progress_not_forced():
