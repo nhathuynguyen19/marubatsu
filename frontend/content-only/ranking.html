@@ -244,7 +244,7 @@
     var main = u.username ? '@' + esc(u.username) : esc(u.name || '');
     if (u.is_me) main += ' <span class="rk-you">(bạn)</span>';
     var sub = (u.username && u.name)
-      ? '<span class="block text-xs font-normal text-gray-400 dark:text-gray-500 truncate">' + esc(u.name) + '</span>' : '';
+      ? '<span class="block text-xs font-normal text-gray-500 dark:text-gray-400 truncate">' + esc(u.name) + '</span>' : '';
     return '<span class="' + cls + '">' + main + sub + '</span>';
   }
   function statsHtml(u) {
