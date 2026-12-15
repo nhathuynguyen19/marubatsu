@@ -90,7 +90,7 @@ jobs:
           tests/test_study_reload_graded_return.py
           tests/test_study_request_dedupe_362_regression.py
           tests/test_due_fsrs_unified_regression.py tests/test_due_retrievability_unified.py tests/test_yobimasu_due_chart_filter_regression.py
-          tests/test_chart_now_due_alignment.py
+          tests/test_chart_now_due_alignment.py tests/test_sugu_unknown_due_filter_regression.py
           tests/test_home_guest_hero_a_regression.py
           tests/test_unknown_due_grade_label_regression.py
           tests/test_half_due_grade_label_regression.py
