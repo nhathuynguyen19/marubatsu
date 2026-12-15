@@ -34,6 +34,8 @@ class ErrorCode(StrEnum):
     CONFLICT = "conflict"
     GRADE_BEFORE_DUE = "grade_before_due"
     GRADE_ROLLBACK_CONFLICT = "grade_rollback_conflict"
+    STEP_UP_REQUIRED = "step_up_required"
+    CONFLICT = "conflict"
 
 
 ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -63,6 +65,8 @@ ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.CONFLICT: "Dữ liệu đã thay đổi — tải lại rồi thử lại.",
     ErrorCode.GRADE_BEFORE_DUE: "Chưa đến hạn ôn — chưa chấm lại được.",
     ErrorCode.GRADE_ROLLBACK_CONFLICT: "Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.",
+    ErrorCode.STEP_UP_REQUIRED: "Cần xác thực hai lớp để vào quản lý.",
+    ErrorCode.CONFLICT: "Dữ liệu đã thay đổi — tải lại rồi thử lại.",
 }
 
 # Reason nghiep vu duoc nang thanh code cho client (words service).
@@ -78,6 +82,8 @@ CLIENT_REASON_CODES: frozenset[str] = frozenset(
         ErrorCode.CONFLICT,
         ErrorCode.GRADE_BEFORE_DUE,
         ErrorCode.GRADE_ROLLBACK_CONFLICT,
+        ErrorCode.STEP_UP_REQUIRED,
+        ErrorCode.CONFLICT,
     }
 )
 

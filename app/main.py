@@ -38,6 +38,9 @@ from app.routers import (
     chatbot_prompt,
     feedback,
     foundations,
+    manager,
+    manager_alias,
+    manager_role_alias,
     ranking,
     study,
     sync,
@@ -180,6 +183,9 @@ app.include_router(sync.router)
 app.include_router(feedback.router)
 app.include_router(ranking.router)
 app.include_router(foundations.router)
+app.include_router(manager.router)
+app.include_router(manager_alias.router)
+app.include_router(manager_role_alias.router)
 from app.seo import create_seo_router
 
 app.include_router(create_seo_router())

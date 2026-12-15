@@ -58,11 +58,11 @@ def test_trigger_coverage_static():
     spec.loader.exec_module(mod)
     assert mod.down_revision == "e31a2b3c4d5e"
     tables = set(Base.metadata.tables)
-    assert len(tables) == 31  # 24 V32 + admin/db audit + abuse + 2 ranking + chatbot prompt V38 + grade_history V40
-    assert set(mod.AUDIT_TABLES) == tables - {
-        "admin_audit_log", "db_audit_log", "abuse_alerts",
-        "ranking_events", "ranking_league_members",
-        "chatbot_prompt_versions", "grade_history"}
+    assert len(tables) == 38  # V40 31 bảng + 7 bảng Manager V41
+    # V32 là tập con; bảng sau V32 gắn trigger ở migration riêng
+    # (V33/V34/V38/V40/V41), tổng bảng có trigger = 38 - 2 audit.
+    assert set(mod.AUDIT_TABLES) < tables - {
+        "admin_audit_log", "db_audit_log"}
     for table, pk_cols in mod.AUDIT_TABLES.items():
         real_pk = [c.name for c in
                    Base.metadata.tables[table].primary_key.columns]

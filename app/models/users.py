@@ -42,9 +42,9 @@ from .base import Base
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        # Đ15 sửa đổi: chỉ 2 vai trò user/admin; admin mặc định chỉ anh Huy.
+        # V41: một role chính user/manager/admin (Chủ tịch chốt 15/12).
         CheckConstraint(
-            "role IN ('user', 'admin')",
+            "role IN ('user', 'manager', 'admin')",
             name="ck_users_role",
         ),
         # V14: username duy nhất, không chữ hoa (Chủ tịch chốt
@@ -78,6 +78,10 @@ class User(Base):
         nullable=False,
         server_default=sa.text("'user'"),
         default="user",
+    )
+    # V41: optimistic locking chuyển role (hai Admin cùng thao tác).
+    role_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sa.text("1"), default=1
     )
     email_verified_at: Mapped[DateTime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -140,7 +144,8 @@ class User(Base):
         "UserStudyState", back_populates="user"
     )
     feedbacks: Mapped[list["Feedback"]] = relationship(
-        "Feedback", back_populates="user"
+        "Feedback", back_populates="user",
+        foreign_keys="Feedback.user_id",
     )
 
 

@@ -17,10 +17,10 @@ jobs:
         run: pip install -r requirements.txt pytest
       - name: Compile check
         run: python -m compileall app alembic
-      - name: Import models (31 tables)
+      - name: Import models (38 tables)
         run: >-
           python -c "from app.models import Base;
-          assert len(Base.metadata.tables) == 31, len(Base.metadata.tables)"
+          assert len(Base.metadata.tables) == 38, len(Base.metadata.tables)"
       - name: Import app
         run: >-
           python -c "from app.main import app;
@@ -107,6 +107,18 @@ jobs:
           tests/test_audit_api_spam_catalog_ranking.py
           tests/test_audit_api_spam_admin_manager.py
           tests/test_audit_api_spam_foundations_kho.py
+          tests/test_audit_retention_prune.py tests/test_db_audit_v32.py tests/test_manager_role_exact_sequence.py tests/test_manager_role_unit.py
+          tests/test_error_code_enum.py tests/test_error_codes.py
+          tests/test_error_leak.py tests/test_word_error_code.py
+          tests/test_payload_guard.py tests/test_heavy_queue.py
+          tests/test_request_timing.py
+          tests/test_auth.py tests/test_password_rules.py
+          tests/test_rate_limit.py tests/test_refresh401_grace.py
+          tests/test_refresh_expire_env.py tests/test_token_out_user.py
+          tests/test_username_change.py tests/test_username_old_account.py
+          tests/test_bcrypt11.py tests/test_mailer_config.py
+          tests/test_ssl_db.py tests/test_routers_auth_401_log.py
+          tests/test_catalog_full_grammar_examples.py
           tests/test_sync_full_cache_version.py
           tests/test_lookup_mini_modal_curve_regression.py tests/test_lookup_mini_modal_compact_regression.py
           tests/test_known_repeat_before_due_fsrs_regression.py

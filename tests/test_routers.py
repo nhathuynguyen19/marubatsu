@@ -16,6 +16,36 @@ from tests.conftest import solve_captcha, solve_captcha_v1
 from tests.world import TEST_SECRET_KEY, USER1, run, seed_basic, utc
 
 
+class _MgmtSessionStub:
+    """Phiên quản lý giả cho require_admin/feedback Manager."""
+
+    info = {}
+
+    def __init__(self, holder):
+        self._holder = holder
+
+    async def scalar(self, statement):
+        from datetime import datetime, timedelta, timezone
+        from app.models import ManagementSession
+        now = datetime.now(timezone.utc)
+        user = self._holder["user"]
+        return ManagementSession(
+            user_id=user.id, token_hash="x" * 64,
+            role_snapshot=user.role, last_step_up_at=now,
+            created_at=now, last_activity_at=now,
+            absolute_expires_at=now + timedelta(hours=8),
+        )
+
+    async def commit(self):
+        pass
+
+    async def refresh(self, row):
+        pass
+
+    def add(self, row):
+        pass
+
+
 def _app():
     """Import app lười — để fixture tích hợp Postgres được đặt
     DATABASE_URL trước khi app.config đọc settings lần đầu (xem
@@ -1177,7 +1207,14 @@ def feedback_client():
         return holder["user"]
 
     _app().dependency_overrides[_deps().get_current_user] = _current_user
+    _app().dependency_overrides[
+        _deps().get_current_user_fresh
+    ] = _current_user
+
+    from app.db import get_session as _get_session
+    _app().dependency_overrides[_get_session] = lambda: _MgmtSessionStub(holder)
     with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.cookies.set("marubatsu_management_session", "test-session")
         c.world = w
         c.user = user
         c.admin = admin
@@ -1348,7 +1385,24 @@ def admin_client():
     _app().dependency_overrides[_deps().get_catalog_service] = (
         lambda: w.catalog
     )
+    holder = {"user": user}
+
+    async def _current_user():
+        return holder["user"]
+
+    # require_admin thật kiểm role trong JWT và gọi get_current_user
+    # để chặn tài khoản khóa/xóa; ghi đè riêng bước đọc DB bằng user
+    # giả trong World, không ghi đè chính require_admin.
+    _app().dependency_overrides[_deps().get_current_user] = _current_user
+    _app().dependency_overrides[
+        _deps().get_current_user_fresh
+    ] = _current_user
+    from app.db import get_session as _get_session
+    _app().dependency_overrides[_get_session] = (
+        lambda: _MgmtSessionStub(holder)
+    )
     with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.cookies.set("marubatsu_management_session", "test-session")
         c.world = w
         c.user = user
         c.admin = admin

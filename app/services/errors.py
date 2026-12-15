@@ -87,6 +87,11 @@ class GradeRollbackConflictError(ConflictError):
 
     def __init__(self, message="Từ này đã được chấm ở máy khác."):
         super().__init__(message, reason="grade_rollback_conflict")
+class StepUpRequiredError(ForbiddenError):
+    """Chưa/hết phiên quản lý 2FA — HTTP 403 step_up_required."""
+
+    def __init__(self, message: str = "Cần xác thực hai lớp."):
+        super().__init__(message, reason="step_up_required")
 
 
 class RateLimitedError(ServiceError):

@@ -1156,8 +1156,11 @@ class FeedbackCreateIn(BaseModel):
 
 class FeedbackUpdateIn(BaseModel):
     # status khớp cột String(20); admin_reply Text trần như content.
+    # reply/is_resolved: alias UI Manager (#877).
     status: str | None = Field(default=None, max_length=20)
     admin_reply: str | None = Field(default=None, max_length=5000)
+    reply: str | None = Field(default=None, max_length=5000)
+    is_resolved: bool | None = None
 
 
 class FeedbackOut(_Out):
@@ -1170,5 +1173,7 @@ class FeedbackOut(_Out):
     context_type: str | None = None
     context_id: str | None = None
     admin_reply: str | None = None
+    reply_visibility: str | None = None
+    reply_withdrawn: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None

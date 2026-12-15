@@ -55,6 +55,7 @@ class FakeSession:
         self.commits = 0
         self.rollbacks = 0
         self._store = store
+        self.info: dict = {}
 
     async def commit(self) -> None:
         self.commits += 1
@@ -90,8 +91,15 @@ class FakeSession:
             raise
 
     async def execute(self, statement):
-        from sqlalchemy.sql.dml import Delete
+        from sqlalchemy.sql.dml import Delete, Update
 
+        # V41: thu hồi phiên quản lý/máy tin cậy/refresh bằng
+        # UPDATE revoked_at; fake không có các bảng đó thì no-op.
+        if isinstance(statement, Update) and statement.table.name in (
+            "management_sessions", "trusted_devices",
+            "refresh_tokens",
+        ):
+            return 0
         if self._store is None or not isinstance(statement, Delete):
             raise NotImplementedError(
                 "FakeSession.execute chỉ hỗ trợ DELETE theo user_id"
