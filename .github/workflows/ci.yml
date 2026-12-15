@@ -86,6 +86,7 @@ jobs:
           tests/test_sync_full_cache_version.py
           tests/test_lookup_mini_modal_curve_regression.py
           tests/test_study_reload_graded_return.py
+          tests/test_study_request_dedupe_362_regression.py
           tests/test_progress_stats_order_regression.py
           tests/test_study_card_klee_one_regression.py
           tests/test_klee_fout_next_preload_regression.py
