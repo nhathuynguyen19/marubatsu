@@ -845,11 +845,17 @@ class SyncPushProgressIn(BaseModel):
     # chỉ gộp tiến độ, không điểm (sync thường/custom vẫn 0 điểm).
     grade: Literal["again", "hard", "good"] | None = None
     client_event_id: str | None = Field(default=None, max_length=100)
+    # Nguồn chấm thật (thẻ học / modal mini Tra cứu) để lịch sử chấm
+    # ghi đúng nguồn; thiếu thì server ghi "sync" như cũ.
+    source: Literal["study_card", "lookup_mini_modal"] | None = None
 
     _mastery_clean = field_validator("mastery_level", mode="before")(
         classmethod(lambda cls, v: strip_enum(v))
     )
     _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_optional_enum(v))
+    )
+    _source_clean = field_validator("source", mode="before")(
         classmethod(lambda cls, v: strip_optional_enum(v))
     )
 

@@ -24,7 +24,11 @@ def test_study_actions_local_queue_only():
     # Cham: local + client_event_id + pending, khong POST grade.
     post = STUDY.split("function postGrade(w, gradeLabel)", 1)[1].split(
         "function selectedLessonsLoaded()", 1)[0]
-    assert "client_event_id" in post and "markPendingSync()" in post
+    # client_event_id nam trong module cham dung chung fsrs-grade.js
+    # (modal mini Tra cuu 15/12/2026); postGrade chi goi applyToCache.
+    assert "MarubatsuGrade.applyToCache" in post and "markPendingSync()" in post
+    fsrs = (ROOT / "frontend/assets/fsrs-grade.js").read_text(encoding="utf-8")
+    assert "client_event_id" in fsrs
     assert "authedApi" not in post and "isLoggedIn" not in post
     # PUT state: chi local + pending, khong PUT/flush/debounce.
     put = STUDY.split("function putStudyState()", 1)[1].split(

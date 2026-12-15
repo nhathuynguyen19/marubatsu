@@ -680,12 +680,17 @@ def test_known_before_due_does_not_increment_reps():
     Khoa localGradeResult khop backend: known + chua den han giu nguyen
     reps, trang thai van known; known da den han thi reps + 1.
     """
+    # Logic cham dung chung assets/fsrs-grade.js (modal mini Tra cuu
+    # 15/12/2026); trang Hoc delegating kem statsEntryDue cua minh.
     for f, s in _texts():
-        fn = s[s.index("function localGradeResult"):]
-        fn = fn[:fn.index("/* FSRS-5")]
-        assert 'reps = (existing.mastery_level === "known" && !statsEntryDue(existing))' in fn, f
-        assert "? existing.reps : existing.reps + 1;" in fn, f
-        assert 'mastery = "known";' in fn, f
+        assert "MarubatsuGrade.localGradeResult" in s, f
+        assert "statsEntryDue(existing)" in s, f
+    js = (ROOT / "frontend/assets/fsrs-grade.js").read_text(encoding="utf-8")
+    fn = js[js.index("function localGradeResult"):]
+    fn = fn[:fn.index("function fsrsD0")]
+    assert 'reps = (existing.mastery_level === "known" && !due)' in fn
+    assert "? existing.reps : existing.reps + 1;" in fn
+    assert 'mastery = "known";' in fn
 
 def test_known_due_grade_status_label():
     """Known den han hien "Den han" xanh troi A (Chu tich 14/12 20:32-20:33).
