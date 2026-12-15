@@ -24,30 +24,11 @@ def _load_build_pages():
 
 bp = _load_build_pages()
 
-EXPECTED_LAYOUT_SLOTS = {
-    "@@TITLE@@", "@@HEAD@@", "@@BODY_CLASS@@", "@@SIDEBAR@@",
-    "@@HEADER@@", "@@CONTENT@@", "@@FOOTER@@", "@@BOTTOMNAV@@",
-    "@@SCRIPTS@@",
-}
+EXPECTED_LAYOUT_BLOCKS = {"title", "head", "body_class", "content",
+                          "modals", "scripts"}
 KNOWN_SECTIONS = {"TITLE", "HEAD", "CONTENT", "MODALS", "SCRIPTS"}
 
 
-def _layout_and_partials():
-    layout = bp.read(os.path.join(bp.SRC, "layout.html"))
-    partials = {
-        name: bp.read(os.path.join(bp.PARTIALS, name + ".html")).strip("\n")
-        for name in ("sidebar", "header", "header-landing", "bottomnav",
-                     "footer", "feedback-modal")
-    }
-    # Modal Gop y tach partial: trang app gan sau sidebar nhu build-pages.
-    partials["sidebar"] = partials["sidebar"] + "\n\n" + partials["feedback-modal"]
-    return layout, partials
-
-
-def _layout_for(slug, layout):
-    if slug in bp.STANDALONE_PAGES:
-        return bp.read(os.path.join(bp.SRC, "layout-landing.html"))
-    return layout
 
 
 def test_pages_match_content_dirs():
@@ -63,8 +44,11 @@ def test_pages_match_content_dirs():
 
 
 def test_layout_slots_and_content_sections():
-    layout, _partials = _layout_and_partials()
-    assert set(re.findall(r"@@[A-Z_]+@@", layout)) == EXPECTED_LAYOUT_SLOTS
+    for name in ("layout.html", "layout-landing.html"):
+        layout = bp.read(os.path.join(bp.SRC, name))
+        assert set(re.findall(r"{% block (\w+) %}", layout)) == \
+            EXPECTED_LAYOUT_BLOCKS, name
+        assert "@@" not in layout, name
     for slug in bp.PAGES:
         text = bp.read(os.path.join(bp.CONTENT, slug, "index.html"))
         _params, text = bp.collect_params(text)
@@ -75,14 +59,13 @@ def test_layout_slots_and_content_sections():
 
 
 def test_generated_pages_equal_rebuild_from_src():
-    layout, partials = _layout_and_partials()
     for slug in sorted(bp.PAGES):
         out_name, _page_id = bp.PAGES[slug]
         generated = bp.read(os.path.join(bp.FE, out_name))
         assert generated.startswith(bp.HEADER), out_name
         assert not re.findall(r"@@[A-Z_]+@@", generated), out_name
         assert "@include:partials/" not in generated, out_name
-        assert bp.build_one(slug, _layout_for(slug, layout), partials) == generated, (
+        assert bp.build_one(slug) == generated, (
             "%s: generated lech src, chay lai hash-assets -> build-pages "
             "-> gen-sw" % out_name)
 

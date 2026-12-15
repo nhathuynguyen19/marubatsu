@@ -90,12 +90,12 @@ def test_orb_bubble_modal_sidebar_sessions_context():
 
 
 def test_mobile_tabbar_ranking_bubble_kana_in_study_menu():
-    assert 'href="/ranking" data-nav="ranking"' in BOTTOM
+    assert 'href="/ranking"' in BOTTOM and 'data-nav="ranking"' in BOTTOM
     assert 'data-nav="chatbot"' not in BOTTOM
     assert "mb-chat-tab" not in BOTTOM
     assert "mb-tab-new-badge" not in BOTTOM
     assert "mb-bubble-new-badge" in JS
-    assert 'href="/kana" data-nav="kana"' in BOTTOM
+    assert 'href="/kana"' in BOTTOM and 'data-nav="kana"' in BOTTOM
     assert "Bảng chữ cái" in BOTTOM
     # Mobile chatbot bottom sheet 84dvh tren tabbar.
     assert "height:84dvh" in JS
