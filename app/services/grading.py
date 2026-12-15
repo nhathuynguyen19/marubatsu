@@ -41,6 +41,7 @@ from .common import (
     Grade,
     MasteryLevel,
     ServiceBase,
+    is_alternating_grade_before_due,
     is_repeat_grade_before_due,
 )
 from .ranking import RankingRecorder, clean_client_event_id
@@ -352,6 +353,31 @@ class DefaultGradingService(ServiceBase):
                     at=marked_at,
                 )
             )
+            # BUG luân phiên 22:33-22:34 15/12/2026: Thuộc<->Quên,
+            # Chưa thuộc<->50-50 lật qua lật lại trước hạn cũng khóa
+            # như lặp cùng mức (backend là chốt, đọc grade_history
+            # của đúng user+từ; sửa nhầm lần đầu vẫn qua).
+            if (
+                not repeat_before_due
+                and existing is not None
+                and self._grade_history is not None
+            ):
+                recent = await self._grade_history.list_by_user(
+                    user_id, limit=20,
+                    word_id=word_id, custom_word_id=custom_word_id,
+                )
+                repeat_before_due = is_alternating_grade_before_due(
+                    mastery_level=existing.mastery_level,
+                    ever_known=existing.ever_known,
+                    last_marked_at=existing.last_marked_at,
+                    stability=existing.stability,
+                    grade=grade,
+                    at=marked_at,
+                    recent_transitions=[
+                        (h.graded_at, h.mastery_before, h.mastery_after)
+                        for h in recent
+                    ],
+                )
             if repeat_before_due:
                 mastery = existing.mastery_level
                 reps = existing.reps
