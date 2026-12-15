@@ -50,3 +50,66 @@ def test_jinja_env_strict_undefined_no_autoescape():
         raise AssertionError("StrictUndefined phai bao loi bien thieu")
     # HTML da soan san khong bi escape.
     assert env.from_string("{{ x }}").render(x="<b>a</b>") == "<b>a</b>"
+
+
+def test_stage2_layout_blocks_includes_no_slots():
+    for name in ("layout.html", "layout-landing.html"):
+        text = open(os.path.join(bp.SRC, name), encoding="utf-8").read()
+        assert "@@" not in text, name
+        for block in ("title", "head", "content", "scripts"):
+            assert "{%% block %s %%}" % block in text, (name, block)
+    layout = open(os.path.join(bp.SRC, "layout.html"), encoding="utf-8").read()
+    for partial in ("sidebar", "header", "footer", "bottomnav",
+                    "feedback-modal"):
+        assert '{%% include "partials/%s.html" %%}' % partial in layout
+    landing = open(os.path.join(bp.SRC, "layout-landing.html"),
+                   encoding="utf-8").read()
+    assert '{% include "partials/header-landing.html" %}' in landing
+    for name in ("sidebar", "bottomnav", "footer"):
+        text = open(os.path.join(bp.PARTIALS, name + ".html"),
+                    encoding="utf-8").read()
+        assert "@@" not in text, name
+    sidebar = open(os.path.join(bp.PARTIALS, "sidebar.html"),
+                   encoding="utf-8").read()
+    assert "page_id" in sidebar and "in_study" in sidebar
+
+
+def test_stage2_dropdown_macro_full_schema():
+    env = bp.make_jinja_env()
+    macro = env.get_template("partials/dropdown.html").module.dropdown
+    out = str(macro(
+        wrapper_class="relative flex-1", wrapper_attrs="data-dropdown",
+        btn_id_attr=' id="courseBtn"',
+        btn_aria=' aria-haspopup="listbox" aria-expanded="false"',
+        btn_attrs=" disabled",
+        btn_class="h-12 px-3 rounded-xl bg-white text-sm flex gap-2",
+        label_id_attr=' id="courseLabel"', label_class="truncate",
+        label="Khóa", chevron_class="w-4 h-4 text-gray-400",
+        menu_tag="div", menu_id_attr=' id="courseMenu" role="listbox"',
+        menu_class="hidden absolute mt-2 w-48 rounded-xl shadow-lg z-40",
+        items='<button type="button" class="px-4 py-2.5">A1-1</button>',
+    ))
+    assert '<div class="relative flex-1" data-dropdown>' in out
+    assert '<button  id="courseBtn" type="button"' in out
+    assert 'aria-haspopup="listbox"' in out and " disabled class=" in out
+    assert '<span  id="courseLabel" class="truncate">Khóa</span>' in out
+    assert '<div  id="courseMenu" role="listbox"' in out
+    assert "px-4 py-2.5" in out and out.endswith("</div>\n")
+    # Tham so thieu -> mac dinh rong, khong lot token.
+    assert "@@" not in str(macro(label="X"))
+
+
+def test_stage2_button_macros_shared_params():
+    env = bp.make_jinja_env()
+    primary = env.get_template("partials/btn-primary.html").module.btn_primary
+    out = str(primary(href="/login", label="Đăng nhập",
+                      id_attr='id="cta"'))
+    assert '<a id="cta" href="/login"' in out and ">Đăng nhập</a>" in out
+    submit = env.get_template("partials/btn-submit.html").module.btn_submit
+    out = str(submit(label="Gửi", id_attr='id="submitBtn"'))
+    assert '<button id="submitBtn" type="submit"' in out
+    header = env.get_template(
+        "partials/page-header.html").module.page_header
+    out = str(header(title="Tra cứu", subtitle="Đang tải…",
+                     subtitle_id_attr='id="lookupSubtitle"'))
+    assert "<h1" in out and 'id="lookupSubtitle"' in out

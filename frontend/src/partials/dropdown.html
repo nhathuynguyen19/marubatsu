@@ -1,10 +1,11 @@
-<!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
-<div class="@@DROPDOWN_WRAPPER_CLASS@@" @@DROPDOWN_WRAPPER_ATTRS@@>
-  <button @@DROPDOWN_BTN_ID_ATTR@@ type="button" @@DROPDOWN_BTN_ARIA@@ @@DROPDOWN_BTN_ATTRS@@ class="@@DROPDOWN_BTN_CLASS@@">
-    <span @@DROPDOWN_LABEL_ID_ATTR@@ class="@@DROPDOWN_LABEL_CLASS@@">@@DROPDOWN_LABEL@@</span>
-    <svg class="@@DROPDOWN_CHEVRON_CLASS@@" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+{% macro dropdown(wrapper_class='', wrapper_attrs='', btn_id_attr='', btn_aria='', btn_attrs='', btn_class='', label_id_attr='', label_class='', label='', chevron_class='', menu_tag='div', menu_id_attr='', menu_class='', items='') %}<!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
+<div class="{{ wrapper_class }}" {{ wrapper_attrs }}>
+  <button {{ btn_id_attr }} type="button" {{ btn_aria }} {{ btn_attrs }} class="{{ btn_class }}">
+    <span {{ label_id_attr }} class="{{ label_class }}">{{ label }}</span>
+    <svg class="{{ chevron_class }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
   </button>
-  <@@DROPDOWN_MENU_TAG@@ @@DROPDOWN_MENU_ID_ATTR@@ class="@@DROPDOWN_MENU_CLASS@@">
-    @@DROPDOWN_ITEMS@@
-  </@@DROPDOWN_MENU_TAG@@>
+  <{{ menu_tag }} {{ menu_id_attr }} class="{{ menu_class }}">
+    {{ items }}
+  </{{ menu_tag }}>
 </div>
+{% endmacro %}

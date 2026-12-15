@@ -190,21 +190,6 @@ def make_jinja_env():
 
 JINJA_ENV = make_jinja_env()
 
-# Slot @@TEN@@ trong layout (giai doan 1 van o src) -> bien Jinja ten
-# thuong. Giai doan 2 layout thanh base template block/include that.
-_LAYOUT_SLOTS = (
-    'TITLE', 'HEAD', 'BODY_CLASS', 'SIDEBAR', 'HEADER',
-    'HEADER_LANDING', 'FOOTER', 'BOTTOMNAV', 'FEEDBACK_MODAL',
-    'CONTENT', 'SCRIPTS',
-)
-
-
-def render_layout(layout, **context):
-    source = layout
-    for slot in _LAYOUT_SLOTS:
-        source = source.replace('@@%s@@' % slot,
-                                '{{ %s }}' % slot.lower())
-    return JINJA_ENV.from_string(source).render(**context)
 
 
 def read(path):
@@ -227,12 +212,35 @@ def parse_content(text, slug):
     return sections
 
 
+# Partial co tham so -> macro Jinja dung chung (giai doan 2). Ten macro
+# va schema tham so day du o tung file partial; tham so thieu mac dinh
+# rong (menu_tag mac dinh div) nhu he @include cu.
+PARTIAL_MACROS = {
+    'dropdown.html': 'dropdown',
+    'btn-primary.html': 'btn_primary',
+    'btn-secondary.html': 'btn_secondary',
+    'btn-submit.html': 'btn_submit',
+    'btn-block.html': 'btn_block',
+    'btn-primary-sm.html': 'btn_primary_sm',
+    'page-header.html': 'page_header',
+    'page-header-card.html': 'page_header_card',
+    'page-title.html': 'page_title',
+}
+
+
+def _macro_param(key):
+    for prefix in ('DROPDOWN_', 'BTN_', 'PAGE_'):
+        if key.startswith(prefix):
+            key = key[len(prefix):]
+            break
+    return key.lower()
+
+
 def apply_includes(text, params):
-    """Thay <!-- @include:partials/x.html --> bang noi dung partial (da thay
-    @@PARAM@@ theo cac dong <!-- @param TEN: gia tri --> trong file).
-    Include rieng co the ghi de tham so: <!-- @include:partials/x.html |
-    TEN: gia tri | TEN2: gia tri2 --> (tham so rieng chi ap cho include do,
-    de dung cung partial nhieu lan trong 1 file voi gia tri khac nhau)."""
+    """Thay <!-- @include:partials/x.html | TEN: gia tri --> bang ket qua
+    goi macro Jinja cua partial do (giai doan 3 content goi macro truc
+    tiep trong block). Partial khong tham so (kanji-modal) render nhu
+    template include thuong."""
     def repl(m):
         name = m.group(1).strip()
         local = dict(params)
@@ -242,12 +250,12 @@ def apply_includes(text, params):
                     continue
                 key, val = part.split(':', 1)
                 local[key.strip()] = val.strip()
-        partial = read(os.path.join(PARTIALS, name))
-        for key, val in local.items():
-            partial = partial.replace('@@%s@@' % key, val)
-        # Tham so chua dat thi de trong (tranh ro token ra trang build).
-        partial = re.sub(r'@@[A-Z_]+@@', '', partial)
-        return partial
+        template = JINJA_ENV.get_template('partials/' + name)
+        macro_name = PARTIAL_MACROS.get(name)
+        if macro_name is None:
+            return template.render()
+        kwargs = {_macro_param(k): v for k, v in local.items()}
+        return str(getattr(template.module, macro_name)(**kwargs))
     return re.sub(r'<!-- @include:partials/([^>|]+?)(?:\|(.*?))? -->', repl, text)
 
 
@@ -259,48 +267,9 @@ def collect_params(text):
     return params, text
 
 
-def mark_nav(html, page_id):
-    """Doi lop idle -> active cho link nav cua trang dang build."""
-    in_study = page_id in STUDY_GROUP
-
-    def swap_anchor(match):
-        tag = match.group(0)
-        nav = match.group(1)
-        if nav == 'study-parent':
-            if not in_study:
-                return tag
-            return tag.replace(NAV_IDLE, NAV_ACTIVE_PARENT)
-        if nav != page_id:
-            return tag
-        return tag.replace(NAV_IDLE, NAV_ACTIVE)
-
-    # Sidebar: the mo <a|button ... data-nav="..." ...> (chi the mo).
-    # Tab Hoc (study-parent) la <button> (khong href, chi dong/mo nhom),
-    # cac muc con van la <a> — regex phai khop ca 2 the.
-    html = re.sub(r'<(?:a|button)[^>]*data-nav="([^"]+)"[^>]*>', swap_anchor, html)
-
-    # Bottom nav: ca khoi <a|button ...>...</a|button> (can doi ca aria + nhan).
-    # Tab Hoc (study-parent) la <button>, cac tab khac la <a>.
-    def swap_bnav(m):
-        block = m.group(0)
-        nav = m.group(2)
-        active = (nav == 'study-parent' and in_study) or nav == page_id
-        if not active:
-            return block
-        block = block.replace(BNAV_IDLE, BNAV_ACTIVE, 1)
-        # Them aria-current="page" sau href="..." (chi <a> moi co href).
-        block = re.sub(r'(<a href="[^"]+")', r'\1 aria-current="page"', block, count=1)
-        # Nhan active bo font-medium.
-        block = block.replace(
-            '<span class="whitespace-nowrap text-[11px] font-medium">',
-            '<span class="whitespace-nowrap text-[11px]">', 1)
-        return block
-    html = re.sub(r'<(a|button)[^>]*data-nav="([^"]+)"[^>]*>.*?</\1>',
-                  swap_bnav, html, flags=re.S)
-    return html
 
 
-def build_one(slug, layout, partials):
+def build_one(slug):
     out_name, page_id = PAGES[slug]
     text = read(os.path.join(CONTENT, slug, 'index.html'))
     params, text = collect_params(text)
@@ -310,28 +279,22 @@ def build_one(slug, layout, partials):
     scripts = sections['SCRIPTS']
     head = sections['HEAD']
     is_auth = slug in AUTH_PAGES
-    footer = partials['footer']
-    if slug in STANDALONE_PAGES:
-        # Landing khong tabbar: bo dem pb-24; khong trung link Gioi thieu
-        # trong footer cua chinh trang gioi thieu.
-        footer = footer.replace('pt-5 pb-24 md:pb-8', 'pt-5 pb-8')
-        footer = re.sub(r'\s*<a id="footerGioiThieuLink"[^>]*>.*?</a>', '', footer)
-    html = render_layout(
-        layout,
+    layout_name = ('layout-landing.html' if slug in STANDALONE_PAGES
+                   else 'layout.html')
+    html = JINJA_ENV.get_template(layout_name).render(
         title=sections['TITLE'].strip(),
         head=head,
         body_class=' page-auth' if is_auth else '',
-        sidebar=partials['sidebar'],
-        header=partials['header'],
-        header_landing=partials['header-landing'],
-        footer=footer,
-        bottomnav=partials['bottomnav'],
-        feedback_modal=partials['feedback-modal'],
         content=content,
         scripts=(modals + '\n' + scripts).strip('\n')
         if (modals or scripts) else '',
+        page_id=page_id,
+        in_study=page_id in STUDY_GROUP,
+        standalone=slug in STANDALONE_PAGES,
+        nav_idle=NAV_IDLE, nav_active=NAV_ACTIVE,
+        nav_active_parent=NAV_ACTIVE_PARENT,
+        bnav_idle=BNAV_IDLE, bnav_active=BNAV_ACTIVE,
     )
-    html = mark_nav(html, page_id)
     leftover = re.findall(r'@@[A-Z_]+@@', html)
     if leftover:
         raise ValueError('%s: con slot chua thay: %s' % (slug, sorted(set(leftover))))
@@ -372,19 +335,9 @@ def build_content_only(slug):
 
 
 def main():
-    layout = read(os.path.join(SRC, 'layout.html'))
-    layout_landing = read(os.path.join(SRC, 'layout-landing.html'))
-    partials = {}
-    for name in ('sidebar', 'header', 'header-landing', 'bottomnav',
-                 'footer', 'feedback-modal'):
-        partials[name] = read(os.path.join(PARTIALS, name + '.html')).strip('\n')
-    # Modal Gop y tach partial rieng: trang app gan sau sidebar (vi tri cu),
-    # landing gan qua slot @@FEEDBACK_MODAL@@ trong layout-landing.
-    partials['sidebar'] = partials['sidebar'] + '\n\n' + partials['feedback-modal']
     for slug in sorted(PAGES):
         out_name, _ = PAGES[slug]
-        html = build_one(slug, layout_landing if slug in STANDALONE_PAGES
-                         else layout, partials)
+        html = build_one(slug)
         with open(os.path.join(FE, out_name), 'w', encoding='utf-8') as fh:
             fh.write(html)
         tag = ('landing' if slug in STANDALONE_PAGES else
