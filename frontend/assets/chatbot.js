@@ -2604,8 +2604,18 @@
     }
     return null;
   }
-  function providerErrorInfo(status, retryAfterMs, attempt) {
+  function providerErrorInfo(status, retryAfterMs, attempt, hint) {
     status = Number(status) || 0;
+    /* Timeout cho du lieu moi / model tra rong: HTTP co the 200
+     * (completions cham 19,91s Chu tich bao 15:43 15/12) nen khong
+     * co status; phan loai rieng de bao dung ban chat + Thu lai. */
+    if (!status && hint && hint.kind === 'timeout') {
+      return { kind: 'timeout', status: 0, transient: true, waitMs: 0,
+        timeoutMs: Number(hint.timeoutMs) || 0 };
+    }
+    if (!status && hint && hint.kind === 'empty') {
+      return { kind: 'empty', status: 0, transient: true, waitMs: 0 };
+    }
     var n = Math.max(0, Math.min(4, Number(attempt) || 0));
     var wait = (typeof retryAfterMs === 'number' && retryAfterMs >= 0)
       ? retryAfterMs : null;
@@ -2649,6 +2659,18 @@
         'Câu hỏi của bạn đã được giữ nguyên; chờ ' +
         formatWaitMs(info.waitMs) + ' rồi bấm “Thử lại”.';
     }
+    if (info.kind === 'timeout') {
+      return 'Nhà cung cấp phản hồi quá lâu' +
+        (info.timeoutMs ? ' (quá ' + Math.round(info.timeoutMs / 1000) +
+          ' giây chưa có dữ liệu mới)' : '') +
+        ' nên mình đã dừng chờ. Câu hỏi và kết quả đã tra cứu vẫn ' +
+        'giữ nguyên; bấm “Thử lại” nhé.';
+    }
+    if (info.kind === 'empty') {
+      return 'Mình chưa gọi được câu trả lời từ model (model trả ' +
+        'rỗng hoặc từ chối). Câu hỏi và kết quả đã tra cứu vẫn giữ ' +
+        'nguyên; bấm “Thử lại” hoặc đổi model trong Cài đặt nhé.';
+    }
     if (info.kind === 'auth') {
       return 'Key không đúng hoặc không có quyền với model này (lỗi ' +
         info.status + '). Mở Cài đặt kiểm tra lại key/model rồi bấm ' +
@@ -2681,6 +2703,32 @@
       (status ? ' ' + status : '') +
       ' — thanh công cụ và các kết quả này vẫn giữ ở trên, không mất. ' +
       'Bấm “Thử lại” để model trả lời tiếp từ chính các kết quả đó.';
+  }
+  /* Mot nguon su that ket qua da tra cho ca duong tool lan legacy
+   * RAG (BUG 15:43 15/12: thanh cong cu hien 7 ket qua nhung ghi
+   * chu loi dem 0 vi legacy chi ghi run.hits, khong ghi hitDocs).
+   * count = so hien tren thanh cong cu (toolResultCount), hits =
+   * doc that de gan citation/retry dung lai. */
+  function toolResultsState(run) {
+    run = run || {};
+    var hits = (run.hits && run.hits.length) ? run.hits.slice()
+      : Object.keys(run.hitDocs || {}).map(function (k) {
+          return run.hitDocs[k]; });
+    return { hits: hits,
+      count: Math.max(Number(run.toolResultCount) || 0, hits.length) };
+  }
+  /* Provider tra HTTP 200 nhung payload loi (OpenRouter gui error
+   * giua stream / JSON loi thay choices): coi la loi provider that
+   * kem status/retry-after, khong nuot thanh cau tra loi rong. */
+  function providerStreamError(json) {
+    var err = json && json.error;
+    if (!err || typeof err !== 'object') return null;
+    var meta = err.metadata || {};
+    var sec = meta.retry_after_seconds != null
+      ? meta.retry_after_seconds : meta.retry_after;
+    return { status: Number(err.code) || 0, provider: true,
+      retryAfterMs: sec != null ? Number(sec) * 1000 : null,
+      message: String(err.message || '') };
   }
 
   /* Chu tich chot 20:58 13/12/2026: chua co API key hoac kiem tra
@@ -3488,6 +3536,8 @@
     shouldFallbackToLegacy: shouldFallbackToLegacy,
     toolErrorSummary: toolErrorSummary,
     keptToolResultsNote: keptToolResultsNote,
+    toolResultsState: toolResultsState,
+    providerStreamError: providerStreamError,
     formatWaitMs: formatWaitMs,
     testConnectionRequest: testConnectionRequest,
     interpretTestResponse: interpretTestResponse,
@@ -4013,6 +4063,7 @@
     var run = { question: question, partial: '', stopped: false,
       controllers: [], thinking: null, details: null, summary: null,
       usedTools: null, hitDocs: null, index: null, hits: null,
+      toolResultCount: 0,
       recorded: false, started: Date.now(),
       finalLocked: false, finalPartial: '' };
     state.askRun = run;
@@ -4032,7 +4083,8 @@
    * tang streak de lan sau cho lau hon; khong tu retry. */
   function noteProviderError(err) {
     var info = providerErrorInfo(err && err.status,
-      err && err.retryAfterMs, state.providerFailStreak);
+      err && err.retryAfterMs, state.providerFailStreak,
+      err && err.kind ? { kind: err.kind, timeoutMs: err.timeoutMs } : null);
     if (info.transient) {
       if (!(err && err.cooldownOnly)) {
         state.providerFailStreak++;
@@ -4072,10 +4124,9 @@
      * de tra loi nen bo danh dau seen: bam Thu lai tra lai dung
      * cac ket qua do, khong bi loai vi da 'seen' trong phien. */
     var nTools = run && run.usedTools ? run.usedTools.length : 0;
+    var toolState = toolResultsState(run);
+    var hits = toolState.hits;
     if (nTools) {
-      var hits = run.hitDocs
-        ? Object.keys(run.hitDocs).map(function (k) { return run.hitDocs[k]; })
-        : [];
       if (run.summary) {
         run.summary.textContent = toolErrorSummary(nTools,
           (Date.now() - (run.started || Date.now())) / 1000, info.status);
@@ -4088,7 +4139,7 @@
         persistSessions();
       }
       bubble.appendChild(el('div', 'mb-note mb-tool-kept',
-        keptToolResultsNote(nTools, hits.length, info.status)));
+        keptToolResultsNote(nTools, toolState.count, info.status)));
       if (hits.length) appendCites(bubble, citations(hits, question), '');
     }
     if (info.kind !== 'auth') {
@@ -4106,10 +4157,34 @@
         }
       };
       btn.addEventListener('click', function () {
-        if (providerCooldownLeftMs() > 0 || state.processing) return;
+        /* Khong im lang khi bi chan (BUG 15:43: bam Thu lai khong
+         * lam gi): bao aria-live + giu bong loi, chi xoa khi ask()
+         * nhan luot. Retry dung lai hits da tra, khong tra cuu lai. */
+        if (providerCooldownLeftMs() > 0) {
+          tick();
+          if (els.answerStatus) els.answerStatus.textContent =
+            'Nhà cung cấp đang giới hạn; chờ ' +
+            formatWaitMs(providerCooldownLeftMs()) + ' rồi thử lại.';
+          return;
+        }
+        if (state.processing) {
+          if (els.answerStatus) els.answerStatus.textContent =
+            'Đang trả lời… chờ lượt hiện tại xong rồi thử lại.';
+          return;
+        }
         if (btn._timer) clearInterval(btn._timer);
-        bubble.remove();
-        ask(question, { retry: true });
+        btn.disabled = true;
+        btn.textContent = 'Đang thử lại…';
+        if (els.answerStatus) els.answerStatus.textContent = 'Đang thử lại…';
+        var accepted = ask(question, { retry: true,
+          toolHits: hits, toolResultCount: toolState.count });
+        if (accepted) bubble.remove();
+        else {
+          btn.disabled = false;
+          btn.textContent = 'Thử lại';
+          if (els.answerStatus) els.answerStatus.textContent =
+            'Chưa thử lại được. Xem thông báo lỗi và thử lại nếu có.';
+        }
       });
       bubble.appendChild(btn);
       tick();
@@ -4220,7 +4295,8 @@
         if (run && run.stopped) throw stoppedError();
         if (timedOut) {
           var e = new Error('timeout'); e.name = 'AbortError';
-          e.provider = true; throw e;
+          e.provider = true; e.kind = 'timeout';
+          e.timeoutMs = timeoutMs || 30000; throw e;
         }
         if (err && typeof err === 'object') err.provider = true;
         throw err;
@@ -4264,7 +4340,12 @@
         if (ctype.indexOf('text/event-stream') === -1 || !resp.body) {
           // Fallback ro rang: provider tra JSON mot lan thay stream.
           if (stream) state.streamFallback = true;
-          return resp.json().then(function (json) { done(); return json; }, fail);
+          return resp.json().then(function (json) {
+            var perr = providerStreamError(json);
+            if (perr && !parseProviderResponse(json) &&
+                !parseToolCalls(json).length) { done(); throw perr; }
+            done(); return json;
+          }, fail);
         }
         var acc = { content: '', toolCalls: [] };
         var reader = resp.body.getReader();
@@ -4287,6 +4368,8 @@
           if (data === '[DONE]') { streamDone = true; return; }
           var json;
           try { json = JSON.parse(data); } catch (e) { return; }
+          var perr = providerStreamError(json);
+          if (perr) { acc.providerError = perr; streamDone = true; return; }
           /* Chi delta that (content/tool_calls/finish_reason) moi
            * gia han timer idle; keepalive/usage-only/rong khong
            * tinh, tranh final da hien ma request ngam vo han. */
@@ -4316,6 +4399,12 @@
         function finishStream() {
           done();
           if (run && run.stopped) throw stoppedError();
+          /* Loi giua stream 200 ma chua co chu/tool dung duoc: bao
+           * loi provider that; da co phan do dung duoc thi giu final. */
+          if (acc.providerError && !visiblePartialText(acc.content) &&
+              !acc.toolCalls.filter(Boolean).length) {
+            throw acc.providerError;
+          }
           return { choices: [{ message: {
             content: acc.content,
             tool_calls: acc.toolCalls.filter(Boolean).map(function (tc) {
@@ -5302,6 +5391,8 @@ body.mb-chat-modal-open{overflow:hidden}
           var out = executeTool(c.name, c.args, { index: index, vecIndex: state.vecIndex,
             personalDocs: pDocs, seen: session.seen, settings: a, question: question });
           usedTools.push(c.name);
+          if (run) run.toolResultCount =
+            (run.toolResultCount || 0) + out.items.length;
           toolList.appendChild(el('p', 'mb-note',
             toolLabel(c.name) + ' — “' + (c.args.query || '') + '” → ' + out.items.length + ' kết quả'));
           out.items.forEach(function (it) {
@@ -5419,12 +5510,8 @@ body.mb-chat-modal-open{overflow:hidden}
         if (!usableModelAnswer(answer)) {
           // Provider van khong tra cau dung duoc sau luot ep cuoi:
           // bao loi goi model trung thuc, khong template/an.
-          thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
-            'Thử lại hoặc đổi model trong Cài đặt nhé.';
-          recordUserOnce(run, question);
-          persistSessions();
-          scrollMsgsBottom();
-          return true;
+          return showAskError(run, question,
+            { provider: true, kind: 'empty' }, thinking);
         }
         var outside = (!hits.length && classifyQuestion(question).category !== 'out_of_scope') || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1;
         var cites = hits.length ? citations(hits, question, answer) : [];
@@ -5477,7 +5564,7 @@ body.mb-chat-modal-open{overflow:hidden}
 
   function ask(question, opts) {
     question = String(question || '').trim();
-    if (!question || state.processing) return;
+    if (!question || state.processing) return false;
     var inputState = chatInputState(question);
     if (inputState.over > 0) {
       /* Khong cat im lang: bao ro vuot bao nhieu, khong gui ban
@@ -5485,7 +5572,7 @@ body.mb-chat-modal-open{overflow:hidden}
       addMsg('bot', inputState.message);
       updateComposerCount();
       if (els.input) els.input.focus();
-      return;
+      return false;
     }
     state.pendingSuggestions = []; state.answerCompleted = false;
     state.streamFallback = false;
@@ -5504,7 +5591,7 @@ body.mb-chat-modal-open{overflow:hidden}
           retryAfterMs: providerCooldownLeftMs() }, null);
       if (state.askRun === run) state.askRun = null;
       setProcessing(false);
-      return;
+      return true;
     }
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
      * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
@@ -5513,6 +5600,11 @@ body.mb-chat-modal-open{overflow:hidden}
     }).then(function (gateMsg) {
       if (run.stopped) return null;
       if (gateMsg) { addMsg('bot', gateMsg); return null; }
+      /* Retry sau loi provider ma da tra cuu xong: dung lai chinh
+       * hits do lam context final, khong tra cuu lai/tool round lai. */
+      if (opts && opts.toolHits && opts.toolHits.length) {
+        return askLegacy(question, run, opts);
+      }
       return askWithTools(question, run).then(function (handled) {
         if (handled || run.stopped) return null;
         return askLegacy(question, run);
@@ -5556,9 +5648,10 @@ body.mb-chat-modal-open{overflow:hidden}
       if (!run.stopped) state.askOutcome = 'error';
       setProcessing(false);
     });
+    return true;
   }
 
-  function askLegacy(question, run) {
+  function askLegacy(question, run, opts) {
     return Promise.resolve().then(function () {
       if (run && run.stopped) return null;
       var clsAsk = classifyQuestion(question);
@@ -5604,17 +5697,34 @@ body.mb-chat-modal-open{overflow:hidden}
         ? Promise.resolve(null) : ensureIndex();
       return indexPromise.then(function (index) {
         if (run && run.stopped) throw stoppedError();
-        var hits = index ? searchWithContext(index, question, arch().ragTopK) : [];
-        if (run) { run.index = index; run.hits = hits; }
+        var reuseHits = (opts && opts.toolHits && opts.toolHits.length)
+          ? opts.toolHits.slice() : null;
+        var hits = reuseHits || (index
+          ? searchWithContext(index, question, arch().ragTopK) : []);
         // Khong lien quan/ngoai trang: bo context/dan chung, model
-        // tra bang kien thuc chung kem nhan ngoai Marugoto.
-        if (index && !relevant(hits, question, index)) hits = [];
+        // tra bang kien thuc chung kem nhan ngoai Marugoto. Hits
+        // retry da qua kiem lien quan o luot truoc, giu nguyen.
+        if (index && !reuseHits && !relevant(hits, question, index)) hits = [];
+        if (run) {
+          run.index = index; run.hits = hits;
+          /* Mot nguon su that nhu duong tool: hitDocs +
+           * toolResultCount de ghi chu loi/retry dem dung so ket
+           * qua tren thanh cong cu (BUG 15:43: 7 ma ghi 0). */
+          run.hitDocs = {};
+          hits.forEach(function (h) {
+            if (h && h.doc && h.doc.id) run.hitDocs[h.doc.id] = h;
+          });
+          run.toolResultCount = Math.max(hits.length,
+            Number(opts && opts.toolResultCount) || 0);
+        }
         if (index && run && run.toolList) {
           legacyTools = 1;
           run.usedTools = ['rag_search'];
-          run.toolList.appendChild(el('p', 'mb-note',
-            toolLabel('rag_search') + ' — “' + question + '” → ' +
-            hits.length + ' kết quả'));
+          run.toolList.appendChild(el('p', 'mb-note', reuseHits
+            ? 'Dùng lại ' + run.toolResultCount +
+              ' kết quả đã tra cứu ở lượt trước'
+            : toolLabel('rag_search') + ' — “' + question + '” → ' +
+              hits.length + ' kết quả'));
         }
         var cites = index && hits.length ? citations(hits, question) : [];
         var s = currentSettings();
@@ -5633,7 +5743,7 @@ body.mb-chat-modal-open{overflow:hidden}
                 temperature: arch().temperature, maxTokens: arch().maxTokens },
               question, reqHits, retry,
               wantHistory ? sessMsgs.slice(-6) : null);
-            return providerFetch(run, req, 20000).then(function (json) {
+            return providerFetch(run, req, 30000).then(function (json) {
               var rawLegacy = parseProviderResponse(json);
               extractSourceIds(rawLegacy).forEach(function (id) {
                 if (hits.some(function (h) { return h.doc.id === id; })) return;
@@ -5701,9 +5811,8 @@ body.mb-chat-modal-open{overflow:hidden}
                 .then(function (third) { return handle(third, 2, firstAnswer); });
             }
             finishThinkingPanel();
-            thinking.textContent = 'Mình chưa gọi được câu trả lời từ model (model trả rỗng hoặc từ chối). ' +
-              'Thử lại hoặc đổi model trong Cài đặt nhé.';
-            scrollMsgsBottom();
+            showAskError(run, question,
+              { provider: true, kind: 'empty' }, thinking);
             return null;
           }
           return callProvider(null).then(function (answer) {
