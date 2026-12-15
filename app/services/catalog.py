@@ -1002,6 +1002,13 @@ class DefaultCatalogService(ServiceBase):
                     "summary", "search_keywords", "level"):
             if out.get(key) is not None:
                 out[key] = str(out[key]).strip() or None
+        # Slug/tags/group_name là khóa so trùng/nhóm: chuẩn hóa NFC
+        # như tag/nguồn ngữ pháp, nếu không slug NFD bị từ chối
+        # (ký tự kết hợp không isalnum) dù dạng NFC hợp lệ, tags
+        # NFD+NFC lọt dedupe và group_name tách hai nhóm.
+        for key in ("group_name", "slug"):
+            if out.get(key) is not None:
+                out[key] = unicodedata.normalize("NFC", out[key])
         if out.get("example") is not None:
             out["example"] = str(out["example"]).strip() or None
         if out.get("slug") is not None:
@@ -1021,7 +1028,9 @@ class DefaultCatalogService(ServiceBase):
                 raise ValidationError("tags phải là mảng chuỗi")
             tags = []
             for t in out["tags"]:
-                t = str(t).strip().lower()
+                t = unicodedata.normalize(
+                    "NFC", str(t).strip()
+                ).lower()
                 if t and t not in tags:
                     tags.append(t)
             out["tags"] = tags
