@@ -629,7 +629,7 @@ class DefaultSyncService(ServiceBase):
                 item.custom_word_id = id_map[item.custom_word_id]
         await self._push_progress_batch(user_id, progress, mode)
         for item in states:
-            await self._push_state(user_id, item)
+            await self._push_state_guarded(user_id, item)
         if slim:
             return await self._push_slim_result(
                 user_id, progress, states, id_map, pull_since
@@ -1297,6 +1297,23 @@ class DefaultSyncService(ServiceBase):
                 last_marked_at=prev_marked, now=marked,
                 client_event_id=event_id,
             )
+
+    async def _push_state_guarded(
+        self, user_id: UUID, item: StatePushItem
+    ) -> None:
+        # Race scope mới trong lô (tồn dư #948): kiểm trước trống,
+        # máy khác insert PK (user_id, scope_key) trước -> thua
+        # IntegrityError. Savepoint từng mục: chỉ rollback mục
+        # này, đọc lại dòng người thắng và gộp newer-wins như
+        # đường thường; progress/custom/states còn lại trong lô
+        # giữ nguyên atomic, không rollback/phát lại nguyên lô
+        # (thử lại nguyên lô ở push() vẫn là lưới cuối cho race
+        # progress/custom và IntegrityError dai dẳng ở lần hai).
+        try:
+            async with self._session.begin_nested():
+                await self._push_state(user_id, item)
+        except IntegrityError:
+            await self._push_state(user_id, item)
 
     async def _push_state(
         self, user_id: UUID, item: StatePushItem
