@@ -564,20 +564,40 @@ class CustomWordIn(BaseModel):
     written_form: str = Field(max_length=50)
     reading: str = Field(max_length=50)
     meaning: str | None = Field(default=None, max_length=200)
-    custom_duplicate_choice: str | None = Field(
-        default=None, max_length=20
-    )
-    meaning_choice: str = Field(default="new", max_length=20)
+    # Enum lua chon trung tu tu tao: truoc khai str tu do, service
+    # so =="keep"/=="new" nen " keep "/chuoi rac roi xuong nhanh
+    # replace (doi nghia, gop tien do, xoa han tu dang sua) thay vi
+    # 422. Literal + strip nhu enum #835; tuy chon toan khoang
+    # trang -> None (chua chon), sai that chan truoc mutation.
+    custom_duplicate_choice: Literal["keep", "replace"] | None = None
+    meaning_choice: Literal["new", "old"] = "new"
+
+    _choice_clean = field_validator(
+        "custom_duplicate_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_optional_enum(v)))
+    _meaning_choice_clean = field_validator(
+        "meaning_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_enum(v)))
 
 
 class CustomWordUpdateIn(BaseModel):
     written_form: str = Field(max_length=50)
     reading: str = Field(max_length=50)
     meaning: str | None = Field(default=None, max_length=200)
-    custom_duplicate_choice: str | None = Field(
-        default=None, max_length=20
-    )
-    meaning_choice: str = Field(default="new", max_length=20)
+    # Enum lua chon trung tu tu tao: truoc khai str tu do, service
+    # so =="keep"/=="new" nen " keep "/chuoi rac roi xuong nhanh
+    # replace (doi nghia, gop tien do, xoa han tu dang sua) thay vi
+    # 422. Literal + strip nhu enum #835; tuy chon toan khoang
+    # trang -> None (chua chon), sai that chan truoc mutation.
+    custom_duplicate_choice: Literal["keep", "replace"] | None = None
+    meaning_choice: Literal["new", "old"] = "new"
+
+    _choice_clean = field_validator(
+        "custom_duplicate_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_optional_enum(v)))
+    _meaning_choice_clean = field_validator(
+        "meaning_choice", mode="before"
+    )(classmethod(lambda cls, v: strip_enum(v)))
 
 
 class UpdateKhoWordIn(BaseModel):
