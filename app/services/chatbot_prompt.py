@@ -228,12 +228,23 @@ async def create_draft(
     )
     if existing is not None:
         return existing
-    _rate_limit("prompt_draft", actor_id, DRAFT_PER_HOUR)
     # Khóa tư vấn theo transaction để version_no tăng đơn điệu kể cả
     # hai admin lưu cùng lúc; unique index vẫn là chốt cuối.
     await session.execute(
         text("SELECT pg_advisory_xact_lock(20261214)")
     )
+    # Race cùng nội dung: kiểm trùng ở trên chạy trước lock nên hai
+    # lượt cùng thấy trống; kiểm lại trong lock, người thua trả
+    # nháp người thắng, không tạo dòng/audit/tính lượt thứ hai.
+    existing = await session.scalar(
+        select(ChatbotPromptVersion).where(
+            ChatbotPromptVersion.content_sha256 == sha,
+            ChatbotPromptVersion.status.in_(("draft", "active")),
+        )
+    )
+    if existing is not None:
+        return existing
+    _rate_limit("prompt_draft", actor_id, DRAFT_PER_HOUR)
     next_no = int(await session.scalar(
         select(func.coalesce(func.max(ChatbotPromptVersion.version_no), 0))
     ) or 0) + 1
@@ -264,10 +275,16 @@ async def _activate_row(
     # không flip, không audit, không tính lượt.
     if row.status == "active":
         return row
-    _rate_limit("prompt_activate", actor_id, ACTIVATE_PER_HOUR)
     await session.execute(
         text("SELECT pg_advisory_xact_lock(20261214)")
     )
+    # Race bấm đúp kích hoạt cùng bản: kiểm active ở trên chạy
+    # trước lock nên lượt thua vẫn thấy draft cũ; đọc lại trong
+    # lock, đã active thì no-op, không audit/tính lượt lần hai.
+    await session.refresh(row)
+    if row.status == "active":
+        return row
+    _rate_limit("prompt_activate", actor_id, ACTIVATE_PER_HOUR)
     await session.execute(
         update(ChatbotPromptVersion)
         .where(
