@@ -1,0 +1,40 @@
+"""Modal dong bo 2 buoc: Escape/Tab trap/khoa cuon/describedby/44px.
+
+Exact-sequence khoa o QA Playwright; test nay khoa source + generated
+de cac duong ban phim khong bi mat khi sua sync sau nay.
+"""
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SYNC = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
+
+
+def test_escape_tab_trap_and_scroll_lock():
+    assert "function trapSyncModalTab(e)" in SYNC
+    assert 'overlay.addEventListener("keydown", function (e)' in SYNC
+    assert 'e.key === "Escape"' in SYNC
+    assert 'closeChoices("later")' in SYNC
+    assert 'e.key === "Tab"' in SYNC
+    assert "trapSyncModalTab(e)" in SYNC
+    # Khoa cuon nen khi mo, mo khoa dung gia tri cu khi dong.
+    assert "modalPrevBodyOverflow" in SYNC
+    assert 'document.body.style.overflow = "hidden"' in SYNC
+    assert "document.body.style.overflow = modalPrevBodyOverflow" in SYNC
+    # Busy (dang gui) khong Escape dong giua chung.
+    assert "modalBusy" in SYNC
+
+
+def test_describedby_per_step_and_touch_targets():
+    assert 'overlay.setAttribute("aria-describedby", "syncModalDesc")' in SYNC
+    # Mo ta buoc 1 + buoc 2 gop + canh bao loai bo deu la describedby.
+    assert SYNC.count('desc.id = "syncModalDesc"') >= 2
+    assert 'danger.id = "syncModalDanger"' in SYNC
+    assert 'setAttribute("aria-describedby", "syncModalDanger")' in SYNC
+    # Nut link De sau/Dang xuat va Thu lai toast >= 44px.
+    assert "#syncModalCard .sm-link{display:block;width:100%" in SYNC
+    assert "min-height:44px" in SYNC.split("#syncModalCard .sm-link")[1].split("}")[0]
+    assert "min-height:44px" in SYNC.split("#syncToast button")[1].split("}")[0]
+    # Generated hash file cung chua ban sua (rebuild dung thu tu).
+    gen = list((ROOT / "frontend/assets").glob("sync-modal.*.js"))
+    assert gen, "thieu generated sync-modal hash"
+    assert any("trapSyncModalTab" in p.read_text(encoding="utf-8") for p in gen)
