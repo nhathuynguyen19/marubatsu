@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
     "progress_refresh_90d": (90, (
         "learning_progress",
+        "grade_history",
         "user_study_state",
         "refresh_tokens",
         "ranking_events",

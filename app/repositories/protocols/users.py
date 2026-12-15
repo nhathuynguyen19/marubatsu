@@ -10,6 +10,7 @@ from uuid import UUID
 from app.models import (
     CustomWord,
     Feedback,
+    GradeHistory,
     LearningProgress,
     RefreshToken,
     User,
@@ -337,9 +338,45 @@ class FeedbackRepository(EntityRepository[Feedback]):
         ...
 
 
+class GradeHistoryRepository(EntityRepository[GradeHistory]):
+    """Lịch sử chấm append-only, lưu hết tới khi xóa tài khoản.
+
+    Chống trùng theo (user_id, client_event_id); chỉ chủ tài
+    khoản đọc lịch sử của mình qua list_by_user.
+    """
+
+    async def has_event(
+        self, user_id: UUID, client_event_id: str
+    ) -> bool:
+        """Sự kiện chấm này đã ghi lịch sử chưa (retry/sync lại)."""
+        ...
+
+    async def add_if_absent(self, row: GradeHistory) -> bool:
+        """Thêm dòng lịch sử; trùng client_event_id thì bỏ qua,
+        trả False. Không commit (service commit cùng tiến độ)."""
+        ...
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+    ) -> list[GradeHistory]:
+        """Lịch sử của đúng một user, mới nhất trước."""
+        ...
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        """Xóa hết lịch sử của một user (tự xóa tài khoản)."""
+        ...
+
+
 __all__ = [
     "CustomWordRepository",
     "FeedbackRepository",
+    "GradeHistoryRepository",
     "LearningProgressRepository",
     "RefreshTokenRepository",
     "UserConsentRepository",

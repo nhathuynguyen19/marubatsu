@@ -24,6 +24,7 @@ from .links import (
 from .users import (
     CustomWordRepository,
     FeedbackRepository,
+    GradeHistoryRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
     UserConsentRepository,
@@ -36,6 +37,7 @@ __all__ = [
     "CourseRepository",
     "CustomWordRepository",
     "FeedbackRepository",
+    "GradeHistoryRepository",
     "EntityId",
     "EntityRepository",
     "FoundationGrammarPointRepository",

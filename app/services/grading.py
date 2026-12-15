@@ -29,9 +29,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import CustomWord, LearningProgress, Word
+from app.models import CustomWord, GradeHistory, LearningProgress, Word
 from app.repositories.protocols import (
     CustomWordRepository,
+    GradeHistoryRepository,
     LearningProgressRepository,
     WordRepository,
 )
@@ -61,6 +62,7 @@ class GradingService(Protocol):
         stability: float,
         now: datetime | None = None,
         client_event_id: str | None = None,
+        source: str = "study_card",
     ) -> LearningProgress:
         """Chấm một từ Kho. `difficulty`/`stability` là số trình duyệt
         đã tính theo FSRS (§2.5); service kiểm tra khoảng rồi lưu."""
@@ -75,8 +77,22 @@ class GradingService(Protocol):
         difficulty: float,
         stability: float,
         now: datetime | None = None,
+        client_event_id: str | None = None,
+        source: str = "study_card",
     ) -> LearningProgress:
         """Chấm một từ tự tạo (luật chấm giống hệt từ Kho)."""
+        ...
+
+    async def list_grade_history(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+    ) -> list[GradeHistory]:
+        """Lịch sử chấm của chính user, mới nhất trước."""
         ...
 
     async def get_progress(
@@ -113,12 +129,14 @@ class DefaultGradingService(ServiceBase):
         words: WordRepository,
         custom_words: CustomWordRepository,
         ranking: RankingRecorder | None = None,
+        grade_history: GradeHistoryRepository | None = None,
     ) -> None:
         super().__init__(session)
         self._progress = progress
         self._words = words
         self._custom_words = custom_words
         self._ranking = ranking
+        self._grade_history = grade_history
 
     # -- API ----------------------------------------------------------
 
@@ -132,6 +150,7 @@ class DefaultGradingService(ServiceBase):
         stability: float,
         now: datetime | None = None,
         client_event_id: str | None = None,
+        source: str = "study_card",
     ) -> LearningProgress:
         word = await self._words.get_by_id(word_id)
         if word is None:
@@ -147,6 +166,9 @@ class DefaultGradingService(ServiceBase):
             word_id=word_id,
             word_deleted=bool(getattr(word, "is_deleted", False)),
             client_event_id=client_event_id,
+            source=source,
+            written_form_snapshot=word.written_form,
+            reading_snapshot=word.reading,
         )
 
     async def grade_custom_word(
@@ -158,6 +180,8 @@ class DefaultGradingService(ServiceBase):
         difficulty: float,
         stability: float,
         now: datetime | None = None,
+        client_event_id: str | None = None,
+        source: str = "study_card",
     ) -> LearningProgress:
         custom = await self._custom_words.get_by_id(custom_word_id)
         if custom is None:
@@ -175,6 +199,26 @@ class DefaultGradingService(ServiceBase):
             stability=stability,
             now=now,
             custom_word_id=custom_word_id,
+            client_event_id=client_event_id,
+            source=source,
+            written_form_snapshot=custom.written_form,
+            reading_snapshot=custom.reading,
+        )
+
+    async def list_grade_history(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+    ) -> list[GradeHistory]:
+        if self._grade_history is None:
+            return []
+        return await self._grade_history.list_by_user(
+            user_id, offset=offset, limit=limit,
+            word_id=word_id, custom_word_id=custom_word_id,
         )
 
     async def get_progress(
@@ -230,6 +274,9 @@ class DefaultGradingService(ServiceBase):
         custom_word_id: UUID | None = None,
         word_deleted: bool = False,
         client_event_id: str | None = None,
+        source: str = "study_card",
+        written_form_snapshot: str = "",
+        reading_snapshot: str = "",
     ) -> LearningProgress:
         marked_at = now or datetime.now(timezone.utc)
         # Khóa dedupe chuẩn hóa như ranking/sync: thừa khoảng
@@ -238,14 +285,28 @@ class DefaultGradingService(ServiceBase):
         client_event_id = clean_client_event_id(client_event_id)
         try:
             self._validate_inputs(grade, difficulty, stability)
+            if source not in ("study_card", "lookup_mini_modal"):
+                raise ValidationError(
+                    f"nguồn chấm không hợp lệ: {source!r}"
+                )
             if (
                 client_event_id
-                and word_id is not None
-                and not word_deleted
                 and existing is not None
-                and self._ranking is not None
-                and await self._ranking.has_grade_event(
-                    user_id, client_event_id
+                and (
+                    (
+                        self._grade_history is not None
+                        and await self._grade_history.has_event(
+                            user_id, client_event_id
+                        )
+                    )
+                    or (
+                        word_id is not None
+                        and not word_deleted
+                        and self._ranking is not None
+                        and await self._ranking.has_grade_event(
+                            user_id, client_event_id
+                        )
+                    )
                 )
             ):
                 # Retry cùng client_event_id (response lần đầu mất):
@@ -261,6 +322,17 @@ class DefaultGradingService(ServiceBase):
             prev_mastery = existing.mastery_level if existing else None
             prev_ever = existing.ever_known if existing else False
             prev_marked = existing.last_marked_at if existing else None
+            prev_difficulty = (
+                float(existing.difficulty)
+                if existing is not None
+                and existing.difficulty is not None else None
+            )
+            prev_stability = (
+                float(existing.stability)
+                if existing is not None
+                and existing.stability is not None else None
+            )
+            prev_reps = existing.reps if existing is not None else 0
             mastery, reps, ever_known = self._transition(
                 existing=existing, grade=grade
             )
@@ -287,6 +359,28 @@ class DefaultGradingService(ServiceBase):
                 existing.ever_known = ever_known
                 existing.updated_at = datetime.now(timezone.utc)
                 row = await self._progress.update(existing)
+            # Lịch sử chấm lưu hết: cùng transaction với tiến độ,
+            # chống trùng client_event_id (retry đã chặn ở trên).
+            if self._grade_history is not None:
+                await self._grade_history.add_if_absent(GradeHistory(
+                    user_id=user_id,
+                    word_id=word_id,
+                    custom_word_id=custom_word_id,
+                    written_form_snapshot=written_form_snapshot,
+                    reading_snapshot=reading_snapshot,
+                    grade=grade,
+                    mastery_before=prev_mastery,
+                    mastery_after=mastery,
+                    difficulty_before=prev_difficulty,
+                    difficulty_after=difficulty,
+                    stability_before=prev_stability,
+                    stability_after=stability,
+                    reps_before=prev_reps,
+                    reps_after=reps,
+                    source=source,
+                    client_event_id=client_event_id,
+                    graded_at=marked_at,
+                ))
             # Ranking: chỉ từ Kho đang hiện, cùng transaction.
             # Custom 0 điểm; sync không đi qua đây nên không sinh điểm.
             if word_id is not None and not word_deleted:

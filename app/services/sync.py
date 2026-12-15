@@ -64,6 +64,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     Course,
     CustomWord,
+    GradeHistory,
     GrammarPoint,
     LearningProgress,
     Lesson,
@@ -77,6 +78,7 @@ from app.repositories.protocols import (
     GrammarFoundationRepository,
     GrammarPointRepository,
     KanjiRepository,
+    GradeHistoryRepository,
     LearningProgressRepository,
     LessonRepository,
     UserStudyStateRepository,
@@ -278,6 +280,7 @@ class DefaultSyncService(ServiceBase):
         word_characters: WordCharacterRepository | None = None,
         cache: CatalogCache | None = None,
         ranking=None,
+        grade_history: GradeHistoryRepository | None = None,
     ) -> None:
         super().__init__(session)
         self._courses = courses
@@ -300,6 +303,7 @@ class DefaultSyncService(ServiceBase):
         # Hàng đợi chấm local: điểm ranking tính lúc sync từ sự kiện
         # grade có client_event_id (dedupe), cùng transaction push.
         self._ranking = ranking
+        self._grade_history = grade_history
 
     async def _use_cache(self) -> bool:
         """Cache dùng được cho lần đọc này không — chờ preload nếu
@@ -836,6 +840,8 @@ class DefaultSyncService(ServiceBase):
                 by_target[(row.word_id, row.custom_word_id)] = row
 
         awards: list[tuple] = []
+        history_rows: list[GradeHistory] = []
+        history_events: set[str] = set()
         ranking_eligible = 0
         new_rows: list[LearningProgress] = []
         changed_rows: list[LearningProgress] = []
@@ -886,6 +892,72 @@ class DefaultSyncService(ServiceBase):
                     existing.ever_known if existing else False,
                     existing.last_marked_at if existing else None,
                     item.last_marked_at, item.client_event_id,
+                ))
+            # Lịch sử chấm lưu hết: sự kiện chấm thật từ hàng đợi
+            # local (grade + client_event_id) ghi một dòng source=
+            # sync, kể cả khi tiến độ máy này cũ hơn máy kia đã
+            # sync trước (lưu hết mỗi lần chấm) và kể cả custom/từ
+            # đã xóa mềm. Sync thường không grade/event không sinh
+            # lịch sử giả. Trùng event trong lô/sync lại: bỏ qua.
+            if (
+                item.grade in ("again", "hard", "good")
+                and item.client_event_id
+                and item.client_event_id not in history_events
+            ):
+                history_events.add(item.client_event_id)
+                target = (
+                    word_by_id.get(item.word_id)
+                    if item.word_id is not None
+                    else custom_by_id.get(item.custom_word_id)
+                )
+                history_rows.append(GradeHistory(
+                    user_id=user_id,
+                    word_id=item.word_id,
+                    custom_word_id=item.custom_word_id,
+                    written_form_snapshot=(
+                        target.written_form if target else ""
+                    ),
+                    reading_snapshot=(
+                        target.reading if target else ""
+                    ),
+                    grade=item.grade,
+                    mastery_before=(
+                        existing.mastery_level
+                        if existing is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at
+                        else None
+                    ),
+                    mastery_after=item.mastery_level,
+                    difficulty_before=(
+                        float(existing.difficulty)
+                        if existing is not None
+                        and existing.difficulty is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at
+                        else None
+                    ),
+                    difficulty_after=item.difficulty,
+                    stability_before=(
+                        float(existing.stability)
+                        if existing is not None
+                        and existing.stability is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at
+                        else None
+                    ),
+                    stability_after=item.stability,
+                    reps_before=(
+                        existing.reps
+                        if existing is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at
+                        else None
+                    ),
+                    reps_after=item.reps,
+                    source="sync",
+                    client_event_id=item.client_event_id,
+                    graded_at=item.last_marked_at,
                 ))
             if existing is None:
                 row = LearningProgress(
@@ -952,6 +1024,9 @@ class DefaultSyncService(ServiceBase):
                 existing.updated_at = datetime.now(timezone.utc)
                 mark_changed(key, existing)
 
+        if self._grade_history is not None:
+            for history_row in history_rows:
+                await self._grade_history.add_if_absent(history_row)
         if new_rows:
             await self._progress.add_range(new_rows)
         if changed_rows:

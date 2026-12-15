@@ -1,9 +1,11 @@
 # 3. Thiết kế cơ sở dữ liệu
 
 Ánh xạ domain model ([02-domain-model.md](02-domain-model.md)) xuống PostgreSQL.
-Hiện hành trên nhánh `dev`: **30 bảng** trong mã (`app/models`), gồm bảng kiểm toán
+Hiện hành trên nhánh `dev`: **31 bảng** trong mã (`app/models`), gồm bảng kiểm toán
 `db_audit_log` (model đã đồng bộ về mã; bảng/trigger gốc tạo bằng migration). Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
 thuộc tính suy ra (`/`) không lưu thành cột.
+
+`grade_history` lưu hết lịch sử chấm append-only (Chủ tịch 15/12/2026): mỗi lần chấm một dòng gồm user, từ/từ tự tạo + snapshot, mức chấm, mastery/difficulty/stability/reps trước-sau, nguồn `study_card`/`lookup_mini_modal`/`sync`, `client_event_id` UK theo user chống trùng, `graded_at`/`created_at`; FK `users` ON DELETE CASCADE (xóa tài khoản xóa theo), `words`/`custom_words` ON DELETE SET NULL; không prune 90 ngày, audit của bảng vẫn prune 90 ngày nhóm tiến độ; chỉ chủ tài khoản đọc qua `GET /study/grade-history`.
 
 `chatbot_prompt_versions` lưu các phiên bản system prompt chatbot do Admin sửa: `version_no` UK, `prompt_content`, `content_sha256`, `status` draft/active/archived (partial unique index đúng một active), `is_default`, `created_by`/`activated_by` FK `users` ON DELETE SET NULL; seed mặc định v12 active, rollback kích hoạt lại dòng cũ.
 
@@ -100,6 +102,9 @@ và 4 bảng nối `lesson_kanji`, `word_kanji`, `word_characters`, `foundation_
 erDiagram
     users ||--o{ custom_words : "sở hữu"
     users ||--o{ learning_progress : "có tiến độ"
+    users ||--o{ grade_history : "lịch sử chấm lưu hết"
+    words ||--o{ grade_history : "được chấm"
+    custom_words ||--o{ grade_history : "được chấm"
     words ||--o{ learning_progress : "được theo dõi"
     custom_words ||--o{ learning_progress : "được theo dõi"
     users ||--o{ user_study_state : "có trạng thái học"
