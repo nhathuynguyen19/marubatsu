@@ -137,6 +137,7 @@ jobs:
           tests/test_sync_modal_trusted_device.py
           tests/test_sync_modal_close_background_regression.py
           tests/test_sync_modal_keyboard_a11y.py tests/test_tablist_keyboard_a11y.py
+          tests/test_lookup_dropdown_pagination_a11y.py
           tests/test_study_state_fk_set_null_v36.py
           tests/test_study_front_regression.py
           tests/test_study_reload_graded_return.py
