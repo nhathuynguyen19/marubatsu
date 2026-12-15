@@ -236,7 +236,9 @@
       var map = { '/': 'Trang chủ', '/study': 'Học từ vựng', '/lookup': 'Tra cứu',
         '/grammar': 'Ngữ pháp', '/foundations': 'Kiến thức nền', '/kanji': 'Kanji',
         '/kana': 'Bảng chữ cái', '/add-words': 'Ghi chép từ vựng', '/ranking': 'Xếp hạng' };
-      return map[window.location.pathname] || document.title.split('·')[0].trim() || window.location.pathname;
+      return map[window.location.pathname] ||
+        document.title.replace(/^Marubatsu\s*[·—-]\s*/, '').trim() ||
+        window.location.pathname;
     }
     function snapshotContext() {
       var modals = [['grammarModal', 'grammar_point', 'ngữ pháp'], ['foundationModal', 'foundation', 'kiến thức nền'],
