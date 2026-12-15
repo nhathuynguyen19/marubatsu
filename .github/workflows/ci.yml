@@ -51,6 +51,7 @@ jobs:
           tests/test_ranking_load_once.py tests/test_grading.py
           tests/test_grade_retry_idempotent.py tests/test_grade_history_keep_all.py
           tests/test_known_repeat_before_due.py
+          tests/test_fsrs_spam_repeat_before_due.py
           tests/test_client_event_id_whitespace.py
           tests/test_dedupe_key_format_chars.py
           tests/test_sync_push.py tests/test_sync_merge.py
