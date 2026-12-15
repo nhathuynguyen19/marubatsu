@@ -121,6 +121,7 @@ var SHELL_CRITICAL = [
     'assets/offline-data.548d54ca52f5.js',
     'assets/notify-dismiss.5853a5ff0da7.js',
     'assets/layout.19add543faab.js',
+    'assets/announcements.23d0d7a02f4b.js',
     'assets/auth.339b79121acf.js',
     'assets/sync-modal.41550de9a49e.js',
     'assets/search.6e4edc983b38.js',
@@ -638,7 +639,10 @@ self.addEventListener('fetch', function (event) {
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
   // Du lieu theo tai khoan / kho quan tri: bypass, khong cache SW.
+  // /announcements: is_read/unread theo tai khoan, khong precache
+  // noi dung thong bao (chi asset JS chuong o SHELL_CRITICAL).
   if (url.pathname.indexOf('/custom-words') === 0 ||
+      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
