@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
+from app.rate_limit import CACHE_RELOAD_LIMIT, _sync_user_key, limiter
 from app.services.audit import list_audit, record_audit
 
 from app.services.auth import AccessClaims
@@ -35,6 +36,7 @@ _GROUP_NAMES = (
 
 
 @router.post("/cache/reload")
+@limiter.limit(CACHE_RELOAD_LIMIT, key_func=_sync_user_key)
 async def reload_cache(
     request: Request,
     claims: AccessClaims = Depends(require_admin),
@@ -226,6 +228,7 @@ async def review_abuse_alert(
     row = await session.get(AbuseAlert, alert_id)
     if row is None:
         raise HTTPException(status_code=404, detail="not found")
-    row.reviewed = True
-    await session.commit()
+    if not row.reviewed:
+        row.reviewed = True
+        await session.commit()
     return {"id": str(row.id), "reviewed": True}

@@ -230,7 +230,9 @@ class AnnouncementService:
             if has_more and page else None,
         }
         result.update(await self.unread(user_id=user_id))
-        result["etag"] = await self.etag(user_id=user_id)
+        result["etag"] = await self.etag(
+            user_id=user_id,
+            unread_count=result.get("unread_count", ""))
         return result
 
     async def unread(self, *, user_id=None) -> dict:
@@ -255,13 +257,14 @@ class AnnouncementService:
         return {"unread_count": int(total or 0) - int(read_count or 0),
                 "total_published": int(total or 0)}
 
-    async def etag(self, *, user_id=None) -> str:
+    async def etag(self, *, user_id=None, unread_count=None) -> str:
         row = (await self.session.execute(
             select(func.count(), func.max(Announcement.updated_at),
                    func.max(Announcement.revision),
                    func.max(Announcement.published_at))
             .where(Announcement.status == "published"))).one()
-        unread = (await self.unread(user_id=user_id)).get(
+        unread = unread_count if unread_count is not None else (
+            await self.unread(user_id=user_id)).get(
             "unread_count", "")
         raw = f"{row[0]}|{row[1]}|{row[2]}|{row[3]}|{unread}"
         return '"' + hashlib.sha256(raw.encode()).hexdigest()[:32] + '"'
@@ -284,6 +287,7 @@ class AnnouncementService:
                 clean.append(uuid.UUID(str(raw)))
             except (ValueError, TypeError):
                 continue
+        clean = list(dict.fromkeys(clean))
         if clean:
             published = (await self.session.scalars(
                 select(Announcement.id).where(
@@ -298,6 +302,9 @@ class AnnouncementService:
         return await self.unread(user_id=user_id)
 
     async def read_all(self, *, user_id) -> dict:
+        current = await self.unread(user_id=user_id)
+        if current.get("unread_count", 0) <= 0:
+            return current
         mark = _now()
         ids = (await self.session.scalars(
             select(Announcement.id).where(
@@ -363,8 +370,10 @@ class AnnouncementService:
                 if has_more and page else None}
 
     async def create(self, *, actor, data, publish_now=False,
-                     source="manual", deploy_ref=None, ip=None):
-        _check_write_rate(actor.id)
+                     source="manual", deploy_ref=None, ip=None,
+                     _rate_checked=False):
+        if not _rate_checked:
+            _check_write_rate(actor.id)
         if publish_now and actor.role != "admin":
             raise ForbiddenError(
                 "Manager chỉ soạn nháp, Admin duyệt đăng.")
@@ -388,18 +397,19 @@ class AnnouncementService:
         return admin_out(row, actor.name)
 
     async def create_deploy_draft(self, *, actor, data, ip=None):
-        _check_write_rate(actor.id)
         deploy_ref = _clean_text(
             data.get("deploy_ref"), "deploy_ref", required=True)
         existing = await self.session.scalar(
             select(Announcement).where(
                 Announcement.deploy_ref == deploy_ref))
         if existing is not None:
+            # Idempotent theo deploy_ref: retry không tính lượt ghi.
             return admin_out(
                 existing, await self._creator_name(existing))
+        _check_write_rate(actor.id)
         return await self.create(
             actor=actor, data=data, source="deploy",
-            deploy_ref=deploy_ref, ip=ip)
+            deploy_ref=deploy_ref, ip=ip, _rate_checked=True)
 
     async def preview(self, *, actor, announcement_id):
         row = await self._get(announcement_id)
@@ -433,11 +443,16 @@ class AnnouncementService:
         for key, value in fields.items():
             if getattr(row, key) != value:
                 diff[key] = {"from": getattr(row, key), "to": value}
-                setattr(row, key, value)
-        row.revision += 1
-        row.updated_at = _now()
         mark_unread = bool(data.get("mark_unread_again")) \
             and actor.role == "admin" and row.status == "published"
+        if not diff and not mark_unread:
+            # Audit đợt 6: sửa không đổi là no-op — không tăng
+            # revision/etag, không audit.
+            return admin_out(row, await self._creator_name(row))
+        for key, change in diff.items():
+            setattr(row, key, change["to"])
+        row.revision += 1
+        row.updated_at = _now()
         removed = 0
         if mark_unread:
             result = await self.session.execute(
@@ -451,6 +466,7 @@ class AnnouncementService:
         return admin_out(row, await self._creator_name(row))
 
     async def submit(self, *, actor, announcement_id, ip=None):
+        _check_write_rate(actor.id)
         row = await self._get(announcement_id)
         if actor.role != "admin" and (
                 row.created_by != actor.id or row.status != "draft"):
