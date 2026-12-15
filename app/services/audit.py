@@ -77,6 +77,13 @@ async def list_db_audit(session: AsyncSession, *, limit: int = 50,
 
     limit = max(1, min(limit, 200))
     offset = max(0, offset)
+    # Trigger ghi table_name/action/row_pk canonical không khoảng
+    # trắng hai đầu; lọc thừa khoảng trắng phải khớp, toàn khoảng
+    # trắng coi như không lọc (như lọc feedback Admin). Khoảng
+    # trắng bên trong và hoa thường giữ nguyên.
+    table_name = (table_name or "").strip() or None
+    action = (action or "").strip() or None
+    row_pk = (row_pk or "").strip() or None
     stmt = select(DbAuditLog)
     count_stmt = select(func.count()).select_from(DbAuditLog)
     for column, value in (
