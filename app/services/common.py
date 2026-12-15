@@ -212,6 +212,102 @@ def is_alternating_grade_before_due(
     return pure_flip_flop and last[1] == target
 
 
+# FSRS-5 19 tham số mặc định — khớp FSRS_W phía client
+# (frontend/assets/fsrs-grade.js). Server tự tính giá trị kỳ vọng
+# để kẹp D/S client: spam luân phiên offline gộp thành một sự
+# kiện sync mang D/S của nhiều lần lật (ca arigatou 22:57
+# 15/12/2026: grade=again, mastery=known, D8.83/S0.20 lọt vì
+# server chưa có dòng + history trống). Backend là chốt FSRS.
+FSRS_W = (
+    0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604,
+    0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605,
+    2.2698, 0.2315, 2.9898, 0.51655, 0.6621,
+)
+_FSRS_GRADE_NUM = {"again": 1, "hard": 2, "good": 3}
+
+
+def _fsrs_d0(g: int) -> float:
+    return min(10.0, max(1.0, FSRS_W[4] - math.exp(FSRS_W[5] * (g - 1)) + 1))
+
+
+def fsrs_expected(prev_difficulty, prev_stability, elapsed_days, grade):
+    """(difficulty, stability) FSRS-5 cho đúng MỘT lần chấm từ
+    trạng thái server; prev None = lần chấm đầu (D0/S0). Khớp
+    fsrsNext phía client."""
+    g = _FSRS_GRADE_NUM.get(grade)
+    if g is None:
+        return None
+    w = FSRS_W
+    if prev_difficulty is None or prev_stability is None:
+        return _fsrs_d0(g), max(w[g - 1], 0.1)
+    d = float(prev_difficulty)
+    s = float(prev_stability)
+    t = float(elapsed_days) if elapsed_days is not None else 1.0
+    d_prime = d + (-w[6] * (g - 3)) * (10 - d) / 9
+    d_next = min(10.0, max(1.0, w[7] * _fsrs_d0(4) + (1 - w[7]) * d_prime))
+    if t < 1:
+        s_next = s * math.exp(w[17] * (g - 3 + w[18]))
+        if g >= 2:
+            s_next = max(s_next, s)
+    else:
+        r = (1 + (19 / 81) * t / s) ** -0.5 if s > 0 else 0.0
+        if grade == "again":
+            s_f = (
+                w[11] * d ** (-w[12])
+                * ((s + 1) ** w[13] - 1)
+                * math.exp(w[14] * (1 - r))
+            )
+            s_next = min(s_f, s)
+        else:
+            h = w[15] if grade == "hard" else 1.0
+            s_next = s * (
+                1 + math.exp(w[8]) * (11 - d) * s ** (-w[9])
+                * (math.exp(w[10] * (1 - r)) - 1) * h
+            )
+    return d_next, max(s_next, 0.1)
+
+
+def clamp_client_fsrs(
+    prev_difficulty, prev_stability, elapsed_days, grade,
+    client_difficulty, client_stability,
+):
+    """Giữ D/S client khi gần giá trị FSRS server tính (làm tròn/
+    bản client cũ); lệch xa là dấu vết nhiều lần lật offline
+    hoặc D/S tùy ý -> thay cặp giá trị server cho một lần chấm."""
+    expected = fsrs_expected(
+        prev_difficulty, prev_stability, elapsed_days, grade
+    )
+    if expected is None:
+        return client_difficulty, client_stability
+    try:
+        cd = float(client_difficulty)
+        cs = float(client_stability)
+    except (TypeError, ValueError):
+        return expected
+    ed, es = expected
+    if abs(cd - ed) <= 1.25 and es > 0 and 0.25 <= cs / es <= 4.0:
+        return cd, cs
+    return expected
+
+
+def grade_transition(existing_mastery, existing_reps, ever_known, grade):
+    """Máy trạng thái §3.2 dùng chung grading/sync: trả
+    (mastery, reps, ever_known) cho một lần chấm từ trạng thái
+    server (existing_mastery None = chưa học)."""
+    if existing_mastery is None:
+        mastery = {"again": "unknown", "hard": "half",
+                   "good": "known"}[grade]
+        return mastery, (0 if grade == "again" else 1), grade == "good"
+    if ever_known:
+        if grade == "again":
+            return "forgotten", 0, True
+        return "known", (existing_reps or 0) + 1, True
+    mastery = {"again": "unknown", "hard": "half",
+               "good": "known"}[grade]
+    reps = 0 if grade == "again" else (existing_reps or 0) + 1
+    return mastery, reps, grade == "good"
+
+
 class ServiceBase:
     """Lớp nền: giữ session để commit/rollback sau mỗi thao tác ghi.
 

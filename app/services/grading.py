@@ -41,6 +41,7 @@ from .common import (
     Grade,
     MasteryLevel,
     ServiceBase,
+    clamp_client_fsrs,
     is_alternating_grade_before_due,
     is_repeat_grade_before_due,
 )
@@ -162,7 +163,9 @@ class DefaultGradingService(ServiceBase):
         word = await self._words.get_by_id(word_id)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
-        existing = await self._progress.get_by_user_word(user_id, word_id)
+        existing = await self._progress.get_by_user_word(
+            user_id, word_id, for_update=True
+        )
         return await self._grade(
             user_id=user_id,
             existing=existing,
@@ -196,7 +199,7 @@ class DefaultGradingService(ServiceBase):
         if custom.user_id != user_id:
             raise ForbiddenError("từ tự tạo này không phải của user")
         existing = await self._progress.get_by_user_custom_word(
-            user_id, custom_word_id
+            user_id, custom_word_id, for_update=True
         )
         return await self._grade(
             user_id=user_id,
@@ -387,6 +390,18 @@ class DefaultGradingService(ServiceBase):
             else:
                 mastery, reps, ever_known = self._transition(
                     existing=existing, grade=grade
+                )
+                # Backend chốt FSRS (vòng 2 22:57 15/12/2026):
+                # D/S client lệch xa giá trị FSRS server tính từ
+                # trạng thái server là dấu vết spam luân phiên/
+                # D/S tùy ý -> kẹp về đúng một lần chấm.
+                elapsed_days = (
+                    (marked_at - prev_marked).total_seconds() / 86400
+                    if prev_marked is not None else None
+                )
+                difficulty, stability = clamp_client_fsrs(
+                    prev_difficulty, prev_stability, elapsed_days,
+                    grade, difficulty, stability,
                 )
             if existing is None:
                 row = LearningProgress(

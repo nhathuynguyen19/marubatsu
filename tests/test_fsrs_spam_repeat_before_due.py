@@ -87,8 +87,9 @@ def test_unknown_and_half_spam_before_due_keeps_fsrs():
                      T0 + timedelta(hours=1, minutes=i),
                      "hard", 5.0, difficulty=4.0)
         assert (row.mastery_level, row.reps) == ("half", 1)
-        assert float(row.stability) == 1.18385
-        assert float(row.difficulty) == 6.0
+        # V2: hard same-day từ S0.40255 giữ S (client gửi 1.18385 bị kẹp).
+        assert float(row.stability) == 0.40255
+        assert abs(float(row.difficulty) - 7.63) < 0.05
         assert row.last_marked_at == T0 + timedelta(hours=1)
     # Học lại half -> Thuộc vẫn áp.
     good = _grade(w, w.w_akarui, "g0", T0 + timedelta(hours=2),

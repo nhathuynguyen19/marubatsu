@@ -97,7 +97,9 @@ from .catalog_versions import (
 from .common import (
     ServiceBase,
     atomic,
+    clamp_client_fsrs,
     fsrs_due_at,
+    grade_transition,
     has_format_chars,
     is_alternating_grade_before_due,
     is_repeat_grade_before_due,
@@ -945,6 +947,132 @@ class DefaultSyncService(ServiceBase):
                         for h in recent
                     ],
                 )
+            # Vòng 2 22:57 15/12/2026 (ca arigatou): spam luân
+            # phiên offline gộp thành một sự kiện sync mang
+            # snapshot của nhiều lần lật; khóa phiên không có
+            # transition để đọc nên lọt. Backend chốt: item có
+            # grade -> mastery/reps/ever suy từ transition của
+            # trạng thái server + đúng một grade, D/S kẹp về
+            # FSRS server tính; snapshot không grade trước hạn
+            # không ghi đè server; dòng mới không grade reps<=1
+            # kẹp về FSRS khởi tạo của mức đó.
+            graded_item = (
+                item.grade in ("again", "hard", "good")
+                and bool(item.client_event_id)
+            )
+            if graded_item and not repeat_before_due:
+                if (
+                    existing is not None
+                    and item.grade == "hard"
+                    and existing.ever_known
+                ):
+                    # 50-50 cho từ đã từng thuộc: server từ chối
+                    # như grading, giữ nguyên dòng server.
+                    repeat_before_due = True
+                elif (
+                    existing is None
+                    or graded_at > existing.last_marked_at
+                ):
+                    prev_d = (
+                        float(existing.difficulty)
+                        if existing is not None
+                        and existing.difficulty is not None else None
+                    )
+                    prev_s = (
+                        float(existing.stability)
+                        if existing is not None
+                        and existing.stability is not None else None
+                    )
+                    elapsed_days = (
+                        (graded_at - existing.last_marked_at)
+                        .total_seconds() / 86400
+                        if existing is not None else None
+                    )
+                    (
+                        item.mastery_level, item.reps, item.ever_known,
+                    ) = grade_transition(
+                        existing.mastery_level if existing else None,
+                        existing.reps if existing else 0,
+                        existing.ever_known if existing else False,
+                        item.grade,
+                    )
+                    item.difficulty, item.stability = clamp_client_fsrs(
+                        prev_d, prev_s, elapsed_days, item.grade,
+                        item.difficulty, item.stability,
+                    )
+                    item.last_marked_at = graded_at
+            elif not graded_item and not repeat_before_due:
+                if existing is not None and mode != "merge":
+                    # Snapshot không grade: cùng mức trước hạn mà
+                    # D/S/last lệch = cache cũ/độc, giữ server;
+                    # đổi mức thì suy grade và kẹp D/S về đúng một
+                    # transition từ trạng thái server (spam offline
+                    # gộp không mang D/S nhiều lần lật qua được).
+                    # Merge đăng nhập là người dùng xác nhận gộp
+                    # tường minh nên giữ ngữ nghĩa Q4, chỉ kẹp biên.
+                    if (
+                        item.mastery_level == existing.mastery_level
+                        and existing.stability is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at
+                        and item.last_marked_at
+                        < fsrs_due_at(
+                            existing.last_marked_at, existing.stability
+                        )
+                    ):
+                        repeat_before_due = True
+                    elif item.mastery_level != existing.mastery_level:
+                        grade_by_mastery = {
+                            "known": "good", "half": "hard",
+                            "unknown": "again", "forgotten": "again",
+                        }
+                        inferred = grade_by_mastery.get(
+                            item.mastery_level
+                        )
+                        if inferred is not None:
+                            prev_d = (
+                                float(existing.difficulty)
+                                if existing.difficulty is not None
+                                else None
+                            )
+                            prev_s = (
+                                float(existing.stability)
+                                if existing.stability is not None
+                                else None
+                            )
+                            elapsed_days = (
+                                (item.last_marked_at
+                                 - existing.last_marked_at)
+                                .total_seconds() / 86400
+                            )
+                            item.difficulty, item.stability = (
+                                clamp_client_fsrs(
+                                    prev_d, prev_s, elapsed_days,
+                                    inferred, item.difficulty,
+                                    item.stability,
+                                )
+                            )
+                    if item.difficulty is not None:
+                        item.difficulty = min(
+                            10.0, max(1.0, float(item.difficulty))
+                        )
+                    if item.stability is not None:
+                        item.stability = min(
+                            36500.0, max(0.1, float(item.stability))
+                        )
+                elif existing is None and (item.reps or 0) <= 1:
+                    grade_by_mastery = {
+                        "known": "good", "half": "hard",
+                        "unknown": "again", "forgotten": "again",
+                    }
+                    init_grade = grade_by_mastery.get(item.mastery_level)
+                    if init_grade is not None:
+                        item.difficulty, item.stability = (
+                            clamp_client_fsrs(
+                                None, None, None, init_grade,
+                                item.difficulty, item.stability,
+                            )
+                        )
             # Sự kiện chấm hàng đợi local: chỉ tính điểm khi bản
             # client mới hơn bản server (hoặc dòng mới), từ Kho đang
             # hiện, có client_event_id để dedupe gửi lại. Sync
