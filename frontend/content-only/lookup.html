@@ -38,7 +38,7 @@
   .dark mark { background: rgba(245, 197, 66, 0.45); }
   /* Modal học mini tại chỗ Tra cứu (A + đường cong quên 15/12/2026) */
   #miniModal { align-items:flex-end; }
-  #miniSheet { max-height:92dvh; overflow-y:auto; }
+  #miniSheet { max-height:92dvh; overflow-y:auto; scrollbar-width:thin; }
   @media (min-width:640px) { #miniModal { align-items:center; } #miniSheet { max-width:560px; } }
   .mini-head { display:flex; align-items:center; gap:8px; min-height:44px; }
   .mini-dot { flex:none; width:14px; height:14px; border-radius:999px; background:#6B7280; }
@@ -55,40 +55,49 @@
   .mini-iconbtn:hover { background:#EEF2F8; } .dark .mini-iconbtn { color:#8AA6D6; }
   .dark .mini-iconbtn:hover { background:rgba(255,255,255,.08); }
   .mini-iconbtn:focus-visible, .mini-grade:focus-visible, .mini-btn:focus-visible, #miniWord:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
-  .mini-info { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
-  .mini-cell { background:#F8F9FA; border:1px solid #EDEDED; border-radius:11px; padding:7px 9px; min-width:0; }
+  .mini-statusline { font-size:12.5px; font-weight:600; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .dark .mini-statusline { color:#D1D5DB; }
+  .mini-info { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .mini-cell { background:#F8F9FA; border:1px solid #EDEDED; border-radius:10px; padding:5px 7px; min-width:0; text-align:center; }
   .dark .mini-cell { background:#141416; border-color:#262626; }
-  .mini-k { display:block; font-size:11px; color:#6B7280; } .dark .mini-k { color:#9CA3AF; }
-  .mini-v { display:block; font-size:13.5px; font-weight:700; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .mini-sched { margin-top:10px; border:1px solid #EDEDED; border-radius:13px; padding:10px 12px; }
+  .mini-k { display:block; font-size:10.5px; color:#6B7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .dark .mini-k { color:#9CA3AF; }
+  .mini-v { display:block; font-size:13px; font-weight:700; margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-sched { margin-top:8px; border:1px solid #EDEDED; border-radius:12px; padding:7px 10px 4px; }
   .dark .mini-sched { border-color:#262626; }
   .mini-sched-title { display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; }
   .mini-legend { font-size:11px; font-weight:500; color:#6B7280; } .dark .mini-legend { color:#9CA3AF; }
-  .mini-curve-empty { border:1.5px dashed #E5E7EB; border-radius:11px; padding:14px 12px; text-align:center; color:#6B7280; font-size:12.5px; line-height:1.55; margin-top:8px; }
+  .mini-curve-empty { border:1.5px dashed #E5E7EB; border-radius:10px; padding:8px 10px; text-align:center; color:#6B7280; font-size:12px; line-height:1.45; margin-top:6px; }
   .dark .mini-curve-empty { border-color:#2A2A2A; color:#9CA3AF; }
-  #miniCurveSvg svg { width:100%; height:auto; display:block; margin-top:4px; }
-  .mini-note { font-size:12.5px; line-height:1.55; color:#6B7280; margin-top:8px; }
+  #miniCurveSvg svg { width:min(100%,360px); height:auto; display:block; margin:4px auto 0; }
+  .mini-note { font-size:12px; line-height:1.5; color:#6B7280; margin-top:6px; }
   .dark .mini-note { color:#9CA3AF; }
-  #miniWord { margin-top:12px; border:1px solid #EDEDED; border-radius:16px; padding:18px 14px 14px; text-align:center; cursor:pointer; }
+  #miniWord { margin-top:6px; border:1px solid #EDEDED; border-radius:14px; padding:10px 12px 8px; text-align:center; cursor:pointer; }
   .dark #miniWord { border-color:#262626; }
-  #miniForm { font-size:clamp(36px,9vw,46px); line-height:1.3; font-weight:600; }
+  #miniForm { font-size:clamp(34px,9vw,42px); line-height:1.25; font-weight:600; }
   #miniForm .mini-kanji { font:inherit; color:inherit; background:none; border:none; padding:0 1px; margin:0; cursor:pointer; text-decoration:underline dotted #D97706 3px; text-underline-offset:6px; min-width:44px; min-height:44px; }
-  #miniHint { font-size:12px; color:#9CA3AF; margin-top:8px; }
-  #miniKana { font-size:24px; font-weight:600; margin-top:10px; }
+  #miniHint { font-size:11.5px; color:#9CA3AF; margin-top:4px; }
+  #miniKana { font-size:21px; font-weight:600; margin-top:6px; }
   #miniRomaji { font-size:14px; color:#6B7280; } .dark #miniRomaji { color:#9CA3AF; }
-  #miniMeaning { font-size:16px; font-weight:600; margin-top:4px; }
-  .mini-grades { display:flex; gap:8px; margin-top:12px; }
-  .mini-grade { flex:1; min-height:52px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px 4px; background:#fff; color:#1A1A1A; }
+  #miniMeaning { font-size:15px; font-weight:600; margin-top:2px; }
+  .mini-grades { position:sticky; bottom:0; z-index:2; display:flex; gap:7px; margin-top:8px; padding:6px 0 calc(2px + env(safe-area-inset-bottom)); background:#fff; }
+  .dark .mini-grades { background:#1C1C1E; }
+  .mini-grade { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:13.5px; padding:6px 3px; white-space:nowrap; } background:#fff; color:#1A1A1A; }
   .mini-grade small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
   .dark .mini-grade { background:#1C1C1E; border-color:#2A2A2A; color:#F5F5F5; }
   .mini-grade--unknown { border-color:#FCA5A5; } .mini-grade--half { border-color:#FCD34D; }
   .mini-grade--known { border-color:#86EFAC; } .mini-grade--forgotten { border-color:#D8B4FE; }
   .mini-grade[aria-pressed="true"] { background:#EEF2F8; border-color:#2F4B7C; }
   .dark .mini-grade[aria-pressed="true"] { background:#26344D; }
-  .mini-toast { position:relative; margin-top:10px; border-radius:11px; background:#EEF2F8; color:#243A61; font-size:13px; line-height:1.45; min-height:36px; padding:7px 46px 7px 12px; display:flex; align-items:center; box-sizing:border-box; }
+  .mini-toast { position:relative; margin-top:8px; border-radius:10px; background:#EEF2F8; color:#243A61; font-size:12.5px; line-height:1.45; min-height:36px; padding:7px 46px 7px 12px; display:flex; align-items:center; box-sizing:border-box; }
   .dark .mini-toast { background:#26344D; color:#DCE7F5; }
-  .mini-actions { display:flex; gap:8px; margin-top:12px; }
-  .mini-btn { flex:1; min-height:48px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
+  .mini-more { margin-top:6px; }
+  .mini-more summary { min-height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; font-weight:700; color:#2F4B7C; border-radius:10px; list-style:none; }
+  .mini-more summary::-webkit-details-marker { display:none; }
+  .dark .mini-more summary { color:#8AA6D6; }
+  .mini-more summary:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
+  .mini-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+  .mini-actions { display:flex; gap:8px; margin-top:8px; }
+  .mini-btn { flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E5E7EB; font-weight:700; font-size:14px; padding:8px; color:#2F4B7C; background:#fff; }
   .mini-btn small { display:block; font-size:11px; font-weight:500; color:#6B7280; margin-top:2px; }
   .dark .mini-btn { background:#1C1C1E; border-color:#2A2A2A; color:#8AA6D6; }
   .mini-btn--primary { background:#2F4B7C; border-color:#2F4B7C; color:#fff; }
@@ -203,9 +212,9 @@
 <!-- Modal học mini tại chỗ (phương án A + đường cong quên, Chủ tịch chọn
      10:30 15/12/2026): bấm Học mở ngay tại chỗ đúng từ bất kể bộ lọc
      hàng đợi trang Học; không luyện viết; nút phụ Mở trang Học đầy đủ. -->
-<div id="miniModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" aria-describedby="miniGradeNote" class="hidden fixed inset-0 justify-center" style="z-index:86">
+<div id="miniModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" aria-describedby="miniStatusLine" class="hidden fixed inset-0 justify-center" style="z-index:86">
   <div id="miniBackdrop" class="absolute inset-0 bg-black/50"></div>
-  <div id="miniSheet" class="relative bg-white dark:bg-[#1C1C1E] w-full shadow-xl border border-gray-200 dark:border-white/10" style="border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))">
+  <div id="miniSheet" class="relative bg-white dark:bg-[#1C1C1E] w-full shadow-xl border border-gray-200 dark:border-white/10" style="border-radius:20px 20px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))">
     <div class="mini-head">
       <span id="miniStatusDot" class="mini-dot mini-dot--none" role="img" aria-label="Trạng thái: Chưa chấm" title="Chưa chấm"></span>
       <span id="miniTitle" class="mini-title">Học tại chỗ</span>
@@ -220,26 +229,11 @@
       </button>
     </div>
 
-    <div class="mini-info" aria-label="Thông tin từ: độ khó, độ bền, ngày đến hạn, bài gốc, lần chấm gần nhất, số lượt thuộc">
-      <span class="mini-cell"><span class="mini-k">Độ khó</span><span class="mini-v" id="miniInfoDifficulty">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Độ bền</span><span class="mini-v" id="miniInfoStability">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Đến hạn</span><span class="mini-v" id="miniInfoDue">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Bài gốc</span><span class="mini-v" id="miniInfoLesson">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Chấm gần nhất</span><span class="mini-v" id="miniInfoLast">—</span></span>
-      <span class="mini-cell"><span class="mini-k">Lượt thuộc</span><span class="mini-v" id="miniInfoReps">—</span></span>
-    </div>
-
-    <div class="mini-sched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
-      <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
-      <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong khả năng nhớ dự kiến. Lần chấm đầu chỉ vẽ từ hôm nay, không bịa quá khứ.</div>
-      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần theo độ bền thật, mốc đến hạn theo lịch ôn làm tròn ngày nên khả năng nhớ tại mốc có thể quanh 90%, ôn xong bật lại 100% rồi giãn dần"></div>
-      <p id="miniCurveNote" class="mini-note"></p>
-      <p class="mini-note"><b>Lượt thuộc (reps):</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; chấm Thuộc <b>trước hạn giữ nguyên lượt thuộc và lịch ôn</b>; <b>Quên đặt lại 0</b> nhưng biểu đồ giữ nguyên quá khứ.</p>
-    </div>
+    <p id="miniStatusLine" class="mini-statusline" role="status">Chưa chấm</p>
 
     <div id="miniWord" role="button" tabindex="0" aria-pressed="false" aria-label="Thẻ từ: chạm để lật xem cách đọc và nghĩa">
       <p id="miniForm" class="font-jp"></p>
-      <p id="miniHint">Chạm thẻ để lật · bấm chữ gạch chân vàng để xem riêng từng kanji</p>
+      <p id="miniHint">Chạm để lật · bấm kanji gạch vàng xem riêng</p>
       <div id="miniAnswer" class="hidden" aria-live="polite">
         <p id="miniKana" class="font-jp hidden"></p>
         <p id="miniRomaji"></p>
@@ -248,18 +242,41 @@
     </div>
 
     <div class="mini-grades" role="group" aria-label="Chấm mức thuộc">
-      <button type="button" class="mini-grade mini-grade--unknown" data-mini-grade="Chưa thuộc">Chưa thuộc<small>ôn lại sớm</small></button>
-      <button type="button" class="mini-grade mini-grade--half" data-mini-grade="Thuộc 50-50">Thuộc 50-50<small>chưa chắc</small></button>
-      <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên<small>lượt thuộc về 0</small></button>
-      <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc<small>hẹn ôn xa hơn</small></button>
+      <button type="button" class="mini-grade mini-grade--unknown" data-mini-grade="Chưa thuộc">Chưa thuộc</button>
+      <button type="button" class="mini-grade mini-grade--half" data-mini-grade="Thuộc 50-50">Thuộc 50-50</button>
+      <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên</button>
+      <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc</button>
     </div>
-    <p id="miniGradeNote" class="mini-note">Chấm ở đây <b>ghi tiến độ thật</b> như thẻ học chính (FSRS), đóng modal là nhãn trạng thái ở danh sách Tra cứu cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b> đúng luật hiện hành.</p>
-    <p id="miniGuestNote" class="mini-note hidden">Bạn đang học với tư cách <b>khách</b>: chấm vẫn ghi tiến độ <b>lưu trên máy này</b> như trang Học hiện tại. Đăng nhập để đồng bộ sang máy khác.</p>
     <p id="miniToast" data-notify-dismissible role="status" aria-live="polite" class="mini-toast hidden"></p>
-    <div class="mini-actions">
-      <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ<small>có luyện viết + hàng đợi, ép đúng từ này</small></button>
-      <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
+
+    <div class="mini-info" aria-label="Độ khó, độ bền, đến hạn, lượt thuộc">
+      <span class="mini-cell"><span class="mini-k">Độ khó</span><span class="mini-v" id="miniInfoDifficulty">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Độ bền</span><span class="mini-v" id="miniInfoStability">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Đến hạn</span><span class="mini-v" id="miniInfoDue">—</span></span>
+      <span class="mini-cell"><span class="mini-k">Lượt thuộc</span><span class="mini-v" id="miniInfoReps">—</span></span>
     </div>
+
+    <div class="mini-sched" id="miniSched" aria-label="Sơ đồ đường cong quên: khả năng nhớ giảm dần, chạm ngưỡng 90 phần trăm là đến hạn ôn, ôn xong bật lại">
+      <div class="mini-sched-title"><span>Đường cong quên</span><span class="mini-legend">● quá khứ/hiện tại · ○ dự kiến</span></div>
+      <div id="miniCurveEmpty" class="mini-curve-empty">Chưa có lịch: chấm từ để vẽ đường cong dự kiến.</div>
+      <div id="miniCurveSvg" role="img" aria-label="Sơ đồ đường cong quên dự kiến: khả năng nhớ giảm dần theo độ bền thật, mốc đến hạn theo lịch ôn làm tròn ngày nên khả năng nhớ tại mốc có thể quanh 90%, ôn xong bật lại 100% rồi giãn dần"></div>
+    </div>
+
+    <details class="mini-more" id="miniMore">
+      <summary>Xem thêm</summary>
+      <div class="mini-detail-grid">
+        <span class="mini-cell"><span class="mini-k">Bài gốc</span><span class="mini-v" id="miniInfoLesson">—</span></span>
+        <span class="mini-cell"><span class="mini-k">Chấm gần nhất</span><span class="mini-v" id="miniInfoLast">—</span></span>
+      </div>
+      <p id="miniCurveNote" class="mini-note"></p>
+      <p class="mini-note"><b>Lượt thuộc:</b> chỉ <b>+1</b> khi chấm <b>Đã thuộc</b> đúng/đã tới hạn; trước hạn giữ nguyên lượt và lịch; <b>Quên: lượt thuộc đặt lại 0</b>, biểu đồ giữ quá khứ.</p>
+      <p id="miniGradeNote" class="mini-note">Chấm ở đây ghi tiến độ thật (FSRS) như thẻ học chính; đóng modal nhãn ở danh sách cập nhật ngay. Từ đã từng thuộc chỉ hiện <b>Quên / Đã thuộc</b>.</p>
+      <p id="miniGuestNote" class="mini-note hidden">Khách: tiến độ <b>lưu trên máy này</b>. Đăng nhập để đồng bộ.</p>
+      <div class="mini-actions">
+        <button type="button" id="miniOpenFull" class="mini-btn">Mở trang Học đầy đủ</button>
+        <button type="button" id="miniDone" class="mini-btn mini-btn--primary">Đóng, về danh sách</button>
+      </div>
+    </details>
   </div>
 </div>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
@@ -1146,7 +1163,7 @@
       if (x > W - Rr - 24) return 'end';
       return 'middle';
     }
-    var close = (typeof dueX === 'number') && Math.abs(dueX - nowX) < 46;
+    var close = (typeof dueX === 'number') && Math.abs(dueX - nowX) < 78;
     return {
       nowX: nowX, dueX: dueX,
       nowAnchor: anchor(nowX),
@@ -1173,7 +1190,7 @@
       return;
     }
     empty.classList.add('hidden');
-    var W = 340, H = 176, L = 34, Rr = 8, T = 16, B = 30;
+    var W = 340, H = 118, L = 34, Rr = 8, T = 14, B = 30;
     var t0 = segments[0].start;
     var totalDays = Math.max(1, (segments[segments.length - 1].end - t0) / 86400000);
     function X(ms){ return L + (W - L - Rr) * Math.sqrt(Math.max(0, (ms - t0) / 86400000) / totalDays); }
@@ -1253,8 +1270,7 @@
         '<text x="' + (W - Rr) + '" y="' + (H - B + 25) + '" font-size="8.5" fill="' + muted +
         '" text-anchor="end">dự kiến</text>';
     }
-    svg += '<text x="' + L + '" y="10" font-size="9" fill="' + muted +
-      '">Khả năng nhớ dự kiến (trục dọc rút gọn ' + Math.round(yMin * 100) + '–100%)</text></svg>';
+    svg += '</svg>';
     host.innerHTML = svg;
     var pastCount = segments.filter(function(s){ return s.kind === 'past'; }).length;
     note.innerHTML = (pastCount
@@ -1291,9 +1307,11 @@
     dot.className = 'mini-dot mini-dot--' + MINI_DOT[st.kind];
     dot.setAttribute('aria-label', 'Trạng thái: ' + st.label);
     dot.title = st.label;
-    document.getElementById('miniTitle').textContent =
-      ((miniWord.course ? miniWord.course + ' · ' : '') +
-       (miniWord.lessonName || 'Từ tự tạo') + ' · học tại chỗ');
+    document.getElementById('miniTitle').textContent = 'Học tại chỗ';
+    document.getElementById('miniStatusLine').textContent = st.label +
+      ((miniWord.course || miniWord.lessonName)
+        ? ' · ' + (miniWord.course ? miniWord.course + ' · ' : '') +
+          (miniWord.lessonName || 'Từ tự tạo') : '');
     document.getElementById('miniInfoDifficulty').textContent =
       entry ? miniFmtNum(entry.difficulty) + (typeof entry.difficulty === 'number' ? ' / 10' : '') : '—';
     document.getElementById('miniInfoStability').textContent =
@@ -1324,7 +1342,8 @@
     var minimal = false;
     try { minimal = localStorage.getItem('marubatsu-study-minimal-v1') === '1'; } catch (e) {}
     document.getElementById('miniHint').classList.toggle('hidden', minimal);
-    document.getElementById('miniGradeNote').classList.toggle('hidden', minimal);
+    document.getElementById('miniSched').classList.toggle('hidden', minimal);
+    document.getElementById('miniMore').classList.toggle('hidden', minimal);
     document.getElementById('miniGuestNote').classList.toggle('hidden', hasRefreshToken());
     renderMiniForm();
     renderMiniCurve(entry);
@@ -1359,6 +1378,7 @@
     miniSessionHistory = [];
     miniScrollY = window.scrollY || 0;
     document.getElementById('miniToast').classList.add('hidden');
+    document.getElementById('miniMore').open = false;
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
       b.setAttribute('aria-pressed', 'false');
     });
@@ -1451,7 +1471,7 @@
     });
     var toast = document.getElementById('miniToast');
     var repsMsg = entry.mastery_level === 'forgotten'
-      ? 'Lượt thuộc về 0 · lịch tính lại.'
+      ? 'Quên: lượt về 0 · giữ quá khứ.'
       : (before && entry.reps > (before.reps || 0)
           ? 'Lượt thuộc → ' + entry.reps + '.'
           : 'Lượt thuộc giữ ' + entry.reps +
