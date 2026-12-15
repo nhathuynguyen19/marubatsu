@@ -7,9 +7,11 @@ times giảm, username tăng. Công khai username/name; có Bearer thì
 
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BeforeValidator
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +22,7 @@ from app.schemas import (
     RankingEntryOut,
     RankingMeExtraOut,
     RankingOut,
+    strip_enum,
 )
 from app.services.ranking import period_ranking
 from app.services.ranking_cache import RANKING_CACHE
@@ -131,8 +134,11 @@ async def _ranking_out(
 @router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
 async def get_ranking(
     limit: int = Query(100, ge=1, le=2000),
-    period: str = Query(
-        "week", pattern="^(week|month|lifetime|all)$"),
+    period: Annotated[
+        str,
+        Query(pattern="^(week|month|lifetime|all)$"),
+        BeforeValidator(strip_enum),
+    ] = "week",
     me_id: UUID | None = Depends(get_optional_user_id),
     users: UserRepository = Depends(get_user_repository),
     session: AsyncSession = Depends(get_session),
