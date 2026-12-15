@@ -320,7 +320,20 @@ class ManagerSecurityService:
             raise ForbiddenError("Chỉ Manager/Admin bật 2FA quản lý.")
         _security_rate_limit(
             "enroll_start", user.id, ENROLL_START_PER_HOUR)
-        cred = await self._credential(user.id, create=True)
+        # Race enroll-start: advisory lock theo user tuần tự hóa
+        # lượt tạo dòng credential đầu tiên (chưa có dòng để khóa
+        # FOR UPDATE, hai lượt song song cùng insert PK user_id
+        # thành 500), rồi khóa dòng + nạp trạng thái người thắng
+        # trước khi kiểm enabled_at — enroll-confirm song song đã
+        # bật 2FA thì bị chặn như tuần tự, không ghi pending lên
+        # credential đã bật để confirm lại né reset. Thứ tự khóa
+        # advisory -> credential, không đường ngược.
+        await self.session.execute(text(
+            "SELECT pg_advisory_xact_lock("
+            f"hashtext('totp-enroll:{user.id}'))"
+        ))
+        cred = await self._credential(
+            user.id, create=True, for_update=True)
         if cred.enabled_at:
             raise ConflictError("2FA đã bật; reset trước khi bật lại.")
         secret = os.urandom(20)
