@@ -5,7 +5,10 @@
  * (grading.py _transition), FSRS-5 19 tham số mặc định, mục tiêu nhớ
  * 90% (Rd=0.9), interval = round(S) kẹp [1, 36500], không fuzz.
  * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn) KHÔNG cộng
- * reps; đúng hạn mới cộng. Quên đặt reps về 0. hard + ever_known:
+ * reps và KHÔNG kéo dài lịch: difficulty/stability/last_marked_at/due
+ * giữ nguyên (bug Chủ tịch báo 13:21 15/12/2026 — lặp Thuộc cùng buổi
+ * nhân stability mỗi lần). Đúng hạn mới là ôn thật. Quên đặt reps về 0.
+ * hard + ever_known:
  * server từ chối 422 nhưng cache vẫn giữ mức chấm (local-first). */
 (function () {
   if (window.MarubatsuGrade) return;
@@ -24,6 +27,17 @@
     var s = parseFloat(e.stability);
     var iv = (s > 0) ? Math.min(36500, Math.max(1, Math.round(s))) : 1;
     return (nowMs || Date.now()) >= t + iv * 86400000;
+  }
+  /* Đã known mà chưa tới hạn + chấm Thuộc lại: không phải ôn đến hạn
+   * thật, lịch phải đứng yên. Chỉ known mới chặn — unknown/half/
+   * forgotten chấm Thuộc là học lại thật, vẫn xếp lịch mới. */
+  function isKnownBeforeDue(existing, gradeLabel, nowMs) {
+    var g = GRADE_API[gradeLabel] || gradeLabel;
+    return g === "good" && !!existing &&
+      existing.mastery_level === "known" &&
+      typeof existing.stability === "number" && existing.stability > 0 &&
+      typeof existing.difficulty === "number" &&
+      !!existing.last_marked_at && !entryDue(existing, nowMs);
   }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||
@@ -64,6 +78,12 @@
   function fsrsNext(existing, gradeLabel, nowMs) {
     var grade = GRADE_API[gradeLabel] || gradeLabel;
     if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
+    if (isKnownBeforeDue(existing, grade, nowMs)) {
+      return { difficulty: existing.difficulty,
+        stability: existing.stability,
+        intervalDays: fsrsInterval(existing.stability),
+        scheduleUnchanged: true };
+    }
     var w = FSRS_W, g = FSRS_GRADE_NUM[grade];
     if (!existing || typeof existing.stability !== "number" ||
         typeof existing.difficulty !== "number") {
@@ -100,18 +120,27 @@
     if (!cache || !kind || !kind.id) return null;
     var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
     var existing = cache[key] || null;
-    var calc = localGradeResult(gradeLabel, existing);
+    var calc = localGradeResult(gradeLabel, existing,
+      existing ? entryDue(existing, nowMs) : undefined);
     if (!calc) return null;
     var fsrs = fsrsNext(existing, gradeLabel, nowMs);
     if (!fsrs) return null;
+    /* Thuộc lặp trước hạn: giữ nguyên last_marked_at cũ — nếu ghi mốc
+     * mới thì due tự trôi theo dù stability đứng yên. Vẫn sinh
+     * client_event_id mới + pushed=false để sync ghi lịch sử chấm;
+     * progress không mới hơn bản server nên không nhân đôi ranking. */
+    var unchanged = !!fsrs.scheduleUnchanged;
     var entry = {
       word_id: kind.kind === "custom" ? null : kind.id,
       custom_word_id: kind.kind === "custom" ? kind.id : null,
       mastery_level: calc.mastery,
-      last_marked_at: new Date(nowMs || Date.now()).toISOString(),
+      last_marked_at: unchanged
+        ? existing.last_marked_at
+        : new Date(nowMs || Date.now()).toISOString(),
       reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
       ever_known: calc.everKnown, grade: calc.grade, pushed: false,
       source: source || "study_card",
+      schedule_unchanged: unchanged,
       client_event_id: (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
     };
@@ -184,6 +213,7 @@
   window.MarubatsuGrade = {
     GRADE_API: GRADE_API,
     entryDue: entryDue,
+    isKnownBeforeDue: isKnownBeforeDue,
     everKnownOf: everKnownOf,
     localGradeResult: localGradeResult,
     fsrsNext: fsrsNext,
