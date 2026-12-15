@@ -58,7 +58,7 @@ TAB_TITLES = {
 def _src_title(slug):
     text = (FRONTEND / "src" / "content" / slug / "index.html").read_text(
         encoding="utf-8")
-    m = re.search(r"<!-- @@TITLE@@ -->([^\n<]+)", text)
+    m = re.search(r"{% block title %}([^\n<]+){% endblock %}", text)
     assert m, slug
     return m.group(1).strip()
 

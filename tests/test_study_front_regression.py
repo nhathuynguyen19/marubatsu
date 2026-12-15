@@ -111,7 +111,7 @@ def test_one_queue_path_for_one_or_many_lessons():
         # Nhan Hang doi: Tuan tu/Ngau nhien/Chua hoc/Chua thuoc/Den han,
         # filter value giu nguyen; mac dinh ban dau (chua state) Ngau nhien.
         assert ('id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>' in s
-                or 'DROPDOWN_LABEL: Ngẫu nhiên |' in s), f
+                or "label='Ngẫu nhiên'" in s), f
         assert 'aria-label="Hàng đợi: Ngẫu nhiên"' in s, f
         assert 'data-value="Tuần tự" data-deck-filter="default">Tuần tự</button>' in s, f
         assert 'data-value="Ngẫu nhiên" data-deck-filter="all">Ngẫu nhiên</button>' in s, f
@@ -558,7 +558,7 @@ def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
     for f in files:
         s = f.read_text(encoding="utf-8")
         assert ('id="deckFilterLabel" class="dropdown-label">Ngẫu nhiên</span>' in s
-                or 'DROPDOWN_LABEL: Ngẫu nhiên |' in s), f
+                or "label='Ngẫu nhiên'" in s), f
         assert 'aria-label="Hàng đợi: Ngẫu nhiên"' in s, f
         assert 'title="Hàng đợi: Ngẫu nhiên" style="min-width:122px"' in s, f
         assert 'fl.textContent = deckFilterLabel(deckFilter);' in s, f

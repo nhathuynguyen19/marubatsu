@@ -18,7 +18,7 @@ MODULE = (ROOT / "frontend/assets/kanji-modal.js").read_text(encoding="utf-8")
 def test_one_shared_modal_definition():
     assert PARTIAL.count('id="kanjiModal"') == 1
     for page in (STUDY, KANJI):
-        assert "@include:partials/kanji-modal.html" in page
+        assert '{% include "partials/kanji-modal.html" %}' in page
         assert 'src="assets/kanji-modal.js"' in page
         assert 'id="kanjiModal"' not in page
         assert 'id="kanjiModalBackdrop"' not in page
