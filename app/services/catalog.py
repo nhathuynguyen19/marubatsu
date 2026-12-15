@@ -714,17 +714,26 @@ class DefaultCatalogService(ServiceBase):
                          else e for e in value]
                         if key == "examples_list" else value
                     )
+        # Trường văn bản lõi mới strip, chưa chuẩn hóa NFC như
+        # tag/nguồn (#814) và nghĩa từ (#844): cùng một nội
+        # dung dạng NFD (tiếng Việt xếp dấu, dakuten kết hợp)
+        # và NFC lưu hai dạng tùy client. NFC sau strip, trống
+        # thành None, khoảng trắng bên trong giữ nguyên.
         for key in ("meaning_vi", "formula", "notes",
                     "search_keywords"):
             if fields.get(key) is not None:
-                fields[key] = str(fields[key]).strip() or None
+                fields[key] = unicodedata.normalize(
+                    "NFC", str(fields[key]).strip()
+                ) or None
         # Trường lõi title/pattern/usage: schema chỉ kẹp trần độ
         # dài nên rỗng/toàn khoảng trắng vẫn lọt thành điểm ngữ
         # pháp trắng trong catalog. Cắt khoảng trắng hai đầu và
         # chặn trống trước mọi mutation (tạo + sửa dùng chung).
         for key in ("title", "pattern", "usage"):
             if fields.get(key) is not None:
-                fields[key] = str(fields[key]).strip()
+                fields[key] = unicodedata.normalize(
+                    "NFC", str(fields[key]).strip()
+                )
                 if not fields[key]:
                     raise ValidationError(
                         "tiêu đề, mẫu và cách dùng ngữ pháp "
@@ -763,17 +772,18 @@ class DefaultCatalogService(ServiceBase):
                 data = dict(raw) if isinstance(raw, dict) else {
                     "sentence_jp": str(raw)
                 }
-                sentence = str(
-                    data.get("sentence_jp", "")
-                ).strip()
+                sentence = unicodedata.normalize(
+                    "NFC",
+                    str(data.get("sentence_jp", "")).strip(),
+                )
                 if not sentence:
                     continue
                 data["sentence_jp"] = sentence
                 for key in ("reading", "meaning_vi"):
                     if data.get(key) is not None:
-                        data[key] = (
-                            str(data[key]).strip() or None
-                        )
+                        data[key] = unicodedata.normalize(
+                            "NFC", str(data[key]).strip()
+                        ) or None
                 examples.append(data)
             extras["examples_list"] = examples
         if fields.get("sort_order") is not None:
