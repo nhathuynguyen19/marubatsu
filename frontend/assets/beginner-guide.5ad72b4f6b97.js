@@ -2,6 +2,9 @@
    Chi hien thi + nho da xem/bo qua tren may; khong API/DB/tien do. */
 (function () {
   "use strict";
+  /* Tab-shell bo qua script ngoai da nap; neu script chay lai (doi hash)
+     thi chi refresh, khong tao overlay/listener trung. */
+  if (window.MarubatsuBeginnerGuide) { window.MarubatsuBeginnerGuide.refresh(); return; }
   var KEY = "marubatsu-beginner-guide-v1";
   var STEPS = [
     { title: "Ba loại chữ", html: "<p>Cùng từ <b>trường học</b> có thể viết ba cách:</p><ul><li><span lang=\"ja\" class=\"bg-jp\">がっこう</span> <b>Hiragana</b> — chữ phiên âm mềm, dùng cho từ gốc Nhật và ngữ pháp.</li><li><span lang=\"ja\" class=\"bg-jp\">ガッコウ</span> <b>Katakana</b> — chữ phiên âm cứng, thường dùng cho từ nước ngoài và tên riêng.</li><li><span lang=\"ja\" class=\"bg-jp\">学校</span> <b>Kanji</b> — mỗi chữ có nghĩa: <span lang=\"ja\">学</span> là học, <span lang=\"ja\">校</span> là trường.</li></ul>" },
@@ -30,6 +33,10 @@
     ".bg-open-link{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px;font-weight:600;color:var(--brand,#2F4B7C);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;padding:6px 2px}",
     ".dark .bg-open-link{color:#8AA6D6}",
     "#beginnerFirstCard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid #EDEDED;border-radius:16px;background:#EEF2F8;padding:10px 14px;margin-bottom:12px}",
+    /* display:flex/inline-flex o tren thang [hidden]{display:none} cua
+       app.css (ID/class > attribute) nen phai khoa lai: hidden la an that,
+       margin-top lay tu space-y cua main (16px mobile/20px tu 768px). */
+    "#beginnerFirstCard[hidden],.bg-open-link[hidden]{display:none}",
     ".dark #beginnerFirstCard{background:#26344D;border-color:#262626}",
     "#beginnerFirstCard p{flex:1 1 180px;font-size:14px;line-height:1.5;margin:0}",
     "#beginnerFirstCard button{min-height:44px;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}",
@@ -124,11 +131,23 @@
     var home = $("beginnerHomeOpen");
     if (home) home.hidden = hasProgress();
   }
-  document.querySelectorAll("[data-beginner-guide-open]").forEach(function (b) {
-    b.addEventListener("click", function () { openGuide(b); });
+  /* Delegation tren document: tab-shell thay #content va bo qua script
+     ngoai da nap, nen nut trong fragment moi (Bo qua/Xem huong dan/Xem
+     lai) khong co listener gan truc tiep. Nghe click o document thi nut
+     nao xuat hien sau cung bam duoc, khong gan trung. */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var openBtn = t.closest("[data-beginner-guide-open]");
+    if (openBtn) { openGuide(openBtn); return; }
+    if (t.closest("#beginnerFirstSkip")) {
+      markSeen();
+      var info = $("topInfoBtn"); if (info) info.focus();
+    }
   });
-  var skip = $("beginnerFirstSkip");
-  if (skip) skip.addEventListener("click", function () { markSeen(); var t = $("topInfoBtn"); if (t) t.focus(); });
+  /* Chuyen tab xong fragment moi gan vao: tinh lai hien/an theo seen/
+     tien do (script khong chay lai do tab-shell bo qua src da nap). */
+  window.addEventListener("marubatsu:view-shown", refreshFirstCard);
   refreshFirstCard();
   window.MarubatsuBeginnerGuide = { open: openGuide, seen: seen, refresh: refreshFirstCard };
 })();
