@@ -32,6 +32,7 @@ from app.repositories.postgres import (
     PostgresGrammarFoundationRepository,
     PostgresGrammarPointRepository,
     PostgresKanjiRepository,
+    PostgresGradeHistoryRepository,
     PostgresLearningProgressRepository,
     PostgresLessonRepository,
     PostgresRefreshTokenRepository,
@@ -353,6 +354,7 @@ def get_grading_service(
         words=PostgresWordRepository(session),
         custom_words=PostgresCustomWordRepository(session),
         ranking=RankingRecorder(session),
+        grade_history=PostgresGradeHistoryRepository(session),
     )
 
 
@@ -417,6 +419,7 @@ def get_sync_service(
         # Hàng đợi chấm local: điểm ranking ghi lúc sync (PR #502).
         # Gắn nhầm sang get_catalog_service từng làm /catalog/* 500.
         ranking=RankingRecorder(session),
+        grade_history=PostgresGradeHistoryRepository(session),
     )
 
 

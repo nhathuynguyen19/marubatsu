@@ -1647,7 +1647,19 @@ class DefaultAuthService(ServiceBase):
         # Xóa trong cùng session/transaction với phần còn lại.
         from sqlalchemy import delete as _sa_delete
 
-        from app.models import RankingEvent, RankingLeagueMember
+        from app.models import (
+            GradeHistory,
+            RankingEvent,
+            RankingLeagueMember,
+        )
+
+        # Lịch sử chấm lưu hết tới khi xóa tài khoản (Chủ tịch
+        # 15/12): xóa tường minh cùng transaction, dù FK CASCADE.
+        await self._session.execute(
+            _sa_delete(GradeHistory).where(
+                GradeHistory.user_id == user.id
+            )
+        )
 
         await self._session.execute(
             _sa_delete(RankingEvent).where(

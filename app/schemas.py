@@ -573,6 +573,8 @@ class GradeWordIn(BaseModel):
     stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
     # Offline queue tự sinh; gửi lại cùng id không cộng điểm trùng.
     client_event_id: str | None = Field(default=None, max_length=100)
+    # Nguồn chấm cho lịch sử: thẻ học hoặc modal mini Tra cứu.
+    source: Literal["study_card", "lookup_mini_modal"] = "study_card"
 
 
 class GradeCustomWordIn(BaseModel):
@@ -580,6 +582,30 @@ class GradeCustomWordIn(BaseModel):
     grade: Literal["again", "hard", "good"]
     difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
     stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
+    client_event_id: str | None = Field(default=None, max_length=100)
+    source: Literal["study_card", "lookup_mini_modal"] = "study_card"
+
+class GradeHistoryOut(_Out):
+    """Một dòng lịch sử chấm của chính user (lưu hết)."""
+
+    id: UUID
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    written_form_snapshot: str
+    reading_snapshot: str
+    grade: str
+    mastery_before: str | None = None
+    mastery_after: str
+    difficulty_before: float | None = None
+    difficulty_after: float | None = None
+    stability_before: float | None = None
+    stability_after: float | None = None
+    reps_before: int | None = None
+    reps_after: int
+    source: str
+    client_event_id: str | None = None
+    graded_at: datetime
+    created_at: datetime | None = None
 
 
 class UserStudyStateOut(_Out):
