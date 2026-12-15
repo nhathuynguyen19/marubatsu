@@ -28,7 +28,7 @@ def test_profile_is_tab_shell_view_with_content_only():
     shell = _read("frontend/assets/tab-shell.js")
     assert "'/admin', '/profile'" in shell
     assert "'/profile': 'profile'" in shell
-    assert "'/profile': 'Hồ sơ · Marubatsu'" in shell
+    assert "'/profile': 'Marubatsu · Hồ sơ'" in shell
     assert "'/ho-so.html': '/profile'" in shell
     # DOM cache + scroll theo view la co che quay lai khong GET/load lai.
     assert "cache[attachedView] = frag" in shell

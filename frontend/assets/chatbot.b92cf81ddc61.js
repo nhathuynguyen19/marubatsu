@@ -6250,7 +6250,7 @@ body.mb-chat-modal-open{overflow:hidden}
           window.location.hash);
       } catch (e) {}
     }
-    document.title = 'Chatbot · Marubatsu';
+    document.title = 'Marubatsu · Chatbot';
     setFloatOpen(true, true);
   }
 
@@ -6262,7 +6262,7 @@ body.mb-chat-modal-open{overflow:hidden}
     }
     setFloatOpen(false, false);
     if (ret) {
-      if (document.title === 'Chatbot · Marubatsu') document.title = ret.title;
+      if (document.title === 'Marubatsu · Chatbot') document.title = ret.title;
       if (document.body) document.body.classList.add('mb-chat-restoring-chrome');
       window.scrollTo(0, ret.scrollY || 0);
       restoreMobileChrome(ret.chromeHidden, ret.headerHidden);
