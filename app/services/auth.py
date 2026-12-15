@@ -1489,6 +1489,41 @@ class DefaultAuthService(ServiceBase):
                 "chức năng gửi lại email xác minh.",
                 reason="email_unverified",
             )
+        # Race khóa tài khoản/hạ vai/đổi mật khẩu: bản chụp trên
+        # đọc không khóa, Admin khóa + thu hồi refresh (hoặc hạ
+        # vai, đặt lại mật khẩu) song song có thể đã commit trong
+        # lúc kiểm bcrypt. Khóa dòng user rồi kiểm lại trước khi
+        # cấp token: lượt khóa trước thì login bị chặn/cấp đúng
+        # vai mới; lượt khóa sau phải chờ login commit rồi thu
+        # hồi cả refresh token vừa cấp như đường tuần tự.
+        locked = await self._users.get_by_id(
+            user.id, include_inactive=True, for_update=True
+        )
+        if locked is None:
+            raise AuthenticationError(
+                "Tên đăng nhập, email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
+        if locked.is_activated is False:
+            raise AccountLockedError(
+                "Tài khoản đã bị khóa — liên hệ quản trị viên."
+            )
+        if locked.email_verified_at is None:
+            raise AuthenticationError(
+                "Email chưa xác minh — kiểm tra hộp thư để bấm link "
+                "xác minh (link có hiệu lực 24 giờ). Gửi lại link qua "
+                "chức năng gửi lại email xác minh.",
+                reason="email_unverified",
+            )
+        if locked.password_hash != user.password_hash and not (
+            await _check_password_async(password, locked.password_hash)
+        ):
+            self._attempts.record_failure(identifier, ts)
+            raise AuthenticationError(
+                "Tên đăng nhập, email hoặc mật khẩu không đúng.",
+                reason="bad_credentials",
+            )
+        user = locked
         self._attempts.record_success(identifier)
         # Không rehash xuống: hash cũ cost 12 giữ nguyên, chỉ
         # mật khẩu mới dùng cost cấu hình (Giám đốc chốt 11/12).
