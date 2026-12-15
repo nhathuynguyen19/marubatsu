@@ -64,7 +64,7 @@ from app.repositories.protocols import (
     WordOccurrenceRepository,
     WordRepository,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, has_format_chars
 from .errors import (
     ForbiddenError,
     NotFoundError,
@@ -75,6 +75,24 @@ from .origin_lesson import course_order_key, lesson_order_key
 
 CustomDuplicateChoice = Literal["keep", "replace"]
 MeaningChoice = Literal["new", "old"]
+
+
+def _validate_word_pair(written_form: str, reading: str) -> None:
+    if not written_form or not reading:
+        raise ValidationError(
+            "Mặt chữ và cách đọc không được trống.",
+            reason="word_empty",
+        )
+    # Ky tu dinh dang vo hinh/bidi (Cf) lot vao cap tu thi tu
+    # nhin giong het tu da co nhung khac chuoi: ne kiem trung
+    # theo mat chu, tach dong custom/tien do/counts, tra cap
+    # sach khong khop. Chan truoc moi mutation, khong tu sua.
+    if has_format_chars(written_form) or has_format_chars(reading):
+        raise ValidationError(
+            "Mặt chữ và cách đọc không được chứa ký tự "
+            "định dạng vô hình.",
+            reason="word_format_chars",
+        )
 
 
 @dataclass
@@ -411,11 +429,7 @@ class DefaultWordService(ServiceBase):
         meaning = unicodedata.normalize(
             "NFC", (meaning or "").strip()
         ) or None
-        if not written_form or not reading:
-            raise ValidationError(
-                "Mặt chữ và cách đọc không được trống.",
-                reason="word_empty",
-            )
+        _validate_word_pair(written_form, reading)
         lesson = await self._lessons.get_by_id(lesson_id)
         if lesson is None:
             raise NotFoundError(
@@ -770,11 +784,7 @@ class DefaultWordService(ServiceBase):
         meaning = unicodedata.normalize(
             "NFC", (meaning or "").strip()
         ) or None
-        if not written_form or not reading:
-            raise ValidationError(
-                "Mặt chữ và cách đọc không được trống.",
-                reason="word_empty",
-            )
+        _validate_word_pair(written_form, reading)
         word = await self._words.get_by_id(word_id)
         if word is None:
             raise NotFoundError(
