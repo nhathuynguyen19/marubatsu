@@ -7,6 +7,8 @@
   @media (max-width: 639px) { .kanji-page-edge { display: none; } }
   .kanji-page-btn:focus-visible, #kanjiRetry:focus-visible { outline: 3px solid #D97706; outline-offset: 2px; }
   .kanji-row:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
+  .course-opt, .lesson-opt, .stroke-opt { min-height: 44px; }
+  .course-opt:focus-visible, .lesson-opt:focus-visible, .stroke-opt:focus-visible { outline: 3px solid #D97706; outline-offset: -3px; }
 </style>
 <!-- @@CONTENT@@ -->
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
@@ -17,12 +19,12 @@
       <div class="flex flex-col sm:flex-row gap-3 mt-5">
         <div class="relative flex-1">
           <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="kanjiSearch" type="text" aria-label="Tìm kanji, cách đọc hoặc nghĩa" placeholder="Tìm kanji, cách đọc hoặc nghĩa..." autocomplete="off" class="w-full h-12 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+          <input id="kanjiSearch" type="text" aria-label="Tìm kanji, cách đọc hoặc nghĩa" placeholder="Tìm kanji, cách đọc hoặc nghĩa..." autocomplete="off" class="w-full h-12 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-base sm:text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
         </div>
         <div class="flex flex-nowrap gap-2 sm:gap-3 sm:shrink-0">
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button> <button type="button" data-course="A1-1" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">A1-1</button> -->
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button> -->
-          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="strokeBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="true" aria-expanded="false" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="strokeLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Số nét | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="strokeMenu" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="courseBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="courseMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="courseLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Khóa | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="courseMenu" role="listbox" aria-label="Chọn khóa" | DROPDOWN_MENU_CLASS: hidden absolute left-0 mt-2 w-48 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-course="all" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả khóa</button> <button type="button" role="option" aria-selected="false" tabindex="-1" data-course="A1-1" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">A1-1</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="lessonBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="lessonMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="lessonLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Bài | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="lessonMenu" role="listbox" aria-label="Chọn bài" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-lesson="all" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả bài</button> -->
+          <!-- @include:partials/dropdown.html | DROPDOWN_WRAPPER_CLASS: relative flex-1 min-w-0 sm:flex-none | DROPDOWN_BTN_ID_ATTR:  id="strokeBtn" | DROPDOWN_BTN_ARIA:  aria-haspopup="listbox" aria-expanded="false" aria-controls="strokeMenu" | DROPDOWN_BTN_CLASS: h-12 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full min-w-0 items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8] | DROPDOWN_LABEL_ID_ATTR:  id="strokeLabel" | DROPDOWN_LABEL_CLASS: truncate min-w-0 | DROPDOWN_LABEL: Số nét | DROPDOWN_CHEVRON_CLASS: w-4 h-4 shrink-0 text-gray-400 | DROPDOWN_MENU_TAG: div | DROPDOWN_MENU_ID_ATTR:  id="strokeMenu" role="listbox" aria-label="Chọn số nét" | DROPDOWN_MENU_CLASS: hidden absolute right-0 mt-2 w-48 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40 | DROPDOWN_ITEMS: <button type="button" role="option" aria-selected="true" tabindex="-1" data-stroke="all" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả số nét</button> -->
         </div>
       </div>
 
@@ -376,17 +378,92 @@
     }
     renderPagination(rows.length, totalPages, start, start + pageRows.length);
   }
-  /* ---- Dropdown loc (theo mau Tra cuu) ---- */
+  /* ---- Dropdown loc: listbox dung ban phim (theo mau Tra cuu) ---- */
+  var kanjiDropdownPairs = [
+    ['courseBtn', 'courseMenu', 'Chọn khóa', 'course', function () { return currentCourse; }],
+    ['lessonBtn', 'lessonMenu', 'Chọn bài', 'lesson', function () { return currentLesson; }],
+    ['strokeBtn', 'strokeMenu', 'Chọn số nét', 'stroke', function () { return currentStroke; }]
+  ];
+  function kanjiOptions(menu) {
+    return Array.prototype.slice.call(menu.querySelectorAll('[role="option"], button'));
+  }
+  function decorateKanjiDropdown(btn, menu, label, valueAttr, selectedValue) {
+    if (!btn || !menu) return;
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-controls', menu.id);
+    btn.setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', label);
+    kanjiOptions(menu).forEach(function (option) {
+      var selected = String(option.dataset[valueAttr]) === String(selectedValue);
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(selected));
+      option.tabIndex = -1;
+    });
+  }
+  function decorateAllKanjiDropdowns() {
+    kanjiDropdownPairs.forEach(function (pair) {
+      decorateKanjiDropdown(document.getElementById(pair[0]), document.getElementById(pair[1]), pair[2], pair[3], pair[4]());
+    });
+  }
+  function closeKanjiDropdown(btn, menu, returnFocus) {
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus && btn) btn.focus();
+  }
   function closeAllMenus(except) {
-    ['courseMenu', 'lessonMenu', 'strokeMenu'].forEach(function (id) {
-      var m = document.getElementById(id);
-      if (m && m !== except) m.classList.add('hidden');
+    kanjiDropdownPairs.forEach(function (pair) {
+      var menu = document.getElementById(pair[1]);
+      if (menu !== except) closeKanjiDropdown(document.getElementById(pair[0]), menu, false);
     });
-    [['courseBtn', 'courseMenu'], ['lessonBtn', 'lessonMenu'], ['strokeBtn', 'strokeMenu']].forEach(function (pair) {
-      var b = document.getElementById(pair[0]);
-      var m = document.getElementById(pair[1]);
-      if (b) b.setAttribute('aria-expanded', String(!!m && !m.classList.contains('hidden')));
-    });
+  }
+  function openKanjiDropdown(btn, menu, focusMode) {
+    if (!btn || !menu || btn.disabled) return;
+    decorateAllKanjiDropdowns();
+    closeAllMenus(menu);
+    menu.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    if (!focusMode) return;
+    var options = kanjiOptions(menu);
+    if (!options.length) return;
+    var target = options.filter(function (option) {
+      return option.getAttribute('aria-selected') === 'true';
+    })[0] || options[0];
+    if (focusMode === 'first') target = options[0];
+    if (focusMode === 'last') target = options[options.length - 1];
+    target.focus();
+  }
+  function onKanjiDropdownButtonKeydown(btn, menu, e) {
+    if (e.key === 'ArrowDown' || e.key === 'Home') {
+      e.preventDefault();
+      openKanjiDropdown(btn, menu, e.key === 'Home' ? 'first' : 'selected');
+    } else if (e.key === 'ArrowUp' || e.key === 'End') {
+      e.preventDefault();
+      openKanjiDropdown(btn, menu, 'last');
+    }
+  }
+  function onKanjiDropdownMenuKeydown(btn, menu, e) {
+    var options = kanjiOptions(menu);
+    var index = options.indexOf(document.activeElement);
+    if (e.key === 'Tab') {
+      closeKanjiDropdown(btn, menu, false);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeKanjiDropdown(btn, menu, true);
+      return;
+    }
+    if (!options.length) return;
+    var next = null;
+    if (e.key === 'ArrowDown') next = options[(index + 1 + options.length) % options.length];
+    else if (e.key === 'ArrowUp') next = options[(index - 1 + options.length) % options.length];
+    else if (e.key === 'Home') next = options[0];
+    else if (e.key === 'End') next = options[options.length - 1];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
   }
   function wireDropdown(btnId, menuId, onPick) {
     var btn = document.getElementById(btnId);
@@ -394,17 +471,27 @@
     if (!btn || !menu) return;
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      var wasHidden = menu.classList.contains('hidden');
-      closeAllMenus(menu);
-      menu.classList.toggle('hidden', !wasHidden);
-      btn.setAttribute('aria-expanded', String(wasHidden));
+      if (menu.classList.contains('hidden')) openKanjiDropdown(btn, menu, null);
+      else closeKanjiDropdown(btn, menu, false);
+    });
+    btn.addEventListener('keydown', function (e) {
+      onKanjiDropdownButtonKeydown(btn, menu, e);
+    });
+    menu.addEventListener('keydown', function (e) {
+      onKanjiDropdownMenuKeydown(btn, menu, e);
+    });
+    menu.addEventListener('focusout', function (e) {
+      if (!menu.contains(e.relatedTarget) && e.relatedTarget !== btn) {
+        closeKanjiDropdown(btn, menu, false);
+      }
     });
     menu.addEventListener('click', function (e) {
       var t = e.target.closest('button[data-course], button[data-lesson], button[data-stroke]');
       if (!t) return;
       onPick(t);
       currentPage = 1;
-      closeAllMenus();
+      decorateAllKanjiDropdowns();
+      closeKanjiDropdown(btn, menu, true);
       render();
     });
   }
@@ -420,6 +507,7 @@
       html += '<button type="button" data-course="' + c + '" class="course-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">' + c + '</button>';
     });
     menu.innerHTML = html;
+    decorateAllKanjiDropdowns();
   }
   function buildLessonMenu() {
     var menu = document.getElementById('lessonMenu');
@@ -433,6 +521,7 @@
       html += '<button type="button" data-lesson="' + n + '" class="lesson-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">L' + n + '</button>';
     });
     menu.innerHTML = html;
+    decorateAllKanjiDropdowns();
   }
   function buildStrokeMenu() {
     var menu = document.getElementById('strokeMenu');
@@ -446,6 +535,7 @@
       html += '<button type="button" data-stroke="' + n + '" class="stroke-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">' + n + ' nét</button>';
     });
     menu.innerHTML = html;
+    decorateAllKanjiDropdowns();
   }
   wireDropdown('courseBtn', 'courseMenu', function (t) {
     currentCourse = t.dataset.course;
@@ -459,7 +549,24 @@
     currentStroke = t.dataset.stroke;
     document.getElementById('strokeLabel').textContent = currentStroke === 'all' ? 'Số nét' : currentStroke + ' nét';
   });
-  document.addEventListener('click', function () { closeAllMenus(); });
+  document.addEventListener('click', function (e) {
+    kanjiDropdownPairs.forEach(function (pair) {
+      var btn = document.getElementById(pair[0]);
+      var menu = document.getElementById(pair[1]);
+      if (btn && menu && !menu.contains(e.target) && !btn.contains(e.target)) {
+        closeKanjiDropdown(btn, menu, false);
+      }
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    kanjiDropdownPairs.forEach(function (pair) {
+      var btn = document.getElementById(pair[0]);
+      var menu = document.getElementById(pair[1]);
+      if (menu && !menu.classList.contains('hidden')) closeKanjiDropdown(btn, menu, true);
+    });
+  });
+  decorateAllKanjiDropdowns();
   searchInput.addEventListener('input', function () { currentPage = 1; render(); });
   if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
