@@ -955,7 +955,7 @@ class DefaultSyncService(ServiceBase):
                         else None
                     ),
                     reps_after=item.reps,
-                    source="sync",
+                    source=getattr(item, "source", None) or "sync",
                     client_event_id=item.client_event_id,
                     graded_at=item.last_marked_at,
                 ))

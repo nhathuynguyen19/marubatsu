@@ -354,7 +354,8 @@
       stability: (typeof e.stability === "number" && e.stability >= 0) ? e.stability : null,
       ever_known: !!e.ever_known,
       grade: e.grade || null,
-      client_event_id: e.client_event_id || null
+      client_event_id: e.client_event_id || null,
+      source: e.source || null
     };
     if (!item.word_id && !item.custom_word_id) return null;
     return item;

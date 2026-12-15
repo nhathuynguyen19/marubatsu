@@ -1720,102 +1720,16 @@
       })
     ]);
   }
-  /* Nhãn nút chấm -> mức chấm API (grading.py: GRADES = again/hard/good).
-   * Từ đã từng thuộc (LOW-2, anh chốt 11/12): nút again ghi "Quên", nút
-   * good ghi "Thuộc" — cùng mức chấm nội bộ, chỉ khác nhãn hiển thị. */
-  var GRADE_API = { "Chưa thuộc": "again", "Quên": "again", "Thuộc 50-50": "hard", "Đã thuộc": "good", "Thuộc": "good" };
-  var MASTERY_BY_GRADE = { again: "unknown", hard: "half", good: "known" };
-  /* Tính mastery/reps/ever_known cục bộ giống máy trạng thái server
-   * (grading.py _transition) để cache khớp với những gì server sẽ lưu.
-   * Riêng hard + ever_known (§3.4): server TỪ CHỐI (422) nhưng cache
-   * vẫn GIỮ mức chấm của user như bình thường (local-first, hợp đồng
-   * 13:40 — không lỗi UI, không xóa cache); lần Sync sau POST lại vẫn
-   * 422 thì vẫn giữ nguyên.
-   * Chấm Thuộc TRƯỚC HẠN (đã known, chưa tới ngày đến hạn theo
-   * statsEntryDue) KHÔNG cộng reps/số lần thuộc — khớp backend
-   * (Kaito báo 11/12); đúng hạn mới cộng. Trạng thái/màu vẫn known. */
+  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.js (MarubatsuGrade)
+   * với modal học mini Tra cứu — một nguồn duy nhất. Nhãn nút chấm ->
+   * mức API again/hard/good; đã từng thuộc nút again ghi "Quên", good
+   * ghi "Thuộc". reps chỉ +1 khi Thuộc đúng hạn, Quên về 0. */
   function localGradeResult(gradeLabel, existing) {
-    var g = GRADE_API[gradeLabel] || gradeLabel;
-    if (g !== "again" && g !== "hard" && g !== "good") return null;
-    var everKnown = existing ? (!!existing.ever_known || existing.mastery_level === "known" || existing.mastery_level === "forgotten") : false;
-    var mastery, reps;
-    if (!existing) { mastery = MASTERY_BY_GRADE[g]; reps = (g === "again" ? 0 : 1); everKnown = (g === "good"); }
-    else if (everKnown) {
-      if (g === "again") { mastery = "forgotten"; reps = 0; }
-      else if (g === "hard") { mastery = "half"; reps = existing.reps + 1; } // local-first: server 422 nhưng cache vẫn giữ
-      else {
-        mastery = "known";
-        reps = (existing.mastery_level === "known" && !statsEntryDue(existing))
-          ? existing.reps : existing.reps + 1;
-      }
-    } else {
-      mastery = MASTERY_BY_GRADE[g];
-      reps = (g === "again" ? 0 : existing.reps + 1);
-      if (g === "good") everKnown = true;
-    }
-    return { grade: g, mastery: mastery, reps: reps, everKnown: everKnown };
-  }
-  /* FSRS-5 (Phần 3 đã duyệt Đ1 08/12 ~17:08; 03-business-v2.md §2.1–§2.6).
-   * 19 tham số mặc định w0–w18; mục tiêu nhớ 90% (Rd=0.9); DECAY=-0.5,
-   * FACTOR=19/81; interval* = round(S) kẹp [1, 36500]; không fuzz.
-   * Trình duyệt tính difficulty/stability rồi gửi lên, server chỉ kiểm
-   * tra khoảng difficulty [1,10], stability > 0 rồi lưu đúng số gửi.
-   * Chỉ difficulty + stability, 3 mức Again/Hard/Good (không Easy),
-   * không tự lật. Chấm lại trong ngày (t < 1 ngày) có công thức riêng.
-   * - Lần chấm đầu: S0 = w[G-1] (Again 0.40255 / Hard 1.18385 /
-   *   Good 3.173), D0 = clamp(w4 - e^(w5*(G-1)) + 1, 1, 10)
-   *   (Again 7.1949 / Hard 6.4883 / Good 5.2824).
-   * - R(t,S) = (1 + (19/81)*t/S)^(-0.5).
-   * - D: D' = D + (-w6*(G-3))*(10-D)/9; D'' = w7*D0(4) + (1-w7)*D'
-   *   (kéo về D0 của Easy = 3.2245), kẹp [1,10].
-   * - S nhớ được (t>=1): S' = S*(1 + e^w8*(11-D)*S^(-w9)*
-   *   (e^(w10*(1-R)) - 1)*h*b), h = w15 nếu Hard, b = 1.
-   * - S quên (t>=1): S_f = w11*D^(-w12)*((S+1)^w13 - 1)*e^(w14*(1-R));
-   *   S' = min(S_f, S).
-   * - S trong ngày (t<1): S' = S*e^(w17*(G-3+w18)), kẹp S' >= S khi
-   *   G>=2; D dùng đúng công thức D trên. */
-  var FSRS_W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
-  var FSRS_GRADE_NUM = { again: 1, hard: 2, good: 3 };
-  function fsrsD0(g) { // độ khó ban đầu của mức G (§2.5): clamp(w4 - e^(w5*(G-1)) + 1, 1, 10)
-    return Math.min(10, Math.max(1, FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1));
-  }
-  function fsrsInterval(S) { // interval* = round(S) kẹp [1, 36500] (Rd=0.9, §2.5)
-    return Math.max(1, Math.min(36500, Math.round(S)));
+    return window.MarubatsuGrade.localGradeResult(
+      gradeLabel, existing, existing ? statsEntryDue(existing) : undefined);
   }
   function fsrsNext(existing, gradeLabel) {
-    var grade = GRADE_API[gradeLabel] || gradeLabel;
-    if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
-    var w = FSRS_W, g = FSRS_GRADE_NUM[grade];
-    if (!existing || typeof existing.stability !== "number" || typeof existing.difficulty !== "number") {
-      // Lần chấm đầu của từ này (§2.5): S0 = w[G-1] (kẹp tối thiểu 0.1).
-      var s0 = Math.max(w[g - 1], 0.1);
-      return { difficulty: fsrsD0(g), stability: s0, intervalDays: fsrsInterval(s0) };
-    }
-    var D = existing.difficulty, S = existing.stability;
-    var elapsedMs = Date.now() - Date.parse(existing.last_marked_at || 0);
-    var t = isNaN(elapsedMs) ? 1 : elapsedMs / 86400000; // số ngày thực, KHÔNG kẹp >= 1 (t<1: nhánh trong ngày)
-    // Độ khó — dùng cho cả 2 nhánh (§2.5): D' = D + (-w6*(G-3))*(10-D)/9;
-    // D'' = w7*D0(4) + (1-w7)*D' (kéo về D0 của Easy = 3.2245), kẹp [1,10].
-    var dPrime = D + (-w[6] * (g - 3)) * (10 - D) / 9;
-    var dNext = Math.min(10, Math.max(1, w[7] * fsrsD0(4) + (1 - w[7]) * dPrime));
-    var sNext;
-    if (t < 1) {
-      // Chấm lại trong ngày (§2.5): S' = S*e^(w17*(G-3+w18)), kẹp S' >= S khi G>=2.
-      sNext = S * Math.exp(w[17] * (g - 3 + w[18]));
-      if (g >= 2) sNext = Math.max(sNext, S);
-    } else {
-      var R = Math.pow(1 + (19 / 81) * t / S, -0.5); // R(t,S) = (1 + FACTOR*t/S)^DECAY
-      if (grade === "again") {
-        // Quên: S_f = w11*D^(-w12)*((S+1)^w13 - 1)*e^(w14*(1-R)); S' = min(S_f, S).
-        var sF = w[11] * Math.pow(D, -w[12]) * (Math.pow(S + 1, w[13]) - 1) * Math.exp(w[14] * (1 - R));
-        sNext = Math.min(sF, S);
-      } else {
-        // Nhớ được: S' = S*(1 + e^w8*(11-D)*S^(-w9)*(e^(w10*(1-R)) - 1)*h*b), h = w15 nếu Hard, b = 1.
-        var h = grade === "hard" ? w[15] : 1;
-        sNext = S * (1 + Math.exp(w[8]) * (11 - D) * Math.pow(S, -w[9]) * (Math.exp(w[10] * (1 - R)) - 1) * h);
-      }
-    }
-    return { difficulty: dNext, stability: sNext, intervalDays: fsrsInterval(sNext) };
+    return window.MarubatsuGrade.fsrsNext(existing, gradeLabel);
   }
   function wordKind(w) {
     /* Từ Kho: id UUID từ /catalog; từ custom: dữ liệu mang custom_word_id.
@@ -1836,21 +1750,10 @@
     if (foreignGradeCache) { foreignGradeCache = false; gradeCache = {}; lsRemove(GRADE_CACHE_OWNER_KEY); }
     var kind = wordKind(w);
     if (!kind || !kind.id) return Promise.resolve(null);
-    var key = gradeCacheKey(kind);
-    var existing = gradeCache[key] || null;
-    var calc = localGradeResult(gradeLabel, existing);
-    if (!calc) return Promise.resolve(null);
-    var fsrs = fsrsNext(existing, gradeLabel);
-    if (!fsrs) return Promise.resolve(null);
-    var nowIso = new Date().toISOString();
-    gradeCache[key] = {
-      word_id: kind.kind === "kho" ? kind.id : null,
-      custom_word_id: kind.kind === "custom" ? kind.id : null,
-      mastery_level: calc.mastery, last_marked_at: nowIso,
-      reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
-      ever_known: calc.everKnown, grade: calc.grade, pushed: false,
-      client_event_id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
-    };
+    if (!window.MarubatsuGrade.applyToCache(
+        gradeCache, kind, gradeLabel, "study_card")) {
+      return Promise.resolve(null);
+    }
     persistLocalCaches(); // lưu cache TRƯỚC (anh 12:35)
     markPendingSync(); // hàng đợi: sync nút/5 phút mới gửi
     renderTodayStats();
@@ -6613,7 +6516,16 @@
       } else if (valid) {
         var ws = wordsByLesson[deepLink.lesson_id] || [];
         valid = false;
-        for (var j = 0; j < ws.length; j++) { if (ws[j].id === deepLink.word_id) { valid = true; break; } }
+        for (var j = 0; j < ws.length; j++) {
+          if (ws[j].id === deepLink.word_id) {
+            valid = true;
+            /* Modal mini A (10:30 15/12): nút Mở trang Học đầy đủ phải
+             * ép đúng từ bất kể bộ lọc hàng đợi — đặt deepLinkWord để
+             * selectLesson truyền extraWord chèn đầu deck. */
+            deepLinkWord = ws[j];
+            break;
+          }
+        }
       }
       return finishDeepLink();
     }).catch(function () {
@@ -7333,6 +7245,7 @@
   });
 })();
 </script>
+<script src="assets/fsrs-grade.js" defer></script>
 <script src="assets/beginner-guide.js" defer></script>
 <script src="assets/kanji-modal.js" defer></script>
 <script src="assets/sync-modal.js" defer></script>

@@ -194,6 +194,7 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.a459f1e2ad8e.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2",
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
+  "fsrs-grade.js": "fsrs-grade.6ba60b0d512d.js",
   "kanji-modal.js": "kanji-modal.db70e9968d6c.js",
   "layout.js": "layout.d7027d1d40b0.js",
   "offline-data.js": "offline-data.548d54ca52f5.js",
@@ -202,6 +203,6 @@
   "speak.js": "speak.e8d84129ee9a.js",
   "study-fonts.css": "study-fonts.e9c581d3422a.css",
   "sw-register.js": "sw-register.016b3b23e19d.js",
-  "sync-modal.js": "sync-modal.c93f1d2ac126.js",
+  "sync-modal.js": "sync-modal.e43cc43ac889.js",
   "tab-shell.js": "tab-shell.cf510c9f21b6.js"
 }
