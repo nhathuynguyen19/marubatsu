@@ -84,3 +84,7 @@ alembic/             # migration (env.py nối vào app.models)
   [KanjiVG](https://kanjivg.tagaini.net/) © Ulrich Apel và cộng tác
   viên, phiên bản ghim r20260714, phát hành theo giấy phép
   [Creative Commons Attribution-Share Alike 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+## Bản quyền
+
+© 2026 Nguyễn Đình Nhật Huy. All Rights Reserved — xem [LICENSE](LICENSE). Không sao chép, sửa, phân phối hay dùng thương mại nếu không có phép viết của chủ sở hữu. Thư viện, font và dữ liệu bên thứ ba giữ nguyên giấy phép của họ; xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
