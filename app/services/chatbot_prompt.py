@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+import unicodedata
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -35,8 +36,16 @@ _CACHE_TTL_SECONDS = 30.0
 _cache: dict = {"expires": 0.0, "value": None}
 
 
+def _nfc_strip(value: str | None) -> str:
+    # NFC nhu van ban feedback/nghia tu: Admin gui tieng Viet dang
+    # NFD (macOS/iOS) thi prompt/label/note luu nguyen van, hash
+    # lech ban NFC cung noi dung; cat tran sau NFC de khong cat
+    # giua chuoi ket hop. Khong NFKC (fullwidth giu nguyen).
+    return unicodedata.normalize("NFC", (value or "").strip())
+
+
 def validate_prompt(content: str) -> str:
-    value = (content or "").strip()
+    value = _nfc_strip(content)
     if len(value) < PROMPT_MIN_CHARS:
         raise ValidationError(
             f"System prompt quá ngắn (tối thiểu {PROMPT_MIN_CHARS} ký tự)."
@@ -170,12 +179,12 @@ async def create_draft(
     ) or 0) + 1
     row = ChatbotPromptVersion(
         version_no=next_no,
-        label=(label or "").strip()[:120] or f"Bản nháp {next_no}",
+        label=_nfc_strip(label)[:120] or f"Bản nháp {next_no}",
         prompt_content=value,
         content_sha256=prompt_sha256(value),
         status="draft",
         is_default=False,
-        note=(note or "").strip()[:500] or None,
+        note=_nfc_strip(note)[:500] or None,
         created_by=actor_id,
     )
     session.add(row)
