@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     CustomWord,
     Feedback,
+    GradeHistory,
     LearningProgress,
     RefreshToken,
     User,
@@ -18,6 +19,7 @@ from app.models import (
 from app.repositories.protocols.users import (
     CustomWordRepository,
     FeedbackRepository,
+    GradeHistoryRepository,
     LearningProgressRepository,
     RefreshTokenRepository,
     UserConsentRepository,
@@ -636,9 +638,72 @@ class PostgresFeedbackRepository(
         return list((await self._session.execute(stmt)).scalars().all())
 
 
+class PostgresGradeHistoryRepository(
+    PostgresEntityRepository[GradeHistory], GradeHistoryRepository
+):
+    """Lịch sử chấm append-only — không sửa/xóa dòng lẻ."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, GradeHistory)
+
+    async def has_event(
+        self, user_id: UUID, client_event_id: str
+    ) -> bool:
+        stmt = select(GradeHistory.id).where(
+            GradeHistory.user_id == user_id,
+            GradeHistory.client_event_id == client_event_id,
+        )
+        return (await self._session.execute(stmt)).first() is not None
+
+    async def add_if_absent(self, row: GradeHistory) -> bool:
+        if row.client_event_id and await self.has_event(
+            row.user_id, row.client_event_id
+        ):
+            return False
+        self._session.add(row)
+        await self._session.flush()
+        return True
+
+    async def list_by_user(
+        self,
+        user_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+    ) -> list[GradeHistory]:
+        stmt = (
+            select(GradeHistory)
+            .where(GradeHistory.user_id == user_id)
+            .order_by(
+                GradeHistory.graded_at.desc(),
+                GradeHistory.created_at.desc(),
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+        if word_id is not None:
+            stmt = stmt.where(GradeHistory.word_id == word_id)
+        if custom_word_id is not None:
+            stmt = stmt.where(
+                GradeHistory.custom_word_id == custom_word_id
+            )
+        return list((await self._session.execute(stmt)).scalars().all())
+
+    async def delete_by_user(self, user_id: UUID) -> int:
+        result = await self._session.execute(
+            delete(GradeHistory).where(
+                GradeHistory.user_id == user_id
+            )
+        )
+        return result.rowcount or 0
+
+
 __all__ = [
     "PostgresCustomWordRepository",
     "PostgresFeedbackRepository",
+    "PostgresGradeHistoryRepository",
     "PostgresLearningProgressRepository",
     "PostgresRefreshTokenRepository",
     "PostgresUserConsentRepository",

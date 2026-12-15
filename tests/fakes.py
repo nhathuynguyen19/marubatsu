@@ -16,6 +16,7 @@ from app.models import (
     Course,
     CustomWord,
     Feedback,
+    GradeHistory,
     GrammarFoundation,
     GrammarPoint,
     Kanji,
@@ -1247,6 +1248,55 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
 
     async def delete_by_user(self, user_id) -> int:
         table = self._store.table(LearningProgress)
+        doomed = [
+            pk for pk, row in table.items() if row.user_id == user_id
+        ]
+        for pk in doomed:
+            del table[pk]
+        return len(doomed)
+
+
+
+class FakeGradeHistoryRepository(FakeEntityRepository[GradeHistory]):
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__(store, GradeHistory)
+
+    async def has_event(self, user_id, client_event_id) -> bool:
+        return any(
+            r.user_id == user_id
+            and r.client_event_id == client_event_id
+            for r in self._rows()
+        )
+
+    async def add_if_absent(self, row: GradeHistory) -> bool:
+        if row.client_event_id and await self.has_event(
+            row.user_id, row.client_event_id
+        ):
+            return False
+        if row.created_at is None:
+            row.created_at = datetime.now(timezone.utc)
+        await super().add(row)
+        return True
+
+    async def list_by_user(
+        self, user_id, *, offset: int = 0, limit: int = 100,
+        word_id=None, custom_word_id=None,
+    ) -> list[GradeHistory]:
+        rows = [
+            r for r in self._rows()
+            if r.user_id == user_id
+            and (word_id is None or r.word_id == word_id)
+            and (custom_word_id is None
+                 or r.custom_word_id == custom_word_id)
+        ]
+        rows.sort(
+            key=lambda r: (r.graded_at, r.created_at or _MIN_DT),
+            reverse=True,
+        )
+        return _page(rows, offset=offset, limit=limit)
+
+    async def delete_by_user(self, user_id) -> int:
+        table = self._store.table(GradeHistory)
         doomed = [
             pk for pk, row in table.items() if row.user_id == user_id
         ]

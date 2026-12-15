@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Path, Query, Response
 from app.models import User
 from app.schemas import (
     GradeCustomWordIn,
+    GradeHistoryOut,
     GradeWordIn,
     LearningProgressOut,
     SaveStateIn,
@@ -51,6 +52,7 @@ async def grade_word(
         difficulty=body.difficulty,
         stability=body.stability,
         client_event_id=body.client_event_id,
+        source=body.source,
     )
 
 
@@ -66,6 +68,26 @@ async def grade_custom_word(
         grade=body.grade,
         difficulty=body.difficulty,
         stability=body.stability,
+        client_event_id=body.client_event_id,
+        source=body.source,
+    )
+
+
+@router.get(
+    "/grade-history", response_model=list[GradeHistoryOut]
+)
+async def list_grade_history(
+    offset: int = Query(0, ge=0, le=1000000),
+    limit: int = Query(100, ge=1, le=500),
+    word_id: UUID | None = None,
+    custom_word_id: UUID | None = None,
+    user: User = Depends(get_current_user),
+    service: GradingService = Depends(get_grading_service),
+):
+    """Lịch sử chấm của chính user, mới nhất trước (lưu hết)."""
+    return await service.list_grade_history(
+        user.id, offset=offset, limit=limit,
+        word_id=word_id, custom_word_id=custom_word_id,
     )
 
 

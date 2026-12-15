@@ -28,6 +28,7 @@ from .chatbot_prompt import ChatbotPromptVersion
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
+from .grade_history import GradeHistory
 from .ranking import RankingEvent, RankingLeagueMember
 from .links import (
     FoundationGrammarPoint,
@@ -61,6 +62,7 @@ __all__ = [
     "GrammarPointTag",
     "GrammarSource",
     "GrammarTag",
+    "GradeHistory",
     "Kanji",
     "LearningProgress",
     "Lesson",
