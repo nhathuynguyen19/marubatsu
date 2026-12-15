@@ -53,9 +53,9 @@ def test_half_due_keeps_half_color_and_due_filter_predicate():
         # Nhan dai van mau vang half, khong nham xanh troi known-due
         # hay do unknown-due.
         assert 'label === "Thuộc 50-50 · Đến hạn"' in status, f
-        assert '"grade-status--half"' in status, f
-        assert 'label === "Đến hạn" ? "grade-status--due"' in status, f
-        assert 'label === "Chưa thuộc · Đến hạn"' in status, f
+        assert '"half"' in status, f
+        assert 'label === "Đến hạn" ? "due"' in status, f
+        assert '"Chưa thuộc · Đến hạn"' in s, f
         # Bo loc Den han dung cung predicate FSRS that, khong doi queue.
         filt = s[s.index("function wordMatchesDeckFilter"):]
         filt = filt[:filt.index("function collectSelectedWords")]
