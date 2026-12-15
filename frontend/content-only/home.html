@@ -219,7 +219,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
           <p class="demo-note" id="homeDemoNote">Thẻ thử — chấm thử không ghi tiến độ của bạn.</p>
           <p class="demo-live" id="homeDemoLive" role="status" aria-live="polite"></p>
         </div>
-        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đến hạn ôn hôm nay</p></div>
+        <div class="card stat" hidden><p class="n due" id="homeStatDue">0</p><p class="l" id="homeStatDueLabel">từ đã đến hạn ôn</p></div>
         <div class="card stat" hidden><p class="n" id="homeStatKnown">0</p><p class="l" id="homeStatKnownLabel">từ đã thuộc</p></div>
       </div>
     </div>
@@ -297,14 +297,16 @@ html.dark .hm .course-badge{color:#B9CBE8}
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
 <script src="assets/auth.9c779cec804c.js" defer></script>
 <script>
-(function () {
+function initHomeHero() {
   /* Hero Home theo mock /gioi-thieu: trang thai that tu cache local.
      - Buoi do: study-state co deck_order chua het + vi tri tu.
-     - Den han: dem grade-cache cung dinh nghia the tien do trang Hoc
-       (known den han / unknown / forgotten; half tach rieng khong dem).
+     - Den han: dem grade-cache bang predicate chung MarubatsuDue
+       o layout.js, moi mastery gom half va tu tu tao, cung dinh
+       nghia sidebar/the tien do/bo loc Hoc.
      - Da thuoc: known chua den han. Khach co tien do local van Hoc tiep
        tren may nay, khong ep dang nhap. Cache thuoc tai khoan khac
-       (may chung) thi khong hien tien do cua nguoi truoc. */
+       (may chung) thi khong hien tien do cua nguoi truoc.
+     layout.js nap defer nen chi chay o DOMContentLoaded. */
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsJson(k) { try { var v = JSON.parse(lsGet(k) || "null"); return (v && typeof v === "object") ? v : null; } catch (e) { return null; } }
   function identity() {
@@ -319,25 +321,14 @@ html.dark .hm .course-badge{color:#B9CBE8}
   var state = foreign ? null : lsJson("marubatsu-study-state-v1");
   var cp = (state && state.checkpoint) || {};
 
-  function intervalDays(stability) {
-    var s = parseFloat(stability);
-    if (!(s > 0)) return 1;
-    return Math.min(36500, Math.max(1, Math.round(s)));
-  }
-  function entryDue(e) {
-    if (!e || !e.last_marked_at) return true;
-    var t = Date.parse(e.last_marked_at);
-    if (!t) return true;
-    return Date.now() >= t + intervalDays(e.stability) * 86400000;
-  }
   var due = 0, known = 0;
   Object.keys(grade).forEach(function (k) {
-    if (k.charAt(0) !== "w") return; /* chi tu Kho, tu tu tao khong tinh */
+    if (!((k.charAt(0) === "w" || k.charAt(0) === "c") &&
+          k.charAt(1) === ":")) return;
     var e = grade[k];
-    if (!e || e.custom_word_id) return;
-    if (e.mastery_level === "half") return;
-    if (e.mastery_level === "known") { if (entryDue(e)) due++; else known++; }
-    else due++; /* unknown / forgotten / la -> den han */
+    if (!e || typeof e !== "object") return;
+    if (window.MarubatsuDue.entryDue(e)) due++;
+    else if (e.mastery_level === "known") known++;
   });
 
   var deck = (state && Array.isArray(state.deck_order)) ? state.deck_order
@@ -398,7 +389,7 @@ html.dark .hm .course-badge{color:#B9CBE8}
       if (el && el.parentElement) el.parentElement.hidden = false;
     });
     set("homeStatDue", String(due));
-    set("homeStatDueLabel", "từ đến hạn ôn hôm nay");
+    set("homeStatDueLabel", "từ đã đến hạn ôn");
     set("homeStatKnown", String(known));
     set("homeStatKnownLabel", "từ đã thuộc");
   }
@@ -447,11 +438,15 @@ html.dark .hm .course-badge{color:#B9CBE8}
     if (acc) acc.style.display = "none";
   }
   if (loggedIn) hideAccount();
-  document.addEventListener("DOMContentLoaded", function () {
-    if (!window.MarubatsuAuth) return;
+  if (window.MarubatsuAuth) {
     window.MarubatsuAuth.currentUser().then(function (user) { if (user) hideAccount(); }).catch(function () {});
-  });
-})();
+  }
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initHomeHero, { once: true });
+} else {
+  initHomeHero();
+}
 
 /* The hoc thu hero khach: demo thuan client, khong ghi tien do/FSRS/
    ranking, khong goi API. Lat the moi mo nut cham thu. */

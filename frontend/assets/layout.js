@@ -437,11 +437,16 @@
     if (iv > 36500) iv = 36500;
     return iv;
   }
-  function dueEntryDue(e) {
-    if (!e || !e.last_marked_at) return true;
+  function dueAtMs(e) {
+    if (!e || !e.last_marked_at) return null;
     var t = Date.parse(e.last_marked_at);
-    if (!t) return true;
-    return Date.now() >= t + dueIntervalDays(e.stability) * 86400000;
+    if (!t) return null;
+    return t + dueIntervalDays(e.stability) * 86400000;
+  }
+  function dueEntryDue(e, nowMs) {
+    var due = dueAtMs(e);
+    if (due === null) return true;
+    return (typeof nowMs === "number" ? nowMs : Date.now()) >= due;
   }
   function dueCountFromGradeCache(gradeCache) {
     var n = 0;
@@ -452,6 +457,8 @@
     return n;
   }
   window.MarubatsuDue = {
+    dueAt: dueAtMs,
+    intervalDays: dueIntervalDays,
     entryDue: dueEntryDue,
     countFromGradeCache: dueCountFromGradeCache
   };

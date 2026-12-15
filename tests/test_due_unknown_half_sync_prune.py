@@ -51,6 +51,7 @@ def test_laptop_due_deck_prunes_phone_graded_unknown_half_after_sync():
     fns = "\n".join(
         [
             _extract_fn(layout, "dueIntervalDays"),
+            _extract_fn(layout, "dueAtMs"),
             _extract_fn(layout, "dueEntryDue"),
             _extract_fn(study, "statsEntryDue"),
             _extract_fn(study, "wordKind"),
