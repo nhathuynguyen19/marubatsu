@@ -206,3 +206,5 @@ jobs:
           tests/test_addwords_local_first.py tests/test_addwords_link_reload.py
           tests/test_addwords_unlink.py tests/test_admin_xoa_nhat_ky.py
           tests/test_counts_dynamic.py tests/test_static_frontend.py
+          tests/test_nav_chatbot_kana_regression.py
+          tests/test_bottomnav_syncnav_regression.py
