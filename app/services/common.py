@@ -203,7 +203,13 @@ def is_alternating_grade_before_due(
     if len(transitions) < 2:
         return False
     transitions.sort(key=lambda row: row[0])
-    return transitions[-1][1] == target
+    prev, last = transitions[-2], transitions[-1]
+    # Chỉ khóa khi hai lần đổi gần nhất là lật qua lật lại cùng một
+    # cặp mức (known<->forgotten, unknown<->half...). Chuỗi học
+    # thật unknown->known->forgotten->known (học lại) không phải
+    # cặp lật thuần nên vẫn áp; lật tiếp sau đó mới khóa.
+    pure_flip_flop = prev[1] == last[2] and prev[2] == last[1]
+    return pure_flip_flop and last[1] == target
 
 
 class ServiceBase:

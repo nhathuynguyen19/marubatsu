@@ -86,7 +86,12 @@
     if (!calc || calc.mastery === existing.mastery_level) return false;
     var rows = gradeTransitionsOf(existing, nowMs);
     if (rows.length < 2) return false;
-    return rows[rows.length - 1].before === calc.mastery;
+    var prev = rows[rows.length - 2], last = rows[rows.length - 1];
+    /* Chỉ khóa lật qua lật lại cùng một cặp mức; chuỗi học thật
+     * unknown->known->forgotten->known vẫn áp, lật tiếp mới khóa. */
+    var pureFlipFlop = prev.before === last.after &&
+      prev.after === last.before;
+    return pureFlipFlop && last.before === calc.mastery;
   }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||

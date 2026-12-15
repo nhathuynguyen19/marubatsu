@@ -126,6 +126,26 @@ def test_progression_and_window_expiry_and_due_still_apply():
     assert row.last_marked_at == due
 
 
+def test_study_relearn_chain_not_locked_then_flip_locked():
+    """Chuỗi học thật unknown->known->forgotten->known vẫn áp;
+    lật Quên tiếp trong cửa sổ mới khóa."""
+    w = seed_basic()
+    w.grading._ranking = StubRecorder()
+    _grade(w, w.w_akarui, "r0", T0, "again", 0.40255, difficulty=7.19)
+    _grade(w, w.w_akarui, "r1", T0 + timedelta(minutes=1),
+           "good", 3.173, difficulty=5.5)
+    _grade(w, w.w_akarui, "r2", T0 + timedelta(minutes=2),
+           "again", 0.5, difficulty=6.5)
+    relearn = _grade(w, w.w_akarui, "r3", T0 + timedelta(minutes=3),
+                     "good", 0.6, difficulty=6.4)
+    assert (relearn.mastery_level, relearn.reps) == ("known", 1)
+    locked = _grade(w, w.w_akarui, "r4", T0 + timedelta(minutes=4),
+                    "again", 0.1, difficulty=9.0)
+    assert locked.mastery_level == "known"
+    assert float(locked.stability) == 0.6
+    assert locked.last_marked_at == T0 + timedelta(minutes=3)
+
+
 def test_sync_alternating_spam_not_taken():
     """Sync/API trực tiếp luân phiên: bản spam không ghi đè server."""
     w = seed_basic()
