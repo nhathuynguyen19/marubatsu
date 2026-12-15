@@ -617,3 +617,15 @@ def test_known_due_grade_status_label():
         assert ': m === "forgotten" ? "Quên"' in restore, f
         assert ': m === "half" ? (statsEntryDue(entry) ? "Thuộc 50-50 · Đến hạn" : "Thuộc 50-50")' in restore, f
         assert ': m === "unknown" ? (statsEntryDue(entry) ? "Chưa thuộc · Đến hạn" : "Chưa thuộc")' in restore, f
+
+
+def test_flip_hint_permanent_no_flip_button():
+    """Hint lat the thuong truc, chi an khi nguoi dung tu bam x tat
+    vinh vien (Chu tich 15/12), khong tu an sau cu chi."""
+    for f, s in _texts():
+        assert 'id="flipReading"' not in s, f
+        assert 'id="flipRow"' not in s, f
+        assert '<span id="cardFlipHintText">Giữ thẻ để xem nhanh' in s, f
+        assert 'id="cardFlipHintDismiss"' in s, f
+        assert 'h.classList.toggle("hidden", !curWord() || cardFlipHintDismissed());' in s, f
+        assert "function markCardFlipHintSeen() { showCardFlipHint(); }" in s, f
