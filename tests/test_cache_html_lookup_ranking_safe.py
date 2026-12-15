@@ -4,7 +4,8 @@ Khoa dung trinh tu loi Home/Study failed/cancelled: hover/prefetch va
 click khong fetch content hai lan, khong timeout fallback khi fetch
 con chay (mang cham hon 15s van khong cancelled), SW
 content-only cache-first thuan khong fetch nen, Ranking co snapshot
-khong GET lai (chi nut Tai lai). Khong dung cache HTML lau dai #529.
+khong GET lai (chi nut Tai lai). Cache HTML lau dai ap lai an toan
+(khong khoi phuc nguyen #529) khoa o test_html_long_cache_safe.py.
 """
 from pathlib import Path
 
@@ -18,19 +19,21 @@ def read(rel):
 def test_sw_content_only_cache_first_no_background_fetch():
     for rel in ("tools/gen-sw.py", "frontend/sw.js"):
         src = read(rel)
-        block_start = src.index("content-only/*.html: cache-first THUAN (Chu tich chot 13/12).")
+        block_start = src.index("HTML route sach + content-only: long cache")
         block = src[block_start:src.index("// API: tra cache truoc", block_start)]
-        assert "url.pathname.indexOf('/content-only/') === 0" in block
-        assert "caches.match(req).then(function (hit)" in block
-        assert "if (hit) return hit;" in block
-        # Cache miss moi fetch; khong co fetch nen song song voi hit
-        # (SWR) trong khoi nay.
-        assert block.count("fetch(req)") == 1
-        assert "html-long" not in src
-        assert "marubatsu-html-long" not in src
-    # Reload dieu huong kiem version nhe mot lan: checkManifest dedupe
-    # promise dang chay, chi tai file SHA doi.
+        assert "isHtmlLongPath(url.pathname)" in block
+        # Chuyen tab trong phien: doc long cache, khong kiem manifest lai.
+        assert "event.respondWith(serveHtmlLong(htmlPath, false));" in block
+        # Reload/dieu huong: kiem manifest dung mot lan truoc khi tra trang.
+        assert "checkManifest().then(function ()" in block
+        assert "serveHtmlLong(htmlPath, true)" in block
+    # serveHtmlLong: long cache truoc, CACHE sau, ca hai thieu moi fetch,
+    # khong fetch nen song song voi hit.
     gen = read("tools/gen-sw.py")
+    fn = gen[gen.index("function serveHtmlLong"):gen.index("var SHELL = [")]
+    assert fn.index("lc.match(path)") < fn.index("caches.match(path)")
+    assert fn.index("caches.match(path)") < fn.index("fetch(path)")
+    assert fn.count("fetch(path)") == 1
     assert "checkManifestInflight" in gen
     assert "oldFiles[f] !== manifest.files[f]" in gen
 
