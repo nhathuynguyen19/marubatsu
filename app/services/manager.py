@@ -279,6 +279,47 @@ class ManagerService:
             )
             await self.session.commit()
 
+    async def _refresh_conflicts(self, draft: ContentDraft,
+                                 viewer: User) -> None:
+        """Mục pending mà nền đã đổi -> conflict ngay khi đọc nháp.
+
+        Admin sửa thẳng qua tab Kho cũ (PATCH /kho/words...) không
+        qua direct_write nên chưa ai đánh dấu; hàng đợi duyệt phải
+        hiện conflict trước khi Admin bấm duyệt, không chỉ chặn ở
+        hash-check lúc approve (QA tích hợp thật 15/12/2026)."""
+        changed = []
+        for item in draft.items:
+            if item.status != "pending_review" or item.operation == "create":
+                continue
+            try:
+                current = await self.content.snapshot(
+                    item.content_type, item.target_id
+                )
+                stale = snapshot_hash(current) != item.base_hash
+            except (NotFoundError, ValidationError):
+                stale = True
+            if stale:
+                item.status = "conflict"
+                item.review_reason = "Dữ liệu gốc đã đổi từ lúc tạo nháp."
+                item.version += 1
+                changed.append(item)
+        if not changed:
+            return
+        for item in changed:
+            add_audit_in_tx(
+                self.session, actor_id=viewer.id,
+                action="manager.draft.item_conflict",
+                target_type="content_draft_item", target_id=item.id,
+                summary={"draft_id": str(draft.id)},
+            )
+        await notify(
+            self.session, [draft.owner_id],
+            kind="manager.draft.conflict",
+            title="Mục nháp bị xung đột dữ liệu gốc",
+            target_type="content_draft", target_id=draft.id,
+        )
+        await self.session.commit()
+
     def serialize_draft(self, draft: ContentDraft,
                         viewer: User) -> dict:
         counts: dict[str, int] = defaultdict(int)
@@ -376,6 +417,7 @@ class ManagerService:
                         *, audit_read: bool = True) -> dict:
         draft = await self._load_draft(draft_id)
         await self._expire_stale(draft)
+        await self._refresh_conflicts(draft, viewer)
         if audit_read and draft.owner_id != viewer.id:
             add_audit_in_tx(
                 self.session, actor_id=viewer.id,

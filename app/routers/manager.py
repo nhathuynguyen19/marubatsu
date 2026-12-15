@@ -112,10 +112,13 @@ def _set_cookies(response: Response, request: Request, result: dict):
     )
     if result.get("trusted_token"):
         # Không max_age: nhớ tới đăng xuất máy đó/thu hồi role.
+        # Path=/ như cookie phiên: UI thật gọi alias /admin/session
+        # để máy tin cậy tự mở phiên, path=/manager thì trình duyệt
+        # không gửi cookie tới /admin/* (QA tích hợp thật 15/12/2026).
         response.set_cookie(
             TRUSTED_COOKIE, result["trusted_token"],
             httponly=True, secure=secure, samesite="strict",
-            path="/manager",
+            path="/",
         )
 
 

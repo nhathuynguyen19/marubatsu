@@ -2477,3 +2477,33 @@ def test_audit_and_notifications_do_not_leak_secrets(h):
             assert secret not in blob, "Audit lộ secret/mã/token"
     assert TEST_SECRET not in blob
     assert TEST_TOTP_KEY not in blob
+
+
+def test_review_queue_marks_conflict_after_admin_kho_edit(h):
+    """Regression QA tích hợp thật 15/12/2026: Admin UI sửa từ qua
+    PATCH /kho/words (tab Kho cũ), không qua /manager/direct, nên
+    mục pending chưa được đánh dấu conflict; hàng đợi duyệt
+    /admin/review-queue phải hiện conflict trước khi Admin bấm
+    duyệt (approve vẫn có hash-check chống ghi đè)."""
+    manager = h.ensure_management("manager1")
+    admin = h.ensure_management("admin1")
+    draft = h.create_draft(
+        manager, "Conflict qua Kho",
+        [draft_item(
+            "vocabulary", "update",
+            vocab_update(h, "魚", "さかな", "cá Manager đề xuất"),
+            target_id=h.ids["word_conflict"],
+        )],
+    )
+    h.draft_action(manager, draft["id"], "submit")
+    response = h.request(
+        "PATCH", f"/kho/words/{h.ids['word_conflict']}", state=admin,
+        json_body={"written_form": "魚", "reading": "さかな",
+                   "meaning": "cá Admin sửa qua Kho"},
+    )
+    _assert_status(response, 200)
+    queue = _body(h.request("GET", "/admin/review-queue", state=admin))
+    drafts = queue.get("items") or []
+    items = [it for d in drafts for it in d.get("items", [])]
+    assert items and items[0]["status"] == "conflict", queue
+    assert h.word(h.ids["word_conflict"])["meaning"] == "cá Admin sửa qua Kho"
