@@ -490,6 +490,10 @@ class DefaultWordService(ServiceBase):
                 "Không có bài học này.", reason="lesson_not_found"
             )
         if existing is None:
+            # Race né trần: khóa tạo theo user trước khi tra cặp +
+            # đếm, lượt thua đọc trạng thái người thắng đã commit
+            # (cặp trùng/trần) như đường tuần tự.
+            await self._custom_words.lock_create(user_id)
             # Audit đợt 4: trần tổng custom/user (kể cả xóa mềm —
             # dòng + tiến độ còn giữ DB). Cặp đã có dòng (kể cả
             # xóa mềm/link) thì không tạo dòng mới nên không tính

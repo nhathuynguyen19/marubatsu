@@ -568,6 +568,11 @@ class DefaultSyncService(ServiceBase):
                 lesson_ids, include_deleted=True, include_inactive=True
             )
         } if lesson_ids else set()
+        if custom_words:
+            # Race né trần custom qua sync: khóa tạo theo user
+            # (cùng khóa đường tạo trực tiếp) trước khi tra cặp +
+            # đếm trần cả lô.
+            await self._custom_words.lock_create(user_id)
         for item in custom_words or []:
             # Chuan hoa NFC nhu duong tao/sua tu tu tao (words.py):
             # cap NFD (ka + dakuten ket hop) va NFC la cung mot cap,
@@ -1358,6 +1363,14 @@ class DefaultSyncService(ServiceBase):
         existing = await self._study_states.get_by_user_scope(
             user_id, item.scope_key
         )
+        if existing is None:
+            # Race né trần scope qua sync: khóa tạo theo user
+            # (cùng khóa đường PUT states) rồi tra lại — lượt thua
+            # gộp lên dòng người thắng hoặc đếm trần sau commit.
+            await self._study_states.lock_create(user_id)
+            existing = await self._study_states.get_by_user_scope(
+                user_id, item.scope_key
+            )
         # Đóng dấu updated_at bằng giờ client (mốc gộp) thay vì để
         # onupdate ở model tự đổi — như Feedback (bài học 10/12):
         # onupdate làm expire cột sau flush, serialize response phải
