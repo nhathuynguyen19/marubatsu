@@ -45,7 +45,7 @@ class FakeSession:
         self.commits = 0
         self.info = {}
 
-    async def get(self, model, key):
+    async def get(self, model, key, **_kw):
         return self.by_id.get(key)
 
     async def scalar(self, stmt):
