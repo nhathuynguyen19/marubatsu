@@ -1779,6 +1779,14 @@ class DefaultAuthService(ServiceBase):
         from app.services.manager_security import (
             revoke_management_access,
         )
+        # Khóa dòng user trước khi thu hồi: login song song giữ
+        # khóa này lúc cấp refresh token, không khóa thì lượt xóa
+        # theo user không thấy token vừa chèn chưa commit và token
+        # sống sót qua đăng xuất mọi máy. Thứ tự khóa user ->
+        # refresh khớp login/đổi mật khẩu/khóa tài khoản.
+        await self._users.get_by_id(
+            user_id, include_inactive=True, for_update=True
+        )
         await revoke_management_access(
             self._session, user_id, reason="logout_everywhere"
         )
