@@ -68,6 +68,7 @@ def test_due_fsrs_unified_exact_fixture_and_old_sidebar_cache():
     fns = "\n".join(
         [
             _extract_fn(layout, "dueIntervalDays"),
+            _extract_fn(layout, "dueAtMs"),
             _extract_fn(layout, "dueEntryDue"),
             _extract_fn(layout, "dueCountFromGradeCache"),
             _extract_fn(study, "statsEntryDue"),
