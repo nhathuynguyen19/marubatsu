@@ -5,6 +5,7 @@
   .dropdown.open .dropdown-menu { display: block; }
   .dropdown.open .dropdown-chevron { transform: rotate(180deg); }
   .dropdown-chevron { transition: transform .15s ease; }
+  .tab-btn:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
   /* Nut phan trang (giong Tra cuu) */
   .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
   .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
@@ -36,17 +37,17 @@
       <div id="adminBox" class="hidden space-y-4">
         <!-- Tab bar -->
         <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Chức năng quản trị">
-          <button type="button" data-tab="vocab" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
-          <button type="button" data-tab="accounts" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
-          <button type="button" data-tab="grammar" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
-          <button type="button" data-tab="foundations" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
-          <button type="button" data-tab="chatbot-prompt" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Prompt chatbot</button>
-          <button type="button" data-tab="feedback" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
-          <button type="button" data-tab="audit" class="tab-btn h-10 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
+          <button type="button" role="tab" id="adminTab-vocab" data-tab="vocab" aria-selected="true" aria-controls="tab-vocab" tabindex="0" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
+          <button type="button" role="tab" id="adminTab-accounts" data-tab="accounts" aria-selected="false" aria-controls="tab-accounts" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Tài khoản</button>
+          <button type="button" role="tab" id="adminTab-grammar" data-tab="grammar" aria-selected="false" aria-controls="tab-grammar" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Ngữ pháp</button>
+          <button type="button" role="tab" id="adminTab-foundations" data-tab="foundations" aria-selected="false" aria-controls="tab-foundations" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Kiến thức nền</button>
+          <button type="button" role="tab" id="adminTab-chatbot-prompt" data-tab="chatbot-prompt" aria-selected="false" aria-controls="tab-chatbot-prompt" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Prompt chatbot</button>
+          <button type="button" role="tab" id="adminTab-feedback" data-tab="feedback" aria-selected="false" aria-controls="tab-feedback" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Góp ý</button>
+          <button type="button" role="tab" id="adminTab-audit" data-tab="audit" aria-selected="false" aria-controls="tab-audit" tabindex="-1" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Nhật ký</button>
         </div>
 
         <!-- Tab: Tu vung (chinh sua Kho) -->
-        <section id="tab-vocab" class="space-y-4">
+        <section id="tab-vocab" role="tabpanel" aria-labelledby="adminTab-vocab" tabindex="0" class="space-y-4">
           <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
@@ -123,7 +124,7 @@
         </section>
 
         <!-- Tab: Tai khoan -->
-        <section id="tab-accounts" class="hidden space-y-4">
+        <section id="tab-accounts" role="tabpanel" aria-labelledby="adminTab-accounts" tabindex="0" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -216,7 +217,7 @@
         </section>
 
         <!-- Tab: Ngu phap -->
-        <section id="tab-grammar" class="hidden space-y-4">
+        <section id="tab-grammar" role="tabpanel" aria-labelledby="adminTab-grammar" tabindex="0" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
@@ -313,7 +314,7 @@
         </section>
 
         <!-- Tab: Kien thuc nen (API /kho/foundations) -->
-        <section id="tab-foundations" class="hidden space-y-4">
+        <section id="tab-foundations" role="tabpanel" aria-labelledby="adminTab-foundations" tabindex="0" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
             <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
             <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
@@ -361,7 +362,7 @@
         </section>
 
         <!-- Tab: Prompt chatbot (Admin sua system prompt versioned) -->
-        <section id="tab-chatbot-prompt" class="hidden space-y-4" aria-labelledby="promptHeading">
+        <section id="tab-chatbot-prompt" role="tabpanel" aria-labelledby="adminTab-chatbot-prompt" tabindex="0" class="hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
             <div class="flex flex-wrap items-start gap-3">
               <div class="flex-1 min-w-[220px]">
@@ -402,7 +403,7 @@
           </section>
         </section>
         <!-- Tab: Gop y / Bao loi (danh sach quan tri) -->
-        <section id="tab-feedback" class="hidden space-y-4">
+        <section id="tab-feedback" role="tabpanel" aria-labelledby="adminTab-feedback" tabindex="0" class="hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="feedbackCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải góp ý…</p>
             <button id="feedbackReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
@@ -423,7 +424,7 @@
           <div id="feedbackList" class="space-y-3"></div>
         </section>
         <!-- Tab: Nhat ky quan tri (GET /admin/audit-log, chi admin) -->
-        <section id="tab-audit" class="hidden space-y-4">
+        <section id="tab-audit" role="tabpanel" aria-labelledby="adminTab-audit" tabindex="0" class="hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="auditCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải nhật ký…</p>
             <button id="auditReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
@@ -818,6 +819,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var btn = document.querySelector('[data-tab="' + t + '"]');
       if (btn) {
         var active = t === name;
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
         btn.classList.toggle('bg-brand', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('border-brand', active);
@@ -828,8 +831,29 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-  document.querySelectorAll('[data-tab]').forEach(function (btn) {
-    btn.addEventListener('click', function () { showTab(btn.dataset.tab); if (btn.dataset.tab === 'feedback') loadFeedback(); if (btn.dataset.tab === 'audit') loadAudit(); if (btn.dataset.tab === 'chatbot-prompt') loadPromptAdmin(); });
+  var adminTabEls = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+  function activateAdminTab(btn, focusTab) {
+    showTab(btn.dataset.tab);
+    if (focusTab) btn.focus();
+    if (btn.dataset.tab === 'feedback') loadFeedback();
+    if (btn.dataset.tab === 'audit') loadAudit();
+    if (btn.dataset.tab === 'chatbot-prompt') loadPromptAdmin();
+  }
+  function onAdminTabKeydown(e) {
+    var idx = adminTabEls.indexOf(e.currentTarget);
+    var next = null;
+    if (e.key === 'ArrowRight') next = adminTabEls[(idx + 1) % adminTabEls.length];
+    else if (e.key === 'ArrowLeft') next = adminTabEls[(idx - 1 + adminTabEls.length) % adminTabEls.length];
+    else if (e.key === 'Home') next = adminTabEls[0];
+    else if (e.key === 'End') next = adminTabEls[adminTabEls.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    /* Kich hoat ngay khi di chuyen (APG automatic activation). */
+    activateAdminTab(next, true);
+  }
+  adminTabEls.forEach(function (btn) {
+    btn.addEventListener('click', function () { activateAdminTab(btn, false); });
+    btn.addEventListener('keydown', onAdminTabKeydown);
   });
 
   /* ---- Xac nhan xoa mem trong trang (thay window.confirm) ---- */

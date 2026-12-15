@@ -75,6 +75,7 @@
   .rk-tabs button[aria-selected="true"] { background: #2F4B7C; color: #fff; }
   .dark .rk-tabs button[aria-selected="true"] { background: #5B7DB8; }
   .rk-tabs button:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 2px; }
+  #rkPanel:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 4px; border-radius: 16px; }
   .rk-note { font-size: 13px; color: #6B7280; margin-top: 8px; }
   .rk-loadrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
   .rk-reload { border: 1px solid #C7D2E4; background: #fff; color: #2F4B7C; font: inherit; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 8px 16px; cursor: pointer; min-height: 40px; }
@@ -260,10 +261,11 @@
 
       <!-- Tab ky: Tuan chinh, Thang/Tron doi phu -->
       <div class="rk-tabs" role="tablist" aria-label="Kỳ xếp hạng">
-        <button type="button" role="tab" data-period="week" aria-selected="true">Tuần này</button>
-        <button type="button" role="tab" data-period="month" aria-selected="false">Tháng này</button>
-        <button type="button" role="tab" data-period="lifetime" aria-selected="false">Trọn đời</button>
+        <button type="button" role="tab" id="rkTab-week" data-period="week" aria-selected="true" aria-controls="rkPanel" tabindex="0">Tuần này</button>
+        <button type="button" role="tab" id="rkTab-month" data-period="month" aria-selected="false" aria-controls="rkPanel" tabindex="-1">Tháng này</button>
+        <button type="button" role="tab" id="rkTab-lifetime" data-period="lifetime" aria-selected="false" aria-controls="rkPanel" tabindex="-1">Trọn đời</button>
       </div>
+      <div id="rkPanel" role="tabpanel" aria-labelledby="rkTab-week" tabindex="0">
       <p class="rk-note" id="periodNote"></p>
       <div class="rk-loadrow">
         <button type="button" class="rk-reload" id="rkReload">↻ Tải lại</button>
@@ -297,6 +299,7 @@
         <div id="myRank" class="mt-2 rounded-2xl bg-[#2F4B7C]/5 dark:bg-[#5B7DB8]/10 border-2 border-[#2F4B7C]/40 dark:border-[#5B7DB8]/40 px-4 py-3.5 flex items-center gap-3"></div>
         
       </section>
+      </div>
     </main>
 </section>
 <footer class="w-full border-t border-[#EDEDED] dark:border-[#262626] bg-white dark:bg-[#141414] px-3 md:px-5 pt-5 pb-24 md:pb-8">
@@ -469,6 +472,7 @@
   var titleEl = document.getElementById('listTitle');
   var legendEl = document.getElementById('rankLegend');
   var tabEls = Array.prototype.slice.call(document.querySelectorAll('.rk-tabs button'));
+  var panelEl = document.getElementById('rkPanel');
   var reloadEl = document.getElementById('rkReload');
   var updatedEl = document.getElementById('rkUpdated');
   if (!podiumEl || !rankListEl || !myRankEl || !bannerEl) {
@@ -481,6 +485,14 @@
     }
   } catch (e) { /* localStorage bi chan: giu ban day du */ }
 
+  function syncRankingTabs() {
+    tabEls.forEach(function (b) {
+      var selected = b.dataset.period === PERIOD;
+      b.setAttribute('aria-selected', selected ? 'true' : 'false');
+      b.tabIndex = selected ? 0 : -1;
+    });
+    if (panelEl) panelEl.setAttribute('aria-labelledby', 'rkTab-' + PERIOD);
+  }
   function isEmptyPeriod() {
     return PERIOD !== 'lifetime' && !RANKING.some(function (u) { return (u.points || 0) > 0; });
   }
@@ -505,9 +517,7 @@
       '<div class="rk-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function render() {
-    tabEls.forEach(function (b) {
-      b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
-    });
+    syncRankingTabs();
     noteEl.textContent = periodNote() + (MY_HIDDEN
       ? ' Bạn đang ẩn khỏi bảng công khai — điểm và hạng tham chiếu của riêng bạn vẫn hiện ở mục của bạn.'
       : '');
@@ -602,9 +612,7 @@
     PERIOD = period;
     var data = CACHE && CACHE[period];
     if (!data) {
-      tabEls.forEach(function (b) {
-        b.setAttribute('aria-selected', b.dataset.period === PERIOD ? 'true' : 'false');
-      });
+      syncRankingTabs();
       noteEl.textContent = periodNote();
       return;
     }
@@ -717,12 +725,29 @@
       return ok;
     });
   }
+  function onRankingTabKeydown(e) {
+    var idx = tabEls.indexOf(e.currentTarget);
+    var next = null;
+    if (e.key === 'ArrowRight') next = tabEls[(idx + 1) % tabEls.length];
+    else if (e.key === 'ArrowLeft') next = tabEls[(idx - 1 + tabEls.length) % tabEls.length];
+    else if (e.key === 'Home') next = tabEls[0];
+    else if (e.key === 'End') next = tabEls[tabEls.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+    /* Kich hoat ngay khi di chuyen (APG automatic activation):
+       chi dung CACHE client, tuyet doi khong tai lai. */
+    if (next.dataset.period !== PERIOD) applyPeriod(next.dataset.period);
+    else syncRankingTabs();
+  }
   tabEls.forEach(function (b) {
     b.addEventListener('click', function () {
       /* Chuyen ky: chi dung CACHE client, tuyet doi khong tai lai. */
       if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period);
     });
+    b.addEventListener('keydown', onRankingTabKeydown);
   });
+  syncRankingTabs();
   if (reloadEl) reloadEl.addEventListener('click', function () { loadAll(); });
   var snap0 = readSnapshot();
   if (snap0) {
