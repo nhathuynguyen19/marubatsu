@@ -1192,7 +1192,7 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
                 raise ValueError("UNIQUE(user_id, custom_word_id)")
 
     async def get_by_user_word(
-        self, user_id, word_id
+        self, user_id, word_id, *, for_update=False
     ) -> LearningProgress | None:
         for row in self._rows():
             if row.user_id == user_id and row.word_id == word_id:
@@ -1200,7 +1200,7 @@ class FakeLearningProgressRepository(FakeEntityRepository[LearningProgress]):
         return None
 
     async def get_by_user_custom_word(
-        self, user_id, custom_word_id
+        self, user_id, custom_word_id, *, for_update=False
     ) -> LearningProgress | None:
         for row in self._rows():
             if (

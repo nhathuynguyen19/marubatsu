@@ -217,7 +217,10 @@
           word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
           mastery_level: row.mastery_level, last_marked_at: row.last_marked_at,
           reps: row.reps, difficulty: row.difficulty, stability: row.stability,
-          ever_known: row.ever_known, grade: undefined, pushed: true
+          ever_known: row.ever_known, grade: undefined, pushed: true,
+          /* Giữ grade_transitions local: thay entry làm mất dấu
+             vết lật mức, khóa spam luân phiên client reset. */
+          grade_transitions: (local && local.grade_transitions) || []
         };
       }
     });
