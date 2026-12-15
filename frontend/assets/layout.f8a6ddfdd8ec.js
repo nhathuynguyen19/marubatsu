@@ -233,6 +233,26 @@
        the Hoc hien tai > trang. Chip tieng Viet, go duoc ve toan trang;
        context_type/context_id chi nam trong payload/Admin. */
     var fbContext = null;
+    var feedbackReturnFocus = null;
+    var feedbackPreviousOverflow = '';
+    function feedbackFocusable() {
+      return Array.prototype.filter.call(
+        modal.querySelectorAll('button, select, textarea, input, a[href], [tabindex]:not([tabindex="-1"])'),
+        function (el) {
+          return !el.disabled && el.offsetParent !== null &&
+            window.getComputedStyle(el).visibility !== 'hidden';
+        });
+    }
+    function trapFeedbackTab(e) {
+      var items = feedbackFocusable();
+      if (!items.length) { e.preventDefault(); return; }
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
+    }
     function pageName() {
       var map = { '/': 'Trang chủ', '/study': 'Học từ vựng', '/lookup': 'Tra cứu',
         '/grammar': 'Ngữ pháp', '/foundations': 'Kiến thức nền', '/kanji': 'Kanji',
@@ -275,13 +295,18 @@
       }
     }
     function open() {
+      if (modal.classList.contains('hidden')) {
+        feedbackReturnFocus = document.activeElement;
+        feedbackPreviousOverflow = document.body.style.overflow;
+      }
       fbContext = snapshotContext();
       renderChip();
       modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
       if (form) form.classList.remove('hidden');
       if (ok) ok.classList.add('hidden');
       if (err) err.classList.add('hidden');
-      if (msg) msg.focus();
+      if (msg) { msg.setAttribute('aria-invalid', 'false'); msg.focus(); }
     }
     window.MarubatsuOpenFeedback = open;
     var chipClear = document.getElementById('feedbackContextClear');
@@ -289,7 +314,15 @@
       fbContext = { type: 'page', id: window.location.pathname, label: 'Đang góp ý về trang ' + pageName() };
       renderChip();
     });
-    function close() { modal.classList.add('hidden'); }
+    function close() {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      document.body.style.overflow = feedbackPreviousOverflow;
+      if (feedbackReturnFocus && document.contains(feedbackReturnFocus)) {
+        feedbackReturnFocus.focus();
+      }
+      feedbackReturnFocus = null;
+    }
     if (footerBtn) footerBtn.addEventListener('click', open);
     var x = document.getElementById('feedbackClose');
     if (x) x.addEventListener('click', close);
@@ -297,16 +330,22 @@
     if (cancel) cancel.addEventListener('click', close);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+      if (modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'Tab') trapFeedbackTab(e);
     });
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!msg || !msg.value.trim()) {
-        if (err) err.classList.remove('hidden');
-        if (msg) msg.focus();
+        if (err) {
+          err.textContent = 'Vui lòng nhập nội dung góp ý.';
+          err.classList.remove('hidden');
+        }
+        if (msg) { msg.setAttribute('aria-invalid', 'true'); msg.focus(); }
         return;
       }
       if (err) err.classList.add('hidden');
+      msg.setAttribute('aria-invalid', 'false');
       /* Gui gop y that: POST /feedback {type, message, page_url};
        * dang nhap thi kem Bearer qua MarubatsuAuth.api, guest gui
        * thuong. Loi thi bao ngay trong form, khong mat noi dung. */
@@ -333,7 +372,11 @@
           });
       send.then(function () {
         form.classList.add('hidden');
-        if (ok) { ok.textContent = 'Đã gửi góp ý. Cảm ơn bạn!'; ok.classList.remove('hidden'); }
+        if (ok) {
+          ok.textContent = 'Đã gửi góp ý. Cảm ơn bạn!';
+          ok.classList.remove('hidden');
+          ok.focus();
+        }
         if (typeof showToast === 'function') showToast('Đã gửi góp ý. Cảm ơn bạn!');
         msg.value = '';
       }).catch(function () {
@@ -341,12 +384,14 @@
           err.textContent = 'Chưa gửi được góp ý. Nội dung vẫn được giữ, kiểm tra mạng rồi bấm Gửi lại nhé.';
           err.classList.remove('hidden');
         }
+        if (msg) { msg.setAttribute('aria-invalid', 'true'); msg.focus(); }
       }).then(function () {
         if (submitBtn) submitBtn.disabled = false;
       });
     });
     if (msg) msg.addEventListener('input', function () {
       if (err) err.classList.add('hidden');
+      msg.setAttribute('aria-invalid', 'false');
     });
   }
 
