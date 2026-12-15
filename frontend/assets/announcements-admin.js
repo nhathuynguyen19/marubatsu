@@ -7,9 +7,9 @@
  * gate + ensureSensitive cho thao tac nhay cam). An nut khong phai
  * bao mat: server van chan 403, loi hien ro, khong mat noi dung
  * dang soan. Hop dong API packet Backend muc 5-6.
- * Luu y gia dinh: chua co endpoint submit rieng trong hop dong;
- * "Gui cho duyet" = luu nhap (Admin thay moi nhap trong danh sach
- * cho duyet). Backend xac nhan neu co endpoint submit rieng. */
+ * QA tich hop that 15/12/2026 doi chieu API Backend: preview la
+ * GET, "Gui cho duyet" luu nhap roi POST .../submit (submitted_at),
+ * ten nguoi soan o field creator_name. */
 (function () {
   'use strict';
   if (window.MarubatsuAnnouncementsAdmin) return;
@@ -304,7 +304,8 @@
         '<p style="margin:0 0 4px"><strong>' + esc(it.title) + '</strong></p>' +
         (it.summary ? '<p class="mgr-muted" style="margin:0 0 6px">' + esc(it.summary) + '</p>' : '') +
         '<p class="mgr-muted" style="margin:0 0 8px">' +
-        (it.created_by_name ? 'Người soạn: ' + esc(it.created_by_name) + ' · ' : '') +
+        ((it.creator_name || it.created_by_name) ? 'Người soạn: ' +
+          esc(it.creator_name || it.created_by_name) + ' · ' : '') +
         (own === true ? 'Nháp của bạn · ' : own === false ? 'Nháp của Manager khác · ' : '') +
         'Revision ' + esc(it.revision != null ? it.revision : '—') + '</p>' +
         '<div class="mgr-row">' + actions + '</div>' +
@@ -437,7 +438,7 @@
       if (action === 'edit') { fillForm(it); return; }
       if (action === 'preview') {
         api('/admin/announcements/' + encodeURIComponent(id) + '/preview',
-          { method: 'POST', body: {} })
+          { method: 'GET' })
           .then(function (data) {
             renderPreview((data && data.item) || data || it);
             live('Đang xem trước như người học thấy.');
@@ -514,7 +515,11 @@
     var submitBtn = $('annSubmitBtn');
     if (submitBtn) submitBtn.addEventListener('click', function () {
       saveDraft().then(function (saved) {
-        if (!saved) return;
+        if (!saved || !saved.id) return null;
+        return api('/admin/announcements/' + encodeURIComponent(saved.id) +
+          '/submit', { method: 'POST', body: {} });
+      }).then(function (submitted) {
+        if (!submitted) return;
         live('Đã gửi chờ duyệt. Admin sẽ xem nháp trong danh sách chờ duyệt; bạn vẫn sửa được nháp của mình trước khi Admin đăng.');
         load(false);
       }).catch(function (err) {

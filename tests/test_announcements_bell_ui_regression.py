@@ -135,3 +135,20 @@ def test_admin_manager_announcements_permissions():
     assert "maxlength" not in ADMIN_UI
     # Ly do bat buoc khi an/bo.
     assert "Lý do" in ADMIN_UI
+
+
+def test_admin_ui_matches_backend_contract_exact_sequence():
+    """QA tich hop that 15/12/2026 (origin/dev 439a4576): ba lech field
+    UI gia dinh vs API Backend that gay loi, regression do truoc sua.
+    Trinh tu: Manager soan -> Gui cho duyet phai goi POST .../submit
+    (Backend dat submitted_at; chi luu nhap thi Admin khong biet nhap
+    da gui) -> preview phai GET .../preview (Backend chi GET, POST
+    tra 405, UI roi ve ban tai may) -> danh sach Admin hien nguoi soan
+    tu field creator_name cua Backend (khong phai created_by_name)."""
+    assert "/submit" in ADMIN_UI
+    assert "'/preview'" in ADMIN_UI or '"/preview"' in ADMIN_UI \
+        or "/preview'" in ADMIN_UI
+    # Preview khong duoc POST (Backend GET-only).
+    assert not re.search(
+        r"/preview',\s*\{\s*method:\s*'POST'", ADMIN_UI)
+    assert "creator_name" in ADMIN_UI
