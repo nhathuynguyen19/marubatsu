@@ -147,7 +147,8 @@ jobs:
           tests/test_study_state_fk_set_null_v36.py
           tests/test_study_front_regression.py
           tests/test_study_reload_graded_return.py
-          tests/test_due_fsrs_unified_regression.py tests/test_home_guest_hero_a_regression.py
+          tests/test_due_fsrs_unified_regression.py tests/test_due_retrievability_unified.py
+          tests/test_home_guest_hero_a_regression.py
           tests/test_unknown_due_grade_label_regression.py
           tests/test_half_due_grade_label_regression.py
           tests/test_progress_stats_order_regression.py

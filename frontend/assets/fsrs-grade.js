@@ -17,16 +17,32 @@
   var FSRS_W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
   var FSRS_GRADE_NUM = { again: 1, hard: 2, good: 3 };
 
-  function entryDue(e, nowMs) {
-    if (window.MarubatsuDue && window.MarubatsuDue.entryDue && !nowMs) {
-      return window.MarubatsuDue.entryDue(e);
+  function fsrsInterval(S) {
+    var s = parseFloat(S);
+    if (!(s > 0)) return 1;
+    return Math.max(1, Math.min(36500, Math.round(s)));
+  }
+  function fsrsDueAt(e) {
+    if (window.MarubatsuDue && window.MarubatsuDue.dueAt) {
+      return window.MarubatsuDue.dueAt(e);
     }
-    if (!e || !e.last_marked_at) return true;
+    if (!e || !e.last_marked_at) return null;
     var t = Date.parse(e.last_marked_at);
-    if (!t) return true;
-    var s = parseFloat(e.stability);
-    var iv = (s > 0) ? Math.min(36500, Math.max(1, Math.round(s))) : 1;
-    return (nowMs || Date.now()) >= t + iv * 86400000;
+    if (!t) return null;
+    return t + fsrsInterval(e.stability) * 86400000;
+  }
+  function fsrsRetrievability(stability, elapsedDays) {
+    var s = parseFloat(stability), t = parseFloat(elapsedDays);
+    if (!(s > 0)) return 0;
+    if (!(t > 0)) return 1;
+    return Math.pow(1 + (19 / 81) * t / s, -0.5);
+  }
+  function entryDue(e, nowMs) {
+    if (window.MarubatsuDue && window.MarubatsuDue.entryDue) {
+      return window.MarubatsuDue.entryDue(e, nowMs);
+    }
+    var due = fsrsDueAt(e);
+    return due === null || (typeof nowMs === "number" ? nowMs : Date.now()) >= due;
   }
   /* Đã known mà chưa tới hạn + chấm Thuộc lại: không phải ôn đến hạn
    * thật, lịch phải đứng yên. Chỉ known mới chặn — unknown/half/
@@ -71,9 +87,6 @@
   }
   function fsrsD0(g) {
     return Math.min(10, Math.max(1, FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1));
-  }
-  function fsrsInterval(S) {
-    return Math.max(1, Math.min(36500, Math.round(S)));
   }
   function fsrsNext(existing, gradeLabel, nowMs) {
     var grade = GRADE_API[gradeLabel] || gradeLabel;
@@ -184,6 +197,9 @@
         start: Date.parse(rows[i].graded_at),
         end: Date.parse(rows[i + 1].graded_at),
         stability: rows[i].stability_after,
+        retrievabilityAtDue: fsrsRetrievability(rows[i].stability_after,
+          (Date.parse(rows[i + 1].graded_at) -
+            Date.parse(rows[i].graded_at)) / 86400000),
         grade: rows[i].grade || null,
         repsAfter: (typeof rows[i].reps_after === "number") ? rows[i].reps_after : null });
     }
@@ -191,20 +207,26 @@
     var curInterval = fsrsInterval(cur.stability);
     var due = curStart + curInterval * 86400000;
     segments.push({ kind: "current", start: curStart, end: due,
+      renderEnd: Math.max(due, now),
       stability: cur.stability, intervalDays: curInterval,
+      retrievabilityAtDue: fsrsRetrievability(cur.stability, curInterval),
       grade: cur.grade || (rows.length ? rows[rows.length - 1].grade : null),
       repsAfter: (typeof cur.reps === "number") ? cur.reps : null,
       firstGrade: rows.length <= 1 && Math.abs(now - curStart) < 86400000 });
     var sim = { difficulty: cur.difficulty, stability: cur.stability,
       last_marked_at: new Date(curStart).toISOString() };
-    var simStart = due;
+    /* Qua han: du kien tinh tu luc on gia dinh bay gio, khong ve
+     * nhu da on dung han trong qua khu va reset R truoc now. */
+    var simStart = Math.max(due, now);
     for (var k = 0; k < 3; k++) {
       var nxt = fsrsNext(sim, "good", simStart);
       if (!nxt) break;
       var iv = fsrsInterval(nxt.stability);
       segments.push({ kind: "projected", start: simStart,
         end: simStart + iv * 86400000, stability: nxt.stability,
-        intervalDays: iv, grade: "good", repsAfter: null });
+        intervalDays: iv,
+        retrievabilityAtDue: fsrsRetrievability(nxt.stability, iv),
+        grade: "good", repsAfter: null });
       sim = { difficulty: nxt.difficulty, stability: nxt.stability,
         last_marked_at: new Date(simStart).toISOString() };
       simStart = simStart + iv * 86400000;
@@ -219,6 +241,8 @@
     localGradeResult: localGradeResult,
     fsrsNext: fsrsNext,
     fsrsInterval: fsrsInterval,
+    fsrsDueAt: fsrsDueAt,
+    fsrsRetrievability: fsrsRetrievability,
     applyToCache: applyToCache,
     curveSegments: curveSegments
   };
