@@ -649,6 +649,14 @@ class GradeCustomWordIn(BaseModel):
     client_event_id: str | None = Field(default=None, max_length=100)
     source: Literal["study_card", "lookup_mini_modal"] = "study_card"
 
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+    _source_clean = field_validator("source", mode="before")(
+        classmethod(lambda cls, v: strip_enum(v))
+    )
+
+
 class GradeHistoryOut(_Out):
     """Một dòng lịch sử chấm của chính user (lưu hết)."""
 
