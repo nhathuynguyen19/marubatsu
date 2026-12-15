@@ -848,6 +848,9 @@ class SyncPushProgressIn(BaseModel):
     # Nguồn chấm thật (thẻ học / modal mini Tra cứu) để lịch sử chấm
     # ghi đúng nguồn; thiếu thì server ghi "sync" như cũ.
     source: Literal["study_card", "lookup_mini_modal"] | None = None
+    # Mốc chấm thật khi Thuộc lặp trước hạn giữ nguyên last_marked_at
+    # (không kéo dài lịch ôn) — lịch sử chấm ghi mốc này.
+    graded_at: datetime | None = None
 
     _mastery_clean = field_validator("mastery_level", mode="before")(
         classmethod(lambda cls, v: strip_enum(v))

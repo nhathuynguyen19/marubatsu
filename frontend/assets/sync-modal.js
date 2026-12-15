@@ -373,6 +373,7 @@
       ever_known: !!e.ever_known,
       grade: e.grade || null,
       client_event_id: e.client_event_id || null,
+      graded_at: (e.graded_at && !isNaN(Date.parse(e.graded_at))) ? e.graded_at : null,
       source: e.source || null
     };
     if (!item.word_id && !item.custom_word_id) return null;
