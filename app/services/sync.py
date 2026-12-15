@@ -97,7 +97,9 @@ from .catalog_versions import (
 from .common import (
     ServiceBase,
     atomic,
+    fsrs_due_at,
     has_format_chars,
+    is_alternating_grade_before_due,
     is_repeat_grade_before_due,
     strip_format_chars,
 )
@@ -910,6 +912,39 @@ class DefaultSyncService(ServiceBase):
                     at=item.graded_at or item.last_marked_at,
                 )
             )
+            # BUG luân phiên 22:33-22:34 15/12/2026: sync/API trực
+            # tiếp lật Thuộc<->Quên, Chưa thuộc<->50-50 trước hạn
+            # cũng khóa như lặp cùng mức (đọc grade_history đúng
+            # user+từ; chỉ truy vấn khi item đổi mức + chưa hạn).
+            graded_at = item.graded_at or item.last_marked_at
+            if (
+                not repeat_before_due
+                and existing is not None
+                and item.mastery_level != existing.mastery_level
+                and item.grade in ("again", "hard", "good")
+                and self._grade_history is not None
+                and existing.stability is not None
+                and graded_at < fsrs_due_at(
+                    existing.last_marked_at, existing.stability
+                )
+            ):
+                recent = await self._grade_history.list_by_user(
+                    user_id, limit=20,
+                    word_id=item.word_id,
+                    custom_word_id=item.custom_word_id,
+                )
+                repeat_before_due = is_alternating_grade_before_due(
+                    mastery_level=existing.mastery_level,
+                    ever_known=existing.ever_known,
+                    last_marked_at=existing.last_marked_at,
+                    stability=existing.stability,
+                    grade=item.grade,
+                    at=graded_at,
+                    recent_transitions=[
+                        (h.graded_at, h.mastery_before, h.mastery_after)
+                        for h in recent
+                    ],
+                )
             # Sự kiện chấm hàng đợi local: chỉ tính điểm khi bản
             # client mới hơn bản server (hoặc dòng mới), từ Kho đang
             # hiện, có client_event_id để dedupe gửi lại. Sync
@@ -969,7 +1004,11 @@ class DefaultSyncService(ServiceBase):
                         > existing.last_marked_at
                         else None
                     ),
-                    mastery_after=item.mastery_level,
+                    mastery_after=(
+                        existing.mastery_level
+                        if repeat_before_due and existing is not None
+                        else item.mastery_level
+                    ),
                     difficulty_before=(
                         float(existing.difficulty)
                         if existing is not None
