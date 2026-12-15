@@ -973,6 +973,17 @@ class DefaultWordService(ServiceBase):
     async def restore_word(
         self, *, word_id: UUID, is_admin: bool = False
     ) -> Word:
+        # Race occurrence/trùng mặt chữ lúc khôi phục + convert
+        # Đ18: thua race thử lại một lần như sửa Kho (16/12/2026).
+        return await self._integrity_race_safe(
+            lambda: self._restore_word_once(
+                word_id=word_id, is_admin=is_admin
+            )
+        )
+
+    async def _restore_word_once(
+        self, *, word_id: UUID, is_admin: bool = False
+    ) -> Word:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới khôi phục được từ gốc")
         word = await self._words.get_by_id(word_id, include_deleted=True)
@@ -1002,12 +1013,25 @@ class DefaultWordService(ServiceBase):
                 "xóa bản hiện trước khi khôi phục bản cũ.",
                 reason="word_restore_conflict",
             )
-        word.edited_at = datetime.now(timezone.utc)
-        await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
-        # Khôi phục mới tính lại bài gốc theo occurrence sớm nhất
-        # (occurrence giữ DB lúc xóa mềm; 13/12).
-        await self._recompute_origin_lesson(word)
-        await self._convert_matching(word)  # Đ18.
+        # Snapshot để thua race khôi phục object: rollback DB
+        # không tự hoàn object trong bộ nhớ/fake, lần hai phải
+        # chạy lại từ trạng thái xóa mềm thay vì tưởng restore
+        # là no-op rồi bỏ convert.
+        snapshot = (word.is_deleted, word.edited_at, word.lesson_id)
+        try:
+            word.edited_at = datetime.now(timezone.utc)
+            await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
+            # Khôi phục mới tính lại bài gốc theo occurrence sớm
+            # nhất (occurrence giữ DB lúc xóa mềm; 13/12).
+            await self._recompute_origin_lesson(word)
+            await self._convert_matching(word)  # Đ18.
+        except IntegrityError:
+            (
+                word.is_deleted,
+                word.edited_at,
+                word.lesson_id,
+            ) = snapshot
+            raise
         return word
 
     async def _all_pages(self, fetch) -> list:
@@ -1184,12 +1208,19 @@ class DefaultWordService(ServiceBase):
     async def convert_custom_words_matching_kho_word(
         self, *, word_id: UUID, is_admin: bool = False
     ) -> list[CustomWordResult]:
-        if not is_admin:
-            raise ForbiddenError("chỉ admin / pipeline mới chạy Đ18")
-        word = await self._words.get_by_id(word_id)
-        if word is None:
-            raise NotFoundError(f"không có từ Kho {word_id}")
-        return await self._convert_matching(word)
+        # Race occurrence lúc convert Đ18: thua race thử lại một
+        # lần, lần hai thấy occurrence người thắng (16/12/2026).
+        async def _convert():
+            if not is_admin:
+                raise ForbiddenError(
+                    "chỉ admin / pipeline mới chạy Đ18"
+                )
+            word = await self._words.get_by_id(word_id)
+            if word is None:
+                raise NotFoundError(f"không có từ Kho {word_id}")
+            return await self._convert_matching(word)
+
+        return await self._integrity_race_safe(_convert)
 
     # -- Hàm phụ ---------------------------------------------------------
 

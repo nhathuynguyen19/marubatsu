@@ -55,6 +55,7 @@ jobs:
           tests/test_grammar_extras_race.py tests/test_kho_word_update_race.py
           tests/test_announcement_deploy_ref_race.py
           tests/test_manager_content_apply_race.py
+          tests/test_restore_convert_occurrence_race.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py
