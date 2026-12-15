@@ -94,7 +94,7 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, has_format_chars
 from .errors import ValidationError
 from .ranking import clean_client_event_id
 from .study_state import clean_scope_key
@@ -559,7 +559,16 @@ class DefaultSyncService(ServiceBase):
             reading = unicodedata.normalize(
                 "NFC", item.reading.strip()
             )
-            if not written or not reading:
+            # Cap chua ky tu dinh dang vo hinh/bidi (Cf) bi chan o
+            # duong tao truc tiep (words.py); sync thi bo qua item
+            # nay nhu cap trong/ghost-lesson de khong tao dong
+            # trung vo hinh va khong hong ca lo, progress tro
+            # client_id cua no bi bo nhu custom khong ton tai.
+            if (
+                not written or not reading
+                or has_format_chars(written)
+                or has_format_chars(reading)
+            ):
                 continue
             existing = await self._custom_words.get_by_user_pair(
                 user_id, written, reading, include_deleted=True
