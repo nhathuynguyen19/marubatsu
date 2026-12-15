@@ -306,12 +306,20 @@ def _clean_display_name(name: str | None) -> str | None:
     điều khiển còn lại, trần 100 ký tự sau chuẩn hóa. Trước đây
     chỉ change_display_name gộp khoảng trắng/chặn điều khiển,
     register/Admin tạo chỉ strip nên cùng một tên nhìn thấy lưu
-    hai dạng tùy đường.
+    hai dạng tùy đường. Ký tự định dạng Unicode (category Cf:
+    zero-width, BOM, bidi override/isolate) cũng bị chặn: tên
+    hiện ở hồ sơ/xếp hạng nên ký tự vô hình làm hai tên nhìn
+    giống hệt nhau lưu khác nhau, bidi còn đảo chiều hiển thị.
     """
     cleaned = " ".join(
         unicodedata.normalize("NFC", name or "").split()
     )
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+    if any(
+        ord(ch) < 32
+        or ord(ch) == 127
+        or unicodedata.category(ch) == "Cf"
+        for ch in cleaned
+    ):
         raise ValidationError(
             "Tên hiển thị không chứa ký tự điều khiển."
         )
