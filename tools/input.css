@@ -68,3 +68,58 @@ h6 {
     font-size: 16px;
   }
 }
+
+/* SQUIRCLE-BEGIN */
+/* Bo goc lien tuc kieu Apple (squircle/continuous curvature) cho tat ca
+   loai nut + div vien thuoc (Chu tich chi dao 20:58 15/12/2026).
+   - corner-shape: superellipse(1.6) ~ lam muot 60%: canh thang phang
+     lau hon, dau vien thuoc day hon, do cong chuyen tiep lien tuc,
+     khong gay khuc nhu cung tron border-radius thuong.
+   - border-radius hien co cua tung nut/vien thuoc GIU NGUYEN lam
+     fallback: trinh duyet chua ho tro corner-shape (iOS Safari 15.8)
+     bo qua khai bao la, van bo tron nhu cu, khong vo layout/a11y.
+   - Khong JS, khong thu vien, khong clip-path/mask: vien, shadow va
+     focus outline khong bi cat; khong phai ve lai khi resize/font.
+   - Nested radius: bo trong = bo ngoai - khoang cach (token duoi),
+     dung khi nut nam trong vien thuoc/toast co padding nho.
+   - Cham trang thai/avatar/spinner/progress tron that khong phai
+     nut/vien thuoc nen khong ap (khong selector .rounded-full chung).
+   Dat ngoai @layer de thang utilities nhu cac rule chung o tren. */
+:root {
+  --mb-corner-smoothing: 0.6;
+  --mb-corner-shape: superellipse(1.6);
+  --mb-radius-pill: 999px;
+  --mb-radius-nested: max(0px, calc(var(--mb-radius-outer, 22px) - var(--mb-radius-gap, 6px)));
+}
+
+button,
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+input[type="file"]::file-selector-button,
+summary,
+a[class*="rounded-"],
+a[class*="-btn"],
+[class*="-pill"],
+[class*="-chip"],
+[class*="-badge"],
+[class*="-toast"],
+.mb-notify-pill,
+.mb-summary-pill,
+.mb-suggestion-chip,
+.mb-retry,
+[data-notify-dismissible],
+#feedbackContextChip {
+  corner-shape: squircle;
+  corner-shape: var(--mb-corner-shape);
+}
+
+/* Vong hover X + num cong tac + cham xung: tron that, giu round. */
+.mb-notify-x::before,
+.mb-switch input::after,
+.mb-disclosure .pulse,
+#syncPendingDot {
+  corner-shape: round;
+}
+/* SQUIRCLE-END */
