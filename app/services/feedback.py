@@ -171,6 +171,15 @@ class DefaultFeedbackService(ServiceBase):
         offset: int = 0,
         limit: int = 100,
     ) -> list[Feedback]:
+        # Chuẩn hóa khóa lọc như đường tạo (strip page/context về
+        # None, status/type canonical chữ thường): thừa khoảng
+        # trắng hai đầu vẫn khớp, toàn khoảng trắng = không lọc.
+        # Khoảng trắng bên trong/hoa thường giữ nguyên.
+        status = (status or "").strip() or None
+        type = (type or "").strip() or None
+        page = (page or "").strip() or None
+        context_type = (context_type or "").strip() or None
+        context_id = (context_id or "").strip() or None
         if status is not None and status not in FEEDBACK_STATUSES:
             raise ValidationError(
                 "status phải là new, in_progress, resolved hoặc "
