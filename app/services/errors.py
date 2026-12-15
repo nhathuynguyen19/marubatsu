@@ -61,3 +61,18 @@ class AuthenticationError(ServiceError):
 class AccountLockedError(ServiceError):
     """Tài khoản bị khóa (admin khóa) hoặc đăng nhập bị khóa tạm thời
     sau 5 lần sai liên tiếp (Đ14)."""
+
+
+class ConflictError(ServiceError):
+    """Xung đột nền dữ liệu/optimistic locking — HTTP 409."""
+
+
+class StepUpRequiredError(ForbiddenError):
+    """Chưa/hết phiên quản lý 2FA — HTTP 403 step_up_required."""
+
+    def __init__(self, message: str = "Cần xác thực hai lớp."):
+        super().__init__(message, reason="step_up_required")
+
+
+class RateLimitedError(ServiceError):
+    """Vượt ngưỡng chống lạm dụng — HTTP 429."""

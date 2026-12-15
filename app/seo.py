@@ -93,6 +93,7 @@ NOINDEX_ROUTES = {
     "/verify-email",
     "/profile",
     "/admin",
+    "/manager",
     "/add-words",
 }
 
@@ -116,6 +117,7 @@ DISALLOW_PATHS = [
     "/sync/",
     "/feedback/",
     "/admin",
+    "/manager",
     "/profile",
     "/login",
     "/register",

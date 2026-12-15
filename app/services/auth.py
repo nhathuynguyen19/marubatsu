@@ -129,7 +129,7 @@ PASSWORD_RESET_RESEND_SECONDS = 120
 # §7.3/§7.7: token ngẫu nhiên ít nhất 32 byte.
 TOKEN_BYTES = 32
 
-ROLES: tuple[str, str] = ("user", "admin")
+ROLES: tuple[str, str, str] = ("user", "manager", "admin")
 
 
 def _validate_role(role: str) -> str:
@@ -138,7 +138,7 @@ def _validate_role(role: str) -> str:
     # trong/sai that/None van bi chan, khong noi quyen.
     role = role.strip() if isinstance(role, str) else role
     if role not in ROLES:
-        raise ValidationError("Vai trò chỉ là 'user' hoặc 'admin'.")
+        raise ValidationError("Vai trò chỉ là 'user', 'manager' hoặc 'admin'.")
     return role
 
 
@@ -1491,6 +1491,12 @@ class DefaultAuthService(ServiceBase):
 
     @atomic
     async def logout_everywhere(self, *, user_id: UUID) -> int:
+        from app.services.manager_security import (
+            revoke_management_access,
+        )
+        await revoke_management_access(
+            self._session, user_id, reason="logout_everywhere"
+        )
         return await self._refresh_tokens.delete_by_user(user_id)
 
     # -- Quên / đặt lại / đổi mật khẩu ----------------------------------------
@@ -1553,6 +1559,12 @@ class DefaultAuthService(ServiceBase):
         await self._users.update(user)
         # §7.5: đặt lại mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
+        from app.services.manager_security import (
+            revoke_management_access,
+        )
+        await revoke_management_access(
+            self._session, user.id, reason="password_changed"
+        )
         return user
 
     @atomic
@@ -1575,6 +1587,12 @@ class DefaultAuthService(ServiceBase):
         await self._users.update(user)
         # §7.5: đổi mật khẩu xong thu hồi toàn bộ refresh token.
         await self._refresh_tokens.delete_by_user(user.id)
+        from app.services.manager_security import (
+            revoke_management_access,
+        )
+        await revoke_management_access(
+            self._session, user.id, reason="password_changed"
+        )
         return None
 
     # -- Tự xóa tài khoản (audit pháp lý, mục 2) --------------------------
@@ -1848,6 +1866,12 @@ class DefaultAuthService(ServiceBase):
             cw.is_deleted = True
             await self._custom_words.update(cw)
         await self._refresh_tokens.delete_by_user(target.id)
+        from app.services.manager_security import (
+            revoke_management_access,
+        )
+        await revoke_management_access(
+            self._session, target.id, reason="account_deleted"
+        )
         user_cache.invalidate(target.id)
         return target
 
@@ -1903,13 +1927,23 @@ class DefaultAuthService(ServiceBase):
                 "Admin không được tự hạ vai trò của chính mình."
             )
         if (
-            role == "user"
+            role != "admin"
             and target.role == "admin"
             and not await self._other_admin_exists(target.id)
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.role = role
+        target.role_version = (target.role_version or 1) + 1
         await self._users.update(target)
+        # Đổi role: phiên quản lý/máy tin cậy/refresh cũ chết ngay,
+        # không kế thừa tin cậy cho quyền mới.
+        from app.services.manager_security import (
+            revoke_management_access,
+        )
+        await revoke_management_access(
+            self._session, target.id, reason="role_changed",
+            refresh_tokens=True,
+        )
         user_cache.invalidate(target.id)
         return target
 
@@ -1943,6 +1977,12 @@ class DefaultAuthService(ServiceBase):
         if not is_activated:
             # Đ15: tài khoản bị khóa thì refresh token bị thu hồi.
             await self._refresh_tokens.delete_by_user(target.id)
+            from app.services.manager_security import (
+                revoke_management_access,
+            )
+            await revoke_management_access(
+                self._session, target.id, reason="account_locked"
+            )
         return target
 
     # -- Giải mã access JWT ----------------------------------------------------

@@ -668,7 +668,8 @@ def test_refresh_expired_and_unknown():
 
 
 def test_refresh_reads_fresh_role():
-    """Đ15: đổi role có hiệu lực chậm nhất ở lần refresh sau."""
+    """Manager V41: đổi role thu hồi refresh cũ ngay; đăng nhập
+    lại nhận role mới."""
     w = World()
     admin = seed_admin(w, "admin@x.co")
     user = register_user(w, "len@x.co")
@@ -680,7 +681,9 @@ def test_refresh_reads_fresh_role():
             admin_id=admin.id, user_id=user.id, role="admin"
         )
     )
-    refreshed = run(w.auth.refresh(refresh_token=login.refresh_token))
+    with pytest.raises(AuthenticationError):
+        run(w.auth.refresh(refresh_token=login.refresh_token))
+    refreshed = login_ok(w, "len@x.co")
     assert refreshed.roles == ["admin"]
     claims = w.auth.decode_access_token(token=refreshed.access_token)
     assert claims.roles == ["admin"]

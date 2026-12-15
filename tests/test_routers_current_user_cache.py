@@ -128,11 +128,26 @@ def test_get_current_user_locked_not_cached(monkeypatch):
 
 def test_require_admin_checks_role_after_existence():
     from app.routers import deps
-    from app.services.errors import ForbiddenError
+    from app.services.errors import ForbiddenError, StepUpRequiredError
 
     user = _user(role="user")
     with pytest.raises(ForbiddenError):
         run(deps.require_admin(_claims(user), user=user))
+    # Manager cũng không qua cổng Admin; Admin đúng role DB nhưng
+    # chưa step-up 2FA thì step_up_required, không nhận dữ liệu.
+    manager = _user(role="manager")
+    with pytest.raises(ForbiddenError):
+        run(deps.require_admin(_claims(manager), user=manager))
     admin = _user(role="admin")
-    claims = run(deps.require_admin(_claims(admin), user=admin))
-    assert claims.user_id == admin.id
+    with pytest.raises(StepUpRequiredError):
+        run(deps.require_admin(_claims(admin), user=admin))
+    # JWT admin nhưng role DB đã hạ manager -> 403 ngay.
+    demoted = _user(role="manager")
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    claims = AccessClaims(
+        user_id=demoted.id, roles=["admin"],
+        issued_at=now, expires_at=now,
+    )
+    with pytest.raises(ForbiddenError):
+        run(deps.require_admin(claims, user=demoted))

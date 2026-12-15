@@ -9,14 +9,17 @@ Quy ước chung:
 
 - **Quyền:** catalog đọc công khai; dữ liệu cá nhân (tiến độ, từ tự tạo, trạng thái học, góp ý của
   mình) bắt buộc đăng nhập và chỉ chủ sở hữu; đường `/kho/...`, `/admin/...` và quản trị người dùng
-  chỉ Admin.
+  chỉ Admin. Đường `/manager/...`: role chính `user`/`manager`/`admin`, permission nhỏ suy ra
+  từ role, cổng đọc role từ cơ sở dữ liệu và phiên quản lý 2FA step-up (học/đăng nhập thường
+  không 2FA); Manager tạo nháp, Admin duyệt từng mục, Admin sửa thẳng; response Manager không
+  chứa email.
 - **Lỗi:** trả mã lỗi đọc được cho người dùng theo hằng số dùng chung; không bao giờ trả chi tiết
   lỗi máy chủ/cơ sở dữ liệu ra ngoài.
 - **Đồng bộ:** `POST /sync/push?slim=1` chỉ nhận/trả phần thay đổi; không xin slim vẫn trả bản đầy
   đủ cho máy khách cũ. `GET /sync/version` cho biết phiên bản catalog để quyết định tải delta.
 - **Giới hạn:** giới hạn tần suất theo địa chỉ mạng, chặt hơn ở đăng nhập/đăng ký; yêu cầu nặng có
   hàng chờ giới hạn đồng thời để bảo vệ máy chủ nhỏ.
-- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 106 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
+- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 161 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
 
 
 ### Quản trị (`app/routers/admin.py`, tiền tố `/admin`)
@@ -169,3 +172,68 @@ Quy ước chung:
 | POST | `/kho/words/{word_id}/remove-origin` |
 | DELETE | `/kho/words/{word_id}` |
 | POST | `/kho/words/{word_id}/convert-matching` |
+
+### Manager (`app/routers/manager.py`, tiền tố `/manager`)
+
+| Phương thức | Đường dẫn |
+|---|---|
+| GET | `/manager/2fa/status` |
+| POST | `/manager/2fa/enroll/start` |
+| POST | `/manager/2fa/enroll/confirm` |
+| POST | `/manager/2fa/recovery/regenerate` |
+| POST | `/manager/2fa/reset/{user_id}` |
+| POST | `/manager/session/step-up` |
+| POST | `/manager/session/trusted` |
+| POST | `/manager/session/confirm` |
+| GET | `/manager/session` |
+| DELETE | `/manager/session` |
+| GET | `/manager/trusted-devices` |
+| DELETE | `/manager/trusted-devices/{device_id}` |
+| DELETE | `/manager/trusted-devices` |
+| GET | `/manager/content/{content_type}/{target_id}` |
+| POST | `/manager/drafts` |
+| GET | `/manager/drafts` |
+| GET | `/manager/drafts/{draft_id}` |
+| PATCH | `/manager/drafts/{draft_id}` |
+| POST | `/manager/drafts/{draft_id}/submit` |
+| POST | `/manager/drafts/{draft_id}/withdraw` |
+| POST | `/manager/drafts/{draft_id}/cancel` |
+| POST | `/manager/drafts/{draft_id}/items/{item_id}/approve` |
+| POST | `/manager/drafts/{draft_id}/items/{item_id}/reject` |
+| POST | `/manager/drafts/{draft_id}/items/{item_id}/request-changes` |
+| POST | `/manager/direct/{content_type}` |
+| PATCH | `/manager/direct/{content_type}/{target_id}` |
+| POST | `/manager/direct/{content_type}/{target_id}/soft-delete` |
+| POST | `/manager/direct/{content_type}/{target_id}/restore` |
+| GET | `/manager/feedback` |
+| GET | `/manager/feedback/{feedback_id}` |
+| POST | `/manager/feedback/{feedback_id}/reply` |
+| PATCH | `/manager/feedback/{feedback_id}/status` |
+| POST | `/manager/feedback/{feedback_id}/withdraw-reply` |
+| POST | `/manager/roles/{user_id}/grant-manager` |
+| POST | `/manager/roles/{user_id}/revoke-manager` |
+| GET | `/manager/notifications` |
+| POST | `/manager/notifications/{notification_id}/read` |
+
+### Alias Manager cho UI (`app/routers/manager_alias.py`)
+
+| Phương thức | Đường dẫn |
+|---|---|
+| GET | `/admin/session` |
+| POST | `/admin/step-up` |
+| POST | `/admin/step-up/recovery` |
+| POST | `/admin/totp/enroll` |
+| POST | `/admin/totp/confirm` |
+| GET | `/admin/trusted-devices` |
+| DELETE | `/admin/trusted-devices/{device_id}` |
+| DELETE | `/admin/trusted-devices` |
+| GET | `/admin/drafts` |
+| POST | `/admin/drafts` |
+| PATCH | `/admin/drafts/{draft_id}` |
+| POST | `/admin/drafts/{draft_id}/submit` |
+| POST | `/admin/drafts/{draft_id}/withdraw` |
+| GET | `/admin/review-queue` |
+| POST | `/admin/drafts/{draft_id}/items/{item_id}/approve` |
+| POST | `/admin/drafts/{draft_id}/items/{item_id}/reject` |
+| POST | `/admin/drafts/{draft_id}/items/{item_id}/request-changes` |
+| POST | `/auth/admin/users/{user_id}/manager-role` |

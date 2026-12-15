@@ -15,22 +15,44 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.admin_audit import AdminAuditLog
 
 _log = logging.getLogger("app.audit")
-_SECRET_KEYS = ("password", "token", "secret", "hash", "authorization")
+_SECRET_KEYS = ("password", "token", "secret", "hash", "authorization", "ciphertext", "recovery_code", "totp_code")
+
+
+def _sanitize_value(value, depth=0):
+    if isinstance(value, dict):
+        if depth >= 3:
+            return "[...]"
+        return {
+            str(k)[:80]: _sanitize_value(v, depth + 1)
+            for k, v in list(value.items())[:50]
+            if not any(s in str(k).lower() for s in _SECRET_KEYS)
+        }
+    if isinstance(value, str):
+        return value[:200]
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_value(v, depth + 1) for v in value[:20]]
+    if value is None or isinstance(value, (int, float, bool)):
+        return value
+    return str(value)[:200]
 
 
 def sanitize_summary(summary: dict | None) -> dict:
-    out: dict = {}
-    for key, value in (summary or {}).items():
-        if any(s in str(key).lower() for s in _SECRET_KEYS):
-            continue
-        if isinstance(value, str):
-            value = value[:200]
-        elif isinstance(value, (list, tuple)):
-            value = [str(v)[:100] for v in value[:20]]
-        elif value is not None and not isinstance(value, (int, float, bool)):
-            value = str(value)[:200]
-        out[str(key)[:80]] = value
-    return out
+    return _sanitize_value(summary or {})
+
+
+def add_audit_in_tx(session: AsyncSession, *, actor_id, action: str,
+                    target_type: str, target_id=None,
+                    summary: dict | None = None,
+                    ip: str | None = None) -> None:
+    """Audit cùng transaction mutation (Manager): caller commit/
+    rollback chung; không best-effort như record_audit."""
+    session.add(AdminAuditLog(
+        actor_id=actor_id, action=action[:80],
+        target_type=target_type[:50],
+        target_id=str(target_id)[:255] if target_id is not None else None,
+        summary=sanitize_summary(summary),
+        ip=(ip or "")[:64] or None,
+    ))
 
 
 async def record_audit(session: AsyncSession, *, actor_id, action: str,
