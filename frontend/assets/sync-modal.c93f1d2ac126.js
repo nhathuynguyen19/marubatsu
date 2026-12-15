@@ -421,6 +421,9 @@
   var modalStep = 1;
   var modalSelected = "merge"; // "merge" | "discard"
   var modalReturnFocus = null; // phan tu co focus truoc khi mo modal
+  var modalPrevBodyOverflow = null; // overflow body truoc khi khoa cuon
+  var modalScrollLocked = false;
+  var modalBusy = false; // dang gui: Escape khong dong giua chung
 
   function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
@@ -497,7 +500,7 @@
     "#syncModalCard .sm-confirm{flex:1.5;background:#2F4B7C;color:#fff;border:0;border-radius:14px;padding:15px;font-weight:850;cursor:pointer;min-height:48px}",
     "#syncModalCard .sm-confirm.danger{background:#DC2626}",
     "#syncModalCard button:disabled{opacity:.55;cursor:default}",
-    "#syncModalCard .sm-link{display:block;width:100%;text-align:center;background:none;border:0;color:#6B7280;font-size:13px;margin-top:14px;text-decoration:underline;cursor:pointer;padding:6px}",
+    "#syncModalCard .sm-link{display:block;width:100%;text-align:center;background:none;border:0;color:#6B7280;font-size:13px;margin-top:14px;text-decoration:underline;cursor:pointer;padding:6px;min-height:44px}",
     "html.dark #syncModalCard .sm-link{color:#9CA3AF}",
     "#syncModalCard .sm-trust{display:flex;gap:11px;align-items:flex-start;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:15px;padding:14px;margin-top:16px;font-size:14px;line-height:1.45;cursor:pointer}",
     "html.dark #syncModalCard .sm-trust{background:#232327;border-color:#333338}",
@@ -509,7 +512,7 @@
     "#syncModalBusy.hidden,#syncModalError.hidden{display:none}",
     "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;background:#172A47;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(23,42,71,.3);max-width:calc(100vw - 24px);text-align:center;box-sizing:border-box}",
     "#syncToast.hidden{display:none}",
-    "#syncToast button{margin-left:10px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:6px 12px;font-weight:850;font-size:13px;cursor:pointer;min-height:36px}",
+    "#syncToast button{margin-left:10px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:6px 12px;font-weight:850;font-size:13px;cursor:pointer;min-height:44px}",
     "@media(min-width:768px){#syncToast{bottom:28px}}"
   ].join("\n");
   function ensureStyle() {
@@ -536,6 +539,7 @@
     var overlay = el("div", "hidden"); overlay.id = "syncModal";
     overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-labelledby", "syncModalTitle");
+    overlay.setAttribute("aria-describedby", "syncModalDesc");
     var backdrop = el("div"); backdrop.id = "syncModalBackdrop";
     var card = el("div"); card.id = "syncModalCard";
     overlay.appendChild(backdrop); overlay.appendChild(card);
@@ -546,7 +550,16 @@
 
     bOpen.addEventListener("click", function () { openChoices(); });
     bLater.addEventListener("click", function () { dismissBanner(); });
-    backdrop.addEventListener("click", function () { closeChoices("later"); });
+    backdrop.addEventListener("click", function () { if (!modalBusy) closeChoices("later"); });
+    overlay.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (modalBusy) return;
+        e.preventDefault();
+        closeChoices("later");
+      } else if (e.key === "Tab") {
+        trapSyncModalTab(e);
+      }
+    });
     els = { banner: banner, bannerDesc: bDesc, overlay: overlay, card: card, toast: toast };
     return els;
   }
@@ -664,11 +677,32 @@
     }
   }
   function setModalDisabled(disabled) {
+    modalBusy = !!disabled;
     ["syncModalContinue", "syncModalBack", "syncModalConfirm",
      "syncModalLogout", "syncModalLater", "syncModalTrustDevice"].forEach(function (id) {
       var n = document.getElementById ? document.getElementById(id) : null;
       if (n) n.disabled = !!disabled;
     });
+  }
+  function trapSyncModalTab(e) {
+    var m = buildUI();
+    var nodes = m.card.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var list = [];
+    nodes.forEach(function (n) {
+      if (n.getClientRects && n.getClientRects().length === 0) return;
+      list.push(n);
+    });
+    if (!list.length) { e.preventDefault(); return; }
+    var idx = list.indexOf(document.activeElement);
+    if (idx === -1) {
+      e.preventDefault();
+      (e.shiftKey ? list[list.length - 1] : list[0]).focus();
+    } else if (!e.shiftKey && idx === list.length - 1) {
+      e.preventDefault(); list[0].focus();
+    } else if (e.shiftKey && idx === 0) {
+      e.preventDefault(); list[list.length - 1].focus();
+    }
   }
   function focusModalTitle() {
     var t = document.getElementById ? document.getElementById("syncModalTitle") : null;
@@ -685,8 +719,11 @@
     var m = buildUI(), card = m.card;
     clearChildren(card);
     card.appendChild(modalTitle("Tiến độ trên máy này là của bạn?"));
-    card.appendChild(el("p", "sm-muted",
-      "Chọn một phương án. Chưa có dữ liệu nào thay đổi ở bước này."));
+    var desc = el("p", "sm-muted",
+      "Chọn một phương án. Chưa có dữ liệu nào thay đổi ở bước này.");
+    desc.id = "syncModalDesc";
+    card.appendChild(desc);
+    m.overlay.setAttribute("aria-describedby", "syncModalDesc");
     var summary = el("div", "sm-summary");
     summary.id = "syncModalSummary";
     var line1 = el("div", null, "Trên máy: " + countText() +
@@ -741,10 +778,13 @@
         pendingChoice && pendingChoice.count > 0
           ? "Gộp " + pendingChoice.count + " từ vào tài khoản?"
           : "Gộp tiến độ trên máy vào tài khoản?"));
-      card.appendChild(el("p", "sm-muted",
+      var desc = el("p", "sm-muted",
         "Tiến độ trên máy sẽ được gắn với tài khoản" +
         (pendingChoice && pendingChoice.userName ? " " + pendingChoice.userName : "") +
-        " sau khi gộp. Lần chấm mới nhất quyết định trạng thái từng từ."));
+        " sau khi gộp. Lần chấm mới nhất quyết định trạng thái từng từ.");
+      desc.id = "syncModalDesc";
+      card.appendChild(desc);
+      m.overlay.setAttribute("aria-describedby", "syncModalDesc");
       var trustLabel = el("label", "sm-trust");
       var trustBox = document.createElement("input");
       trustBox.id = "syncModalTrustDevice"; trustBox.setAttribute("type", "checkbox");
@@ -762,6 +802,7 @@
         "và thay bằng dữ liệu trên tài khoản. Việc này không khôi phục lại được.");
       danger.id = "syncModalDanger";
       card.appendChild(danger);
+      m.overlay.setAttribute("aria-describedby", "syncModalDanger");
     }
     var row = el("div", "sm-row");
     var back = el("button", "sm-back", "Quay lại");
@@ -794,6 +835,11 @@
       ? document.activeElement : null;
     modalSelected = "merge";
     renderStep1();
+    if (!modalScrollLocked && document.body && document.body.style) {
+      modalPrevBodyOverflow = document.body.style.overflow || "";
+      document.body.style.overflow = "hidden";
+      modalScrollLocked = true;
+    }
     m.overlay.classList.remove("hidden");
     focusModalTitle();
     m.banner.classList.add("hidden");
@@ -805,6 +851,12 @@
   }
   function closeChoices(choice, full) {
     if (els) els.overlay.classList.add("hidden");
+    modalBusy = false;
+    if (modalScrollLocked && document.body && document.body.style) {
+      document.body.style.overflow = modalPrevBodyOverflow;
+      modalPrevBodyOverflow = null;
+      modalScrollLocked = false;
+    }
     /* Tra focus ve noi mo modal (hoac avatar) de Tab tiep tuc dung
      * cho, khong roi ve body sau khi modal dong. */
     var back = modalReturnFocus; modalReturnFocus = null;
