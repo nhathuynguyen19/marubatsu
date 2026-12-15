@@ -1831,7 +1831,13 @@ class DefaultAuthService(ServiceBase):
         """Đổi username: duy nhất, regex chữ thường, cách lần trước
         ít nhất 1 ngày, chưa đủ thì báo ngày được đổi lại."""
         new_username = _validate_username(username)
-        user = await self._users.get_by_id(user_id)
+        # Race đổi username hai lượt song song: khóa dòng user rồi
+        # mới kiểm tên hiện tại/cooldown — lượt thua chờ người
+        # thắng commit rồi kiểm trên username_changed_at mới nên
+        # chạm cooldown 1 lần/ngày như đường tuần tự, không đổi
+        # tên hai lần/ngày ghi đè người thắng. Bấm đúp cùng tên
+        # thấy tên đích trên dòng khóa nên vẫn no-op.
+        user = await self._users.get_by_id(user_id, for_update=True)
         if user is None:
             raise NotFoundError("không có tài khoản")
         if new_username == user.username:
