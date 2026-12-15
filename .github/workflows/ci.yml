@@ -59,6 +59,7 @@ jobs:
           tests/test_chatbot_prompt_draft_race.py
           tests/test_announcement_transition_race.py
           tests/test_manager_draft_owner_transition_race.py
+          tests/test_manager_draft_read_transition_race.py
           tests/test_feedback_reply_transition_race.py
           tests/test_reset_password_token_race.py
           tests/test_last_admin_race.py
