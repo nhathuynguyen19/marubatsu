@@ -4225,6 +4225,50 @@
     state.askRun = run;
     return run;
   }
+  /* Thinking hien NGAY khi gui cau hoi (Chu tich 21:50 15/12),
+   * truoc khi tai system prompt / kiem tra key / goi model: nguoi
+   * dung thay AI dang suy nghi tu giay dau, tool chi xuat hien
+   * trong panel khi model tra tool call (nguyen tac vong lap
+   * model-tool cua OpenCode). Mot panel duy nhat cho ca duong
+   * tool lan legacy du phong, timer chot qua finishThinkingPanel. */
+  function startThinkingPanel(run) {
+    if (!run) return null;
+    if (!run.details) {
+      var details = el('details', 'mb-thinking');
+      details.removeAttribute('open'); // mac dinh dong
+      var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
+      details.appendChild(summary);
+      var toolList = el('div', 'mb-tool-list');
+      details.appendChild(toolList);
+      els.msgs.appendChild(details);
+      run.details = details; run.summary = summary;
+      run.toolList = toolList;
+      run.usedTools = run.usedTools || [];
+      run.hitDocs = run.hitDocs || {};
+      run.thinking = addMsg('bot', 'Đang suy nghĩ…');
+      scrollMsgsBottom();
+    }
+    if (run.thinkingFinished || !run.finishThinking) {
+      /* Mo lai sau fallback tool->legacy: timer chay tiep tu moc
+       * gui cau hoi, khong tao panel/bong thu hai. */
+      run.thinkingFinished = false;
+      var timer = setInterval(function () {
+        if (run.summary) {
+          run.summary.textContent = 'Đang suy nghĩ · ' +
+            Math.round((Date.now() - run.started) / 1000) + 's…';
+        }
+      }, 500);
+      run.finishThinking = function () {
+        clearInterval(timer);
+        if (run.stopped || !run.summary) return;
+        var nTools = run.usedTools ? run.usedTools.length : 0;
+        run.summary.textContent = 'Đã suy nghĩ · ' +
+          Math.max(1, Math.round((Date.now() - run.started) / 1000)) +
+          's' + (nTools ? ' · Đã dùng ' + nTools + ' công cụ' : '');
+      };
+    }
+    return run.thinking;
+  }
   /* Chot panel suy nghi mot duong duy nhat cho final/loi/dung:
    * timer summary cua duong tool/legacy dang ky vao run, moi noi
    * render final deu goi ham nay, interval cu khong ghi de
@@ -5610,48 +5654,38 @@ body.mb-chat-modal-open{overflow:hidden}
     });
   }
 
-  /* Vong tool calling: model tu goi tool tra cuu tren may toi da
-   * toolRounds vong; provider khong ho tro tools (400/404/422)
-   * thi danh dau supportsTools=false va tra false de ask() roi ve
-   * RAG tu dong (top_k nguoi dung chinh trong cai dat). */
+  /* Vong tool calling: gui system + tools + history goi model
+   * ngay, model tu quyet dinh tra loi hay goi tool (ke ca chao
+   * hoi/ngoai pham vi, classify khong chan truoc). Chi khi model
+   * tra tool call he thong moi thuc thi tool roi gui ket qua kem
+   * lich su lai model, lap toi final khong con tool. Provider
+   * khong ho tro tools (400/404/422) thi danh dau
+   * supportsTools=false va tra false de ask() roi ve RAG du
+   * phong co ghi ro la he thong tra cuu. */
   function askWithTools(question, run) {
     var s = currentSettings();
     var a = arch();
     if (a.supportsTools === false || a.toolRounds === 0) return Promise.resolve(false);
-    if (['greeting', 'out_of_scope'].indexOf(classifyQuestion(question).category) !== -1) return Promise.resolve(false);
-    var started = Date.now();
-    var details = el('details', 'mb-thinking');
-    details.removeAttribute('open'); // mac dinh dong
-    var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
-    details.appendChild(summary);
-    var toolList = el('div', 'mb-tool-list');
-    details.appendChild(toolList);
-    els.msgs.appendChild(details);
-    var timer = setInterval(function () {
-      summary.textContent = 'Đang suy nghĩ · ' + Math.round((Date.now() - started) / 1000) + 's…';
-    }, 500);
-    var thinking = addMsg('bot', 'Đang tra cứu…');
-    var usedTools = [];
-    var hitDocs = {};
-    if (run) {
-      run.thinking = thinking; run.details = details;
-      run.summary = summary; run.toolList = toolList;
-      run.usedTools = usedTools;
-      run.hitDocs = hitDocs; run.started = started;
-    }
-    function finishTimer() {
-      clearInterval(timer);
-      if (run && run.stopped) return; // nhan "Da dung" giu nguyen
-      summary.textContent = usedTools.length
-        ? 'Đã suy nghĩ · ' + Math.max(1, Math.round((Date.now() - started) / 1000)) + 's · Đã dùng ' + usedTools.length + ' công cụ'
-        : 'Đã suy nghĩ · ' + Math.max(1, Math.round((Date.now() - started) / 1000)) + 's';
-    }
-    if (run) { run.finishThinking = finishTimer;
-      run.thinkingFinished = false; }
-    return Promise.all([ensureIndex(), loadPersonalDocs(), currentKey()]).then(function (r) {
+    var thinking = startThinkingPanel(run);
+    var details = run.details, toolList = run.toolList;
+    var usedTools = run.usedTools;
+    var hitDocs = run.hitDocs;
+    return currentKey().then(function (apiKey) {
       if (run && run.stopped) throw stoppedError();
-      var index = r[0], pDocs = r[1], apiKey = r[2];
-      if (run) run.index = index;
+      /* Chi muc/du lieu ca nhan chi nap khi model that su goi
+       * tool, khong chan request model dau tien. */
+      var index = null, pDocs = [];
+      var toolDataPromise = null;
+      function loadToolData() {
+        if (!toolDataPromise) {
+          toolDataPromise = Promise.all([ensureIndex(), loadPersonalDocs()])
+            .then(function (r) {
+              index = r[0]; pDocs = r[1] || [];
+              if (run) run.index = index;
+            });
+        }
+        return toolDataPromise;
+      }
       var session = currentSession();
       var extra = [{ role: 'user', content: question }];
       function fetchJson(req) {
@@ -5672,6 +5706,8 @@ body.mb-chat-modal-open{overflow:hidden}
         /* Lich su gui lai model phai dung vai assistant kem
          * tool_calls, khong de role null tu stream reconstruct. */
         extra.push(Object.assign({}, msg, { role: 'assistant' }));
+        loadToolData();
+        return toolDataPromise.then(function () {
         calls.forEach(function (c) {
           var out = executeTool(c.name, c.args, { index: index, vecIndex: state.vecIndex,
             personalDocs: pDocs, seen: session.seen, settings: a, question: question });
@@ -5698,6 +5734,7 @@ body.mb-chat-modal-open{overflow:hidden}
           }) };
           extra.push({ role: 'tool', tool_call_id: c.id, name: c.name,
             content: JSON.stringify(compactOut) });
+        });
         });
       }
       /* Model het vong tool / tra rong / tu choi: ep mot luot cuoi
@@ -5768,14 +5805,16 @@ body.mb-chat-modal-open{overflow:hidden}
           var msg = json.choices && json.choices[0] && json.choices[0].message;
           var rawFirst = parseProviderResponse(json);
           if (calls.length && n < a.toolRounds) {
-            executeCalls(calls, msg);
-            return round(n + 1);
+            return executeCalls(calls, msg).then(function () {
+              return round(n + 1);
+            });
           }
           if (calls.length) {
             // Het vong tool ma model van muon goi tool: chay not
             // ket qua roi ep cau tra loi cuoi khong tool.
-            executeCalls(calls, msg);
-            return forcedFinal(0);
+            return executeCalls(calls, msg).then(function () {
+              return forcedFinal(0);
+            });
           }
           var rawAnswer = parseProviderResponse(json);
           absorbCited(rawAnswer);
@@ -5835,9 +5874,9 @@ body.mb-chat-modal-open{overflow:hidden}
         // Model khong ho tro tool calls: nho lai, RAG tu dong tu nay.
         state.settings = Object.assign({}, s, { supportsTools: false });
         kvPut('settings', state.settings).catch(function () {});
-        /* Giu panel suy nghi/cong cu, legacy dung tiep panel nay;
-         * chi bo bong "Dang tra cuu" de legacy tao bong moi. */
-        thinking.remove();
+        /* Giu panel + bong suy nghi, legacy dung tiep ca hai;
+         * startThinkingPanel mo lai timer cho duong du phong. */
+        thinking.textContent = 'Đang suy nghĩ…';
         return false;
       }
       if (err && (err.provider || err.status)) {
@@ -5846,6 +5885,9 @@ body.mb-chat-modal-open{overflow:hidden}
         return showAskError(run, question, err, thinking);
       }
       details.remove(); thinking.remove();
+      run.details = null; run.summary = null; run.toolList = null;
+      run.thinking = null; run.finishThinking = null;
+      run.thinkingFinished = false;
       throw err;
     });
   }
@@ -5883,13 +5925,16 @@ body.mb-chat-modal-open{overflow:hidden}
       setProcessing(false);
       return true;
     }
+    /* Thinking hien ngay tu luc gui, truoc khi tai prompt/kiem
+     * tra key/goi model (Chu tich 21:50 15/12). */
+    startThinkingPanel(run);
     /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
      * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
     loadActivePrompt().then(function () {
       return gateForAsk();
     }).then(function (gateMsg) {
       if (run.stopped) return null;
-      if (gateMsg) { addMsg('bot', gateMsg); return null; }
+      if (gateMsg) { if (run.thinking) run.thinking.textContent = gateMsg; else addMsg('bot', gateMsg); return null; }
       /* Retry sau loi provider ma da tra cuu xong: dung lai chinh
        * hits do lam context final, khong tra cuu lai/tool round lai. */
       if (opts && opts.toolHits && opts.toolHits.length) {
@@ -5949,42 +5994,12 @@ body.mb-chat-modal-open{overflow:hidden}
       /* Duong legacy van co dong suy luan/cong cu nhu duong tool
        * (Chu tich bao 18:14: khong thay dong suy luan/dung tool).
        * Neu vua roi tu duong tool thi dung tiep panel da co. */
-      var legacyStarted = (run && run.started) || Date.now();
       var legacyTools = 0;
-      var legacyTimer = null;
-      if (run && !run.details) {
-        var details = el('details', 'mb-thinking');
-        details.removeAttribute('open');
-        var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
-        details.appendChild(summary);
-        var toolList = el('div', 'mb-tool-list');
-        details.appendChild(toolList);
-        els.msgs.appendChild(details);
-        run.details = details; run.summary = summary;
-        run.toolList = toolList; run.started = legacyStarted;
-      }
-      if (run && run.summary) {
-        legacyTimer = setInterval(function () {
-          if (run.stopped) { clearInterval(legacyTimer); return; }
-          run.summary.textContent = 'Đang suy nghĩ · ' +
-            Math.round((Date.now() - legacyStarted) / 1000) + 's…';
-        }, 500);
-      }
-      function finishLegacyThinking() {
-        if (legacyTimer) clearInterval(legacyTimer);
-        if (!run || !run.summary || run.stopped) return;
-        run.summary.textContent = 'Đã suy nghĩ · ' +
-          Math.max(1, Math.round((Date.now() - legacyStarted) / 1000)) +
-          's' + (legacyTools
-            ? ' · Đã dùng ' + legacyTools + ' công cụ' : '');
-      }
-      if (run) { run.finishThinking = finishLegacyThinking;
-        /* Fallback tool->legacy dung tiep panel: mo lai chot
-         * panel cho timer legacy, khong de interval chay mai. */
-        run.thinkingFinished = false; }
+      startThinkingPanel(run);
       // Model luon tra loi ke ca ngoai trang: khong chan truoc.
-      var thinking = addMsg('bot', clsAsk.category === 'greeting'
-        ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…');
+      var thinking = run.thinking;
+      thinking.textContent = clsAsk.category === 'greeting'
+        ? 'Đang trả lời…' : 'Đang tìm trong Marubatsu…';
       if (run) { run.thinking = thinking; run.partial = ''; }
       // Hoi thoai ngan: model dap tu nhien, khong truy xuat/dan
       // chung, khong template san (Chu tich chot 23:19 13/12).
@@ -6014,6 +6029,11 @@ body.mb-chat-modal-open{overflow:hidden}
         }
         if (index && run && run.toolList) {
           legacyTools = 1;
+          if (!reuseHits && !run.legacyFallbackNoted) {
+            run.legacyFallbackNoted = true;
+            run.toolList.appendChild(el('p', 'mb-note',
+              'Model không hỗ trợ tool call — hệ thống tra cứu dự phòng (RAG), không phải AI ra lệnh gọi công cụ.'));
+          }
           run.usedTools = ['rag_search'];
           run.toolList.appendChild(el('p', 'mb-note', reuseHits
             ? 'Dùng lại ' + run.toolResultCount +
