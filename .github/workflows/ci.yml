@@ -17,10 +17,10 @@ jobs:
         run: pip install -r requirements.txt pytest
       - name: Compile check
         run: python -m compileall app alembic
-      - name: Import models (38 tables)
+      - name: Import models (40 tables)
         run: >-
           python -c "from app.models import Base;
-          assert len(Base.metadata.tables) == 38, len(Base.metadata.tables)"
+          assert len(Base.metadata.tables) == 40, len(Base.metadata.tables)"
       - name: Import app
         run: >-
           python -c "from app.main import app;
@@ -50,6 +50,24 @@ jobs:
           tests/test_chatbot_arch.py tests/test_chatbot_always_answer_hotfix.py
           tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py tests/test_due_fsrs_unified_regression.py tests/test_unknown_due_grade_label_regression.py tests/test_half_due_grade_label_regression.py
           tests/test_manager_admin_ui_regression.py
+          tests/test_profile_display_name_regression.py tests/test_no_email_fallback_identity_regression.py
+          tests/test_age_consent_checkbox_regression.py
+          tests/test_lesson_label_l10_regression.py tests/test_username_setup_banner_regression.py
+          tests/test_avatar_webp_client_regression.py
+          tests/test_username_register.py tests/test_current_course_lesson_state.py tests/test_grammar_course_id.py tests/test_last_sync.py
+          tests/test_foundation_group_name_regression.py
+          tests/test_password_one_error_regression.py
+          tests/test_multi_select_toggle_bar_regression.py
+          tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py
+          tests/test_clear_selection_empty_queue_regression.py
+          tests/test_lookup_escape_focus_none_regression.py tests/test_lookup_word_modal_a11y.py
+          tests/test_add_words_modal_a11y.py
+          tests/test_admin_modal_a11y.py
+          tests/test_profile_delete_account_modal_a11y.py
+          tests/test_feedback_modal_a11y.py
+          tests/test_kanji_modal_copy_buttons_regression.py tests/test_kanji_modal_shared_regression.py tests/test_kanji_modal_a11y.py tests/test_kanji_dropdown_a11y.py tests/test_menu_keyboard_a11y.py tests/test_study_tour_dialog_a11y.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_manager_admin_ui_regression.py tests/test_announcements_bell_ui_regression.py tests/test_announcements_bell_exact_sequence.py
+          tests/test_grammar_front_regression.py tests/test_foundations_front_regression.py tests/test_grammar_foundations_modal_a11y.py tests/test_grammar_foundations_dropdown_a11y.py tests/test_foundations_sample_retry.py tests/test_kanji_foundations_cache_first.py tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
+          tests/test_kanjivg_stroke_seed.py
           tests/test_chatbot_local_rag.py
           tests/test_chatbot_mock_ui_regression.py
           tests/test_chatbot_embedding_delete.py

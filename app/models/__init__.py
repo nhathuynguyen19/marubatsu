@@ -24,6 +24,7 @@ from .content import (
     WrittenCharacter,
 )
 from .abuse import AbuseAlert
+from .announcement import Announcement, AnnouncementRead
 from .chatbot_prompt import ChatbotPromptVersion
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
@@ -56,6 +57,8 @@ from .users import (
 
 __all__ = [
     "AbuseAlert",
+    "Announcement",
+    "AnnouncementRead",
     "AdminAuditLog",
     "DbAuditLog",
     "Base",

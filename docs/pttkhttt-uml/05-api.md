@@ -19,7 +19,7 @@ Quy ước chung:
   đủ cho máy khách cũ. `GET /sync/version` cho biết phiên bản catalog để quyết định tải delta.
 - **Giới hạn:** giới hạn tần suất theo địa chỉ mạng, chặt hơn ở đăng nhập/đăng ký; yêu cầu nặng có
   hàng chờ giới hạn đồng thời để bảo vệ máy chủ nhỏ.
-- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 161 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
+- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 176 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
 
 
 ### Quản trị (`app/routers/admin.py`, tiền tố `/admin`)
@@ -237,3 +237,23 @@ Quy ước chung:
 | POST | `/admin/drafts/{draft_id}/items/{item_id}/reject` |
 | POST | `/admin/drafts/{draft_id}/items/{item_id}/request-changes` |
 | POST | `/auth/admin/users/{user_id}/manager-role` |
+
+### Chuông thông báo (`app/routers/announcements.py`)
+
+| Phương thức | Đường dẫn |
+|---|---|
+| GET | `/announcements` |
+| GET | `/announcements/unread-count` |
+| POST | `/announcements/read-all` |
+| POST | `/announcements/merge-reads` |
+| POST | `/announcements/{announcement_id}/read` |
+| GET | `/admin/announcements` |
+| POST | `/admin/announcements` |
+| POST | `/admin/announcements/deploy-draft` |
+| GET | `/admin/announcements/{announcement_id}/preview` |
+| PATCH | `/admin/announcements/{announcement_id}` |
+| POST | `/admin/announcements/{announcement_id}/submit` |
+| POST | `/admin/announcements/{announcement_id}/publish` |
+| POST | `/admin/announcements/{announcement_id}/hide` |
+| POST | `/admin/announcements/{announcement_id}/restore` |
+| POST | `/admin/announcements/{announcement_id}/discard` |
