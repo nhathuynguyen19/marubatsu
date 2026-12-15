@@ -190,11 +190,18 @@ class PostgresUserRepository(
         ]
 
     async def get_by_reset_token_hash(
-        self, token_hash: str
+        self, token_hash: str, *, for_update: bool = False
     ) -> User | None:
         stmt = select(User).where(
             User.reset_password_token_hash == token_hash
         )
+        if for_update:
+            # Khóa dòng + nạp trạng thái người thắng đã commit:
+            # hai lượt dùng cùng link song song thì lượt sau chờ,
+            # hash đã bị xóa nên tra lại không thấy dòng.
+            stmt = stmt.with_for_update().execution_options(
+                populate_existing=True
+            )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
 
