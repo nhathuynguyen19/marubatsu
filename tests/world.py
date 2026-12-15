@@ -40,6 +40,7 @@ from tests.fakes import (
     FakeCourseRepository,
     FakeCustomWordRepository,
     FakeFeedbackRepository,
+    FakeGradeHistoryRepository,
     FakeGrammarFoundationRepository,
     FakeGrammarPointRepository,
     FakeKanjiRepository,
@@ -91,6 +92,7 @@ class World:
         self.word_kanji = FakeWordKanjiRepository(self.store)
         self.custom_words = FakeCustomWordRepository(self.store)
         self.progress = FakeLearningProgressRepository(self.store)
+        self.grade_history = FakeGradeHistoryRepository(self.store)
         self.study_states = FakeUserStudyStateRepository(self.store)
         self.users = FakeUserRepository(self.store)
         self.refresh_tokens = FakeRefreshTokenRepository(self.store)
@@ -128,6 +130,7 @@ class World:
             progress=self.progress,
             words=self.words,
             custom_words=self.custom_words,
+            grade_history=self.grade_history,
         )
         self.words_svc = DefaultWordService(
             self.session,
@@ -160,6 +163,7 @@ class World:
             custom_words=self.custom_words,
             progress=self.progress,
             study_states=self.study_states,
+            grade_history=self.grade_history,
         )
 
     # -- Ghi trực tiếp vào store (dựng dữ liệu mẫu) -------------------

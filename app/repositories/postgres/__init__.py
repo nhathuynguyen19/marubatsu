@@ -20,6 +20,7 @@ from .links import (
 from .users import (
     PostgresCustomWordRepository,
     PostgresFeedbackRepository,
+    PostgresGradeHistoryRepository,
     PostgresLearningProgressRepository,
     PostgresRefreshTokenRepository,
     PostgresUserConsentRepository,
@@ -31,6 +32,7 @@ __all__ = [
     "PostgresCourseRepository",
     "PostgresCustomWordRepository",
     "PostgresFeedbackRepository",
+    "PostgresGradeHistoryRepository",
     "PostgresEntityRepository",
     "PostgresFoundationGrammarPointRepository",
     "PostgresGrammarFoundationRepository",
