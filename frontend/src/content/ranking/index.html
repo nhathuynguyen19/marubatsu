@@ -242,7 +242,7 @@
     var main = u.username ? '@' + esc(u.username) : esc(u.name || '');
     if (u.is_me) main += ' <span class="rk-you">(bạn)</span>';
     var sub = (u.username && u.name)
-      ? '<span class="block text-xs font-normal text-gray-500 dark:text-gray-400 truncate">' + esc(u.name) + '</span>' : '';
+      ? '<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">' + esc(u.name) + '</span>' : '';
     return '<span class="' + cls + '">' + main + sub + '</span>';
   }
   function statsHtml(u) {
@@ -392,7 +392,7 @@
         ? '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ' + MEDAL[rank] + '">' + rank + '</span>'
         : '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold shrink-0 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">' + rank + '</span>';
       li.innerHTML = badge + avatarHtml(u.name || u.username, idx, 'w-10 h-10 text-base', u.avatar_url) +
-        userHtml(u, 'font-medium min-w-0 flex-1 truncate') +
+        userHtml(u, 'font-medium min-w-0 flex-1') +
         '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(u) + '</span>';
       rankListEl.appendChild(li);
     });
@@ -409,7 +409,7 @@
     myRankEl.innerHTML =
       '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 bg-[#2F4B7C] text-white">#' + MY_RANK.rank + '</span>' +
       avatarHtml(MY_RANK.name || MY_RANK.username, 1, 'w-10 h-10 text-base', MY_RANK.avatar_url) +
-      userHtml(MY_RANK, 'font-semibold min-w-0 flex-1 truncate') +
+      userHtml(MY_RANK, 'font-semibold min-w-0 flex-1') +
       '<span class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 text-right">' + statsHtml(MY_RANK) + '</span>' +
       gapHtml;
   }

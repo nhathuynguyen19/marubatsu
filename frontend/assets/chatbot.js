@@ -5528,7 +5528,7 @@ body.mb-tabbar-hidden #mbChatBubble{bottom:24px}
 .mb-chat-inner{max-width:none;padding:18px 16px 12px}
 #mbChatPanel.mb-chat-float .mb-topbar{gap:6px;padding:10px}
 #mbChatPanel.mb-chat-float .mb-icon-btn{width:38px;height:38px;min-width:38px;min-height:38px}
-#mbChatPanel.mb-chat-float .mb-brand{flex:none;gap:8px}
+#mbChatPanel.mb-chat-float .mb-brand{flex:0 1 auto;min-width:0;gap:8px}
 #mbChatPanel.mb-chat-float .mb-brand .mb-orb{width:36px;height:36px}
 #mbChatPanel.mb-chat-float .mb-brand-txt{max-width:92px}
 #mbChatPanel.mb-chat-float .mb-brand-txt b{font-size:13.5px}
@@ -5565,7 +5565,7 @@ body.mb-tabbar-hidden #mbChatBubble{bottom:24px}
 .mb-sheet-handle:focus-visible{outline:2px solid var(--mb-accent);outline-offset:-2px}
 .mb-sheet-handle-bar{width:44px;height:5px;border-radius:999px;background:var(--mb-line2);pointer-events:none}
 .mb-topbar{touch-action:none;padding:8px;gap:5px}
-.mb-brand{gap:8px;flex:none}
+.mb-brand{gap:8px;flex:0 1 auto;min-width:0}
 .mb-brand .mb-orb{width:32px;height:32px}
 .mb-brand-txt{max-width:92px}
 .mb-ctx-txt{display:none}
