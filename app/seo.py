@@ -37,49 +37,49 @@ PUBLIC_PAGES: dict[str, tuple[str, str]] = {
         "Học từ vựng và ngữ pháp tiếng Nhật Marugoto A1 + A2 với lặp lại ngắt quãng FSRS, luyện viết kanji và tra cứu nhanh.",
     ),
     "/vocabulary": (
-        "Học từ vựng tiếng Nhật Marugoto — Marubatsu",
+        "Marubatsu — Học từ vựng tiếng Nhật Marugoto",
         "Học từ vựng Marugoto A1 + A2 theo bài, viết thử từng chữ, nghe phát âm, ôn đúng hạn bằng FSRS.",
     ),
     "/study": (
-        "Học từ vựng tiếng Nhật Marugoto — Marubatsu",
+        "Marubatsu — Học từ vựng tiếng Nhật Marugoto",
         "Học từ vựng Marugoto A1 + A2 theo bài, viết thử từng chữ, nghe phát âm, ôn đúng hạn bằng FSRS.",
     ),
     "/grammar": (
-        "Ngữ pháp tiếng Nhật Marugoto — Marubatsu",
+        "Marubatsu — Ngữ pháp tiếng Nhật Marugoto",
         "Điểm ngữ pháp Marugoto A1 + A2 gắn với bài học, ví dụ và ôn tập cùng tiến độ từ vựng.",
     ),
     "/foundations": (
-        "Kiến thức nền tiếng Nhật — Marubatsu",
+        "Marubatsu — Kiến thức nền tiếng Nhật",
         "Kiến thức nền tiếng Nhật cho người mới: phát âm, chữ viết và nền tảng trước khi học Marugoto.",
     ),
     "/lookup": (
-        "Tra cứu từ vựng tiếng Nhật — Marubatsu",
+        "Marubatsu — Tra cứu từ vựng tiếng Nhật",
         "Tra cứu từ vựng tiếng Nhật Marugoto: nghĩa tiếng Việt, kanji, cách đọc và bài xuất hiện.",
     ),
     "/kana": (
-        "Bảng chữ cái Hiragana Katakana — Marubatsu",
+        "Marubatsu — Bảng chữ cái Hiragana Katakana",
         "Bảng chữ cái hiragana và katakana đầy đủ kèm romaji, bấm để nghe phát âm từng chữ.",
     ),
     "/kanji": (
-        "Học Kanji — Marubatsu",
+        "Marubatsu — Học Kanji",
         "Kanji trong Marugoto A1 + A2: nghĩa Hán-Việt, cách đọc, nét viết và luyện viết từng chữ.",
     ),
     "/ranking": (
-        "Xếp hạng học viên — Marubatsu",
+        "Marubatsu — Xếp hạng học viên",
         "Bảng xếp hạng tiến độ học từ vựng Marugoto của học viên Marubatsu.",
     ),
     "/gioi-thieu": (
-        "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto | Học từ vựng A1–A2 theo bài",
+        "Marubatsu — Bí kíp học Marugoto | Học từ vựng A1–A2 theo bài",
         # Counts dong tu database (cache backend): {lessons}/{words}/...
         # chi dien khi co counts; khong co thi bo cau so lieu (khong ghi cung).
         "Tiếng Nhật khó, có Marubatsu — Bí kíp học Marugoto. Học từ vựng Marugoto A1–A2 theo bài: {lessons} bài, {words} từ, {grammar_points} điểm ngữ pháp, {kanji} kanji, {written_characters} chữ luyện viết theo thứ tự nét, ôn cách quãng để nhớ lâu. Học thử miễn phí, không cần tài khoản.",
     ),
     "/privacy-policy": (
-        "Chính sách bảo mật — Marubatsu",
+        "Marubatsu — Chính sách bảo mật",
         "Chính sách bảo mật và xử lý dữ liệu cá nhân của Marubatsu.",
     ),
     "/terms-of-use": (
-        "Điều khoản sử dụng — Marubatsu",
+        "Marubatsu — Điều khoản sử dụng",
         "Điều khoản sử dụng Marubatsu: quyền học tập cá nhân, cấm crawl, "
         "tải hàng loạt và tái xuất bản dữ liệu.",
     ),

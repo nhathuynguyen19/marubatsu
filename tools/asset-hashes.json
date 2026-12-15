@@ -3,7 +3,7 @@
   "app.css": "app.f8d1cc89cf57.css",
   "auth.js": "auth.32deb8427b75.js",
   "beginner-guide.js": "beginner-guide.5ad72b4f6b97.js",
-  "chatbot.js": "chatbot.e20b237762a8.js",
+  "chatbot.js": "chatbot.b92cf81ddc61.js",
   "fonts.css": "fonts.b2eb9a0a6687.css",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2",
@@ -196,7 +196,7 @@
   "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.woff2": "fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2",
   "fsrs-grade.js": "fsrs-grade.6ba60b0d512d.js",
   "kanji-modal.js": "kanji-modal.db70e9968d6c.js",
-  "layout.js": "layout.d7027d1d40b0.js",
+  "layout.js": "layout.1135dc52584e.js",
   "offline-data.js": "offline-data.548d54ca52f5.js",
   "search.js": "search.6e4edc983b38.js",
   "sha256.js": "sha256.3135bfe27309.js",
@@ -204,5 +204,5 @@
   "study-fonts.css": "study-fonts.e9c581d3422a.css",
   "sw-register.js": "sw-register.016b3b23e19d.js",
   "sync-modal.js": "sync-modal.e43cc43ac889.js",
-  "tab-shell.js": "tab-shell.cf510c9f21b6.js"
+  "tab-shell.js": "tab-shell.595d4daa1f7c.js"
 }

@@ -27,7 +27,7 @@ def test_placeholder_contrast_italic_on_paper():
 
 def test_rename_ghi_chep_everywhere_user_facing():
     src = ADD_WORDS[0].read_text(encoding="utf-8")
-    assert "Ghi chép từ vựng · Marubatsu" in src
+    assert "Marubatsu · Ghi chép từ vựng" in src
     assert "PAGE_TITLE: Ghi chép từ vựng" in src
     sidebar = (ROOT / "frontend/src/partials/sidebar.html").read_text(encoding="utf-8")
     assert '<span class="side-label">Ghi chép từ vựng</span>' in sidebar
@@ -36,7 +36,7 @@ def test_rename_ghi_chep_everywhere_user_facing():
     home = (ROOT / "frontend/src/content/home/index.html").read_text(encoding="utf-8")
     assert "Ghi chép từ vựng" in home
     tab_shell = (ROOT / "frontend/assets/tab-shell.js").read_text(encoding="utf-8")
-    assert "'/add-words': 'Ghi chép từ vựng · Marubatsu'" in tab_shell
+    assert "'/add-words': 'Marubatsu · Ghi chép từ vựng'" in tab_shell
     for path in ADD_WORDS[1:]:
         assert "Ghi chép từ vựng" in path.read_text(encoding="utf-8"), path
 

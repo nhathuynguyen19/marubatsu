@@ -40,7 +40,7 @@ def test_home_and_study_pages(client):
     assert "Marubatsu — Học tiếng Nhật mỗi ngày" in r.text
     r = client.get("/study")
     assert r.status_code == 200
-    assert "Học — Từ vựng" in r.text
+    assert "Marubatsu · Học từ vựng" in r.text
 
 
 def test_all_clean_routes_200(client):
