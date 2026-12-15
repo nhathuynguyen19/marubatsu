@@ -1873,10 +1873,107 @@
     return out;
   }
 
+  function truncateContextText(text, maxChars) {
+    var t = String(text || '');
+    if (t.length <= maxChars) return t;
+    var cut = t.slice(0, Math.max(0, maxChars - 1));
+    var stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('。'),
+      cut.lastIndexOf('\n'), cut.lastIndexOf(' '));
+    if (stop > maxChars * 0.55) cut = cut.slice(0, stop + 1);
+    return cut.trim() + '…';
+  }
   function contextText(hits) {
-    return hits.slice(0, 12).map(function (h, i) {
-      return '[' + (i + 1) + '] (' + h.doc.type + ') ' + h.doc.body;
+    /* Tran tong/per-hit: 7 hits that chi ~3,6k ky tu nhung hit dai
+     * bat thuong khong duoc day payload phinh vo han lam model cham
+     * first-token (BUG 16:09 15/12/2026). */
+    var out = [], total = 0;
+    (hits || []).slice(0, 12).forEach(function (h, i) {
+      if (total >= 6500) return;
+      var body = truncateContextText(h.doc.body || h.doc.short || '',
+        Math.min(1000, 6500 - total));
+      var line = '[' + (i + 1) + '] (' + h.doc.type + ') ' + body;
+      out.push(line); total += line.length + 1;
+    });
+    return out.join('\n');
+  }
+  /* Ban gon cho retry sau timeout: it hits hon + moi hit chi giu
+   * tieu de/nghia/vi du dau, khong gui nguyen payload da timeout. */
+  function compactRetryPlan(level, hitCount) {
+    var lv = Math.max(0, Math.min(2, Number(level) || 0));
+    if (lv === 0) return { compactLevel: 1, hitLimit: 4,
+      perHitChars: 460, maxTokens: 1100, firstTokenMs: 75000 };
+    return { compactLevel: 2, hitLimit: 3,
+      perHitChars: 300, maxTokens: 800, firstTokenMs: 60000 };
+  }
+  function compactContextText(hits, level) {
+    var plan = compactRetryPlan(Math.max(0, (Number(level) || 1) - 1),
+      (hits || []).length);
+    return (hits || []).slice(0, plan.hitLimit).map(function (h, i) {
+      var head = h.doc.title || h.doc.cite || '';
+      var body = truncateContextText(
+        h.doc.short || h.doc.body || '', plan.perHitChars);
+      return '[' + (i + 1) + '] (' + h.doc.type + ') ' +
+        (head && body.indexOf(head) === -1 ? head + ' — ' : '') + body;
     }).join('\n');
+  }
+  /* Lich su phien co tran ngan sach: giu luot gan nhat, rut gon
+   * luot cu thay vi gui toan bo phien dai moi request. Cau hoi hien
+   * tai nam ngoai history nen khong bi cat. */
+  function compactHistoryMessages(messages, budgetChars) {
+    var budget = Math.max(1000, Number(budgetChars) || 14000);
+    var msgs = (messages || []).filter(function (m) {
+      return m && (m.role === 'user' || m.role === 'assistant') && m.content;
+    });
+    var out = [], total = 0;
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var content = String(msgs[i].content || '');
+      var cap = out.length === 0 ? 6000 : 1800;
+      var kept = truncateContextText(content, cap);
+      if (total + kept.length > budget && out.length) break;
+      out.unshift(contextMessage({ role: msgs[i].role,
+        content: kept, stopped: msgs[i].stopped }));
+      total += kept.length;
+    }
+    return out;
+  }
+  var PROVIDER_FIRST_TOKEN_TIMEOUT_MS = 75000;
+  var PROVIDER_IDLE_TIMEOUT_MS = 30000;
+  function providerTimeoutPlan(opts) {
+    opts = opts || {};
+    var compact = Number(opts.compactLevel) || 0;
+    return {
+      firstTokenMs: compact >= 2 ? 60000
+        : PROVIDER_FIRST_TOKEN_TIMEOUT_MS,
+      idleMs: PROVIDER_IDLE_TIMEOUT_MS
+    };
+  }
+  function providerWaitMessage(elapsedMs, hasData) {
+    if (hasData) return '';
+    var sec = Math.round((Number(elapsedMs) || 0) / 1000);
+    if (sec < 15) return '';
+    if (sec < 40) return 'Đang chờ model trả lời · ' + sec +
+      's… Model đang suy nghĩ lâu hơn thường lệ, mình vẫn đang chờ.';
+    return 'Đang chờ model trả lời · ' + sec +
+      's… Vẫn chưa có dữ liệu mới; bạn có thể bấm Dừng nếu không muốn chờ tiếp.';
+  }
+  /* Timeout sau khi da tra cuu: hien dan y that tu hits (khong
+   * template an dap an, khong bia noi dung ngoai hits) de nguoi
+   * dung co gi hoc ngay, kem nut thu lai gon hon. */
+  function timeoutFallbackAnswer(hits, question) {
+    var rows = (hits || []).slice(0, 12).map(function (h, i) {
+      var title = h.doc.title || h.doc.cite || ('Mục ' + (i + 1));
+      var desc = truncateContextText(h.doc.short || h.doc.body || '', 220);
+      return (i + 1) + '. **' + title + '**' +
+        (desc && desc.indexOf(title) === -1 ? ' — ' + desc : '') +
+        ' [' + (i + 1) + ']';
+    });
+    if (!rows.length) return '';
+    return 'Nhà cung cấp chưa trả lời kịp nên mình chưa tổng hợp được ' +
+      'bài ôn hoàn chỉnh. Đây là dàn ý từ ' + rows.length +
+      ' kết quả đã tra cứu trong Marubatsu để bạn ôn ngay:\n\n' +
+      rows.join('\n') +
+      '\n\nBấm “Thử lại gọn hơn” để model tổng hợp lại với ít ' +
+      'kết quả và câu trả lời ngắn hơn.';
   }
 
   /* Hau kiem chong bia: chuoi kana/kanji dai >=2 trong cau tra loi
@@ -2367,7 +2464,9 @@
       'Câu trả lời trước chưa đạt. Hãy luôn trả lời ngắn gọn đúng trọng tâm: từ CONTEXT nếu đủ, ngoài Marubatsu/Marugoto thì đặt nhãn nhỏ “Có kiến thức ngoài Marugoto” ở cuối nội dung, trước dẫn chứng.';
   }
 
-  function providerRequest(settings, question, hits, retry, history) {
+  function providerRequest(settings, question, hits, retry, history, opts) {
+    opts = opts || {};
+    var compactLevel = Number(opts.compactLevel) || 0;
     var base = String(settings.baseUrl || '').replace(/\/+$/, '');
     var cls = classifyQuestion(question);
     var messages = [{ role: 'system', content: activeSystemPrompt +
@@ -2375,11 +2474,10 @@
         ? SUGGESTION_ANSWER_INSTRUCTION : '') }];
     /* Luot truoc bi Stop: kem cau hoi + phan do vao context de
      * "tiep tuc" viet tiep, ke ca duong legacy khong tool. */
-    (history || []).forEach(function (m) {
-      if (m && (m.role === 'user' || m.role === 'assistant') && m.content) {
-        messages.push(contextMessage(m));
-      }
-    });
+    compactHistoryMessages(history,
+      compactLevel ? 4000 : 10000).forEach(function (m) {
+        messages.push(m);
+      });
     if (cls.category === 'greeting') {
       // Hoi thoai ngan: model dap tu nhien, khong context/dan chung.
       var hint = conversationKind(question) === 'what-to-ask'
@@ -2397,7 +2495,12 @@
         '\n\nHãy luôn trả lời bằng kiến thức chung và đặt nhãn nhỏ “Có kiến thức ngoài Marugoto” ở cuối nội dung, trước dẫn chứng. Không từ chối.' });
     } else {
       messages.push({ role: 'user', content: 'CONTEXT:\n' +
-        contextText(hits) + '\n\nCÂU HỎI: ' + question });
+        (compactLevel ? compactContextText(hits, compactLevel)
+          : contextText(hits)) +
+        '\n\nCÂU HỎI: ' + question +
+        (compactLevel ? '\n\nHãy trả lời gọn, đúng trọng tâm, ' +
+          'ưu tiên dàn ý ôn theo bài và ví dụ ngắn; không liệt kê ' +
+          'dài dòng.' : '') });
     }
     if (retry) {
       if (retry.previous && String(retry.previous).trim()) {
@@ -2413,18 +2516,26 @@
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + settings.apiKey
         },
-        body: JSON.stringify(providerBody(settings, messages))
+        body: JSON.stringify(providerBody(settings, messages, opts))
       }
     };
   }
 
   /* Nhiet do/token dau ra mac dinh nha cung cap: chi gui khi nguoi
    * dung tu chinh trong cai dat. */
-  function providerBody(settings, messages) {
+  function providerBody(settings, messages, opts) {
     var s = archSettings(settings);
     var body = { model: settings.model, messages: messages };
     if (s.temperature != null) body.temperature = s.temperature;
+    var cap = opts && Number(opts.maxTokens) > 0
+      ? Number(opts.maxTokens)
+      : (opts && Number(opts.compactLevel) > 0
+        ? compactRetryPlan(opts.compactLevel - 1, 0).maxTokens : null);
     if (s.maxTokens != null) body.max_tokens = s.maxTokens;
+    if (cap != null) {
+      body.max_tokens = body.max_tokens != null
+        ? Math.min(body.max_tokens, cap) : cap;
+    }
     return body;
   }
   function parseProviderResponse(json) {
@@ -3478,14 +3589,13 @@
     if (session && session.summary) {
       messages.push({ role: 'system', content: 'TÓM TẮT PHẦN HỘI THOẠI TRƯỚC:\n' + session.summary });
     }
-    ((session && session.messages) || []).forEach(function (m) {
-      if (m.role === 'user' || m.role === 'assistant') {
-        messages.push(contextMessage(m));
-      }
-    });
+    compactHistoryMessages((session && session.messages) || [],
+      opts.compactLevel ? 5000 : 14000).forEach(function (m) {
+        messages.push(m);
+      });
     if (opts.extraMessages) messages = messages.concat(opts.extraMessages);
     else if (question) messages.push({ role: 'user', content: question });
-    var body = providerBody(settings, messages);
+    var body = providerBody(settings, messages, opts);
     if (s.supportsTools !== false && !opts.noTools) {
       body.tools = toolDefinitions(s);
       body.tool_choice = 'auto';
@@ -3506,7 +3616,14 @@
     searchWithContext: searchWithContext, relevant: relevant,
     templateAnswer: templateAnswer,
     citations: citations, storedCites: storedCites, restoreCites: restoreCites,
-    contextText: contextText,
+    contextText: contextText, compactContextText: compactContextText,
+    compactHistoryMessages: compactHistoryMessages,
+    compactRetryPlan: compactRetryPlan,
+    timeoutFallbackAnswer: timeoutFallbackAnswer,
+    PROVIDER_FIRST_TOKEN_TIMEOUT_MS: PROVIDER_FIRST_TOKEN_TIMEOUT_MS,
+    PROVIDER_IDLE_TIMEOUT_MS: PROVIDER_IDLE_TIMEOUT_MS,
+    providerTimeoutPlan: providerTimeoutPlan,
+    providerWaitMessage: providerWaitMessage,
     hasForeignJapanese: hasForeignJapanese, validateAnswer: validateAnswer,
     sanitizeAnswer: sanitizeAnswer, stripThink: stripThink,
     normalizeSourceMarkers: normalizeSourceMarkers,
@@ -4063,7 +4180,7 @@
     var run = { question: question, partial: '', stopped: false,
       controllers: [], thinking: null, details: null, summary: null,
       usedTools: null, hitDocs: null, index: null, hits: null,
-      toolResultCount: 0,
+      toolResultCount: 0, compactLevel: 0,
       recorded: false, started: Date.now(),
       finalLocked: false, finalPartial: '' };
     state.askRun = run;
@@ -4140,10 +4257,31 @@
       }
       bubble.appendChild(el('div', 'mb-note mb-tool-kept',
         keptToolResultsNote(nTools, toolState.count, info.status)));
+      if (hits.length && (info.kind === 'timeout' ||
+          info.kind === 'empty') && !hasPartial) {
+        var fallback = timeoutFallbackAnswer(hits, question);
+        if (fallback) {
+          var fbEl = el('div', 'mb-timeout-fallback');
+          renderAnswerWithCites(fbEl, fallback,
+            citations(hits, question, fallback));
+          bubble.appendChild(fbEl);
+          if (run && !run.fallbackRecorded) {
+            run.fallbackRecorded = true;
+            recordTurn('assistant', fallback,
+              { cites: storedCites(citations(hits, question, fallback),
+                fallback) });
+            persistSessions();
+          }
+        }
+      }
       if (hits.length) appendCites(bubble, citations(hits, question), '');
     }
     if (info.kind !== 'auth') {
-      var btn = el('button', 'mb-btn sm mb-retry', 'Thử lại');
+      var retryCompactLevel = Math.min(2,
+        ((run && run.compactLevel) || 0) + 1);
+      var btn = el('button', 'mb-btn sm mb-retry',
+        hits.length && (info.kind === 'timeout' || info.kind === 'empty')
+          ? 'Thử lại gọn hơn' : 'Thử lại');
       btn.type = 'button';
       var tick = function () {
         var left = providerCooldownLeftMs();
@@ -4152,7 +4290,9 @@
           btn.textContent = 'Thử lại sau ' + formatWaitMs(left);
         } else {
           btn.disabled = false;
-          btn.textContent = 'Thử lại';
+          btn.textContent = hits.length &&
+            (info.kind === 'timeout' || info.kind === 'empty')
+            ? 'Thử lại gọn hơn' : 'Thử lại';
           if (btn._timer) { clearInterval(btn._timer); btn._timer = null; }
         }
       };
@@ -4177,11 +4317,14 @@
         btn.textContent = 'Đang thử lại…';
         if (els.answerStatus) els.answerStatus.textContent = 'Đang thử lại…';
         var accepted = ask(question, { retry: true,
-          toolHits: hits, toolResultCount: toolState.count });
+          toolHits: hits, toolResultCount: toolState.count,
+          compactLevel: retryCompactLevel });
         if (accepted) bubble.remove();
         else {
           btn.disabled = false;
-          btn.textContent = 'Thử lại';
+          btn.textContent = hits.length &&
+            (info.kind === 'timeout' || info.kind === 'empty')
+            ? 'Thử lại gọn hơn' : 'Thử lại';
           if (els.answerStatus) els.answerStatus.textContent =
             'Chưa thử lại được. Xem thông báo lỗi và thử lại nếu có.';
         }
@@ -4263,7 +4406,7 @@
    * stream mot lan; provider tra JSON thang thi dung nhu cu.
    * Tra ve dang json {choices:[{message:{content,tool_calls}}]} de
    * logic tool/legacy giu nguyen. Timeout la khong co du lieu moi. */
-  function providerFetch(run, req, timeoutMs) {
+  function providerFetch(run, req, timeoutMs, fetchOpts) {
     function attempt(stream) {
       var ctrl = new AbortController();
       if (run) run.controllers.push(ctrl);
@@ -4277,14 +4420,43 @@
         body: JSON.stringify(body), signal: ctrl.signal });
       var timedOut = false;
       var timer = null;
+      var totalTimer = null;
+      var progressTimer = null;
+      var startedAt = Date.now();
+      var hasData = false;
+      var plan = providerTimeoutPlan(fetchOpts ||
+        { compactLevel: run && run.compactLevel });
+      var idleMs = timeoutMs || plan.idleMs;
+      var firstTokenMs = plan.firstTokenMs;
       function armTimer() {
         clearTimeout(timer);
         timer = setTimeout(function () { timedOut = true; ctrl.abort(); },
-          timeoutMs || 30000);
+          hasData ? idleMs : firstTokenMs);
       }
       armTimer();
+      /* Tran tong tranh reasoning/keepalive treo vo han; nguoi dung
+       * van bam Dung bat cu luc nao. */
+      totalTimer = setTimeout(function () {
+        timedOut = true; ctrl.abort();
+      }, 180000);
+      var waitAnnounced = {};
+      progressTimer = setInterval(function () {
+        var elapsed = Date.now() - startedAt;
+        var msg = providerWaitMessage(elapsed, hasData);
+        if (!msg || (run && (run.stopped || run.partial))) return;
+        if (run && run.thinking && !run.finalRendered) {
+          run.thinking.textContent = msg;
+        }
+        var bucket = elapsed >= 40000 ? 40 : 15;
+        if (els.answerStatus && !waitAnnounced[bucket]) {
+          waitAnnounced[bucket] = 1;
+          els.answerStatus.textContent = msg;
+        }
+      }, 1000);
       function done() {
         clearTimeout(timer);
+        clearTimeout(totalTimer);
+        clearInterval(progressTimer);
         if (run) {
           var i = run.controllers.indexOf(ctrl);
           if (i !== -1) run.controllers.splice(i, 1);
@@ -4296,7 +4468,8 @@
         if (timedOut) {
           var e = new Error('timeout'); e.name = 'AbortError';
           e.provider = true; e.kind = 'timeout';
-          e.timeoutMs = timeoutMs || 30000; throw e;
+          e.timeoutMs = hasData ? idleMs : firstTokenMs;
+          e.elapsedMs = Date.now() - startedAt; throw e;
         }
         if (err && typeof err === 'object') err.provider = true;
         throw err;
@@ -4341,6 +4514,7 @@
           // Fallback ro rang: provider tra JSON mot lan thay stream.
           if (stream) state.streamFallback = true;
           return resp.json().then(function (json) {
+            hasData = true;
             var perr = providerStreamError(json);
             if (perr && !parseProviderResponse(json) &&
                 !parseToolCalls(json).length) { done(); throw perr; }
@@ -4376,9 +4550,14 @@
           var choice0 = json && json.choices && json.choices[0];
           var delta0 = choice0 && (choice0.delta || choice0.message);
           var hasRealDelta = !!(choice0 && (choice0.finish_reason ||
-            (delta0 && (delta0.content ||
+            (delta0 && (delta0.content || delta0.reasoning_content ||
+              delta0.reasoning ||
               (delta0.tool_calls && delta0.tool_calls.length)))));
-          if (hasRealDelta) armTimer();
+          if (hasRealDelta) { hasData = true; armTimer(); }
+          if (delta0 && (delta0.reasoning_content || delta0.reasoning) &&
+              run && run.thinking && !run.partial && !run.finalRendered) {
+            run.thinking.textContent = 'Model đang suy nghĩ…';
+          }
           mergeStreamDelta(acc, json);
           if (acc.finishReason) streamDone = true;
           if (acc.finalAnswer) {
@@ -5383,7 +5562,8 @@ body.mb-chat-modal-open{overflow:hidden}
       var extra = [{ role: 'user', content: question }];
       function fetchJson(req) {
         if (run && run.stopped) return Promise.reject(stoppedError());
-        return providerFetch(run, req, 30000);
+        return providerFetch(run, req, 30000,
+          { compactLevel: run && run.compactLevel });
       }
       function executeCalls(calls, msg) {
         extra.push(msg);
@@ -5399,8 +5579,20 @@ body.mb-chat-modal-open{overflow:hidden}
             var doc = ((index && index.docs) || []).concat(pDocs).filter(function (d) { return d.id === it.source_id; })[0];
             if (doc) hitDocs[it.source_id] = { doc: doc, score: it.score || 1 };
           });
+          /* Ket qua tool vao context vong sau co tran: noi dung day
+           * du van o hitDocs de trich dan, payload chi giu phan gon. */
+          var compactOut = { items: (out.items || []).map(function (it) {
+            var copy = Object.assign({}, it);
+            copy.content = truncateContextText(copy.content || '', 750);
+            if (copy.examples) {
+              copy.examples = copy.examples.slice(0, 3).map(function (x) {
+                return truncateContextText(x, 180);
+              });
+            }
+            return copy;
+          }) };
           extra.push({ role: 'tool', tool_call_id: c.id, name: c.name,
-            content: JSON.stringify(out) });
+            content: JSON.stringify(compactOut) });
         });
       }
       /* Model het vong tool / tra rong / tu choi: ep mot luot cuoi
@@ -5433,7 +5625,8 @@ body.mb-chat-modal-open{overflow:hidden}
             suggestionsEnabled: a.suggestionsEnabled, toolRounds: 0,
             toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: false,
             temperature: a.temperature, maxTokens: a.maxTokens },
-          session, null, { extraMessages: extra, noTools: true });
+          session, null, { extraMessages: extra, noTools: true,
+            compactLevel: run && run.compactLevel });
         if (run && run.finalLocked && run.finalPartial) {
           var locked = sanitizeAnswer(
             captureAnswerSuggestions(run.finalPartial, run),
@@ -5458,7 +5651,8 @@ body.mb-chat-modal-open{overflow:hidden}
             suggestionsEnabled: a.suggestionsEnabled, toolRounds: a.toolRounds,
             toolLimitMax: a.toolLimitMax, ragTopK: a.ragTopK, supportsTools: a.supportsTools,
             temperature: a.temperature, maxTokens: a.maxTokens },
-          session, null, { extraMessages: extra });
+          session, null, { extraMessages: extra,
+            compactLevel: run && run.compactLevel });
         return fetchJson(req).then(function (json) {
           // Khong hien suy luan noi bo cua model (tieng Anh/prompt)
           // trong panel: chi nhan cong cu tieng Viet o executeCalls.
@@ -5582,6 +5776,7 @@ body.mb-chat-modal-open{overflow:hidden}
     /* Thu lai sau loi provider: cau hoi da ghi vao phien o luot
      * loi, khong ghi trung; bong nguoi dung van con nguyen. */
     if (isRetry) run.userRecorded = true;
+    run.compactLevel = Number(opts && opts.compactLevel) || 0;
     setProcessing(true);
     /* Dang cooldown 429/503: khong goi provider them, giu cau hoi
      * + nut Thu lai dem nguoc dung han Retry-After/backoff. */
@@ -5727,11 +5922,17 @@ body.mb-chat-modal-open{overflow:hidden}
               hits.length + ' kết quả'));
         }
         var cites = index && hits.length ? citations(hits, question) : [];
+        var initialCompactLevel = Number(opts && opts.compactLevel) || 0;
+        if (run) run.compactLevel = initialCompactLevel;
         var s = currentSettings();
         return currentKey().then(function (apiKey) {
-          function callProvider(retry, hitsOverride) {
+          function callProvider(retry, hitsOverride, compactLevel) {
             if (run && run.stopped) return Promise.reject(stoppedError());
-            var reqHits = hitsOverride || hits;
+            var level = Number(compactLevel) || 0;
+            var plan = level ? compactRetryPlan(level - 1, hits.length)
+              : null;
+            var reqHits = hitsOverride ||
+              (plan ? hits.slice(0, plan.hitLimit) : hits);
             /* Luot truoc bi Stop / nguoi dung noi tiep tuc: kem lich
              * su gan nhat (cau hoi + phan do) vao context legacy. */
             var sessMsgs = currentSession().messages || [];
@@ -5742,8 +5943,10 @@ body.mb-chat-modal-open{overflow:hidden}
                 suggestionsEnabled: arch().suggestionsEnabled,
                 temperature: arch().temperature, maxTokens: arch().maxTokens },
               question, reqHits, retry,
-              wantHistory ? sessMsgs.slice(-6) : null);
-            return providerFetch(run, req, 30000).then(function (json) {
+              wantHistory ? sessMsgs.slice(-6) : null,
+              { compactLevel: level });
+            return providerFetch(run, req, 30000,
+              { compactLevel: level }).then(function (json) {
               var rawLegacy = parseProviderResponse(json);
               extractSourceIds(rawLegacy).forEach(function (id) {
                 if (hits.some(function (h) { return h.doc.id === id; })) return;
@@ -5774,7 +5977,7 @@ body.mb-chat-modal-open{overflow:hidden}
             scrollMsgsBottom();
             return null;
           }
-          function handle(answer, retried, firstAnswer) {
+          function handle(answer, retried, firstAnswer, compactLevel) {
             var reason = !answer ? 'empty'
               : validateAnswer(answer, hits, question);
             if (!reason) return showAnswer(answer, isOutsideAnswer(hits, question));
@@ -5791,8 +5994,11 @@ body.mb-chat-modal-open{overflow:hidden}
             // Hau kiem khong dat: goi lai model mot lan kem yeu cau
             // sua cu the; khong thay bang template san.
             if (!retried) {
-              return callProvider({ previous: answer || '', reason: reason })
-                .then(function (second) { return handle(second, true, answer); });
+              return callProvider({ previous: answer || '', reason: reason },
+                  null, compactLevel)
+                .then(function (second) {
+                  return handle(second, true, answer, compactLevel);
+                });
             }
             // Da sua mot lan: cau model that (khong rong/tu choi)
             // luon duoc hien, ke ca hau kiem con danh dau; chu Nhat
@@ -5807,17 +6013,47 @@ body.mb-chat-modal-open{overflow:hidden}
             // de tra loi), model tra bang kien thuc chung + nhan.
             if (retried === true) {
               return callProvider(
-                { previous: '', reason: 'refused-always-answer' }, [])
-                .then(function (third) { return handle(third, 2, firstAnswer); });
+                { previous: '', reason: 'refused-always-answer' }, [],
+                  compactLevel)
+                .then(function (third) {
+                  return handle(third, 2, firstAnswer, compactLevel);
+                });
             }
             finishThinkingPanel();
             showAskError(run, question,
               { provider: true, kind: 'empty' }, thinking);
             return null;
           }
-          return callProvider(null).then(function (answer) {
-            return handle(answer, false);
-          });
+          function attemptLegacy(level) {
+            if (run) run.compactLevel = level;
+            return callProvider(null, null, level).then(function (answer) {
+              return handle(answer, false, null, level);
+            }).catch(function (err) {
+              var isTimeout = err && err.kind === 'timeout';
+              var isEmpty = err && err.kind === 'empty';
+              if ((isTimeout || isEmpty) && hits.length && level < 2 &&
+                  !(run && (run.stopped || run.finalRendered ||
+                    visiblePartialText(run.partial)))) {
+                var nextLevel = level + 1;
+                var plan = compactRetryPlan(level, hits.length);
+                if (run && run.toolList) {
+                  run.toolList.appendChild(el('p', 'mb-note',
+                    'Model phản hồi chậm; đang thử lại gọn hơn với ' +
+                    Math.min(plan.hitLimit, hits.length) +
+                    ' kết quả và câu trả lời ngắn hơn'));
+                }
+                thinking.textContent =
+                  'Model phản hồi chậm; đang thử lại gọn hơn…';
+                if (els.answerStatus) els.answerStatus.textContent =
+                  'Model phản hồi chậm; đang thử lại gọn hơn.';
+                if (run) { run.partial = ''; run.finalLocked = false;
+                  run.finalPartial = ''; }
+                return attemptLegacy(nextLevel);
+              }
+              throw err;
+            });
+          }
+          return attemptLegacy(initialCompactLevel);
         });
       }).catch(function (err) {
         finishThinkingPanel();
