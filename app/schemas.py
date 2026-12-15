@@ -563,6 +563,7 @@ class LearningProgressOut(_Out):
     difficulty: float | None = None
     stability: float | None = None
     ever_known: bool
+    updated_at: datetime | None = None
 
 
 class GradeWordIn(BaseModel):
@@ -799,6 +800,10 @@ class SyncPushIn(BaseModel):
         default=[], max_length=1000
     )
     mode: Literal["newer_wins", "merge"] = "newer_wins"
+    # Pull hai may (15/12): client slim gui watermark da pull; server
+    # tra kem progress/state/custom thay doi tu moc nay (may khac).
+    # Client cu khong gui -> giu hanh vi slim cu (chi phan vua push).
+    pull_since: datetime | None = None
 
 
 class SyncPushSlimOut(BaseModel):
@@ -809,7 +814,10 @@ class SyncPushSlimOut(BaseModel):
     progress: list[LearningProgressOut] = []
     study_states: list[UserStudyStateOut] = []
     custom_words: list[CustomWordOut] = []
+    deleted_custom_word_ids: list[UUID] = []
     versions: CatalogVersionsOut | None = None
+    # Watermark moi cho lan pull sau; client chi luu sau khi ap xong.
+    server_now: datetime | None = None
 
 
 class PublicCatalogOut(BaseModel):

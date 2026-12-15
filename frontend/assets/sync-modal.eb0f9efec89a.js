@@ -45,6 +45,11 @@
    * (push chi thay doi 13/12): state khong moi hon moc nay thi khong
    * gui lai trong sync thuong. Merge lan dau van gui du. */
   var STATE_PUSHED_KEY_PREFIX = "marubatsu-state-pushed-at-v1:";
+  /* Watermark pull hai may (15/12): moc server_now lan pull thanh cong
+   * gan nhat theo tai khoan. Chua co -> epoch de heal toan bo
+   * progress/state/custom may khac mot lan (may cu truoc ban sua). */
+  var PULL_AT_KEY_PREFIX = "marubatsu-progress-pull-at-v1:";
+  var PULL_EPOCH = "1970-01-01T00:00:00Z";
 
   var els = null;          // {banner, bannerDesc, overlay, card, toast}
   var checkPromise = null; // check() dang chay (chong mo trung)
@@ -263,6 +268,41 @@
     if (!uid) return null;
     var v = lsGet(STATE_PUSHED_KEY_PREFIX + uid);
     return (v && !isNaN(Date.parse(v))) ? v : null;
+  }
+  function pullSince(uid) {
+    if (!uid) return PULL_EPOCH;
+    var v = lsGet(PULL_AT_KEY_PREFIX + uid);
+    return (v && !isNaN(Date.parse(v))) ? v : PULL_EPOCH;
+  }
+  function markPullAt(uid, serverNow) {
+    if (!uid || !serverNow || isNaN(Date.parse(serverNow))) return;
+    lsSet(PULL_AT_KEY_PREFIX + uid, serverNow);
+  }
+  /* Ap custom pull: upsert tu may khac tao/sua, bo tu da xoa tren
+   * server khoi cache + grade (xoa thang ca grade chua push: tu da
+   * xoa khong duoc song lai o lan push sau). Chi ap khi cache custom
+   * dung chu hoac chua co chu. */
+  function applyCustomPull(full, gradeCache, uid) {
+    var deleted = Array.isArray(full.deleted_custom_word_ids)
+      ? full.deleted_custom_word_ids : [];
+    deleted.forEach(function (id) { delete gradeCache["c:" + id]; });
+    if (!Array.isArray(full.custom_words) && !deleted.length) return;
+    var cur = readJson("marubatsu-custom-cache-v1", null);
+    var owner = cur && cur.owner;
+    if (owner && uid && owner !== "user:" + uid) return;
+    var byId = {};
+    ((cur && cur.custom_words) || []).forEach(function (c) {
+      if (c && c.id) byId[c.id] = c;
+    });
+    deleted.forEach(function (id) { delete byId[id]; });
+    (full.custom_words || []).forEach(function (c) {
+      if (c && c.id && !c.is_deleted) byId[c.id] = c;
+    });
+    lsSet("marubatsu-custom-cache-v1", JSON.stringify({
+      owner: uid ? "user:" + uid : (owner || ""),
+      custom_words: Object.keys(byId).map(function (k) { return byId[k]; }),
+      savedAt: new Date().toISOString()
+    }));
   }
   function markStatePushed(uid, updatedAt) {
     if (!uid || !updatedAt || isNaN(Date.parse(updatedAt))) return;
@@ -1027,6 +1067,16 @@
     try {
       var c = window.MarubatsuCache;
       if (c && c.refreshLazyGroups) c.refreshLazyGroups().catch(function () {});
+      /* Sync thu cong/timer phai force kiem catalog delta (15/12):
+       * Admin sua/xoa tu tren may khac, throttle 60s cua reload lam
+       * so catalog lech; delta merge xong phat catalog-updated de
+       * Study dung lai so lieu. Loi giu cache cu. */
+      if (c && c.loadCatalog) {
+        var p = c.loadCatalog({ authed: true, forceCheck: true });
+        if (p && p.then) p.then(function (res) {
+          if (res && res.changed) emit("marubatsu:catalog-updated", { changed: true });
+        }).catch(function () {});
+      }
     } catch (e) {}
   }
 
@@ -1064,15 +1114,15 @@
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
       }
       var built = buildPushBody(null, gradeCache, studyState, uid);
-      if (!built.body.progress.length && !built.body.states.length) {
-        markLastSync();
-        refreshLazyCatalog();
-        if (opts.notify) showToast("Đã đồng bộ");
-        return { pushed: 0, skipped422: 0, loggedIn: true };
-      }
+      /* Luon goi slim ke ca khong co gi push (15/12): request nay
+       * vua push phan thay doi vua pull progress/state/custom may
+       * khac tu watermark. Truoc day body rong thi 0 request nen
+       * dien thoai khong bao gio nhan tien do PC da cham. */
+      built.body.pull_since = pullSince(uid);
       return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
         if (full) {
           mergeServerProgress(gradeCache, full.progress);
+          applyCustomPull(full, gradeCache, uid);
           var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
           if (srv) {
             var t = normalizeStateRow(srv);
@@ -1085,6 +1135,8 @@
             if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
           });
           writeCaches(gradeCache, studyState, uid);
+          /* Chi tien watermark sau khi ap pull thanh cong. */
+          markPullAt(uid, full.server_now);
         }
         markStatePushed(uid, built.sentStateUpdatedAt);
         if (studyState) markStatePushed(uid, studyState.updated_at);

@@ -257,6 +257,7 @@ class DefaultGradingService(ServiceBase):
                     difficulty=difficulty,
                     stability=stability,
                     ever_known=ever_known,
+                    updated_at=datetime.now(timezone.utc),
                 )
                 row = await self._progress.add(row)
             else:
@@ -266,6 +267,7 @@ class DefaultGradingService(ServiceBase):
                 existing.difficulty = difficulty
                 existing.stability = stability
                 existing.ever_known = ever_known
+                existing.updated_at = datetime.now(timezone.utc)
                 row = await self._progress.update(existing)
             # Ranking: chỉ từ Kho đang hiện, cùng transaction.
             # Custom 0 điểm; sync không đi qua đây nên không sinh điểm.

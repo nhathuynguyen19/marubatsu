@@ -157,7 +157,9 @@ class PushSlim:
     progress: list[LearningProgress] = field(default_factory=list)
     study_states: list[UserStudyState] = field(default_factory=list)
     custom_words: list[CustomWord] = field(default_factory=list)
+    deleted_custom_word_ids: list[UUID] = field(default_factory=list)
     versions: CatalogVersions | None = None
+    server_now: datetime | None = None
 
 
 @dataclass
@@ -230,6 +232,7 @@ class SyncService(Protocol):
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
         slim: bool = False,
+        pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
         """Gộp tiến độ + trạng thái từ cache client lên server rồi trả
         toàn bộ FullCatalog đã gộp, hoặc PushSlim (chỉ phần đã gộp,
@@ -378,7 +381,8 @@ class DefaultSyncService(ServiceBase):
         progress = [
             row
             for row in await self._all_progress(user_id)
-            if row.last_marked_at >= since
+            if (getattr(row, "updated_at", None) or row.last_marked_at)
+            >= since
         ]
         study_states = [
             row
@@ -443,6 +447,7 @@ class DefaultSyncService(ServiceBase):
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
         slim: bool = False,
+        pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
         # Đua ghi đồng thời (chấm POST grade / push khác chèn cùng
         # dòng progress/state/custom giữa lúc push đọc bản cũ và
@@ -461,6 +466,7 @@ class DefaultSyncService(ServiceBase):
                     mode=mode,
                     custom_words=custom_words,
                     slim=slim,
+                    pull_since=pull_since,
                 )
             except IntegrityError as exc:
                 last_exc = exc
@@ -477,6 +483,7 @@ class DefaultSyncService(ServiceBase):
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
         slim: bool = False,
+        pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
         if mode not in _PUSH_MODES:
             raise ValidationError(
@@ -522,7 +529,7 @@ class DefaultSyncService(ServiceBase):
             await self._push_state(user_id, item)
         if slim:
             return await self._push_slim_result(
-                user_id, progress, states, id_map
+                user_id, progress, states, id_map, pull_since
             )
         # Trả toàn bộ đã gộp để client thay cache 1 lần (đọc trong
         # cùng transaction nên thấy cả dòng vừa gộp).
@@ -534,6 +541,7 @@ class DefaultSyncService(ServiceBase):
         progress: list[ProgressPushItem],
         states: list[StatePushItem],
         id_map: dict[UUID, UUID],
+        pull_since: datetime | None = None,
     ) -> PushSlim:
         """Chỉ đọc lại đúng phần vừa đẩy (đọc trong cùng transaction
         nên thấy cả dòng vừa gộp): progress theo đích đã đẩy,
@@ -571,11 +579,44 @@ class DefaultSyncService(ServiceBase):
             custom_words = [
                 by_id[cid] for cid in id_map.values() if cid in by_id
             ]
+        deleted_custom_word_ids: list[UUID] = []
+        if pull_since is not None:
+            # Pull phan may khac thay doi tu watermark: progress theo
+            # updated_at server (V39, fallback last_marked_at dong cu),
+            # state theo updated_at, custom theo created/edited +
+            # tombstone xoa. Hop voi phan vua push o tren, khong trung.
+            seen_p = {row.id for row in rows}
+            for row in await self._all_progress(user_id):
+                stamp = getattr(row, "updated_at", None) \
+                    or row.last_marked_at
+                if stamp >= pull_since and row.id not in seen_p:
+                    rows.append(row)
+                    seen_p.add(row.id)
+            seen_s = {row.scope_key for row in study_states}
+            for row in await self._all_study_states(user_id):
+                if (
+                    row.scope_key not in seen_s
+                    and row.updated_at is not None
+                    and row.updated_at >= pull_since
+                ):
+                    study_states.append(row)
+                    seen_s.add(row.scope_key)
+            seen_c = {row.id for row in custom_words}
+            for row in await self._all_custom_words(user_id):
+                if not self._changed(row, pull_since):
+                    continue
+                if row.is_deleted:
+                    deleted_custom_word_ids.append(row.id)
+                elif row.id not in seen_c:
+                    custom_words.append(row)
+                    seen_c.add(row.id)
         return PushSlim(
             progress=rows,
             study_states=study_states,
             custom_words=custom_words,
+            deleted_custom_word_ids=deleted_custom_word_ids,
             versions=await self.get_versions(),
+            server_now=datetime.now(timezone.utc),
         )
 
     @staticmethod
@@ -790,6 +831,7 @@ class DefaultSyncService(ServiceBase):
                     difficulty=item.difficulty,
                     stability=item.stability,
                     ever_known=item.ever_known,
+                    updated_at=datetime.now(timezone.utc),
                 )
                 by_target[key] = row
                 new_rows.append(row)
@@ -827,6 +869,7 @@ class DefaultSyncService(ServiceBase):
                 existing.last_marked_at = merged_last
                 existing.reps = merged_reps
                 existing.ever_known = merged_ever
+                existing.updated_at = datetime.now(timezone.utc)
                 mark_changed(key, existing)
             elif item.last_marked_at > existing.last_marked_at:
                 # newer_wins: chỉ ghi đè khi client mới hơn, bằng
@@ -839,6 +882,7 @@ class DefaultSyncService(ServiceBase):
                 existing.ever_known = (
                     item.ever_known or existing.ever_known
                 )
+                existing.updated_at = datetime.now(timezone.utc)
                 mark_changed(key, existing)
 
         if new_rows:
