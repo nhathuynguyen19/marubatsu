@@ -151,6 +151,61 @@ def is_known_repeat_before_due(
     )
 
 
+# Cửa sổ phiên đổi mức: lapse + học lại/sửa nhầm lần đầu trong
+# cửa sổ vẫn áp; lật qua lật lại tiếp trong cửa sổ là spam.
+GRADE_FLIP_WINDOW = timedelta(minutes=15)
+
+
+def grade_target_mastery(grade, ever_known):
+    """Mức đích của nút chấm theo máy trạng thái §3.2."""
+    if grade == "good":
+        return "known"
+    if grade == "hard":
+        return "half"
+    if grade == "again":
+        return "forgotten" if ever_known else "unknown"
+    return None
+
+
+def is_alternating_grade_before_due(
+    *, mastery_level, ever_known, last_marked_at, stability,
+    grade, at, recent_transitions,
+) -> bool:
+    """Spam đổi mức luân phiên trước hạn (22:33-22:34 15/12/2026).
+
+    Thuộc<->Quên (iie) và Chưa thuộc<->50-50 luân phiên: mỗi lần
+    đều là transition thật nên guard lặp cùng mức không chặn,
+    D/S/reps/last/ranking cộng dồn sai. Khóa khi đồng thời:
+    chưa tới hạn FSRS, lần chấm quay lại mức của lần đổi mức thật
+    gần nhất, và trong cửa sổ phiên 15 phút đã có >= 2 lần đổi
+    mức thật của cùng user+từ (từ grade_history, dòng khóa
+    before == after không tính). Lapse đầu, học lại/sửa nhầm lần
+    đầu và tiến bộ một chiều vẫn áp; hết cửa sổ hoặc đến hạn
+    mở lại. recent_transitions: iterable (graded_at,
+    mastery_before, mastery_after), thứ tự bất kỳ."""
+    target = grade_target_mastery(grade, ever_known)
+    if target is None or target == mastery_level:
+        return False
+    if last_marked_at is None or at is None or stability is None:
+        return False
+    if at >= fsrs_due_at(last_marked_at, stability):
+        return False
+    window_start = at - GRADE_FLIP_WINDOW
+    transitions = [
+        (graded_at, before, after)
+        for graded_at, before, after in (recent_transitions or [])
+        if graded_at is not None
+        and before is not None
+        and after is not None
+        and before != after
+        and window_start < graded_at <= at
+    ]
+    if len(transitions) < 2:
+        return False
+    transitions.sort(key=lambda row: row[0])
+    return transitions[-1][1] == target
+
+
 class ServiceBase:
     """Lớp nền: giữ session để commit/rollback sau mỗi thao tác ghi.
 

@@ -63,6 +63,31 @@
     var g = GRADE_API[gradeLabel] || gradeLabel;
     return g === "good" && isRepeatBeforeDue(existing, gradeLabel, nowMs);
   }
+  /* Spam đổi mức luân phiên trước hạn (22:33-22:34 15/12/2026):
+   * Thuộc<->Quên, Chưa thuộc<->50-50 lật qua lật lại. Trong cửa sổ
+   * phiên 15 phút đã có >= 2 lần đổi mức thật (grade_transitions
+   * trong cache entry) mà bấm quay lại mức của lần đổi gần nhất
+   * thì khóa lịch như lặp cùng mức. Lapse đầu, học lại/sửa nhầm
+   * lần đầu, tiến bộ một chiều vẫn áp; hết cửa sổ/đến hạn mở.
+   * Khớp is_alternating_grade_before_due phía server (chốt). */
+  var GRADE_FLIP_WINDOW_MS = 15 * 60 * 1000;
+  function gradeTransitionsOf(existing, nowMs) {
+    var rows = (existing && existing.grade_transitions) || [];
+    var now = (typeof nowMs === "number") ? nowMs : Date.now();
+    return rows.filter(function (r) {
+      return r && r.before && r.after && r.before !== r.after &&
+        typeof r.at === "number" &&
+        r.at > now - GRADE_FLIP_WINDOW_MS && r.at <= now;
+    });
+  }
+  function isAlternatingBeforeDue(existing, gradeLabel, nowMs) {
+    if (!existing || entryDue(existing, nowMs)) return false;
+    var calc = localGradeResult(gradeLabel, existing, false);
+    if (!calc || calc.mastery === existing.mastery_level) return false;
+    var rows = gradeTransitionsOf(existing, nowMs);
+    if (rows.length < 2) return false;
+    return rows[rows.length - 1].before === calc.mastery;
+  }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||
       existing.mastery_level === "known" ||
@@ -102,7 +127,8 @@
   function fsrsNext(existing, gradeLabel, nowMs) {
     var grade = GRADE_API[gradeLabel] || gradeLabel;
     if (grade !== "again" && grade !== "hard" && grade !== "good") return null;
-    if (isRepeatBeforeDue(existing, grade, nowMs)) {
+    if (isRepeatBeforeDue(existing, grade, nowMs) ||
+        isAlternatingBeforeDue(existing, grade, nowMs)) {
       return { difficulty: existing.difficulty,
         stability: existing.stability,
         intervalDays: fsrsInterval(existing.stability),
@@ -154,16 +180,32 @@
      * client_event_id mới + pushed=false để sync ghi lịch sử chấm;
      * progress không mới hơn bản server nên không nhân đôi ranking. */
     var unchanged = !!fsrs.scheduleUnchanged;
+    var now = (typeof nowMs === "number") ? nowMs : Date.now();
+    /* Lần đổi mức thật ghi vào grade_transitions (cửa sổ 15 phút)
+     * để khóa luân phiên; lần bị khóa/lặp giữ nguyên danh sách. */
+    var transitions = gradeTransitionsOf(existing, now);
+    if (!unchanged && existing &&
+        calc.mastery !== existing.mastery_level) {
+      transitions = transitions.concat([{
+        at: now, before: existing.mastery_level, after: calc.mastery
+      }]).slice(-6);
+    } else if (!unchanged && !existing) {
+      transitions = [{ at: now, before: null, after: calc.mastery }];
+    }
     var entry = {
       word_id: kind.kind === "custom" ? null : kind.id,
       custom_word_id: kind.kind === "custom" ? kind.id : null,
-      mastery_level: calc.mastery,
+      mastery_level: unchanged ? existing.mastery_level : calc.mastery,
       last_marked_at: unchanged
         ? existing.last_marked_at
-        : new Date(nowMs || Date.now()).toISOString(),
-      graded_at: new Date(nowMs || Date.now()).toISOString(),
-      reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
-      ever_known: calc.everKnown, grade: calc.grade, pushed: false,
+        : new Date(now).toISOString(),
+      graded_at: new Date(now).toISOString(),
+      grade_transitions: transitions,
+      reps: unchanged ? existing.reps : calc.reps,
+      difficulty: fsrs.difficulty, stability: fsrs.stability,
+      ever_known: unchanged
+        ? everKnownOf(existing) : calc.everKnown,
+      grade: calc.grade, pushed: false,
       source: source || "study_card",
       schedule_unchanged: unchanged,
       client_event_id: (window.crypto && crypto.randomUUID)
@@ -249,6 +291,7 @@
     entryDue: entryDue,
     isKnownBeforeDue: isKnownBeforeDue,
     isRepeatBeforeDue: isRepeatBeforeDue,
+    isAlternatingBeforeDue: isAlternatingBeforeDue,
     everKnownOf: everKnownOf,
     localGradeResult: localGradeResult,
     fsrsNext: fsrsNext,
