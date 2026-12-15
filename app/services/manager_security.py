@@ -20,7 +20,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -57,6 +57,31 @@ RECOVERY_CODE_COUNT = 10
 # của cùng trình duyệt dùng token cũ trong vài giây không bị coi
 # là sao chép; ngoài cửa sổ thì hủy toàn bộ tin cậy.
 TRUSTED_ROTATION_GRACE_SECONDS = 30
+# Audit đợt 6: trần chống phình phiên/máy tin cậy/audit.
+ENROLL_START_PER_HOUR = 10
+RESET_TOTP_PER_HOUR = 10
+MAX_ACTIVE_SESSIONS = 10
+MAX_TRUSTED_DEVICES = 20
+ACTIVITY_COMMIT_SECONDS = 60
+
+_security_rate: dict[tuple, list[float]] = {}
+
+
+def _security_rate_limit(kind: str, user_id: UUID,
+                         per_hour: int) -> None:
+    now = time.time()
+    key = (kind, user_id)
+    hits = [t for t in _security_rate.get(key, [])
+            if now - t < 3600]
+    if len(hits) >= per_hour:
+        _security_rate[key] = hits
+        raise RateLimitedError("Thao tác quá nhanh — thử lại sau.")
+    hits.append(now)
+    _security_rate[key] = hits
+    if len(_security_rate) > 1000:
+        for stale in [k for k, v in _security_rate.items()
+                      if not v or now - v[-1] >= 3600]:
+            _security_rate.pop(stale, None)
 
 
 def _now() -> datetime:
@@ -283,6 +308,8 @@ class ManagerSecurityService:
     async def enroll_start(self, user: User) -> dict:
         if user.role not in ("manager", "admin"):
             raise ForbiddenError("Chỉ Manager/Admin bật 2FA quản lý.")
+        _security_rate_limit(
+            "enroll_start", user.id, ENROLL_START_PER_HOUR)
         cred = await self._credential(user.id, create=True)
         if cred.enabled_at:
             raise ConflictError("2FA đã bật; reset trước khi bật lại.")
@@ -317,6 +344,11 @@ class ManagerSecurityService:
             cred.pending_expires_at
         ) < _now():
             raise ValidationError("Mã bật 2FA đã hết hạn, bắt đầu lại.")
+        if _aware(cred.locked_until) and _aware(
+            cred.locked_until
+        ) > _now():
+            raise RateLimitedError(
+                "Step-up đang khóa tạm do nhập sai nhiều lần.")
         secret = decrypt_secret(cred.pending_ciphertext)
         step = verify_totp(secret, code)
         if step is None:
@@ -429,6 +461,24 @@ class ManagerSecurityService:
         )
         self.session.add(row)
         await self.session.flush()
+        # Audit đợt 6: giữ tối đa MAX_ACTIVE_SESSIONS phiên mới
+        # nhất/user, phiên cũ hơn bị thu hồi (spam step-up/trusted
+        # không phình bảng phiên).
+        stale_ids = list((await self.session.scalars(
+            select(ManagementSession.id).where(
+                ManagementSession.user_id == user.id,
+                ManagementSession.revoked_at.is_(None),
+                ManagementSession.id != row.id,
+            ).order_by(
+                ManagementSession.last_activity_at.desc(),
+                ManagementSession.created_at.desc(),
+            ).offset(MAX_ACTIVE_SESSIONS - 1)
+        )).all())
+        if stale_ids:
+            await self.session.execute(
+                update(ManagementSession).where(
+                    ManagementSession.id.in_(stale_ids))
+                .values(revoked_at=now))
         return raw, row
 
     async def step_up(self, user: User, code: str, *,
@@ -440,6 +490,18 @@ class ManagerSecurityService:
         raw, row = await self._open_session(user, via_trusted=False)
         trusted_raw = None
         if remember_device:
+            # Audit đợt 6: trần máy tin cậy/user, cũ nhất bị thu
+            # hồi khi vượt trần.
+            active = list((await self.session.scalars(
+                select(TrustedDevice).where(
+                    TrustedDevice.user_id == user.id,
+                    TrustedDevice.revoked_at.is_(None),
+                ).order_by(TrustedDevice.created_at.asc())
+            )).all())
+            for old in active[:max(
+                    0, len(active) - MAX_TRUSTED_DEVICES + 1)]:
+                old.revoked_at = _now()
+                old.revoke_reason = "trusted_device_cap"
             trusted_raw = _new_token()
             self.session.add(TrustedDevice(
                 user_id=user.id, token_hash=_token_hash(trusted_raw),
@@ -564,9 +626,13 @@ class ManagerSecurityService:
                 raise StepUpRequiredError(
                     "Thao tác nhạy cảm cần nhập lại mã 2FA."
                 )
-        row.last_activity_at = now
-        await self.session.commit()
-        await self.session.refresh(row)
+        # Audit đợt 6: chỉ ghi activity tối đa 1 lần/phút/phiên
+        # (idle 30 phút vẫn đúng trong sai số 1 phút).
+        if _aware(row.last_activity_at) + timedelta(
+                seconds=ACTIVITY_COMMIT_SECONDS) <= now:
+            row.last_activity_at = now
+            await self.session.commit()
+            await self.session.refresh(row)
         return row
 
     async def confirm_sensitive(self, user: User, raw: str | None,
@@ -588,25 +654,33 @@ class ManagerSecurityService:
     async def close_session(self, user: User, raw: str | None, *,
                             forget_device: bool = False,
                             trusted_raw: str | None = None) -> None:
+        changed = 0
         if raw:
-            await self.session.execute(
+            result = await self.session.execute(
                 update(ManagementSession)
                 .where(
                     ManagementSession.token_hash == _token_hash(raw),
                     ManagementSession.user_id == user.id,
+                    ManagementSession.revoked_at.is_(None),
                 )
                 .values(revoked_at=_now())
             )
+            changed += result.rowcount or 0
         if forget_device and trusted_raw:
-            await self.session.execute(
+            result = await self.session.execute(
                 update(TrustedDevice)
                 .where(
                     TrustedDevice.token_hash == _token_hash(trusted_raw),
                     TrustedDevice.user_id == user.id,
+                    TrustedDevice.revoked_at.is_(None),
                 )
                 .values(revoked_at=_now(),
                         revoke_reason="logout_this_device")
             )
+            changed += result.rowcount or 0
+        if not changed:
+            # Audit đợt 6: đóng phiên lặp/không phiên là no-op.
+            return
         add_audit_in_tx(
             self.session, actor_id=user.id,
             action="manager.session.closed", target_type="user",
@@ -636,6 +710,8 @@ class ManagerSecurityService:
         row = await self.session.get(TrustedDevice, device_id)
         if row is None or row.user_id != user.id:
             raise NotFoundError("Không có máy tin cậy này.")
+        if row.revoked_at is not None:
+            return
         row.revoked_at = _now()
         row.revoke_reason = "revoked_by_owner"
         add_audit_in_tx(
@@ -648,6 +724,12 @@ class ManagerSecurityService:
     async def revoke_all_trusted_devices(self, user: User) -> None:
         # Chỉ hủy máy tin cậy; phiên quản lý đã step-up thật hiện
         # tại vẫn dùng tới hết hạn/đóng phiên.
+        active = await self.session.scalar(
+            select(func.count()).select_from(TrustedDevice).where(
+                TrustedDevice.user_id == user.id,
+                TrustedDevice.revoked_at.is_(None)))
+        if not active:
+            return
         await self.session.execute(
             update(TrustedDevice)
             .where(
@@ -679,6 +761,8 @@ class ManagerSecurityService:
             raise ForbiddenError("Không tự reset 2FA của mình.")
         if not (reason or "").strip():
             raise ValidationError("Cần lý do reset 2FA.")
+        _security_rate_limit(
+            "reset_totp", actor.id, RESET_TOTP_PER_HOUR)
         target = await self.session.get(User, target_id)
         if target is None or target.is_deleted:
             raise NotFoundError("Không có tài khoản này.")
