@@ -813,7 +813,22 @@ class ManagerSecurityService:
         target = await self.session.get(User, target_id)
         if target is None or target.is_deleted:
             raise NotFoundError("Không có tài khoản này.")
-        cred = await self._credential(target_id, create=True)
+        # Race reset 2FA: advisory lock cùng khóa enroll-start
+        # tuần tự hóa lượt tạo dòng credential đầu tiên (hai Admin
+        # reset cùng target chưa có dòng song song cùng insert PK
+        # user_id thành 500), rồi khóa dòng credential + nạp
+        # trạng thái người thắng trước khi xóa/thu hồi —
+        # enroll-confirm/step-up song song đã commit thì reset xóa
+        # credential/recovery code người thắng và thu hồi cả phiên
+        # vừa mở, thay vì ghi trên bản chụp cũ để phiên sống sót
+        # qua reset. Thứ tự khóa advisory -> credential như
+        # enroll-start, không đường ngược.
+        await self.session.execute(text(
+            "SELECT pg_advisory_xact_lock("
+            f"hashtext('totp-enroll:{target_id}'))"
+        ))
+        cred = await self._credential(
+            target_id, create=True, for_update=True)
         cred.secret_ciphertext = None
         cred.pending_ciphertext = None
         cred.pending_expires_at = None
