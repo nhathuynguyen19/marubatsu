@@ -289,7 +289,7 @@ def test_theme_color_apple_touch_and_favicon_ico():
                     'content="#0F0F0F">') in r.text, url
             assert ('<link rel="apple-touch-icon" sizes="180x180" '
                     'href="assets/img/apple-touch-icon.png">') in r.text, url
-            assert 'rel="manifest"' not in r.text, url
+            assert '<link rel="manifest" href="manifest.webmanifest">' in r.text, url
             assert 'rel="alternate" hreflang=' not in r.text, url
         favicon = client.get("/favicon.ico")
         apple = client.get("/assets/img/apple-touch-icon.png")
