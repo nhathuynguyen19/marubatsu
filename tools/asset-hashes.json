@@ -1,7 +1,7 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
   "app.css": "app.f8d1cc89cf57.css",
-  "auth.js": "auth.32deb8427b75.js",
+  "auth.js": "auth.9c779cec804c.js",
   "beginner-guide.js": "beginner-guide.5ad72b4f6b97.js",
   "chatbot.js": "chatbot.b92cf81ddc61.js",
   "fonts.css": "fonts.b2eb9a0a6687.css",
@@ -197,6 +197,7 @@
   "fsrs-grade.js": "fsrs-grade.6ba60b0d512d.js",
   "kanji-modal.js": "kanji-modal.db70e9968d6c.js",
   "layout.js": "layout.1135dc52584e.js",
+  "manager-admin.js": "manager-admin.edaa188d7ff8.js",
   "offline-data.js": "offline-data.548d54ca52f5.js",
   "search.js": "search.6e4edc983b38.js",
   "sha256.js": "sha256.3135bfe27309.js",

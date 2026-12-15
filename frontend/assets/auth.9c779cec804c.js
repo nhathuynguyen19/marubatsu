@@ -920,9 +920,12 @@
        nen ham nay khong lam gi o do. */
     function toggleAdminLink(user) {
       if (!adminLink) return;
-      var isAdmin = !!(user && (user.role || 'user') === 'admin');
-      adminLink.classList.toggle('hidden', !isAdmin);
-      adminLink.classList.toggle('flex', isAdmin);
+      var role = (user && user.role) || 'user';
+      var canManage = role === 'admin' || role === 'manager';
+      adminLink.classList.toggle('hidden', !canManage);
+      adminLink.classList.toggle('flex', canManage);
+      var label = adminLink.querySelector('.side-label');
+      if (label) label.textContent = role === 'manager' ? 'Quản lý nội dung' : 'Quản trị';
     }
     function wireAvatarMenu() {
       var btn = document.getElementById('avatarBtn');
@@ -1191,6 +1194,9 @@
           : esc(initialOf(user))) + '</button>' +
         '<div id="avatarMenu" role="menu" aria-label="Menu tài khoản" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
         '<a href="/profile" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
+        ((user.role === 'manager' || user.role === 'admin')
+          ? '<a href="/admin" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.profile + (user.role === 'manager' ? 'Quản lý nội dung' : 'Quản trị') + '</a>'
+          : '') +
         '<button type="button" id="syncBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50" style="min-height:44px">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
         '<button type="button" id="feedbackMenuBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
