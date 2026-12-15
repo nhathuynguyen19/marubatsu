@@ -44,7 +44,7 @@
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased@@BODY_CLASS@@">
 <div class="flex min-h-screen">
 @@SIDEBAR@@
-  <div class="flex-1 flex flex-col min-w-0">
+  <div id="appColumn" class="flex-1 flex flex-col min-w-0">
 @@HEADER@@
 <section id="content" style="display:contents">
 @@CONTENT@@
@@ -54,6 +54,7 @@
 </div>
 @@BOTTOMNAV@@
 <script src="assets/sw-register.js" defer></script>
+<script src="assets/pull-refresh.js" defer></script>
 <script src="assets/offline-data.js" defer></script>
 <script src="assets/chatbot.js" defer></script>
 @@SCRIPTS@@
