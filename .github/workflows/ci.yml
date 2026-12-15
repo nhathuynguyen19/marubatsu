@@ -100,6 +100,7 @@ jobs:
           tests/test_lookup_progressive_regression.py
           tests/test_grammar_progressive_regression.py
           tests/test_search_unicode_regression.py
+          tests/test_audit_api_spam_auth_guest.py
           tests/test_sync_full_cache_version.py
           tests/test_lookup_mini_modal_curve_regression.py tests/test_lookup_mini_modal_compact_regression.py
           tests/test_known_repeat_before_due_fsrs_regression.py

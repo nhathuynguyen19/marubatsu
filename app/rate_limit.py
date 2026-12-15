@@ -70,6 +70,10 @@ RESEND_VERIFICATION_LIMIT = "3/15minutes"
 # Tự xóa tài khoản: 3 lần / 15 phút (audit pháp lý, mục 2) — thao
 # tác phá hủy, không cho thử mật khẩu dồn dập.
 DELETE_ACCOUNT_LIMIT = "3/15minutes"
+# Audit API spam đợt 2: dò token đặt lại mật khẩu theo IP (token
+# 32 byte nên chủ yếu chặn spam DB/bcrypt; dùng thật hiếm, NAT
+# lớp học vẫn đủ 10 lần/15 phút).
+RESET_PASSWORD_LIMIT = "10/15minutes"
 
 # Giới hạn riêng cho endpoint nặng — 10 lần / phút (Giám đốc Backend
 # duyệt 11/12, việc (3) chống phá trang). Mỗi lần tải full ~1,2MB +

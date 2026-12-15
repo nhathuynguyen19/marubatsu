@@ -66,6 +66,7 @@ from app.services.errors import (
     ForbiddenError,
     GradingRejectedError,
     NotFoundError,
+    RateLimitedError,
     ServiceError,
     ValidationError,
 )
@@ -138,6 +139,8 @@ def _build_mailer():
 _mailer = _build_mailer()
 _attempts = LoginAttemptTracker()
 _reset_cooldown = PasswordResetCooldown()
+_resend_cooldown = PasswordResetCooldown()
+_notice_cooldown = PasswordResetCooldown()
 # CAPTCHA ALTCHA: khóa HMAC suy ra từ SECRET_KEY (không thêm biến mới).
 _captcha = AltchaCaptcha(hmac_secret=derive_captcha_key(settings.secret_key))
 
@@ -165,6 +168,7 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     GradingRejectedError: (422, ErrorCode.GRADING_REJECTED),
     AuthenticationError: (401, ErrorCode.AUTHENTICATION_ERROR),
     AccountLockedError: (423, ErrorCode.ACCOUNT_LOCKED),
+    RateLimitedError: (429, ErrorCode.RATE_LIMITED),
     ServiceError: (400, ErrorCode.SERVICE_ERROR),
 }
 
@@ -300,6 +304,8 @@ def get_auth_service(
         refresh_token_expire_days=settings.refresh_token_expire_days,
         attempts=_attempts,
         reset_cooldown=_reset_cooldown,
+        resend_cooldown=_resend_cooldown,
+        notice_cooldown=_notice_cooldown,
     )
 
 
