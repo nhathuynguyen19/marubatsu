@@ -3,7 +3,7 @@
   "app.css": "app.f8d1cc89cf57.css",
   "auth.js": "auth.9c779cec804c.js",
   "beginner-guide.js": "beginner-guide.e4c34062f015.js",
-  "chatbot.js": "chatbot.59c0e8654c41.js",
+  "chatbot.js": "chatbot.9579c80dda2a.js",
   "fonts.css": "fonts.b2eb9a0a6687.css",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2",
   "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.woff2": "fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2",
@@ -205,6 +205,6 @@
   "speak.js": "speak.e8d84129ee9a.js",
   "study-fonts.css": "study-fonts.e9c581d3422a.css",
   "sw-register.js": "sw-register.0d51f7fe544b.js",
-  "sync-modal.js": "sync-modal.0c0063a0c715.js",
+  "sync-modal.js": "sync-modal.627914424a7c.js",
   "tab-shell.js": "tab-shell.595d4daa1f7c.js"
 }
