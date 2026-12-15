@@ -82,12 +82,13 @@ def test_kana_romaji_line_supplemented_when_missing():
 def test_thinking_panel_no_raw_reasoning_vietnamese_labels():
     src = JS.read_text(encoding="utf-8")
     ask = src[src.index("function askWithTools"):]
-    # Khong chen reasoning tho (tieng Anh noi bo) vao giao dien.
-    assert "parseThinking(json)" not in ask
-    assert "think.slice" not in ask
+    # 22:29 15/12 Chu tich doi dua stream thinking that vao drop
+    # Suy nghi (mac dinh dong, mo moi thay); khong chen vao dap an.
+    assert "appendReasoningText(run" in src
+    assert "mb-reasoning-text" in src
     # Panel mac dinh dong, nhan tieng Viet, khong lo ten tool tho.
-    assert "details.removeAttribute('open')" in ask
-    assert "Đã suy nghĩ" in ask
+    assert "drop.removeAttribute('open')" in src  # side drop thinking/tool mac dinh dong
+    assert "Đã suy nghĩ" in src
     label = node("c.toolLabel('rag_search')")
     assert "rag_search" not in label
 

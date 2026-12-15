@@ -70,6 +70,9 @@ jobs:
           tests/test_chatbot_provider_retry_tool_results.py
           tests/test_chatbot_first_token_timeout_compact_retry.py
           tests/test_chatbot_thinking_regression_terminal.py
+          tests/test_chatbot_flow_thinking_first.py
+          tests/test_chatbot_disclosure_side_drop.py
+          tests/test_chatbot_reasoning_stream.py
           tests/test_chatbot_mobile_modal_regression.py
           tests/test_chatbot_mobile_bottom_sheet_regression.py
           tests/test_chatbot_spacing_settings_border_regression.py
