@@ -580,8 +580,8 @@
 
     var overlay = el("div", "hidden"); overlay.id = "syncModal";
     overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "syncModalTitle");
-    overlay.setAttribute("aria-describedby", "syncModalDesc");
+    /* aria-labelledby/describedby gan khi renderStep1/2, luc tieu de/mo ta
+     * da co trong DOM; gan o day thi tham chieu treo o trang thai an. */
     var backdrop = el("div"); backdrop.id = "syncModalBackdrop";
     var card = el("div"); card.id = "syncModalCard";
     overlay.appendChild(backdrop); overlay.appendChild(card);
@@ -786,6 +786,7 @@
     var m = buildUI(), card = m.card;
     clearChildren(card);
     card.appendChild(modalTitle("Tiến độ trên máy này là của bạn?"));
+    m.overlay.setAttribute("aria-labelledby", "syncModalTitle");
     var desc = el("p", "sm-muted",
       "Chọn một phương án. Chưa có dữ liệu nào thay đổi ở bước này.");
     desc.id = "syncModalDesc";
@@ -845,6 +846,7 @@
         pendingChoice && pendingChoice.count > 0
           ? "Gộp " + pendingChoice.count + " từ vào tài khoản?"
           : "Gộp tiến độ trên máy vào tài khoản?"));
+      m.overlay.setAttribute("aria-labelledby", "syncModalTitle");
       var desc = el("p", "sm-muted",
         "Tiến độ trên máy sẽ được gắn với tài khoản" +
         (pendingChoice && pendingChoice.userName ? " " + pendingChoice.userName : "") +
@@ -864,6 +866,7 @@
       card.appendChild(trustLabel);
     } else {
       card.appendChild(modalTitle("Không dùng tiến độ trên máy?"));
+      m.overlay.setAttribute("aria-labelledby", "syncModalTitle");
       var danger = el("div", "sm-danger",
         "Cảnh báo: " + countText() + " chưa gắn tài khoản sẽ bị loại bỏ khỏi máy này " +
         "và thay bằng dữ liệu trên tài khoản. Việc này không khôi phục lại được.");

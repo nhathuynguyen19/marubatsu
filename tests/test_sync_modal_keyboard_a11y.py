@@ -25,7 +25,8 @@ def test_escape_tab_trap_and_scroll_lock():
 
 
 def test_describedby_per_step_and_touch_targets():
-    assert 'overlay.setAttribute("aria-describedby", "syncModalDesc")' in SYNC
+    # describedby gan khi render buoc (phan tu dich da co), khong treo luc an.
+    assert 'm.overlay.setAttribute("aria-describedby", "syncModalDesc")' in SYNC
     # Mo ta buoc 1 + buoc 2 gop + canh bao loai bo deu la describedby.
     assert SYNC.count('desc.id = "syncModalDesc"') >= 2
     assert 'danger.id = "syncModalDanger"' in SYNC
