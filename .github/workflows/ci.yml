@@ -73,7 +73,7 @@ jobs:
           tests/test_clear_selection_empty_queue_regression.py
           tests/test_lookup_escape_focus_none_regression.py tests/test_lookup_word_modal_a11y.py
           tests/test_add_words_modal_a11y.py
-          tests/test_admin_modal_a11y.py
+          tests/test_admin_modal_a11y.py tests/test_admin_768_overflow_regression.py
           tests/test_profile_delete_account_modal_a11y.py
           tests/test_feedback_modal_a11y.py
           tests/test_kanji_modal_copy_buttons_regression.py tests/test_kanji_modal_shared_regression.py tests/test_kanji_modal_a11y.py tests/test_kanji_dropdown_a11y.py tests/test_menu_keyboard_a11y.py tests/test_study_tour_dialog_a11y.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_manager_admin_ui_regression.py tests/test_announcements_bell_ui_regression.py tests/test_announcements_bell_exact_sequence.py

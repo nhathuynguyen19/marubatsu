@@ -164,7 +164,7 @@
 </header>
 <section id="content" style="display:contents">
 <!-- Nội dung chính -->
-    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+    <main class="flex-1 min-w-0 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
   <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Quản trị</h1>
@@ -184,7 +184,7 @@
         <a href="/profile" class="inline-flex items-center justify-center h-10 px-4 mt-4 rounded-xl bg-brand text-white font-semibold text-sm hover:opacity-90">Về hồ sơ của tôi</a>
       </div>
 
-      <div id="adminBox" class="hidden space-y-4">
+      <div id="adminBox" class="hidden min-w-0 space-y-4">
         <!-- Tab bar -->
         <div class="flex gap-2 flex-wrap" role="tablist" aria-label="Chức năng quản trị">
           <button type="button" role="tab" id="adminTab-vocab" data-tab="vocab" aria-selected="true" aria-controls="tab-vocab" tabindex="0" class="tab-btn h-11 px-4 rounded-xl border font-semibold text-sm">Từ vựng</button>
@@ -197,7 +197,7 @@
         </div>
 
         <!-- Tab: Tu vung (chinh sua Kho) -->
-        <section id="tab-vocab" role="tabpanel" aria-labelledby="adminTab-vocab" tabindex="0" class="space-y-4">
+        <section id="tab-vocab" role="tabpanel" aria-labelledby="adminTab-vocab" tabindex="0" class="min-w-0 space-y-4">
           <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
@@ -221,7 +221,7 @@
   </ul>
 </div>
 
-            <div class="relative flex-1 min-w-0">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="wordSearchInput" type="text" aria-label="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -238,8 +238,8 @@
           <div id="vocabStatusBox" role="status" aria-live="polite" class="hidden rounded-xl bg-[#EEF2F8] dark:bg-[#26344D] border border-[#C7D3E8] dark:border-[#35507E] text-sm px-3.5 py-2 flex items-center gap-3 flex-wrap"><span id="vocabStatusText"></span><button id="vocabRetryBtn" type="button" class="hidden mb-notify-action h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Thử lại</button></div>
           <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
 
-          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto min-w-0">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -274,9 +274,9 @@
         </section>
 
         <!-- Tab: Tai khoan -->
-        <section id="tab-accounts" role="tabpanel" aria-labelledby="adminTab-accounts" tabindex="0" class="hidden space-y-4">
-          <div class="flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
+        <section id="tab-accounts" role="tabpanel" aria-labelledby="adminTab-accounts" tabindex="0" class="min-w-0 hidden space-y-4">
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="searchInput" type="text" aria-label="Tìm người dùng theo email hoặc tên" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -298,8 +298,8 @@
           <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <p id="countText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
 
-          <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+          <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto min-w-0">
               <table class="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr class="text-left text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#EDEDED] dark:border-[#262626]">
@@ -369,8 +369,8 @@
         </section>
 
         <!-- Tab: Ngu phap -->
-        <section id="tab-grammar" role="tabpanel" aria-labelledby="adminTab-grammar" tabindex="0" class="hidden space-y-4">
-          <div class="flex flex-col sm:flex-row gap-3">
+        <section id="tab-grammar" role="tabpanel" aria-labelledby="adminTab-grammar" tabindex="0" class="min-w-0 hidden space-y-4">
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <!-- Partial dropdown dung chung (xem tools/build-pages.py + ghi chu o cuoi file content de biet tham so). -->
 <div class="dropdown relative shrink-0" data-dropdown>
   <button  type="button"   class="dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px]">
@@ -393,7 +393,7 @@
   </ul>
 </div>
 
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-[220px]">
               <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="grammarSearchInput" type="text" aria-label="Tìm tiêu đề, mẫu câu hoặc cách dùng ngữ pháp" placeholder="Tìm tiêu đề, mẫu câu hoặc cách dùng..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
@@ -466,7 +466,7 @@
         </section>
 
         <!-- Tab: Kien thuc nen (API /kho/foundations) -->
-        <section id="tab-foundations" role="tabpanel" aria-labelledby="adminTab-foundations" tabindex="0" class="hidden space-y-4">
+        <section id="tab-foundations" role="tabpanel" aria-labelledby="adminTab-foundations" tabindex="0" class="min-w-0 hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-3">
             <h2 class="font-bold text-base">Quản lý kiến thức nền</h2>
             <p class="text-sm text-[#374151] dark:text-[#D1D5DB]">Kiến thức nền là các nội dung tham khảo (nhóm động từ 1/2/3, thể từ điển, cách chia động từ...) dùng chung cho việc học ngữ pháp.</p>
@@ -514,7 +514,7 @@
         </section>
 
         <!-- Tab: Prompt chatbot (Admin sua system prompt versioned) -->
-        <section id="tab-chatbot-prompt" role="tabpanel" aria-labelledby="adminTab-chatbot-prompt" tabindex="0" class="hidden space-y-4">
+        <section id="tab-chatbot-prompt" role="tabpanel" aria-labelledby="adminTab-chatbot-prompt" tabindex="0" class="min-w-0 hidden space-y-4">
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6 space-y-4">
             <div class="flex flex-wrap items-start gap-3">
               <div class="flex-1 min-w-[220px]">
@@ -555,7 +555,7 @@
           </section>
         </section>
         <!-- Tab: Gop y / Bao loi (danh sach quan tri) -->
-        <section id="tab-feedback" role="tabpanel" aria-labelledby="adminTab-feedback" tabindex="0" class="hidden space-y-4">
+        <section id="tab-feedback" role="tabpanel" aria-labelledby="adminTab-feedback" tabindex="0" class="min-w-0 hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="feedbackCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải góp ý…</p>
             <button id="feedbackReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
@@ -576,7 +576,7 @@
           <div id="feedbackList" class="space-y-3"></div>
         </section>
         <!-- Tab: Nhat ky quan tri (GET /admin/audit-log, chi admin) -->
-        <section id="tab-audit" role="tabpanel" aria-labelledby="adminTab-audit" tabindex="0" class="hidden space-y-4">
+        <section id="tab-audit" role="tabpanel" aria-labelledby="adminTab-audit" tabindex="0" class="min-w-0 hidden space-y-4">
           <div class="flex items-center gap-3 flex-wrap">
             <p id="auditCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải nhật ký…</p>
             <button id="auditReloadBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm">Tải lại</button>
