@@ -1143,6 +1143,76 @@ class DefaultAuthService(ServiceBase):
             suffix += 1
         return candidate
 
+
+    async def _raise_user_insert_conflict(
+        self,
+        exc: IntegrityError,
+        *,
+        email: str,
+        username: str,
+        email_error: Exception,
+    ) -> None:
+        """Đổi IntegrityError thua race insert user thành lỗi trùng rõ.
+
+        Dùng chung cho đăng ký công khai và Admin tạo tài khoản
+        (tồn dư #943: đường Admin chưa bọc nên race thành 500).
+        Phân loại theo tên constraint thật, ưu tiên email trước
+        username như đường kiểm trước (bug 16/12/2026: race cùng
+        email, username suy từ email cũng trùng, DB báo constraint
+        username trước mà soi substring "username" nên trả sai
+        UsernameTakenError). ``email_error`` là lỗi trùng email của
+        từng đường (đăng ký: EmailTakenError; Admin:
+        ValidationError như kiểm trước). Luôn ném lỗi, không return.
+        """
+        constraint = _integrity_constraint_name(exc)
+        if constraint == _EMAIL_UNIQUE_CONSTRAINT:
+            raise email_error from None
+        defer = bool(
+            getattr(self._session, "info", {}).get(
+                "manager_defer_commit"
+            )
+        )
+        if constraint == _USERNAME_UNIQUE_CONSTRAINT:
+            # Cả email lẫn username cùng trùng thì DB chỉ báo một
+            # constraint; tra lại email để ưu tiên lỗi email.
+            # Transaction đã hỏng sau IntegrityError nên rollback
+            # trước khi tra (người thắng race đã commit mới gây
+            # được lỗi unique này). Trong savepoint của caller
+            # (manager_defer_commit) thì không rollback toàn cục,
+            # giữ lỗi username.
+            if not defer:
+                await self._rollback()
+                winner = await self._users.get_by_email(
+                    email,
+                    include_deleted=True,
+                    include_inactive=True,
+                )
+                if winner is not None:
+                    raise email_error from None
+            raise UsernameTakenError(
+                "Tên đăng nhập này đã được sử dụng."
+            ) from None
+        # Constraint lạ: tra lại theo thứ tự email -> username sau
+        # rollback; không trùng cái nào thì ném lại lỗi gốc, không
+        # đoán mã lỗi.
+        if not defer:
+            await self._rollback()
+            if await self._users.get_by_email(
+                email,
+                include_deleted=True,
+                include_inactive=True,
+            ) is not None:
+                raise email_error from None
+            if await self._users.get_by_username(
+                username,
+                include_deleted=True,
+                include_inactive=True,
+            ) is not None:
+                raise UsernameTakenError(
+                    "Tên đăng nhập này đã được sử dụng."
+                ) from None
+        raise exc
+
     @atomic
     async def register(
         self,
@@ -1225,70 +1295,14 @@ class DefaultAuthService(ServiceBase):
             # kiểm trước — unique ở DB chặn lần insert thua race
             # bằng IntegrityError ở flush trong add(); đổi thành
             # lỗi trùng rõ thay vì để thành 500.
-            # Phân loại theo tên constraint thật, ưu tiên email
-            # trước username như đường kiểm trước (bug 16/12/2026:
-            # race cùng email, username suy từ email cũng trùng,
-            # DB báo constraint username trước mà soi substring
-            # "username" nên trả sai UsernameTakenError).
-            constraint = _integrity_constraint_name(exc)
-            if constraint == _EMAIL_UNIQUE_CONSTRAINT:
-                raise EmailTakenError(
+            await self._raise_user_insert_conflict(
+                exc,
+                email=email,
+                username=username,
+                email_error=EmailTakenError(
                     "Email đã được sử dụng."
-                ) from None
-            if constraint == _USERNAME_UNIQUE_CONSTRAINT:
-                # Cả email lẫn username cùng trùng thì DB chỉ báo
-                # một constraint; tra lại email để ưu tiên lỗi
-                # email. Transaction đã hỏng sau IntegrityError
-                # nên rollback trước khi tra (người thắng race đã
-                # commit mới gây được lỗi unique này). Trong
-                # savepoint của caller (manager_defer_commit) thì
-                # không rollback toàn cục, giữ lỗi username.
-                defer = bool(
-                    getattr(self._session, "info", {}).get(
-                        "manager_defer_commit"
-                    )
-                )
-                if not defer:
-                    await self._rollback()
-                    winner = await self._users.get_by_email(
-                        email,
-                        include_deleted=True,
-                        include_inactive=True,
-                    )
-                    if winner is not None:
-                        raise EmailTakenError(
-                            "Email đã được sử dụng."
-                        ) from None
-                raise UsernameTakenError(
-                    "Tên đăng nhập này đã được sử dụng."
-                ) from None
-            # Constraint lạ: tra lại theo thứ tự email -> username
-            # sau rollback; không trùng cái nào thì ném lại lỗi
-            # gốc, không đoán mã lỗi.
-            defer = bool(
-                getattr(self._session, "info", {}).get(
-                    "manager_defer_commit"
-                )
+                ),
             )
-            if not defer:
-                await self._rollback()
-                if await self._users.get_by_email(
-                    email,
-                    include_deleted=True,
-                    include_inactive=True,
-                ) is not None:
-                    raise EmailTakenError(
-                        "Email đã được sử dụng."
-                    ) from None
-                if await self._users.get_by_username(
-                    username,
-                    include_deleted=True,
-                    include_inactive=True,
-                ) is not None:
-                    raise UsernameTakenError(
-                        "Tên đăng nhập này đã được sử dụng."
-                    ) from None
-            raise
         # Bằng chứng đồng ý — cùng transaction với tạo user (@atomic:
         # tạo user thất bại thì rollback luôn dòng này, không để lại
         # bằng chứng mồ côi). Phiên bản: client gửi kèm bản nó đã
@@ -2032,7 +2046,20 @@ class DefaultAuthService(ServiceBase):
             is_activated=True,
             tour_seen=False,
         )
-        await self._users.add(user)
+        try:
+            await self._users.add(user)
+        except IntegrityError as exc:
+            # Race với đăng ký/Admin tạo khác: unique DB chặn insert
+            # thua race — trả lỗi trùng rõ như kiểm trước, không 500
+            # (tồn dư ghi nhận ở #943).
+            await self._raise_user_insert_conflict(
+                exc,
+                email=email,
+                username=username,
+                email_error=ValidationError(
+                    "Email này đã có tài khoản."
+                ),
+            )
         return user
 
     @atomic
