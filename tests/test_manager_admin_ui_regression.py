@@ -94,6 +94,25 @@ def test_a11y_touch_and_no_lookbehind():
     assert "(?<=" not in UI and "(?<!" not in UI  # Safari iOS 15.8
 
 
+def test_composer_lesson_id_vocab_grammar():
+    # Backend #881: tao tu/ngu phap can lesson_id bai hoc that; composer
+    # phai cho Manager chon khoa/bai tu catalog, khong tu bia/mac dinh.
+    for needle in ("needsLesson: true", 'id="mgrCourse"', 'id="mgrLesson"',
+                   "/catalog/courses", "/catalog/lessons?limit=1000",
+                   "payload.lesson_id = lessonId",
+                   "Chọn khóa và bài học cho mục này trước khi thêm vào nháp.",
+                   "Giữ bài hiện tại"):
+        assert needle in UI, needle
+    # Chi create bat buoc; update de trong = giu bai cu, xoa mem/khoi
+    # phuc khong gui lesson_id.
+    assert "action === 'create' && !lessonId" in UI
+    assert "action === 'create' || action === 'update'" in UI
+    # Ngu phap gui truong Backend nhan (usage/meaning_vi), khong gui
+    # 'meaning' la truong la bi clean_payload tu choi.
+    assert "['usage', 'Cách dùng']" in UI
+    assert "['meaning_vi', 'Nghĩa tiếng Việt']" in UI
+
+
 def test_generated_admin_carries_ui():
     for path in ("frontend/quan-tri.html", "frontend/content-only/admin.html"):
         gen = (ROOT / path).read_text(encoding="utf-8")
