@@ -31,7 +31,7 @@ def test_sse_done_terminates_stream_without_socket_close():
 
 def test_legacy_path_shows_thinking_and_lookup_line():
     body = _fn("askLegacy")
-    assert "mb-thinking" in body or "ensureThinkingPanel" in body
+    assert "mb-thinking" in body or "startThinkingPanel" in body
     assert "Đã suy nghĩ" in body or "finishThinkingPanel" in body
 
 
