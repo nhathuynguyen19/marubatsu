@@ -32,12 +32,14 @@ from app.db import get_session
 from app.services.audit import record_audit
 from app.models import User
 from app.rate_limit import (
+    AVATAR_LIMIT,
     DELETE_ACCOUNT_LIMIT,
     FORGOT_PASSWORD_LIMIT,
     LOGIN_LIMIT,
     REGISTER_LIMIT,
     RESET_PASSWORD_LIMIT,
     RESEND_VERIFICATION_LIMIT,
+    _sync_user_key,
     limiter,
 )
 from app.schemas import (
@@ -301,6 +303,7 @@ async def change_username(
 
 @router.put("/me/avatar")
 @router.post("/me/avatar")
+@limiter.limit(AVATAR_LIMIT, key_func=_sync_user_key)
 async def upload_avatar(
     request: Request,
     user: User = Depends(get_current_user),
@@ -393,12 +396,19 @@ async def upload_avatar(
 
 
 @router.delete("/me/avatar")
-async def delete_avatar(user: User = Depends(get_current_user)):
+@limiter.limit(AVATAR_LIMIT, key_func=_sync_user_key)
+async def delete_avatar(
+    request: Request, user: User = Depends(get_current_user)
+):
     """Xóa avatar: xóa object thật trên R2 rồi gỡ avatar_url.
 
     Lỗi R2 -> 503 và giữ nguyên avatar_url để thử lại (không để
     ảnh còn truy cập được trên bucket công khai mà hồ sơ đã gỡ).
     """
+    if not user.avatar_url:
+        # Audit đợt 4: chưa có avatar thì no-op idempotent,
+        # không gọi R2 liệt kê/xóa mỗi lần spam/retry.
+        return {"avatar_url": None}
     from sqlalchemy import update
 
     from app.db import AsyncSessionLocal
@@ -462,6 +472,11 @@ async def set_ranking_public(
     ranking công khai invalidate ngay để lần tải kế tiếp đúng.
     Audit trigger V32 ghi thay đổi users cùng transaction.
     """
+    # NULL = hiện công khai (chỉ False mới ẩn).
+    if (user.ranking_public is not False) == bool(body.ranking_public):
+        # Audit đợt 4: cùng giá trị là no-op — không ghi DB/audit,
+        # không bust cache xếp hạng công khai mỗi lần spam/retry.
+        return UserOut.model_validate(user)
     import sqlalchemy as sa
 
     await session.execute(

@@ -64,6 +64,8 @@ from app.repositories.protocols import (
     WordOccurrenceRepository,
     WordRepository,
 )
+from app.constants import MAX_CUSTOM_WORDS_PER_USER
+
 from .common import ServiceBase, atomic, has_format_chars
 from .errors import (
     ForbiddenError,
@@ -448,6 +450,26 @@ class DefaultWordService(ServiceBase):
             raise NotFoundError(
                 "Không có bài học này.", reason="lesson_not_found"
             )
+        if existing is None:
+            # Audit đợt 4: trần tổng custom/user (kể cả xóa mềm —
+            # dòng + tiến độ còn giữ DB). Cặp đã có dòng (kể cả
+            # xóa mềm/link) thì không tạo dòng mới nên không tính
+            # thêm; sửa từ đã có cũng không qua đây.
+            pair_row = await self._custom_words.get_by_user_pair(
+                user_id, written_form, reading, include_deleted=True
+            )
+            if pair_row is None:
+                rows = await self._custom_words.list_by_user(
+                    user_id,
+                    limit=MAX_CUSTOM_WORDS_PER_USER,
+                    include_deleted=True,
+                )
+                if len(rows) >= MAX_CUSTOM_WORDS_PER_USER:
+                    raise ValidationError(
+                        "Bạn đã đạt giới hạn "
+                        f"{MAX_CUSTOM_WORDS_PER_USER} từ tự tạo — "
+                        "xóa hẳn từ không dùng rồi thêm tiếp."
+                    )
         now = datetime.now(timezone.utc)
 
         # Q2 cache server (V10): kiểm tra trùng Kho chỉ khớp dòng Kho

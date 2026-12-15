@@ -77,3 +77,10 @@ CLIENT_REASON_CODES: frozenset[str] = frozenset(
         ErrorCode.CONFLICT,
     }
 )
+
+# Audit API spam đợt 4 (15/12/2026): trần tổng theo user chống
+# phình DB — dùng thật xa dưới trần (Kho ~3.000 từ; scope học thật
+# chỉ vài phạm vi study/grammar/writing). Xóa mềm custom vẫn tính
+# quota vì dòng + tiến độ còn giữ DB; xóa hẳn mới giải phóng.
+MAX_CUSTOM_WORDS_PER_USER = 5000
+MAX_STUDY_STATE_SCOPES_PER_USER = 50
