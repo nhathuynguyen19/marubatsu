@@ -326,6 +326,25 @@ def _clean_foundation_level(value):
     return value
 
 
+def _strip_enum(value):
+    # Enum feedback/role/level da strip o duong ghi/schema
+    # (#826/#830/#832); enum Hoc/dong bo con Literal nguyen van nen
+    # " good "/" known "/" merge " bi 422 truoc service, rieng sync
+    # mot dong thua khoang trang hong ca lo push. Chi strip hai dau:
+    # hoa thuong/khoang trang ben trong/fullwidth/sai that van loi.
+    if isinstance(value, str):
+        return value.strip()
+    return value
+
+
+def _strip_optional_enum(value):
+    # Truong tuy chon (write_mode, sync grade) toan khoang trang
+    # coi nhu khong gui -> None, nhu level kien thuc nen (#832).
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
 class FoundationIn(BaseModel):
     """Admin tạo kiến thức nền mới trong Kho (đủ trường V27)."""
 
@@ -592,12 +611,20 @@ class GradeWordIn(BaseModel):
     # Offline queue tự sinh; gửi lại cùng id không cộng điểm trùng.
     client_event_id: str | None = Field(default=None, max_length=100)
 
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: _strip_enum(v))
+    )
+
 
 class GradeCustomWordIn(BaseModel):
     custom_word_id: UUID
     grade: Literal["again", "hard", "good"]
     difficulty: float = Field(ge=1, le=10, allow_inf_nan=False)
     stability: float = Field(gt=0, le=36500, allow_inf_nan=False)
+
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: _strip_enum(v))
+    )
 
 
 class UserStudyStateOut(_Out):
@@ -638,6 +665,10 @@ class SaveStateIn(BaseModel):
 
     _checkpoint_size = field_validator("checkpoint")(
         classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
+
+    _write_mode_clean = field_validator("write_mode", mode="before")(
+        classmethod(lambda cls, v: _strip_optional_enum(v))
     )
 
 
@@ -759,6 +790,13 @@ class SyncPushProgressIn(BaseModel):
     grade: Literal["again", "hard", "good"] | None = None
     client_event_id: str | None = Field(default=None, max_length=100)
 
+    _mastery_clean = field_validator("mastery_level", mode="before")(
+        classmethod(lambda cls, v: _strip_enum(v))
+    )
+    _grade_clean = field_validator("grade", mode="before")(
+        classmethod(lambda cls, v: _strip_optional_enum(v))
+    )
+
 
 class SyncPushStateIn(BaseModel):
     """1 trạng thái học từ cache client đẩy lên (POST /sync/push).
@@ -788,6 +826,10 @@ class SyncPushStateIn(BaseModel):
 
     _checkpoint_size = field_validator("checkpoint")(
         classmethod(lambda cls, v: _check_checkpoint_size(v))
+    )
+
+    _write_mode_clean = field_validator("write_mode", mode="before")(
+        classmethod(lambda cls, v: _strip_optional_enum(v))
     )
 
 
@@ -822,6 +864,10 @@ class SyncPushIn(BaseModel):
     # tra kem progress/state/custom thay doi tu moc nay (may khac).
     # Client cu khong gui -> giu hanh vi slim cu (chi phan vua push).
     pull_since: datetime | None = None
+
+    _mode_clean = field_validator("mode", mode="before")(
+        classmethod(lambda cls, v: _strip_enum(v))
+    )
 
 
 class SyncPushSlimOut(BaseModel):
