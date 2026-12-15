@@ -54,9 +54,9 @@ def test_all_format_char_client_event_id_grades_again():
     w = seed_basic()
     w.grading._ranking = StubRecorder()
     _grade(w, w.w_akarui, ZWSP, utc(2026, 12, 14))
-    row = _grade(w, w.w_akarui, BOM, utc(2026, 12, 16))
+    row = _grade(w, w.w_akarui, BOM, utc(2026, 12, 17))
     assert row.reps == 2
-    assert row.last_marked_at == utc(2026, 12, 16)
+    assert row.last_marked_at == utc(2026, 12, 17)
 
 
 def test_clean_scope_key_format_chars():
