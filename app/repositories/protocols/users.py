@@ -92,6 +92,15 @@ class UserRepository(EntityRepository[User]):
         (đã xóa) nên bị từ chối — link chỉ dùng được một lần."""
         ...
 
+    async def list_admins_for_update(self) -> list[User]:
+        """Mọi admin chưa xóa (kể cả bị khóa), khóa dòng FOR UPDATE
+        theo thứ tự id + nạp trạng thái mới nhất. Đường làm giảm
+        số admin (xóa/hạ vai/khóa) khóa tập này trước khi kiểm
+        "còn admin khác không": hai Admin cuối chạy song song thì
+        lượt sau chờ người thắng commit rồi kiểm trên trạng thái
+        thật, không cùng qua để hệ thống còn 0 admin."""
+        ...
+
 
 class CustomWordRepository(EntityRepository[CustomWord]):
     """Từ tự tạo của mỗi user — model riêng, KHÔNG FK tới words."""

@@ -1933,8 +1933,28 @@ class DefaultAuthService(ServiceBase):
             raise AuthenticationError("Tài khoản không còn tồn tại.")
         if not await _check_password_async(password, user.password_hash):
             raise AuthenticationError("Mật khẩu không đúng.")
-        if user.role == "admin" and not await self._other_admin_exists(
-            user.id
+        # Khóa tập admin + đọc lại chính mình sau khóa: admin kia
+        # vừa tự xóa/hạ vai ở lượt song song thì kiểm admin-cuối
+        # phải thấy trạng thái người thắng, không cùng qua để hệ
+        # thống còn 0 admin.
+        admins = await self._lock_admins()
+        fresh = await self._users.get_by_id(
+            user_id, include_deleted=True, include_inactive=True,
+            for_update=True,
+        )
+        if fresh is None:
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if fresh.is_deleted:
+            raise ValidationError("Tài khoản này đã bị xóa.")
+        if fresh.is_activated is False:
+            raise AuthenticationError("Tài khoản không còn tồn tại.")
+        if fresh.password_hash != user.password_hash and not (
+            await _check_password_async(password, fresh.password_hash)
+        ):
+            raise AuthenticationError("Mật khẩu không đúng.")
+        user = fresh
+        if user.role == "admin" and not self._has_other_admin(
+            admins, user.id
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         # Ảnh avatar trên R2 (ngoài DB): xóa SAU khi mật khẩu +
@@ -2081,9 +2101,25 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError(
                 "Admin không được tự xóa tài khoản của chính mình."
             )
-        if (
-            target.role == "admin"
-            and not await self._other_admin_exists(target.id)
+        # Khóa tập admin + đọc lại actor/target sau khóa rồi kiểm
+        # lại: lượt song song vừa xóa/hạ admin kia thì không xóa
+        # nốt admin cuối, actor vừa bị hạ vai thì không còn quyền.
+        admins = await self._lock_admins()
+        admin = await self._require_admin(admin_id, for_update=True)
+        target = await self._users.get_by_id(
+            user_id, include_deleted=True, include_inactive=True,
+            for_update=True,
+        )
+        if target is None:
+            raise NotFoundError("Không tìm thấy tài khoản.")
+        if target.is_deleted:
+            raise ValidationError("Tài khoản này đã bị xóa.")
+        if target.id == admin.id:
+            raise ForbiddenError(
+                "Admin không được tự xóa tài khoản của chính mình."
+            )
+        if target.role == "admin" and not self._has_other_admin(
+            admins, target.id
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         # Phần 2 §3.7: xóa mềm tài khoản — is_deleted + khóa, từ tự
@@ -2116,9 +2152,11 @@ class DefaultAuthService(ServiceBase):
         user_cache.invalidate(target.id)
         return target
 
-    async def _require_admin(self, admin_id: UUID) -> User:
+    async def _require_admin(
+        self, admin_id: UUID, *, for_update: bool = False
+    ) -> User:
         admin = await self._users.get_by_id(
-            admin_id, include_inactive=True
+            admin_id, include_inactive=True, for_update=for_update
         )
         if admin is None:
             raise NotFoundError("Không tìm thấy tài khoản.")
@@ -2126,15 +2164,20 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError("Chỉ admin mới được làm việc này.")
         return admin
 
-    async def _other_admin_exists(self, exclude_id: UUID) -> bool:
-        admins = [
-            u
-            for u in await self._users.list(
-                limit=1000, include_inactive=True
-            )
-            if u.role == "admin" and u.id != exclude_id
-        ]
-        return len(admins) > 0
+    async def _lock_admins(self) -> list[User]:
+        """Khóa mọi dòng admin trước khi kiểm admin-cuối.
+
+        Kiểm trên bản chụp không khóa thì hai Admin cuối chạy
+        song song (hạ vai/xóa/khóa lẫn nhau, cùng tự xóa) đều
+        thấy còn admin kia và cùng qua — còn 0 admin. Khóa tập
+        admin tuần tự hóa các lượt; lượt sau kiểm trên trạng thái
+        người thắng đã commit.
+        """
+        return await self._users.list_admins_for_update()
+
+    @staticmethod
+    def _has_other_admin(admins: list[User], exclude_id: UUID) -> bool:
+        return any(u.id != exclude_id for u in admins)
 
     async def list_users(
         self,
@@ -2167,10 +2210,25 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError(
                 "Admin không được tự hạ vai trò của chính mình."
             )
+        # Khóa tập admin + đọc lại actor/target sau khóa rồi kiểm
+        # lại: hai Admin cuối hạ vai lẫn nhau song song thì lượt
+        # sau thấy mình đã bị hạ / target là admin cuối và bị
+        # chặn, không cùng qua để còn 0 admin.
+        admins = await self._lock_admins()
+        admin = await self._require_admin(admin_id, for_update=True)
+        target = await self._users.get_by_id(
+            user_id, include_inactive=True, for_update=True
+        )
+        if target is None:
+            raise NotFoundError("Không tìm thấy tài khoản.")
+        if target.id == admin.id:
+            raise ForbiddenError(
+                "Admin không được tự hạ vai trò của chính mình."
+            )
         if (
             role != "admin"
             and target.role == "admin"
-            and not await self._other_admin_exists(target.id)
+            and not self._has_other_admin(admins, target.id)
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.role = role
@@ -2206,10 +2264,24 @@ class DefaultAuthService(ServiceBase):
             raise ForbiddenError(
                 "Admin không được tự khóa tài khoản của chính mình."
             )
+        # Khóa tập admin + đọc lại actor/target sau khóa rồi kiểm
+        # lại như hạ vai: không khóa nốt admin cuối ở lượt song
+        # song, actor vừa bị hạ vai thì không còn quyền.
+        admins = await self._lock_admins()
+        admin = await self._require_admin(admin_id, for_update=True)
+        target = await self._users.get_by_id(
+            user_id, include_inactive=True, for_update=True
+        )
+        if target is None:
+            raise NotFoundError("Không tìm thấy tài khoản.")
+        if target.id == admin.id:
+            raise ForbiddenError(
+                "Admin không được tự khóa tài khoản của chính mình."
+            )
         if (
             not is_activated
             and target.role == "admin"
-            and not await self._other_admin_exists(target.id)
+            and not self._has_other_admin(admins, target.id)
         ):
             raise ForbiddenError("Luôn phải còn ít nhất 1 admin.")
         target.is_activated = is_activated

@@ -1596,6 +1596,13 @@ class FakeUserRepository(FakeEntityRepository[User]):
                 return row
         return None
 
+    async def list_admins_for_update(self) -> list[User]:
+        return sorted(
+            (r for r in self._rows()
+             if r.role == "admin" and not r.is_deleted),
+            key=lambda r: str(r.id),
+        )
+
     async def hard_delete(self, entity: User) -> None:
         """Xóa hẳn user + các dòng FK đi theo — giống FK của Postgres:
         ``user_consents`` + ``refresh_tokens`` ON DELETE CASCADE,

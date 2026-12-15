@@ -204,6 +204,19 @@ class PostgresUserRepository(
             )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def list_admins_for_update(self) -> list[User]:
+        # Khóa mọi dòng admin theo thứ tự id (tránh deadlock giữa
+        # các lượt cùng khóa tập này) + populate_existing nạp
+        # trạng thái người thắng đã commit vào object trong session.
+        stmt = (
+            select(User)
+            .where(User.role == "admin", User.is_deleted.is_(False))
+            .order_by(User.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
 
 class PostgresCustomWordRepository(
     PostgresEntityRepository[CustomWord], CustomWordRepository
