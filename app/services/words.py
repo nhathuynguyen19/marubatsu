@@ -95,6 +95,18 @@ def _validate_word_pair(written_form: str, reading: str) -> None:
         )
 
 
+def _validate_meaning(meaning: str | None) -> None:
+    # Nghia chua Cf (zero-width/BOM/bidi) thi nghia toan Cf qua
+    # kiem trong hien the trong, bidi dao chieu hien thi nghia
+    # tren the hoc/tra cuu. Chan truoc moi mutation, khong tu sua
+    # duong truc tiep (sync thi loai Cf, xem sync.py).
+    if meaning and has_format_chars(meaning):
+        raise ValidationError(
+            "Nghĩa không được chứa ký tự định dạng vô hình.",
+            reason="meaning_format_chars",
+        )
+
+
 @dataclass
 class CustomWordDuplicateInfo:
     """Thông tin hộp chọn trùng custom (Đ16): hiện cả bản cũ + mới."""
@@ -430,6 +442,7 @@ class DefaultWordService(ServiceBase):
             "NFC", (meaning or "").strip()
         ) or None
         _validate_word_pair(written_form, reading)
+        _validate_meaning(meaning)
         lesson = await self._lessons.get_by_id(lesson_id)
         if lesson is None:
             raise NotFoundError(
@@ -785,6 +798,7 @@ class DefaultWordService(ServiceBase):
             "NFC", (meaning or "").strip()
         ) or None
         _validate_word_pair(written_form, reading)
+        _validate_meaning(meaning)
         word = await self._words.get_by_id(word_id)
         if word is None:
             raise NotFoundError(
