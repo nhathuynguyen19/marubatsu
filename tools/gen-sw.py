@@ -61,6 +61,9 @@ shell_deferred = [
     'content-only/kanji.html', 'content-only/ranking.html',
     'content-only/add-words.html', 'content-only/kana.html', 'content-only/chatbot.html',
     'content-only/admin.html', 'content-only/profile.html',
+    'assets/img/icon-marubatsu-192.png',
+    'assets/img/icon-marubatsu-512.png',
+    'assets/img/icon-marubatsu-maskable-512.png',
     'assets/img/chatbot-mascot-idle.gif',
     'assets/img/chatbot-mascot-idle-front.png',
     'assets/img/chatbot-mascot-working.gif',
@@ -510,7 +513,8 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
 
   // Manifest + version luon di thang mang (khong qua cache cua SW).
-  if (url.pathname === '/__manifest' || url.pathname === '/__version') return;
+  if (url.pathname === '/__manifest' || url.pathname === '/__version' ||
+      url.pathname === '/manifest.webmanifest') return;
 
   // API xac thuc: KHONG cache (trang thai theo tai khoan — role, xac minh,
   // danh sach admin thay doi theo DB; tra ban cu gay sai quyen). De trinh
