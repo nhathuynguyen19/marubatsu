@@ -166,6 +166,8 @@ async def push_progress(
                 ever_known=item.ever_known,
                 grade=item.grade,
                 client_event_id=item.client_event_id,
+                graded_at=item.graded_at,
+                source=item.source,
             )
             for item in body.progress
         ],

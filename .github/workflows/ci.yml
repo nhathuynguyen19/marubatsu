@@ -39,6 +39,7 @@ jobs:
           tests/test_ranking_alert.py
           tests/test_ranking_hide.py
           tests/test_sync_push.py tests/test_grade_history_keep_all.py
+          tests/test_known_repeat_before_due.py
           tests/test_chatbot_arch.py tests/test_chatbot_always_answer_hotfix.py
           tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py tests/test_due_fsrs_unified_regression.py tests/test_unknown_due_grade_label_regression.py tests/test_half_due_grade_label_regression.py
           tests/test_chatbot_local_rag.py
@@ -85,6 +86,7 @@ jobs:
           tests/test_search_unicode_regression.py
           tests/test_sync_full_cache_version.py
           tests/test_lookup_mini_modal_curve_regression.py
+          tests/test_known_repeat_before_due_fsrs_regression.py
           tests/test_study_reload_graded_return.py
           tests/test_study_request_dedupe_362_regression.py
           tests/test_progress_stats_order_regression.py

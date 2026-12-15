@@ -36,7 +36,13 @@ from app.repositories.protocols import (
     LearningProgressRepository,
     WordRepository,
 )
-from .common import GRADES, Grade, MasteryLevel, ServiceBase
+from .common import (
+    GRADES,
+    Grade,
+    MasteryLevel,
+    ServiceBase,
+    is_known_repeat_before_due,
+)
 from .ranking import RankingRecorder
 from .ranking_cache import invalidate_ranking_cache
 from .errors import (
@@ -316,9 +322,29 @@ class DefaultGradingService(ServiceBase):
                 and existing.stability is not None else None
             )
             prev_reps = existing.reps if existing is not None else 0
-            mastery, reps, ever_known = self._transition(
-                existing=existing, grade=grade
+            # BUG 'mikka' 13:21 15/12/2026: Thuộc lặp trước hạn không
+            # phải ôn đến hạn thật — giữ nguyên reps/difficulty/
+            # stability/last_marked_at (không kéo dài lịch ôn), lịch
+            # sử vẫn ghi dòng before == after, ranking không cộng.
+            repeat_before_due = existing is not None and (
+                is_known_repeat_before_due(
+                    mastery_level=existing.mastery_level,
+                    last_marked_at=existing.last_marked_at,
+                    stability=existing.stability,
+                    grade=grade,
+                    at=marked_at,
+                )
             )
+            if repeat_before_due:
+                mastery = existing.mastery_level
+                reps = existing.reps
+                ever_known = existing.ever_known
+                difficulty = prev_difficulty
+                stability = prev_stability
+            else:
+                mastery, reps, ever_known = self._transition(
+                    existing=existing, grade=grade
+                )
             if existing is None:
                 row = LearningProgress(
                     user_id=user_id,
@@ -335,7 +361,8 @@ class DefaultGradingService(ServiceBase):
                 row = await self._progress.add(row)
             else:
                 existing.mastery_level = mastery
-                existing.last_marked_at = marked_at
+                if not repeat_before_due:
+                    existing.last_marked_at = marked_at
                 existing.reps = reps
                 existing.difficulty = difficulty
                 existing.stability = stability
@@ -366,7 +393,11 @@ class DefaultGradingService(ServiceBase):
                 ))
             # Ranking: chỉ từ Kho đang hiện, cùng transaction.
             # Custom 0 điểm; sync không đi qua đây nên không sinh điểm.
-            if word_id is not None and not word_deleted:
+            if (
+                word_id is not None
+                and not word_deleted
+                and not repeat_before_due
+            ):
                 if self._ranking is None:
                     # Cảnh báo mất điểm âm thầm như đường sync:
                     # đủ điều kiện mà recorder thiếu (wiring lỗi).

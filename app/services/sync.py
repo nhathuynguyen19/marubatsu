@@ -93,7 +93,7 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic
+from .common import ServiceBase, atomic, is_known_repeat_before_due
 from .errors import ValidationError
 
 _log = logging.getLogger("marubatsu.sync")
@@ -178,6 +178,10 @@ class ProgressPushItem:
     ever_known: bool = False
     grade: str | None = None
     client_event_id: str | None = None
+    # Mốc chấm thật khi last_marked_at bị giữ nguyên (Thuộc lặp
+    # trước hạn): lịch sử ghi graded_at, lịch ôn giữ mốc cũ.
+    graded_at: datetime | None = None
+    source: str | None = None
 
 
 @dataclass
@@ -803,12 +807,28 @@ class DefaultSyncService(ServiceBase):
                     continue
             key = (item.word_id, item.custom_word_id)
             existing = by_target.get(key)
+            # BUG 'mikka' 13:21 15/12/2026: bản sync Thuộc lặp trước
+            # hạn (stability phình same-day, last_marked_at dời) không
+            # được ghi đè lịch ôn server; lịch sử vẫn ghi, ranking 0.
+            repeat_before_due = (
+                existing is not None
+                and item.mastery_level == "known"
+                and item.grade == "good"
+                and is_known_repeat_before_due(
+                    mastery_level=existing.mastery_level,
+                    last_marked_at=existing.last_marked_at,
+                    stability=existing.stability,
+                    grade="good",
+                    at=item.graded_at or item.last_marked_at,
+                )
+            )
             # Sự kiện chấm hàng đợi local: chỉ tính điểm khi bản
             # client mới hơn bản server (hoặc dòng mới), từ Kho đang
             # hiện, có client_event_id để dedupe gửi lại. Sync
             # thường không grade/event -> 0 điểm như cũ; custom 0.
             if (
-                item.word_id is not None
+                not repeat_before_due
+                and item.word_id is not None
                 and item.grade in ("again", "hard", "good")
                 and item.client_event_id
                 and not getattr(word_by_id.get(item.word_id),
@@ -870,7 +890,13 @@ class DefaultSyncService(ServiceBase):
                         > existing.last_marked_at
                         else None
                     ),
-                    difficulty_after=item.difficulty,
+                    difficulty_after=(
+                        float(existing.difficulty)
+                        if repeat_before_due
+                        and existing is not None
+                        and existing.difficulty is not None
+                        else item.difficulty
+                    ),
                     stability_before=(
                         float(existing.stability)
                         if existing is not None
@@ -879,7 +905,13 @@ class DefaultSyncService(ServiceBase):
                         > existing.last_marked_at
                         else None
                     ),
-                    stability_after=item.stability,
+                    stability_after=(
+                        float(existing.stability)
+                        if repeat_before_due
+                        and existing is not None
+                        and existing.stability is not None
+                        else item.stability
+                    ),
                     reps_before=(
                         existing.reps
                         if existing is not None
@@ -887,10 +919,14 @@ class DefaultSyncService(ServiceBase):
                         > existing.last_marked_at
                         else None
                     ),
-                    reps_after=item.reps,
+                    reps_after=(
+                        existing.reps
+                        if repeat_before_due and existing is not None
+                        else item.reps
+                    ),
                     source=getattr(item, "source", None) or "sync",
                     client_event_id=item.client_event_id,
-                    graded_at=item.last_marked_at,
+                    graded_at=item.graded_at or item.last_marked_at,
                 ))
             if existing is None:
                 row = LearningProgress(
@@ -909,7 +945,13 @@ class DefaultSyncService(ServiceBase):
                 new_rows.append(row)
                 new_keys.add(key)
                 continue
-            if mode == "merge":
+            if repeat_before_due:
+                # Giữ nguyên dòng server (lịch ôn không kéo dài);
+                # ever_known OR vẫn đúng vì đã known.
+                existing.ever_known = (
+                    item.ever_known or existing.ever_known
+                )
+            elif mode == "merge":
                 # Q4 (§6.4.1) gộp theo trường, chỉ cho đồng bộ lúc
                 # đăng nhập qua modal: bên mới nhất theo
                 # last_marked_at (bằng mốc DB thắng) cho mastery/
