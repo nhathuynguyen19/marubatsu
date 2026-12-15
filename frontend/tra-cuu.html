@@ -489,7 +489,7 @@
 </div>
 
 <script src="assets/search.6e4edc983b38.js"></script>
-<script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
+<script src="assets/fsrs-grade.34f6d24de8df.js" defer></script>
 <script src="assets/speak.e8d84129ee9a.js"></script>
 <script>
 (function(){
@@ -1413,6 +1413,7 @@
     document.getElementById('miniToast').classList.add('hidden');
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
       b.setAttribute('aria-pressed', 'false');
+      b.disabled = false; /* miniGradeLock: mở modal mới chấm lại được */
     });
     miniModal.classList.remove('hidden');
     miniModal.classList.add('flex');
@@ -1499,7 +1500,13 @@
     miniWord.grade = entry.grade;
     miniFlipped = true;
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
-      b.setAttribute('aria-pressed', String(b.dataset.miniGrade === gradeLabel));
+      var pressed = b.dataset.miniGrade === gradeLabel;
+      b.setAttribute('aria-pressed', String(pressed));
+      /* miniGradeLock (Chủ tịch 22:09 15/12/2026): khóa nút vừa chấm
+       * trong phiên modal này — spam cùng nút không sinh sự kiện/
+       * FSRS mới; đổi mức khác vẫn bấm được, backend vẫn là chốt
+       * lặp cùng mức trước hạn nếu gọi API/sync trực tiếp. */
+      b.disabled = pressed;
     });
     var toast = document.getElementById('miniToast');
     var repsMsg = entry.mastery_level === 'forgotten'
@@ -1507,7 +1514,7 @@
       : (before && entry.reps > (before.reps || 0)
           ? 'Lượt thuộc +1 → ' + entry.reps + '.'
           : 'Lượt thuộc giữ nguyên ' + entry.reps +
-            (entry.schedule_unchanged ? ', lịch ôn không kéo dài.' : '.'));
+            (entry.schedule_unchanged ? ', chưa đến hạn, lịch không đổi.' : '.'));
     toast.innerHTML = '✓ Đã ghi tiến độ: <b>' +
       miniStatusOf(entry).label + '</b>. ' + repsMsg +
       ' Đóng modal sẽ về đúng dòng, nhãn trạng thái đã đổi theo.';

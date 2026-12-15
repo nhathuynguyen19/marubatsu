@@ -86,18 +86,32 @@ def fsrs_retrievability(stability, elapsed_days) -> float:
     return (1 + (19 / 81) * t / s) ** -0.5
 
 
-def is_known_repeat_before_due(
+# Lặp cùng mức chấm khi trạng thái đã ở mức đích của nút đó:
+# known+Thuộc, forgotten/unknown+Quên/Chưa thuộc, half+50-50.
+_REPEAT_MASTERY_BY_GRADE = {
+    "good": ("known",),
+    "again": ("forgotten", "unknown"),
+    "hard": ("half",),
+}
+
+
+def is_repeat_grade_before_due(
     *, mastery_level, last_marked_at, stability, grade, at
 ) -> bool:
-    """Chấm Thuộc lặp khi đã known và chưa tới hạn ôn FSRS.
+    """Spam lặp cùng mức chấm khi chưa tới hạn ôn FSRS.
 
-    BUG 13:21 15/12/2026 ('mikka'): Thuộc lại nhiều lần cùng buổi
-    nhân stability same-day ~1,408 lần/lần và dời last_marked_at,
-    kéo dài lịch ôn giả. Lần lặp trước hạn không phải ôn đến hạn
-    thật: không cộng reps/stability, không dời mốc, không ranking.
-    Thiếu last_marked_at/stability thì không chứng minh được chưa
-    đến hạn -> coi như đến hạn (giữ hành vi cũ)."""
-    if grade != "good" or mastery_level != "known":
+    BUG 13:21 15/12/2026 ('mikka'): Thuộc lặp cùng buổi nhân
+    stability same-day và dời last_marked_at, kéo dài lịch giả.
+    BUG 22:09 15/12/2026: Quên rồi chưa đến hạn bấm Quên nữa cũng
+    cộng dồn difficulty/stability sai; tương tự Chưa thuộc/50-50
+    spam. Lặp cùng mức trước hạn không phải ôn/học lại thật:
+    không đổi reps/difficulty/stability/last_marked_at, không
+    ranking; lịch sử vẫn ghi before == after. Đổi mức thật
+    (known->Quên lần đầu, forgotten->Thuộc, unknown->50-50/Thuộc,
+    half->Thuộc/Chưa thuộc) không bị chặn. Thiếu
+    last_marked_at/stability thì không chứng minh được chưa đến
+    hạn -> coi như đến hạn (giữ hành vi cũ)."""
+    if mastery_level not in _REPEAT_MASTERY_BY_GRADE.get(grade, ()):
         return False
     if last_marked_at is None or at is None or stability is None:
         return False
@@ -119,6 +133,19 @@ def strip_format_chars(value: str) -> str:
     duong ghi noi dung tu thi chan han thay vi tu sua."""
     return "".join(
         ch for ch in value if unicodedata.category(ch) != "Cf"
+    )
+
+
+def is_known_repeat_before_due(
+    *, mastery_level, last_marked_at, stability, grade, at
+) -> bool:
+    """Tên cũ của guard Thuộc lặp; giữ cho đường gọi/test cũ."""
+    return grade == "good" and is_repeat_grade_before_due(
+        mastery_level=mastery_level,
+        last_marked_at=last_marked_at,
+        stability=stability,
+        grade=grade,
+        at=at,
     )
 
 
