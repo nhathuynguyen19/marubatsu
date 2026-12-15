@@ -4291,8 +4291,6 @@
     if (run.thinking && !run.finalRendered) run.thinking.textContent = '';
     hideAnswerBubble(run);
   }
-<<<<<<<< HEAD:frontend/assets/chatbot.53efb35c6ccb.js
-========
   /* Dua luong stream thinking that vao body drop Suy nghi theo
    * tung delta (Chu tich 22:29): textContent thuan, khong HTML,
    * tran hien thi de reasoning dai khong lam nang DOM. */
@@ -4324,7 +4322,6 @@
     });
     return drop;
   }
->>>>>>>> e00e06cd (Chatbot: dua stream thinking that vao drop Suy nghi, bo nhan cong cu (#928)):frontend/assets/chatbot.78a3db0249ce.js
   /* Moi tool thuc thi mot side drop rieng: summary la nhan tool
    * + so ket qua, body mo rong chua truy van/chi tiet. */
   function appendToolDrop(run, label, bodyText) {
