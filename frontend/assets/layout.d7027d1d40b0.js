@@ -660,45 +660,106 @@
     var studyTabBtn = document.querySelector('nav.fixed.bottom-0 #studyTabBtn');
     var studySubMenu = document.getElementById('studySubMenu');
     if (studyTabBtn && studySubMenu) {
+      function studyPopupItems() {
+        return Array.prototype.slice.call(
+          studySubMenu.querySelectorAll('a[href]:not([aria-disabled="true"])'));
+      }
+      function focusStudyPopupItem(index) {
+        var items = studyPopupItems();
+        if (!items.length) return;
+        var i = ((index % items.length) + items.length) % items.length;
+        items[i].focus();
+      }
+      function openStudyPopup() {
+        studySubMenu.classList.remove('hidden');
+        studyTabBtn.setAttribute('aria-expanded', 'true');
+      }
+      function closeStudyPopup(returnFocus) {
+        if (studySubMenu.classList.contains('hidden')) return;
+        studySubMenu.classList.add('hidden');
+        studyTabBtn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) studyTabBtn.focus();
+      }
       studyTabBtn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
         /* Chuot that: hover da mo popup khi di chuot qua nut, nen bam nut
          * khong bat/tat nua (bam sau hover se dong ngay lap tuc). Chi bam
-         * (cam ung) moi bat/tat popup. */
-        if (hasRealMouse) return;
-        var hidden = studySubMenu.classList.toggle('hidden');
-        studyTabBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+         * (cam ung, detail>0) moi bat/tat popup; Enter/Space ban phim sinh
+         * click detail=0 nen van mo/dong duoc ke ca khi da co chuot that. */
+        if (hasRealMouse && e.detail > 0) return;
+        if (studySubMenu.classList.contains('hidden')) openStudyPopup();
+        else closeStudyPopup(false);
+      });
+      /* Ban phim theo mau menu: mui ten xuong mo + vao muc dau, mui ten
+       * len mo + vao muc cuoi; trong popup mui ten/Home/End di chuyen,
+       * Escape dong va tra focus ve nut Hoc, Tab dong de focus di tiep. */
+      studyTabBtn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        openStudyPopup();
+        focusStudyPopupItem(e.key === 'ArrowDown' ? 0 : -1);
+      });
+      studySubMenu.addEventListener('keydown', function (e) {
+        var items = studyPopupItems();
+        var idx = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeStudyPopup(true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusStudyPopupItem(idx + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusStudyPopupItem(idx - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          focusStudyPopupItem(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          focusStudyPopupItem(-1);
+        } else if (e.key === 'Tab') {
+          closeStudyPopup(false);
+        }
+      });
+      studySubMenu.addEventListener('focusout', function (e) {
+        if (e.relatedTarget &&
+            (studySubMenu.contains(e.relatedTarget) ||
+             studyTabBtn.contains(e.relatedTarget))) return;
+        closeStudyPopup(false);
       });
       studySubMenu.addEventListener('click', function (e) {
         var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (link) {
-          studySubMenu.classList.add('hidden');
-          studyTabBtn.setAttribute('aria-expanded', 'false');
-        }
+        if (link) closeStudyPopup(false);
       });
       document.addEventListener('click', function (e) {
         if (studySubMenu.classList.contains('hidden')) return;
         if (studySubMenu.contains(e.target) || studyTabBtn.contains(e.target)) return;
-        studySubMenu.classList.add('hidden');
-        studyTabBtn.setAttribute('aria-expanded', 'false');
+        closeStudyPopup(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !studySubMenu.classList.contains('hidden')) {
+          closeStudyPopup(true);
+        }
       });
       /* Chuot: di chuot qua nut Hoc o tab bar thi mo popup (khong can bam).
        * Roi chuot khoi ca nut + popup thi dong (doi 150ms de chuot kip di
        * qua khoang cach giua nut va popup). Chi khi dung chuot that — ke ca
-       * F12 gia lap man nho. Cam ung van bam de mo nhu cu. */
+       * F12 gia lap man nho. Cam ung van bam de mo nhu cu. Khong dong khi
+       * focus ban phim dang o trong popup. */
       onRealMouse(function () {
         var popupTimer = null;
         var openPopup = function () {
           if (popupTimer) { clearTimeout(popupTimer); popupTimer = null; }
-          studySubMenu.classList.remove('hidden');
-          studyTabBtn.setAttribute('aria-expanded', 'true');
+          openStudyPopup();
         };
         var closePopupSoon = function () {
           if (popupTimer) clearTimeout(popupTimer);
           popupTimer = setTimeout(function () {
-            studySubMenu.classList.add('hidden');
-            studyTabBtn.setAttribute('aria-expanded', 'false');
+            if (!studySubMenu.contains(document.activeElement)) {
+              closeStudyPopup(false);
+            }
             popupTimer = null;
           }, 150);
         };

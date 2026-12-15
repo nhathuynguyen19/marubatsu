@@ -96,5 +96,8 @@ def test_hover_focus_touch_paths_present():
     assert "studyGroupEl.addEventListener('focusout'" in LAYOUT_JS
     # Cham mobile: tap tab Hoc bat/tat popup (chuot that thi hover mo).
     assert "studyTabBtn.addEventListener('click'" in LAYOUT_JS
-    assert "studySubMenu.classList.toggle('hidden')" in LAYOUT_JS
-    assert "if (hasRealMouse) return;" in LAYOUT_JS
+    # Bat/tat qua helper open/closeStudyPopup (giu aria-expanded + tra focus);
+    # Enter/Space ban phim (detail=0) khong bi hover chuot that chan.
+    assert "function openStudyPopup()" in LAYOUT_JS
+    assert "function closeStudyPopup(returnFocus)" in LAYOUT_JS
+    assert "if (hasRealMouse && e.detail > 0) return;" in LAYOUT_JS

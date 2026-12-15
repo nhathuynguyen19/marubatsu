@@ -936,7 +936,7 @@
           var menu = document.getElementById('avatarMenu');
           if (menu) menu.classList.add('hidden');
           var btn = document.getElementById('avatarBtn');
-          if (btn) btn.setAttribute('aria-expanded', 'false');
+          if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
           if (typeof window.MarubatsuOpenFeedback === 'function') window.MarubatsuOpenFeedback();
         });
       }
@@ -1002,10 +1002,21 @@
         });
       }
       if (!btn || !menu) return;
-      function closeMenu() {
+      function closeMenu(returnFocus) {
         if (logoutBusy) return;
         menu.classList.add('hidden');
         btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+      function avatarMenuItems() {
+        return Array.prototype.slice.call(menu.querySelectorAll(
+          '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'));
+      }
+      function focusAvatarMenuItem(index) {
+        var items = avatarMenuItems();
+        if (!items.length) return;
+        var i = ((index % items.length) + items.length) % items.length;
+        items[i].focus();
       }
       /* Click trong iframe cua tab-shell khong noi len document goc
          (iframe chi chuyen tiep click tren link tab) nen phai gan
@@ -1038,7 +1049,44 @@
       });
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
+        if (menu.classList.contains('hidden')) openMenu(); else closeMenu(false);
+      });
+      /* Ban phim theo mau menu: mui ten xuong/len mo menu va vao muc
+       * dau/cuoi; trong menu mui ten/Home/End di chuyen, Escape dong va
+       * tra focus ve avatar, Tab dong de focus di tiep ra ngoai. */
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        openMenu();
+        focusAvatarMenuItem(e.key === 'ArrowDown' ? 0 : -1);
+      });
+      menu.addEventListener('keydown', function (e) {
+        var items = avatarMenuItems();
+        var idx = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeMenu(true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusAvatarMenuItem(idx + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusAvatarMenuItem(idx - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          focusAvatarMenuItem(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          focusAvatarMenuItem(-1);
+        } else if (e.key === 'Tab') {
+          closeMenu(false);
+        }
+      });
+      menu.addEventListener('focusout', function (e) {
+        if (e.relatedTarget &&
+            (menu.contains(e.relatedTarget) || btn.contains(e.relatedTarget))) return;
+        closeMenu(false);
       });
       /* Capture phase: chay TRUOC stopPropagation() cua cac nut tren trang
          (vd nut loc cua Tra cuu) nen bam ra ngoai luon dong duoc menu. */
@@ -1048,7 +1096,7 @@
         closeMenu();
       }, true);
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu();
+        if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu(true);
       });
       if (syncBtn) {
         syncBtn.addEventListener('click', function () {
@@ -1135,18 +1183,18 @@
          de vao nhu truoc). Nut Sync goi MarubatsuStudySync.pushNow
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
-        '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
+        '<button type="button" id="avatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="avatarMenu" aria-label="Mở menu tài khoản" title="' +
         esc(user.name || (user.username ? '@' + user.username : '')) +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
-        '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
-        '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
-        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
+        '<div id="avatarMenu" role="menu" aria-label="Menu tài khoản" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
+        '<a href="/profile" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
+        '<button type="button" id="syncBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50" style="min-height:44px">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="feedbackMenuBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
-        '<button type="button" id="logoutBtn" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
+        '<button type="button" id="feedbackMenuBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
+        '<button type="button" id="logoutBtn" role="menuitem" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait" style="min-height:44px">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
         '<p id="logoutStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400" aria-live="polite"></p>' +
         '</div></div>';
       wireAvatarMenu();
