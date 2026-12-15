@@ -57,6 +57,7 @@ import logging
 import re
 import secrets
 import smtplib
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -256,7 +257,12 @@ def _validate_password(password: str) -> None:
 
 
 def _normalize_email(email: str) -> str:
-    return email.strip().lower()
+    # NFC nhu cac khoa tra cuu/ghi khac (#811/#812/#814): cot
+    # users.email unique va get_by_email so khop nguyen van, nen
+    # email co dau dang NFD va NFC phai ve cung mot khoa, neu
+    # khong dang ky mot dang/dang nhap dang kia khong khop va hai
+    # dang tao duoc hai tai khoan trung email nhin thay.
+    return unicodedata.normalize("NFC", email.strip()).lower()
 
 
 def _validate_email(email: str) -> None:
@@ -1131,8 +1137,11 @@ class DefaultAuthService(ServiceBase):
         now: datetime | None = None,
     ) -> LoginResult:
         ts = _now(now)
-        identifier = email.strip().lower()
-        email = _normalize_email(email)
+        # Khoa dem lan dang nhap sai dung cung dang chuan hoa NFC
+        # nhu email, neu khong luan phien NFD/NFC tach hai khoa dem
+        # va ne duoc khoa tam. Username ASCII khong doi.
+        identifier = _normalize_email(email)
+        email = identifier
         if self._attempts.is_locked(identifier, ts):
             raise AccountLockedError(
                 "Đăng nhập bị khóa tạm thời sau nhiều lần sai — "
