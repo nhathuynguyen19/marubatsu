@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Protocol
 from uuid import UUID, uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -1178,8 +1179,45 @@ class DefaultCatalogService(ServiceBase):
             return prev + timedelta(milliseconds=1)
         return now
 
+    async def _foundation_race_safe(self, factory):
+        """Chạy ghi kiến thức nền, thua race slug thì chạy lại 1 lần.
+
+        Slug có unique index một phần; hai Admin/bấm đúp cùng tạo
+        một slug (hoặc sửa sang slug người khác vừa lấy) đều qua
+        kiểm trước, insert/update thua race ném IntegrityError thô
+        -> 500 (cùng lớp bug race #943-#950, 16/12/2026). Người
+        thắng đã commit mới gây được lỗi unique, nên rollback rồi
+        chạy lại đúng một lần: dedupe trùng hệt trả dòng người
+        thắng idempotent, slug trùng nội dung khác bị
+        _check_foundation_slug chặn ValidationError như đường
+        thường. Savepoint caller (manager_defer_commit) không
+        rollback toàn cục, ném lại để caller quyết. Lần hai vẫn
+        IntegrityError thì ném tiếp, không lặp vô hạn.
+        """
+        try:
+            return await factory()
+        except IntegrityError:
+            defer = bool(
+                getattr(self._session, "info", {}).get(
+                    "manager_defer_commit"
+                )
+            )
+            if defer:
+                raise
+            await self._rollback()
+            return await factory()
+
     @atomic
     async def create_foundation(
+        self, *, is_admin: bool = False, **fields
+    ) -> GrammarFoundation:
+        return await self._foundation_race_safe(
+            lambda: self._create_foundation_once(
+                is_admin=is_admin, **dict(fields)
+            )
+        )
+
+    async def _create_foundation_once(
         self, *, is_admin: bool = False, **fields
     ) -> GrammarFoundation:
         if not is_admin:
@@ -1243,6 +1281,21 @@ class DefaultCatalogService(ServiceBase):
         is_admin: bool = False,
         **fields,
     ) -> GrammarFoundation:
+        return await self._foundation_race_safe(
+            lambda: self._update_foundation_once(
+                foundation_id=foundation_id,
+                is_admin=is_admin,
+                **dict(fields),
+            )
+        )
+
+    async def _update_foundation_once(
+        self,
+        *,
+        foundation_id: UUID,
+        is_admin: bool = False,
+        **fields,
+    ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới sửa được kiến thức nền")
         row = await self._foundations.get_by_id(
@@ -1279,10 +1332,22 @@ class DefaultCatalogService(ServiceBase):
             await self._check_foundation_slug(
                 fields["slug"], exclude_id=foundation_id
             )
+        snapshot = {
+            key: getattr(row, key, None) for key in effective
+        }
+        snapshot["edited_at"] = row.edited_at
         for key, value in effective.items():
             setattr(row, key, value)
         row.edited_at = self._next_edited_at(row.edited_at)
-        await self._foundations.update(row)
+        try:
+            await self._foundations.update(row)
+        except IntegrityError:
+            # Rollback DB thật expire object, nhưng khôi phục tường
+            # minh để lần chạy lại thấy giá trị cũ và kiểm slug
+            # lại từ đầu thay vì tưởng PATCH cùng giá trị no-op.
+            for key, value in snapshot.items():
+                setattr(row, key, value)
+            raise
         return row
 
     @atomic
