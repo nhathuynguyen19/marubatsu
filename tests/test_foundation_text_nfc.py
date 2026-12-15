@@ -6,8 +6,7 @@ hợp), không gửi group_name nên group mặc định lấy topic; rồi sử
 bằng dạng NFD khác. Trước sửa các trường này mới strip nên ghi NFD
 nguyên văn, group mặc định cũng NFD lệch nhóm NFC (#817). Sau sửa
 NFC sau strip tại _clean_foundation_fields, trống → None/chặn trống
-giữ nguyên, khoảng trắng bên trong giữ nguyên, fullwidth/zero-width
-không gộp (không NFKC).
+giữ nguyên, khoảng trắng bên trong giữ nguyên, fullwidth không gộp (không NFKC).
 """
 
 from __future__ import annotations
@@ -115,16 +114,16 @@ def test_blank_optional_none_inner_space_and_required_blank_kept():
         )
 
 
-def test_fullwidth_zero_width_not_folded():
+def test_fullwidth_not_folded():
     w = seed_basic()
     row = run(
         w.catalog.create_foundation(
             is_admin=True,
             topic="ＡＢＣ",
-            content="a​b ｱｲ",
+            content="a b ｱｲ",
             summary="ｶﾞ",
         )
     )
     assert row.topic == "ＡＢＣ"
-    assert row.content == "a​b ｱｲ"
+    assert row.content == "a b ｱｲ"
     assert row.summary == "ｶﾞ"

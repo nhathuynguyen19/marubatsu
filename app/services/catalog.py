@@ -1051,6 +1051,26 @@ class DefaultCatalogService(ServiceBase):
                 f"trường kiến thức nền không hợp lệ: {sorted(unknown)}"
             )
         out = dict(fields)
+        # Ký tự định dạng vô hình/bidi (Cf) trong văn bản kiến
+        # thức nền: topic/content toàn Cf truthy nên qua kiểm
+        # trống thành bản trắng, bidi đảo chiều hiển thị nội
+        # dung, group_name/tag/search_keywords chứa Cf tách
+        # nhóm/tag dedupe/khóa tìm kiếm khỏi bản sạch. Chặn
+        # trước mọi mutation như văn bản ngữ pháp (#873).
+        def _reject_cf(value) -> None:
+            if value is not None and has_format_chars(str(value)):
+                raise ValidationError(
+                    "văn bản kiến thức nền không được chứa ký tự "
+                    "định dạng vô hình/bidi",
+                    reason="foundation_format_chars",
+                )
+
+        for key in ("topic", "content", "example", "group_name",
+                    "slug", "summary", "search_keywords"):
+            _reject_cf(out.get(key))
+        if isinstance(out.get("tags"), (list, tuple)):
+            for raw in out["tags"]:
+                _reject_cf(raw)
         for key in ("topic", "content", "example", "group_name",
                     "slug", "summary", "search_keywords", "level"):
             if out.get(key) is not None:
