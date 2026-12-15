@@ -542,10 +542,17 @@ class ManagerSecurityService:
         if not trusted_raw:
             raise StepUpRequiredError()
         digest = _token_hash(trusted_raw)
+        # Race mở phiên máy tin cậy: khóa dòng + nạp trạng thái
+        # người thắng đã commit trước khi kiểm/xoay token dùng-
+        # một-lần. Hai lượt song song cùng token: lượt thua chờ
+        # khóa, token đã xoay nên tra hiện tại không còn khớp và
+        # rơi xuống nhánh previous (thử lại trong cửa sổ chuyển
+        # đổi) như đường tuần tự, thay vì xoay/mở phiên lần hai.
         device = await self.session.scalar(
             select(TrustedDevice).where(
                 TrustedDevice.token_hash == digest
-            )
+            ).with_for_update().execution_options(
+                populate_existing=True)
         )
         if device is None:
             # Token cũ đã xoay: trong cửa sổ chuyển đổi thì coi như
@@ -553,9 +560,15 @@ class ManagerSecurityService:
             stale = await self.session.scalar(
                 select(TrustedDevice).where(
                     TrustedDevice.previous_token_hash == digest
-                )
+                ).with_for_update().execution_options(
+                    populate_existing=True)
             )
             if stale is not None and stale.user_id == user.id:
+                if stale.revoked_at is not None and \
+                        stale.revoke_reason == "trusted_token_reuse":
+                    # Người thắng race dùng lại đã thu hồi + audit
+                    # + thông báo; không làm lại lần hai.
+                    raise StepUpRequiredError()
                 if _aware(stale.previous_valid_until) and _aware(
                     stale.previous_valid_until
                 ) > _now() and stale.revoked_at is None:
