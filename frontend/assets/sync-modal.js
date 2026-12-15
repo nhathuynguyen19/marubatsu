@@ -54,8 +54,9 @@
    * bam Dong bo -> ensureFresh thay version moi -> location.reload()
    * TRUOC khi /sync/push gui, sync mat lang le, bo loc Den han con
    * du lieu cu. Ghi marker y dinh dong bo TRUOC request; reload giua
-   * chung thi marker con, check() sau reload tu dong bo tiep + toast
-   * ro dang/chua/da. Xoa khi sync xong hoac loi da thong bao. */
+   * chung thi marker con, check() sau reload tu dong bo tiep NGAM,
+   * khong toast hien hinh (Chu tich chot 14:29 15/12), chi aria-live
+   * an; loi that van toast alert. Xoa khi xong/loi da thong bao. */
   var SYNC_RESUME_KEY_PREFIX = "marubatsu-sync-resume-v1:";
   function markSyncResume(uid) {
     if (uid) lsSet(SYNC_RESUME_KEY_PREFIX + uid, String(Date.now()));
@@ -533,7 +534,8 @@
     "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;background:#172A47;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(23,42,71,.3);max-width:calc(100vw - 24px);text-align:center;box-sizing:border-box}",
     "#syncToast.hidden{display:none}",
     "#syncToast button{margin-left:10px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:6px 12px;font-weight:850;font-size:13px;cursor:pointer;min-height:44px}",
-    "@media(min-width:768px){#syncToast{bottom:28px}}"
+    "@media(min-width:768px){#syncToast{bottom:28px}}",
+    "#syncLiveRegion{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}"
   ].join("\n");
   function ensureStyle() {
     if (document.getElementById && document.getElementById("syncBannerStyle")) return;
@@ -567,6 +569,10 @@
 
     var toast = el("div", "hidden"); toast.id = "syncToast";
     document.body.appendChild(toast);
+    var liveRegion = el("div"); liveRegion.id = "syncLiveRegion";
+    liveRegion.setAttribute("role", "status");
+    liveRegion.setAttribute("aria-live", "polite");
+    document.body.appendChild(liveRegion);
 
     bOpen.addEventListener("click", function () { openChoices(); });
     bLater.addEventListener("click", function () { dismissBanner(); });
@@ -580,7 +586,7 @@
         trapSyncModalTab(e);
       }
     });
-    els = { banner: banner, bannerDesc: bDesc, overlay: overlay, card: card, toast: toast };
+    els = { banner: banner, bannerDesc: bDesc, overlay: overlay, card: card, toast: toast, liveRegion: liveRegion };
     return els;
   }
   function countText() {
@@ -661,6 +667,15 @@
     return !!els && !els.overlay.classList.contains("hidden");
   }
   var toastTimer = null;
+  /* Thong bao dong bo ngam chi cho trinh doc man hinh (aria-live an),
+   * khong hien hinh lam phien (Chu tich 14:29 15/12). Xoa roi ghi lai
+   * sau mot nhip de trinh doc man hinh doc ca khi trung cau truoc. */
+  function announceSync(text) {
+    var m = buildUI();
+    if (!m.liveRegion) return;
+    m.liveRegion.textContent = "";
+    setTimeout(function () { m.liveRegion.textContent = text; }, 30);
+  }
   function showToast(text, opts) {
     opts = opts || {};
     var m = buildUI();
@@ -1068,11 +1083,12 @@
       var gradeCache = readGradeCache(), studyState = readStudyState();
       if (getSyncResume(uid) && !syncInFlight) {
         /* Lan dong bo truoc bi reload (deploy/SW) cat ngang: tu dong
-         * bo tiep ngay, thong bao ro cho ca thi giac + trinh doc man
-         * hinh (toast role=status/aria-live). Marker chi ghi sau khi
-         * pushNow da qua guard chu du lieu nen khong tu push oan. */
-        showToast("Trang vừa tải lại nên lần đồng bộ trước chưa xong. Đang đồng bộ tiếp…", { sticky: true });
-        pushNow({ notify: true });
+         * bo tiep ngay NGAM, khong toast hien hinh (Chu tich 14:29
+         * 15/12), chi aria-live an; loi that pushNow van toast alert.
+         * Marker chi ghi sau khi pushNow da qua guard chu du lieu nen
+         * khong tu push oan. */
+        announceSync("Đang đồng bộ tiếp…");
+        pushNow({ notify: false, announceSuccess: true });
         return { shown: false, reason: "resumed-sync" };
       }
       if (!hasLocalUserData(gradeCache, studyState)) {
@@ -1229,6 +1245,7 @@
         markLastSync();
         refreshLazyCatalog();
         if (opts.notify) showToast("Đã đồng bộ");
+        else if (opts.announceSuccess) announceSync("Đã đồng bộ");
         emit("marubatsu:sync-now-done", { pushed: pushedN });
         return { pushed: pushedN, skipped422: 0, loggedIn: true };
       }).catch(function (err) {
