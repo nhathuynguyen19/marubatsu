@@ -41,7 +41,7 @@ shell = [
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
     'assets/sync-modal.js',
-    'assets/sw-register.js', 'assets/chatbot.js',
+    'assets/sw-register.js', 'assets/pull-refresh.js', 'assets/chatbot.js',
     'assets/img/icon-marubatsu-64.png', 'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png', 'favicon.ico',
     'content-only/home.html', 'content-only/study.html',
