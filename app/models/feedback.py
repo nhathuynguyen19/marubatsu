@@ -61,6 +61,11 @@ class Feedback(Base):
         Index("ix_feedbacks_user_id", "user_id"),
         Index("ix_feedbacks_status", "status"),
         Index("ix_feedbacks_page", "page"),
+        CheckConstraint(
+            "reply_visibility IS NULL OR reply_visibility IN "
+            "('internal', 'sender')",
+            name="ck_feedbacks_reply_visibility",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -89,6 +94,22 @@ class Feedback(Base):
         default="new",
     )
     admin_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # V41 Manager: ai trả lời, hiện cho người gửi hay chỉ nội bộ
+    # (khách anonymous không có tài khoản nên chỉ lưu nội bộ),
+    # mốc sửa/thu hồi trả lời. NULL = trả lời cũ trước V41.
+    reply_author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+    )
+    reply_visibility: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )
+    reply_updated_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reply_withdrawn_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -99,7 +120,9 @@ class Feedback(Base):
         onupdate=func.now(),
     )
 
-    user: Mapped["User | None"] = relationship("User", back_populates="feedbacks")
+    user: Mapped["User | None"] = relationship(
+        "User", back_populates="feedbacks", foreign_keys=[user_id]
+    )
 
 
 # Index created_at DESC — danh sách admin (mới nhất trước).

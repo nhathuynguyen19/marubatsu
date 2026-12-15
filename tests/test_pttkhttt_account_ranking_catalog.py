@@ -17,7 +17,7 @@ def test_pttkhttt_account_ranking_foundation_markers() -> None:
     rules = _read("06-quy-tac-nghiep-vu-kien-truc.md")
     combined = "\n".join((readme, use_case, domain, rules))
 
-    assert "31 bảng gồm `db_audit_log`" in readme
+    assert "38 bảng gồm `db_audit_log`" in readme
     assert "28 bảng + bảng kiểm toán" not in readme
 
     for marker in (

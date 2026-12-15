@@ -20,7 +20,13 @@ from app.models import CustomWord
 from app.services.auth import AccessClaims
 from tests.test_catalog_cache import _seed_rich
 from tests.test_catalog_cache_step2 import _services_with_cache
-from tests.test_routers import _app, _deps, _make_user, _token
+from tests.test_routers import (
+    _MgmtSessionStub,
+    _app,
+    _deps,
+    _make_user,
+    _token,
+)
 from tests.world import run, utc
 
 
@@ -64,8 +70,16 @@ def step3_client():
         )
 
     _app().dependency_overrides[_deps().get_current_user] = _current_user
+    _app().dependency_overrides[
+        _deps().get_current_user_fresh
+    ] = _current_user
+    from app.db import get_session as _get_session
+    _app().dependency_overrides[_get_session] = (
+        lambda: _MgmtSessionStub(holder)
+    )
     _app().dependency_overrides[_deps().require_admin] = _admin_claims
     with TestClient(_app(), raise_server_exceptions=False) as c:
+        c.cookies.set("marubatsu_management_session", "test-session")
         c.world = w
         c.cache = cache
         c.catalog = catalog_ram

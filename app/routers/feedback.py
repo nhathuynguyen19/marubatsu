@@ -29,12 +29,28 @@ from app.schemas import (
 from app.services.auth import AccessClaims
 from app.services.errors import NotFoundError
 from app.services.feedback import FeedbackService
+from app.services.errors import ForbiddenError
+from app.services.manager_security import (
+    MANAGEMENT_COOKIE,
+    ManagerSecurityService,
+)
 from .deps import (
     get_current_user,
+    get_current_user_fresh,
     get_feedback_service,
     get_optional_user_id,
     require_admin,
 )
+
+
+async def _require_feedback_manager(request, user, session):
+    """Manager/Admin + phiên quản lý; response che email/user_id."""
+    if user.role not in ("manager", "admin"):
+        raise ForbiddenError("Chỉ Manager/Admin xem góp ý.")
+    await ManagerSecurityService(session).current_session(
+        user, request.cookies.get(MANAGEMENT_COOKIE)
+    )
+    return user
 
 router = APIRouter(prefix="/feedback", tags=["feedback"])
 
@@ -66,6 +82,7 @@ async def list_mine(
 
 @router.get("", response_model=list[FeedbackOut])
 async def list_all(
+    request: Request,
     status: str | None = Query(None, max_length=50),
     type: str | None = Query(None, max_length=50),
     user_id: UUID | None = None,
@@ -74,11 +91,12 @@ async def list_all(
     context_id: str | None = Query(None, max_length=255),
     offset: int = Query(0, ge=0, le=1000000),
     limit: int = Query(100, ge=1, le=2000),
-    claims: AccessClaims = Depends(require_admin),
+    user: User = Depends(get_current_user_fresh),
     service: FeedbackService = Depends(get_feedback_service),
     session: AsyncSession = Depends(get_session),
 ):
-    return await service.list_all(
+    await _require_feedback_manager(request, user, session)
+    rows = await service.list_all(
         status=status,
         type=type,
         user_id=user_id,
@@ -88,6 +106,23 @@ async def list_all(
         offset=offset,
         limit=limit,
     )
+    # Che định danh bằng bản sao: Manager không xem user_id/email,
+    # không sửa dòng gốc trong session/store.
+    return [
+        FeedbackOut(
+            id=row.id, user_id=None, type=row.type,
+            content=row.content, status=row.status, page=row.page,
+            context_type=row.context_type,
+            context_id=row.context_id,
+            admin_reply=row.admin_reply,
+            reply_visibility=getattr(row, "reply_visibility", None),
+            reply_withdrawn=(
+                getattr(row, "reply_withdrawn_at", None) is not None
+            ),
+            created_at=row.created_at, updated_at=row.updated_at,
+        )
+        for row in rows
+    ]
 
 
 @router.get("/{feedback_id}", response_model=FeedbackOut)
@@ -107,16 +142,32 @@ async def get_feedback(
 async def update_feedback(
     feedback_id: UUID,
     body: FeedbackUpdateIn,
-    claims: AccessClaims = Depends(require_admin),
+    request: Request,
+    user: User = Depends(get_current_user_fresh),
     service: FeedbackService = Depends(get_feedback_service),
     session: AsyncSession = Depends(get_session),
 ):
-    # Chỉ truyền trường client gửi (exclude_unset) — service dùng
-    # sentinel _UNSET để phân biệt "không truyền" với "truyền null".
+    await _require_feedback_manager(request, user, session)
+    fields = body.model_dump(exclude_unset=True)
+    # Alias UI Manager: reply -> admin_reply, is_resolved -> status.
+    if "reply" in fields:
+        fields["admin_reply"] = fields.pop("reply")
+    if fields.pop("is_resolved", None):
+        fields.setdefault("status", "resolved")
     row = await service.update_feedback(
-        feedback_id,
-        is_admin=True,
-        **body.model_dump(exclude_unset=True),
+        feedback_id, is_admin=True, **fields
     )
-    await record_audit(session, actor_id=claims.user_id, action='feedback.update', target_type='feedback', target_id=feedback_id, summary={'fields': sorted(body.model_dump(exclude_unset=True).keys())})
-    return row
+    if "admin_reply" in fields:
+        row.reply_author_id = user.id
+    await record_audit(session, actor_id=user.id, action='manager.feedback.update', target_type='feedback', target_id=feedback_id, summary={'fields': sorted(fields.keys()), 'visibility': getattr(row, 'reply_visibility', None)})
+    return FeedbackOut(
+        id=row.id, user_id=None, type=row.type,
+        content=row.content, status=row.status, page=row.page,
+        context_type=row.context_type, context_id=row.context_id,
+        admin_reply=row.admin_reply,
+        reply_visibility=getattr(row, "reply_visibility", None),
+        reply_withdrawn=(
+            getattr(row, "reply_withdrawn_at", None) is not None
+        ),
+        created_at=row.created_at, updated_at=row.updated_at,
+    )

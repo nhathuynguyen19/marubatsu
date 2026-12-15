@@ -29,6 +29,15 @@ from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
 from .grade_history import GradeHistory
+from .manager import (
+    ContentDraft,
+    ContentDraftItem,
+    ManagementSession,
+    ManagerNotification,
+    TotpRecoveryCode,
+    TrustedDevice,
+    UserTotpCredential,
+)
 from .ranking import RankingEvent, RankingLeagueMember
 from .links import (
     FoundationGrammarPoint,
@@ -51,6 +60,13 @@ __all__ = [
     "DbAuditLog",
     "Base",
     "ChatbotPromptVersion",
+    "ContentDraft",
+    "ContentDraftItem",
+    "ManagementSession",
+    "ManagerNotification",
+    "TotpRecoveryCode",
+    "TrustedDevice",
+    "UserTotpCredential",
     "Course",
     "CustomWord",
     "Feedback",

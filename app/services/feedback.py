@@ -168,9 +168,10 @@ class DefaultFeedbackService(ServiceBase):
     async def list_mine(
         self, user_id: UUID, *, offset: int = 0, limit: int = 100
     ) -> list[Feedback]:
-        return await self._feedbacks.list_by_user(
+        rows = await self._feedbacks.list_by_user(
             user_id, offset=offset, limit=limit
         )
+        return [_mask_reply_for_sender(row) for row in rows]
 
     async def list_all(
         self,
@@ -226,7 +227,7 @@ class DefaultFeedbackService(ServiceBase):
             raise NotFoundError(f"không có phản hồi {feedback_id}")
         if not is_admin and row.user_id != user_id:
             raise ForbiddenError("phản hồi này không phải của bạn")
-        return row
+        return row if is_admin else _mask_reply_for_sender(row)
 
     @atomic
     async def update_feedback(
@@ -274,6 +275,14 @@ class DefaultFeedbackService(ServiceBase):
             row.status = status  # type: ignore[assignment]
         if admin_reply is not _UNSET:
             row.admin_reply = admin_reply
+            # Khách anonymous: phản hồi chỉ lưu nội bộ; đã đăng
+            # nhập mới hiện trong mục góp ý của người gửi.
+            row.reply_visibility = (
+                None if admin_reply is None
+                else "internal" if row.user_id is None else "sender"
+            )
+            row.reply_updated_at = datetime.now(timezone.utc)
+            row.reply_withdrawn_at = None
         # Đóng dấu bằng giờ Python (như WordService đóng dấu
         # edited_at): nếu để onupdate ở model tự đổi, SQLAlchemy
         # expire updated_at sau flush và FastAPI serialize response
@@ -287,3 +296,18 @@ def _as_aware(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
     return value
+
+
+def _mask_reply_for_sender(row: Feedback) -> Feedback:
+    """Người gửi chỉ thấy phản hồi visibility=sender chưa thu hồi;
+    bản cũ trước V41 (visibility NULL, có user) giữ hiện như trước."""
+    withdrawn = getattr(row, "reply_withdrawn_at", None) is not None
+    row.reply_withdrawn = withdrawn  # type: ignore[attr-defined]
+    if withdrawn or getattr(row, "reply_visibility", None) == "internal":
+        # Không sửa dòng DB: expunge khỏi session trước khi che.
+        from sqlalchemy.orm import object_session
+        session = object_session(row)
+        if session is not None:
+            session.expunge(row)
+        row.admin_reply = None
+    return row

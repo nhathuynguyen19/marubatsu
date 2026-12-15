@@ -1,7 +1,7 @@
 # 3. Thiết kế cơ sở dữ liệu
 
 Ánh xạ domain model ([02-domain-model.md](02-domain-model.md)) xuống PostgreSQL.
-Hiện hành trên nhánh `dev`: **31 bảng** trong mã (`app/models`), gồm bảng kiểm toán
+Hiện hành trên nhánh `dev`: **38 bảng** trong mã (`app/models`), gồm bảng kiểm toán
 `db_audit_log` (model đã đồng bộ về mã; bảng/trigger gốc tạo bằng migration). Tên bảng/cột tiếng Anh snake_case, khóa chính UUID,
 thuộc tính suy ra (`/`) không lưu thành cột.
 
@@ -209,3 +209,26 @@ erDiagram
     nối V37 hiện ở `dev`, mặc định chạy khô, bảng chưa phân loại không bị xóa và có đường giữ
     pháp lý; chưa deploy/áp dụng xóa trên production khi chưa xác nhận phân loại, lịch chạy và
     số đếm chạy khô.
+
+## 3.4. Bảng Manager (V41)
+
+- `content_drafts` + `content_draft_items`: nháp nội dung bốn loại
+  (từ vựng/ngữ pháp/kiến thức nền/Kanji), tối đa 50 mục/nháp,
+  trạng thái từng mục là nguồn sự thật, `base_hash`/`base_snapshot`
+  chống ghi đè khi dữ liệu gốc đổi, phụ thuộc cha-con.
+- `user_totp_credentials`: secret TOTP chỉ lưu bản mã hóa
+  (`secret_ciphertext`/`pending_ciphertext`, audit che), khóa
+  step-up khi nhập sai nhiều lần, chống replay theo time-step.
+- `totp_recovery_codes`: chỉ hash, dùng một lần rồi cháy.
+- `management_sessions`: phiên quản lý tách phiên học, chỉ hash
+  token, idle/absolute hết hạn, mốc step-up thật cho thao tác
+  nhạy cảm.
+- `trusted_devices`: máy tin cậy chỉ hash token, xoay mỗi lần
+  dùng, nhớ tới đăng xuất khỏi máy đó hoặc thu hồi/hạ role.
+- `manager_notifications`: thông báo nội bộ cấp/thu hồi role,
+  nháp chờ/kết quả duyệt, máy tin cậy bất thường.
+- `users.role` nhận `user`/`manager`/`admin` (một role chính),
+  `users.role_version` khóa lạc quan khi chuyển role.
+- `feedbacks` thêm `reply_author_id`, `reply_visibility`
+  (`internal` cho khách ẩn danh, `sender` cho người đã đăng nhập),
+  `reply_updated_at`, `reply_withdrawn_at`.

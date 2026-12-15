@@ -28,6 +28,10 @@ class Settings(BaseSettings):
             return "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v
     secret_key: str = "change-me"
+    # V41 Manager: khóa mã hóa TOTP secret, tách khỏi DB/bản sao
+    # lưu. Production bắt buộc đặt TOTP_ENCRYPTION_KEY riêng;
+    # dev/test suy ra từ secret_key để chạy local.
+    totp_encryption_key: str = ""
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7
     bcrypt_rounds: int = 11
