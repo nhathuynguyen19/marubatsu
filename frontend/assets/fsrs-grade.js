@@ -137,6 +137,7 @@
       last_marked_at: unchanged
         ? existing.last_marked_at
         : new Date(nowMs || Date.now()).toISOString(),
+      graded_at: new Date(nowMs || Date.now()).toISOString(),
       reps: calc.reps, difficulty: fsrs.difficulty, stability: fsrs.stability,
       ever_known: calc.everKnown, grade: calc.grade, pushed: false,
       source: source || "study_card",

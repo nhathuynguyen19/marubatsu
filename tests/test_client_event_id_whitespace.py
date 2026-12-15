@@ -42,6 +42,7 @@ def test_blank_client_event_id_grades_again():
     w = seed_basic()
     w.grading._ranking = StubRecorder()
     _grade(w, w.w_akarui, "   ", utc(2026, 12, 14))
-    row = _grade(w, w.w_akarui, " \t ", utc(2026, 12, 16))
+    # stability=3 -> đến hạn 17/12 (Thuộc lặp trước hạn không cộng).
+    row = _grade(w, w.w_akarui, " \t ", utc(2026, 12, 17))
     assert row.reps == 2
-    assert row.last_marked_at == utc(2026, 12, 16)
+    assert row.last_marked_at == utc(2026, 12, 17)

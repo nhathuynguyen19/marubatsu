@@ -66,9 +66,11 @@ def test_new_client_event_id_grades_again():
     w = seed_basic()
     w.grading._ranking = StubRecorder()
     _grade(w, w.w_akarui, "evt-a", utc(2026, 12, 14))
-    row = _grade(w, w.w_akarui, "evt-b", utc(2026, 12, 16))
+    # stability=3 -> đến hạn 17/12; Thuộc lặp trước hạn không cộng
+    # (BUG 'mikka'), event mới đúng hạn mới là ôn thật.
+    row = _grade(w, w.w_akarui, "evt-b", utc(2026, 12, 17))
     assert row.reps == 2
-    assert row.last_marked_at == utc(2026, 12, 16)
+    assert row.last_marked_at == utc(2026, 12, 17)
     assert w.grading._ranking.calls == 2
 
 
@@ -76,6 +78,6 @@ def test_no_client_event_id_keeps_old_behavior():
     w = seed_basic()
     w.grading._ranking = StubRecorder()
     _grade(w, w.w_akarui, None, utc(2026, 12, 14))
-    row = _grade(w, w.w_akarui, None, utc(2026, 12, 16))
+    row = _grade(w, w.w_akarui, None, utc(2026, 12, 17))
     assert row.reps == 2
-    assert row.last_marked_at == utc(2026, 12, 16)
+    assert row.last_marked_at == utc(2026, 12, 17)

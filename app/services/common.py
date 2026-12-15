@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import functools
 import unicodedata
+from datetime import datetime, timedelta
 from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,6 +64,37 @@ def strip_format_chars(value: str) -> str:
     return "".join(
         ch for ch in value if unicodedata.category(ch) != "Cf"
     )
+
+
+def fsrs_interval_days(stability) -> int:
+    """Interval FSRS-5 mục tiêu nhớ 90%: round(stability) kẹp [1, 36500],
+    khớp fsrsInterval phía client (fsrs-grade.js)."""
+    try:
+        s = float(stability)
+    except (TypeError, ValueError):
+        return 1
+    if not s > 0:
+        return 1
+    return min(36500, max(1, round(s)))
+
+
+def is_known_repeat_before_due(
+    *, mastery_level, last_marked_at, stability, grade, at
+) -> bool:
+    """Chấm Thuộc lặp khi đã known và chưa tới hạn ôn FSRS.
+
+    BUG 13:21 15/12/2026 ('mikka'): Thuộc lại nhiều lần cùng buổi
+    nhân stability same-day ~1,408 lần/lần và dời last_marked_at,
+    kéo dài lịch ôn giả. Lần lặp trước hạn không phải ôn đến hạn
+    thật: không cộng reps/stability, không dời mốc, không ranking.
+    Thiếu last_marked_at/stability thì không chứng minh được chưa
+    đến hạn -> coi như đến hạn (giữ hành vi cũ)."""
+    if grade != "good" or mastery_level != "known":
+        return False
+    if last_marked_at is None or at is None or stability is None:
+        return False
+    due = last_marked_at + timedelta(days=fsrs_interval_days(stability))
+    return at < due
 
 
 class ServiceBase:
