@@ -284,9 +284,13 @@ class ManagerService:
             raise ConflictError(
                 "Nháp vừa được sửa ở lượt khác — tải lại rồi thử lại."
             )
+        self._sync_locked_items(draft, by_id)
+
+    @staticmethod
+    def _sync_locked_items(draft: ContentDraft, by_id: dict) -> None:
         for item in draft.items:
-            winner = by_id[item.id]
-            if winner is item:
+            winner = by_id.get(item.id)
+            if winner is None or winner is item:
                 continue
             for field in (
                 "position", "content_type", "operation", "target_id",
@@ -297,10 +301,47 @@ class ManagerService:
             ):
                 setattr(item, field, getattr(winner, field))
 
+    async def _lock_candidate_items(
+            self, draft: ContentDraft, candidates: list) -> set:
+        """Khóa dòng mục ứng viên expire/conflict khi đọc nháp.
+
+        Đọc nháp cũng ghi trạng thái (expire/conflict) nên phải
+        khóa như đường duyệt: không khóa thì lượt đọc thấy
+        ``pending_review`` cũ rồi ghi đè mục người thắng vừa
+        duyệt áp dụng thành expired/conflict, hồi sinh mục đã
+        áp dụng. Chỉ khóa ứng viên theo thứ tự id (cùng thứ tự
+        ``_lock_items``/``review_item``) + ``populate_existing``
+        nạp trạng thái người thắng trước khi kiểm lại; mục đã
+        bị lượt sửa song song xóa thì bỏ qua, không ghi lên
+        dòng không còn tồn tại.
+        """
+        if not candidates:
+            return set()
+        locked = (await self.session.scalars(
+            select(ContentDraftItem)
+            .where(ContentDraftItem.id.in_(
+                [item.id for item in candidates]))
+            .order_by(ContentDraftItem.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )).all()
+        by_id = {item.id: item for item in locked}
+        self._sync_locked_items(draft, by_id)
+        return set(by_id)
+
     async def _expire_stale(self, draft: ContentDraft) -> None:
         cutoff = _now() - timedelta(days=DRAFT_EXPIRY_DAYS)
+        candidates = [
+            item for item in draft.items
+            if item.status == "pending_review"
+            and _aware(item.updated_at) < cutoff
+        ]
+        locked_ids = await self._lock_candidate_items(
+            draft, candidates)
         changed = False
-        for item in draft.items:
+        for item in candidates:
+            if item.id not in locked_ids:
+                continue
             if item.status == "pending_review" and _aware(
                 item.updated_at
             ) < cutoff:
@@ -330,8 +371,17 @@ class ManagerService:
         qua direct_write nên chưa ai đánh dấu; hàng đợi duyệt phải
         hiện conflict trước khi Admin bấm duyệt, không chỉ chặn ở
         hash-check lúc approve (QA tích hợp thật 15/12/2026)."""
+        candidates = [
+            item for item in draft.items
+            if item.status == "pending_review"
+            and item.operation != "create"
+        ]
+        locked_ids = await self._lock_candidate_items(
+            draft, candidates)
         changed = []
-        for item in draft.items:
+        for item in candidates:
+            if item.id not in locked_ids:
+                continue
             if item.status != "pending_review" or item.operation == "create":
                 continue
             try:
