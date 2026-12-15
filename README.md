@@ -90,3 +90,7 @@ alembic/             # migration (env.py nối vào app.models)
 Đặc tả hệ thống theo phong cách Phân tích và thiết kế hệ thống thông tin + UML
 (use case, domain model, cơ sở dữ liệu, luồng xử lý, API, quy tắc nghiệp vụ):
 [docs/pttkhttt-uml/README.md](docs/pttkhttt-uml/README.md).
+
+## Bản quyền
+
+© 2026 Nguyễn Đình Nhật Huy. All Rights Reserved — xem [LICENSE](LICENSE). Không sao chép, sửa, phân phối hay dùng thương mại nếu không có phép viết của chủ sở hữu. Thư viện, font và dữ liệu bên thứ ba giữ nguyên giấy phép của họ; xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
