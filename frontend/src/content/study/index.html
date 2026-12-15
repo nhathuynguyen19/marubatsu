@@ -836,6 +836,12 @@
            số liệu KHÔNG còn tĩnh — renderTodayStats() tính lại từ gradeCache
            (đã gộp tiến độ server, ý 17) rồi vẽ lại sau khi load trang VÀ sau
            mỗi lần chấm; "Tổng số từ" lấy từ catalog thật, không ghi cứng 2426.) -->
+      <section id="beginnerFirstCard" aria-label="Hướng dẫn nhập môn" hidden>
+        <p><b>Lần đầu học tiếng Nhật?</b> Xem hướng dẫn 1 phút: ba loại chữ, cách lật thẻ, chấm từ và “Đến hạn”.</p>
+        <button type="button" id="beginnerFirstOpen" data-beginner-guide-open>Xem hướng dẫn</button>
+        <button type="button" id="beginnerFirstSkip">Bỏ qua</button>
+      </section>
+
       <section id="todayStats" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-4 md:p-5">
         <div id="topSummary">
           <span id="topSummaryWord" class="font-jp" aria-hidden="true"></span>
@@ -937,6 +943,8 @@
               <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="shippori"><span class="font-opt-preview" style="font-family:'Shippori Mincho B1','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">Shippori Mincho B1 700</span><span class="font-opt-desc">Mincho in sách</span></button>
               <button type="button" class="font-opt" role="radio" aria-checked="false" data-study-font="mplus"><span class="font-opt-preview" style="font-family:'M PLUS Rounded 1c','Noto Sans JP',sans-serif;font-weight:700">図書館 シツ ソン ねれわ</span><span class="font-opt-name">M PLUS Rounded 1c 700</span><span class="font-opt-desc">Bo tròn thân thiện</span></button>
           </div>
+          <p class="top-set-label">Hướng dẫn</p>
+          <button type="button" class="top-chip-btn" id="beginnerReplay" data-beginner-guide-open>Xem lại hướng dẫn nhập môn</button>
           <p class="top-set-label">Cách viết</p>
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
           <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
@@ -7363,6 +7371,7 @@
   });
 })();
 </script>
+<script src="assets/beginner-guide.js" defer></script>
 <script src="assets/kanji-modal.js" defer></script>
 <script src="assets/sync-modal.js" defer></script>
 <script src="assets/auth.js" defer></script>
