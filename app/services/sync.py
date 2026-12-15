@@ -94,7 +94,13 @@ from .catalog_versions import (
     compute_catalog_delta_from_cache,
     compute_catalog_versions,
 )
-from .common import ServiceBase, atomic, has_format_chars, is_known_repeat_before_due
+from .common import (
+    ServiceBase,
+    atomic,
+    has_format_chars,
+    is_known_repeat_before_due,
+    strip_format_chars,
+)
 from .errors import ValidationError
 from .ranking import clean_client_event_id
 from .study_state import clean_scope_key
@@ -588,9 +594,12 @@ class DefaultSyncService(ServiceBase):
                     lesson_id=item.lesson_id,
                     written_form=written,
                     reading=reading,
-                    # Nghia NFC nhu duong tao/sua tu tu tao.
+                    # Nghia NFC nhu duong tao/sua tu tu tao; Cf
+                    # (zero-width/BOM/bidi) bi loai thay vi chan ca
+                    # item de giu anh xa tien do, toan Cf -> None.
                     meaning=unicodedata.normalize(
-                        "NFC", (item.meaning or "").strip()
+                        "NFC",
+                        strip_format_chars(item.meaning or "").strip(),
                     ) or None,
                 )
                 await self._custom_words.add(existing)
