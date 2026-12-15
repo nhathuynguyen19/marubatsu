@@ -1753,6 +1753,10 @@ class DefaultAuthService(ServiceBase):
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("không có tài khoản")
+        if user.name == cleaned:
+            # Audit đợt 4: gửi lại cùng tên là no-op idempotent,
+            # không ghi DB/audit/bust cache mỗi lần spam/retry.
+            return user
         user.name = cleaned
         await self._users.update(user)
         user_cache.invalidate(user_id)
@@ -1765,6 +1769,9 @@ class DefaultAuthService(ServiceBase):
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("không có tài khoản")
+        if bool(user.tour_seen) == bool(tour_seen):
+            # Audit đợt 4: cùng giá trị là no-op, không ghi/audit.
+            return user
         user.tour_seen = tour_seen
         await self._users.update(user)
         return user
