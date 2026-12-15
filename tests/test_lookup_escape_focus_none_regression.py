@@ -20,4 +20,4 @@ def test_escape_modal_focus_scroll_lock():
   assert "document.body.style.overflow = '';" in s, f
   assert "wordModalOpener.focus()" in s, f
   assert "closeWordModal();" in s.split("e.key !== 'Escape'")[1].split("document.addEventListener('click'")[0], f
-  assert "openPair[1].focus()" in s, f
+  assert "openPair[0].focus()" in s, f
