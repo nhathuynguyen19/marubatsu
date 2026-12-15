@@ -644,14 +644,15 @@ def test_flip_hint_permanent_no_flip_button():
 
     Ban cu an hint sau lan dung dau (localStorage) + nut #flipReading;
     chuan tien hoa: hint luon hien khi co tu, chi cu chi giu/bam tren the.
+    Chu tich 15/12 bo sung nut x tat vinh vien: chi an khi nguoi dung
+    tu bam x (localStorage dismissed), khong tu an sau cu chi.
     """
     for f, s in _texts():
         assert 'id="flipReading"' not in s, f
         assert 'id="flipRow"' not in s, f
-        assert "CARD_FLIP_HINT_KEY" not in s, f
-        assert "marubatsu-card-flip-hint" not in s, f
-        assert '<p id="cardFlipHint">Giữ thẻ để xem nhanh' in s, f
-        assert 'h.classList.toggle("hidden", !curWord());' in s, f
+        assert '<span id="cardFlipHintText">Giữ thẻ để xem nhanh' in s, f
+        assert 'id="cardFlipHintDismiss"' in s, f
+        assert 'h.classList.toggle("hidden", !curWord() || cardFlipHintDismissed());' in s, f
         assert "function markCardFlipHintSeen() { showCardFlipHint(); }" in s, f
 
 def test_hold_peek_quick_tap_flip_gesture():
