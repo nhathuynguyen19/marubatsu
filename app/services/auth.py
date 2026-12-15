@@ -1745,8 +1745,11 @@ class DefaultAuthService(ServiceBase):
     ) -> User:
         ts = _now(now)
         _validate_password(new_password)
+        # Khóa dòng user: hai lượt dùng cùng link song song thì
+        # lượt sau chờ người thắng commit (hash đã xóa) rồi bị từ
+        # chối — link đặt lại chỉ dùng được một lần.
         user = await self._users.get_by_reset_token_hash(
-            _sha256_hex(token)
+            _sha256_hex(token), for_update=True
         )
         if user is None:
             raise AuthenticationError("Link đặt lại không hợp lệ.")

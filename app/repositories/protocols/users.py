@@ -82,11 +82,14 @@ class UserRepository(EntityRepository[User]):
         ...
 
     async def get_by_reset_token_hash(
-        self, token_hash: str
+        self, token_hash: str, *, for_update: bool = False
     ) -> User | None:
         """Tìm user theo hash token đặt lại mật khẩu (cột
         ``reset_password_token_hash`` — tra cứu được vì SHA-256 là
-        hàm xác định, §7.7/§7.8)."""
+        hàm xác định, §7.7/§7.8). ``for_update=True`` khóa dòng
+        FOR UPDATE + nạp trạng thái mới nhất: lượt dùng link thua
+        race chờ người thắng commit rồi tra lại không thấy hash
+        (đã xóa) nên bị từ chối — link chỉ dùng được một lần."""
         ...
 
 

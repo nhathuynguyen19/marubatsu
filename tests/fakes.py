@@ -1589,7 +1589,7 @@ class FakeUserRepository(FakeEntityRepository[User]):
         return None
 
     async def get_by_reset_token_hash(
-        self, token_hash: str
+        self, token_hash: str, *, for_update: bool = False
     ) -> User | None:
         for row in self._rows():
             if row.reset_password_token_hash == token_hash:
