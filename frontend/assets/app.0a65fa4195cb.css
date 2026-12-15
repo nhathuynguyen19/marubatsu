@@ -3349,3 +3349,36 @@ h6 {
 }
 /* SPACING-8PT-END */
 
+/* REDUCED-MOTION-BEGIN */
+/* Giam chuyen dong toan UI (ra 16/12/2026): lop chung thang moi
+   animation/transition rieng tung trang/component con sot (tour
+   glide, chevron, toast, transition-colors Tailwind, net kana,
+   pull-refresh spin vo han...). Ep duration ~0 + iteration 1 +
+   delay 0 thay vi animation:none de phan tu giu trang thai cuoi
+   (spinner dung tinh van thay dang cho, sheet/dialog mo han).
+   Khong logic nao cho transitionend/animationend (da ra toan
+   frontend). GIF linh vat da co PNG tinh qua <picture media>.
+   ALTCHA nam trong shadow DOM vendor: CSS ngoai khong vao duoc,
+   chi ke thua bien --altcha-*-transition-duration; vong quay
+   spinner ALTCHA la gioi han vendor, ghi packet. Dat cuoi file
+   + !important de thang inline style transition (kana/pull). */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  altcha-widget {
+    --altcha-transition-duration: 0.01ms;
+    --altcha-checkbox-transition-duration: 0.01ms;
+  }
+}
+/* REDUCED-MOTION-END */

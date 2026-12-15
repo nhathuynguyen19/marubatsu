@@ -43,7 +43,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.3fffef06fe4b.css">
+<link rel="stylesheet" href="assets/app.0a65fa4195cb.css">
 <meta name="referrer" content="no-referrer">
 <style>
   /* Ô lưới viết (Chủ tịch 11/12): tăng rõ rệt từ 140px, cỡ theo bề rộng
@@ -1328,7 +1328,7 @@
   <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.c6beeb6b7182.js" defer></script>
-<script src="assets/pull-refresh.c03d26a81813.js" defer></script>
+<script src="assets/pull-refresh.9f3e14d179db.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
 <script src="assets/chatbot.564e2fa762a9.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
@@ -1929,7 +1929,7 @@
       change.addEventListener("click", function () {
         if (minimalMode) setMinimalMode(false);
         var shelf = $("bookshelfCard");
-        if (shelf) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (shelf) shelf.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "start" });
       });
     }
     var aa = $("fontAaBtn"), sheet = $("fontSheet");
@@ -7569,7 +7569,7 @@
       loadUserInteracted = true;
       if (minimalMode) setMinimalMode(false);
       var shelf = $("bookshelfCard");
-      if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (shelf && shelf.scrollIntoView) shelf.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "start" });
     });
     /* Đánh giá: cache trước, POST nền. Thuộc hiện nghĩa 900ms tự
      * chuyển rời hàng đợi; Chưa/Quên hiện đáp án 4s xếp cuối buổi,

@@ -48,7 +48,7 @@
     ' border-top-color: #8AA6D6; }' +
     '@keyframes pull-refresh-spin { to { transform: rotate(360deg); } }' +
     '@media (prefers-reduced-motion: reduce) {' +
-    ' #pullRefreshIndicator .pull-refresh-spin { animation-duration: 2.4s; } }' +
+    ' #pullRefreshIndicator .pull-refresh-spin { animation: none; } }' +
     '.pull-refresh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden;' +
     ' clip: rect(0 0 0 0); white-space: nowrap; }';
   var style = document.createElement('style');
@@ -183,6 +183,9 @@
   }
 
   function setTransition(on) {
+    var reduced = !!(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) on = false;
     var value = on ? 'transform .28s cubic-bezier(.2,.8,.3,1)' : 'none';
     var col = column();
     if (col) col.style.transition = value;
