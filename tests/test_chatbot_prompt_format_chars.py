@@ -35,7 +35,10 @@ class _FakeSession:
     async def execute(self, *_args, **_kwargs):
         return None
 
-    async def scalar(self, *_args, **_kwargs):
+    async def scalar(self, stmt, *_args, **_kwargs):
+        # Dedupe nháp trùng (đợt 3) hỏi content_sha256: chưa có.
+        if "content_sha256" in str(stmt):
+            return None
         return 12
 
     def add(self, row):
