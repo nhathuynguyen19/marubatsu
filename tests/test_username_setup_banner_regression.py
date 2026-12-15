@@ -16,7 +16,7 @@ def test_banner_checks_needs_username_setup_cache():
 
 
 def test_banner_links_profile_and_no_email():
-    assert "Hãy đặt tên đăng nhập riêng" in AUTH
+    assert "Đặt tên đăng nhập riêng cho tài khoản." in AUTH
     assert 'href="/profile"' in AUTH or "href='/profile'" in AUTH or '"/profile"' in AUTH
 
 

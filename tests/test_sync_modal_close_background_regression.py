@@ -215,7 +215,7 @@ def test_confirm_closes_modal_immediately_syncs_background_slow():
     assert d["bannerVisible"] is False
     assert d["syncing"] is True
     assert d["toastVisible"] is True
-    assert "Đã xác nhận" in d["toastText"]
+    assert "Đang đồng bộ ngầm" in d["toastText"]
     assert "đồng bộ ngầm" in d["toastText"]
     assert d["toastLive"] == "polite"
     assert d["confirmed"] and json.loads(d["confirmed"])["choice"] == "merge"

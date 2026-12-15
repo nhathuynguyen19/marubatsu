@@ -730,10 +730,10 @@
   /* Toast ngan sau sao chep: pill nho duoi man, pointer-events none
      khong che chan thao tac the/nut cham; mobile nam tren tab duoi. */
   #copyToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
-    z-index: 70; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    z-index: 70; font-size: 13px; font-weight: 600;
     background: #111827; color: #F9FAFB; box-shadow: 0 4px 16px rgba(0,0,0,.25);
     opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
-    max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    max-width: calc(100vw - 24px); width: max-content; }
   #copyToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .dark #copyToast { background: #F9FAFB; color: #111827; }
   @media (max-width: 767px) { #copyToast { bottom: 88px; } }
@@ -1057,7 +1057,7 @@
             </div>
           </div>
           <div id="requeueBarWrap" aria-hidden="true"><div id="requeueBar"></div></div>
-          <p id="requeueNote" role="status" aria-live="polite"></p>
+          <p id="requeueNote" data-notify-dismissible role="status" aria-live="polite"></p>
           <p id="cardFlipHint"><span id="cardFlipHintText">Giữ thẻ để xem nhanh · Bấm để hiện/ẩn đáp án</span><button type="button" id="cardFlipHintDismiss" aria-label="Tắt gợi ý lật thẻ vĩnh viễn" title="Tắt gợi ý này vĩnh viễn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></p>
         </div>
         <!-- Hang nut hoc ban cuoi (Chu tich duyet 11/12): mot hang nut
@@ -1094,14 +1094,14 @@
              760px căn giữa, lưới giãn hết chiều rộng thẻ như kệ sách) -->
         <div id="writeGrid">
           <div id="wgrid"></div>
-          <p id="writeStatus" role="status" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
+          <p id="writeStatus" data-notify-dismissible role="status" class="hidden text-[13px] text-[#9CA3AF] dark:text-[#6B7280] mt-3 text-center"></p>
         </div>
 
 
 
           </div>
         </div>
-        <div id="copyToast" role="status" aria-live="polite"></div>
+        <div id="copyToast" data-notify-dismissible role="status" aria-live="polite"></div>
 
       </section>
 
@@ -1137,7 +1137,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.db70e9968d6c.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.457bf1414761.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -1154,7 +1154,7 @@
     <div id="kanjiModalHanVietMeaningRow" class="hidden flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalHanVietMeaning" class="hidden text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalHanVietMeaning" aria-label="Sao chép nghĩa Hán-Việt" title="Sao chép nghĩa Hán-Việt"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalOn" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-2 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalOn" aria-label="Sao chép âm On" title="Sao chép âm On"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     <div class="flex items-start gap-1.5" style="padding-right:40px"><p id="kanjiModalKun" class="font-jp text-sm text-gray-500 dark:text-gray-400 mt-1 flex-1 min-w-0"></p><button type="button" class="kanji-copy-btn shrink-0 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" style="width:22px;height:22px" data-copy-size="22" data-kanji-copy-target="kanjiModalKun" aria-label="Sao chép âm Kun" title="Sao chép âm Kun"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
-    <p id="kanjiCopyToast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium px-3.5 py-1.5 shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
+    <p id="kanjiCopyToast" data-notify-dismissible class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none" style="z-index:85;background:#111827;color:#fff" role="status" aria-live="polite">Đã sao chép</p>
     <p id="kanjiModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-2"></p>
     <div id="kanjiStrokeBox" class="mt-4 hidden">
       <button id="kanjiStrokeToggle" type="button" aria-expanded="false" aria-controls="kanjiStrokePanel" class="w-full flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-white/10 px-3 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-white/10" style="min-height:44px">
@@ -2387,7 +2387,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.627914424a7c.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.41550de9a49e.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -2654,11 +2654,11 @@
   }
   function syncNow() {
     if (syncChoiceUnknown && hasUnpushedProgress()) {
-      showLoadNotice("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.", false);
+      showLoadNotice("Chưa kiểm tra được · sẽ thử lại", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true });
     }
     if (isSyncModalShown()) {
-      showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+      showLoadNotice("Chờ bạn chọn đồng bộ", false);
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true });
     }
     if (syncInFlightNow()) {
@@ -2672,7 +2672,7 @@
       if (res && res.loggedIn && !res.skipped) clearPendingSync();
       reloadCachesFromLocal();
       if (res && res.loggedIn && res.pushed === 0 && res.skipped422) {
-        showLoadNotice("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", false);
+        showLoadNotice("Chưa đồng bộ được · sẽ thử lại", false);
       }
       return res;
     });
@@ -3867,7 +3867,21 @@
   var copyToastTimer = null;
   function showCopyToast(text) {
     var t = $("copyToast"); if (!t) return;
-    t.textContent = text;
+    while (t.firstChild) t.removeChild(t.firstChild);
+    var span = document.createElement("span");
+    span.textContent = text;
+    t.appendChild(span);
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(t);
+      window.MarubatsuNotify.enhance(t, {
+        pill: true, label: text,
+        onDismiss: function () {
+          if (copyToastTimer) clearTimeout(copyToastTimer);
+          t.classList.remove("show");
+          t.classList.add("hidden");
+        }
+      });
+    }
     t.classList.add("show");
     if (copyToastTimer) clearTimeout(copyToastTimer);
     copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
@@ -6257,8 +6271,10 @@
     box.style.width = "max-content";
     box.style.maxWidth = "calc(100vw - 32px)"; box.style.boxSizing = "border-box";
     box.style.background = "#111827"; box.style.color = "#fff";
-    box.style.borderRadius = "18px"; box.style.padding = "8px 10px";
+    box.style.borderRadius = "999px"; box.style.padding = "5px 46px 5px 12px";
+    box.style.minHeight = "36px";
     box.style.fontSize = "12.5px"; box.style.lineHeight = "1.35";
+    box.style.fontWeight = "600";
     box.style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
     box.style.display = "none"; box.style.alignItems = "center"; box.style.gap = "8px";
     var text = el("span", "");
@@ -6273,6 +6289,7 @@
     btn.style.minHeight = "28px"; btn.style.whiteSpace = "nowrap";
     btn.style.background = "#fff"; btn.style.color = "#111827";
     btn.style.border = "0"; btn.style.borderRadius = "999px";
+    btn.className = "mb-notify-action";
     btn.style.padding = "3px 11px"; btn.style.fontSize = "11px";
     btn.style.fontWeight = "600"; btn.style.lineHeight = "1.2";
     btn.style.cursor = "pointer";
@@ -6286,7 +6303,7 @@
     btn.addEventListener("click", function () {
       if (studyRenderVisible()) { markFirstRenderDone(); hideLoadNotice(); return; }
       hideLoadNotice();
-      if (loadChainInFlight) { showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false); return; }
+      if (loadChainInFlight) { showLoadNotice("Tải lâu hơn thường · đang thử lại…", false); return; }
       loadCourses();
     });
     box.appendChild(text); box.appendChild(btn);
@@ -6298,7 +6315,7 @@
     try {
       var n = buildLoadNotice();
       var prio = retry ? 2 : 1;
-      var kind = retry ? "retry" : (text.indexOf("Tải dữ liệu lâu") === 0 ? "slow" : "background");
+      var kind = retry ? "retry" : (text.indexOf("Tải lâu hơn thường") === 0 ? "slow" : "background");
       if ((kind === "retry" || kind === "slow") && studyRenderVisible()) {
         markFirstRenderDone();
         if (loadNoticeKind === "retry" || loadNoticeKind === "slow") hideLoadNotice();
@@ -6317,8 +6334,17 @@
       }
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
+      n.box.setAttribute("role", retry ? "alert" : "status");
+      n.box.setAttribute("aria-live", retry ? "assertive" : "polite");
       n.box.classList.remove("hidden");
       n.box.style.display = "flex";
+      if (window.MarubatsuNotify) {
+        window.MarubatsuNotify.show(n.box);
+        window.MarubatsuNotify.enhance(n.box, {
+          pill: true, label: text,
+          onDismiss: function () { hideLoadNotice(); }
+        });
+      }
     } catch (e) { setStatus(text); }
   }
   function hideLoadNotice() {
@@ -6347,13 +6373,13 @@
     if (loadWatchdogTimer) clearTimeout(loadWatchdogTimer);
     loadSlowTimer = setTimeout(function () {
       if (studyRenderVisible()) { markFirstRenderDone(); return; }
-      if (!firstRenderDone) showLoadNotice("Tải dữ liệu lâu hơn bình thường, đang thử lại…", false);
+      if (!firstRenderDone) showLoadNotice("Tải lâu hơn thường · đang thử lại…", false);
     }, 5000);
     loadWatchdogTimer = setTimeout(function () {
       if (studyRenderVisible()) { markFirstRenderDone(); return; }
       if (!firstRenderDone) {
         console.error("[write] load watchdog timeout: chua render the sau 10s");
-        showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+        showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
       }
     }, 10000);
   }
@@ -6625,7 +6651,7 @@
         }).catch(function (err) {
           console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
           if (!firstRenderDone) return loadCoursesLegacy(target);
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          showLoadNotice("Chưa cập nhật được · dùng dữ liệu đã lưu", false);
           renderTodayStats();
           return null;
         });
@@ -6634,7 +6660,7 @@
       .then(function () {
         if (!markFirstRenderDone(true)) {
           setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
-          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+          showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
           renderTodayStats();
           return false;
         }
@@ -6648,10 +6674,10 @@
         if (!studyRenderVisible()) {
           firstRenderDone = false;
           setStatus("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.");
-          showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+          showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
         } else {
           markFirstRenderDone();
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          showLoadNotice("Chưa cập nhật được · dùng dữ liệu đã lưu", false);
         }
         return false;
       })
@@ -7355,7 +7381,7 @@
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (isSyncModalShown()) {
-          showLoadNotice("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.", false);
+          showLoadNotice("Chờ bạn chọn đồng bộ", false);
           return;
         }
         loadUserInteracted = true;
@@ -7475,15 +7501,15 @@
       /* Loi gan UI khong duoc chan tai du lieu (da khoi dong o dau handler). */
       console.error("[write] loi khoi tao UI trang Hoc (du lieu van tai):", e);
       setStatus("Một phần giao diện gặp lỗi khi khởi tạo — dữ liệu vẫn đang tải, nếu trang không hiện thẻ thì bấm Thử lại nhé.");
-      if (studyRenderVisible()) showLoadNotice("Một phần giao diện gặp lỗi khi khởi tạo, dữ liệu học vẫn dùng được.", false);
-      else showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
+      if (studyRenderVisible()) showLoadNotice("Một phần giao diện lỗi · dữ liệu học vẫn dùng được", false);
+      else showLoadNotice("Không tải được dữ liệu học · kiểm tra mạng", true);
     }
   });
 })();
 </script>
 <script src="assets/fsrs-grade.e3d1601d5e5c.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
-<script src="assets/kanji-modal.db70e9968d6c.js" defer></script>
-<script src="assets/sync-modal.627914424a7c.js" defer></script>
-<script src="assets/auth.9c779cec804c.js" defer></script>
+<script src="assets/kanji-modal.457bf1414761.js" defer></script>
+<script src="assets/sync-modal.41550de9a49e.js" defer></script>
+<script src="assets/auth.339b79121acf.js" defer></script>
 </div>

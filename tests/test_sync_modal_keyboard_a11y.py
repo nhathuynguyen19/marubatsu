@@ -31,14 +31,18 @@ def test_describedby_per_step_and_touch_targets():
     assert 'danger.id = "syncModalDanger"' in SYNC
     assert 'setAttribute("aria-describedby", "syncModalDanger")' in SYNC
     # Nut link De sau/Dang xuat >= 44px. Nut Thu lai toast la vien
-    # thuoc nho 28px theo phan hoi Chu tich 20:42, vung cham mo rong
-    # vo hinh ::after -8px tren/duoi thanh 44px.
+    # thuoc nho 28px, vung cham mo rong vo hinh ::after -8px tren/duoi
+    # thanh 44px; X 44x44 o notify-dismiss.js.
     assert "#syncModalCard .sm-link{display:block;width:100%" in SYNC
     assert "min-height:44px" in SYNC.split("#syncModalCard .sm-link")[1].split("}")[0]
-    retry = SYNC.split("#syncToast button{")[1].split("}")[0]
+    retry = SYNC.split("#syncToast button:not(.mb-notify-x){")[1].split("}")[0]
     assert "height:28px" in retry and "white-space:nowrap" in retry
-    assert "#syncToast button::after" in SYNC
-    assert "inset:-8px -4px" in SYNC.split("#syncToast button::after")[1].split("}")[0]
+    assert "#syncToast button:not(.mb-notify-x)::after" in SYNC
+    assert "inset:-8px -4px" in SYNC.split("#syncToast button:not(.mb-notify-x)::after")[1].split("}")[0]
+    assert "min-height:28px" in SYNC.split("#syncToast .mb-notify-action")[1].split("}")[0]
+    notify = (ROOT / "frontend/assets/notify-dismiss.js").read_text(encoding="utf-8")
+    assert ".mb-notify-action::after" in notify and "top:-8px" in notify
+    assert "width:44px" in notify and "height:44px" in notify
     # Generated hash file cung chua ban sua (rebuild dung thu tu).
     gen = list((ROOT / "frontend/assets").glob("sync-modal.*.js"))
     assert gen, "thieu generated sync-modal hash"

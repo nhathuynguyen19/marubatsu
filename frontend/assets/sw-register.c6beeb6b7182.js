@@ -40,15 +40,31 @@
       pill.style.cssText =
         'position:fixed;left:16px;z-index:90;pointer-events:none;' +
         'bottom:calc(84px + env(safe-area-inset-bottom, 0px));' +
-        'max-width:min(320px, calc(100vw - 96px));padding:8px 14px;' +
-        'border-radius:999px;font-size:13px;line-height:1.4;' +
+        'max-width:calc(100vw - 24px);width:max-content;' +
+        'font-size:13px;' +
         'box-shadow:0 4px 16px rgba(0,0,0,.18);' +
         (dark ? 'background:#1F2937;color:#E5E7EB;border:1px solid #374151;'
               : 'background:#111827;color:#F9FAFB;border:1px solid #111827;') +
         (reduced ? '' : 'transition:opacity .25s ease;');
       document.body.appendChild(pill);
     }
-    pill.textContent = text;
+    while (pill.firstChild) pill.removeChild(pill.firstChild);
+    var pillText = document.createElement('span');
+    pillText.textContent = text;
+    pill.appendChild(pillText);
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(pill);
+      window.MarubatsuNotify.enhance(pill, {
+        pill: true, label: text,
+        onDismiss: function () {
+          /* Chi an pill; khong huy chuan bi offline hay reload da hen
+           * sau dong bo. */
+          if (pillHideTimer) { clearTimeout(pillHideTimer); pillHideTimer = null; }
+          if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+          pill = null;
+        }
+      });
+    }
     pill.style.opacity = '1';
     if (pillHideTimer) { clearTimeout(pillHideTimer); pillHideTimer = null; }
     if (autoHideMs) {
@@ -73,7 +89,7 @@
     setTimeout(function () {
       if (!pillDone && !navigator.serviceWorker.controller) {
         pillDone = true;
-        showPill('Chưa chuẩn bị xong offline — giữ kết nối rồi mở lại trang', 6000);
+        showPill('Chưa sẵn sàng offline — mở lại trang khi có mạng', 6000);
       }
     }, 30000);
   }
@@ -87,7 +103,7 @@
     if (hadController || pillDone) return;
     pillDone = true;
     if (pillTimer) { clearTimeout(pillTimer); pillTimer = null; }
-    if (pill) showPill('Chưa chuẩn bị xong offline — giữ kết nối rồi mở lại trang', 6000);
+    if (pill) showPill('Chưa sẵn sàng offline — mở lại trang khi có mạng', 6000);
   }
 
   window.addEventListener('load', function () {
@@ -141,7 +157,7 @@
         && window.MarubatsuSyncModal.isSyncing());
     } catch (e) {}
     if (!syncing) { reloaded = true; window.location.reload(); return; }
-    showPill('Đã có bản mới — sẽ tải lại sau khi đồng bộ xong');
+    showPill('Bản mới sẽ tải lại sau đồng bộ');
     var waitSync = setInterval(function () {
       var still = false;
       try {

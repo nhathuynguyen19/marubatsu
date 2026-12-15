@@ -73,7 +73,7 @@ def test_install_chi_critical_allsettled_warm_sau_claim():
 def test_pill_chuan_bi_offline():
     assert "Đang chuẩn bị dùng offline…" in SW_REGISTER
     assert "Đã sẵn sàng dùng offline" in SW_REGISTER
-    assert "Chưa chuẩn bị xong offline — giữ kết nối rồi mở lại trang" in SW_REGISTER
+    assert "Chưa sẵn sàng offline — mở lại trang khi có mạng" in SW_REGISTER
     assert "aria-live" in SW_REGISTER
     assert "offlineReadyPill" in SW_REGISTER
     # Chi lan dau chua controller; update da co controller khong hien pill.

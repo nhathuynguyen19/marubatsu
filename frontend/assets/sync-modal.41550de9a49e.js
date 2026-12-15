@@ -474,7 +474,7 @@
     while (node && node.firstChild) node.removeChild(node.firstChild);
   }
   var SYNC_CSS = [
-    "#syncBanner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;background:#172A47;color:#fff;border-radius:18px;padding:15px 16px;box-shadow:0 14px 34px rgba(23,42,71,.32);box-sizing:border-box;font-family:inherit}",
+    "#syncBanner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;background:#172A47;color:#fff;border-radius:18px;padding:15px 52px 15px 16px;box-shadow:0 14px 34px rgba(23,42,71,.32);box-sizing:border-box;font-family:inherit}",
     "#syncBanner.hidden{display:none}",
     "#syncBanner .sb-title{font-size:15px;font-weight:800;line-height:1.35}",
     "#syncBanner .sb-desc{margin:5px 0 12px;color:#D7E0EE;font-size:13px;line-height:1.45}",
@@ -531,11 +531,12 @@
     "#syncModalBusy{margin-top:14px;font-size:14px;color:#6B7280}",
     "#syncModalError{margin-top:14px;font-size:14px;color:#DC2626;line-height:1.45}",
     "#syncModalBusy.hidden,#syncModalError.hidden{display:none}",
-    "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;display:flex;align-items:center;gap:8px;background:#172A47;color:#fff;border-radius:18px;padding:8px 10px;font-size:12.5px;line-height:1.35;font-weight:600;box-shadow:0 10px 24px rgba(23,42,71,.3);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}",
+    "#syncToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:101;background:#172A47;color:#fff;font-size:12.5px;line-height:1.35;font-weight:600;box-shadow:0 10px 24px rgba(23,42,71,.3);max-width:calc(100vw - 24px);width:max-content;text-align:left}",
     "#syncToast.hidden{display:none}",
     "#syncToast span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}",
-    "#syncToast button{position:relative;flex:none;width:max-content;height:28px;min-height:28px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:3px 11px;font-weight:600;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer}",
-    "#syncToast button::after{content:\"\";position:absolute;inset:-8px -4px}",
+    "#syncToast button:not(.mb-notify-x){position:relative;flex:none;width:max-content;height:28px;min-height:28px;border:0;border-radius:999px;background:#fff;color:#172A47;padding:3px 11px;font-weight:600;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer}",
+    "#syncToast button:not(.mb-notify-x)::after{content:\"\";position:absolute;inset:-8px -4px}",
+    "#syncToast .mb-notify-action{margin-left:2px;height:28px;min-height:28px}",
     "@media(min-width:768px){#syncToast{bottom:28px}}",
     "#syncLiveRegion{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}"
   ].join("\n");
@@ -559,6 +560,20 @@
     bActions.appendChild(bOpen); bActions.appendChild(bLater);
     banner.appendChild(bTitle); banner.appendChild(bDesc); banner.appendChild(bActions);
     document.body.appendChild(banner);
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.enhance(banner, {
+        top: true,
+        label: "banner đồng bộ, để sau trong phiên này",
+        onDismiss: function () {
+          /* X = De sau trong phien, im lang khong sinh toast moi;
+           * viec cho con cham vang/the trong profile. */
+          dismissBannerSilent();
+          refreshPendingUI();
+        }
+      });
+      var bannerClose = banner.querySelector(".mb-notify-x");
+      if (bannerClose) bannerClose.id = "syncBannerClose";
+    }
 
     var overlay = el("div", "hidden"); overlay.id = "syncModal";
     overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
@@ -604,7 +619,7 @@
     if (has && !bannerDismissed(pendingChoice.uid) && !isOpen()) {
       m.bannerDesc.textContent = (pendingChoice.count > 0
         ? pendingChoice.count + " từ đã chấm. "
-        : "") + "Bạn vẫn học tiếp bình thường; dữ liệu chưa bị gộp hay xóa.";
+        : "") + "chưa gộp/xóa dữ liệu.";
       m.banner.classList.remove("hidden");
     } else {
       m.banner.classList.add("hidden");
@@ -663,7 +678,7 @@
     if (!pendingChoice) return;
     ssSet(BANNER_DISMISSED_PREFIX + pendingChoice.uid, "1");
     refreshPendingUI();
-    showToast("Đã để sau · xem lại trong profile");
+    showToast("Đã để sau");
   }
   function isOpen() {
     return !!els && !els.overlay.classList.contains("hidden");
@@ -686,14 +701,26 @@
     m.toast.setAttribute("role", opts.error ? "alert" : "status");
     m.toast.setAttribute("aria-live", opts.error ? "assertive" : "polite");
     if (opts.retryUid) {
-      var retry = el("button", null, "Thử lại");
+      var retry = el("button", "mb-notify-action", "Thử lại");
       retry.id = "syncToastRetry"; retry.setAttribute("type", "button");
       retry.addEventListener("click", function () {
         runConfirmedMerge(opts.retryUid);
       });
       m.toast.appendChild(retry);
     }
-    m.toast.classList.remove("hidden");
+    if (window.MarubatsuNotify) {
+      window.MarubatsuNotify.show(m.toast);
+      window.MarubatsuNotify.enhance(m.toast, {
+        pill: true, label: text,
+        onDismiss: function () {
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = null;
+          m.toast.classList.add("hidden");
+        }
+      });
+    } else {
+      m.toast.classList.remove("hidden");
+    }
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = null;
     if (!opts.sticky) {
@@ -925,7 +952,7 @@
     }
     if (syncInFlight) {
       /* Dang co sync nen khac: cho xong roi chay, khong push trung. */
-      showToast("Đã xác nhận · Đang đồng bộ ngầm…");
+      showToast("Đang đồng bộ ngầm…");
       if (confirmedRetryTimer) clearTimeout(confirmedRetryTimer);
       confirmedRetryTimer = setTimeout(function () {
         confirmedRetryTimer = null;
@@ -935,7 +962,7 @@
     }
     confirmedRunningUid = uid;
     syncInFlight = true;
-    showToast("Đã xác nhận · Đang đồng bộ ngầm…");
+    showToast("Đang đồng bộ ngầm…");
     var built = buildPushBody("merge", readGradeCache(), readStudyState(), uid);
     return withTimeout(
       authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }),
@@ -950,7 +977,7 @@
       confirmedRunningUid = null;
       clearPendingChoice(uid);
       markLastSync();
-      showToast("Đã đồng bộ tiến độ trên máy vào tài khoản");
+      showToast("Đã đồng bộ vào tài khoản");
       emit("marubatsu:sync-modal-resolved", { choice: "synced", full: merged });
       emit("marubatsu:sync-now-done", { pushed: built.sent.length });
       return { shown: false, reason: "confirmed-synced", full: merged };
@@ -960,7 +987,7 @@
       confirmedRunningUid = null;
       /* Giu confirmed + pending mark + du lieu local: reload/chuyen
        * tab tu thu lai, nut Thu lai ngay tren thong bao loi. */
-      showToast("Chưa đồng bộ được. Dữ liệu trên máy vẫn còn.",
+      showToast("Chưa đồng bộ · dữ liệu còn",
         { error: true, sticky: true, retryUid: uid });
       emit("marubatsu:sync-now-done", { pushed: 0, error: true });
       return { shown: false, reason: "confirmed-error", fullFailed: true };
@@ -996,7 +1023,7 @@
       applyFullToLocal(full, false, p.uid);
       setFlag(p.uid, "skipped");
       clearPendingChoice(p.uid);
-      showToast("Đã dùng dữ liệu trên tài khoản");
+      showToast("Đã dùng dữ liệu tài khoản");
       closeChoices("skipped", full);
     }).catch(function (err) {
       console.warn("[sync-modal] tai full khi loai bo that bai (giu pending):", err);
@@ -1181,7 +1208,7 @@
 
   function pushNow(opts) {
     if (isOpen()) {
-      showToast("Đang chờ bạn chọn đồng bộ tiến độ trên máy này.");
+      showToast("Chờ bạn chọn đồng bộ");
       return Promise.resolve({ pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true });
     }
     if (syncInFlight) {
@@ -1253,7 +1280,7 @@
       }).catch(function (err) {
         clearSyncResume(uid);
         console.warn("[sync-modal] Sync /sync/push that bai (giu cache):", err);
-        if (!opts.quiet) showToast("Chưa đồng bộ được tiến độ, sẽ thử lại sau.", { error: true });
+        if (!opts.quiet) showToast("Chưa đồng bộ được · sẽ thử lại", { error: true });
         emit("marubatsu:sync-now-done", { pushed: 0, error: true });
         return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
       });
@@ -1265,7 +1292,7 @@
     if (opts.skipCheck) return pushNow(opts);
     return check({ force: true }).then(function (r) {
       if (r && r.fullFailed) {
-        if (opts.notify) showToast("Chưa kiểm tra được dữ liệu trên tài khoản, sẽ thử lại sau.");
+        if (opts.notify) showToast("Chưa kiểm tra được · sẽ thử lại");
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, fullFailed: true };
       }
       if (r && r.reason === "confirmed-syncing") {
