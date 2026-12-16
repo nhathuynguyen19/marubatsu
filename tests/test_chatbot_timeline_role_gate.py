@@ -142,11 +142,24 @@ def test_client_timeline_parts_in_event_order_and_copy_markdown():
     assert "MarubatsuAuth" in personal
 
 
-def test_thinking_header_pale_yellow_body_not_tinted():
-    # Chu tich 09:15: header/side drop thinking vang nhat de phan
-    # biet tool call, noi dung thinking ben trong khong nhuom vang.
-    assert ".mb-thinking-drop>summary{background:#FEF3C7" in SRC
-    assert ".dark .mb-thinking-drop>summary{background:#453A12" in SRC
+def test_thinking_header_yellow_text_no_yellow_background():
+    # Chu tich dinh chinh 09:23 16/12: mau vang la CHU header
+    # thinking, khong phai div nen vang; noi dung thinking ben
+    # trong khong nhuom vang; final khong dong khung; khong hang
+    # cham o dau timeline.
+    assert ".mb-thinking-drop>summary{color:#B45309" in SRC
+    assert ".dark .mb-thinking-drop>summary{color:#FDE68A" in SRC
+    thinking = SRC.split(".mb-thinking-drop>summary{")[1].split(
+        ".mb-intermediate{")[0]
+    assert "background" not in thinking
+    assert "#FEF3C7" not in thinking and "#453A12" not in thinking
     reasoning = SRC.split(".mb-reasoning-text{")[1].split("}")[0]
     assert "font-style:italic" in reasoning
-    assert "#FEF3C7" not in reasoning and "background" not in reasoning
+    assert "#B45309" not in reasoning and "background" not in reasoning
+    # Final (.mb-answer) khong khung: khong border/background.
+    answer = SRC.split(".mb-answer{")[1].split("}")[0]
+    assert "border" not in answer and "background" not in answer
+    # Khong hang cham/pulse o dau timeline: stack khong tao pulse.
+    stack = SRC.split("function startThinkingPanel(run)")[1].split(
+        "function finishThinkingPanel")[0]
+    assert "pulse" not in stack
