@@ -233,6 +233,13 @@
       <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       Góp ý / Báo lỗi
     </button>
+    <!-- WCAG 2.5.7: duong bam mot cham thay keo xuong tai lai (PWA
+         standalone khong co nut reload cua trinh duyet); pull-refresh.js
+         noi nut nay vao startReload dung chung guard dong bo. -->
+    <button id="footerReloadBtn" type="button" class="inline-flex items-center gap-1.5 px-1 hover:underline" style="min-height:44px">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      Tải lại trang
+    </button>
     <span>© 2026 Marubatsu</span>
     <span class="w-full text-center text-xs text-gray-500 dark:text-gray-400">Dữ liệu nét kana/kanji: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer" aria-label="KanjiVG (mở trong tab mới)" class="underline">KanjiVG</a> © Ulrich Apel, giấy phép <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" aria-label="CC BY-SA 3.0 (mở trong tab mới)" class="underline">CC BY-SA 3.0</a></span>
   </div>
@@ -260,7 +267,7 @@
   <style>#studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#DCE4F0;color:#2F4B7C;font-weight:600}.dark #studySubMenu a:focus-visible{outline:2px solid #2F4B7C;outline-offset:-2px}.dark #studySubMenu a:focus-visible{outline-color:#8AA6D6}#studySubMenu a[aria-current="page"]{background:#33415E;color:#fff}</style>
 </nav>
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
-<script src="assets/pull-refresh.7970677db127.js" defer></script>
+<script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
 <script src="assets/chatbot.58942f3325b6.js" defer></script>
   <div id="grammarModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="grammarModalTitle">
