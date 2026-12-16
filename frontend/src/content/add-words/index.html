@@ -1996,7 +1996,7 @@
     var pendingDup = false;
     if (word && reading && currentLessonId) {
       dup = findCustomDuplicate(word, reading, currentLessonId, null);
-      if (dup) errors.push('Từ này đã có trong bài này rồi — bấm ✏️ ở dòng bên dưới để sửa, không cần thêm mới.');
+      if (dup) errors.push('Từ này đã có trong bài này rồi — bấm nút “Sửa từ này” (biểu tượng bút chì) ở dòng của từ đó để sửa, không cần thêm mới.');
       savedList.querySelectorAll('.pending-row').forEach(function (row) {
         var spans = row.querySelectorAll('span');
         if (row.dataset.lessonId === currentLessonId && spans[0] && spans[1] &&
