@@ -58,9 +58,9 @@ def test_footer_marks_current_page_visually_and_for_at():
         assert "page_id == '%s'" % page_id in tag, href
         assert 'aria-current=' in tag and 'page' in tag, href
         assert "font-semibold underline" in tag, href
-    # Landing khong con bo link Gioi thieu khoi footer: thu tu footer
-    # giong het moi trang, link tu than duoc danh dau trang hien tai.
-    assert "if not standalone" not in FOOTER
+    # Landing giu chot cu (mock A 13/12): khong link Gioi thieu tu than
+    # trong footer chinh trang do.
+    assert "if not standalone" in FOOTER
 
 
 def test_chatbot_profile_footer_sync_with_shell():
@@ -68,7 +68,7 @@ def test_chatbot_profile_footer_sync_with_shell():
     # theo (data-nav khop PAGE_IDS), ke ca lop thi giac dam/gach chan.
     for href, nav in (("/chatbot", "chatbot"), ("/profile", "profile")):
         link = re.search(r'<a[^>]*href="%s"[^>]*>' % re.escape(href), FOOTER)
-        assert 'data-nav="%s"' % nav in link.group(0), href
+        assert 'data-footer-nav="%s"' % nav in link.group(0), href
     seg = TAB_SHELL[TAB_SHELL.index("function syncNav"):]
     seg = seg[:seg.index("\n  }")]
     assert "font-semibold" in seg and "underline" in seg
@@ -79,13 +79,17 @@ def test_generated_pages_carry_location_marks():
     # trong footer, dung link cua trang do.
     for name, href in (("chatbot.html", "/chatbot"), ("ho-so.html", "/profile"),
                        ("chinh-sach-bao-mat.html", "/privacy-policy"),
-                       ("dieu-khoan-su-dung.html", "/terms-of-use"),
-                       ("gioi-thieu.html", "/gioi-thieu")):
+                       ("dieu-khoan-su-dung.html", "/terms-of-use")):
         foot = _footer(_page(name))
         assert foot.count('aria-current="page"') == 1, name
         link = re.search(r'<a[^>]*href="%s"[^>]*>' % re.escape(href), foot)
         assert 'aria-current="page"' in link.group(0), name
         assert "font-semibold" in link.group(0), name
+    # Landing: footer khong link Gioi thieu tu than (chot mock A), khong
+    # data-nav app chrome; vi tri doc tu title/h1/muc luc anchor.
+    gt = _footer(_page("gioi-thieu.html"))
+    assert 'id="footerGioiThieuLink"' not in gt
+    assert "data-nav=" not in _page("gioi-thieu.html")
     # Trang Hoc: nut cha la "true" (2 ban sidebar/tabbar), muc con "page";
     # khong nut cha nao mang "page" trong HTML tinh.
     study = _page("index.html")
@@ -99,5 +103,5 @@ def test_generated_pages_carry_location_marks():
     assert 'data-nav="home"' in HEADER
     assert "page_id == 'home'" in HEADER
     home = _page("home.html")
-    logo = re.search(r'<a href="/"[^>]*aria-label="Về trang chủ"[^>]*>', home)
+    logo = re.search(r'<a href="/" aria-label="Về trang chủ"[^>]*>', home)
     assert logo and 'aria-current="page"' in logo.group(0)

@@ -202,8 +202,10 @@
   }
   function syncNav(path) {
     var pageId = PAGE_IDS[path];
-    document.querySelectorAll('[data-nav]').forEach(function (el) {
-      var nav = el.getAttribute('data-nav');
+    document.querySelectorAll('[data-nav],[data-footer-nav]')
+      .forEach(function (el) {
+      var nav = el.getAttribute('data-nav') ||
+        el.getAttribute('data-footer-nav');
       var active = nav === pageId ||
         (nav === 'study-parent' && STUDY_GROUP.indexOf(pageId) !== -1);
       if (el.classList.contains('bottom-nav-item')) {
