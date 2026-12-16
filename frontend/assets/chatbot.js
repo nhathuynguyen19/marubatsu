@@ -2883,16 +2883,25 @@
    * khi provider noi ro tool/function khong duoc ho tro; khong co
    * thong diep (body rong) giu hanh vi cu cho provider tra bare
    * 400 khi khong ho tro tools. */
-  function shouldFallbackToLegacy(err) {
+  function shouldPersistSupportsToolsFalse(err) {
     if (!err || !(err.status === 400 || err.status === 404 ||
         err.status === 422)) return false;
     var msg = String(err.message || '').trim();
-    if (!msg) return true;
+    if (!msg) return false;
     return /(tool|function)[^.]*(not supported|unsupported|does not support|not available|disabled)/i
       .test(msg) ||
       /no endpoints[^.]*\b(tool|function)/i.test(msg) ||
       /(not supported|unsupported|does not support)[^.]*\b(tool|function)/i
         .test(msg);
+  }
+  function shouldFallbackToLegacy(err) {
+    if (!err || !(err.status === 400 || err.status === 404 ||
+        err.status === 422)) return false;
+    var msg = String(err.message || '').trim();
+    /* Body rong: RAG du phong luot nay de khong ket, nhung khong
+     * du bang chung luu supportsTools=false vinh vien (08:25). */
+    if (!msg) return true;
+    return shouldPersistSupportsToolsFalse(err);
   }
   /* Thong diep loi provider hien cho nguoi dung: cat ngan, che
    * chuoi giong key/token neu provider vo tinh echo lai. */
@@ -3040,6 +3049,7 @@
     suggestionsEnabled: true,
     toolRounds: 6, toolLimitMax: 4, ragTopK: 8,
     summaryThreshold: 80, contextLimitOverride: 0, supportsTools: null,
+    supportsToolsProbeVersion: 0,
     temperature: null, maxTokens: null
   };
   function archSettings(s) {
@@ -3053,6 +3063,18 @@
     out.ragTopK = Math.max(1, Math.min(24, Number(out.ragTopK) || 8));
     out.summaryThreshold = Math.max(10, Math.min(100, Number(out.summaryThreshold) || 80));
     out.personalData = !!out.personalData;
+    out.supportsToolsProbeVersion =
+      Math.max(0, Math.floor(Number(out.supportsToolsProbeVersion) || 0));
+    /* Migration 08:25 16/12: supportsTools=false cu co the bi luu
+     * sai truoc #942 (moi 400/404/422 deu bi coi khong ho tro
+     * tool) nen chan tool mai mai du model goi tool duoc. Cho thu
+     * lai mot lan o probe version 2; chi false xac nhan lai bang
+     * loi explicit o version 2 moi duoc giu. */
+    if (out.supportsTools === false &&
+        out.supportsToolsProbeVersion < 2) {
+      out.supportsTools = null;
+      out.supportsToolsProbeVersion = 2;
+    }
     /* Goi y mac dinh bat; chi tat khi nguoi dung chon tat ro rang. */
     out.suggestionsEnabled = out.suggestionsEnabled !== false;
     out.embedChosen = !!out.embedChosen;
@@ -3700,7 +3722,8 @@
     if (opts.extraMessages) messages = messages.concat(opts.extraMessages);
     else if (question) messages.push({ role: 'user', content: question });
     var body = providerBody(settings, messages, opts);
-    if (s.supportsTools !== false && !opts.noTools) {
+    if (settings.supportsTools !== false && s.supportsTools !== false &&
+        !opts.noTools) {
       body.tools = toolDefinitions(s);
       body.tool_choice = 'auto';
     }
@@ -3759,6 +3782,7 @@
     providerErrorInfo: providerErrorInfo,
     providerErrorMessage: providerErrorMessage,
     shouldFallbackToLegacy: shouldFallbackToLegacy,
+    shouldPersistSupportsToolsFalse: shouldPersistSupportsToolsFalse,
     safeProviderMessage: safeProviderMessage,
     toolErrorSummary: toolErrorSummary,
     keptToolResultsNote: keptToolResultsNote,
@@ -4320,7 +4344,10 @@
    * co chu that. */
   function setThinkingNote(run, text) {
     if (!run) return;
-    if (run.thinkingNote) run.thinkingNote.textContent = text;
+    if (run.thinkingNote) {
+      run.thinkingNote.textContent = text;
+      run.thinkingNote.hidden = false;
+    }
     if (run.thinking && !run.finalRendered) run.thinking.textContent = '';
     hideAnswerBubble(run);
   }
@@ -4338,9 +4365,11 @@
       : run.reasoningText;
     run.reasoningEl.textContent = shown;
     run.reasoningEl.hidden = false;
-    if (run.thinkingNote && !run.finalRendered) {
-      run.thinkingNote.textContent =
-        'Luồng suy nghĩ từ nhà cung cấp:';
+    /* Chu tich 08:26 16/12: khong neu nhan nguon trong drop;
+     * chi hien noi dung reasoning that. */
+    if (run.thinkingNote) {
+      run.thinkingNote.textContent = '';
+      run.thinkingNote.hidden = true;
     }
     scrollMsgsBottom();
   }
@@ -4420,9 +4449,10 @@
           Math.max(1, Math.round((Date.now() - run.started) / 1000)) +
           's';
         if (run.hasReasoning && run.thinkingNote) {
-          run.thinkingNote.textContent =
-            'Luồng suy nghĩ từ nhà cung cấp:';
+          run.thinkingNote.textContent = '';
+          run.thinkingNote.hidden = true;
         } else if (run.thinkingNote) {
+          run.thinkingNote.hidden = false;
           run.thinkingNote.textContent =
             'Nhà cung cấp/model này không trả luồng suy nghĩ ' +
             'nên không có nội dung để hiện ở đây.';
@@ -6016,6 +6046,14 @@ body.mb-chat-modal-open{overflow:hidden}
         });
       }
       return round(0).then(function (answer) {
+        /* Provider da nhan request kem tools: ghi nhan ho tro o
+         * probe version 2 de settings cu khong quay lai legacy. */
+        if (a.supportsTools !== true ||
+            a.supportsToolsProbeVersion < 2) {
+          state.settings = Object.assign({}, s,
+            { supportsTools: true, supportsToolsProbeVersion: 2 });
+          kvPut('settings', state.settings).catch(function () {});
+        }
         if (run && run.stopped) { finishThinkingPanel(run); return true; }
         finishThinkingPanel(run);
         var hits = Object.keys(hitDocs).map(function (k) { return hitDocs[k]; });
@@ -6063,8 +6101,13 @@ body.mb-chat-modal-open{overflow:hidden}
         return true;
       }
       if (shouldFallbackToLegacy(err)) {
-        // Model khong ho tro tool calls: nho lai, RAG tu dong tu nay.
-        state.settings = Object.assign({}, s, { supportsTools: false });
+        /* Chi loi explicit moi nho supportsTools=false o probe
+         * version 2. Loi body rong/mo ho chi RAG du phong luot nay,
+         * luot sau van thu tool lai. */
+        state.settings = Object.assign({}, s, {
+          supportsTools: shouldPersistSupportsToolsFalse(err)
+            ? false : null,
+          supportsToolsProbeVersion: 2 });
         kvPut('settings', state.settings).catch(function () {});
         /* Giu panel + bong suy nghi, legacy dung tiep ca hai;
          * startThinkingPanel mo lai timer cho duong du phong. */
@@ -6710,7 +6753,8 @@ body.mb-chat-modal-open{overflow:hidden}
       supportsTools: (els.provider.value === currentSettings().provider &&
         els.baseUrl.value.trim() === currentSettings().baseUrl &&
         els.model.value.trim() === currentSettings().model)
-        ? prevArch.supportsTools : null
+        ? prevArch.supportsTools : null,
+      supportsToolsProbeVersion: 2
     };
     if (s.embedTier !== prevArch.embedTier) { state.vecIndex = null; state.index = state.index; }
     if (!s.personalData) state.personalCache = null;
@@ -6814,7 +6858,15 @@ body.mb-chat-modal-open{overflow:hidden}
       addMsg('bot', 'Chưa tải được dữ liệu để dựng chỉ mục. Kiểm tra mạng rồi mở lại nhé.');
     });
     kvGet('settings').then(function (s) {
-      if (s) { state.settings = s; renderSettings(); }
+      if (s) {
+        if (s.supportsTools === false &&
+            !(Number(s.supportsToolsProbeVersion) >= 2)) {
+          s = Object.assign({}, s, { supportsTools: null,
+            supportsToolsProbeVersion: 2 });
+          kvPut('settings', s).catch(function () {});
+        }
+        state.settings = s; renderSettings();
+      }
       refreshSuggestions('enable');
     }).catch(function () { refreshSuggestions('enable'); });
   }
