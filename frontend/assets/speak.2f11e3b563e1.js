@@ -15,6 +15,8 @@
 
   var audio = null;
   var fallbackTimer = null;
+  var playing = false;
+  var currentText = "";
 
   function ttsUrlFor(text) {
     return 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q='
@@ -42,7 +44,7 @@
    * không hủy luôn câu vừa nói (lỗi quen thuộc trên iPhone). */
   function speakFallback(text) {
     try {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window)) { playing = false; currentText = ""; return; }
       window.speechSynthesis.cancel();
       if (fallbackTimer) clearTimeout(fallbackTimer);
       fallbackTimer = setTimeout(function () {
@@ -50,6 +52,8 @@
         try {
           var u = new SpeechSynthesisUtterance(text);
           u.lang = 'ja-JP';
+          u.onend = function () { if (currentText === text) { playing = false; currentText = ""; } };
+          u.onerror = u.onend;
           var v = pickJaVoice();
           if (v) u.voice = v;
           window.speechSynthesis.speak(u);
@@ -59,6 +63,8 @@
   }
 
   function stop() {
+    playing = false;
+    currentText = "";
     if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
     try {
       if (audio) { audio.onerror = null; audio.pause(); audio.removeAttribute('src'); audio.load(); }
@@ -69,7 +75,10 @@
   function speak(text) {
     var t = japaneseOnlyText(text);
     if (!t) return;
+    if (playing && currentText === t) { stop(); return; }
     stop();
+    playing = true;
+    currentText = t;
     if (navigator.onLine === false) { speakFallback(t); return; }
     var fellBack = false;
     function fallback() {
@@ -79,6 +88,7 @@
     }
     try {
       if (!audio) audio = new Audio();
+      audio.onended = function () { if (currentText === t) { playing = false; currentText = ""; } };
       audio.onerror = fallback;
       audio.src = ttsUrlFor(t);
       var pr = audio.play();

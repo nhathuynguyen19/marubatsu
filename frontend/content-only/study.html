@@ -3532,6 +3532,7 @@
      an thi ve cach viet). Bam/giu the giua luc nghe chi doi manual
      doc lap, khong tat listenReveal. */
   var listenReveal = false;
+  var listenPlaying = false; // dang phat: bam nut Nghe lan hai la dung ngay
   function endListenReveal() {
     if (!listenReveal) return;
     listenReveal = false;
@@ -3560,11 +3561,13 @@
     return t;
   }
   function setListenPlaying(playing) {
+    listenPlaying = !!playing;
     var lb = $("listenBtn"), ll = $("listenLabel");
     if (lb) {
       lb.classList.toggle("is-playing", !!playing);
       lb.setAttribute("aria-pressed", playing ? "true" : "false");
-      lb.title = playing ? "Đang phát…" : "Nghe cách đọc";
+      lb.title = playing ? "Dừng phát" : "Nghe cách đọc";
+      lb.setAttribute("aria-label", playing ? "Dừng phát" : "Nghe cách đọc");
     }
     if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe cách đọc";
   }
@@ -3577,6 +3580,7 @@
     endListenReveal(); // dung am: tra ve manual
   }
   function speakWord() {
+    if (listenPlaying) { stopSpeaking(); return; }
     var w = curWord();
     var lb = $("listenBtn"), ll = $("listenLabel");
     function done(msg) {
@@ -3590,7 +3594,7 @@
     if (!text) { done("Chưa có cách đọc"); return; }
     if (navigator.onLine === false) { done("Không có mạng"); return; }
     stopSpeaking();
-    if (lb) lb.disabled = true;
+    if (lb) lb.disabled = false; // dang phat van bam duoc de dung ngay
     setListenPlaying(true);
     listenReveal = true; // Nghe chi doi #wordForm sang cach doc
     renderReadingLine();
@@ -4150,7 +4154,7 @@
       copyBtn.removeAttribute("aria-hidden");
     }
     var listenBtn0 = $("listenBtn");
-    if (listenBtn0 && !listenBtn0.classList.contains("is-playing")) listenBtn0.disabled = false;
+    if (listenBtn0) listenBtn0.disabled = false; // ke ca dang phat: bam de dung
     setWordFormText(reading, false);
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
