@@ -1689,19 +1689,41 @@ document.addEventListener('DOMContentLoaded', function () {
     usersPerPage = pp; usersPage = 1; renderRows();
   });
   $('refreshBtn').addEventListener('click', loadUsers);
+  /* WCAG 3.2.2 On Input: renderRows() dung lai tbody lam focus roi ve
+   * BODY; tra focus ve dung control cua tai khoan vua thao tac. */
+  function refocusUserControl(id, action) {
+    var sel = $('usersBody').querySelector(
+      '[data-action="' + action + '"][data-id="' + id + '"]');
+    if (sel && !sel.disabled) sel.focus();
+  }
   $('usersBody').addEventListener('change', function (e) {
     var el = e.target;
     if (!el || el.dataset.action !== 'role') return;
     var id = el.dataset.id;
     var role = el.value;
+    var u = users.find(function (x) { return x.id === id; });
+    if (!u || role === u.role) return;
+    /* Doi vai tro la hanh dong nang (cap/thu quyen admin): phai xac
+     * nhan truoc, phim mui ten tren select khong duoc cap quyen ngay.
+     * Huy thi select tro ve vai tro cu, khong goi API. */
+    if (!window.confirm('Đổi vai trò tài khoản "' + (u.email || u.name || id) +
+        '" từ ' + u.role + ' thành ' + role + '?' +
+        (role === 'admin'
+          ? ' Tài khoản này sẽ có toàn quyền quản trị.'
+          : ' Tài khoản này sẽ mất quyền quản trị.'))) {
+      el.value = u.role;
+      return;
+    }
     el.disabled = true;
-    A.adminSetRole(id, role).then(function (u) {
+    A.adminSetRole(id, role).then(function (updated) {
       var i = users.findIndex(function (x) { return x.id === id; });
-      if (i >= 0) users[i] = u;
+      if (i >= 0) users[i] = updated;
       renderRows();
+      refocusUserControl(id, 'role');
     }).catch(function (err) {
       showError((err && err.message) || 'Đổi vai trò thất bại.');
       renderRows();
+      refocusUserControl(id, 'role');
     });
   });
   $('usersBody').addEventListener('click', function (e) {
@@ -1725,14 +1747,20 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     var next = u.is_activated === false ? true : false;
+    /* Khoa tai khoan phai xac nhan truoc (1 cham nham la khoa nguoi
+     * dung); Mo lai la hanh dong khoi phuc, khong can xac nhan. */
+    if (!next && !window.confirm('Khóa tài khoản "' + (u.email || u.name || id) +
+        '"? Tài khoản bị khóa sẽ không đăng nhập được cho tới khi mở lại.')) return;
     el.disabled = true;
     A.adminSetActivated(id, next).then(function (updated) {
       var i = users.findIndex(function (x) { return x.id === id; });
       if (i >= 0) users[i] = updated;
       renderRows();
+      refocusUserControl(id, 'activated');
     }).catch(function (err) {
       showError((err && err.message) || 'Đổi trạng thái thất bại.');
       renderRows();
+      refocusUserControl(id, 'activated');
     });
   });
 
