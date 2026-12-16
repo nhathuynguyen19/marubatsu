@@ -187,7 +187,7 @@
       if (note) note.textContent = "Chưa có dữ liệu thứ tự nét.";
       return;
     }
-    var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + ch + '">';
+    var svg = '<svg viewBox="0 0 109 109" class="w-full h-full" role="img" aria-label="Thứ tự nét ' + ch + '" focusable="false">';
     paths.forEach(function (dAttr, i) {
       svg += '<path d="' + dAttr + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="' + (0.35 + 0.65 * (i + 1) / paths.length) + '"/>';
     });

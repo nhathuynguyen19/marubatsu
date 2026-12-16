@@ -62,7 +62,7 @@
   indicator.innerHTML =
     '<span class="pull-refresh-ring">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
     '<path d="M12 4v13"/><path d="m6 11 6 6 6-6"/></svg></span>' +
     '<span class="pull-refresh-text">Kéo xuống để tải lại</span>';
 
@@ -172,7 +172,7 @@
         ring.innerHTML =
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
           'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ' +
-          'aria-hidden="true"><path d="M12 4v13"/><path d="m6 11 6 6 6-6"/></svg>';
+          'aria-hidden="true" focusable="false"><path d="M12 4v13"/><path d="m6 11 6 6 6-6"/></svg>';
         arrow = ring.querySelector('svg');
       }
       arrow.style.transform = 'rotate(' + (progress * 180) + 'deg)';

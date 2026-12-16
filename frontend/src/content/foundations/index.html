@@ -28,13 +28,13 @@
 
       <div class="flex flex-col sm:flex-row gap-3">
         <label class="foundations-search flex-1 flex items-center gap-2 h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10">
-          <svg class="w-5 h-5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <svg class="w-5 h-5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="foundationsSearch" type="search" placeholder="Tìm kiến thức nền..." class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-[15px]" aria-label="Tìm kiến thức nền">
         </label>
         <div class="relative sm:w-52">
           <button id="groupBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="groupMenu" class="h-12 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex w-full items-center justify-between gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
             <span id="groupLabel" class="truncate">Tất cả</span>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div id="groupMenu" role="listbox" aria-label="Chọn nhóm kiến thức nền" style="max-height:min(70vh,420px);overflow-y:auto" class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-40">
             <button type="button" role="option" aria-selected="true" tabindex="-1" data-group="all" class="group-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">Tất cả</button>
@@ -55,7 +55,7 @@
     <div id="foundationModalBackdrop" class="absolute inset-0 bg-black/50"></div>
     <div style="max-width:min(42rem,100%);max-height:88vh" class="relative w-full overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 md:p-6 shadow-xl">
       <button id="foundationModalClose" type="button" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
       <p id="foundationModalGroup" class="text-xs font-bold uppercase tracking-wide text-brand dark:text-[#B9C8E2]"></p>
       <h2 id="foundationModalTitle" class="text-xl font-extrabold mt-1 pr-8">Chi tiết kiến thức nền</h2>

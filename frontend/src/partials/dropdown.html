@@ -2,7 +2,7 @@
 <div class="{{ wrapper_class }}" {{ wrapper_attrs }}>
   <button {{ btn_id_attr }} type="button" {{ btn_aria }} {{ btn_attrs }} class="{{ btn_class }}">
     <span {{ label_id_attr }} class="{{ label_class }}">{{ label }}</span>
-    <svg class="{{ chevron_class }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    <svg class="{{ chevron_class }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <{{ menu_tag }} {{ menu_id_attr }} class="{{ menu_class }}">
     {{ items }}
