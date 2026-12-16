@@ -186,8 +186,8 @@ def test_tab_switching_guest_no_repeat_db_query():
 def test_grading_and_sync_invalidate_hooks():
     root = Path(__file__).resolve().parents[1]
     grading = (root / "app/services/grading.py").read_text()
-    # Chấm + reset x2: invalidate sau commit, không trước.
-    assert grading.count("invalidate_ranking_cache()") == 3
+    # Chấm + rollback + reset x2: invalidate sau commit.
+    assert grading.count("invalidate_ranking_cache()") == 4
     assert "await self._commit()\n            invalidate_ranking_cache()" \
         in grading
     sync_router = (root / "app/routers/sync.py").read_text()

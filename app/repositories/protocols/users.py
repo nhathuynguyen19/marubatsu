@@ -437,6 +437,24 @@ class GradeHistoryRepository(EntityRepository[GradeHistory]):
         """Xóa hết lịch sử của một user (tự xóa tài khoản)."""
         ...
 
+    async def latest_for_target(
+        self, user_id: UUID, *, word_id: UUID | None = None,
+        custom_word_id: UUID | None = None,
+        for_update: bool = False, include_void: bool = False,
+    ) -> GradeHistory | None:
+        """Dong cham moi nhat cua dung dich (rollback)."""
+        ...
+
+    async def get_by_event(
+        self, user_id: UUID, client_event_id: str
+    ) -> GradeHistory | None:
+        ...
+
+    async def get_by_rollback_event(
+        self, user_id: UUID, rollback_event_id: str
+    ) -> GradeHistory | None:
+        ...
+
 
 __all__ = [
     "CustomWordRepository",

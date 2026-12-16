@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from sqlalchemy.exc import IntegrityError
+
+from app.services.errors import ConflictError
 
 from app.models import GradeHistory, LearningProgress
 from tests.world import USER1, run, seed_basic, utc
@@ -125,20 +128,13 @@ def test_first_grade_custom_word_race_no_500_single_row():
         raise _integrity("uq_learning_progress_user_custom_word")
 
     w.progress.add = add
-    row = run(
-        w.grading.grade_custom_word(
-            user_id=USER1,
-            custom_word_id=custom.id,
-            grade="good",
-            difficulty=5.0,
-            stability=3.0,
-            now=utc(2026, 12, 16),
-            client_event_id="evt-loser",
-        )
-    )
-    # Thuộc lặp trước hạn trên dòng người thắng: giữ nguyên, 1 dòng.
-    assert row.id == winner.id
-    assert (row.mastery_level, row.reps) == ("known", 1)
+    with pytest.raises(ConflictError):
+        run(w.grading.grade_custom_word(
+            user_id=USER1, custom_word_id=custom.id, grade="good",
+            difficulty=5.0, stability=3.0, now=utc(2026, 12, 16),
+            client_event_id="evt-loser"))
+    # Thua race truoc han: 409 sach, khong 500, 1 dong nguoi thang.
+    assert (winner.mastery_level, winner.reps) == ("known", 1)
     assert len(rows) == 1
 
 

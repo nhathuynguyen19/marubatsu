@@ -52,6 +52,7 @@ from app.services.ranking_cache import invalidate_ranking_cache
 from app.services.sync import (
     CustomWordPushItem,
     ProgressPushItem,
+    RollbackPushItem,
     StatePushItem,
     SyncService,
 )
@@ -207,6 +208,15 @@ async def push_progress(
                 meaning=item.meaning,
             )
             for item in body.custom_words
+        ],
+        rollbacks=[
+            RollbackPushItem(
+                word_id=item.word_id,
+                custom_word_id=item.custom_word_id,
+                expected_client_event_id=item.expected_client_event_id,
+                rollback_event_id=item.rollback_event_id,
+            )
+            for item in body.rollbacks
         ],
         slim=slim,
         pull_since=body.pull_since if slim else None,

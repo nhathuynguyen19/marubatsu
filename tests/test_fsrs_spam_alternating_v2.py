@@ -81,12 +81,12 @@ def test_sync_existing_offline_collapse_ds_clamped():
     )
     out = run(w.sync.push(user_id=USER1, progress=[item], states=[]))
     row = [p for p in out.progress if p.word_id == w.w_akarui.id][0]
-    assert row.mastery_level == "forgotten"
-    assert row.reps == 0
-    # FSRS same-day lapse từ D5.28/S3.173: D~6.8, S~1.59 — không
-    # phải D9.5/S0.05 của nhiều lần lật offline.
-    assert 6.0 < float(row.difficulty) < 7.5
-    assert 1.0 < float(row.stability) < 2.2
+    # Luat moi: truoc han chan toan phan, giu nguyen server.
+    assert row.mastery_level == "known"
+    assert row.reps == 1
+    assert abs(float(row.difficulty) - 5.28) < 0.05
+    assert abs(float(row.stability) - 3.173) < 0.01
+    assert row.last_marked_at == T0
 
 
 def test_sync_ungraded_snapshot_before_due_keeps_server():

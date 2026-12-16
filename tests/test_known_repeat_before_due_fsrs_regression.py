@@ -1,12 +1,5 @@
-"""Bug 13:21 15/12/2026: chấm Thuộc lặp trước hạn kéo dài lịch ôn.
-
-Exact-sequence dùng chung Học/modal qua MarubatsuGrade.applyToCache:
-từ mới chấm Thuộc rồi lặp cùng buổi, và từ đến hạn ôn Thuộc rồi lặp
-ngay, đều không được đổi reps/difficulty/stability/last_marked_at/due.
-Sự kiện lặp vẫn có client_event_id mới để giữ lịch sử, nhưng progress
-không mới hơn bản đã sync nên sync không nhân đôi FSRS/ranking.
-Chấm Thuộc đúng hạn vẫn là một lần ôn thật; Quên vẫn đặt lại lịch.
-"""
+"""Client exact-sequence luat moi: truoc han applyToCache no-op
+(null, cache nguyen), rollback ve chua cham/den han anchor."""
 import json
 import subprocess
 from pathlib import Path
@@ -15,25 +8,16 @@ ROOT = Path(__file__).resolve().parents[1]
 CI = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
 
-def _run_js(body: str):
+def _run_js(body):
     script = """
 global.window = global;
 require('./frontend/assets/fsrs-grade.js');
 const G = window.MarubatsuGrade;
 const DAY = 86400000;
 const t0 = Date.parse('2026-12-15T06:00:00Z');
-const snap = e => ({
-  mastery: e.mastery_level, reps: e.reps,
-  difficulty: e.difficulty, stability: e.stability,
-  interval: G.fsrsInterval(e.stability),
-  last: e.last_marked_at, event: e.client_event_id,
-  source: e.source, unchanged: !!e.schedule_unchanged,
-});
 """ + body
-    out = subprocess.run(
-        ["node", "-e", script], cwd=ROOT, check=True,
-        capture_output=True, text=True,
-    )
+    out = subprocess.run(["node", "-e", script], cwd=ROOT, check=True,
+                         capture_output=True, text=True)
     return json.loads(out.stdout)
 
 
@@ -41,64 +25,57 @@ def test_new_word_repeated_known_same_session_does_not_extend_schedule():
     rows = _run_js("""
 let cache = {}; const rows = [];
 for (let i = 0; i < 6; i++) {
-  rows.push(snap(G.applyToCache(cache, {kind:'kho', id:'mikka'},
-    'Đã thuộc', 'study_card', t0 + i * 60000)));
+  const e = G.applyToCache(cache, {kind:'kho', id:'mikka'},
+    'Đã thuộc', 'study_card', t0 + i * 60000);
+  rows.push(e ? {reps:e.reps, last:e.last_marked_at,
+    event:e.client_event_id} : null);
 }
-console.log(JSON.stringify(rows));
+console.log(JSON.stringify({rows, cache}));
 """)
-    first = rows[0]
-    assert first["reps"] == 1 and first["interval"] == 3
-    assert first["unchanged"] is False
-    for row in rows[1:]:
-        assert row["unchanged"] is True
-        for key in ("mastery", "reps", "difficulty", "stability",
-                    "interval", "last"):
-            assert row[key] == first[key], (key, row, first)
-    assert len({r["event"] for r in rows}) == 6  # giữ sự kiện lịch sử
+    assert rows["rows"][0]["reps"] == 1
+    assert rows["rows"][1:] == [None] * 5
+    assert rows["cache"]["w:mikka"]["last_marked_at"] == rows["rows"][0]["last"]
 
 
 def test_due_review_then_repeat_known_modal_does_not_extend_schedule():
-    rows = _run_js("""
+    out = _run_js("""
 let cache = {'w:x': {mastery_level:'known', ever_known:true, reps:2,
-  difficulty:5, stability:10, last_marked_at:new Date(t0).toISOString()}};
-const rows = [];
-for (const offset of [10, 10.01, 10.02, 20]) {
-  rows.push(snap(G.applyToCache(cache, {kind:'kho', id:'x'},
-    'Đã thuộc', 'lookup_mini_modal', t0 + offset * DAY)));
-}
-console.log(JSON.stringify(rows));
+  difficulty:5, stability:10, last_marked_at:new Date(t0).toISOString(),
+  client_event_id:'old', prev_snapshot:null}};
+const due = G.applyToCache(cache, {kind:'kho', id:'x'},
+  'Đã thuộc', 'lookup_mini_modal', t0 + 12 * DAY);
+const repeat = G.applyToCache(cache, {kind:'kho', id:'x'},
+  'Quên', 'lookup_mini_modal', t0 + 12 * DAY + 60000);
+const rb = G.rollbackCache(cache, {kind:'kho', id:'x'});
+console.log(JSON.stringify({due, repeat, rb,
+  after: cache['w:x'] || null}));
 """)
-    due_review, repeat1, repeat2, early = rows
-    assert due_review["reps"] == 3  # ôn đúng hạn thật: +1
-    assert due_review["stability"] > 10
-    assert due_review["unchanged"] is False
-    for row in (repeat1, repeat2, early):
-        assert row["unchanged"] is True
-        for key in ("reps", "difficulty", "stability", "interval", "last"):
-            assert row[key] == due_review[key], (key, row, due_review)
+    # Anchor due ngay 10 du bam ngay 12; truoc han moi null.
+    assert out["due"]["last_marked_at"] == "2026-12-25T06:00:00.000Z"
+    assert out["due"]["anchor_at"] == out["due"]["last_marked_at"]
+    assert out["repeat"] is None
+    assert out["after"]["mastery_level"] == "known"
+    assert out["after"]["reps"] == 2
+    assert out["rb"]["expected_client_event_id"] == out["due"]["client_event_id"]
 
 
 def test_forgot_and_not_yet_known_good_still_reschedule():
-    rows = _run_js("""
+    out = _run_js("""
 let cache = {};
-const seq = [];
-seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
-  'Chưa thuộc', 'study_card', t0)));
-seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
-  'Đã thuộc', 'study_card', t0 + 60000)));
-seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
-  'Quên', 'study_card', t0 + 120000)));
-seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
-  'Đã thuộc', 'study_card', t0 + 180000)));
-console.log(JSON.stringify(seq));
+const first = G.applyToCache(cache, {kind:'kho', id:'a'},
+  'Đã thuộc', 'study_card', t0);
+const blocked = G.applyToCache(cache, {kind:'kho', id:'a'},
+  'Quên', 'study_card', t0 + 60000);
+const rb = G.rollbackCache(cache, {kind:'kho', id:'a'});
+const again = G.applyToCache(cache, {kind:'kho', id:'a'},
+  'Chưa thuộc', 'study_card', t0 + 120000);
+console.log(JSON.stringify({first, blocked, rb, again}));
 """)
-    unknown, known, forgotten, relearned = rows
-    assert unknown["mastery"] == "unknown"
-    assert known["mastery"] == "known" and known["unchanged"] is False
-    assert forgotten["mastery"] == "forgotten" and forgotten["reps"] == 0
-    assert relearned["mastery"] == "known" and relearned["unchanged"] is False
-    assert relearned["last"] != forgotten["last"]
+    assert out["blocked"] is None
+    assert out["rb"]["entry"] is None  # ve chua cham
+    assert out["again"]["mastery_level"] == "unknown"
 
 
 def test_regression_wired_into_ci():
     assert "tests/test_known_repeat_before_due_fsrs_regression.py" in CI
+    assert "tests/test_grade_before_due_rollback.py" in CI

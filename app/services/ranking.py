@@ -196,6 +196,28 @@ class RankingRecorder:
         bonus = await self._bonuses(user_id, day, wk, mk, now)
         return points + bonus
 
+    async def record_rollback(
+        self, *, user_id, word_id, points, graded_at,
+        rollback_event_id,
+    ) -> int:
+        """Tru dung diem da cong o ky cua lan cham goc (append-only,
+        dedupe theo rollback_event_id; khong tru hai lan)."""
+        if not points:
+            return 0
+        dedupe = f"grade-rollback:{user_id}:{rollback_event_id}"
+        if await self._exists(dedupe):
+            return 0
+        day = local_date(graded_at)
+        self._add(
+            user_id=user_id, word_id=word_id,
+            kind="grade_rollback", points=-abs(int(points)),
+            dedupe_key=dedupe, local_date=day,
+            week_key=week_key(day), month_key=month_key(day),
+            occurred_at=graded_at,
+        )
+        await self._session.flush()
+        return -abs(int(points))
+
     async def _distinct_words_on(
         self, user_id: UUID, day: date
     ) -> int:

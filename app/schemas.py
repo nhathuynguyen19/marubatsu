@@ -680,6 +680,7 @@ class GradeHistoryOut(_Out):
     source: str
     client_event_id: str | None = None
     graded_at: datetime
+    anchor_at: datetime | None = None
     created_at: datetime | None = None
 
 
@@ -908,6 +909,22 @@ class SyncPushCustomWordIn(BaseModel):
     meaning: str | None = Field(default=None, max_length=200)
 
 
+class GradeRollbackIn(BaseModel):
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    expected_client_event_id: str | None = Field(
+        default=None, max_length=100)
+    rollback_event_id: str = Field(min_length=1, max_length=100)
+
+
+class SyncPushRollbackIn(BaseModel):
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    expected_client_event_id: str | None = Field(
+        default=None, max_length=100)
+    rollback_event_id: str = Field(min_length=1, max_length=100)
+
+
 class SyncPushIn(BaseModel):
     """Body POST /sync/push — toàn bộ tiến độ + trạng thái trong cache
     client đẩy lên server theo lô để gộp.
@@ -929,6 +946,8 @@ class SyncPushIn(BaseModel):
     # tra kem progress/state/custom thay doi tu moc nay (may khac).
     # Client cu khong gui -> giu hanh vi slim cu (chi phan vua push).
     pull_since: datetime | None = None
+    rollbacks: list[SyncPushRollbackIn] = Field(
+        default=[], max_length=1000)
 
     _mode_clean = field_validator("mode", mode="before")(
         classmethod(lambda cls, v: strip_enum(v))

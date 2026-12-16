@@ -197,10 +197,12 @@ async def service_error_handler(request, exc: ServiceError):
     if reason in CLIENT_REASON_CODES:
         code = ErrorCode(reason)
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    content = {"code": code, "message": str(exc)}
+    due_at = getattr(exc, "due_at", None)
+    if due_at is not None:
+        content["due_at"] = due_at.isoformat()
     return JSONResponse(
-        status_code=status,
-        content={"code": code, "message": str(exc)},
-        headers=headers,
+        status_code=status, content=content, headers=headers,
     )
 
 

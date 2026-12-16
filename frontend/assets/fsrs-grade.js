@@ -93,6 +93,12 @@
       prev.after === last.before;
     return pureFlipFlop && last.before === calc.mastery;
   }
+  /* Luat moi 16/12/2026: co tien do chua toi han thi MOI nut
+   * cham bi chan; sua nham bang rollback lan moi nhat. */
+  function isBeforeDue(existing, nowMs) {
+    return !!existing && !!existing.last_marked_at &&
+      !entryDue(existing, nowMs);
+  }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||
       existing.mastery_level === "known" ||
@@ -175,49 +181,87 @@
     if (!cache || !kind || !kind.id) return null;
     var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
     var existing = cache[key] || null;
-    var calc = localGradeResult(gradeLabel, existing,
-      existing ? entryDue(existing, nowMs) : undefined);
-    if (!calc) return null;
-    var fsrs = fsrsNext(existing, gradeLabel, nowMs);
-    if (!fsrs) return null;
-    /* Lặp cùng mức trước hạn: giữ nguyên last_marked_at cũ — nếu ghi mốc
-     * mới thì due tự trôi theo dù stability đứng yên. Vẫn sinh
-     * client_event_id mới + pushed=false để sync ghi lịch sử chấm;
-     * progress không mới hơn bản server nên không nhân đôi ranking. */
-    var unchanged = !!fsrs.scheduleUnchanged;
     var now = (typeof nowMs === "number") ? nowMs : Date.now();
-    /* Lần đổi mức thật ghi vào grade_transitions (cửa sổ 15 phút)
-     * để khóa luân phiên; lần bị khóa/lặp giữ nguyên danh sách. */
-    var transitions = gradeTransitionsOf(existing, now);
-    if (!unchanged && existing &&
-        calc.mastery !== existing.mastery_level) {
-      transitions = transitions.concat([{
-        at: now, before: existing.mastery_level, after: calc.mastery
-      }]).slice(-6);
-    } else if (!unchanged && !existing) {
-      transitions = [{ at: now, before: null, after: calc.mastery }];
-    }
+    /* Truoc han: no-op toan phan, khong event/pending/session. */
+    if (isBeforeDue(existing, now)) return null;
+    var calc = localGradeResult(gradeLabel, existing,
+      existing ? entryDue(existing, now) : undefined);
+    if (!calc) return null;
+    /* Anchor due_at khi cham den han muon. */
+    var anchorMs = existing ? fsrsDueAt(existing) : now;
+    if (!anchorMs) anchorMs = now;
+    var fsrs = fsrsNext(existing, gradeLabel, anchorMs);
+    if (!fsrs) return null;
+    var prevSnapshot = existing ? {
+      mastery_level: existing.mastery_level,
+      last_marked_at: existing.last_marked_at,
+      reps: existing.reps, difficulty: existing.difficulty,
+      stability: existing.stability,
+      ever_known: everKnownOf(existing),
+      grade: existing.grade || null,
+      client_event_id: existing.client_event_id || null,
+      graded_at: existing.graded_at || null,
+      anchor_at: existing.anchor_at || null,
+      pushed: existing.pushed !== false
+    } : null;
     var entry = {
       word_id: kind.kind === "custom" ? null : kind.id,
       custom_word_id: kind.kind === "custom" ? kind.id : null,
-      mastery_level: unchanged ? existing.mastery_level : calc.mastery,
-      last_marked_at: unchanged
-        ? existing.last_marked_at
-        : new Date(now).toISOString(),
+      mastery_level: calc.mastery,
+      last_marked_at: new Date(anchorMs).toISOString(),
+      anchor_at: new Date(anchorMs).toISOString(),
       graded_at: new Date(now).toISOString(),
-      grade_transitions: transitions,
-      reps: unchanged ? existing.reps : calc.reps,
+      prev_snapshot: prevSnapshot,
+      reps: calc.reps,
       difficulty: fsrs.difficulty, stability: fsrs.stability,
-      ever_known: unchanged
-        ? everKnownOf(existing) : calc.everKnown,
+      ever_known: calc.everKnown,
       grade: calc.grade, pushed: false,
       source: source || "study_card",
-      schedule_unchanged: unchanged,
+      schedule_unchanged: false,
       client_event_id: (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
     };
     cache[key] = entry;
     return entry;
+  }
+  /* Rollback lan moi nhat trong cache: chua cham -> xoa entry;
+   * den han -> khoi phuc prev_snapshot (da qua han, bam lai ngay).
+   * Tra {entry|null, expected_client_event_id, rollback_event_id,
+   * was_pushed} hoac null neu khong co lan cham de huy. Lan cham
+   * chua sync (pushed=false) triet tieu local, khong gui server. */
+  function rollbackCache(cache, kind) {
+    if (!cache || !kind || !kind.id) return null;
+    var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
+    var existing = cache[key] || null;
+    if (!existing || !existing.client_event_id) return null;
+    if (!("prev_snapshot" in existing)) return null;
+    var expected = existing.client_event_id;
+    var wasPushed = existing.pushed !== false;
+    var prev = existing.prev_snapshot;
+    var restored = null;
+    if (prev) {
+      restored = {
+        word_id: kind.kind === "custom" ? null : kind.id,
+        custom_word_id: kind.kind === "custom" ? kind.id : null,
+        mastery_level: prev.mastery_level,
+        last_marked_at: prev.last_marked_at,
+        anchor_at: prev.anchor_at || prev.last_marked_at,
+        graded_at: prev.graded_at,
+        reps: prev.reps, difficulty: prev.difficulty,
+        stability: prev.stability, ever_known: prev.ever_known,
+        grade: prev.grade, client_event_id: prev.client_event_id,
+        prev_snapshot: null, pushed: true,
+        source: existing.source || "study_card"
+      };
+      cache[key] = restored;
+    } else {
+      delete cache[key];
+    }
+    return { entry: restored,
+      expected_client_event_id: expected,
+      rollback_event_id: (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID() : (Date.now() + "-" + Math.random()),
+      was_pushed: wasPushed };
   }
 
   /* Đoạn đường cong quên cho modal mini Tra cứu.
@@ -304,6 +348,8 @@
     fsrsDueAt: fsrsDueAt,
     fsrsRetrievability: fsrsRetrievability,
     applyToCache: applyToCache,
+    isBeforeDue: isBeforeDue,
+    rollbackCache: rollbackCache,
     curveSegments: curveSegments
   };
 })();
