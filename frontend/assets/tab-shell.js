@@ -161,6 +161,16 @@
   }
 
   function setTitle(path) {
+    /* Manager o /admin: gate doi h1 + title thanh "Quan ly noi dung".
+       Roi tab roi quay lai (attach) khong duoc ghi de thanh "Quan tri"
+       cua Admin trong khi h1 dang hien van la Quan ly noi dung. */
+    if (path === '/admin' && contentEl) {
+      var h1 = contentEl.querySelector('h1');
+      if (h1 && h1.textContent.trim() === 'Quản lý nội dung') {
+        document.title = 'Marubatsu · Quản lý nội dung';
+        return;
+      }
+    }
     if (TITLES[path]) document.title = TITLES[path];
   }
 
