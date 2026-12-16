@@ -989,18 +989,18 @@
           <button type="button" class="top-chip-btn" id="beginnerReplay" data-beginner-guide-open>Xem lại hướng dẫn nhập môn</button>
           <p class="top-set-label">Cách viết</p>
         <div id="studyToolbarRow2" class="mt-2 flex flex-wrap items-center gap-1.5 md:gap-2">
-          <button type="button" id="modeStroke" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+          <button type="button" id="modeStroke" aria-pressed="true" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>
             Theo thứ tự nét
           </button>
-          <button type="button" id="modeFree" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
+          <button type="button" id="modeFree" aria-pressed="false" class="mode-btn flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium border border-[#D1D5DB] dark:border-[#3A3A3A] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">
             Viết tự do
           </button>
           <button type="button" id="resetWrite" class="flex shrink-0 items-center gap-1 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             Reset
           </button>
-          <button type="button" id="soundToggle" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
+          <button type="button" id="soundToggle" aria-pressed="true" class="shrink-0 text-[13px] text-[#6B7280] dark:text-[#9CA3AF] hover:text-brand dark:hover:text-brand-bright">Âm viết: <span id="soundState" class="font-medium text-[#374151] dark:text-[#D1D5DB]">Bật</span></button>
         </div>
 
         </div>
@@ -4933,7 +4933,8 @@
       b.dataset.lessonId = ls.id;
       var ribbon = el("span", "book-ribbon"); ribbon.setAttribute("aria-hidden", "true");
       b.appendChild(ribbon);
-      if (curLesson && ls.id === curLesson.id && selectedLessonIds.length <= 1) b.classList.add("active");
+      if (curLesson && ls.id === curLesson.id && selectedLessonIds.length <= 1) { b.classList.add("active"); b.setAttribute("aria-current", "true"); }
+      b.setAttribute("aria-pressed", selectedLessonIds.indexOf(ls.id) >= 0 ? "true" : "false");
       if (selectedLessonIds.indexOf(ls.id) >= 0) {
         b.classList.add("selected");
         b.appendChild(el("span", "book-check", "✓"));
@@ -6859,8 +6860,8 @@
     if (mode !== "guide" && mode !== "free") return;
     writeMode = mode;
     var ms = $("modeStroke"), mf = $("modeFree");
-    if (ms) ms.classList.toggle("active", mode === "guide");
-    if (mf) mf.classList.toggle("active", mode === "free");
+    if (ms) { ms.classList.toggle("active", mode === "guide"); ms.setAttribute("aria-pressed", mode === "guide" ? "true" : "false"); }
+    if (mf) { mf.classList.toggle("active", mode === "free"); mf.setAttribute("aria-pressed", mode === "free" ? "true" : "false"); }
     var wgrid = $("wgrid");
     if (wgrid) wgrid.classList.toggle("free-mode", mode === "free");
     if (mode === "guide" && G) {
@@ -7346,6 +7347,7 @@
       /* Chỉ đổi nội dung span #soundState — không ghi đè textContent của
        * nút (ghi đè sẽ xóa nhãn "Âm viết:" + span khỏi nút). */
       if (ss) ss.textContent = soundOn ? "Bật" : "Tắt";
+      if (st) st.setAttribute("aria-pressed", soundOn ? "true" : "false");
     }
     if (st) st.addEventListener("click", function () {
       soundOn = !soundOn;

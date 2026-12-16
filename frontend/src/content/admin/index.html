@@ -709,6 +709,7 @@ document.addEventListener('DOMContentLoaded', function () {
     b.className = 'page-btn' + (opts && opts.active ? ' active' : '');
     b.textContent = label;
     if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
+    if (opts && opts.active) b.setAttribute('aria-current', 'page');
     if (opts && opts.disabled) { b.disabled = true; }
     else b.addEventListener('click', function () { onGo(page); });
     return b;

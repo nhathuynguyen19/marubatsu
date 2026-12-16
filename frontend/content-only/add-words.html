@@ -1270,6 +1270,7 @@
     b.className = 'page-btn' + (opts && opts.active ? ' active' : '');
     b.textContent = label;
     if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
+    if (opts && opts.active) b.setAttribute('aria-current', 'page');
     if (opts && opts.disabled) { b.disabled = true; }
     else b.addEventListener('click', function () {
       currentPage = page;
@@ -1473,6 +1474,7 @@
     btn.classList.add('active');
     btn.innerHTML = CHECK_SVG;
     btn.title = 'Lưu';
+    btn.setAttribute('aria-label', 'Lưu từ này');
     spans.forEach(function(sp, idx){
       var inp = document.createElement('input');
       inp.type = 'text';
@@ -1591,7 +1593,7 @@
   function finishEdit(row){
     row.classList.remove('editing');
     var btn = row.querySelector('.row-edit');
-    if (btn) { btn.classList.remove('active'); btn.innerHTML = PENCIL_SVG; btn.title = 'Chỉnh sửa'; }
+    if (btn) { btn.classList.remove('active'); btn.innerHTML = PENCIL_SVG; btn.title = 'Chỉnh sửa'; btn.setAttribute('aria-label', 'Chỉnh sửa từ này'); }
     editingRow = null;
     editingSpans = null;
   }
