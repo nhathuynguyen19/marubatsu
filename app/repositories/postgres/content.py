@@ -436,12 +436,17 @@ class PostgresGrammarPointRepository(
         include_deleted: bool = False,
         include_inactive: bool = False,
         only_public: bool = False,
+        for_update: bool = False,
     ):
         # Mọi đường đọc GrammarPoint phải eager-load extras V28 như
         # list_by_course. Trước đây get_by_id/list chung không nạp
         # quan hệ, property examples_list/source_title nuốt lỗi
         # lazy-load async/detached thành []/None nên /catalog/full
         # mất ví dụ + nguồn dù DB và /catalog/grammar đủ dữ liệu.
+        # for_update như get_by_id chung: khóa dòng chính +
+        # populate_existing để đường xóa mềm kiểm trạng thái người
+        # thắng đã commit (tồn dư #990, override từng thiếu kw này
+        # nên xóa ngữ pháp trên DB thật thành TypeError 500).
         stmt = self._eager(
             select(GrammarPoint)
             .where(self._pk_filter(entity_id))
@@ -453,6 +458,9 @@ class PostgresGrammarPointRepository(
                 )
             )
         )
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(
+                populate_existing=True)
         point = (
             await self._session.execute(stmt)
         ).scalar_one_or_none()

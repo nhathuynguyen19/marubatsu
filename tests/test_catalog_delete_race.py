@@ -79,3 +79,79 @@ def test_delete_grammar_foundation_normal_still_works():
     deleted_row = run(w.catalog.delete_foundation(
         foundation_id=row.id, is_admin=True))
     assert deleted_row.is_deleted is True
+
+
+class _ScalarResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def scalars(self):
+        return self
+
+    def all(self):
+        return list(self._rows)
+
+    def scalar_one_or_none(self):
+        return self._rows[0] if self._rows else None
+
+
+class _RecordingSession:
+    def __init__(self, rows):
+        self.rows = rows
+        self.statements = []
+
+    async def execute(self, stmt):
+        self.statements.append(stmt)
+        if len(self.statements) == 1:
+            return _ScalarResult(self.rows)
+        return _ScalarResult([])
+
+
+def test_postgres_grammar_foundation_get_by_id_for_update_locks():
+    # Tồn dư #990: service xóa gọi get_by_id(for_update=True) nhưng
+    # override Postgres của ngữ pháp chưa nhận kw này -> TypeError
+    # 500 trên DB thật (fake repository trong test trên che mất).
+    # Kiến thức nền dùng get_by_id chung nên khóa sẵn; khóa cả hai
+    # để hợp đồng không lệch lại.
+    import asyncio
+    import uuid
+
+    from app.repositories.postgres.content import (
+        PostgresGrammarFoundationRepository,
+        PostgresGrammarPointRepository,
+    )
+
+    point = type("Point", (), {"id": "g-test"})()
+    session = _RecordingSession([point])
+    repo = PostgresGrammarPointRepository(session)
+    result = asyncio.run(repo.get_by_id(
+        "g-test", include_inactive=True, for_update=True))
+    assert result is point
+    stmt = session.statements[0]
+    assert "FOR UPDATE" in str(stmt)
+    assert stmt._execution_options.get("populate_existing") is True
+
+    foundation_id = uuid.uuid4()
+    row = type("Foundation", (), {"id": foundation_id})()
+    session2 = _RecordingSession([row])
+    repo2 = PostgresGrammarFoundationRepository(session2)
+    result2 = asyncio.run(repo2.get_by_id(
+        foundation_id, for_update=True))
+    assert result2 is row
+    stmt2 = session2.statements[0]
+    assert "FOR UPDATE" in str(stmt2)
+    assert stmt2._execution_options.get("populate_existing") is True
+
+
+def test_postgres_grammar_get_by_id_without_for_update_no_lock():
+    import asyncio
+
+    from app.repositories.postgres.content import (
+        PostgresGrammarPointRepository,
+    )
+
+    point = type("Point", (), {"id": "g-test"})()
+    session = _RecordingSession([point])
+    repo = PostgresGrammarPointRepository(session)
+    assert asyncio.run(repo.get_by_id("g-test")) is point
+    assert "FOR UPDATE" not in str(session.statements[0])
