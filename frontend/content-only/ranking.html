@@ -163,7 +163,7 @@
       </section>
       </div>
     </main>
-<script src="assets/auth.339b79121acf.js" defer></script>
+<script src="assets/auth.e85e88048693.js" defer></script>
 <script>
 (function(){
   /* Xep hang retention-first (Chu tich chot 13/12): Tuan chinh,
@@ -313,7 +313,7 @@
     if (PERIOD !== 'week' || isEmptyPeriod()) { bannerEl.hidden = true; bannerEl.innerHTML = ''; return; }
     bannerEl.hidden = false;
     if (!MY_EXTRA) {
-      bannerEl.innerHTML = '<div><div class="rk-league">🏆 League tuần này</div>' +
+      bannerEl.innerHTML = '<div><div class="rk-league"><span aria-hidden="true">🏆</span> League tuần này</div>' +
         '<div class="rk-small">Đăng nhập để xem league, mục tiêu hôm nay và khoảng cách lên hạng của bạn.</div></div>';
       return;
     }
@@ -323,7 +323,7 @@
       ? 'Còn ' + fmt(MY_EXTRA.points_to_next_rank) + ' điểm nữa để lên hạng'
       : 'Bạn đang ở vị trí cao nhất bảng tuần';
     bannerEl.innerHTML =
-      '<div><div class="rk-league">🏆 League ' + esc(MY_EXTRA.league_name || 'Đồng') + '</div>' +
+      '<div><div class="rk-league"><span aria-hidden="true">🏆</span> League ' + esc(MY_EXTRA.league_name || 'Đồng') + '</div>' +
       '<div class="rk-small">' + gap + '</div></div>' +
       '<div class="rk-goal"><div class="rk-row"><span>Mục tiêu hôm nay</span><span>' +
       fmt(MY_EXTRA.goal_done) + '/' + fmt(MY_EXTRA.goal_target) + ' từ · +' + fmt(MY_EXTRA.goal_points) + 'đ</span></div>' +
@@ -467,7 +467,7 @@
     if (bannerEl && PERIOD === 'week') {
       bannerEl.hidden = false;
       bannerEl.innerHTML =
-        '<div aria-hidden="true"><div class="rk-league">🏆 League tuần này</div>' +
+        '<div aria-hidden="true"><div class="rk-league"><span aria-hidden="true">🏆</span> League tuần này</div>' +
         '<div class="rk-small">Đang tải league, mục tiêu hôm nay và khoảng cách lên hạng…</div></div>' +
         '<div class="rk-goal" aria-hidden="true"><div class="rk-row"><span>Mục tiêu hôm nay</span><span>…</span></div>' +
         '<div class="rk-bar"><i style="width:0%"></i></div></div>';

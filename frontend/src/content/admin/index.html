@@ -51,7 +51,7 @@
             {{ dropdown(wrapper_class='dropdown relative shrink-0', wrapper_attrs='data-dropdown', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px]', label_id_attr='id="courseLabelV"', label_class='dropdown-label min-w-0 truncate', label='Chọn khóa', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="courseMenuV"', menu_tag='ul', menu_class='dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='') }}
             {{ dropdown(wrapper_class='dropdown relative shrink-0', wrapper_attrs='data-dropdown', btn_attrs='disabled', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50', label_id_attr='id="lessonLabelV"', label_class='dropdown-label min-w-0 truncate', label='Chọn bài', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="lessonMenuV"', menu_tag='ul', menu_class='dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='') }}
             <div class="relative flex-1 min-w-[220px]">
-              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="wordSearchInput" type="text" aria-label="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho" placeholder="Tìm từ, cách đọc hoặc nghĩa trong toàn bộ Kho..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- Loc theo trang thai (nhu Tra cuu): Tat ca / Dang dung / Da xoa -->
@@ -87,7 +87,7 @@
               <div class="relative">
                 <button id="vocabPerPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
                   <span id="vocabPerPageLabel">20 từ/trang</span>
-                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div id="vocabPerPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-44 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
                   <button type="button" data-perpage="10" class="vocab-perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">10 từ/trang</button>
@@ -106,7 +106,7 @@
         <section id="tab-accounts" role="tabpanel" aria-labelledby="adminTab-accounts" tabindex="0" class="min-w-0 hidden space-y-4">
           <div class="flex flex-col sm:flex-row flex-wrap gap-3">
             <div class="relative flex-1 min-w-[220px]">
-              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="searchInput" type="text" aria-label="Tìm người dùng theo email hoặc tên" placeholder="Tìm theo email hoặc tên..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- Loc theo vai tro + trang thai (nhu Tra cuu) -->
@@ -149,7 +149,7 @@
               <div class="relative">
                 <button id="usersPerPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
                   <span id="usersPerPageLabel">20 người/trang</span>
-                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div id="usersPerPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-44 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
                   <button type="button" data-perpage="10" class="users-perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5">10 người/trang</button>
@@ -201,7 +201,7 @@
             {{ dropdown(wrapper_class='dropdown relative shrink-0', wrapper_attrs='data-dropdown', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px]', label_id_attr='id="courseLabelG"', label_class='dropdown-label min-w-0 truncate', label='Chọn khóa', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="courseMenuG"', menu_tag='ul', menu_class='dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='') }}
             {{ dropdown(wrapper_class='dropdown relative shrink-0', wrapper_attrs='data-dropdown', btn_attrs='disabled', btn_class='dropdown-btn flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] px-3 py-1.5 text-left text-sm font-semibold min-w-[120px] disabled:opacity-50', label_id_attr='id="lessonLabelG"', label_class='dropdown-label min-w-0 truncate', label='Chọn bài', chevron_class='dropdown-chevron w-4 h-4 shrink-0 text-[#6B7280]', menu_id_attr='id="lessonMenuG"', menu_tag='ul', menu_class='dropdown-menu absolute left-0 z-30 mt-1 w-64 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] shadow-lg py-1 text-sm', items='') }}
             <div class="relative flex-1 min-w-[220px]">
-              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <svg class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="grammarSearchInput" type="text" aria-label="Tìm tiêu đề, mẫu câu hoặc cách dùng ngữ pháp" placeholder="Tìm tiêu đề, mẫu câu hoặc cách dùng..." autocomplete="off" class="w-full h-11 pl-11 pr-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
           </div>
@@ -218,7 +218,7 @@
               <div class="relative">
                 <button id="grammarPerPageBtn" type="button" aria-haspopup="true" aria-expanded="false" class="h-10 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm font-medium flex items-center gap-2 hover:border-[#2F4B7C] dark:hover:border-[#5B7DB8]">
                   <span id="grammarPerPageLabel">10 điểm/trang</span>
-                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  <svg class="w-4 h-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div id="grammarPerPageMenu" class="hidden absolute bottom-full mb-2 left-0 w-44 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg overflow-hidden z-40">
                   <button type="button" data-perpage="10" class="grammar-perpage-opt w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-white/5 font-medium">10 điểm/trang</button>
