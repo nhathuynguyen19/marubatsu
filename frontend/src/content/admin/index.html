@@ -1429,10 +1429,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var deleted = !!w.is_deleted;
       var pendingOp = vocabPendingOps[w.id];
       var pendingLabel = pendingOp ? (pendingOp.kind === 'save' ? 'Đang lưu…' : pendingOp.kind === 'restore' ? 'Đang khôi phục…' : 'Đang xóa…') : '';
-      var editBtn = '<button type="button" data-action="edit-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-50">Sửa</button>';
+      var editBtn = '<button type="button" data-action="edit-word" data-id="' + esc(w.id) + '" aria-label="Sửa: từ ' + esc(w.written_form || '') + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] disabled:opacity-50">Sửa</button>';
       var delBtn = deleted
-        ? '<button type="button" data-action="restore-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-400 font-medium disabled:opacity-50">Khôi phục</button>'
-        : '<button type="button" data-action="softdel-word" data-id="' + esc(w.id) + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium disabled:opacity-50">Xóa</button>';
+        ? '<button type="button" data-action="restore-word" data-id="' + esc(w.id) + '" aria-label="Khôi phục: từ ' + esc(w.written_form || '') + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-400 font-medium disabled:opacity-50">Khôi phục</button>'
+        : '<button type="button" data-action="softdel-word" data-id="' + esc(w.id) + '" aria-label="Xóa: từ ' + esc(w.written_form || '') + '"' + (pendingOp ? ' disabled aria-disabled="true"' : '') + ' class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium disabled:opacity-50">Xóa</button>';
       return '<tr class="border-b border-[#EDEDED] dark:border-[#262626] last:border-0' + (deleted ? ' opacity-50' : '') + '">' +
         '<td class="px-4 py-3"><p class="font-semibold">' + esc(w.written_form) + '</p>' +
         '<p class="text-xs text-[#6B7280] dark:text-[#9CA3AF]">' + esc(w.reading || '') + '</p></td>' +
@@ -1599,7 +1599,11 @@ document.addEventListener('DOMContentLoaded', function () {
           ? 'border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400'
           : 'border-[#E5E7EB] dark:border-[#2A2A2A]') + '">' +
         (u.is_activated === false ? 'Đã khóa — Mở lại' : 'Đang mở — Khóa') + '</button>';
-      var delBtn = '<button type="button" data-action="delete-user" data-id="' + esc(u.id) + '"' +
+      actBtn = actBtn.replace('data-action="activated"',
+        'data-action="activated" aria-label="' +
+        (u.is_activated === false ? 'Đã khóa — Mở lại tài khoản ' : 'Đang mở — Khóa tài khoản ') +
+        esc(u.name || u.email || u.id) + '"');
+      var delBtn = '<button type="button" data-action="delete-user" data-id="' + esc(u.id) + '" aria-label="Xóa: tài khoản ' + esc(u.name || u.email || u.id) + '"' +
         (isSelf ? ' disabled' : '') +
         ' class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium disabled:opacity-50">Xóa</button>';
       return '<tr class="border-b border-[#EDEDED] dark:border-[#262626] last:border-0">' +
@@ -1882,8 +1886,8 @@ document.addEventListener('DOMContentLoaded', function () {
         (g.url ? '<p class="text-xs mt-1.5"><a href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer" aria-label="Tham khảo điểm ngữ pháp: ' + esc(g.title || '') + ' (mở trong tab mới)" class="text-brand dark:text-[#8AA6D6] underline">Tham khảo</a></p>' : '') +
         '</div>' +
         '<div class="flex gap-2 shrink-0">' +
-        '<button type="button" data-action="edit-grammar" data-id="' + esc(g.id) + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] text-sm">Sửa</button>' +
-        '<button type="button" data-action="delete-grammar" data-id="' + esc(g.id) + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium text-sm">Xóa</button>' +
+        '<button type="button" data-action="edit-grammar" data-id="' + esc(g.id) + '" aria-label="Sửa: điểm ngữ pháp ' + esc(g.title || g.pattern || '') + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] text-sm">Sửa</button>' +
+        '<button type="button" data-action="delete-grammar" data-id="' + esc(g.id) + '" aria-label="Xóa: điểm ngữ pháp ' + esc(g.title || g.pattern || '') + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium text-sm">Xóa</button>' +
         '</div></div></div>';
     }).join('');
     renderPager($('grammarPagination'), grammarPage, totalPages, function (p) {
@@ -2066,8 +2070,8 @@ document.addEventListener('DOMContentLoaded', function () {
         (f.example ? '<p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Ví dụ: ' + esc(f.example) + '</p>' : '') +
         '</div>' +
         '<div class="flex gap-2 shrink-0">' +
-        '<button type="button" data-action="edit-foundation" data-id="' + esc(f.id) + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] text-sm">Sửa</button>' +
-        '<button type="button" data-action="delete-foundation" data-id="' + esc(f.id) + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium text-sm">Xóa</button>' +
+        '<button type="button" data-action="edit-foundation" data-id="' + esc(f.id) + '" aria-label="Sửa: mục kiến thức nền ' + esc(f.topic || '') + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] text-sm">Sửa</button>' +
+        '<button type="button" data-action="delete-foundation" data-id="' + esc(f.id) + '" aria-label="Xóa: mục kiến thức nền ' + esc(f.topic || '') + '" class="h-9 px-3 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium text-sm">Xóa</button>' +
         '</div></div></div>';
     }).join('');
   }

@@ -515,7 +515,7 @@
           (it.review_comment ? '<p class="mgr-muted">Nhận xét Admin: ' + esc(it.review_comment) + '</p>' : '') + '</div>';
       }).join('') +
       (mine && draft.status === 'pending_review'
-        ? '<div class="mgr-row" style="margin-top:12px"><button class="mgr-btn" type="button" data-withdraw="' + esc(draft.id) + '">Rút nháp</button></div>'
+        ? '<div class="mgr-row" style="margin-top:12px"><button class="mgr-btn" type="button" data-withdraw="' + esc(draft.id) + '" aria-label="Rút nháp #' + esc(draft.id) + '">Rút nháp</button></div>'
         : '') +
       (!mine ? '<p class="mgr-muted">Nháp của Manager khác: chỉ xem, không sửa được.</p>' : '') +
       '</article>';
@@ -677,9 +677,9 @@
         ? '<div style="margin-top:10px"><label class="mgr-label" for="mgrComment-' + esc(item.id) + '">Nhận xét (bắt buộc khi yêu cầu sửa/từ chối)</label>' +
           '<input class="mgr-input" autocomplete="off" id="mgrComment-' + esc(item.id) + '"></div>' +
           '<div class="mgr-row" style="margin-top:10px">' +
-          '<button class="mgr-btn mgr-btn-primary" type="button" data-review="approve" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '"' + (conflict ? ' disabled aria-disabled="true"' : '') + '>Duyệt và xuất bản</button>' +
-          '<button class="mgr-btn" type="button" data-review="request-changes" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '">Yêu cầu sửa lại</button>' +
-          '<button class="mgr-btn mgr-btn-danger" type="button" data-review="reject" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '">Từ chối</button></div>'
+          '<button class="mgr-btn mgr-btn-primary" type="button" data-review="approve" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '" aria-label="Duyệt và xuất bản: mục ' + esc(typeLabel(item.content_type)) + ' · ' + esc(actionLabel(item.action)) + ' (nháp #' + esc(draft.id) + ')' + '"' + (conflict ? ' disabled aria-disabled="true"' : '') + '>Duyệt và xuất bản</button>' +
+          '<button class="mgr-btn" type="button" data-review="request-changes" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '" aria-label="Yêu cầu sửa lại: mục ' + esc(typeLabel(item.content_type)) + ' · ' + esc(actionLabel(item.action)) + ' (nháp #' + esc(draft.id) + ')' + '">Yêu cầu sửa lại</button>' +
+          '<button class="mgr-btn mgr-btn-danger" type="button" data-review="reject" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '" aria-label="Từ chối: mục ' + esc(typeLabel(item.content_type)) + ' · ' + esc(actionLabel(item.action)) + ' (nháp #' + esc(draft.id) + ')' + '">Từ chối</button></div>'
         : '') + '</article>';
   }
 
