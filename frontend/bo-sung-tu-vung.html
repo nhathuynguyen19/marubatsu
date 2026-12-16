@@ -69,7 +69,7 @@
   /* Cột co giãn: rộng cột từ = --wf, rộng cột cách đọc = --rf, cột nghĩa lấy phần còn lại (mặc định mỗi cột 1/3 desktop; mobile chỉ 2 cột nên tay 2 ẩn) */
   .cols { grid-template-columns: var(--wf, 50%) 1fr; }
   @media (min-width: 768px){ .cols { grid-template-columns: var(--wf, 33.333%) var(--rf, 33.333%) 1fr; } }
-  /* Nút xoá ở cuối mỗi dòng */
+  /* Nút xóa ở cuối mỗi dòng */
   .row-del {
     position: absolute; right: 0; top: 50%; transform: translateY(-50%);
     width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
@@ -428,15 +428,15 @@
 <script src="assets/pull-refresh.7970677db127.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
 <script src="assets/chatbot.58942f3325b6.js" defer></script>
-<!-- Modal xác nhận xoá từ -->
+<!-- Modal xác nhận xóa từ -->
 <div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
-    <h2 id="deleteModalTitle" class="text-lg font-bold pr-8">Xoá từ này?</h2>
+    <h2 id="deleteModalTitle" class="text-lg font-bold pr-8">Xóa từ này?</h2>
     <p id="deleteWordLabel" class="text-[15px] text-gray-500 dark:text-gray-400 mt-2"></p>
     <p id="deleteModalNote" class="hidden text-[15px] text-gray-500 dark:text-gray-400 mt-2"></p>
     <div class="flex gap-2 mt-5">
-      <button id="deleteConfirm" type="button" class="btn-danger flex-1 rounded-full px-4 py-2.5 text-sm font-semibold">Có, xoá</button>
+      <button id="deleteConfirm" type="button" class="btn-danger flex-1 rounded-full px-4 py-2.5 text-sm font-semibold">Có, xóa</button>
       <button id="deleteCancel" type="button" class="flex-1 rounded-full border border-gray-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5">Không</button>
     </div>
   </div>
@@ -1650,8 +1650,8 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'row-edit';
-    btn.title = 'Chỉnh sửa';
-    btn.setAttribute('aria-label', 'Chỉnh sửa từ này');
+    btn.title = 'Sửa';
+    btn.setAttribute('aria-label', 'Sửa từ này');
     btn.innerHTML = PENCIL_SVG;
     btn.addEventListener('click', function(){ startEdit(row); });
     row.appendChild(btn);
@@ -1661,8 +1661,8 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = isLink ? 'row-del row-unlink' : 'row-del';
-    btn.title = isLink ? 'Xóa link tới từ Kho' : 'Xoá';
-    btn.setAttribute('aria-label', isLink ? 'Xóa link tới từ Kho' : 'Xoá từ này');
+    btn.title = isLink ? 'Xóa link tới từ Kho' : 'Xóa';
+    btn.setAttribute('aria-label', isLink ? 'Xóa link tới từ Kho' : 'Xóa từ này');
     btn.innerHTML = TRASH_SVG;
     btn.addEventListener('click', function(){ openDeleteModal(row); });
     row.appendChild(btn);
@@ -1798,12 +1798,12 @@
   function finishEdit(row){
     row.classList.remove('editing');
     var btn = row.querySelector('.row-edit');
-    if (btn) { btn.classList.remove('active'); btn.innerHTML = PENCIL_SVG; btn.title = 'Chỉnh sửa'; btn.setAttribute('aria-label', 'Chỉnh sửa từ này'); }
+    if (btn) { btn.classList.remove('active'); btn.innerHTML = PENCIL_SVG; btn.title = 'Sửa'; btn.setAttribute('aria-label', 'Sửa từ này'); }
     editingRow = null;
     editingSpans = null;
   }
 
-  // ---- Xoá từ: modal xác nhận Có/Không -> POST /custom-words/{id}/soft-delete
+  // ---- Xóa từ: modal xác nhận Có/Không -> POST /custom-words/{id}/soft-delete
   // (xóa mềm, giữ tiến độ — hợp đồng Code Business 11/12; DELETE là xóa hẳn,
   // không dùng cho nút xóa thường) ----
   var deleteModal = document.getElementById('deleteModal');
@@ -1818,7 +1818,7 @@
        giu nguyen (Chu tich 14/12). Dong tu thuong giu nguyen cau hoi cu. */
     var isLink = row.classList.contains('linked-row');
     document.getElementById('deleteModalTitle').textContent =
-      isLink ? 'Xóa link này?' : 'Xoá từ này?';
+      isLink ? 'Xóa link này?' : 'Xóa từ này?';
     var note = document.getElementById('deleteModalNote');
     note.textContent = isLink
       ? 'Chỉ gỡ link của bạn tới từ Kho — từ Kho và tiến độ học giữ nguyên.'
@@ -1829,7 +1829,7 @@
       isLink ? 'deleteWordLabel deleteModalNote' : 'deleteWordLabel'
     );
     document.getElementById('deleteConfirm').textContent =
-      isLink ? 'Có, xóa link' : 'Có, xoá';
+      isLink ? 'Có, xóa link' : 'Có, xóa';
     openAddWordsModal(deleteModal, 'deleteCancel');
   }
   function closeDeleteModal(restoreFocus){
@@ -1876,7 +1876,7 @@
     setStatus(isLink
       ? 'Đã xóa link tới từ Kho' + (wordLabel ? ' ' + wordLabel : '') +
         ' — từ Kho và tiến độ học giữ nguyên.'
-      : 'Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
+      : 'Đã xóa từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
     (inWord.disabled ? listSearch : inWord).focus();
     if (cacheEntry && cacheEntry._queued) {
       persistQueue(); updateSavingGuard();
@@ -1908,8 +1908,8 @@
       updateCount();
       applyFilters();
       if (err && err.status === 401) { redirectToLogin(); return; }
-      var cause = backendErrorCause(err, 'Không xoá được từ. Thử lại sau.');
-      setStatus('Không xoá được từ' + (wordLabel ? ' ' + wordLabel : '') + ': ' + cause +
+      var cause = backendErrorCause(err, 'Không xóa được từ. Thử lại sau.');
+      setStatus('Không xóa được từ' + (wordLabel ? ' ' + wordLabel : '') + ': ' + cause +
         ' Từ đã được khôi phục vào danh sách.', true);
     });
   });
@@ -2174,7 +2174,7 @@
         updateCount();
         applyFilters();
       }
-      setStatus('Đã khôi phục từ đã xoá trước đây.');
+      setStatus('Đã khôi phục từ đã xóa trước đây.');
       if (ctx.onDone) ctx.onDone(cw4);
       return;
     }

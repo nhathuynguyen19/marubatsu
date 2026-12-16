@@ -300,7 +300,7 @@ def test_listen_bubble_beside_always_visible_copy():
         assert 'copyBtn.disabled = !shown' not in s, f
         assert 'copyBtn.dataset.copyField = formShown ? "reading" : "written";' in s, f
         # trang thai dang phat ro + reset khi dung/xong/loi
-        assert 'id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false"' in s, f
+        assert 'id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc" aria-pressed="false"' in s, f
         assert "function setListenPlaying(playing)" in s, f
         assert 'lb.classList.toggle("is-playing", !!playing);' in s, f
         assert "#listenBtn.is-playing .bubble-face" in s, f
