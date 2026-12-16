@@ -36,7 +36,7 @@ def _opening_tag(html: str, element_id: str) -> str:
 
 
 def test_admin_content_column_and_tabpanels_can_shrink_beside_sidebar():
-    assert '<main class="flex-1 min-w-0 ' in SRC
+    assert '<main id="mainContent" tabindex="-1" class="flex-1 min-w-0 ' in SRC
     assert '<div id="adminBox" class="hidden min-w-0 space-y-4">' in SRC
     for tab in (
         "vocab",
@@ -70,7 +70,7 @@ def test_admin_tables_scroll_inside_wrapper_not_page():
 
 def test_generated_admin_pages_carry_overflow_fix():
     for html in GENERATED:
-        assert '<main class="flex-1 min-w-0 ' in html
+        assert '<main id="mainContent" tabindex="-1" class="flex-1 min-w-0 ' in html
         assert 'class="flex flex-col sm:flex-row flex-wrap gap-3"' in html
         assert '<div class="overflow-x-auto min-w-0">' in html
         assert 'class="flex flex-col sm:flex-row gap-3"' not in html

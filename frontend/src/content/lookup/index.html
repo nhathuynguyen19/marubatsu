@@ -106,7 +106,7 @@
   @media (min-width:640px) { #miniSheet { border-radius:20px !important; } }
   @media (prefers-reduced-motion: reduce) { #miniSheet { transition:none !important; } }
 </style>{% endblock %}
-{% block content %}<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+{% block content %}<main id="mainContent" tabindex="-1" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       {{ page_header(title='Tra cứu', subtitle='Đang tải dữ liệu từ vựng…', subtitle_id_attr='id="lookupSubtitle"') }}
 
       <!-- Search + filter -->

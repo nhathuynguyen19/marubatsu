@@ -71,7 +71,7 @@ def test_sidebar_and_mobile_submenu_have_five_synced_items():
     assert 'data-nav="ranking"' in BOTTOMNAV.split('id="studySubMenu"')[0]
     assert 'data-nav="ranking"' in SIDEBAR
     # Popup chi mobile; sidebar chi tu md tro len -> man to khong trung.
-    assert BOTTOMNAV.startswith('<nav id="bottomNav" class="md:hidden ')
+    assert BOTTOMNAV.startswith('<nav id="bottomNav" aria-label="Điều hướng chính trên điện thoại" class="md:hidden ')
     assert 'class="hidden md:flex ' in SIDEBAR
 
 

@@ -43,7 +43,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marubatsu">
 <link rel="stylesheet" href="assets/fonts.b2eb9a0a6687.css">
-<link rel="stylesheet" href="assets/app.0a65fa4195cb.css">
+<link rel="stylesheet" href="assets/app.8466d177bd06.css">
 <style>
   html { -webkit-text-size-adjust: 100%; }
   body { font-family: 'Be Vietnam Pro','Noto Sans JP',sans-serif; }
@@ -131,8 +131,8 @@
   /* CLS: skeleton dung kich thuoc buc/banner/danh sach that truoc khi
      du lieu ve (Marketing muc 18: #podiumWrap desktop no 92 -> 315px,
      CLS 0,125; banner + note cung day noi dung xuong). */
-  #rkMain > div:first-child { height: 57px; overflow: hidden; }
-  @media (min-width: 768px) { #rkMain > div:first-child { height: 61px; } }
+  #mainContent > div:first-child { height: 57px; overflow: hidden; }
+  @media (min-width: 768px) { #mainContent > div:first-child { height: 61px; } }
   .rk-tabs { height: 52px; box-sizing: border-box; }
   .rk-tabs button { height: 44px; }
   .rk-loadrow { height: 40px; flex-wrap: nowrap; overflow: hidden; }
@@ -153,12 +153,13 @@
   @media (prefers-reduced-motion: reduce) {
     .rk-skeleton { animation: none; }
   }
-  #rkMain.rk-minimal { max-width: 760px; }
-  #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
-  #rkMain.rk-minimal .rk-legend { display: none; }
+  #mainContent.rk-minimal { max-width: 760px; }
+  #mainContent.rk-minimal .rk-banner, #mainContent.rk-minimal #podiumWrap,
+  #mainContent.rk-minimal .rk-legend { display: none; }
 </style>
 </head>
 <body class="bg-[#F8F9FA] dark:bg-[#0F0F0F] text-[#1A1A1A] dark:text-[#F5F5F5] font-sans antialiased">
+<a class="mb-skip-link" href="#mainContent">Bỏ qua tới nội dung chính</a>
 <div class="flex min-h-screen">
 <aside id="sidebar" class="hidden md:flex flex-col sticky top-0 h-screen w-[72px] lg:w-[232px] shrink-0 bg-white dark:bg-[#141414] border-r border-[#E8E8E8] dark:border-[#262626] z-30 transition-all duration-200">
   <a href="/" aria-label="Về trang chủ" class="flex items-center gap-3 px-3 lg:px-4 pt-4 pb-2">
@@ -169,7 +170,7 @@
       <p class="side-tagline text-[11px] leading-tight text-[#6B7280] dark:text-[#9CA3AF]">Học tiếng Nhật mỗi ngày</p>
     </div>
   </a>
-  <nav class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
+  <nav aria-label="Điều hướng chính" class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
     <a href="/" data-nav="home" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#1F1F1F] text-sm"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="side-label">Trang chủ</span></a>
     <!-- Nhom Hoc: div (1) chua button Hoc + div (2) chua cac sub-tab;
          div (2) an/hien theo data-expanded cua div (1), hover div (1)
@@ -261,7 +262,7 @@
   </div>
 </header>
 <section id="content" style="display:contents">
-<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+<main id="mainContent" tabindex="-1" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
   <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Xếp hạng</h1>
@@ -336,7 +337,7 @@
 </footer>
   </div>
 </div>
-<nav id="bottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
+<nav id="bottomNav" aria-label="Điều hướng chính trên điện thoại" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-[#141414] border-t border-gray-200 dark:border-white/10 px-2 pt-1.5 pb-2">
   <div class="grid grid-cols-4 gap-1">
     <button type="button" data-nav="study-parent" id="studyTabBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="studySubMenu" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Học</span></button>
     <a href="/lookup" data-nav="lookup" class="bottom-nav-item flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-gray-500 dark:text-gray-400"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="whitespace-nowrap text-[11px] font-medium">Tra cứu</span></a>
@@ -471,7 +472,7 @@
   }
 
   /* Giu ref luc script chay (node con trong #content) nhu ban cu. */
-  var mainEl = document.getElementById('rkMain');
+  var mainEl = document.getElementById('mainContent');
   var podiumEl = document.getElementById('podium');
   var podiumWrapEl = document.getElementById('podiumWrap');
   var rankListEl = document.getElementById('rankList');

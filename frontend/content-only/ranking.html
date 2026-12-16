@@ -87,8 +87,8 @@
   /* CLS: skeleton dung kich thuoc buc/banner/danh sach that truoc khi
      du lieu ve (Marketing muc 18: #podiumWrap desktop no 92 -> 315px,
      CLS 0,125; banner + note cung day noi dung xuong). */
-  #rkMain > div:first-child { height: 57px; overflow: hidden; }
-  @media (min-width: 768px) { #rkMain > div:first-child { height: 61px; } }
+  #mainContent > div:first-child { height: 57px; overflow: hidden; }
+  @media (min-width: 768px) { #mainContent > div:first-child { height: 61px; } }
   .rk-tabs { height: 52px; box-sizing: border-box; }
   .rk-tabs button { height: 44px; }
   .rk-loadrow { height: 40px; flex-wrap: nowrap; overflow: hidden; }
@@ -109,11 +109,11 @@
   @media (prefers-reduced-motion: reduce) {
     .rk-skeleton { animation: none; }
   }
-  #rkMain.rk-minimal { max-width: 760px; }
-  #rkMain.rk-minimal .rk-banner, #rkMain.rk-minimal #podiumWrap,
-  #rkMain.rk-minimal .rk-legend { display: none; }
+  #mainContent.rk-minimal { max-width: 760px; }
+  #mainContent.rk-minimal .rk-banner, #mainContent.rk-minimal #podiumWrap,
+  #mainContent.rk-minimal .rk-legend { display: none; }
 </style>
-<main id="rkMain" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+<main id="mainContent" tabindex="-1" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
   <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Xếp hạng</h1>
@@ -273,7 +273,7 @@
   }
 
   /* Giu ref luc script chay (node con trong #content) nhu ban cu. */
-  var mainEl = document.getElementById('rkMain');
+  var mainEl = document.getElementById('mainContent');
   var podiumEl = document.getElementById('podium');
   var podiumWrapEl = document.getElementById('podiumWrap');
   var rankListEl = document.getElementById('rankList');

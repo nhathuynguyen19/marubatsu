@@ -3,7 +3,7 @@
 {% block title %}Marubatsu · Hồ sơ{% endblock %}
 {% block head %}{% endblock %}
 {% block content %}<!-- Nội dung chính -->
-    <main class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
+    <main id="mainContent" tabindex="-1" class="flex-1 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       <button id="backBtn" type="button" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-sm font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]" aria-label="Trở về trang trước"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Trở về</button>
 
       {{ page_header(title='Hồ sơ', subtitle='Thông tin tài khoản của bạn.') }}
