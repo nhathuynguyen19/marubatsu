@@ -1095,8 +1095,11 @@ class DefaultCatalogService(ServiceBase):
     async def delete_grammar_point(
         self, grammar_point_id: str
     ) -> GrammarPoint:
+        # Khóa dòng: bấm đúp xóa mềm song song thì lượt thua chờ
+        # người thắng commit, dòng đã xóa mềm bị lọc như đường
+        # tuần tự (NotFound) thay vì xóa/audit lần hai.
         point = await self._grammar_points.get_by_id(
-            grammar_point_id, include_inactive=True
+            grammar_point_id, include_inactive=True, for_update=True
         )
         if point is None:
             raise NotFoundError(
@@ -1390,7 +1393,11 @@ class DefaultCatalogService(ServiceBase):
     ) -> GrammarFoundation:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xóa được kiến thức nền")
-        row = await self._foundations.get_by_id(foundation_id)
+        # Khóa dòng như delete_grammar_point: lượt thua xóa mềm
+        # song song nhận NotFound như tuần tự, không audit hai lần.
+        row = await self._foundations.get_by_id(
+            foundation_id, for_update=True
+        )
         if row is None:
             raise NotFoundError(f"không có kiến thức nền {foundation_id}")
         row._kho_noop = False
