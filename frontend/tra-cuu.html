@@ -138,6 +138,7 @@
   .mini-rollback { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:#6B7280; cursor:pointer; border-radius:10px; font-size:20px; }
   .mini-rollback:hover { background:#EEF2F8; color:#243A61; }
   .dark .mini-rollback { color:#9CA3AF; } .dark .mini-rollback:hover { background:#26344D; color:#DCE7F5; }
+  .mini-rollback.hidden { display:none; }
   .mini-rollback-confirm.hidden { display:none; }
   .mini-rollback-confirm { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px; }
   .mini-rollback-confirm button { min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid #D1D5DB; background:transparent; font-weight:700; cursor:pointer; }
@@ -390,7 +391,7 @@
 <script src="assets/sw-register.c6beeb6b7182.js" defer></script>
 <script src="assets/pull-refresh.7970677db127.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.7ba4ac4c797d.js" defer></script>
+<script src="assets/chatbot.1fd50a04b880.js" defer></script>
 <!-- Modal xem chi tiết từ -->
 <div id="wordModal" role="dialog" aria-modal="true" aria-labelledby="wordModalWord" aria-describedby="wordModalMeaning" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="wordModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -1086,10 +1087,17 @@
     if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
     if (opts && opts.active) b.setAttribute('aria-current', 'page');
     if (opts && opts.disabled) { b.disabled = true; }
-    else b.addEventListener('click', function(){
+    else b.addEventListener('click', function(e){
       currentPage = page;
       applyFilter();
       list.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
+      /* WCAG 2.4.3: nut phan trang bi dung lai DOM -> focus roi BODY.
+       * Chuyen trang bang ban phim thi dua focus vao thao tac dau tien
+       * cua trang moi, dung dau danh sach vua cuon toi. */
+      if (e && e.detail === 0) {
+        var first = list.querySelector('button:not([disabled]), a[href]');
+        if (first) first.focus({ preventScroll: true });
+      }
     });
     return b;
   }
@@ -1727,6 +1735,12 @@
     miniGraded = true;
     renderMini();
   }
+  function focusAfterMiniRollback(){
+    var rb = document.getElementById('miniRollback');
+    if (rb && !rb.classList.contains('hidden')) { rb.focus(); return; }
+    var btn = document.querySelector('[data-mini-grade]:not(.hidden)');
+    if (btn && !btn.disabled) btn.focus();
+  }
   function miniRollbackGrade(){
     if (!miniWord || !window.MarubatsuGrade) return;
     var cache = readGradeCache();
@@ -1738,11 +1752,11 @@
     var res = window.MarubatsuGrade.rollbackCache(cache,
       { kind: miniWord.custom ? 'custom' : 'kho', id: miniWord.id });
     document.getElementById('miniRollbackConfirm').classList.add('hidden');
-    if (!res) return;
+    if (!res) { focusAfterMiniRollback(); return; }
     if (res.needsServer) {
       /* Entry từ server: lấy lần chấm mới nhất từ grade-history
        * rồi gọi API rollback; xung đột báo rõ, không đoán. */
-      if (!hasRefreshToken()) return;
+      if (!hasRefreshToken()) { focusAfterMiniRollback(); return; }
       var q = (miniWord.custom ? 'custom_word_id=' : 'word_id=') +
         encodeURIComponent(miniWord.id) + '&limit=1';
       syncClient().api('/study/grade-history?' + q).then(function(rows){
@@ -1768,12 +1782,12 @@
         miniWord.stability = out && out.progress ? out.progress.stability : null;
         miniWord.reps = out && out.progress ? out.progress.reps : null;
         miniWord.everKnown = !!(out && out.progress && out.progress.ever_known);
-        miniGraded = true; renderMini();
+        miniGraded = true; renderMini(); focusAfterMiniRollback();
       }).catch(function(){
         var toast = document.getElementById('miniToast');
         toast.textContent = 'Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.';
         toast.classList.remove('hidden');
-        loadMiniHistory(); renderMini();
+        loadMiniHistory(); renderMini(); focusAfterMiniRollback();
       });
       return;
     }
@@ -1806,7 +1820,7 @@
     var toast2 = document.getElementById('miniToast');
     toast2.textContent = 'Đã hủy lần chấm gần nhất — chấm lại được ngay.';
     toast2.classList.remove('hidden');
-    renderMini();
+    renderMini(); focusAfterMiniRollback();
   }
   document.getElementById('miniRollback').addEventListener('click', function(){
     document.getElementById('miniRollbackConfirm').classList.remove('hidden');

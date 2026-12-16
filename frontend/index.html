@@ -95,6 +95,7 @@
   #gradeRollback { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:#6B7280; cursor:pointer; border-radius:10px; font-size:20px; }
   #gradeRollback:hover { background:#EEF2F8; color:#243A61; }
   .dark #gradeRollback { color:#9CA3AF; } .dark #gradeRollback:hover { background:#26344D; color:#DCE7F5; }
+  #gradeRollback.hidden { display:none; }
   #gradeRollbackConfirm.hidden { display:none; }
   #gradeRollbackConfirm { display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:6px; }
   #gradeRollbackConfirm button { min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid #D1D5DB; background:transparent; font-weight:700; cursor:pointer; }
@@ -1351,7 +1352,7 @@
 <script src="assets/sw-register.c6beeb6b7182.js" defer></script>
 <script src="assets/pull-refresh.7970677db127.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.7ba4ac4c797d.js" defer></script>
+<script src="assets/chatbot.1fd50a04b880.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -4646,6 +4647,21 @@
       requeueBarRaf = requestAnimationFrame(requeueBarLoop);
     }
   }
+  /* WCAG 2.4.3: cham bang ban phim thi hang cham an (visibility) lam
+   * focus roi BODY. Giu focus o nut Tiep trong luc cho tu chuyen, tu
+   * chuyen xong tra ve nut cham tuong duong cua tu moi — tru khi nguoi
+   * dung da Tab di noi khac trong luc cho (khong cuop focus). */
+  var gradeFocusRestore = null;
+  function restoreGradeFocusAfterAdvance() {
+    if (!gradeFocusRestore) return;
+    var cls = gradeFocusRestore;
+    gradeFocusRestore = null;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && ae.id !== "nextWord") return;
+    if (!curWord()) return;
+    var btn = document.querySelector(".grade-btn." + cls + ":not(.hidden)");
+    if (btn && !btn.disabled) btn.focus();
+  }
   function armGradeAdvanceTimer() {
     if (gradeAdvanceTimer || !pendingGradeAdvance) return;
     var pending = pendingGradeAdvance;
@@ -4655,6 +4671,7 @@
     gradeAdvanceTimer = setTimeout(function () {
       gradeAdvanceTimer = null;
       advanceFromKnownGrade();
+      restoreGradeFocusAfterAdvance();
     }, wait);
     paintRequeueBar();
     if (!requeueBarRaf) requeueBarRaf = requestAnimationFrame(requeueBarLoop);
@@ -7638,7 +7655,7 @@
      * trần 3 lần/từ/buổi, hàng chấm khóa giữ chỗ, Tiếp qua ngay. */
     var note = $("gradeNote");
     document.querySelectorAll(".grade-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
+      btn.addEventListener("click", function (ev) {
         if (isSyncModalShown()) {
           showLoadNotice("Chờ bạn chọn đồng bộ", false);
           return;
@@ -7691,8 +7708,28 @@
         saveStudyState(); // luu vi tri + dem on buoi + y dinh dang cho
         renderTodayStats();
         renderMultiSelectBar();
+        /* WCAG 2.4.3: cham bang ban phim (click detail 0) — hang cham
+         * vua an lam focus roi BODY; dua focus sang nut Tiep (bam duoc
+         * ngay de qua tu) hoac nut hoan tac o tu cuoi, va nho nut cham
+         * de tra focus khi tu chuyen xong. Chuot/tay giu nguyen. */
+        gradeFocusRestore = null;
+        if (ev && ev.detail === 0) {
+          gradeFocusRestore = btn.classList.contains("grade-known")
+            ? "grade-known"
+            : btn.classList.contains("grade-again") ? "grade-again" : "grade-half";
+          var nxF = $("nextWord"), rbF = $("gradeRollback");
+          if (nxF && !nxF.disabled) nxF.focus();
+          else if (rbF && !rbF.classList.contains("hidden")) rbF.focus();
+        }
       });
     });
+    function focusAfterRollback() {
+      var rb = $("gradeRollback");
+      if (rb && !rb.classList.contains("hidden")) { rb.focus(); return; }
+      var btn = document.querySelector(".grade-btn.grade-known:not(.hidden)") ||
+        document.querySelector(".grade-btn:not(.hidden)");
+      if (btn && !btn.disabled) btn.focus();
+    }
     function studyRollbackGrade() {
       var w = curWord();
       if (!w || !window.MarubatsuGrade) return;
@@ -7700,11 +7737,12 @@
       var res = window.MarubatsuGrade.rollbackCache(gradeCache, kind);
       var confirmEl = $("gradeRollbackConfirm");
       if (confirmEl) confirmEl.classList.add("hidden");
-      if (!res) return;
+      if (!res) { focusAfterRollback(); return; }
       function afterRollback() {
         cancelGradeAdvance(); // hủy tự chuyển/requeue của lần chấm vừa hủy
         var gr2 = $("gradeRow"); if (gr2) gr2.classList.remove("hidden");
         persistLocalCaches(); renderTodayStats(); resetGradeUI();
+        focusAfterRollback();
         var n = $("gradeNote");
         if (n) {
           n.textContent = "Đã hủy lần chấm gần nhất — chấm lại được ngay.";
@@ -7731,6 +7769,7 @@
           } else { delete gradeCache[key]; }
           afterRollback();
         }).catch(function () {
+          focusAfterRollback();
           var n = $("gradeNote");
           if (n) {
             n.textContent = "Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.";
