@@ -185,7 +185,7 @@ jobs:
           tests/test_sync_modal_trusted_device.py
           tests/test_sync_modal_close_background_regression.py
           tests/test_sync_modal_keyboard_a11y.py tests/test_sync_modal_aria_refs_regression.py tests/test_tablist_keyboard_a11y.py tests/test_focus_visibility_inputs_regression.py
-          tests/test_touch_target_minimum_regression.py tests/test_contrast_minimum_regression.py tests/test_japanese_lang_regression.py tests/test_reduced_motion_frontend_regression.py tests/test_reflow_320_regression.py tests/test_text_spacing_regression.py tests/test_bypass_blocks_regression.py tests/test_alt_text_nontext_wcag111_regression.py tests/test_input_purpose_autocomplete_regression.py tests/test_label_in_name_regression.py tests/test_link_purpose_wcag244_regression.py tests/test_info_relationships_wcag131_regression.py
+          tests/test_touch_target_minimum_regression.py tests/test_contrast_minimum_regression.py tests/test_japanese_lang_regression.py tests/test_reduced_motion_frontend_regression.py tests/test_reflow_320_regression.py tests/test_text_spacing_regression.py tests/test_bypass_blocks_regression.py tests/test_alt_text_nontext_wcag111_regression.py tests/test_input_purpose_autocomplete_regression.py tests/test_label_in_name_regression.py tests/test_link_purpose_wcag244_regression.py tests/test_info_relationships_wcag131_regression.py tests/test_use_of_color_wcag141_regression.py
           tests/test_lookup_dropdown_pagination_a11y.py
           tests/test_lookup_mini_modal_curve_regression.py tests/test_lookup_mini_modal_compact_regression.py
           tests/test_lookup_mini_grade_css_brace_regression.py
