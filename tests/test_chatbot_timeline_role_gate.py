@@ -133,7 +133,7 @@ def test_client_timeline_parts_in_event_order_and_copy_markdown():
     # Copy Markdown chi final + aria-live + fallback.
     assert "mb-copy-markdown" in SRC
     assert "Copy Markdown" in SRC
-    assert "Đã copy" in SRC
+    assert "Đã sao chép" in SRC
     assert "navigator.clipboard" in SRC
     assert "appendCopyMarkdown" in SRC
     # Personal docs qua auth API, guest khong goi.
