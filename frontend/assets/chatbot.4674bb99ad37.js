@@ -4320,7 +4320,10 @@
    * co chu that. */
   function setThinkingNote(run, text) {
     if (!run) return;
-    if (run.thinkingNote) run.thinkingNote.textContent = text;
+    if (run.thinkingNote) {
+      run.thinkingNote.textContent = text;
+      run.thinkingNote.hidden = false;
+    }
     if (run.thinking && !run.finalRendered) run.thinking.textContent = '';
     hideAnswerBubble(run);
   }
@@ -4338,9 +4341,11 @@
       : run.reasoningText;
     run.reasoningEl.textContent = shown;
     run.reasoningEl.hidden = false;
-    if (run.thinkingNote && !run.finalRendered) {
-      run.thinkingNote.textContent =
-        'Luồng suy nghĩ từ nhà cung cấp:';
+    /* Chu tich 08:26 16/12: khong neu nhan nguon trong drop;
+     * chi hien noi dung reasoning that. */
+    if (run.thinkingNote) {
+      run.thinkingNote.textContent = '';
+      run.thinkingNote.hidden = true;
     }
     scrollMsgsBottom();
   }
@@ -4422,12 +4427,13 @@
           Math.max(1, Math.round((Date.now() - run.started) / 1000)) +
           's';
         if (run.hasReasoning && run.thinkingNote) {
-          run.thinkingNote.textContent =
-            'Luồng suy nghĩ từ nhà cung cấp:';
+          run.thinkingNote.textContent = '';
+          run.thinkingNote.hidden = true;
         } else if (run.thinkingNote) {
           run.thinkingNote.textContent =
             'Nhà cung cấp/model này không trả luồng suy nghĩ ' +
             'nên không có nội dung để hiện ở đây.';
+          run.thinkingNote.hidden = false;
         }
       };
     }
