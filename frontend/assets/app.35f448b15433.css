@@ -3439,3 +3439,23 @@ textarea:not(.border-0):not(:focus):not([aria-invalid="true"]),
   border-color: #9CA3AF;
 }
 /* NON-TEXT-CONTRAST-END */
+/* RESIZE-TEXT-START */
+/* WCAG 1.4.4: chu phong 200% header landing phai xuong hang thay vi
+   tran ngang (390: +161px, 1440: +229px); o thuong khong doi vi
+   noi dung vua mot hang, min-height giu nguyen 4rem. Link email dai
+   ngat duoc thay vi keo tran trang Chinh sach/Dieu khoan. */
+.landing-header-inner {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 4rem;
+}
+.landing-header-actions {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+a[href^="mailto:"] {
+  overflow-wrap: anywhere;
+}
+/* RESIZE-TEXT-END */
