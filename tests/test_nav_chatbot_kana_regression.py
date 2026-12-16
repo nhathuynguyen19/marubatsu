@@ -43,7 +43,7 @@ def test_sidebar_kana_in_study_group_no_chatbot():
     assert 'title="Xếp hạng" aria-label="Xếp hạng"' in ranking
     # Sidebar chỉ hiện từ md (768px); Chatbot không có mục ở sidebar
     # hay tabbar vì mọi cỡ đều dùng bong bóng GIF.
-    assert 'id="sidebar" class="hidden md:flex' in html
+    assert 'id="sidebar" aria-label="Thanh bên điều hướng" class="hidden md:flex' in html
     assert "chatbot" not in order
     assert 'href="/chatbot"' not in html
     assert ">Chatbot</span>" not in html

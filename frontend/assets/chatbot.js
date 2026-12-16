@@ -5350,7 +5350,7 @@
 .mb-chat-scroll{flex:1;min-height:0;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 .mb-chat-inner{max-width:780px;margin:0 auto;padding:20px 16px 12px;display:flex;flex-direction:column;gap:20px;min-width:0;box-sizing:border-box}
 .mb-consent{background:var(--mb-surface);border:1px solid var(--mb-line);border-radius:var(--mb-radius);padding:16px 18px;display:flex;gap:12px;align-items:flex-start}
-.mb-consent h3{margin:0 0 3px;font-size:14px}
+.mb-consent h2{margin:0 0 3px;font-size:14px}
 .mb-consent p{margin:0;font-size:13px;color:var(--mb-ink2)}
 .mb-consent .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .mb-msg{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
@@ -7369,7 +7369,7 @@ body.mb-chat-modal-open{overflow:hidden}
     var chatInner = el('div', 'mb-chat-inner');
     var optin = el('div', 'mb-chat-optin mb-consent');
     var optinBody = el('div');
-    optinBody.appendChild(el('h3', null, 'Bật Hỏi Marubatsu trên máy này?'));
+    optinBody.appendChild(el('h2', null, 'Bật Hỏi Marubatsu trên máy này?'));
     optinBody.appendChild(el('p', null,
       'Đồng ý mới tải/dựng chỉ mục embedding local và dùng chatbot. ' +
       'Chỉ mục nhỏ (khoảng 2–4 MB) dựng trong trình duyệt từ dữ liệu bài học công khai; ' +
