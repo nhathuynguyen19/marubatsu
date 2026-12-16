@@ -3570,3 +3570,26 @@ footer :where(a[href], button, input, select, textarea, summary, [tabindex]):foc
   margin-top: 2.475em;
 }
 /* VISUAL-PRESENTATION-END */
+/* FOCUS-APPEARANCE-START */
+/* WCAG 2.4.13 (ra 16/12/2026): chi bao focus phai co dien tich
+   it nhat chu vi 2px, tuong phan thay doi >= 3:1. Probe Tab that:
+   da so link/nut chi outline mac dinh Chromium 1px auto (tren nen
+   toi gan trung nen), o nhap outline trong suot + vien 1px. Dat
+   outline 2px mau thuong hieu cho moi focus-visible, !important de
+   thang utility outline-none o o nhap; toi dung #7FA3D8 sang hon.
+   Skip link giu 3px ho phach (specificity cao hon, cung !important?
+   khong — rule nay !important se de skip link thanh 2px thuong
+   hieu tren nen thuong hieu cua chinh no, nen loai tru skip link).
+   main#mainContent nhan focus chuong trinh tu skip link: khong ve
+   outline quanh toan bo noi dung. */
+:focus-visible:not(.mb-skip-link) {
+  outline: 2px solid #2F4B7C !important;
+  outline-offset: 2px;
+}
+.dark :focus-visible:not(.mb-skip-link) {
+  outline-color: #7FA3D8 !important;
+}
+#mainContent:focus-visible {
+  outline: none !important;
+}
+/* FOCUS-APPEARANCE-END */
