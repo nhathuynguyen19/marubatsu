@@ -214,9 +214,10 @@
           <div id="displayNameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
           <div id="displayNameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên hiển thị.</div>
           <form id="displayNameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
-            <input id="newDisplayName" type="text" aria-label="Tên hiển thị mới" autocomplete="name" maxlength="100" placeholder="Tên hiển thị mới (tối đa 100 ký tự)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <input id="newDisplayName" type="text" aria-label="Tên hiển thị mới" autocomplete="name" maxlength="100" aria-describedby="displayNameHint" placeholder="Tên hiển thị mới" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             <button id="displayNameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên hiển thị</button>
           </form>
+          <p id="displayNameHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Tối đa 100 ký tự; để trống để xóa tên hiển thị.</p>
         </section>
 
         <!-- Doi username: cach 1 ngay moi doi lai duoc -->
@@ -227,9 +228,10 @@
           <div id="usernameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên đăng nhập.</div>
           <p id="usernameCooldown" class="hidden text-sm text-amber-700 dark:text-amber-300 mt-3"></p>
           <form id="usernameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
-            <input id="newUsername" type="text" aria-label="Tên đăng nhập mới" autocomplete="username" placeholder="Tên đăng nhập mới (chữ thường, số, _ .)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <input id="newUsername" type="text" aria-label="Tên đăng nhập mới" autocomplete="username" aria-describedby="usernameHint" placeholder="Tên đăng nhập mới" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             <button id="usernameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên đăng nhập</button>
           </form>
+          <p id="usernameHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số.</p>
         </section>
 
         <!-- An khoi bang xep hang (14/12): mac dinh hien cong khai,
@@ -256,7 +258,8 @@
             </div>
             <div>
               <label for="newPw" class="block text-sm font-medium mb-1.5">Mật khẩu mới</label>
-              <input id="newPw" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="newPw" type="password" autocomplete="new-password" required minlength="8" aria-describedby="newPwHint" placeholder="Mật khẩu mới" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="newPwHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Ít nhất 8 ký tự.</p>
             </div>
             <div>
               <label for="newPw2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu mới</label>

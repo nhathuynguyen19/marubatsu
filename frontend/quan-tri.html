@@ -528,7 +528,8 @@
             <div id="promptStatus" role="status" aria-live="polite" aria-atomic="true" class="hidden rounded-xl text-sm px-3.5 py-2 border"></div>
             <div>
               <label for="promptLabel" class="block text-sm font-medium mb-1.5">Tên bản nháp</label>
-              <input id="promptLabel" type="text" maxlength="120" placeholder="vd Prompt tự nhiên hơn, bớt lặp" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="promptLabel" type="text" maxlength="120" aria-describedby="promptLabelHint" placeholder="vd Prompt tự nhiên hơn, bớt lặp" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="promptLabelHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Tối đa 120 ký tự.</p>
             </div>
             <div>
               <div class="flex flex-wrap items-baseline gap-2 mb-1.5">
@@ -541,7 +542,8 @@
             </div>
             <div>
               <label for="promptNote" class="block text-sm font-medium mb-1.5">Ghi chú thay đổi (tùy chọn)</label>
-              <input id="promptNote" type="text" maxlength="500" placeholder="vd Bớt cứng, không lặp Eigaeiga" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="promptNote" type="text" maxlength="500" aria-describedby="promptNoteHint" placeholder="vd Bớt cứng, không lặp Eigaeiga" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="promptNoteHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Tối đa 500 ký tự.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
               <button id="promptSaveDraftBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Lưu nháp</button>
