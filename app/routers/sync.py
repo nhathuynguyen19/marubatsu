@@ -228,6 +228,7 @@ async def push_progress(
                 else None
             ),
             server_now=result.server_now,
+            progress_total=result.progress_total,
         )
         return JSONResponse(
             content=out.model_dump(mode="json", exclude_none=True)

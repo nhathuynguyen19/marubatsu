@@ -185,6 +185,10 @@ class PushSlim:
     deleted_custom_word_ids: list[UUID] = field(default_factory=list)
     versions: CatalogVersions | None = None
     server_now: datetime | None = None
+    # Tong dong progress server cua user (16/12): client doi chieu
+    # cache local thieu muc cu thi pull epoch heal, watermark pull
+    # chi lay phan moi nen khong tu chua cache bi cat.
+    progress_total: int | None = None
 
 
 @dataclass
@@ -667,13 +671,16 @@ class DefaultSyncService(ServiceBase):
                 by_id[cid] for cid in id_map.values() if cid in by_id
             ]
         deleted_custom_word_ids: list[UUID] = []
+        progress_total: int | None = None
         if pull_since is not None:
             # Pull phan may khac thay doi tu watermark: progress theo
             # updated_at server (V39, fallback last_marked_at dong cu),
             # state theo updated_at, custom theo created/edited +
             # tombstone xoa. Hop voi phan vua push o tren, khong trung.
             seen_p = {row.id for row in rows}
-            for row in await self._all_progress(user_id):
+            all_progress = await self._all_progress(user_id)
+            progress_total = len(all_progress)
+            for row in all_progress:
                 stamp = getattr(row, "updated_at", None) \
                     or row.last_marked_at
                 if stamp >= pull_since and row.id not in seen_p:
@@ -704,6 +711,7 @@ class DefaultSyncService(ServiceBase):
             deleted_custom_word_ids=deleted_custom_word_ids,
             versions=await self.get_versions(),
             server_now=datetime.now(timezone.utc),
+            progress_total=progress_total,
         )
 
     @staticmethod

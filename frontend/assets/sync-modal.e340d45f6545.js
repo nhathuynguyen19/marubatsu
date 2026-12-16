@@ -50,6 +50,11 @@
    * progress/state/custom may khac mot lan (may cu truoc ban sua). */
   var PULL_AT_KEY_PREFIX = "marubatsu-progress-pull-at-v1:";
   var PULL_EPOCH = "1970-01-01T00:00:00Z";
+  /* Heal cache progress bi cat/rong (16/12): watermark pull chi lay
+   * phan moi, muc cu mat local khong quay lai. Slim tra
+   * progress_total; local it hon server thi pull epoch mot lan.
+   * Fingerprint chong heal lap khi lech dem hop le (custom da xoa). */
+  var PROGRESS_HEAL_KEY_PREFIX = "marubatsu-progress-heal-v1:";
   /* Sync bi reload do deploy cat ngang (Chu tich bao 11:06 15/12):
    * bam Dong bo -> ensureFresh thay version moi -> location.reload()
    * TRUOC khi /sync/push gui, sync mat lang le, bo loc Den han con
@@ -299,6 +304,12 @@
   function markPullAt(uid, serverNow) {
     if (!uid || !serverNow || isNaN(Date.parse(serverNow))) return;
     lsSet(PULL_AT_KEY_PREFIX + uid, serverNow);
+  }
+  function progressHealMark(uid) {
+    return uid ? lsGet(PROGRESS_HEAL_KEY_PREFIX + uid) : null;
+  }
+  function markProgressHeal(uid, value) {
+    if (uid && value) lsSet(PROGRESS_HEAL_KEY_PREFIX + uid, value);
   }
   /* Ap custom pull: upsert tu may khac tao/sua, bo tu da xoa tren
    * server khoi cache + grade (xoa thang ca grade chua push: tu da
@@ -1057,6 +1068,16 @@
       if (localAttachedTo(uid)) {
         clearConfirmed(uid);
         clearPendingChoice(uid);
+        /* GradeCache rong nhung state/custom con (dang xuat may chua
+         * tin cay xoa progress, state/custom sot lai): khong coi la
+         * du du lieu local. Heal epoch mot lan; marker + watermark
+         * chan lap khi server that su chua co progress. */
+        if (!Object.keys(gradeCache).length && !progressHealMark(uid)) {
+          return pushNow({ skipCheck: true, notify: false, quiet: true,
+                           healEpoch: true }).then(function () {
+            return { shown: false, reason: "progress-heal" };
+          });
+        }
         return { shown: false, reason: "already-attached" };
       }
       if (getConfirmed(uid)) {
@@ -1166,27 +1187,53 @@
        * vua push phan thay doi vua pull progress/state/custom may
        * khac tu watermark. Truoc day body rong thi 0 request nen
        * dien thoai khong bao gio nhan tien do PC da cham. */
-      built.body.pull_since = pullSince(uid);
+      built.body.pull_since = opts.healEpoch ? PULL_EPOCH : pullSince(uid);
       markSyncResume(uid);
-      return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
-        if (full) {
-          mergeServerProgress(gradeCache, full.progress);
-          applyCustomPull(full, gradeCache, uid);
-          var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
-          if (srv) {
-            var t = normalizeStateRow(srv);
-            var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
-            var sTs = Date.parse(t.updated_at || 0) || 0;
-            if (sTs >= lTs) studyState = t;
-          }
-          built.sent.forEach(function (s) {
-            var cur = gradeCache[s.key];
-            if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
-          });
-          writeCaches(gradeCache, studyState, uid);
-          /* Chi tien watermark sau khi ap pull thanh cong. */
-          markPullAt(uid, full.server_now);
+      function applySlim(full, sent) {
+        if (!full) return;
+        mergeServerProgress(gradeCache, full.progress);
+        applyCustomPull(full, gradeCache, uid);
+        var srv = (full.study_states || []).filter(function (s) { return s.scope_key === STUDY_SCOPE; })[0];
+        if (srv) {
+          var t = normalizeStateRow(srv);
+          var lTs = Date.parse((studyState && studyState.updated_at) || 0) || 0;
+          var sTs = Date.parse(t.updated_at || 0) || 0;
+          if (sTs >= lTs) studyState = t;
         }
+        (sent || []).forEach(function (s) {
+          var cur = gradeCache[s.key];
+          if (cur && cur.last_marked_at === s.last_marked_at) cur.pushed = true;
+        });
+        writeCaches(gradeCache, studyState, uid);
+        /* Chi tien watermark sau khi ap pull thanh cong. */
+        markPullAt(uid, full.server_now);
+      }
+      return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
+        applySlim(full, built.sent);
+        if (opts.healEpoch && full) {
+          markProgressHeal(uid, "empty:" + (full.progress_total || 0));
+        }
+        /* Cache local thieu muc cu: total server lon hon so muc
+         * local sau pull watermark -> pull epoch mot lan heal.
+         * Fingerprint theo total+local sau heal chan lap vo han. */
+        var total = full && typeof full.progress_total === "number"
+          ? full.progress_total : null;
+        var localCount = Object.keys(gradeCache).length;
+        if (!opts.healEpoch && total !== null && localCount < total &&
+            progressHealMark(uid) !== ("total:" + total + ":" + localCount)) {
+          return authedApi("/sync/push?slim=1", { method: "POST",
+            body: { progress: [], states: [], custom_words: [],
+                    pull_since: PULL_EPOCH },
+            syncVersionCheck: true }).then(function (healed) {
+            applySlim(healed, []);
+            markProgressHeal(uid, "total:" + total + ":" +
+              Object.keys(gradeCache).length);
+          }).catch(function (err) {
+            console.warn("[sync-modal] heal progress that bai (giu cache):", err);
+          });
+        }
+        return null;
+      }).then(function () {
         markStatePushed(uid, built.sentStateUpdatedAt);
         if (studyState) markStatePushed(uid, studyState.updated_at);
         var pushedN = built.sent.filter(function (s) { return s.wasUnpushed; }).length;
