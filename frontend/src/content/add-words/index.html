@@ -1249,10 +1249,17 @@
     if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
     if (opts && opts.active) b.setAttribute('aria-current', 'page');
     if (opts && opts.disabled) { b.disabled = true; }
-    else b.addEventListener('click', function () {
+    else b.addEventListener('click', function (e) {
       currentPage = page;
       applyFilters();
       savedList.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
+      /* WCAG 2.4.3: nut phan trang bi dung lai DOM -> focus roi BODY.
+       * Chuyen trang bang ban phim thi dua focus vao thao tac dau tien
+       * cua trang moi, dung dau danh sach vua cuon toi. */
+      if (e && e.detail === 0) {
+        var first = savedList.querySelector('button:not([disabled]), a[href], input:not([disabled])');
+        if (first) first.focus({ preventScroll: true });
+      }
     });
     return b;
   }

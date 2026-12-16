@@ -7398,7 +7398,17 @@ body.mb-chat-modal-open{overflow:hidden}
     if (focus && floatOpen && els.input && els.formWrap &&
         els.formWrap.style.display !== 'none') els.input.focus();
     else if (focus && floatOpen && els.panel) {
-      var first = els.panel.querySelector('.mb-sheet-handle, button, input, textarea, select, a[href]');
+      /* WCAG 2.4.3: chi focus phan tu dau tien DANG HIEN — tay nam
+       * sheet an o desktop, focus vao do la focus roi BODY. */
+      var cands = els.panel.querySelectorAll(
+        '.mb-sheet-handle, button, input, textarea, select, a[href]');
+      var first = null;
+      for (var i = 0; i < cands.length; i++) {
+        if (!cands[i].disabled && cands[i].offsetParent !== null &&
+            getComputedStyle(cands[i]).visibility !== 'hidden') {
+          first = cands[i]; break;
+        }
+      }
       if (first) first.focus();
     }
     if (focus && !floatOpen && els.bubble) els.bubble.focus();

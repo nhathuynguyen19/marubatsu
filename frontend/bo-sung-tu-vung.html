@@ -427,7 +427,7 @@
 <script src="assets/sw-register.c6beeb6b7182.js" defer></script>
 <script src="assets/pull-refresh.7970677db127.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.7ba4ac4c797d.js" defer></script>
+<script src="assets/chatbot.1fd50a04b880.js" defer></script>
 <!-- Modal xác nhận xoá từ -->
 <div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -1470,10 +1470,17 @@
     if (opts && opts.aria) b.setAttribute('aria-label', opts.aria);
     if (opts && opts.active) b.setAttribute('aria-current', 'page');
     if (opts && opts.disabled) { b.disabled = true; }
-    else b.addEventListener('click', function () {
+    else b.addEventListener('click', function (e) {
       currentPage = page;
       applyFilters();
       savedList.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
+      /* WCAG 2.4.3: nut phan trang bi dung lai DOM -> focus roi BODY.
+       * Chuyen trang bang ban phim thi dua focus vao thao tac dau tien
+       * cua trang moi, dung dau danh sach vua cuon toi. */
+      if (e && e.detail === 0) {
+        var first = savedList.querySelector('button:not([disabled]), a[href], input:not([disabled])');
+        if (first) first.focus({ preventScroll: true });
+      }
     });
     return b;
   }
