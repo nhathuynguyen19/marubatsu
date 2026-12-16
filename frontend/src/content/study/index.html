@@ -7546,15 +7546,18 @@
       rsModal.addEventListener("click", function (e) {
         if (e.target === rsModal) closeReviewSchedule();
       });
-      rsModal.addEventListener("keydown", function (e) {
+      /* WCAG 2.1.2: nghe o document — focus roi ra BODY (bam vung
+         trong card) thi Escape van dong duoc, Tab keo vao lai modal. */
+      document.addEventListener("keydown", function (e) {
+        if (!rsModal.classList.contains("open") || !document.contains(rsModal)) return;
         if (e.key === "Escape") { e.preventDefault(); closeReviewSchedule(); return; }
         if (e.key !== "Tab") return;
-        var focusables = rsModal.querySelectorAll("button");
+        var focusables = rsModal.querySelectorAll("button:not([disabled])");
         if (!focusables.length) return;
         var first = focusables[0], last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (e.shiftKey && (document.activeElement === first || !rsModal.contains(document.activeElement))) {
           e.preventDefault(); last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && (document.activeElement === last || !rsModal.contains(document.activeElement))) {
           e.preventDefault(); first.focus();
         }
       });

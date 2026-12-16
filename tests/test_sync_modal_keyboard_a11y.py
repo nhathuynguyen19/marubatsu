@@ -11,7 +11,10 @@ SYNC = (ROOT / "frontend/assets/sync-modal.js").read_text(encoding="utf-8")
 
 def test_escape_tab_trap_and_scroll_lock():
     assert "function trapSyncModalTab(e)" in SYNC
-    assert 'overlay.addEventListener("keydown", function (e)' in SYNC
+    # WCAG 2.1.2 (16/12): handler o document + guard isOpen, focus roi
+    # ra BODY van Escape/Tab duoc (khong chi gan tren overlay).
+    assert 'document.addEventListener("keydown", function (e)' in SYNC
+    assert "if (!isOpen()) return;" in SYNC
     assert 'e.key === "Escape"' in SYNC
     assert 'closeChoices("later")' in SYNC
     assert 'e.key === "Tab"' in SYNC

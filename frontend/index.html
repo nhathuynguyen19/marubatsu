@@ -31,7 +31,7 @@
 <script src="assets/notify-dismiss.7eb93bd6ecf0.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.19add543faab.js" defer></script>
-<script src="assets/announcements.23d0d7a02f4b.js" defer></script>
+<script src="assets/announcements.2ebcdbcf07fa.js" defer></script>
 <title>Marubatsu · Học từ vựng</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F0F">
@@ -2621,7 +2621,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.92fa714a46a2.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.8c1b5944fe54.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -7800,15 +7800,18 @@
       rsModal.addEventListener("click", function (e) {
         if (e.target === rsModal) closeReviewSchedule();
       });
-      rsModal.addEventListener("keydown", function (e) {
+      /* WCAG 2.1.2: nghe o document — focus roi ra BODY (bam vung
+         trong card) thi Escape van dong duoc, Tab keo vao lai modal. */
+      document.addEventListener("keydown", function (e) {
+        if (!rsModal.classList.contains("open") || !document.contains(rsModal)) return;
         if (e.key === "Escape") { e.preventDefault(); closeReviewSchedule(); return; }
         if (e.key !== "Tab") return;
-        var focusables = rsModal.querySelectorAll("button");
+        var focusables = rsModal.querySelectorAll("button:not([disabled])");
         if (!focusables.length) return;
         var first = focusables[0], last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (e.shiftKey && (document.activeElement === first || !rsModal.contains(document.activeElement))) {
           e.preventDefault(); last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && (document.activeElement === last || !rsModal.contains(document.activeElement))) {
           e.preventDefault(); first.focus();
         }
       });
@@ -7847,9 +7850,9 @@
 })();
 </script>
 <script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
-<script src="assets/beginner-guide.e4c34062f015.js" defer></script>
+<script src="assets/beginner-guide.d06f8ec9ec38.js" defer></script>
 <script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
-<script src="assets/sync-modal.92fa714a46a2.js" defer></script>
+<script src="assets/sync-modal.8c1b5944fe54.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 <script src="assets/tab-shell.595d4daa1f7c.js" defer></script>
 </body>

@@ -227,7 +227,12 @@
     backdrop.addEventListener('click', closePanel);
     closeBtn.addEventListener('click', closePanel);
     markAllBtn.addEventListener('click', markAll);
-    panel.addEventListener('keydown', onPanelKeydown);
+    /* WCAG 2.1.2: nghe o document (bind mot lan) — focus roi ra BODY
+       thi Escape van dong, Tab keo vao lai panel. */
+    if (!buildPanel._kbBound) {
+      buildPanel._kbBound = true;
+      document.addEventListener('keydown', onPanelKeydown);
+    }
     bindDrag(grab); bindDrag(head);
   }
 
@@ -256,6 +261,7 @@
   }
 
   function onPanelKeydown(e) {
+    if (!panelOpen) return;
     if (e.key === 'Escape') { e.preventDefault(); closePanel(); return; }
     if (e.key !== 'Tab') return;
     var focusables = Array.prototype.slice.call(
@@ -263,9 +269,9 @@
     ).filter(function (n) { return n.offsetParent !== null; });
     if (!focusables.length) return;
     var first = focusables[0], last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
       e.preventDefault(); last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
       e.preventDefault(); first.focus();
     }
   }
@@ -671,9 +677,6 @@
     injectStyle();
     buildPanel();
     bell.addEventListener('click', openPanel);
-    document.addEventListener('keydown', function (e) {
-      if (panelOpen && e.key === 'Escape') { e.preventDefault(); closePanel(); }
-    });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' &&
           Date.now() - lastCountAt > 30000) {
