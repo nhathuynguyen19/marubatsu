@@ -37,6 +37,7 @@ def test_weak_comparison_helper():
 def _chatbot_client(monkeypatch):
     from app.db import get_session
     from app.routers import chatbot_prompt as router_mod
+    from app.routers.deps import get_current_user_fresh
 
     async def fake_payload(session):
         return {"sha256": "abc123", "content": "prompt"}
@@ -45,6 +46,14 @@ def _chatbot_client(monkeypatch):
     app = FastAPI()
     app.include_router(router_mod.router)
     app.dependency_overrides[get_session] = lambda: None
+
+    class U:
+        role = "user"
+        is_deleted = False
+        is_activated = True
+
+    # 09:12 16/12: guest khong lay duoc prompt chatbot nua.
+    app.dependency_overrides[get_current_user_fresh] = lambda: U()
     return TestClient(app)
 
 
@@ -53,7 +62,7 @@ def test_chatbot_prompt_weak_etag_revalidates_304(monkeypatch):
     first = client.get("/chatbot/prompt")
     assert first.status_code == 200
     etag = first.headers["etag"]
-    assert etag == '"abc123"'
+    assert etag == '"abc123-user"'
     # Dung trinh tu loi: proxy lam yeu ETag, client gui lai dang yeu.
     for header in (etag, f"W/{etag}", f'"khac", W/{etag}', "*"):
         resp = client.get(
