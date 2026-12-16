@@ -5,7 +5,7 @@ từ mới chấm Thuộc rồi lặp cùng buổi, và từ đến hạn ôn Th
 ngay, đều không được đổi reps/difficulty/stability/last_marked_at/due.
 Sự kiện lặp vẫn có client_event_id mới để giữ lịch sử, nhưng progress
 không mới hơn bản đã sync nên sync không nhân đôi FSRS/ranking.
-Chấm Thuộc đúng hạn vẫn là một lần ôn thật; Quên vẫn đặt lại lịch.
+Luật 16/12: mọi mức trước hạn bị chặn hẳn; rollback lần gần nhất mới chấm lại được. Chấm đúng hạn vẫn là một lần ôn thật.
 """
 import json
 import subprocess
@@ -22,7 +22,7 @@ require('./frontend/assets/fsrs-grade.js');
 const G = window.MarubatsuGrade;
 const DAY = 86400000;
 const t0 = Date.parse('2026-12-15T06:00:00Z');
-const snap = e => ({
+const snap = e => e && e.blocked ? {blocked:true, due_at:e.due_at} : ({
   mastery: e.mastery_level, reps: e.reps,
   difficulty: e.difficulty, stability: e.stability,
   interval: G.fsrsInterval(e.stability),
@@ -49,12 +49,9 @@ console.log(JSON.stringify(rows));
     first = rows[0]
     assert first["reps"] == 1 and first["interval"] == 3
     assert first["unchanged"] is False
+    # Luật 16/12: chấm lặp trước hạn bị chặn hẳn, không ghi cache/lịch sử.
     for row in rows[1:]:
-        assert row["unchanged"] is True
-        for key in ("mastery", "reps", "difficulty", "stability",
-                    "interval", "last"):
-            assert row[key] == first[key], (key, row, first)
-    assert len({r["event"] for r in rows}) == 6  # giữ sự kiện lịch sử
+        assert row["blocked"] is True and row["due_at"]
 
 
 def test_due_review_then_repeat_known_modal_does_not_extend_schedule():
@@ -73,9 +70,7 @@ console.log(JSON.stringify(rows));
     assert due_review["stability"] > 10
     assert due_review["unchanged"] is False
     for row in (repeat1, repeat2, early):
-        assert row["unchanged"] is True
-        for key in ("reps", "difficulty", "stability", "interval", "last"):
-            assert row[key] == due_review[key], (key, row, due_review)
+        assert row["blocked"] is True and row["due_at"]
 
 
 def test_forgot_and_not_yet_known_good_still_reschedule():
@@ -90,14 +85,20 @@ seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
   'Quên', 'study_card', t0 + 120000)));
 seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
   'Đã thuộc', 'study_card', t0 + 180000)));
+const rb = G.rollbackCache(cache, {kind:'kho', id:'a'});
+seq.push({rolledBack: !!rb, restored: rb ? rb.restored : 'none'});
+seq.push(snap(G.applyToCache(cache, {kind:'kho', id:'a'},
+  'Đã thuộc', 'study_card', t0 + 240000)));
 console.log(JSON.stringify(seq));
 """)
-    unknown, known, forgotten, relearned = rows
+    unknown, known, forgotten, relearned, rb, regraded = rows
     assert unknown["mastery"] == "unknown"
-    assert known["mastery"] == "known" and known["unchanged"] is False
-    assert forgotten["mastery"] == "forgotten" and forgotten["reps"] == 0
-    assert relearned["mastery"] == "known" and relearned["unchanged"] is False
-    assert relearned["last"] != forgotten["last"]
+    # Luật 16/12: mọi mức trước hạn bị chặn; muốn chấm lại phải rollback.
+    assert known["blocked"] is True
+    assert forgotten["blocked"] is True
+    assert relearned["blocked"] is True
+    assert rb["rolledBack"] is True and rb["restored"] is None
+    assert regraded["mastery"] == "known" and regraded["unchanged"] is False
 
 
 def test_regression_wired_into_ci():
