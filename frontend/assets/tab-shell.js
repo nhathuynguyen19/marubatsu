@@ -215,9 +215,18 @@
         swapClasses(el, NAV_IDLE.concat(NAV_ACTIVE, NAV_PARENT),
           active ? (nav === 'study-parent' ? NAV_PARENT : NAV_ACTIVE)
                  : NAV_IDLE);
+      } else {
+        /* Link footer Chatbot/Ho so + logo mobile Trang chu: dau vi tri
+           thi giac dam/gach chan thuong truc khi dang o trang do. */
+        el.classList.toggle('font-semibold', active);
+        el.classList.toggle('underline', active);
       }
-      if (active) el.setAttribute('aria-current', 'page');
-      else el.removeAttribute('aria-current');
+      /* WCAG 2.4.8: nut cha Hoc chi la nhom hien tai ("true"), muc
+         dung trang moi la "page" — truoc day ca hai cung "page". */
+      if (active) {
+        el.setAttribute('aria-current',
+          nav === 'study-parent' ? 'true' : 'page');
+      } else el.removeAttribute('aria-current');
     });
   }
 

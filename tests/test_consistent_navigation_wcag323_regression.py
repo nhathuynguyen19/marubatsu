@@ -3,7 +3,8 @@
 Dieu huong lap lai (sidebar, tabbar mobile, footer) phai giu cung thu
 tu tuong doi tren moi trang; co che tro giup Gop y/Bao loi phai nam
 cung vi tri tuong doi trong footer moi trang. Landing /gioi-thieu
-khong sidebar/tabbar (chot rieng) nhung footer giu thu tu con.
+khong sidebar/tabbar (chot rieng) nhung footer giu nguyen thu tu
+(ke ca link Gioi thieu tu than, danh dau trang hien tai 2.4.8).
 """
 import re
 from pathlib import Path
@@ -49,10 +50,7 @@ def test_sidebar_and_bottomnav_order_identical_every_app_page():
 def test_footer_order_identical_and_landing_keeps_subsequence():
     for page in PAGES:
         foot = _seq(_html(page), r"<footer.*?</footer>")
-        if page.name == "gioi-thieu.html":
-            assert foot == [h for h in FOOTER if h != "/gioi-thieu"]
-        else:
-            assert foot == FOOTER, page.name
+        assert foot == FOOTER, page.name
 
 
 def test_help_mechanism_same_relative_position_every_page():
