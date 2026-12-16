@@ -5843,13 +5843,16 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-side-drop-body{padding:2px 2px 8px 20px;min-width:0;box-sizing:border-box}
 .mb-side-drop-body .mb-note{margin:2px 0}
 .mb-reasoning-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--mb-ink2);font-style:italic;max-height:320px;overflow:auto;min-width:0}
-/* Timeline 09:12-09:15 16/12: header thinking vang nhat phan biet
- * tool call, noi dung thinking ben trong khong nhuom vang;
- * intermediate nho/bac/nhat ngoai bong final. */
-.mb-thinking-drop>summary{background:#FEF3C7;color:#713F12;border-radius:8px}
-.mb-thinking-drop>summary:hover{background:#FDE68A;color:#713F12}
-.dark .mb-thinking-drop>summary{background:#453A12;color:#FDE68A}
-.dark .mb-thinking-drop>summary:hover{background:#574A16;color:#FEF3C7}
+/* Timeline 09:12 16/12 + dinh chinh 09:23: mau vang la CHU
+ * header thinking (khong div nen vang) de phan biet tool call,
+ * noi dung thinking ben trong khong nhuom vang; intermediate
+ * nho/bac/nhat ngoai final, final khong dong khung. */
+.mb-thinking-drop>summary{color:#A16207}
+.mb-thinking-drop>summary::before{color:#A16207}
+.mb-thinking-drop>summary:hover{color:#92400E}
+.dark .mb-thinking-drop>summary{color:#FDE68A}
+.dark .mb-thinking-drop>summary::before{color:#FDE68A}
+.dark .mb-thinking-drop>summary:hover{color:#FCD34D}
 .mb-intermediate{font-size:13px;line-height:1.5;color:var(--mb-ink3);padding:2px 8px 2px 32px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .mb-copy-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
 .mb-copy-status{font-size:12px;color:var(--mb-ink2)}
