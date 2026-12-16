@@ -31,17 +31,17 @@
 
           <!-- Link lỗi/hết hạn (hoặc vào thẳng trang không có token): gửi lại link -->
           <div id="resendBox" class="hidden mt-5">
-            <div id="errBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
+            <div id="errBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5"></div>
             <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Nhập email đã đăng ký để nhận link xác minh mới (link có hiệu lực 24 giờ).</p>
             <form id="resendForm" class="space-y-4 mt-4" novalidate>
               <div>
                 <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
-                <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-                <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+                <p id="emailError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+                <input id="email" aria-describedby="emailError" aria-invalid="false" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               </div>
               {{ btn_submit(label='Gửi lại link xác thực', id_attr='id="submitBtn"') }}
             </form>
-            <p id="resendMsg" class="hidden text-sm text-center mt-3"></p>
+            <p id="resendMsg" role="status" class="hidden text-sm text-center mt-3"></p>
           </div>
 
           <p id="loginHint" class="text-sm text-center text-[#6B7280] dark:text-[#9CA3AF] mt-5">Đã xác minh rồi? <a href="/login" class="font-semibold text-brand dark:text-[#8AA6D6] hover:underline">Đăng nhập</a></p>
@@ -73,11 +73,13 @@ document.addEventListener('DOMContentLoaded', function () {
     var el = document.getElementById('emailError');
     el.textContent = msg;
     el.classList.remove('hidden');
+    document.getElementById('email').setAttribute('aria-invalid', 'true');
   }
   document.getElementById('email').addEventListener('input', function () {
     var el = document.getElementById('emailError');
     el.textContent = '';
     el.classList.add('hidden');
+    this.setAttribute('aria-invalid', 'false');
   });
 
   form.addEventListener('submit', function (e) {

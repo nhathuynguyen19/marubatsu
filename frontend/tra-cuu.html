@@ -307,9 +307,9 @@
 
       <!-- Word list -->
       <section class="mt-4 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
-        <div id="lookupLoading" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Đang tải dữ liệu từ vựng…</div>
+        <div id="lookupLoading" role="status" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Đang tải dữ liệu từ vựng…</div>
         <div id="lookupError" class="hidden px-5 py-10 text-center">
-          <p class="text-sm text-gray-500 dark:text-gray-400">Không tải được dữ liệu từ vựng. Kiểm tra kết nối rồi thử lại.</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400" role="alert">Không tải được dữ liệu từ vựng. Kiểm tra kết nối rồi thử lại.</p>
           <button id="lookupRetry" type="button" class="mt-3 h-11 rounded-full bg-[#2F4B7C] text-white px-4 text-sm font-semibold hover:brightness-110">Thử lại</button>
         </div>
         <ul id="wordList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>

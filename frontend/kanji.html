@@ -215,11 +215,11 @@
       <section class="mt-4 bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden">
         <div id="kanjiLoading" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400" role="status">Đang tải dữ liệu Kanji…</div>
         <div id="kanjiError" class="hidden px-5 py-10 text-center">
-          <p class="text-sm text-gray-500 dark:text-gray-400">Không tải được dữ liệu Kanji. Kiểm tra kết nối rồi thử lại.</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400" role="alert">Không tải được dữ liệu Kanji. Kiểm tra kết nối rồi thử lại.</p>
           <button id="kanjiRetry" type="button" class="mt-3 h-11 rounded-full bg-[#2F4B7C] text-white px-5 py-2 text-sm font-semibold hover:brightness-110">Thử lại</button>
         </div>
         <ul id="kanjiList" class="divide-y divide-gray-100 dark:divide-white/5"></ul>
-        <div id="kanjiEmpty" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy chữ Kanji nào phù hợp.</div>
+        <div id="kanjiEmpty" role="status" class="hidden px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không tìm thấy chữ Kanji nào phù hợp.</div>
         <div id="kanjiPagination" class="hidden border-t border-gray-100 dark:border-white/5 px-4 md:px-5 py-4 flex flex-wrap items-center gap-3">
           <p id="kanjiPageInfo" class="text-sm text-gray-500 dark:text-gray-400" aria-live="polite"></p>
           <nav class="ml-auto flex items-center gap-1.5 flex-wrap justify-end" aria-label="Phân trang Kanji">

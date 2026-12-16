@@ -21,7 +21,7 @@
     <main id="mainContent" tabindex="-1" class="flex-1 min-w-0 px-3 md:px-5 pb-24 md:pb-6 space-y-4 md:space-y-5 max-w-[1100px] w-full mx-auto">
       {{ page_header(title='Quản trị', subtitle='Quản lý người dùng, từ vựng trong Kho, ngữ pháp và kiến thức nền. Chỉ quản trị viên mới vào được trang này.', subtitle_id_attr='id="adminPageSubtitle"') }}
 
-      <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang kiểm tra quyền...</div>
+      <div id="loadingBox" role="status" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang kiểm tra quyền...</div>
 
       <!-- Manager/Admin: badge, 2FA step-up, nhap/duyet/cap quyen (assets/manager-admin.js) -->
       <div id="managerAdminRoot"></div>
@@ -63,7 +63,7 @@
             <button id="addWordBtn" type="button" class="h-11 px-4 rounded-xl bg-brand text-white font-semibold hover:opacity-90 shrink-0">+ Thêm từ</button>
           </div>
 
-          <div id="vocabErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+          <div id="vocabErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <div id="vocabStatusBox" role="status" aria-live="polite" class="hidden rounded-xl bg-[#EEF2F8] dark:bg-[#26344D] border border-[#C7D3E8] dark:border-[#35507E] text-sm px-3.5 py-2 flex items-center gap-3 flex-wrap"><span id="vocabStatusText"></span><button id="vocabRetryBtn" type="button" class="hidden mb-notify-action h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Thử lại</button></div>
           <p id="wordCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem từ vựng.</p>
 
@@ -81,7 +81,7 @@
                 <tbody id="wordsBody"></tbody>
               </table>
             </div>
-            <p id="wordEmptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có từ nào. Chọn khóa và bài ở trên.</p>
+            <p id="wordEmptyText" role="status" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có từ nào. Chọn khóa và bài ở trên.</p>
             <!-- Phan trang (giong Tra cuu): dropdown so muc/trang + << < 1 2 3 … > >> -->
             <div class="border-t border-[#EDEDED] dark:border-[#262626] px-4 py-3 flex flex-wrap items-center gap-3">
               <div class="relative">
@@ -124,7 +124,7 @@
             <button id="refreshBtn" type="button" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Tải lại</button>
           </div>
 
-          <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+          <div id="errorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <p id="countText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]"></p>
 
           <section class="min-w-0 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
@@ -143,7 +143,7 @@
                 <tbody id="usersBody"></tbody>
               </table>
             </div>
-            <p id="emptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Không tìm thấy người dùng nào.</p>
+            <p id="emptyText" role="status" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Không tìm thấy người dùng nào.</p>
             <!-- Phan trang (giong Tra cuu) -->
             <div class="border-t border-[#EDEDED] dark:border-[#262626] px-4 py-3 flex flex-wrap items-center gap-3">
               <div class="relative">
@@ -187,7 +187,7 @@
                   <option value="admin">admin</option>
                 </select>
               </div>
-              <div id="userAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+              <div id="userAddErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
               <div id="userAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2"></div>
               {{ btn_submit(label='Tạo tài khoản', id_attr='id="userAddSubmitBtn"') }}
             </form>
@@ -207,12 +207,12 @@
           </div>
 
           <div id="grammarUndoBox" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-200 text-sm px-3.5 py-2 flex items-center gap-3 flex-wrap"><span id="grammarUndoText"></span><button id="grammarUndoBtn" type="button" class="mb-notify-action h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Khôi phục</button></div>
-          <div id="grammarErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+          <div id="grammarErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <p id="grammarCountText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Chọn khóa và bài để xem điểm ngữ pháp.</p>
 
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
             <div id="grammarList" class="divide-y divide-[#EDEDED] dark:divide-[#262626]"></div>
-            <p id="grammarEmptyText" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có điểm ngữ pháp nào. Chọn khóa và bài ở trên.</p>
+            <p id="grammarEmptyText" role="status" class="hidden text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có điểm ngữ pháp nào. Chọn khóa và bài ở trên.</p>
             <!-- Phan trang (giong Tra cuu) -->
             <div class="border-t border-[#EDEDED] dark:border-[#262626] px-4 py-3 flex flex-wrap items-center gap-3">
               <div class="relative">
@@ -262,7 +262,7 @@
               <div><label for="gSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="gSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="gSourceTitle" class="block text-sm font-medium mb-1.5">Tên nguồn (tùy chọn)</label><input id="gSourceTitle" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="gSourceUrl" class="block text-sm font-medium mb-1.5">Link nguồn (tùy chọn)</label><input id="gSourceUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
-              <div id="grammarAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+              <div id="grammarAddErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
               <div id="grammarAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2"></div>
               {{ btn_submit(label='Thêm ngữ pháp', id_attr='id="grammarSubmitBtn"') }}
             </form>
@@ -282,7 +282,7 @@
           <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm overflow-hidden">
             <div id="foundationUndoBox" class="hidden m-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-200 text-sm px-3.5 py-2 flex items-center gap-3 flex-wrap"><span id="foundationUndoText"></span><button id="foundationUndoBtn" type="button" class="mb-notify-action h-8 px-3 rounded-lg bg-brand text-white font-semibold text-sm">Khôi phục</button></div>
             <div id="foundationsList" class="divide-y divide-[#EDEDED] dark:divide-[#262626]"></div>
-            <p id="foundationsEmptyText" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có mục kiến thức nền nào.</p>
+            <p id="foundationsEmptyText" role="status" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] px-4 py-6 text-center">Chưa có mục kiến thức nền nào.</p>
             <p id="foundationsCountText" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] px-4 py-2">Đang tải kiến thức nền…</p>
           </section>
 
@@ -310,7 +310,7 @@
               <div><label for="fSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="fSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="fSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="fSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div id="foundationAddOkBox" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-700 dark:text-green-300 text-sm px-3.5 py-2">Đã thêm kiến thức nền.</div>
-              <div id="foundationAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+              <div id="foundationAddErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
               {{ btn_submit(label='Thêm kiến thức nền', id_attr='id="foundationSubmitBtn"') }}
             </form>
           </section>
@@ -375,7 +375,7 @@
             </select>
             <input id="feedbackContextIdFilter" type="search" autocomplete="off" placeholder="Lọc context_id…" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] text-sm" aria-label="Lọc theo context_id">
           </div>
-          <div id="feedbackErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+          <div id="feedbackErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <div id="feedbackList" class="space-y-3"></div>
         </section>
         <!-- Tab: Nhat ky quan tri (GET /admin/audit-log, chi admin) -->
@@ -388,7 +388,7 @@
               <button id="auditNextBtn" type="button" class="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#2A2A2A] bg-white dark:bg-[#1C1C1E] font-semibold text-sm disabled:opacity-40">Tiếp</button>
             </div>
           </div>
-          <div id="auditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+          <div id="auditErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
           <div id="auditList" class="space-y-3"></div>
         </section>
       </div>
@@ -437,7 +437,7 @@
         <label for="editMeaning" class="block text-sm font-medium mb-1.5">Nghĩa</label>
         <textarea id="editMeaning" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
       </div>
-      <div id="wordEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+      <div id="wordEditErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
       <div class="flex gap-2.5">
         {{ btn_submit(label='Lưu thay đổi', id_attr='id="wordSaveBtn"') }}
         <button type="button" data-close-word-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
@@ -465,7 +465,7 @@
         <label for="addMeaning" class="block text-sm font-medium mb-1.5">Nghĩa</label>
         <textarea id="addMeaning" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></textarea>
       </div>
-      <div id="wordAddErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+      <div id="wordAddErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
       <div class="flex gap-2.5">
         {{ btn_submit(label='Thêm từ', id_attr='id="wordAddSubmitBtn"') }}
         <button type="button" data-close-word-add-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
@@ -509,7 +509,7 @@
               <div><label for="editGSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="editGSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="editGSourceTitle" class="block text-sm font-medium mb-1.5">Tên nguồn (tùy chọn)</label><input id="editGSourceTitle" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="editGSourceUrl" class="block text-sm font-medium mb-1.5">Link nguồn (tùy chọn)</label><input id="editGSourceUrl" type="url" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
-              <div id="grammarEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+              <div id="grammarEditErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
       <div class="flex gap-2.5">
         {{ btn_submit(label='Lưu thay đổi', id_attr='id="grammarEditSaveBtn"') }}
         <button type="button" data-close-grammar-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>
@@ -543,7 +543,7 @@
               <div><label for="editFLevel" class="block text-sm font-medium mb-1.5">Cấp độ (tùy chọn)</label><select id="editFLevel" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"><option value="">—</option><option value="A1">A1</option><option value="A2">A2</option></select></div>
               <div><label for="editFSortOrder" class="block text-sm font-medium mb-1.5">Thứ tự sắp xếp</label><input id="editFSortOrder" type="number" placeholder="0" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
               <div><label for="editFSearchKeywords" class="block text-sm font-medium mb-1.5">Từ khóa tìm kiếm (tùy chọn)</label><input id="editFSearchKeywords" type="text" placeholder="" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]"></div>
-              <div id="foundationEditErrorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
+              <div id="foundationEditErrorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2"></div>
       <div class="flex gap-2.5">
         {{ btn_submit(label='Lưu thay đổi', id_attr='id="foundationEditSaveBtn"') }}
         <button type="button" data-close-foundation-modal class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Hủy</button>

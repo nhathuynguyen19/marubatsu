@@ -8,7 +8,7 @@
 
       {{ page_header(title='Hồ sơ', subtitle='Thông tin tài khoản của bạn.') }}
 
-      <div id="loadingBox" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
+      <div id="loadingBox" role="status" class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Đang tải hồ sơ...</div>
 
       <div id="profileBox" class="hidden space-y-4 md:space-y-5">
         <!-- Tai khoan -->
@@ -35,7 +35,7 @@
               <div id="verifyBox" class="hidden mt-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-2.5">
                 <p>Email chưa xác minh — bấm link trong email để kích hoạt tài khoản (link có hiệu lực 24 giờ).</p>
                 <button id="resendVerifyBtn" type="button" class="mt-2 h-9 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] text-amber-800 dark:text-amber-300 font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
-                <p id="resendVerifyMsg" class="hidden text-sm mt-2"></p>
+                <p id="resendVerifyMsg" role="status" class="hidden text-sm mt-2"></p>
               </div>
             </div>
           </div>
@@ -55,10 +55,10 @@
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <h2 class="text-lg font-bold">Tên hiển thị</h2>
           <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiện tại: <span id="profileDisplayName" class="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">—</span>. Tên hiển thị hiện ở hồ sơ và dưới tên đăng nhập trong bảng xếp hạng; không cần duy nhất, đổi bất cứ lúc nào, để trống để xóa.</p>
-          <div id="displayNameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
-          <div id="displayNameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên hiển thị.</div>
+          <div id="displayNameError" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="displayNameOk" role="status" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên hiển thị.</div>
           <form id="displayNameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
-            <input id="newDisplayName" type="text" aria-label="Tên hiển thị mới" autocomplete="name" maxlength="100" placeholder="Tên hiển thị mới (tối đa 100 ký tự)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <input id="newDisplayName" aria-describedby="displayNameError" type="text" aria-label="Tên hiển thị mới" autocomplete="name" maxlength="100" placeholder="Tên hiển thị mới (tối đa 100 ký tự)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             <button id="displayNameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên hiển thị</button>
           </form>
         </section>
@@ -67,11 +67,11 @@
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <h2 class="text-lg font-bold">Tên đăng nhập</h2>
           <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Hiện tại: <span id="profileUsername" class="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">—</span>. Đổi tên đăng nhập cách nhau ít nhất 1 ngày.</p>
-          <div id="usernameError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
-          <div id="usernameOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên đăng nhập.</div>
+          <div id="usernameError" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="usernameOk" role="status" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi tên đăng nhập.</div>
           <p id="usernameCooldown" class="hidden text-sm text-amber-700 dark:text-amber-300 mt-3"></p>
           <form id="usernameForm" class="flex flex-col sm:flex-row gap-3 mt-4" novalidate>
-            <input id="newUsername" type="text" aria-label="Tên đăng nhập mới" autocomplete="username" placeholder="Tên đăng nhập mới (chữ thường, số, _ .)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+            <input id="newUsername" aria-describedby="usernameError" type="text" aria-label="Tên đăng nhập mới" autocomplete="username" placeholder="Tên đăng nhập mới (chữ thường, số, _ .)" class="flex-1 h-11 px-3.5 rounded-xl bg-white dark:bg-[#262626] border border-gray-200 dark:border-white/10 text-[15px] outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             <button id="usernameBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50 shrink-0">Đổi tên đăng nhập</button>
           </form>
         </section>
@@ -85,26 +85,26 @@
             <span class="text-sm"><span class="font-semibold">Hiện tôi trên bảng xếp hạng công khai</span><br>
             <span class="text-[#6B7280] dark:text-[#9CA3AF]">Tắt để ẩn tên, ảnh và điểm khỏi bảng xếp hạng và league công khai. Tiến độ học và điểm của riêng bạn vẫn được giữ.</span></span>
           </label>
-          <p id="rankingPublicMsg" class="hidden text-sm mt-3"></p>
+          <p id="rankingPublicMsg" role="status" class="hidden text-sm mt-3"></p>
         </section>
 
         <!-- Doi mat khau -->
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           <h2 class="text-lg font-bold">Đổi mật khẩu</h2>
-          <div id="pwError" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
-          <div id="pwOk" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.</div>
+          <div id="pwError" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-3"></div>
+          <div id="pwOk" role="status" class="hidden rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 text-green-800 dark:text-green-300 text-sm px-3.5 py-2.5 mt-3">Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.</div>
           <form id="pwForm" class="space-y-4 mt-4" novalidate>
             <div>
               <label for="currentPw" class="block text-sm font-medium mb-1.5">Mật khẩu hiện tại</label>
-              <input id="currentPw" type="password" autocomplete="current-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="currentPw" aria-describedby="pwError" type="password" autocomplete="current-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="newPw" class="block text-sm font-medium mb-1.5">Mật khẩu mới</label>
-              <input id="newPw" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="newPw" aria-describedby="pwError" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="newPw2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu mới</label>
-              <input id="newPw2" type="password" autocomplete="new-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="newPw2" aria-describedby="pwError" type="password" autocomplete="new-password" required class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <button id="pwBtn" type="submit" class="h-11 px-5 rounded-xl bg-brand text-white font-semibold hover:opacity-90 disabled:opacity-50">Đổi mật khẩu</button>
           </form>
@@ -118,7 +118,7 @@
             <button id="logoutEverywhereBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Đăng xuất khỏi tất cả thiết bị</button>
             <button id="logoutBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-500/10">Đăng xuất</button>
           </div>
-          <p id="sessionMsg" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-3"></p>
+          <p id="sessionMsg" role="status" class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-3"></p>
         </section>
         <!-- Vùng nguy hiểm (mục pháp lý 2 — anh chốt làm trước, 11/12;
              Backend quyết Q1–Q3: xóa cứng, bắt nhập lại mật khẩu, giữ

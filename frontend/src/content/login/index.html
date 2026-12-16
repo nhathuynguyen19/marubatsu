@@ -8,31 +8,31 @@
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-sm p-5 md:p-6">
           {{ page_header_card(title='Đăng nhập', subtitle='Chào mừng trở lại Marubatsu.') }}
 
-          <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
+          <div id="errorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
           <!-- Chua xac minh email: dang nhap bi chan (ANH CHỐT 16:53 10/12 —
                xác minh CHỈ CHẶN ĐĂNG NHẬP, KHÔNG CHẶN DÙNG APP). Chi hien
                khi backend tra loi chua xac minh (ma loi chua "verif" hoac
                thong bao co "xác minh"); backend hien CHƯA chan login (Code
                Business se them) — hop nay cho toi khi backend tra loi do. -->
-          <div id="unverifiedBox" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-3 mt-4">
+          <div id="unverifiedBox" role="alert" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm px-3.5 py-3 mt-4">
             <p class="font-semibold">Chưa xác minh email — không đăng nhập được.</p>
             <p class="mt-1">Bạn vẫn dùng app được (học, tra cứu) mà không cần đăng nhập. Chỉ khi đăng nhập để lưu tiến độ mới cần xác minh — kiểm tra email để bấm link xác minh tài khoản.</p>
-            <p id="unverifiedResendMsg" class="hidden text-sm text-center mt-2"></p>
+            <p id="unverifiedResendMsg" role="status" class="hidden text-sm text-center mt-2"></p>
             <button id="unverifiedResendBtn" type="button" class="mt-3 h-10 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
           </div>
 
           <form id="loginForm" class="space-y-4 mt-5" novalidate>
             <div>
               <label for="email" class="block text-sm font-medium mb-1.5">Email hoặc tên đăng nhập</label>
-              <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="email" name="email" type="text" autocomplete="username" required placeholder="ban@example.com hoặc tên đăng nhập" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="emailError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="email" aria-describedby="emailError" aria-invalid="false" name="email" type="text" autocomplete="username" required placeholder="ban@example.com hoặc tên đăng nhập" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
-              <p id="passwordError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <p id="passwordError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
               <div class="relative">
-                <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu của bạn" class="w-full h-11 px-3.5 pr-11 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+                <input id="password" aria-describedby="passwordError" aria-invalid="false" name="password" type="password" autocomplete="current-password" required placeholder="Mật khẩu của bạn" class="w-full h-11 px-3.5 pr-11 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
                 <!-- Nut an/hien mat khau (muc mail 3, anh chot 11/12): mat
                      khau mac dinh an; bam de hien/tat. -->
                 <button id="togglePassword" type="button" class="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:text-black dark:hover:text-white" style="width:44px;height:44px" aria-label="Hiện mật khẩu">
@@ -111,17 +111,25 @@ document.addEventListener('DOMContentLoaded', function () {
   /* Loi inline tung o: chu do nho ngay tren o nhap. Loi chung (CAPTCHA,
    * sai thong tin dang nhap tu server) van hien o errorBox tren cung. */
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function fieldForErr(id) {
+    return document.getElementById(
+      id === 'consentError' ? 'consentCheckbox' : id.replace(/Error$/, ''));
+  }
   function setFieldErr(id, msg) {
     var el = document.getElementById(id);
     if (!el) return;
     el.textContent = msg;
     el.classList.remove('hidden');
+    var field = fieldForErr(id);
+    if (field) field.setAttribute('aria-invalid', 'true');
   }
   function clearFieldErr(id) {
     var el = document.getElementById(id);
     if (!el) return;
     el.textContent = '';
     el.classList.add('hidden');
+    var field = fieldForErr(id);
+    if (field) field.setAttribute('aria-invalid', 'false');
   }
   function clearAllFieldErrs() {
     clearFieldErr('emailError');

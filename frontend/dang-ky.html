@@ -159,34 +159,34 @@
 <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">Tạo tài khoản Marubatsu miễn phí.</p>
 
 
-          <div id="errorBox" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
+          <div id="errorBox" role="alert" class="hidden rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-300 text-sm px-3.5 py-2.5 mt-4"></div>
 
           <form id="registerForm" class="space-y-4 mt-5" novalidate>
             <div>
               <label for="username" class="block text-sm font-medium mb-1.5">Tên đăng nhập</label>
-              <p id="usernameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="username" name="username" type="text" autocomplete="username" required placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="usernameError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="username" aria-describedby="usernameError" aria-invalid="false" name="username" type="text" autocomplete="username" required placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
               <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
             </div>
             <div>
               <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị <span class="font-normal text-[#6B7280] dark:text-[#9CA3AF]">(không bắt buộc)</span></label>
-              <p id="nameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="name" name="name" type="text" autocomplete="name" placeholder="Tên của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="nameError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="name" aria-describedby="nameError" aria-invalid="false" name="name" type="text" autocomplete="name" placeholder="Tên của bạn" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
-              <p id="emailError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="email" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="emailError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="email" aria-describedby="emailError" aria-invalid="false" name="email" type="email" autocomplete="email" required placeholder="ban@example.com" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
-              <p id="passwordError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="password" name="password" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="passwordError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="password" aria-describedby="passwordError" aria-invalid="false" name="password" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <div>
               <label for="password2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu</label>
-              <p id="password2Error" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="password2" name="password2" type="password" autocomplete="new-password" required placeholder="Nhập lại mật khẩu" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="password2Error" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <input id="password2" aria-describedby="password2Error" aria-invalid="false" name="password2" type="password" autocomplete="new-password" required placeholder="Nhập lại mật khẩu" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
             </div>
             <!-- CAPTCHA ALTCHA (backend bat buoc tu 10/12, Đ6): widget tu giai
                  proof-of-work trong nen (auto=onload); challenge gan bang JS (cung API base). -->
@@ -196,9 +196,9 @@
             <!-- Đồng ý chính sách bảo mật (mục pháp lý 2 — anh chốt làm trước, 11/12):
                  ô KHÔNG tích sẵn; chưa tích thì không gửi được. -->
             <div>
-              <p id="consentError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
+              <p id="consentError" role="alert" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
               <label for="consentCheckbox" class="flex items-start gap-2.5 text-sm text-[#374151] dark:text-[#D1D5DB] cursor-pointer">
-                <input id="consentCheckbox" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-[#2F4B7C]">
+                <input id="consentCheckbox" aria-describedby="consentError" aria-invalid="false" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-[#2F4B7C]">
                 <span>Tôi xác nhận mình đủ 16 tuổi, hoặc dưới 16 tuổi nhưng đã có sự đồng ý của cha mẹ/người giám hộ. Marubatsu thu thập tên, email, mật khẩu và tiến độ học của bạn để tạo tài khoản và lưu tiến độ. Xem chi tiết trong <a href="/privacy-policy" class="text-brand dark:text-[#8AA6D6] underline">Chính sách bảo mật</a> và <a href="/terms-of-use" class="text-brand dark:text-[#8AA6D6] underline">Điều khoản sử dụng</a>.</span>
               </label>
             </div>
@@ -221,10 +221,10 @@
               <p class="mt-1">Mình đã gửi link xác minh tới <span id="doneEmail" class="font-semibold">—</span>. Bấm link trong email để kích hoạt tài khoản (link có hiệu lực 24 giờ).</p>
               <p class="mt-1">Chưa xác minh thì vẫn dùng app được (học, tra cứu) — chỉ không đăng nhập được cho tới khi xác minh xong.</p>
             </div>
-            <p id="resendMsg" class="hidden text-sm text-center mt-3"></p>
+            <p id="resendMsg" role="status" class="hidden text-sm text-center mt-3"></p>
             <!-- Cho xac minh xong thi tu sang dang nhap (muc mail 3, anh chot
                  11/12): trang nay mo socket doi backend bao xac minh xong. -->
-            <p id="verifyWaitMsg" class="hidden text-sm text-center text-[#2F4B7C] dark:text-[#8AA6D6] mt-3">Đang chờ bạn xác minh email... Trang này sẽ tự chuyển sang đăng nhập khi bạn bấm link trong email.</p>
+            <p id="verifyWaitMsg" role="status" class="hidden text-sm text-center text-[#2F4B7C] dark:text-[#8AA6D6] mt-3">Đang chờ bạn xác minh email... Trang này sẽ tự chuyển sang đăng nhập khi bạn bấm link trong email.</p>
             <div class="flex flex-col gap-2 mt-4">
               <button id="resendBtn" type="button" class="h-11 px-5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Gửi lại email xác thực</button>
               <p class="text-sm text-center"><!-- Partial nut chinh (link, xanh dam, h-11 px-5).
@@ -317,17 +317,25 @@ document.addEventListener('DOMContentLoaded', function () {
   /* Loi inline tung o: chu do nho ngay tren o nhap. Loi chung (CAPTCHA,
    * email da co tai khoan tu server) van hien o errorBox tren cung. */
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function fieldForErr(id) {
+    return document.getElementById(
+      id === 'consentError' ? 'consentCheckbox' : id.replace(/Error$/, ''));
+  }
   function setFieldErr(id, msg) {
     var el = document.getElementById(id);
     if (!el) return;
     el.textContent = msg;
     el.classList.remove('hidden');
+    var field = fieldForErr(id);
+    if (field) field.setAttribute('aria-invalid', 'true');
   }
   function clearFieldErr(id) {
     var el = document.getElementById(id);
     if (!el) return;
     el.textContent = '';
     el.classList.add('hidden');
+    var field = fieldForErr(id);
+    if (field) field.setAttribute('aria-invalid', 'false');
   }
   function clearAllFieldErrs() {
     clearFieldErr('usernameError');
