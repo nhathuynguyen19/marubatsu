@@ -18,7 +18,8 @@ SIDEBAR = ["/", "/", "/study", "/grammar", "/foundations", "/kanji",
            "/kana", "/ranking", "/lookup", "/add-words", "/admin"]
 BOTTOMNAV = ["/lookup", "/add-words", "/ranking", "/study", "/grammar",
              "/foundations", "/kanji", "/kana"]
-FOOTER = ["/gioi-thieu", "/privacy-policy", "/terms-of-use",
+FOOTER = ["/gioi-thieu", "/chatbot", "/profile",
+          "/privacy-policy", "/terms-of-use",
           "https://kanjivg.tagaini.net/",
           "https://creativecommons.org/licenses/by-sa/3.0/"]
 
