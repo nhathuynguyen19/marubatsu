@@ -23,7 +23,10 @@ def test_thinking_panel_created_synchronously_before_prompt_and_key_gate():
     # Panel thinking phai hien ngay khi gui, truoc loadActivePrompt/
     # gateForAsk (mang + doc key), khong doi toi askWithTools.
     assert "startThinkingPanel(run)" in ask
-    assert ask.index("startThinkingPanel(run)") < ask.index("loadActivePrompt()")
+    # 09:12 16/12: xac minh quyen server (verifyChatAccess ->
+    # loadActivePrompt kem token) truoc provider; thinking panel
+    # van tao dong bo truoc buoc mang do.
+    assert ask.index("startThinkingPanel(run)") < ask.index("verifyChatAccess()")
     assert ask.index("startThinkingPanel(run)") < ask.index("gateForAsk()")
     helper = _body("function startThinkingPanel(run)", "function finishThinkingPanel")
     assert "Đang suy nghĩ · 0s…" in helper
