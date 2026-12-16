@@ -133,7 +133,9 @@ async def _ranking_out(
 
 @router.get("/ranking/data", response_model=RankingOut | RankingAllOut)
 async def get_ranking(
-    limit: int = Query(100, ge=1, le=2000),
+    # Audit đợt 5: frontend dùng limit=100; trần 200 đủ hiển thị,
+    # không serialize 2000 dòng x3 kỳ mỗi request spam.
+    limit: int = Query(100, ge=1, le=200),
     period: Annotated[
         str,
         Query(pattern="^(week|month|lifetime|all)$"),

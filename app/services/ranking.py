@@ -554,7 +554,12 @@ async def period_ranking(
     }
     if me_id is not None:
         member = await ensure_league_member(session, me_id, now)
-        await session.commit()
+        # Audit đợt 5: đọc xếp hạng không commit DB mỗi request;
+        # chỉ commit khi ensure vừa tạo league member mới.
+        if getattr(session, "new", None) or getattr(
+            session, "dirty", None
+        ):
+            await session.commit()
         words_today = int(
             await session.scalar(
                 sa.select(
