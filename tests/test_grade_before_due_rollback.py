@@ -184,7 +184,7 @@ def test_client_blocked_and_rollback_contract():
     # contract dung chung offline trong fsrs-grade.js.
     js = (ROOT / "frontend/assets/fsrs-grade.js").read_text()
     assert "isBeforeDue" in js and "rollbackCache" in js
-    assert "prev_snapshot" in js and "anchor_at" in js
+    assert "rollback_before" in js and "anchor_at" in js
 
 
 def test_rollback_subtracts_ranking_points_once():

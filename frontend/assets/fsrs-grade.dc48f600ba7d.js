@@ -93,11 +93,14 @@
       prev.after === last.before;
     return pureFlipFlop && last.before === calc.mastery;
   }
-  /* Luat moi 16/12/2026: co tien do chua toi han thi MOI nut
-   * cham bi chan; sua nham bang rollback lan moi nhat. */
+  /* Luật mới 09:41 16/12/2026: có tiến độ mà chưa tới hạn FSRS
+   * thật thì MỌI nút chấm bị chặn (hiện đủ, aria-disabled); sửa
+   * nhầm bằng rollback một bước, không đổi mức trước hạn. */
   function isBeforeDue(existing, nowMs) {
-    return !!existing && !!existing.last_marked_at &&
-      !entryDue(existing, nowMs);
+    if (!existing || !existing.last_marked_at) return false;
+    var due = fsrsDueAt(existing);
+    if (due === null) return false;
+    return (typeof nowMs === "number" ? nowMs : Date.now()) < due;
   }
   function everKnownOf(existing) {
     return existing ? (!!existing.ever_known ||
@@ -181,87 +184,117 @@
     if (!cache || !kind || !kind.id) return null;
     var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
     var existing = cache[key] || null;
-    var now = (typeof nowMs === "number") ? nowMs : Date.now();
-    /* Truoc han: no-op toan phan, khong event/pending/session. */
-    if (isBeforeDue(existing, now)) return null;
+    if (isBeforeDue(existing, nowMs)) {
+      return { blocked: true, grade_before_due: true,
+        due_at: new Date(fsrsDueAt(existing)).toISOString() };
+    }
     var calc = localGradeResult(gradeLabel, existing,
-      existing ? entryDue(existing, now) : undefined);
+      existing ? entryDue(existing, nowMs) : undefined);
     if (!calc) return null;
-    /* Anchor due_at khi cham den han muon. */
-    var anchorMs = existing ? fsrsDueAt(existing) : now;
-    if (!anchorMs) anchorMs = now;
+    var nowForAnchor = (typeof nowMs === "number") ? nowMs : Date.now();
+    var anchorMs = existing ? fsrsDueAt(existing) : nowForAnchor;
+    if (!anchorMs || anchorMs > nowForAnchor) anchorMs = nowForAnchor;
     var fsrs = fsrsNext(existing, gradeLabel, anchorMs);
     if (!fsrs) return null;
-    var prevSnapshot = existing ? {
-      mastery_level: existing.mastery_level,
-      last_marked_at: existing.last_marked_at,
-      reps: existing.reps, difficulty: existing.difficulty,
-      stability: existing.stability,
-      ever_known: everKnownOf(existing),
-      grade: existing.grade || null,
-      client_event_id: existing.client_event_id || null,
-      graded_at: existing.graded_at || null,
-      anchor_at: existing.anchor_at || null,
-      pushed: existing.pushed !== false
-    } : null;
+    /* Lặp cùng mức trước hạn: giữ nguyên last_marked_at cũ — nếu ghi mốc
+     * mới thì due tự trôi theo dù stability đứng yên. Vẫn sinh
+     * client_event_id mới + pushed=false để sync ghi lịch sử chấm;
+     * progress không mới hơn bản server nên không nhân đôi ranking. */
+    var unchanged = !!fsrs.scheduleUnchanged;
+    var now = (typeof nowMs === "number") ? nowMs : Date.now();
+    /* Lần đổi mức thật ghi vào grade_transitions (cửa sổ 15 phút)
+     * để khóa luân phiên; lần bị khóa/lặp giữ nguyên danh sách. */
+    var transitions = gradeTransitionsOf(existing, now);
+    if (!unchanged && existing &&
+        calc.mastery !== existing.mastery_level) {
+      transitions = transitions.concat([{
+        at: now, before: existing.mastery_level, after: calc.mastery
+      }]).slice(-6);
+    } else if (!unchanged && !existing) {
+      transitions = [{ at: now, before: null, after: calc.mastery }];
+    }
     var entry = {
       word_id: kind.kind === "custom" ? null : kind.id,
       custom_word_id: kind.kind === "custom" ? kind.id : null,
-      mastery_level: calc.mastery,
-      last_marked_at: new Date(anchorMs).toISOString(),
+      mastery_level: unchanged ? existing.mastery_level : calc.mastery,
+      last_marked_at: unchanged
+        ? existing.last_marked_at
+        : new Date(anchorMs).toISOString(),
       anchor_at: new Date(anchorMs).toISOString(),
+      rollback_before: existing ? {
+        mastery_level: existing.mastery_level,
+        last_marked_at: existing.last_marked_at,
+        reps: existing.reps, difficulty: existing.difficulty,
+        stability: existing.stability,
+        ever_known: everKnownOf(existing),
+        grade: existing.grade || null,
+        client_event_id: existing.client_event_id || null,
+        pushed: existing.pushed !== false
+      } : null,
       graded_at: new Date(now).toISOString(),
-      prev_snapshot: prevSnapshot,
-      reps: calc.reps,
+      grade_transitions: transitions,
+      reps: unchanged ? existing.reps : calc.reps,
       difficulty: fsrs.difficulty, stability: fsrs.stability,
-      ever_known: calc.everKnown,
+      ever_known: unchanged
+        ? everKnownOf(existing) : calc.everKnown,
       grade: calc.grade, pushed: false,
       source: source || "study_card",
-      schedule_unchanged: false,
+      schedule_unchanged: unchanged,
       client_event_id: (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID() : (Date.now() + "-" + Math.random())
     };
     cache[key] = entry;
     return entry;
   }
-  /* Rollback lan moi nhat trong cache: chua cham -> xoa entry;
-   * den han -> khoi phuc prev_snapshot (da qua han, bam lai ngay).
-   * Tra {entry|null, expected_client_event_id, rollback_event_id,
-   * was_pushed} hoac null neu khong co lan cham de huy. Lan cham
-   * chua sync (pushed=false) triet tieu local, khong gui server. */
+
+  /* Rollback một bước trong cache local: khôi phục snapshot
+   * trước lần chấm gần nhất (null = về chưa chấm, xóa entry).
+   * Lần chấm chưa pushed: triệt tiêu tại máy, không gửi server.
+   * Đã pushed: entry khôi phục mang pending_rollback để sync
+   * gọi POST /study/grade-rollback trước khi push snapshot.
+   * Entry kéo từ server không có snapshot: needsServer để trang
+   * hỏi grade-history/API, không đoán trạng thái trước. */
   function rollbackCache(cache, kind) {
     if (!cache || !kind || !kind.id) return null;
     var key = (kind.kind === "custom" ? "c:" : "w:") + kind.id;
-    var existing = cache[key] || null;
-    if (!existing || !existing.client_event_id) return null;
-    if (!("prev_snapshot" in existing)) return null;
-    var expected = existing.client_event_id;
-    var wasPushed = existing.pushed !== false;
-    var prev = existing.prev_snapshot;
-    var restored = null;
-    if (prev) {
-      restored = {
-        word_id: kind.kind === "custom" ? null : kind.id,
-        custom_word_id: kind.kind === "custom" ? kind.id : null,
-        mastery_level: prev.mastery_level,
-        last_marked_at: prev.last_marked_at,
-        anchor_at: prev.anchor_at || prev.last_marked_at,
-        graded_at: prev.graded_at,
-        reps: prev.reps, difficulty: prev.difficulty,
-        stability: prev.stability, ever_known: prev.ever_known,
-        grade: prev.grade, client_event_id: prev.client_event_id,
-        prev_snapshot: null, pushed: true,
-        source: existing.source || "study_card"
-      };
-      cache[key] = restored;
-    } else {
-      delete cache[key];
+    var entry = cache[key] || null;
+    if (!entry) return null;
+    if (!("rollback_before" in entry)) {
+      return { needsServer: true, entry: entry,
+        expected_client_event_id: entry.client_event_id || null };
     }
-    return { entry: restored,
-      expected_client_event_id: expected,
-      rollback_event_id: (window.crypto && crypto.randomUUID)
-        ? crypto.randomUUID() : (Date.now() + "-" + Math.random()),
-      was_pushed: wasPushed };
+    var before = entry.rollback_before;
+    var expected = entry.client_event_id || null;
+    var rollbackId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID() : ("rb-" + Date.now() + "-" + Math.random());
+    if (!before) {
+      delete cache[key];
+      return { restored: null, expected_client_event_id: expected,
+        rollback_event_id: rollbackId,
+        wasPushed: entry.pushed !== false };
+    }
+    var restored = {
+      word_id: kind.kind === "custom" ? null : kind.id,
+      custom_word_id: kind.kind === "custom" ? kind.id : null,
+      mastery_level: before.mastery_level,
+      last_marked_at: before.last_marked_at,
+      graded_at: before.last_marked_at,
+      reps: before.reps, difficulty: before.difficulty,
+      stability: before.stability, ever_known: before.ever_known,
+      grade: before.grade, client_event_id: before.client_event_id,
+      pushed: entry.pushed === false ? before.pushed : false,
+      source: entry.source || "study_card",
+      schedule_unchanged: false
+    };
+    if (entry.pushed !== false) {
+      restored.pending_rollback = {
+        expected_client_event_id: expected,
+        rollback_event_id: rollbackId
+      };
+    }
+    cache[key] = restored;
+    return { restored: restored, expected_client_event_id: expected,
+      rollback_event_id: rollbackId, wasPushed: entry.pushed !== false };
   }
 
   /* Đoạn đường cong quên cho modal mini Tra cứu.

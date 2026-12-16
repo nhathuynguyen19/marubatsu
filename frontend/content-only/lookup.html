@@ -87,6 +87,17 @@
   .mini-grade--unknown { border-color:#FCA5A5; } .mini-grade--half { border-color:#FCD34D; }
   .mini-grade--known { border-color:#86EFAC; } .mini-grade--forgotten { border-color:#D8B4FE; }
   .mini-grade[aria-pressed="true"] { background:#EEF2F8; border-color:#2F4B7C; }
+  .mini-grade[aria-disabled="true"] { opacity:.48; filter:saturate(.55); cursor:not-allowed; }
+  .mini-lockrow { display:flex; align-items:center; gap:8px; margin-top:6px; min-height:44px; }
+  .mini-locknote { flex:1; font-size:12.5px; color:#6B7280; margin:0; }
+  .dark .mini-locknote { color:#9CA3AF; }
+  .mini-rollback { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:#6B7280; cursor:pointer; border-radius:10px; font-size:20px; }
+  .mini-rollback:hover { background:#EEF2F8; color:#243A61; }
+  .dark .mini-rollback { color:#9CA3AF; } .dark .mini-rollback:hover { background:#26344D; color:#DCE7F5; }
+  .mini-rollback-confirm.hidden { display:none; }
+  .mini-rollback-confirm { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px; }
+  .mini-rollback-confirm button { min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid #D1D5DB; background:transparent; font-weight:700; cursor:pointer; }
+  .dark .mini-rollback-confirm button { border-color:#3A3A3A; color:#F5F5F5; }
   .dark .mini-grade[aria-pressed="true"] { background:#26344D; }
   .mini-toast { position:relative; margin-top:8px; border-radius:10px; background:#EEF2F8; color:#243A61; font-size:12.5px; line-height:1.45; min-height:36px; padding:7px 46px 7px 12px; display:flex; align-items:center; box-sizing:border-box; }
   .dark .mini-toast { background:#26344D; color:#DCE7F5; }
@@ -247,6 +258,15 @@
       <button type="button" class="mini-grade mini-grade--forgotten hidden" data-mini-grade="Quên">Quên</button>
       <button type="button" class="mini-grade mini-grade--known" data-mini-grade="Đã thuộc">Đã thuộc</button>
     </div>
+    <div class="mini-lockrow">
+      <p id="miniLockNote" class="mini-locknote" role="status" aria-live="polite"></p>
+      <button type="button" id="miniRollback" class="mini-rollback hidden" aria-label="Hoàn tác lần chấm gần nhất" title="Hoàn tác lần chấm gần nhất">↩</button>
+    </div>
+    <div id="miniRollbackConfirm" class="mini-rollback-confirm hidden">
+      <span>Xóa lần chấm gần nhất và chấm lại?</span>
+      <button type="button" id="miniRollbackYes">Hoàn tác</button>
+      <button type="button" id="miniRollbackNo">Hủy</button>
+    </div>
     <p id="miniToast" data-notify-dismissible role="status" aria-live="polite" class="mini-toast hidden"></p>
 
     <div class="mini-info" aria-label="Độ khó, độ bền, đến hạn, lượt thuộc">
@@ -318,7 +338,7 @@
   </div>
 </div>
 <script src="assets/search.6e4edc983b38.js"></script>
-<script src="assets/fsrs-grade.ec3c227b9845.js" defer></script>
+<script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
 <script src="assets/speak.e8d84129ee9a.js"></script>
 <script>
 (function(){
@@ -1333,11 +1353,26 @@
     document.getElementById('miniMeaning').textContent = miniWord.meaning || '';
     var everKnown = window.MarubatsuGrade
       ? window.MarubatsuGrade.everKnownOf(entry) : !!(entry && entry.ever_known);
+    var locked = !!(window.MarubatsuGrade && entry &&
+      window.MarubatsuGrade.isBeforeDue(entry));
+    var lockNote = document.getElementById('miniLockNote');
+    if (lockNote) {
+      lockNote.textContent = locked
+        ? 'Chưa đến hạn ôn — chấm lại từ ' +
+          miniFmtDate(window.MarubatsuGrade.fsrsDueAt(entry)) + '.'
+        : '';
+    }
+    var rbBtn = document.getElementById('miniRollback');
+    if (rbBtn) rbBtn.classList.toggle('hidden', !entry);
     document.querySelectorAll('[data-mini-grade]').forEach(function(btn){
       var g = btn.dataset.miniGrade;
       var show = everKnown ? (g === 'Quên' || g === 'Đã thuộc')
                            : (g !== 'Quên');
       btn.classList.toggle('hidden', !show);
+      btn.disabled = false;
+      btn.setAttribute('aria-disabled', String(locked));
+      if (locked) btn.setAttribute('aria-describedby', 'miniLockNote');
+      else btn.removeAttribute('aria-describedby');
     });
     var minimal = false;
     try { minimal = localStorage.getItem('marubatsu-study-minimal-v1') === '1'; } catch (e) {}
@@ -1378,6 +1413,7 @@
     miniSessionHistory = [];
     miniScrollY = window.scrollY || 0;
     document.getElementById('miniToast').classList.add('hidden');
+    document.getElementById('miniRollbackConfirm').classList.add('hidden');
     document.getElementById('miniMore').open = false;
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
       b.setAttribute('aria-pressed', 'false');
@@ -1440,6 +1476,9 @@
       cache[key] = fromWord;
     }
     var before = cache[key] ? Object.assign({}, cache[key]) : null;
+    if (window.MarubatsuGrade.isBeforeDue(cache[key] || fromWord)) {
+      renderMini(); return;
+    }
     var entry = window.MarubatsuGrade.applyToCache(cache,
       { kind: miniWord.custom ? 'custom' : 'kho', id: miniWord.id },
       gradeLabel, 'lookup_mini_modal');
@@ -1468,13 +1507,8 @@
     miniWord.grade = entry.grade;
     miniFlipped = true;
     document.querySelectorAll('[data-mini-grade]').forEach(function(b){
-      var pressed = b.dataset.miniGrade === gradeLabel;
-      b.setAttribute('aria-pressed', String(pressed));
-      /* miniGradeLock (Chủ tịch 22:09 15/12/2026): khóa nút vừa chấm
-       * trong phiên modal này — spam cùng nút không sinh sự kiện/
-       * FSRS mới; đổi mức khác vẫn bấm được, backend vẫn là chốt
-       * lặp cùng mức trước hạn nếu gọi API/sync trực tiếp. */
-      b.disabled = pressed;
+      b.setAttribute('aria-pressed',
+        String(b.dataset.miniGrade === gradeLabel));
     });
     var toast = document.getElementById('miniToast');
     var repsMsg = entry.mastery_level === 'forgotten'
@@ -1494,6 +1528,96 @@
     miniGraded = true;
     renderMini();
   }
+  function miniRollbackGrade(){
+    if (!miniWord || !window.MarubatsuGrade) return;
+    var cache = readGradeCache();
+    var key = (miniWord.custom ? 'c:' : 'w:') + miniWord.id;
+    if (!cache[key]) {
+      var fromWord = miniEntryFromWord(miniWord);
+      if (fromWord) cache[key] = fromWord;
+    }
+    var res = window.MarubatsuGrade.rollbackCache(cache,
+      { kind: miniWord.custom ? 'custom' : 'kho', id: miniWord.id });
+    document.getElementById('miniRollbackConfirm').classList.add('hidden');
+    if (!res) return;
+    if (res.needsServer) {
+      /* Entry từ server: lấy lần chấm mới nhất từ grade-history
+       * rồi gọi API rollback; xung đột báo rõ, không đoán. */
+      if (!hasRefreshToken()) return;
+      var q = (miniWord.custom ? 'custom_word_id=' : 'word_id=') +
+        encodeURIComponent(miniWord.id) + '&limit=1';
+      syncClient().api('/study/grade-history?' + q).then(function(rows){
+        var latest = rows && rows[0];
+        if (!latest || !latest.client_event_id) throw new Error('no-history');
+        var rbId = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID() : ('rb-' + Date.now());
+        return syncClient().api('/study/grade-rollback', {
+          method: 'POST', body: {
+            word_id: miniWord.custom ? null : miniWord.id,
+            custom_word_id: miniWord.custom ? miniWord.id : null,
+            expected_client_event_id: latest.client_event_id,
+            rollback_event_id: rbId } });
+      }).then(function(out){
+        var c2 = readGradeCache();
+        if (out && out.progress) {
+          c2[key] = Object.assign({}, out.progress, { pushed: true });
+        } else { delete c2[key]; }
+        try { localStorage.setItem(GRADE_CACHE_KEY, JSON.stringify(c2)); } catch (e) {}
+        miniWord.mastery = out && out.progress ? out.progress.mastery_level : '';
+        miniWord.progressAt = out && out.progress ? out.progress.last_marked_at : null;
+        miniWord.difficulty = out && out.progress ? out.progress.difficulty : null;
+        miniWord.stability = out && out.progress ? out.progress.stability : null;
+        miniWord.reps = out && out.progress ? out.progress.reps : null;
+        miniWord.everKnown = !!(out && out.progress && out.progress.ever_known);
+        miniGraded = true; renderMini();
+      }).catch(function(){
+        var toast = document.getElementById('miniToast');
+        toast.textContent = 'Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.';
+        toast.classList.remove('hidden');
+        loadMiniHistory(); renderMini();
+      });
+      return;
+    }
+    try {
+      localStorage.setItem(GRADE_CACHE_KEY, JSON.stringify(cache));
+      if (res.wasPushed && !res.restored) {
+        var tomb = [];
+        try { tomb = JSON.parse(localStorage.getItem(
+          'marubatsu-pending-rollbacks-v1') || '[]'); } catch (e) {}
+        tomb.push({ word_id: miniWord.custom ? null : miniWord.id,
+          custom_word_id: miniWord.custom ? miniWord.id : null,
+          expected_client_event_id: res.expected_client_event_id,
+          rollback_event_id: res.rollback_event_id });
+        localStorage.setItem('marubatsu-pending-rollbacks-v1',
+          JSON.stringify(tomb));
+      }
+      if (res.wasPushed) localStorage.setItem('marubatsu-pending-sync', '1');
+    } catch (e) {}
+    var restored = res.restored;
+    miniWord.mastery = restored ? restored.mastery_level : '';
+    miniWord.progressAt = restored ? restored.last_marked_at : null;
+    miniWord.difficulty = restored ? restored.difficulty : null;
+    miniWord.stability = restored ? restored.stability : null;
+    miniWord.reps = restored ? restored.reps : null;
+    miniWord.everKnown = !!(restored && restored.ever_known);
+    miniSessionHistory = miniSessionHistory.filter(function(h){
+      return h.client_event_id !== res.expected_client_event_id;
+    });
+    miniGraded = true;
+    var toast2 = document.getElementById('miniToast');
+    toast2.textContent = 'Đã hủy lần chấm gần nhất — chấm lại được ngay.';
+    toast2.classList.remove('hidden');
+    renderMini();
+  }
+  document.getElementById('miniRollback').addEventListener('click', function(){
+    document.getElementById('miniRollbackConfirm').classList.remove('hidden');
+    document.getElementById('miniRollbackYes').focus();
+  });
+  document.getElementById('miniRollbackNo').addEventListener('click', function(){
+    document.getElementById('miniRollbackConfirm').classList.add('hidden');
+    document.getElementById('miniRollback').focus();
+  });
+  document.getElementById('miniRollbackYes').addEventListener('click', miniRollbackGrade);
   document.getElementById('miniClose').addEventListener('click', closeMiniModal);
   document.getElementById('miniDone').addEventListener('click', closeMiniModal);
   document.getElementById('miniBackdrop').addEventListener('click', closeMiniModal);

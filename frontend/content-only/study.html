@@ -44,6 +44,17 @@
      tu ke tiep. Giu cho thi nut Tiep dung yen ca ba co. */
   #gradeRow.hidden { visibility: hidden; pointer-events: none; }
   .grade-btn { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; }
+  .grade-btn[aria-disabled="true"] { opacity:.48; filter:saturate(.55); cursor:not-allowed; }
+  #gradeLockRow { display:flex; align-items:center; gap:8px; min-height:44px; margin-top:6px; }
+  #gradeLockNote { flex:1; font-size:12.5px; color:#6B7280; margin:0; }
+  .dark #gradeLockNote { color:#9CA3AF; }
+  #gradeRollback { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:#6B7280; cursor:pointer; border-radius:10px; font-size:20px; }
+  #gradeRollback:hover { background:#EEF2F8; color:#243A61; }
+  .dark #gradeRollback { color:#9CA3AF; } .dark #gradeRollback:hover { background:#26344D; color:#DCE7F5; }
+  #gradeRollbackConfirm.hidden { display:none; }
+  #gradeRollbackConfirm { display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:6px; }
+  #gradeRollbackConfirm button { min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid #D1D5DB; background:transparent; font-weight:700; cursor:pointer; }
+  .dark #gradeRollbackConfirm button { border-color:#3A3A3A; color:#F5F5F5; }
   .grade-btn .grade-label-short { display: none; }
   /* Bang mau 1 (Chu tich chon, Code UI gui 11/12): Da thuoc chu
      #7DD3A7 nen #17352A vien #3F8F6B nut #9FE3BD; 50-50 #E7C46A/
@@ -1087,6 +1098,15 @@
         </div>
 
         <p id="gradeNote" class="hidden text-sm text-brand dark:text-brand-bright mt-3"></p>
+        <div id="gradeLockRow">
+          <p id="gradeLockNote" role="status" aria-live="polite"></p>
+          <button type="button" id="gradeRollback" class="hidden" aria-label="Hoàn tác lần chấm gần nhất" title="Hoàn tác lần chấm gần nhất">↩</button>
+        </div>
+        <div id="gradeRollbackConfirm" class="hidden">
+          <span>Xóa lần chấm gần nhất và chấm lại?</span>
+          <button type="button" id="gradeRollbackYes">Hoàn tác</button>
+          <button type="button" id="gradeRollbackNo">Hủy</button>
+        </div>
 
           <div id="writeCol" role="region" aria-label="Luyện viết">
         <!-- Hàng 2: chế độ viết, Reset, âm viết (Nghe da len bong bong goc the) -->
@@ -1794,7 +1814,7 @@
       })
     ]);
   }
-  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.ec3c227b9845.js (MarubatsuGrade)
+  /* Logic chấm + FSRS-5 dùng chung assets/fsrs-grade.dc48f600ba7d.js (MarubatsuGrade)
    * với modal học mini Tra cứu — một nguồn duy nhất. Nhãn nút chấm ->
    * mức API again/hard/good; đã từng thuộc nút again ghi "Quên", good
    * ghi "Thuộc". reps chỉ +1 khi Thuộc đúng hạn, Quên về 0. */
@@ -2402,7 +2422,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.c142eabca76f.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.92fa714a46a2.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -4291,6 +4311,28 @@
       if (g === "Chưa thuộc" || g === "Quên") btnAgain = b;
       else if (g === "Thuộc 50-50") btnHard = b;
       else if (g === "Đã thuộc" || g === "Thuộc") btnGood = b;
+    });
+    var entry2 = null;
+    if (w) {
+      var kind2 = wordKind(w);
+      entry2 = kind2 && kind2.id ? gradeCache[gradeCacheKey(kind2)] : null;
+    }
+    var locked = !!(window.MarubatsuGrade && entry2 &&
+      window.MarubatsuGrade.isBeforeDue(entry2));
+    var lockNote = $("gradeLockNote");
+    if (lockNote) {
+      lockNote.textContent = locked
+        ? "Chưa đến hạn ôn — chấm lại từ " +
+          new Date(window.MarubatsuGrade.fsrsDueAt(entry2))
+            .toLocaleDateString("vi-VN") + "."
+        : "";
+    }
+    var rb = $("gradeRollback");
+    if (rb) rb.classList.toggle("hidden", !entry2);
+    document.querySelectorAll(".grade-btn").forEach(function (b) {
+      b.setAttribute("aria-disabled", String(locked));
+      if (locked) b.setAttribute("aria-describedby", "gradeLockNote");
+      else b.removeAttribute("aria-describedby");
     });
     if (everKnown) {
       setGradeLabel(btnAgain, "Quên");
@@ -7404,6 +7446,13 @@
         if (pendingGradeAdvance) return; // dang cho tu chuyen: chong cham dup
         var w = curWord();
         if (!w) return;
+        var kindG = wordKind(w);
+        var entryG = kindG && kindG.id ? gradeCache[gradeCacheKey(kindG)] : null;
+        if (window.MarubatsuGrade && entryG &&
+            window.MarubatsuGrade.isBeforeDue(entryG)) {
+          updateGradeButtons();
+          return; // hiện đủ nhưng chặn bấm tới hạn FSRS thật
+        }
         document.querySelectorAll(".grade-btn").forEach(function (b) { b.classList.remove("grade-selected"); });
         btn.classList.add("grade-selected");
         var grade = btn.dataset.grade || btn.textContent.trim();
@@ -7428,6 +7477,7 @@
         var nx = $("nextWord");
         if (nx) { nx.classList.remove("next-graded"); }
         postGrade(w, grade); // cache trước, POST nền không chờ (không chặn thẻ)
+        updateGradeButtons(); // khóa nút tới hạn + hiện rollback ngay
         if (knownGrade) {
           noteGradedQueueMembership(w); // mau so tru ngay neu Thuoc ra khoi Hang doi
           scheduleGradeAdvance(w, grade);
@@ -7442,6 +7492,80 @@
         renderMultiSelectBar();
       });
     });
+    function studyRollbackGrade() {
+      var w = curWord();
+      if (!w || !window.MarubatsuGrade) return;
+      var kind = wordKind(w);
+      var res = window.MarubatsuGrade.rollbackCache(gradeCache, kind);
+      var confirmEl = $("gradeRollbackConfirm");
+      if (confirmEl) confirmEl.classList.add("hidden");
+      if (!res) return;
+      function afterRollback() {
+        cancelGradeAdvance(); // hủy tự chuyển/requeue của lần chấm vừa hủy
+        var gr2 = $("gradeRow"); if (gr2) gr2.classList.remove("hidden");
+        persistLocalCaches(); renderTodayStats(); resetGradeUI();
+        var n = $("gradeNote");
+        if (n) {
+          n.textContent = "Đã hủy lần chấm gần nhất — chấm lại được ngay.";
+          n.classList.remove("hidden");
+        }
+      }
+      if (res.needsServer) {
+        var q = (kind.kind === "custom" ? "custom_word_id=" : "word_id=") +
+          encodeURIComponent(kind.id) + "&limit=1";
+        authedApi("/study/grade-history?" + q).then(function (rows) {
+          var latest = rows && rows[0];
+          if (!latest || !latest.client_event_id) throw new Error("no-history");
+          var rbId = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID() : ("rb-" + Date.now());
+          return authedApi("/study/grade-rollback", { method: "POST", body: {
+            word_id: kind.kind === "custom" ? null : kind.id,
+            custom_word_id: kind.kind === "custom" ? kind.id : null,
+            expected_client_event_id: latest.client_event_id,
+            rollback_event_id: rbId } });
+        }).then(function (out) {
+          var key = gradeCacheKey(kind);
+          if (out && out.progress) {
+            gradeCache[key] = Object.assign({}, out.progress, { pushed: true });
+          } else { delete gradeCache[key]; }
+          afterRollback();
+        }).catch(function () {
+          var n = $("gradeNote");
+          if (n) {
+            n.textContent = "Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.";
+            n.classList.remove("hidden");
+          }
+        });
+        return;
+      }
+      try {
+        if (res.wasPushed && !res.restored) {
+          var tomb = [];
+          try { tomb = JSON.parse(lsGet("marubatsu-pending-rollbacks-v1") || "[]"); } catch (e) {}
+          tomb.push({ word_id: kind.kind === "custom" ? null : kind.id,
+            custom_word_id: kind.kind === "custom" ? kind.id : null,
+            expected_client_event_id: res.expected_client_event_id,
+            rollback_event_id: res.rollback_event_id });
+          lsSet("marubatsu-pending-rollbacks-v1", JSON.stringify(tomb));
+        }
+        if (res.wasPushed) markPendingSync();
+      } catch (e) {}
+      afterRollback();
+    }
+    var rbBtn = $("gradeRollback");
+    if (rbBtn) rbBtn.addEventListener("click", function () {
+      var c = $("gradeRollbackConfirm");
+      if (c) c.classList.remove("hidden");
+      var y = $("gradeRollbackYes"); if (y) y.focus();
+    });
+    var rbNo = $("gradeRollbackNo");
+    if (rbNo) rbNo.addEventListener("click", function () {
+      var c = $("gradeRollbackConfirm");
+      if (c) c.classList.add("hidden");
+      if (rbBtn) rbBtn.focus();
+    });
+    var rbYes = $("gradeRollbackYes");
+    if (rbYes) rbYes.addEventListener("click", studyRollbackGrade);
     var minToggle = $("minimalToggle");
     if (minToggle) minToggle.addEventListener("click", function () { loadUserInteracted = true; setMinimalMode(!minimalMode); });
     /* Cach xep lich on B (00:58 15/12): dong nho duoi tien do mo modal
@@ -7523,9 +7647,9 @@
   });
 })();
 </script>
-<script src="assets/fsrs-grade.ec3c227b9845.js" defer></script>
+<script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
 <script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
-<script src="assets/sync-modal.c142eabca76f.js" defer></script>
+<script src="assets/sync-modal.92fa714a46a2.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 </div>

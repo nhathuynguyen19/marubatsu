@@ -917,6 +917,10 @@ class GradeRollbackIn(BaseModel):
     rollback_event_id: str = Field(min_length=1, max_length=100)
 
 
+class GradeRollbackOut(BaseModel):
+    progress: LearningProgressOut | None = None
+
+
 class SyncPushRollbackIn(BaseModel):
     word_id: UUID | None = None
     custom_word_id: UUID | None = None

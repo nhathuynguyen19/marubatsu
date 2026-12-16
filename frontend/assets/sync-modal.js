@@ -217,6 +217,7 @@
       var key = row.custom_word_id ? ("c:" + row.custom_word_id) : (row.word_id ? ("w:" + row.word_id) : null);
       if (!key) return;
       var local = gradeCache[key];
+      if (local && local.pending_rollback) return;
       if (!local || (row.last_marked_at && (!local.last_marked_at || row.last_marked_at > local.last_marked_at))) {
         gradeCache[key] = {
           word_id: row.word_id || null, custom_word_id: row.custom_word_id || null,
@@ -226,8 +227,8 @@
           /* Giữ grade_transitions local: thay entry làm mất dấu
              vết lật mức, khóa spam luân phiên client reset. */
           grade_transitions: (local && local.grade_transitions) || [],
-          prev_snapshot: (local && local.last_marked_at === row.last_marked_at)
-            ? (local.prev_snapshot || null) : null,
+          rollback_before: (local && local.last_marked_at === row.last_marked_at && ("rollback_before" in local))
+            ? local.rollback_before : undefined,
           client_event_id: (local && local.last_marked_at === row.last_marked_at)
             ? (local.client_event_id || null) : null,
           anchor_at: row.last_marked_at,
@@ -450,6 +451,7 @@
     var nowIso = new Date().toISOString(), progress = [], sent = [];
     var mergeAll = mode === "merge";
     Object.keys(gradeCache).forEach(function (k) {
+      if (gradeCache[k].pending_rollback) return;
       if (!mergeAll && gradeCache[k].pushed !== false) return;
       var item = progressPushItem(gradeCache[k], nowIso);
       if (!item) return;
@@ -465,6 +467,18 @@
       }
     }
     var rollbacks = pendingRollbacks();
+    Object.keys(gradeCache).forEach(function (k) {
+      var e = gradeCache[k];
+      if (e && e.pending_rollback &&
+          e.pending_rollback.rollback_event_id) {
+        rollbacks.push({
+          word_id: e.custom_word_id ? null : (e.word_id || null),
+          custom_word_id: e.custom_word_id || null,
+          expected_client_event_id:
+            e.pending_rollback.expected_client_event_id || null,
+          rollback_event_id: e.pending_rollback.rollback_event_id });
+      }
+    });
     var body = { progress: progress, states: states,
       rollbacks: rollbacks };
     if (mode) body.mode = mode;
@@ -1266,6 +1280,67 @@
     } catch (e) {}
   }
 
+  var PENDING_ROLLBACKS_KEY = "marubatsu-pending-rollbacks-v1";
+  function processPendingRollbacks(gradeCache) {
+    var jobs = [];
+    try {
+      var tomb = JSON.parse(lsGet(PENDING_ROLLBACKS_KEY) || "[]");
+      if (Array.isArray(tomb)) jobs = jobs.concat(tomb.map(function (t) {
+        return { tombstone: t, body: t };
+      }));
+    } catch (e) {}
+    Object.keys(gradeCache || {}).forEach(function (k) {
+      var e = gradeCache[k];
+      if (e && e.pending_rollback) jobs.push({ key: k, body: {
+        word_id: e.word_id || null, custom_word_id: e.custom_word_id || null,
+        expected_client_event_id: e.pending_rollback.expected_client_event_id,
+        rollback_event_id: e.pending_rollback.rollback_event_id } });
+    });
+    if (!jobs.length) return Promise.resolve();
+    var chain = Promise.resolve();
+    jobs.forEach(function (job) {
+      chain = chain.then(function () {
+        return authedApi("/study/grade-rollback",
+          { method: "POST", body: job.body }).then(function () {
+          if (job.key && gradeCache[job.key]) {
+            delete gradeCache[job.key].pending_rollback;
+            gradeCache[job.key].pushed = true;
+          }
+          if (job.tombstone) {
+            try {
+              var cur = JSON.parse(lsGet(PENDING_ROLLBACKS_KEY) || "[]");
+              lsSet(PENDING_ROLLBACKS_KEY, JSON.stringify(
+                cur.filter(function (t) {
+                  return t.rollback_event_id !== job.tombstone.rollback_event_id;
+                })));
+            } catch (e) {}
+          }
+        }).catch(function (err) {
+          if (err && err.status === 409) {
+            /* Xung đột máy khác: bỏ pending, pull ngay sau sẽ tải
+             * trạng thái server mới nhất, báo rõ cho người học. */
+            if (job.key && gradeCache[job.key]) {
+              delete gradeCache[job.key].pending_rollback;
+              gradeCache[job.key].pushed = true;
+            }
+            if (job.tombstone) {
+              try {
+                var cur2 = JSON.parse(lsGet(PENDING_ROLLBACKS_KEY) || "[]");
+                lsSet(PENDING_ROLLBACKS_KEY, JSON.stringify(
+                  cur2.filter(function (t) {
+                    return t.rollback_event_id !== job.tombstone.rollback_event_id;
+                  })));
+              } catch (e) {}
+            }
+            showToast("Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất", { error: true });
+          }
+          /* Mất mạng: giữ pending, entry bị loại khỏi push body. */
+        });
+      });
+    });
+    return chain;
+  }
+
   function pushNow(opts) {
     if (isOpen()) {
       showToast("Chờ bạn chọn đồng bộ");
@@ -1300,6 +1375,7 @@
         clearSyncResume(uid);
         return { pushed: 0, skipped422: 0, loggedIn: true, skipped: true, modal: true, reason: "untrusted-unattached" };
       }
+      return processPendingRollbacks(gradeCache).then(function () {
       var built = buildPushBody(null, gradeCache, studyState, uid);
       /* Luon goi slim ke ca khong co gi push (15/12): request nay
        * vua push phan thay doi vua pull progress/state/custom may
@@ -1370,6 +1446,7 @@
         if (!opts.quiet) showToast("Chưa đồng bộ được · sẽ thử lại", { error: true });
         emit("marubatsu:sync-now-done", { pushed: 0, error: true });
         return { pushed: 0, skipped422: (err && err.status === 422) ? 1 : 0, loggedIn: true };
+      });
       });
     }).then(function (res) { syncInFlight = false; return res; })
       .catch(function () { syncInFlight = false; return { pushed: 0, skipped422: 0, loggedIn: false }; });
