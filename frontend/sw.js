@@ -124,7 +124,7 @@ var SHELL_CRITICAL = [
     'assets/layout.19add543faab.js',
     'assets/announcements.23d0d7a02f4b.js',
     'assets/auth.a255f71ab754.js',
-    'assets/sync-modal.60ee4fcb9a1e.js',
+    'assets/sync-modal.9883041fdf20.js',
     'assets/search.6e4edc983b38.js',
     'assets/speak.e8d84129ee9a.js',
     'assets/sw-register.c6beeb6b7182.js',
