@@ -58,12 +58,14 @@ def test_waiting_status_stays_in_thinking_drop_not_answer_bubble():
     # Trang thai cho (tra cuu/tra loi/model suy nghi/cho provider)
     # khong ghi vao bong dap an phia duoi nua.
     for dup in ("thinking.textContent = 'Đang tra cứu…'",
-                "thinking.textContent = 'Đang trả lời…'",
                 "thinking.textContent = 'Đang suy nghĩ…'",
                 "run.thinking.textContent = 'Model đang suy nghĩ…'",
-                "run.thinking.textContent = 'Đang trả lời…'",
                 "run.thinking.textContent = msg"):
         assert dup not in SRC, dup
+    # 09:12 16/12 phan quyen: user thuong khong co thinking drop
+    # nen bong cho chung "Đang trả lời…" la trang thai duy nhat;
+    # manager/admin van chi trang thai trong thinking drop.
+    assert "run.thinking.textContent = 'Đang trả lời…'" in SRC
     assert "setThinkingNote(run" in SRC
     # Noi dung that/final/loi/dung moi hien bong dap an.
     assert "revealAnswerBubble(run)" in SRC

@@ -500,6 +500,26 @@ async def get_current_user(
     return user_cache.put(user)
 
 
+async def get_current_user_fresh(
+    claims: AccessClaims = Depends(get_current_claims),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    """User đọc tươi từ DB: thu hồi/hạ role hiệu lực ngay cả khi
+    JWT/cache còn role cũ (trích tối thiểu cho chatbot timeline
+    phân quyền, release 16/12/2026)."""
+    user = await session.get(User, claims.user_id, populate_existing=True)
+    if user is None or user.is_deleted:
+        raise AuthenticationError(
+            "Tài khoản không còn tồn tại.", reason="user_not_found"
+        )
+    if user.is_activated is False:
+        raise AccountLockedError(
+            "Tài khoản đã bị khóa — liên hệ quản trị viên.",
+            reason=ErrorCode.ACCOUNT_LOCKED,
+        )
+    return user
+
+
 async def require_admin(
     claims: AccessClaims = Depends(get_current_claims),
     user: User = Depends(get_current_user),
