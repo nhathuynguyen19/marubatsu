@@ -3606,3 +3606,58 @@ html.dark {
   outline: none !important;
 }
 /* FOCUS-APPEARANCE-END */
+
+/* PRINT-START */
+/* Ban in (ra 16/12/2026): truoc day khong co @media print nao, in
+   trang Ngu phap/Tra cuu/Chinh sach dinh sidebar/header sticky,
+   tabbar mobile + bong bong chatbot fixed, skip link; theme toi
+   in nen #0F0F0F chu gan trang. An chrome dieu huong/co dinh, ep
+   nen trang chu den bat ke theme, main rong het trang in, tranh
+   cat the/heading giua trang. Footer giu lai gon (ghi cong
+   KanjiVG/CC BY-SA o Tra cuu/Bang chu cai). */
+@page {
+  margin: 12mm;
+}
+@media print {
+  #sidebar,
+  #appHeader,
+  #bottomNav,
+  #mbChatBubble,
+  #mbChatPanel,
+  .mb-skip-link,
+  #marubatsuToast {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body * {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding-bottom: 0 !important;
+  }
+  footer {
+    padding-bottom: 0 !important;
+  }
+  main article,
+  main section,
+  main li {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  a {
+    text-decoration: underline;
+  }
+}
+/* PRINT-END */
