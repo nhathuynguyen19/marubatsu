@@ -657,7 +657,7 @@
      * ra BODY (chon radio render lai DOM, bam vung trong card, nut bi
      * disabled luc dang gui); khi do Escape van phai dong duoc va Tab
      * keo focus vao lai modal, khong di sau backdrop. */
-    document.addEventListener("keydown", function (e) {
+    if (document.addEventListener) document.addEventListener("keydown", function (e) {
       if (!isOpen()) return;
       if (e.key === "Escape") {
         if (modalBusy) return;
