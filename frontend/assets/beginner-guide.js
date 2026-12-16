@@ -116,14 +116,17 @@
   $("beginnerGuideSkip").addEventListener("click", function () { closeGuide(true); });
   $("beginnerGuideClose").addEventListener("click", function () { closeGuide(true); });
   overlay.addEventListener("click", function (e) { if (e.target === overlay) closeGuide(true); });
-  overlay.addEventListener("keydown", function (e) {
+  /* WCAG 2.1.2: nghe o document — focus roi ra BODY (bam vung trong
+   * card) thi Escape van dong duoc, Tab keo vao lai dialog. */
+  document.addEventListener("keydown", function (e) {
+    if (overlay.hidden) return;
     if (e.key === "Escape") { e.preventDefault(); closeGuide(true); return; }
     if (e.key !== "Tab") return;
     var btns = Array.prototype.filter.call(overlay.querySelectorAll("button:not(:disabled)"), function (b) { return b.offsetParent !== null; });
     if (!btns.length) return;
     var first = btns[0], last = btns[btns.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
   });
   function refreshFirstCard() {
     var card = $("beginnerFirstCard");

@@ -653,7 +653,12 @@
     bOpen.addEventListener("click", function () { openChoices(); });
     bLater.addEventListener("click", function () { dismissBanner(); });
     backdrop.addEventListener("click", function () { if (!modalBusy) closeChoices("later"); });
-    overlay.addEventListener("keydown", function (e) {
+    /* WCAG 2.1.2: nghe o document, khong chi overlay — focus co the roi
+     * ra BODY (chon radio render lai DOM, bam vung trong card, nut bi
+     * disabled luc dang gui); khi do Escape van phai dong duoc va Tab
+     * keo focus vao lai modal, khong di sau backdrop. */
+    if (document.addEventListener) document.addEventListener("keydown", function (e) {
+      if (!isOpen()) return;
       if (e.key === "Escape") {
         if (modalBusy) return;
         e.preventDefault();
@@ -871,6 +876,13 @@
       label.addEventListener("click", function () {
         modalSelected = value;
         renderStep1();
+        /* Render lai thay DOM: tra focus ve radio vua chon, khong de
+         * focus roi ve BODY (Escape/Tab trap mat tac dung, 2.1.2). */
+        var radio = document.getElementById
+          ? document.getElementById(value === "merge"
+              ? "syncModalRadioMerge" : "syncModalRadioDiscard")
+          : null;
+        if (radio && radio.focus) radio.focus();
       });
       return label;
     }
@@ -1093,6 +1105,9 @@
       syncInFlight = false;
       setModalDisabled(false);
       modalBusyError(null, "Chưa tải được dữ liệu trên tài khoản, vui lòng thử lại. Dữ liệu trên máy vẫn còn.");
+      var confirmBtn = document.getElementById
+        ? document.getElementById("syncModalConfirm") : null;
+      if (confirmBtn && confirmBtn.focus) confirmBtn.focus();
     });
   }
   function chooseLogout() {
