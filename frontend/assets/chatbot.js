@@ -5960,7 +5960,9 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-cite-num:hover,.mb-cite-num:focus-visible{background:var(--mb-surface3);outline:2px solid var(--mb-accent);outline-offset:1px}
 .mb-cite-tip{position:absolute;left:0;bottom:calc(100% + 5px);z-index:40;width:max-content;max-width:min(260px,calc(100vw - 72px));padding:8px 10px;border-radius:10px;background:#111827;color:#fff;font-size:12.5px;line-height:1.45;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}
 .dark .mb-cite-tip{background:#F5F5F5;color:#111827}
-.mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible}
+.mb-cite-tip::after{content:"";position:absolute;left:0;right:0;top:100%;height:5px}
+.mb-cite-wrap:hover .mb-cite-tip,.mb-cite-wrap:focus-within .mb-cite-tip,.mb-cite-wrap.tip-open .mb-cite-tip{opacity:1;visibility:visible;pointer-events:auto}
+.mb-cite-wrap.tip-dismissed .mb-cite-tip{opacity:0;visibility:hidden;pointer-events:none}
 .mb-cite-more{box-sizing:border-box;position:relative;min-width:24px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);background:transparent;color:var(--mb-accent);font-size:11px;font-weight:700;line-height:1;cursor:pointer}
 .mb-cite-more::after{content:"";position:absolute;inset:-6px -2px}
 .mb-outside-label{display:inline-flex;margin-top:2px}
@@ -5977,10 +5979,12 @@ body.mb-chat-modal-open{overflow:hidden}
 
   var citeTipSeq = 0;
   function closeCiteTips(except) {
-    if (!els.msgs) return;
+    if (!els.msgs) return 0;
+    var closed = 0;
     els.msgs.querySelectorAll('.mb-cite-wrap.tip-open').forEach(function (w) {
-      if (w !== except) w.classList.remove('tip-open');
+      if (w !== except) { w.classList.remove('tip-open'); closed++; }
     });
+    return closed;
   }
   function positionCiteTip(wrap) {
     var tip = wrap.querySelector('.mb-cite-tip');
@@ -6020,6 +6024,28 @@ body.mb-chat-modal-open{overflow:hidden}
       positionCiteTip(wrap);
     });
     a.addEventListener('focus', function () { positionCiteTip(wrap); });
+    /* WCAG 1.4.13: Escape tat rieng tooltip dang hover/focus, giu
+     * focus tren marker, khong dong panel; Escape lan hai (tooltip
+     * da tat) moi de handler toan cuc dong panel. Roi hover/focus
+     * thi reset de lan vao sau hien sach. */
+    a.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (wrap.classList.contains('tip-dismissed') &&
+          !wrap.classList.contains('tip-open')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      wrap.classList.remove('tip-open');
+      wrap.classList.add('tip-dismissed');
+    });
+    wrap.addEventListener('mouseleave', function () {
+      if (!wrap.contains(document.activeElement)) {
+        wrap.classList.remove('tip-dismissed');
+      }
+    });
+    wrap.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+      if (!wrap.matches(':hover')) wrap.classList.remove('tip-dismissed');
+    });
     a.addEventListener('click', function (ev) {
       var touchLike = window.matchMedia &&
         window.matchMedia('(hover: none)').matches;
@@ -8131,7 +8157,7 @@ body.mb-chat-modal-open{overflow:hidden}
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Tab') { trapChatFocus(e); return; }
       if (e.key !== 'Escape') return;
-      closeCiteTips(null);
+      if (closeCiteTips(null)) return;
       if (deleteModal.classList.contains('open')) { closeDeleteSession(); return; }
       if (ctxPop.classList.contains('open')) {
         ctxPop.classList.remove('open');
