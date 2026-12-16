@@ -5325,6 +5325,7 @@
         return;
       }
       var mainBtn = el('button', 'mb-sess-main'); mainBtn.type = 'button';
+      if (sess.id === state.currentSessionId) mainBtn.setAttribute('aria-current', 'true');
       mainBtn.appendChild(el('span', 'mb-sess-name', sessionTitle(sess)));
       mainBtn.appendChild(el('span', 'mb-sess-meta',
         formatSessionTime(sess.updatedAt || sess.createdAt) + ' · ' + sess.messages.length + ' tin'));

@@ -203,6 +203,10 @@
     document.querySelectorAll('.theme-label').forEach(function (el) { el.textContent = dark ? 'Sáng' : 'Tối'; });
     document.querySelectorAll('.theme-icon-sun').forEach(function (el) { el.classList.toggle('hidden', dark); });
     document.querySelectorAll('.theme-icon-moon').forEach(function (el) { el.classList.toggle('hidden', !dark); });
+    ['themeToggle', 'themeToggleMobile'].forEach(function (id) {
+      var t = document.getElementById(id);
+      if (t) t.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    });
   }
   function toggleTheme() {
     root.classList.toggle('dark');
@@ -558,12 +562,15 @@
     var SIDEBAR_KEY = 'marubatsu-sidebar-collapsed';
     var applySidebarCollapsed = function (collapsed) {
       document.body.classList.toggle('sidebar-collapsed', !!collapsed);
+      var cbtn = document.getElementById('collapseBtn');
+      if (cbtn) {
+        cbtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        cbtn.setAttribute('aria-label', collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar');
+      }
       try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
     };
     try {
-      if (localStorage.getItem(SIDEBAR_KEY) === '1') {
-        document.body.classList.add('sidebar-collapsed');
-      }
+      applySidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) === '1');
     } catch (e) {}
     if (window.MarubatsuAuth && window.MarubatsuAuth.currentUser) {
       window.MarubatsuAuth.currentUser().then(function (me) {
