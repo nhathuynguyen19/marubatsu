@@ -106,7 +106,7 @@
   button.queue-badge { cursor: pointer; }
   .dark .queue-badge { color: #FCD34D; background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.4); }
 </style>{% endblock %}
-{% block content %}<main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
+{% block content %}<main id="mainContent" tabindex="-1" class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       {{ page_header(title='Ghi chép từ vựng', subtitle='Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu') }}
 
       <!-- Chon khoa + bai truoc khi them (API can lesson_id; chua chon thi khong luu duoc) -->

@@ -7,7 +7,7 @@
       <p class="side-tagline text-[11px] leading-tight text-[#6B7280] dark:text-[#9CA3AF]">Học tiếng Nhật mỗi ngày</p>
     </div>
   </a>
-  <nav class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
+  <nav aria-label="Điều hướng chính" class="flex-1 px-2 lg:px-3 pt-2 space-y-1 overflow-y-auto">
     <a href="/"{{ ' aria-current=\"page\"' if page_id == 'home' else '' }} data-nav="home" class="side-nav-item flex items-center gap-2.5 rounded-lg px-2.5 lg:px-3 py-2{{ nav_active if page_id == 'home' else nav_idle }}"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="side-label">Trang chủ</span></a>
     <!-- Nhom Hoc: div (1) chua button Hoc + div (2) chua cac sub-tab;
          div (2) an/hien theo data-expanded cua div (1), hover div (1)
