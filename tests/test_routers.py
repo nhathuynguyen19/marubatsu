@@ -882,6 +882,7 @@ def test_grade_word_good_then_reset(client):
 
 def test_grade_hard_on_ever_known_rejected(client):
     w = client.world
+    from datetime import datetime, timedelta, timezone
     run(
         w.grading.grade_word(
             user_id=client.user.id,
@@ -889,6 +890,7 @@ def test_grade_hard_on_ever_known_rejected(client):
             grade="good",
             difficulty=5.0,
             stability=3.0,
+            now=datetime.now(timezone.utc) - timedelta(days=10),
         )
     )
     r = client.post(

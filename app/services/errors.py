@@ -76,3 +76,21 @@ class StepUpRequiredError(ForbiddenError):
 
 class RateLimitedError(ServiceError):
     """Vượt ngưỡng chống lạm dụng — HTTP 429."""
+
+
+class GradeBeforeDueError(ConflictError):
+    """Cham truoc han FSRS: 409 grade_before_due kem due_at."""
+
+    def __init__(self, due_at):
+        super().__init__(
+            "Chưa đến hạn ôn — chưa chấm lại được.",
+            reason="grade_before_due",
+        )
+        self.due_at = due_at
+
+
+class GradeRollbackConflictError(ConflictError):
+    """Rollback lech lan cham moi nhat (may khac da cham/rollback)."""
+
+    def __init__(self, message="Từ này đã được chấm ở máy khác."):
+        super().__init__(message, reason="grade_rollback_conflict")

@@ -106,10 +106,10 @@ from .common import (
     fsrs_due_at,
     grade_transition,
     has_format_chars,
-    is_alternating_grade_before_due,
-    is_repeat_grade_before_due,
+    is_grade_before_due,
     strip_format_chars,
 )
+from .audit import add_audit_in_tx
 from .errors import ValidationError
 from .ranking import clean_client_event_id
 from .study_state import clean_scope_key
@@ -217,6 +217,16 @@ class ProgressPushItem:
 
 
 @dataclass
+class RollbackPushItem:
+    """Huy lan cham moi nhat qua sync (item rieng, khong fail batch)."""
+
+    word_id: UUID | None = None
+    custom_word_id: UUID | None = None
+    expected_client_event_id: str | None = None
+    rollback_event_id: str = ""
+
+
+@dataclass
 class CustomWordPushItem:
     client_id: UUID
     lesson_id: UUID
@@ -269,6 +279,7 @@ class SyncService(Protocol):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
+        rollbacks: list[RollbackPushItem] | None = None,
         slim: bool = False,
         pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
@@ -486,6 +497,7 @@ class DefaultSyncService(ServiceBase):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
+        rollbacks: list[RollbackPushItem] | None = None,
         slim: bool = False,
         pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
@@ -505,6 +517,7 @@ class DefaultSyncService(ServiceBase):
                     states=states,
                     mode=mode,
                     custom_words=custom_words,
+                    rollbacks=rollbacks,
                     slim=slim,
                     pull_since=pull_since,
                 )
@@ -522,6 +535,7 @@ class DefaultSyncService(ServiceBase):
         states: list[StatePushItem],
         mode: str = "newer_wins",
         custom_words: list[CustomWordPushItem] | None = None,
+        rollbacks: list[RollbackPushItem] | None = None,
         slim: bool = False,
         pull_since: datetime | None = None,
     ) -> FullCatalog | PushSlim:
@@ -637,6 +651,19 @@ class DefaultSyncService(ServiceBase):
             if item.custom_word_id in id_map:
                 item.custom_word_id = id_map[item.custom_word_id]
         await self._push_progress_batch(user_id, progress, mode)
+        for rb in rollbacks or []:
+            if rb.custom_word_id in id_map:
+                rb.custom_word_id = id_map[rb.custom_word_id]
+            await self._push_rollback(user_id, rb)
+        if rollbacks:
+            # Slim doc lai dich rollback (ke ca da ve chua cham:
+            # khong co dong = client xoa cache dich do).
+            progress = progress + [
+                ProgressPushItem(word_id=rb.word_id,
+                                 custom_word_id=rb.custom_word_id,
+                                 last_marked_at=_EPOCH)
+                for rb in rollbacks
+            ]
         for item in states:
             await self._push_state_guarded(user_id, item)
         if slim:
@@ -761,6 +788,10 @@ class DefaultSyncService(ServiceBase):
         # Kẹp giờ client lệch tương lai tối đa server + 5 phút,
         # tránh mốc tương lai xa thắng mọi đồng bộ sau đó.
         item.last_marked_at = _clamp_client_stamp(item.last_marked_at)
+        if item.graded_at is not None:
+            if item.graded_at.tzinfo is None:
+                raise ValidationError("graded_at phải có múi giờ")
+            item.graded_at = _clamp_client_stamp(item.graded_at)
         if item.reps < 0:
             raise ValidationError(
                 f"reps không được âm, nhận {item.reps}"
@@ -925,57 +956,29 @@ class DefaultSyncService(ServiceBase):
             item.client_event_id = clean_client_event_id(
                 item.client_event_id
             )
-            # BUG 'mikka' 13:21 + spam Quên 22:09 15/12/2026: bản
-            # sync lặp cùng mức trước hạn (FSRS phình/tụt giả,
-            # last_marked_at dời) không được ghi đè lịch ôn server;
-            # lịch sử vẫn ghi before == after, ranking 0. Item phải
-            # ở đúng mức đích của nút (known/forgotten/unknown/half)
-            # mới là lặp; đổi mức thật vẫn qua newer-wins như cũ.
+            graded_at = item.graded_at or item.last_marked_at
+            # Snapshot/event cua lan cham da rollback: khong hoi sinh.
+            if (item.client_event_id and self._grade_history is not None):
+                prior = await self._grade_history.get_by_event(
+                    user_id, item.client_event_id)
+                if prior is not None and prior.rolled_back_at is not None:
+                    continue
+            # Luat moi 16/12/2026: truoc han MOI muc/snapshot doi
+            # muc bi chan rieng item, khong history/ranking/doi
+            # server; item khac trong batch van ap. Merge dang
+            # nhap cung khong ngoai le cho item cham truoc han.
             repeat_before_due = (
                 existing is not None
-                and item.mastery_level == existing.mastery_level
-                and item.grade in ("again", "hard", "good")
-                and is_repeat_grade_before_due(
-                    mastery_level=existing.mastery_level,
+                and is_grade_before_due(
                     last_marked_at=existing.last_marked_at,
-                    stability=existing.stability,
-                    grade=item.grade,
-                    at=item.graded_at or item.last_marked_at,
+                    stability=existing.stability, at=graded_at)
+                and (
+                    item.grade in ("again", "hard", "good")
+                    or (mode != "merge"
+                        and item.last_marked_at
+                        > existing.last_marked_at)
                 )
             )
-            # BUG luân phiên 22:33-22:34 15/12/2026: sync/API trực
-            # tiếp lật Thuộc<->Quên, Chưa thuộc<->50-50 trước hạn
-            # cũng khóa như lặp cùng mức (đọc grade_history đúng
-            # user+từ; chỉ truy vấn khi item đổi mức + chưa hạn).
-            graded_at = item.graded_at or item.last_marked_at
-            if (
-                not repeat_before_due
-                and existing is not None
-                and item.mastery_level != existing.mastery_level
-                and item.grade in ("again", "hard", "good")
-                and self._grade_history is not None
-                and existing.stability is not None
-                and graded_at < fsrs_due_at(
-                    existing.last_marked_at, existing.stability
-                )
-            ):
-                recent = await self._grade_history.list_by_user(
-                    user_id, limit=20,
-                    word_id=item.word_id,
-                    custom_word_id=item.custom_word_id,
-                )
-                repeat_before_due = is_alternating_grade_before_due(
-                    mastery_level=existing.mastery_level,
-                    ever_known=existing.ever_known,
-                    last_marked_at=existing.last_marked_at,
-                    stability=existing.stability,
-                    grade=item.grade,
-                    at=graded_at,
-                    recent_transitions=[
-                        (h.graded_at, h.mastery_before, h.mastery_after)
-                        for h in recent
-                    ],
-                )
             # Vòng 2 22:57 15/12/2026 (ca arigatou): spam luân
             # phiên offline gộp thành một sự kiện sync mang
             # snapshot của nhiều lần lật; khóa phiên không có
@@ -1012,8 +1015,12 @@ class DefaultSyncService(ServiceBase):
                         if existing is not None
                         and existing.stability is not None else None
                     )
+                    anchor_at = (
+                        fsrs_due_at(existing.last_marked_at, prev_s)
+                        if existing is not None else graded_at
+                    )
                     elapsed_days = (
-                        (graded_at - existing.last_marked_at)
+                        (anchor_at - existing.last_marked_at)
                         .total_seconds() / 86400
                         if existing is not None else None
                     )
@@ -1029,7 +1036,7 @@ class DefaultSyncService(ServiceBase):
                         prev_d, prev_s, elapsed_days, item.grade,
                         item.difficulty, item.stability,
                     )
-                    item.last_marked_at = graded_at
+                    item.last_marked_at = anchor_at
             elif not graded_item and not repeat_before_due:
                 if existing is not None and mode != "merge":
                     # Snapshot không grade: cùng mức trước hạn mà
@@ -1124,7 +1131,7 @@ class DefaultSyncService(ServiceBase):
                     existing.mastery_level if existing else None,
                     existing.ever_known if existing else False,
                     existing.last_marked_at if existing else None,
-                    item.last_marked_at, item.client_event_id,
+                    graded_at, item.client_event_id,
                 ))
             # Lịch sử chấm lưu hết: sự kiện chấm thật từ hàng đợi
             # local (grade + client_event_id) ghi một dòng source=
@@ -1133,7 +1140,8 @@ class DefaultSyncService(ServiceBase):
             # đã xóa mềm. Sync thường không grade/event không sinh
             # lịch sử giả. Trùng event trong lô/sync lại: bỏ qua.
             if (
-                item.grade in ("again", "hard", "good")
+                not repeat_before_due
+                and item.grade in ("again", "hard", "good")
                 and item.client_event_id
                 and item.client_event_id not in history_events
             ):
@@ -1210,7 +1218,18 @@ class DefaultSyncService(ServiceBase):
                     ),
                     source=getattr(item, "source", None) or "sync",
                     client_event_id=item.client_event_id,
-                    graded_at=item.graded_at or item.last_marked_at,
+                    graded_at=graded_at,
+                    anchor_at=item.last_marked_at,
+                    last_marked_before=(
+                        existing.last_marked_at
+                        if existing is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at else None),
+                    ever_known_before=(
+                        existing.ever_known
+                        if existing is not None
+                        and item.last_marked_at
+                        > existing.last_marked_at else None),
                 ))
             if existing is None:
                 row = LearningProgress(
@@ -1230,11 +1249,8 @@ class DefaultSyncService(ServiceBase):
                 new_keys.add(key)
                 continue
             if repeat_before_due:
-                # Giữ nguyên dòng server (lịch ôn không kéo dài);
-                # ever_known OR vẫn đúng vì đã known.
-                existing.ever_known = (
-                    item.ever_known or existing.ever_known
-                )
+                # Truoc han: giu nguyen toan phan dong server.
+                pass
             elif mode == "merge":
                 # Q4 (§6.4.1) gộp theo trường, chỉ cho đồng bộ lúc
                 # đăng nhập qua modal: bên mới nhất theo
@@ -1304,12 +1320,71 @@ class DefaultSyncService(ServiceBase):
             awards = []
         for (wid, grade, prev_mastery, prev_ever, prev_marked,
              marked, event_id) in awards:
-            await self._ranking.record_grade(
+            points = await self._ranking.record_grade(
                 user_id=user_id, word_id=wid, grade=grade,
                 existing_mastery=prev_mastery, ever_known=prev_ever,
                 last_marked_at=prev_marked, now=marked,
                 client_event_id=event_id,
             )
+            for history_row in history_rows:
+                if history_row.client_event_id == event_id:
+                    history_row.ranking_points = int(points or 0)
+
+    async def _push_rollback(self, user_id, rb) -> None:
+        """Rollback sync: xung dot/idempotent bo qua item, khong
+        fail batch; khoi phuc snapshot before nhu grading."""
+        rb_id = clean_client_event_id(rb.rollback_event_id)
+        expected = clean_client_event_id(rb.expected_client_event_id)
+        if not rb_id or (rb.word_id is None) == (rb.custom_word_id is None):
+            return
+        if self._grade_history is None:
+            return
+        if await self._grade_history.get_by_rollback_event(
+                user_id, rb_id) is not None:
+            return
+        if rb.word_id is not None:
+            existing = await self._progress.get_by_user_word(
+                user_id, rb.word_id, for_update=True)
+        else:
+            existing = await self._progress.get_by_user_custom_word(
+                user_id, rb.custom_word_id, for_update=True)
+        latest = await self._grade_history.latest_for_target(
+            user_id, word_id=rb.word_id,
+            custom_word_id=rb.custom_word_id, for_update=True,
+            include_void=True)
+        if (latest is None or existing is None
+                or latest.rolled_back_at is not None):
+            return
+        if expected and latest.client_event_id != expected:
+            return
+        now = datetime.now(timezone.utc)
+        if latest.mastery_before is None:
+            await self._progress.hard_delete(existing)
+        else:
+            if (latest.last_marked_before is None
+                    or latest.ever_known_before is None):
+                return
+            existing.mastery_level = latest.mastery_before
+            existing.reps = latest.reps_before
+            existing.difficulty = latest.difficulty_before
+            existing.stability = latest.stability_before
+            existing.ever_known = latest.ever_known_before
+            existing.last_marked_at = latest.last_marked_before
+            existing.updated_at = now
+            await self._progress.update(existing)
+        latest.rolled_back_at = now
+        latest.rollback_event_id = rb_id
+        if (rb.word_id is not None and self._ranking is not None
+                and hasattr(self._ranking, "record_rollback")):
+            await self._ranking.record_rollback(
+                user_id=user_id, word_id=rb.word_id,
+                points=getattr(latest, "ranking_points", 0) or 0,
+                graded_at=latest.graded_at, rollback_event_id=rb_id)
+        add_audit_in_tx(
+            self._session, actor_id=user_id, action="grade_rollback",
+            target_type="grade_history", target_id=str(latest.id),
+            summary={"client_event_id": latest.client_event_id,
+                     "rollback_event_id": rb_id})
 
     async def _push_state_guarded(
         self, user_id: UUID, item: StatePushItem

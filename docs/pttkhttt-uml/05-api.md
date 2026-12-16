@@ -19,7 +19,7 @@ Quy ước chung:
   đủ cho máy khách cũ. `GET /sync/version` cho biết phiên bản catalog để quyết định tải delta.
 - **Giới hạn:** giới hạn tần suất theo địa chỉ mạng, chặt hơn ở đăng nhập/đăng ký; yêu cầu nặng có
   hàng chờ giới hạn đồng thời để bảo vệ máy chủ nhỏ.
-- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 176 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
+- Bảng dưới đối chiếu tự động với mã router bằng regression `tests/test_pttkhttt_api_catalog.py`; hiện có 177 endpoint. Khi thêm endpoint phải cập nhật tài liệu này.
 
 
 ### Quản trị (`app/routers/admin.py`, tiền tố `/admin`)
@@ -133,6 +133,7 @@ Quy ước chung:
 |---|---|
 | POST | `/study/grade-word` |
 | POST | `/study/grade-custom-word` |
+| POST | `/study/grade-rollback` |
 | GET | `/study/grade-history` |
 | GET | `/study/progress/word/{word_id}` |
 | GET | `/study/progress/custom/{custom_word_id}` |

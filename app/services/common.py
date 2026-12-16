@@ -138,6 +138,18 @@ def is_repeat_grade_before_due(
     return at < due
 
 
+def is_grade_before_due(*, last_marked_at, stability, at) -> bool:
+    """Luat moi 16/12/2026: co tien do va chua toi han FSRS thi
+    MOI muc cham bi chan (ke ca doi muc/sua nham lan dau; duong
+    sua nham la rollback lan moi nhat). Thieu last/stability:
+    khong chung minh duoc han -> coi nhu den han (dong legacy
+    khong bi khoa hoc; stability thieu van tinh interval 1 ngay
+    qua fsrs_due_at neu co last_marked_at)."""
+    if last_marked_at is None or at is None:
+        return False
+    return at < fsrs_due_at(last_marked_at, stability)
+
+
 def is_known_repeat_before_due(
     *, mastery_level, last_marked_at, stability, grade, at
 ) -> bool:

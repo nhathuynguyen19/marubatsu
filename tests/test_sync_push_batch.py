@@ -78,7 +78,7 @@ def test_batch_duplicate_target_sequential():
                 _prog(word=w.w_akarui, mastery="known",
                       marked=utc(2026, 12, 5), reps=1),
                 _prog(word=w.w_akarui, mastery="forgotten",
-                      marked=utc(2026, 12, 7), reps=0),
+                      marked=utc(2026, 12, 9), reps=0),
             ],
             states=[],
         )
@@ -86,7 +86,7 @@ def test_batch_duplicate_target_sequential():
     assert len(out.progress) == 1
     row = out.progress[0]
     assert row.mastery_level == "forgotten" and row.reps == 0
-    assert row.last_marked_at == utc(2026, 12, 7)
+    assert row.last_marked_at == utc(2026, 12, 9)
     # Đẩy tiếp bản cũ hơn dòng vừa tạo trong lô trước: không ghi đè.
     out = run(
         w.sync.push(

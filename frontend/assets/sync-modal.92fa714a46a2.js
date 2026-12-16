@@ -226,7 +226,14 @@
           ever_known: row.ever_known, grade: undefined, pushed: true,
           /* Giữ grade_transitions local: thay entry làm mất dấu
              vết lật mức, khóa spam luân phiên client reset. */
-          grade_transitions: (local && local.grade_transitions) || []
+          grade_transitions: (local && local.grade_transitions) || [],
+          rollback_before: (local && local.last_marked_at === row.last_marked_at && ("rollback_before" in local))
+            ? local.rollback_before : undefined,
+          client_event_id: (local && local.last_marked_at === row.last_marked_at)
+            ? (local.client_event_id || null) : null,
+          anchor_at: row.last_marked_at,
+          graded_at: (local && local.last_marked_at === row.last_marked_at)
+            ? (local.graded_at || null) : null
         };
       }
     });
@@ -420,6 +427,26 @@
    * gi moi thi body rong -> pushNow khong goi request. Merge lan dau
    * dang nhap (modal/may tin cay) van gui TOAN BO de gop dung luat
    * theo truong va thay cache bang ban server. */
+  var PENDING_ROLLBACKS_KEY = "marubatsu-pending-rollbacks-v1";
+  function pendingRollbacks() {
+    var v = readJson(PENDING_ROLLBACKS_KEY, []);
+    return Array.isArray(v) ? v : [];
+  }
+  function queueRollback(item) {
+    if (!item || !item.rollback_event_id) return;
+    var rows = pendingRollbacks().filter(function (r) {
+      return r.rollback_event_id !== item.rollback_event_id;
+    });
+    rows.push(item);
+    lsSet(PENDING_ROLLBACKS_KEY, JSON.stringify(rows.slice(-1000)));
+  }
+  function clearPendingRollbacks(ids) {
+    if (!ids || !ids.length) return;
+    var rows = pendingRollbacks().filter(function (r) {
+      return ids.indexOf(r.rollback_event_id) < 0;
+    });
+    lsSet(PENDING_ROLLBACKS_KEY, JSON.stringify(rows));
+  }
   function buildPushBody(mode, gradeCache, studyState, uid) {
     var nowIso = new Date().toISOString(), progress = [], sent = [];
     var mergeAll = mode === "merge";
@@ -439,9 +466,25 @@
         states = statesPushItems(studyState, nowIso);
       }
     }
-    var body = { progress: progress, states: states };
+    var rollbacks = pendingRollbacks();
+    Object.keys(gradeCache).forEach(function (k) {
+      var e = gradeCache[k];
+      if (e && e.pending_rollback &&
+          e.pending_rollback.rollback_event_id) {
+        rollbacks.push({
+          word_id: e.custom_word_id ? null : (e.word_id || null),
+          custom_word_id: e.custom_word_id || null,
+          expected_client_event_id:
+            e.pending_rollback.expected_client_event_id || null,
+          rollback_event_id: e.pending_rollback.rollback_event_id });
+      }
+    });
+    var body = { progress: progress, states: states,
+      rollbacks: rollbacks };
     if (mode) body.mode = mode;
     return { body: body, sent: sent,
+      sentRollbackIds: rollbacks.map(function (r) {
+        return r.rollback_event_id; }),
       sentStateUpdatedAt: states.length ? states[0].updated_at : null };
   }
 
@@ -988,6 +1031,7 @@
       45000).then(function (merged) {
       if (!merged) throw new Error("empty merge response");
       applyFullToLocal(merged, true, uid, true);
+      clearPendingRollbacks(built.sentRollbackIds);
       markStatePushed(uid, built.sentStateUpdatedAt);
       setTrustedDevice(uid, !!conf.trusted);
       setFlag(uid, "synced");
@@ -1076,6 +1120,7 @@
     return authedApi("/sync/push", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (merged) {
       syncInFlight = false;
       if (merged) applyFullToLocal(merged, true, uid, true);
+      clearPendingRollbacks(built.sentRollbackIds);
       markStatePushed(uid, built.sentStateUpdatedAt);
       setFlag(uid, "synced");
       clearPendingChoice(uid);
@@ -1359,6 +1404,7 @@
       }
       return authedApi("/sync/push?slim=1", { method: "POST", body: built.body, syncVersionCheck: true }).then(function (full) {
         applySlim(full, built.sent);
+        clearPendingRollbacks(built.sentRollbackIds);
         if (opts.healEpoch && full) {
           markProgressHeal(uid, "empty:" + (full.progress_total || 0));
         }
@@ -1438,9 +1484,10 @@
    * nay, guard o day tranh ca fetch /sync/full thay cache). */
   function hasUnpushed() {
     var gradeCache = readGradeCache();
-    return Object.keys(gradeCache).some(function (k) {
-      return gradeCache[k] && gradeCache[k].pushed === false;
-    });
+    return pendingRollbacks().length > 0 ||
+      Object.keys(gradeCache).some(function (k) {
+        return gradeCache[k] && gradeCache[k].pushed === false;
+      });
   }
   var onlineRetryTimer = null;
   function retryOnOnline() {
@@ -1477,6 +1524,8 @@
         : null;
     },
     openChoices: openChoices,
+    queueRollback: queueRollback,
+    pendingRollbacks: pendingRollbacks,
     refreshPendingUI: refreshPendingUI
   };
 })();

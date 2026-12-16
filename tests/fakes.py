@@ -66,6 +66,10 @@ class FakeSession:
     async def flush(self) -> None:
         pass
 
+    def add(self, row) -> None:
+        if self._store is not None:
+            self._store.table(type(row))[self._store.pk(row)] = row
+
     @asynccontextmanager
     async def begin_nested(self):
         # Savepoint giả: chụp bảng lúc vào, lỗi thì khôi phục
@@ -1353,6 +1357,7 @@ class FakeGradeHistoryRepository(FakeEntityRepository[GradeHistory]):
         rows = [
             r for r in self._rows()
             if r.user_id == user_id
+            and getattr(r, "rolled_back_at", None) is None
             and (word_id is None or r.word_id == word_id)
             and (custom_word_id is None
                  or r.custom_word_id == custom_word_id)
@@ -1371,6 +1376,32 @@ class FakeGradeHistoryRepository(FakeEntityRepository[GradeHistory]):
         for pk in doomed:
             del table[pk]
         return len(doomed)
+
+
+    async def latest_for_target(self, user_id, *, word_id=None,
+                                custom_word_id=None, for_update=False,
+                                include_void=False):
+        rows = [r for r in self._rows()
+                if r.user_id == user_id
+                and (include_void
+                     or getattr(r, "rolled_back_at", None) is None)
+                and (word_id is None or r.word_id == word_id)
+                and (custom_word_id is None
+                     or r.custom_word_id == custom_word_id)]
+        rows.sort(key=lambda r: (r.graded_at, r.created_at),
+                  reverse=True)
+        return rows[0] if rows else None
+
+    async def get_by_event(self, user_id, client_event_id):
+        return next((r for r in self._rows()
+                     if r.user_id == user_id
+                     and r.client_event_id == client_event_id), None)
+
+    async def get_by_rollback_event(self, user_id, rollback_event_id):
+        return next((r for r in self._rows()
+                     if r.user_id == user_id
+                     and getattr(r, "rollback_event_id", None)
+                     == rollback_event_id), None)
 
 
 class FakeUserStudyStateRepository(FakeEntityRepository[UserStudyState]):

@@ -123,7 +123,8 @@ def test_sync_two_devices_keeps_every_event_once():
         states=[], slim=True,
     ))
     rows = _history(w)
-    assert [r.client_event_id for r in rows] == ["evt-b", "evt-a"]
+    # Luat moi: event may B truoc han cua dong A bi chan, khong history.
+    assert [r.client_event_id for r in rows] == ["evt-a"]
     assert all(r.source == "sync" for r in rows)
     progress = run(w.progress.get_by_user_word(USER1, w.w_akarui.id))
     assert progress.mastery_level == "known"

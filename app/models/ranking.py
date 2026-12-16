@@ -33,7 +33,7 @@ class RankingEvent(Base):
     __tablename__ = "ranking_events"
     __table_args__ = (
         UniqueConstraint("dedupe_key", name="uq_ranking_events_dedupe"),
-        CheckConstraint("points >= 0", name="ck_ranking_events_points"),
+        # Rollback tru diem ky goc: points am cho kind grade_rollback.
         Index("ix_ranking_events_user_week", "user_id", "week_key"),
         Index("ix_ranking_events_user_month", "user_id", "month_key"),
         Index("ix_ranking_events_user_date", "user_id", "local_date"),
