@@ -612,7 +612,7 @@
       Góp ý / Báo lỗi
     </button>
     <span>© 2026 Marubatsu</span>
-    <span class="w-full text-center text-xs text-gray-500 dark:text-gray-400">Dữ liệu nét kana/kanji: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener" class="hover:underline">KanjiVG</a> © Ulrich Apel, giấy phép <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener" class="hover:underline">CC BY-SA 3.0</a></span>
+    <span class="w-full text-center text-xs text-gray-500 dark:text-gray-400">Dữ liệu nét kana/kanji: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer" aria-label="KanjiVG (mở trong tab mới)" class="hover:underline">KanjiVG</a> © Ulrich Apel, giấy phép <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" aria-label="CC BY-SA 3.0 (mở trong tab mới)" class="hover:underline">CC BY-SA 3.0</a></span>
   </div>
 </footer>
   </div>
@@ -2089,7 +2089,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<p class="text-sm text-brand dark:text-[#8AA6D6] mt-0.5">' + esc(g.pattern || '') + '</p>' +
         '<p class="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1">' + esc(g.usage || '') + '</p>' +
         exHtml +
-        (g.url ? '<p class="text-xs mt-1.5"><a href="' + esc(g.url) + '" target="_blank" rel="noopener" class="text-brand dark:text-[#8AA6D6] hover:underline">Tham khảo</a></p>' : '') +
+        (g.url ? '<p class="text-xs mt-1.5"><a href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer" aria-label="Tham khảo điểm ngữ pháp: ' + esc(g.title || '') + ' (mở trong tab mới)" class="text-brand dark:text-[#8AA6D6] hover:underline">Tham khảo</a></p>' : '') +
         '</div>' +
         '<div class="flex gap-2 shrink-0">' +
         '<button type="button" data-action="edit-grammar" data-id="' + esc(g.id) + '" class="h-9 px-3 rounded-lg border border-[#E5E7EB] dark:border-[#2A2A2A] font-medium hover:bg-[#F1F3F5] dark:hover:bg-[#262626] text-sm">Sửa</button>' +
