@@ -165,8 +165,8 @@
             <div>
               <label for="username" class="block text-sm font-medium mb-1.5">Tên đăng nhập</label>
               <p id="usernameError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="username" name="username" type="text" autocomplete="username" required placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
-              <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
+              <input id="username" name="username" type="text" autocomplete="username" required aria-describedby="usernameHint" placeholder="vd: huy.nguyen_19" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="usernameHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">3–30 ký tự: chữ thường, số, gạch dưới, dấu chấm; bắt đầu bằng chữ hoặc số. Hiện trên bảng xếp hạng dạng @tên-đăng-nhập.</p>
             </div>
             <div>
               <label for="name" class="block text-sm font-medium mb-1.5">Tên hiển thị <span class="font-normal text-[#6B7280] dark:text-[#9CA3AF]">(không bắt buộc)</span></label>
@@ -181,7 +181,8 @@
             <div>
               <label for="password" class="block text-sm font-medium mb-1.5">Mật khẩu</label>
               <p id="passwordError" class="hidden text-xs text-red-600 dark:text-red-400 mb-1.5"></p>
-              <input id="password" name="password" type="password" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="passwordHint" placeholder="Mật khẩu mới" class="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-[15px] placeholder:text-gray-400 outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+              <p id="passwordHint" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1.5">Ít nhất 8 ký tự.</p>
             </div>
             <div>
               <label for="password2" class="block text-sm font-medium mb-1.5">Nhập lại mật khẩu</label>
