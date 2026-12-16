@@ -248,16 +248,18 @@
       dy = Math.max(0, e.clientY - startY);
       panel.style.transform = 'translateY(' + dy + 'px)';
     });
-    function end() {
+    function end(cancelled) {
       if (startY == null) return;
       startY = null;
       panel.style.transition = '';
       panel.style.transform = '';
-      if (dy > 80) closePanel();
+      /* WCAG 2.5.2: pointercancel la huy thao tac — panel o lai,
+       * chi pointerup qua nguong moi dong. */
+      if (!cancelled && dy > 80) closePanel();
       dy = 0;
     }
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('pointerup', function () { end(false); });
+    handle.addEventListener('pointercancel', function () { end(true); });
   }
 
   function onPanelKeydown(e) {

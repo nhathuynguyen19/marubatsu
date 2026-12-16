@@ -7546,12 +7546,15 @@ body.mb-chat-modal-open{overflow:hidden}
       els.panel.style.transform = 'translateY(' + dy + 'px)';
       if (e.cancelable) e.preventDefault();
     }
-    function end(e) {
+    function end(e, cancelled) {
       if (!drag || e.pointerId !== drag.id) return;
       var dy = drag.dy, velocity = drag.velocity;
       drag = null;
       els.panel.classList.remove('mb-sheet-dragging');
-      if (dy > 110 || (dy > 24 && velocity > 0.55)) {
+      /* WCAG 2.5.2: pointercancel (cuon gianh cu chi/cham thu
+       * hai) la huy thao tac — khoi phuc sheet, khong dong nhu
+       * tha tay chu dich. Chi pointerup moi chot dong. */
+      if (!cancelled && (dy > 110 || (dy > 24 && velocity > 0.55))) {
         requestCloseChat();
       } else {
         els.panel.style.transform = '';
@@ -7560,8 +7563,8 @@ body.mb-chat-modal-open{overflow:hidden}
     [els.sheetHandle, els.topbar].forEach(function (target) {
       target.addEventListener('pointerdown', start);
       target.addEventListener('pointermove', move);
-      target.addEventListener('pointerup', end);
-      target.addEventListener('pointercancel', end);
+      target.addEventListener('pointerup', function (e) { end(e, false); });
+      target.addEventListener('pointercancel', function (e) { end(e, true); });
     });
     els.sheetHandle.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') {
