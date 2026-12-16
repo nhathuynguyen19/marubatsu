@@ -3554,3 +3554,19 @@ footer :where(a[href], button, input, select, textarea, summary, [tabindex]):foc
   }
 }
 /* FORCED-COLORS-END */
+
+/* VISUAL-PRESENTATION-START */
+/* WCAG 1.4.8 (ra 16/12/2026): khoi van ban dai Chinh sach/Dieu
+   khoan dong ~144 ky tu, gian dong 1.43, khoang cach doan 8/12px.
+   Gioi han be rong 56ch (<=80 ky tu), gian dong 1.65, doan sau
+   cach 2.475em = 1.5 lan gian dong; khong can deu hai ben. */
+.long-form p,
+.long-form li {
+  max-width: 56ch;
+  line-height: 1.65;
+}
+.long-form p + p,
+.long-form ul + p {
+  margin-top: 2.475em;
+}
+/* VISUAL-PRESENTATION-END */
