@@ -462,7 +462,7 @@
         esc(labels[action] || '') + '</strong></p>' +
         (needReason
           ? '<label class="mgr-label" for="annReason-' + esc(id) + '">Lý do (bắt buộc, ghi nhật ký)</label>' +
-            '<input class="mgr-input" id="annReason-' + esc(id) + '">'
+            '<input class="mgr-input" autocomplete="off" id="annReason-' + esc(id) + '">'
           : '') +
         '<div class="mgr-row" style="margin-top:10px">' +
         '<button class="mgr-btn mgr-btn-primary" type="button" data-ann-confirm>Xác nhận</button>' +
