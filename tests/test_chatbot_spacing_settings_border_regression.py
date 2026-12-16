@@ -46,7 +46,7 @@ def test_spacing_scale_gutter_aligned():
         ".mb-chat-inner{max-width:none;padding:16px 14px 10px;gap:16px}",
         # Composer/goi y cung gutter noi dung.
         ".mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:12px 16px;min-width:0;max-width:100%;box-sizing:border-box}",
-        ".mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}",
+        ".mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;align-items:center;gap:6px;min-width:0;position:relative}",
         ".mb-composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;min-width:0}",
         ".mb-composer-note{max-width:780px;margin:8px auto 0",
         "border-radius:18px;padding:10px 14px",

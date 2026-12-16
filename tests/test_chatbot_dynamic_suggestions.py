@@ -151,16 +151,15 @@ def test_suggestion_frame_hover_pressed_then_send_without_label():
     assert "Gợi ý hỏi tiếp" not in SRC
     assert "mb-suggestions-label" not in SRC
     assert "đã gửi lên" not in SRC
-    # Vien 1px den o sang/Minimal, sang ro o toi/Minimal toi.
-    assert SRC.count("--mb-suggestion-border:#111111") == 2
-    assert SRC.count("--mb-suggestion-border:#E5E7EB") == 2
-    assert "border:1px solid var(--mb-suggestion-border)" in SRC
-    # Vien thuoc thap gon 11:27: bo tron hai dau, khong hinh chu
-    # nhat cao 44px; mobile khong keo full-width.
+    # Chu tich 09:28-09:29 16/12 thay khung vien thuoc cu: moi
+    # div goi y nen xam rieng bo 10px, mot hang keo ngang.
+    assert "background:#E5E7EB" in SRC
+    assert ".dark #mbChatPanel .mb-suggestion-chip{background:#2B2E33" in SRC
     assert "min-height:28px" in SRC
-    assert "border-radius:999px;padding:3px 12px" in SRC
-    assert "#mbChatPanel .mb-suggestion-chip{flex:0 1 auto}" in SRC
-    assert "border-radius:12px;padding:6px 10px" not in SRC
+    assert "border-radius:10px;padding:3px 12px" in SRC
+    assert "flex:0 0 auto" in SRC
+    assert "mb-suggestions-track" in SRC
+    assert "mb-suggestions-next" in SRC
     # Chu tich bo sung 11:01 14/12/2026: chu goi y font nho,
     # nghieng de do chiem cho.
     assert "font-size:11.5px;font-style:italic" in SRC
@@ -168,15 +167,15 @@ def test_suggestion_frame_hover_pressed_then_send_without_label():
     # manh hon surface3, ton trong reduced-motion.
     assert ("@media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover"
             ":not(:disabled):not(.is-pressed)"
-            "{background:var(--mb-surface2)}}") in SRC
+            "{background:#D1D5DB}") in SRC
     assert ("#mbChatPanel .mb-suggestion-chip:active:not(:disabled),"
             "#mbChatPanel .mb-suggestion-chip.is-pressed"
-            "{background:var(--mb-surface3)") in SRC
+            "{background:#C7CCD4") in SRC
     assert "@media(prefers-reduced-motion:reduce)" in SRC
     # Exact-sequence click: khoa bam dup, gan is-pressed, cho
     # 220ms, go pressed, doi phien/dang xu ly thi huy, roi ask(q).
     render = SRC.split("function renderSuggestions()", 1)[1] \
-        .split("function setSuggestions", 1)[0]
+        .split("function setSuggestions", 1)[0].split("items.forEach", 1)[1]
     order = [
         "state.processing || state.suggestionPressing",
         "state.suggestionPressing = true",
