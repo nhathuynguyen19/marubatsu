@@ -1,6 +1,6 @@
 {
   "altcha.min.js": "altcha.min.292546cf3685.js",
-  "announcements-admin.js": "announcements-admin.6b850ed3e6fc.js",
+  "announcements-admin.js": "announcements-admin.30d8040516ea.js",
   "announcements.js": "announcements.23d0d7a02f4b.js",
   "app.css": "app.8466d177bd06.css",
   "auth.js": "auth.e85e88048693.js",
@@ -200,7 +200,7 @@
   "japanese-lang.js": "japanese-lang.6539d4a15f83.js",
   "kanji-modal.js": "kanji-modal.7a40a5bf05f6.js",
   "layout.js": "layout.19add543faab.js",
-  "manager-admin.js": "manager-admin.0a59a7cb53f3.js",
+  "manager-admin.js": "manager-admin.1ecc973cf50f.js",
   "notify-dismiss.js": "notify-dismiss.7eb93bd6ecf0.js",
   "offline-data.js": "offline-data.548d54ca52f5.js",
   "pull-refresh.js": "pull-refresh.7970677db127.js",

@@ -181,7 +181,7 @@
           '<p class="mgr-muted">Quét mã QR bằng ứng dụng xác thực hoặc nhập khóa thủ công, rồi nhập mã 6 số đầu tiên để kích hoạt. Khóa chỉ hiện lần này.</p>' +
           (res && res.qr_svg ? '<div aria-hidden="true">' + res.qr_svg + '</div>' : '') +
           '<p><label class="mgr-label" for="mgrSecret">Khóa nhập thủ công</label>' +
-          '<input class="mgr-input" id="mgrSecret" readonly value="' + esc(res && res.secret_manual) + '"></p>' +
+          '<input class="mgr-input" id="mgrSecret" autocomplete="off" readonly value="' + esc(res && res.secret_manual) + '"></p>' +
           '<form id="mgrConfirmForm" class="mgr-grid" style="margin-top:12px">' +
           '<div><label class="mgr-label" for="mgrConfirmCode">Mã 6 số đầu tiên</label>' +
           '<input class="mgr-input" id="mgrConfirmCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>' +
@@ -373,7 +373,7 @@
   function composerHTML(type) {
     var fields = type.fields.map(function (f) {
       return '<div><label class="mgr-label" for="mgrF-' + f[0] + '">' + esc(f[1]) + '</label>' +
-        '<input class="mgr-input" id="mgrF-' + f[0] + '" data-field="' + f[0] + '"></div>';
+        '<input class="mgr-input" autocomplete="off" id="mgrF-' + f[0] + '" data-field="' + f[0] + '"></div>';
     }).join('');
     return '<div class="mgr-grid mgr-grid-2">' +
       '<div><label class="mgr-label" for="mgrAction">Loại đề xuất</label>' +
@@ -381,7 +381,7 @@
       ACTIONS.map(function (a) { return '<option value="' + a.id + '">' + esc(a.label) + '</option>'; }).join('') +
       '</select></div>' +
       '<div><label class="mgr-label" for="mgrTargetId">Mã bản ghi (khi sửa/xóa mềm/khôi phục)</label>' +
-      '<input class="mgr-input" id="mgrTargetId"></div>' +
+      '<input class="mgr-input" id="mgrTargetId" autocomplete="off"></div>' +
       (type.needsLesson ? lessonSelectHTML() : '') + fields + '</div>' +
       '<div class="mgr-row" style="margin-top:12px"><button class="mgr-btn mgr-btn-primary" type="button" id="mgrAddItem">Thêm vào nháp</button></div>';
   }
@@ -675,7 +675,7 @@
       (conflict ? '<p class="mgr-muted">Bản đang xuất bản đã đổi từ lúc Manager soạn. Không duyệt đè; yêu cầu Manager cập nhật trên nền mới. Mục khác vẫn duyệt được.</p>' : '') +
       (!done
         ? '<div style="margin-top:10px"><label class="mgr-label" for="mgrComment-' + esc(item.id) + '">Nhận xét (bắt buộc khi yêu cầu sửa/từ chối)</label>' +
-          '<input class="mgr-input" id="mgrComment-' + esc(item.id) + '"></div>' +
+          '<input class="mgr-input" autocomplete="off" id="mgrComment-' + esc(item.id) + '"></div>' +
           '<div class="mgr-row" style="margin-top:10px">' +
           '<button class="mgr-btn mgr-btn-primary" type="button" data-review="approve" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '"' + (conflict ? ' disabled aria-disabled="true"' : '') + '>Duyệt và xuất bản</button>' +
           '<button class="mgr-btn" type="button" data-review="request-changes" data-draft="' + esc(draft.id) + '" data-item="' + esc(item.id) + '">Yêu cầu sửa lại</button>' +
@@ -838,7 +838,7 @@
         : state.activeTab === 'announcements' ? '<div id="mgrAnnouncementsRoot"></div>'
         : state.activeTab === 'grant'
           ? '<div style="margin-bottom:12px"><label class="mgr-label" for="mgrGrantReason">Lý do cấp/thu hồi (bắt buộc)</label>' +
-            '<input class="mgr-input" id="mgrGrantReason" placeholder="Ví dụ: phụ trách nội dung A2-1"></div><div id="mgrGrantList"></div>'
+            '<input class="mgr-input" id="mgrGrantReason" autocomplete="off" placeholder="Ví dụ: phụ trách nội dung A2-1"></div><div id="mgrGrantList"></div>'
           : '<div id="mgrDeviceList"></div>') +
       '</div><p class="mgr-live" aria-live="polite"></p></section>';
     bindTabs(root, tabs, function () { renderAdminExtra(root); });
