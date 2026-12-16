@@ -131,11 +131,31 @@ def test_client_timeline_parts_in_event_order_and_copy_markdown():
     # Thinking tung vong rieng, khong gom mot drop.
     assert "beginRound" in SRC
     # Copy Markdown chi final + aria-live + fallback.
+    # Chu tich 09:23 16/12: nut Copy chi icon, khong chu Copy;
+    # trang thai da copy bang icon check + tooltip/aria-live.
     assert "mb-copy-markdown" in SRC
-    assert "Copy Markdown" in SRC
-    assert "Đã copy" in SRC
+    assert "⧉ Copy Markdown" not in SRC
+    assert "✓ Đã copy" not in SRC
+    copy_fn = SRC.split("function appendCopyMarkdown")[1].split(
+        "function startThinkingPanel")[0] if (
+        "function startThinkingPanel" in SRC.split(
+            "function appendCopyMarkdown")[1]) else SRC.split(
+        "function appendCopyMarkdown")[1].split("/* Thinking")[0]
+    assert "mb-copy-icon" in copy_fn
+    assert 'aria-hidden="true"' in copy_fn or "aria-hidden" in copy_fn
+    assert "aria-label" in copy_fn and "Copy Markdown" in copy_fn
+    assert "title" in copy_fn
+    assert "Đã copy" in copy_fn  # chi trong aria-live/tooltip
+    assert "mb-copy-check" in copy_fn
     assert "navigator.clipboard" in SRC
     assert "appendCopyMarkdown" in SRC
+    # Status aria-live an thi giac (khong hien chu canh nut icon).
+    status_css = SRC.split(".mb-copy-status{")[1].split("}")[0]
+    assert "clip" in status_css or "width:1px" in status_css
+    # Nut icon vuong, focus-visible ro.
+    btn_css = SRC.split("#mbChatPanel .mb-copy-markdown{")[1].split("}")[0]
+    assert "width:36px" in btn_css and "padding:0" in btn_css
+    assert ".mb-copy-markdown:focus-visible" in SRC
     # Personal docs qua auth API, guest khong goi.
     personal = SRC.split("function loadPersonalDocs()")[1].split(
         "function refreshContextMetadata")[0]

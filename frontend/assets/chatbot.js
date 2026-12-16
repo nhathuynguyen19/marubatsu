@@ -4545,15 +4545,37 @@
     var status = el('span', 'mb-copy-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-    var btn = el('button', 'mb-copy-markdown', '⧉ Copy Markdown');
+    /* Chu tich 09:23: nut Copy chi icon, khong chu; trang thai
+     * da copy bang icon check + tooltip, aria-live an thi giac. */
+    var COPY_ICON = '<svg class="mb-copy-icon" aria-hidden="true"'
+      + ' focusable="false" width="16" height="16" viewBox="0 0 24 24"'
+      + ' fill="none" stroke="currentColor" stroke-width="2"'
+      + ' stroke-linecap="round" stroke-linejoin="round">'
+      + '<rect x="9" y="9" width="12" height="12" rx="2"/>'
+      + '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    var CHECK_ICON = '<svg class="mb-copy-icon mb-copy-check"'
+      + ' aria-hidden="true" focusable="false" width="16" height="16"'
+      + ' viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+      + ' stroke-width="2.5" stroke-linecap="round"'
+      + ' stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    var btn = el('button', 'mb-copy-markdown');
     btn.type = 'button';
+    btn.innerHTML = COPY_ICON;
+    btn.title = 'Copy Markdown';
     btn.setAttribute('aria-label', 'Copy Markdown câu trả lời cuối');
     btn.addEventListener('click', function () {
       var done = function (ok) {
-        btn.textContent = ok ? '✓ Đã copy' : '⧉ Copy Markdown';
+        btn.innerHTML = ok ? CHECK_ICON : COPY_ICON;
+        btn.title = ok ? 'Đã copy' : 'Copy Markdown';
+        btn.setAttribute('aria-label', ok
+          ? 'Đã copy Markdown câu trả lời cuối'
+          : 'Copy Markdown câu trả lời cuối');
         status.textContent = ok ? 'Đã copy' : 'Chưa copy được';
         window.setTimeout(function () {
-          btn.textContent = '⧉ Copy Markdown';
+          btn.innerHTML = COPY_ICON;
+          btn.title = 'Copy Markdown';
+          btn.setAttribute('aria-label',
+            'Copy Markdown câu trả lời cuối');
           status.textContent = '';
         }, 2000);
       };
@@ -5864,9 +5886,11 @@ body.mb-chat-modal-open{overflow:hidden}
 .dark .mb-thinking-drop>summary:hover{color:#FCD34D}
 .mb-intermediate{font-size:13px;line-height:1.5;color:var(--mb-ink3);padding:2px 8px 2px 32px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .mb-copy-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
-.mb-copy-status{font-size:12px;color:var(--mb-ink2)}
-#mbChatPanel .mb-copy-markdown{min-height:36px;padding:5px 12px;border:1px solid var(--mb-line2);border-radius:999px;background:var(--mb-surface);color:var(--mb-ink2);font-size:12.5px;font-weight:600}
+.mb-copy-status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+#mbChatPanel .mb-copy-markdown{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--mb-line2);border-radius:999px;background:var(--mb-surface);color:var(--mb-ink2);cursor:pointer}
 #mbChatPanel .mb-copy-markdown:hover{background:var(--mb-surface2);color:var(--mb-ink)}
+#mbChatPanel .mb-copy-markdown:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
+.mb-copy-icon{display:block;flex:none}
 .mb-chat-gate{width:100%}
 @media(prefers-reduced-motion:reduce){.mb-side-drop>summary::before{transition:none}}
 .mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}
