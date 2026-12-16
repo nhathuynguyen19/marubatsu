@@ -65,3 +65,18 @@ def test_reasoning_stream_wired_into_thinking_drop_honest_limit():
     # Provider khong tra reasoning: ghi gioi han, khong bia thinking.
     assert "không trả luồng suy nghĩ" in SRC
     assert "run.hasReasoning" in SRC
+
+
+def test_reasoning_drop_has_no_provider_label_only_real_reasoning():
+    """Chu tich 08:26 16/12: bo nhan Luong suy nghi tu nha cung
+    cap khoi drop Suy nghi, chi hien reasoning that; provider
+    khong tra reasoning van ghi gioi han trung thuc."""
+    assert "Luồng suy nghĩ từ nhà cung cấp:" not in SRC
+    append = SRC.split("function appendReasoningText(run")[1].split(
+        "function wireSideDropA11y")[0]
+    assert "run.reasoningEl.textContent = shown" in append
+    assert "run.thinkingNote.hidden = true" in append
+    finish = SRC.split("run.finishThinking = function")[1].split(
+        "function finishThinkingPanel")[0]
+    assert "run.thinkingNote.hidden = true" in finish
+    assert "không trả luồng suy nghĩ" in finish
