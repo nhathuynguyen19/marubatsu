@@ -346,9 +346,29 @@
     }
   }, true);
 
+  /* WCAG 2.5.7: nut "Tai lai trang" o footer la duong bam mot cham
+   * thay keo xuong; dung chung startReload de van hoan khi dang
+   * dong bo, khong cat ngang sync. */
+  function wireReloadButton() {
+    var btn = document.getElementById('footerReloadBtn');
+    if (!btn || btn._pullRefreshWired) return;
+    btn._pullRefreshWired = true;
+    btn.addEventListener('click', function () {
+      if (state === 'loading' || state === 'waiting-sync') return;
+      mount();
+      startReload();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireReloadButton);
+  } else {
+    wireReloadButton();
+  }
+
   window.MarubatsuPullRefresh = {
     threshold: THRESHOLD,
     maxPull: MAX_PULL,
+    reload: startReload,
     getState: function () { return state; },
     getPullPx: function () { return pullPx; }
   };
