@@ -3930,44 +3930,122 @@
 
   var PROMPT_CACHE_KEY = 'marubatsu-chatbot-prompt-cache-v1';
   var promptLoadPromise = null;
+  function authHint() {
+    try {
+      return !!(window.MarubatsuAuth &&
+        window.MarubatsuAuth.hasRefreshToken &&
+        window.MarubatsuAuth.hasRefreshToken());
+    } catch (e) { return false; }
+  }
+  function timelineAllowed(run) {
+    if (run && run.timeline != null) return !!run.timeline;
+    return !!(state.chatAccess && state.chatAccess.verified &&
+      state.chatAccess.timeline);
+  }
+  function setChatAccess(viewer) {
+    var role = viewer && viewer.role ? String(viewer.role) : 'guest';
+    state.chatAccess = {
+      role: role,
+      timeline: !!(viewer && viewer.timeline &&
+        (role === 'manager' || role === 'admin')),
+      verified: role !== 'guest',
+      error: role === 'guest' ? 'guest' : ''
+    };
+    syncChatGateUi();
+    return state.chatAccess.verified;
+  }
   function loadActivePrompt() {
     if (promptLoadPromise) return promptLoadPromise;
     var cached = null;
     try {
       cached = JSON.parse(localStorage.getItem(PROMPT_CACHE_KEY) || 'null');
     } catch (e) { cached = null; }
-    var headers = {};
-    if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
-    promptLoadPromise = fetch(apiBase() + '/chatbot/prompt', {
-      headers: headers, cache: 'no-store'
-    }).then(function (r) {
-      if (r.status === 304 && cached && cached.payload) {
-        setActiveSystemPrompt(cached.payload);
-        return cached.payload;
+    var getToken = (window.MarubatsuAuth &&
+      window.MarubatsuAuth.getAccessToken)
+      ? window.MarubatsuAuth.getAccessToken()
+      : Promise.resolve(null);
+    promptLoadPromise = Promise.resolve(getToken).then(function (token) {
+      if (!token) {
+        /* Guest: khong goi prompt/provider, khong dung prompt
+         * dong goi de lach dang nhap. */
+        setChatAccess(null);
+        return null;
       }
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json().then(function (payload) {
-        if (!setActiveSystemPrompt(payload)) {
-          throw new Error('prompt khong hop le');
+      var headers = { Authorization: 'Bearer ' + token };
+      if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
+      return fetch(apiBase() + '/chatbot/prompt', {
+        headers: headers, cache: 'no-store'
+      }).then(function (r) {
+        if (r.status === 401 || r.status === 403) {
+          try { localStorage.removeItem(PROMPT_CACHE_KEY); } catch (e) {}
+          setChatAccess(null);
+          return null;
         }
-        try {
-          localStorage.setItem(PROMPT_CACHE_KEY, JSON.stringify({
-            etag: r.headers.get('ETag') || ('"' + payload.sha256 + '"'),
-            payload: payload
-          }));
-        } catch (e) {}
-        return payload;
+        if (r.status === 304 && cached && cached.payload) {
+          setActiveSystemPrompt(cached.payload);
+          setChatAccess(cached.payload.viewer);
+          return cached.payload;
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json().then(function (payload) {
+          if (!setActiveSystemPrompt(payload)) {
+            throw new Error('prompt khong hop le');
+          }
+          setChatAccess(payload.viewer);
+          try {
+            localStorage.setItem(PROMPT_CACHE_KEY, JSON.stringify({
+              etag: r.headers.get('ETag') ||
+                ('"' + payload.sha256 + '-' +
+                  state.chatAccess.role + '"'),
+              payload: payload
+            }));
+          } catch (e) {}
+          return payload;
+        });
       });
     }).catch(function () {
-      /* Loi mang/API: dung mac dinh v12 dong goi theo thiet ke,
-       * khong dung cache cu co the da bi rollback. */
+      /* Loi mang/API: da xac minh trong document nay thi giu quyen
+       * + prompt mac dinh; chua xac minh thi chan hoi (khong lach
+       * guest bang cach ngat mang). */
       resetActiveSystemPrompt();
+      if (!state.chatAccess.verified) {
+        state.chatAccess.error = authHint() ? 'network' : 'guest';
+        syncChatGateUi();
+      }
       return null;
     }).then(function (v) {
       promptLoadPromise = null;
       return v;
     });
     return promptLoadPromise;
+  }
+  /* Cong xac minh server truoc moi luot hoi/gioi y/bat chatbot:
+   * guest/token gia/bi ha quyen deu bi chan o day + API prompt. */
+  function verifyChatAccess() {
+    if (!authHint()) { setChatAccess(null); return Promise.resolve(false); }
+    return loadActivePrompt().then(function () {
+      return !!state.chatAccess.verified;
+    });
+  }
+  function syncChatGateUi() {
+    if (!els.panel) return;
+    var guest = !authHint() ||
+      (state.chatAccess.error === 'guest' && !state.chatAccess.verified);
+    if (els.gate) els.gate.style.display = guest ? 'block' : 'none';
+    if (guest) {
+      if (els.optin) els.optin.style.display = 'none';
+      if (els.main) els.main.style.display = 'none';
+      if (els.formWrap) els.formWrap.style.display = 'none';
+      if (els.settings) els.settings.classList.remove('open');
+      if (els.sessionDrawer) els.sessionDrawer.classList.remove('open');
+    } else if (els.optin && els.main &&
+        els.main.style.display === 'none') {
+      els.optin.style.display = 'block';
+    }
+    [els.settingsBtn, els.sessionsBtn, els.newSessionBtn, els.ctxBtn]
+      .forEach(function (btn) {
+        if (btn) { btn.disabled = guest; btn.hidden = guest; }
+      });
   }
 
   var state = { index: null, meta: null, settings: null, building: false, abort: null,
@@ -3978,6 +4056,12 @@
     suggestionSeq: 0, pendingSuggestions: [], answerCompleted: false,
     suggestionPressing: false, askOutcome: '',
     providerCooldownUntil: 0, providerFailStreak: 0, providerCooldownStatus: 0,
+    /* Quyen chatbot (Chu tich 09:12 16/12): guest khong bat duoc,
+     * user thuong chi output cuoi, manager/admin timeline day du.
+     * Chi tin viewer server tra ve o /chatbot/prompt (role doc tuoi
+     * tu DB); mac dinh guest/chua xac minh thi khong timeline. */
+    chatAccess: { role: 'guest', timeline: false, verified: false,
+      error: '' },
     keyTest: { state: 'unknown', masked: '', detail: '', at: null, sig: '' } };
   var LOCAL_HISTORY_KEY = 'marubatsu-chatbot-local-history-v1';
   function arch() { return archSettings(state.settings || {}); }
@@ -4092,6 +4176,7 @@
     return clean;
   }
   function refreshSuggestions(reason) {
+    if (!state.chatAccess.verified) return;
     if (!suggestionsEnabled()) {
       /* Tat goi y: khong truy van/request ngam nao lay goi y. */
       state.suggestionSeq++;
@@ -4317,7 +4402,11 @@
       recorded: false, started: Date.now(),
       finalLocked: false, finalPartial: '',
       finishThinking: null, thinkingFinished: false,
-      hasReasoning: false, reasoningText: '' };
+      hasReasoning: false, reasoningText: '',
+      /* Timeline theo quyen: chi manager/admin da xac minh server
+       * moi co part thinking/intermediate/tool; user chi final. */
+      timeline: timelineAllowed(null), seq: 0, round: 0,
+      roundReasoningText: '', roundStarted: Date.now() };
     state.askRun = run;
     return run;
   }
@@ -4343,7 +4432,7 @@
    * bong dap an: xoa noi dung trung gian + an bong cho toi khi
    * co chu that. */
   function setThinkingNote(run, text) {
-    if (!run) return;
+    if (!run || !timelineAllowed(run)) return;
     if (run.thinkingNote) {
       run.thinkingNote.textContent = text;
       run.thinkingNote.hidden = false;
@@ -4355,14 +4444,17 @@
    * tung delta (Chu tich 22:29): textContent thuan, khong HTML,
    * tran hien thi de reasoning dai khong lam nang DOM. */
   function appendReasoningText(run, text) {
-    if (!run || !text) return;
+    /* User thuong khong nhan/hien thinking: khong luu vao DOM/state
+     * hien thi. Manager/admin: reasoning tung vong vao drop vong do. */
+    if (!run || !text || !timelineAllowed(run)) return;
     run.hasReasoning = true;
     run.reasoningText = (run.reasoningText || '') + text;
+    run.roundReasoningText = (run.roundReasoningText || '') + text;
     if (!run.reasoningEl) return;
-    var shown = run.reasoningText.length > 30000
-      ? run.reasoningText.slice(0, 30000) +
+    var shown = run.roundReasoningText.length > 30000
+      ? run.roundReasoningText.slice(0, 30000) +
         '\n… (luồng suy nghĩ dài, đã rút gọn phần hiển thị)'
-      : run.reasoningText;
+      : run.roundReasoningText;
     run.reasoningEl.textContent = shown;
     run.reasoningEl.hidden = false;
     /* Chu tich 08:26 16/12: khong neu nhan nguon trong drop;
@@ -4387,8 +4479,10 @@
   /* Moi tool thuc thi mot side drop rieng: summary la nhan tool
    * + so ket qua, body mo rong chua truy van/chi tiet. */
   function appendToolDrop(run, label, bodyText) {
-    if (!run || !run.details) return null;
+    if (!run || !run.details || !timelineAllowed(run)) return null;
     var drop = el('details', 'mb-side-drop mb-tool-drop');
+    drop.dataset.partType = 'tool';
+    drop.dataset.seq = String(++run.seq);
     drop.removeAttribute('open'); // mac dinh dong
     drop.appendChild(el('summary', null, label));
     var body = el('div', 'mb-side-drop-body');
@@ -4398,6 +4492,91 @@
     run.details.appendChild(drop);
     scrollMsgsBottom();
     return drop;
+  }
+  /* Dong bang content trung gian cua vong vua ket thuc bang tool
+   * call/retry thanh ghi chu qua trinh nho/bac/nhat tai dung vi tri
+   * seq, khong bien mat khi tool/final toi (manager/admin). */
+  function freezeIntermediate(run) {
+    if (!run || !timelineAllowed(run) || !run.details) return;
+    var text = visiblePartialText(run.partial || '');
+    if (!text) return;
+    var part = el('div', 'mb-intermediate', text);
+    part.dataset.partType = 'intermediate';
+    part.dataset.seq = String(++run.seq);
+    run.details.appendChild(part);
+    if (run.thinking) run.thinking.textContent = '';
+    hideAnswerBubble(run);
+    scrollMsgsBottom();
+  }
+  /* Vong model moi: thinking drop rieng theo thu tu su kien,
+   * khong gom reasoning cac vong vao mot drop tren cung. */
+  function beginRound(run) {
+    if (!run) return;
+    run.round = (run.round || 0) + 1;
+    run.roundReasoningText = '';
+    run.roundStarted = Date.now();
+    if (!timelineAllowed(run) || !run.details || run.round <= 1) return;
+    var drop = el('details', 'mb-side-drop mb-thinking-drop');
+    drop.dataset.partType = 'thinking';
+    drop.dataset.seq = String(++run.seq);
+    drop.removeAttribute('open');
+    var summary = el('summary', null, 'Đang suy nghĩ…');
+    drop.appendChild(summary);
+    var body = el('div', 'mb-side-drop-body');
+    var note = el('p', 'mb-note', 'Đang chờ model trả lời…');
+    body.appendChild(note);
+    var reasoningEl = el('div', 'mb-reasoning-text');
+    reasoningEl.hidden = true;
+    body.appendChild(reasoningEl);
+    drop.appendChild(body);
+    wireSideDropA11y(drop);
+    run.details.appendChild(drop);
+    run.thinkingDrop = drop; run.summary = summary;
+    run.thinkingNote = note; run.reasoningEl = reasoningEl;
+    scrollMsgsBottom();
+  }
+  /* Copy Markdown chi final (khong thinking/intermediate/tool/goi
+   * y), clipboard + fallback textarea, trang thai aria-live. */
+  function appendCopyMarkdown(bubble, markdown) {
+    if (!bubble || !markdown) return;
+    var old = bubble.querySelector('.mb-copy-row');
+    if (old) old.remove();
+    var row = el('div', 'mb-copy-row');
+    var status = el('span', 'mb-copy-status');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    var btn = el('button', 'mb-copy-markdown', '⧉ Copy Markdown');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Copy Markdown câu trả lời cuối');
+    btn.addEventListener('click', function () {
+      var done = function (ok) {
+        btn.textContent = ok ? '✓ Đã copy' : '⧉ Copy Markdown';
+        status.textContent = ok ? 'Đã copy' : 'Chưa copy được';
+        window.setTimeout(function () {
+          btn.textContent = '⧉ Copy Markdown';
+          status.textContent = '';
+        }, 2000);
+      };
+      var fallback = function () {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = markdown;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          ta.remove();
+          done(!!ok);
+        } catch (e) { done(false); }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(markdown).then(
+          function () { done(true); }, fallback);
+      } else fallback();
+    });
+    row.appendChild(status);
+    row.appendChild(btn);
+    bubble.appendChild(row);
   }
   /* Thinking hien NGAY khi gui cau hoi (Chu tich 21:50 15/12),
    * truoc khi tai system prompt / kiem tra key / goi model: nguoi
@@ -4411,6 +4590,8 @@
     if (!run.details) {
       var stack = el('div', 'mb-disclosure-stack');
       var drop = el('details', 'mb-side-drop mb-thinking-drop');
+      drop.dataset.partType = 'thinking';
+      drop.dataset.seq = String(++run.seq);
       drop.removeAttribute('open'); // mac dinh dong
       var summary = el('summary', null, 'Đang suy nghĩ · 0s…');
       drop.appendChild(summary);
@@ -4431,7 +4612,15 @@
       run.usedTools = run.usedTools || [];
       run.hitDocs = run.hitDocs || {};
       run.thinking = addMsg('bot', '');
-      hideAnswerBubble(run);
+      if (timelineAllowed(run)) {
+        hideAnswerBubble(run);
+      } else {
+        /* User thuong: khong stack thinking/tool, chi bong cho
+         * chung roi final. */
+        stack.hidden = true;
+        revealAnswerBubble(run);
+        run.thinking.textContent = 'Đang trả lời…';
+      }
       scrollMsgsBottom();
     }
     if (run.thinkingFinished || !run.finishThinking) {
@@ -4439,14 +4628,14 @@
        * gui cau hoi, khong tao panel/bong thu hai. */
       run.thinkingFinished = false;
       var timer = setInterval(function () {
-        if (run.summary) {
+        if (run.summary && timelineAllowed(run)) {
           run.summary.textContent = 'Đang suy nghĩ · ' +
             Math.round((Date.now() - run.started) / 1000) + 's…';
         }
       }, 500);
       run.finishThinking = function () {
         clearInterval(timer);
-        if (run.stopped || !run.summary) return;
+        if (run.stopped || !run.summary || !timelineAllowed(run)) return;
         run.summary.textContent = 'Đã suy nghĩ · ' +
           Math.max(1, Math.round((Date.now() - run.started) / 1000)) +
           's';
@@ -4631,6 +4820,9 @@
   }
   function renderPartial(run) {
     if (!run.thinking || run.finalRendered) return;
+    /* User thuong chi output cuoi: content tung vong chua biet la
+     * trung gian hay final nen giu lai, khong render vao DOM. */
+    if (!timelineAllowed(run)) return;
     if (run.partialScheduled) return;
     run.partialScheduled = true;
     var draw = function () {
@@ -4669,6 +4861,7 @@
       var cites = hits.length ? citations(hits, run.question) : [];
       renderAnswerWithCites(run.thinking, answer, cites);
       appendCites(run.thinking, cites, answer);
+      appendCopyMarkdown(run.thinking, answer);
       run.thinking.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
       recordUserOnce(run, run.question);
       recordTurn('assistant', answer,
@@ -5127,6 +5320,7 @@
         var cites = restoreCites(m);
         renderAnswerWithCites(body, m.content, cites);
         appendCites(body, cites, m.content);
+        appendCopyMarkdown(body, m.content);
         if (m.stopped) {
           body.appendChild(el('div', 'mb-stopped-label', 'Đã dừng'));
         }
@@ -5149,11 +5343,19 @@
     if (els.input) els.input.focus();
   }
   function loadPersonalDocs() {
-    if (!arch().personalData) return Promise.resolve([]);
+    if (!arch().personalData || !state.chatAccess.verified) {
+      return Promise.resolve([]);
+    }
     if (state.personalCache) return Promise.resolve(state.personalCache);
+    /* Du lieu ca nhan qua MarubatsuAuth.api (kem token, refresh):
+     * guest khong goi, user chi lay du lieu cua chinh minh. */
+    var authApi = window.MarubatsuAuth && window.MarubatsuAuth.api;
+    if (!authApi) return Promise.resolve([]);
     return Promise.all([
-      fetchJson('/custom-words').catch(function () { return []; }),
-      fetchJson('/sync/full').catch(function () { return null; })
+      authApi('/custom-words', { auth: true })
+        .catch(function () { return []; }),
+      authApi('/sync/full', { auth: true })
+        .catch(function () { return null; })
     ]).then(function (r) {
       var full = r[1] || {};
       var progress = (full.progress || []).map(function (p) {
@@ -5649,7 +5851,20 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-side-drop>summary:focus-visible{outline:2px solid var(--mb-accent);outline-offset:1px;border-radius:6px}
 .mb-side-drop-body{padding:0 8px 8px 32px;min-width:0;box-sizing:border-box}
 .mb-side-drop-body .mb-note{margin:2px 0}
-.mb-reasoning-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--mb-ink2);max-height:320px;overflow:auto;min-width:0}
+.mb-reasoning-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--mb-ink2);font-style:italic;max-height:320px;overflow:auto;min-width:0}
+/* Timeline 09:12-09:15 16/12: header thinking vang nhat phan biet
+ * tool call, noi dung thinking ben trong khong nhuom vang;
+ * intermediate nho/bac/nhat ngoai bong final. */
+.mb-thinking-drop>summary{background:#FEF3C7;color:#713F12;border-radius:8px}
+.mb-thinking-drop>summary:hover{background:#FDE68A;color:#713F12}
+.dark .mb-thinking-drop>summary{background:#453A12;color:#FDE68A}
+.dark .mb-thinking-drop>summary:hover{background:#574A16;color:#FEF3C7}
+.mb-intermediate{font-size:13px;line-height:1.5;color:var(--mb-ink3);padding:2px 8px 2px 32px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.mb-copy-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
+.mb-copy-status{font-size:12px;color:var(--mb-ink2)}
+#mbChatPanel .mb-copy-markdown{min-height:36px;padding:5px 12px;border:1px solid var(--mb-line2);border-radius:999px;background:var(--mb-surface);color:var(--mb-ink2);font-size:12.5px;font-weight:600}
+#mbChatPanel .mb-copy-markdown:hover{background:var(--mb-surface2);color:var(--mb-ink)}
+.mb-chat-gate{width:100%}
 @media(prefers-reduced-motion:reduce){.mb-side-drop>summary::before{transition:none}}
 .mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}
 .mb-cite-num{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;border:1px solid var(--mb-softline);color:var(--mb-accent);text-decoration:none;background:var(--mb-soft);font-size:10.5px;font-weight:700;line-height:1;cursor:pointer}
@@ -5919,6 +6134,7 @@ body.mb-chat-modal-open{overflow:hidden}
       var extra = [{ role: 'user', content: question }];
       function fetchJson(req) {
         if (run && run.stopped) return Promise.reject(stoppedError());
+        beginRound(run);
         return providerFetch(run, req, 30000,
           { compactLevel: run && run.compactLevel });
       }
@@ -5927,6 +6143,7 @@ body.mb-chat-modal-open{overflow:hidden}
          * xoa khoi bong dap an de nguoi dung khong thay "da tra
          * loi roi lai suy nghi"; panel tool/thinking giu nguyen
          * cho toi final khong con tool (flow 20:45). */
+        freezeIntermediate(run);
         if (run) {
           run.partial = ''; run.finalLocked = false;
           run.finalPartial = '';
@@ -5987,6 +6204,7 @@ body.mb-chat-modal-open{overflow:hidden}
         });
       }
       function forcedFinal(attempt) {
+        freezeIntermediate(run);
         if (run) { run.partial = ''; run.finalLocked = false;
           run.finalPartial = ''; }
         setThinkingNote(run, 'Đang trả lời…');
@@ -6086,6 +6304,7 @@ body.mb-chat-modal-open{overflow:hidden}
         revealAnswerBubble(run);
         renderAnswerWithCites(thinking, answer, cites);
         appendCites(thinking, cites, answer);
+        appendCopyMarkdown(thinking, answer);
         if (outside && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
           var badge = el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto');
           thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(badge);
@@ -6152,6 +6371,17 @@ body.mb-chat-modal-open{overflow:hidden}
     }
     state.pendingSuggestions = []; state.answerCompleted = false;
     state.streamFallback = false;
+    /* Guest khong bat duoc chatbot: chan ngay tai ask() ke ca goi
+     * thang window.MarubatsuChatbot.ask, khong goi provider. */
+    if (!authHint()) {
+      setChatAccess(null);
+      syncChatGateUi();
+      if (els.msgs) {
+        addMsg('bot', 'Bạn cần đăng nhập để dùng Hỏi Marubatsu. ' +
+          'Đăng nhập xong mở lại chatbot nhé.');
+      }
+      return true;
+    }
     var isRetry = !!(opts && opts.retry);
     if (!isRetry) addMsg('me', question);
     var run = beginAskRun(question);
@@ -6173,12 +6403,37 @@ body.mb-chat-modal-open{overflow:hidden}
     /* Thinking hien ngay tu luc gui, truoc khi tai prompt/kiem
      * tra key/goi model (Chu tich 21:50 15/12). */
     startThinkingPanel(run);
-    /* Cong key truoc moi truy xuat: chua key / kiem tra chua dat thi
-     * chi nhac nhap/kiem tra key, khong tra loi noi dung. */
-    loadActivePrompt().then(function () {
+    /* Xac minh quyen server truoc provider: token gia/bi ha quyen
+     * bi chan, role moi quyet timeline hay chi final. Cong key sau. */
+    verifyChatAccess().then(function (ok) {
+      if (!ok) return '__chat_access_blocked__';
+      run.timeline = timelineAllowed(null);
+      if (!run.timeline && run.details && run.details.parentNode) {
+        /* User thuong: go han stack thinking/tool khoi DOM, khong
+         * chi an — khong lo cau truc/noi dung timeline. */
+        /* Giu reference stack da tach khoi DOM de vong tool noi
+         * bo khong vo, nhung khong part nao nam trong trang. */
+        run.details.parentNode.removeChild(run.details);
+      }
+      if (!run.timeline && run.thinking && !run.finalRendered) {
+        revealAnswerBubble(run);
+        run.thinking.textContent = 'Đang trả lời…';
+      }
       return gateForAsk();
     }).then(function (gateMsg) {
       if (run.stopped) return null;
+      if (gateMsg === '__chat_access_blocked__') {
+        if (run.details) run.details.remove();
+        revealAnswerBubble(run);
+        if (run.thinking) {
+          run.thinking.textContent = state.chatAccess.error === 'network'
+            ? 'Chưa kiểm tra được đăng nhập. Kiểm tra mạng rồi thử lại nhé.'
+            : 'Bạn cần đăng nhập để dùng Hỏi Marubatsu. ' +
+              'Đăng nhập xong mở lại chatbot nhé.';
+        }
+        run.finalRendered = true;
+        return null;
+      }
       if (gateMsg) { if (run.thinking) { revealAnswerBubble(run); run.thinking.textContent = gateMsg; } else addMsg('bot', gateMsg); return null; }
       /* Retry sau loi provider ma da tra cuu xong: dung lai chinh
        * hits do lam context final, khong tra cuu lai/tool round lai. */
@@ -6312,6 +6567,7 @@ body.mb-chat-modal-open{overflow:hidden}
               question, reqHits, retry,
               wantHistory ? sessMsgs.slice(-6) : null,
               { compactLevel: level });
+            beginRound(run);
             return providerFetch(run, req, 30000,
               { compactLevel: level }).then(function (json) {
               var rawLegacy = parseProviderResponse(json);
@@ -6332,6 +6588,7 @@ body.mb-chat-modal-open{overflow:hidden}
             if (index && hits.length) cites = citations(hits, question, answer);
             renderAnswerWithCites(thinking, answer, cites);
             appendCites(thinking, cites, answer);
+            appendCopyMarkdown(thinking, answer);
             if ((outside || String(answer).indexOf('Kiến thức ngoài Marugoto') !== -1) && String(answer).indexOf('Có kiến thức ngoài Marugoto') === -1) {
               thinking.appendChild(document.createTextNode('\n')); thinking.appendChild(el('div', 'mb-outside-label mb-outside', 'Có kiến thức ngoài Marugoto'));
             }
@@ -6362,6 +6619,8 @@ body.mb-chat-modal-open{overflow:hidden}
             // Hau kiem khong dat: goi lai model mot lan kem yeu cau
             // sua cu the; khong thay bang template san.
             if (!retried) {
+              freezeIntermediate(run);
+              if (run) run.partial = '';
               return callProvider({ previous: answer || '', reason: reason },
                   null, compactLevel)
                 .then(function (second) {
@@ -6853,6 +7112,13 @@ body.mb-chat-modal-open{overflow:hidden}
   }
 
   function enableChat() {
+    if (!authHint()) { setChatAccess(null); syncChatGateUi(); return; }
+    verifyChatAccess().then(function (ok) {
+      if (!ok) { syncChatGateUi(); return; }
+      enableChatVerified();
+    });
+  }
+  function enableChatVerified() {
     try { localStorage.setItem(ENABLED_KEY, '1'); } catch (e) {}
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(function () {});
@@ -7003,6 +7269,15 @@ body.mb-chat-modal-open{overflow:hidden}
     syncMobileKeyboardViewport();
     if (floatOpen) {
       state.newAnswer = false; syncOrbState();
+      syncChatGateUi();
+      verifyChatAccess().then(function (ok) {
+        syncChatGateUi();
+        if (ok && els.optin && els.main &&
+            els.main.style.display === 'none' &&
+            els.optin.style.display === 'none') {
+          els.optin.style.display = 'block';
+        }
+      });
       autoGrowInput(); scrollMsgsBottom();
     }
     if (focus && floatOpen && els.input && els.formWrap &&
@@ -7435,6 +7710,22 @@ body.mb-chat-modal-open{overflow:hidden}
     optinBody.appendChild(optinRow);
     optin.appendChild(optinBody);
     chatInner.appendChild(optin);
+    /* Cong dang nhap guest (09:12): guest mo chatbot chi thay cong
+     * nay, khong composer/settings/session/provider. */
+    var gate = el('div', 'mb-chat-gate mb-consent');
+    gate.style.display = 'none';
+    var gateBody = el('div');
+    gateBody.appendChild(el('h2', null, 'Đăng nhập để dùng Hỏi Marubatsu'));
+    gateBody.appendChild(el('p', null,
+      'Chatbot chỉ dành cho tài khoản đã đăng nhập. ' +
+      'Đăng nhập xong mở lại Hỏi Marubatsu để hỏi từ vựng, ngữ pháp và kanji nhé.'));
+    var gateRow = el('div', 'row');
+    var loginLink = el('a', 'mb-btn primary', 'Đăng nhập');
+    loginLink.href = '/login?next=/chatbot';
+    gateRow.appendChild(loginLink);
+    gateBody.appendChild(gateRow);
+    gate.appendChild(gateBody);
+    chatInner.appendChild(gate);
     var main = el('div', 'mb-chat-main');
     main.style.display = 'none';
     var msgs = el('div', 'mb-chat-msgs');
@@ -7658,7 +7949,7 @@ body.mb-chat-modal-open{overflow:hidden}
     document.body.appendChild(bubble);
 
     els = { panel: panel, bubble: bubble, modalScrim: modalScrim,
-      optin: optin, main: main, msgs: msgs, scroll: scroll,
+      optin: optin, gate: gate, main: main, msgs: msgs, scroll: scroll,
       chatInner: chatInner, formWrap: formWrap, suggestions: suggestions, settingsBtn: settingsBtn,
       input: input, send: send, composerCount: composerCount,
       answerStatus: status, settings: settings, provider: provider, baseUrl: baseUrl,
