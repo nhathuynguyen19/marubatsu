@@ -4127,6 +4127,7 @@
     if (!suggestionsEnabled()) {
       els.suggestions.hidden = true;
       els.suggestions.setAttribute('aria-busy', 'false');
+      if (els.input) els.input.placeholder = presetSuggestions(Date.now())[0];
       return;
     }
     var items = sanitizeSuggestions(state.suggestions, []);
@@ -4135,15 +4136,86 @@
       state.suggestionSource || '');
     els.suggestions.setAttribute('aria-busy',
       state.suggestionLoading ? 'true' : 'false');
+    /* Chu tich 09:25 16/12: placeholder la mot suggestion chu
+     * nghieng tu hang phia tren (preset khi chua API, model khi
+     * co), dai cat dau ba cham bang CSS, khong tran input. */
+    if (els.input && items.length) {
+      /* Textarea khong ellipsis placeholder on dinh moi trinh
+       * duyet: cat theo be rong o nhap + dau ba cham, khong tran. */
+      var ph = items[0];
+      var room = els.input.clientWidth
+        ? Math.max(24, Math.min(90,
+            Math.floor((els.input.clientWidth - 28) / 9.5)))
+        : 48;
+      els.input.placeholder = ph.length > room
+        ? ph.slice(0, room - 1).trimEnd() + '…' : ph;
+    }
     if (state.suggestionLoading && !items.length) {
       els.suggestions.appendChild(el('span', 'mb-suggestions-loading',
         'Đang tạo…'));
       return;
     }
     if (!items.length) return;
+    /* Chu tich 09:28-09:29: toan bo suggestion mot hang keo
+     * ngang (chuot keo/tay vuot), nut nho ben phai qua goi y
+     * tiep, toi cuoi mui ten bien mat. */
+    var track = el('div', 'mb-suggestions-track');
+    var next = el('button', 'mb-suggestions-next', '›');
+    next.type = 'button';
+    next.setAttribute('aria-label', 'Xem gợi ý tiếp theo');
+    next.title = 'Gợi ý tiếp theo';
+    function updateSuggestionNext() {
+      var max = track.scrollWidth - track.clientWidth;
+      next.hidden = max <= 4 || track.scrollLeft >= max - 4;
+    }
+    next.addEventListener('click', function () {
+      var reduce = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: Math.max(160, track.clientWidth * 0.8),
+        behavior: reduce ? 'auto' : 'smooth' });
+    });
+    track.addEventListener('scroll', updateSuggestionNext,
+      { passive: true });
+    /* Keo chuot ngang; keo qua nguong thi nuot click de khong
+     * gui nham chip. Tay vuot dung scroll native pan-x. */
+    var drag = null;
+    track.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false };
+    });
+    track.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 6) {
+        drag.moved = true;
+        track.classList.add('is-dragging');
+      }
+      if (drag.moved) track.scrollLeft = drag.left - dx;
+    });
+    function endDrag() {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      track.classList.remove('is-dragging');
+      if (moved) {
+        track.dataset.suppressClick = '1';
+        window.setTimeout(function () {
+          delete track.dataset.suppressClick;
+        }, 0);
+      }
+    }
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('click', function (e) {
+      if (track.dataset.suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
     items.forEach(function (q) {
       var btn = el('button', 'mb-suggestion-chip', q);
       btn.type = 'button';
+      btn.title = q;
       btn.disabled = !!state.processing;
       btn.addEventListener('click', function () {
         if (state.processing || state.suggestionPressing) return;
@@ -4159,8 +4231,11 @@
           ask(q);
         }, 220);
       });
-      els.suggestions.appendChild(btn);
+      track.appendChild(btn);
     });
+    els.suggestions.appendChild(track);
+    els.suggestions.appendChild(next);
+    window.requestAnimationFrame(updateSuggestionNext);
   }
   function setSuggestions(items, source, session) {
     var clean = sanitizeSuggestions(items,
@@ -4544,15 +4619,16 @@
     var status = el('span', 'mb-copy-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-    var btn = el('button', 'mb-copy-markdown', '⧉ Copy Markdown');
+    var btn = el('button', 'mb-copy-markdown', '⧉');
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Copy Markdown câu trả lời cuối');
+    btn.title = 'Copy Markdown';
     btn.addEventListener('click', function () {
       var done = function (ok) {
-        btn.textContent = ok ? '✓ Đã copy' : '⧉ Copy Markdown';
-        status.textContent = ok ? 'Đã copy' : 'Chưa copy được';
+        btn.textContent = ok ? '✓' : '⧉';
+        status.textContent = ok ? 'Đã sao chép' : 'Chưa copy được';
         window.setTimeout(function () {
-          btn.textContent = '⧉ Copy Markdown';
+          btn.textContent = '⧉';
           status.textContent = '';
         }, 2000);
       };
@@ -5498,18 +5574,18 @@
 --mb-ink:#1A1D26;--mb-ink2:#454B5C;--mb-ink3:#6E7484;--mb-line:#DDE0E8;--mb-line2:#C3C8D6;
 --mb-accent:#2F4B7C;--mb-accent2:#243A61;--mb-on:#FFFFFF;--mb-soft:#EEF2F8;--mb-softline:#B9C6DC;
 --mb-bubble:#2F4B7C;--mb-bubble-hover:#243A61;--mb-dot:#7FA3D8;--mb-danger:#B3261E;--mb-danger-soft:#FBE9E7;
---mb-suggestion-border:#111111;--mb-shadow:0 24px 60px rgba(15,23,42,.28);--mb-radius:14px;color-scheme:light}
+--mb-shadow:0 24px 60px rgba(15,23,42,.28);--mb-radius:14px;color-scheme:light}
 .dark #mbChatPanel,.dark #mbChatBubble,.dark #mbChatModalScrim{
 --mb-bg:#0F0F0F;--mb-surface:#141414;--mb-surface2:#1C1C1E;--mb-surface3:#262626;
 --mb-ink:#F5F5F5;--mb-ink2:#D1D5DB;--mb-ink3:#9CA3AF;--mb-line:#2A2A2A;--mb-line2:#3A3A3A;
 --mb-accent:#8AA6D6;--mb-accent2:#B9C6DC;--mb-on:#101827;--mb-soft:#26344D;--mb-softline:#33415E;
 --mb-bubble:#2F4B7C;--mb-bubble-hover:#4A6FA5;--mb-dot:#B9C6DC;--mb-danger:#F08079;--mb-danger-soft:#3D2226;
---mb-suggestion-border:#E5E7EB;--mb-shadow:0 24px 60px rgba(0,0,0,.55);color-scheme:dark}
+--mb-shadow:0 24px 60px rgba(0,0,0,.55);color-scheme:dark}
 #mbChatPanel.mb-minimal,#mbChatBubble.mb-minimal{
 --mb-bg:#FAFAFA;--mb-surface:#FFFFFF;--mb-surface2:#F4F4F5;--mb-surface3:#E4E4E7;
 --mb-ink:#18181B;--mb-ink2:#3F3F46;--mb-ink3:#71717A;--mb-line:#E4E4E7;--mb-line2:#D4D4D8;
 --mb-accent:#3F3F46;--mb-accent2:#27272A;--mb-soft:#F4F4F5;--mb-softline:#D4D4D8;
---mb-bubble:#3F3F46;--mb-bubble-hover:#27272A;--mb-dot:#71717A;--mb-suggestion-border:#111111;--mb-shadow:0 4px 16px rgba(0,0,0,.08);--mb-radius:10px}
+--mb-bubble:#3F3F46;--mb-bubble-hover:#27272A;--mb-dot:#71717A;--mb-shadow:0 4px 16px rgba(0,0,0,.08);--mb-radius:10px}
 .dark #mbChatPanel.mb-minimal,.dark #mbChatBubble.mb-minimal{
 --mb-bg:#0F0F0F;--mb-surface:#141414;--mb-surface2:#1C1C1E;--mb-surface3:#262626;
 --mb-ink:#F5F5F5;--mb-ink2:#D1D5DB;--mb-ink3:#9CA3AF;--mb-line:#2A2A2A;--mb-line2:#3A3A3A;
@@ -5631,19 +5707,28 @@
 .mb-summary-box{display:none;margin-top:8px;max-width:640px;width:100%;background:var(--mb-surface);border:1px dashed var(--mb-line2);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mb-ink2);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;box-sizing:border-box}
 .mb-summary-box.open{display:block}
 .mb-composer-wrap{border-top:1px solid var(--mb-line);background:var(--mb-surface);padding:12px 16px;min-width:0;max-width:100%;box-sizing:border-box}
-.mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+.mb-suggestions{max-width:780px;margin:0 auto 10px;display:flex;align-items:center;gap:6px;min-width:0;position:relative}
+.mb-suggestions-track{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab;padding:2px 52px 2px 2px}
+.mb-suggestions-track::-webkit-scrollbar{display:none}
+.mb-suggestions-track.is-dragging{cursor:grabbing}
+#mbChatPanel .mb-suggestions-next{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;border:0;background:var(--mb-surface);color:var(--mb-ink2);font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:50%}
+#mbChatPanel .mb-suggestions-next[hidden]{display:none}
+#mbChatPanel .mb-suggestions-next:hover{color:var(--mb-ink);background:var(--mb-surface2)}
 .mb-suggestions[hidden]{display:none}
 .mb-suggestions-loading{font-size:11px;font-weight:600;color:var(--mb-ink3);margin-right:2px}
-#mbChatPanel .mb-suggestion-chip{appearance:none;display:inline-flex;align-items:center;min-height:28px;border:1px solid var(--mb-suggestion-border);background:var(--mb-surface);color:var(--mb-ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:11.5px;font-style:italic;line-height:1.25;text-align:left;cursor:pointer;max-width:100%;overflow-wrap:anywhere;transition:background-color .14s ease,transform .14s ease}
-@media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover:not(:disabled):not(.is-pressed){background:var(--mb-surface2)}}
-#mbChatPanel .mb-suggestion-chip:active:not(:disabled),#mbChatPanel .mb-suggestion-chip.is-pressed{background:var(--mb-surface3);transform:translateY(1px) scale(.985)}
+#mbChatPanel .mb-suggestion-chip{appearance:none;display:inline-block;align-items:center;min-height:28px;border:0;background:#E5E7EB;color:#374151;border-radius:10px;padding:3px 12px;font:inherit;font-size:11.5px;font-style:italic;line-height:1.25;text-align:left;cursor:pointer;flex:0 0 auto;max-width:min(85%,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .14s ease,transform .14s ease}
+.dark #mbChatPanel .mb-suggestion-chip{background:#2B2E33;color:#D1D5DB}
+@media(hover:hover){#mbChatPanel .mb-suggestion-chip:hover:not(:disabled):not(.is-pressed){background:#D1D5DB}.dark #mbChatPanel .mb-suggestion-chip:hover:not(:disabled):not(.is-pressed){background:#3A3E45}}
+#mbChatPanel .mb-suggestion-chip:active:not(:disabled),#mbChatPanel .mb-suggestion-chip.is-pressed{background:#C7CCD4;transform:translateY(1px) scale(.985)}
+.dark #mbChatPanel .mb-suggestion-chip:active:not(:disabled),.dark #mbChatPanel .mb-suggestion-chip.is-pressed{background:#454A52}
 #mbChatPanel .mb-suggestion-chip:focus-visible{outline:2px solid var(--mb-accent);outline-offset:2px}
 #mbChatPanel .mb-suggestion-chip:disabled{opacity:.55;cursor:default}
-@media(max-width:640px){.mb-suggestions{align-items:flex-start}#mbChatPanel .mb-suggestion-chip{flex:0 1 auto}}
+@media(max-width:640px){.mb-suggestions{align-items:center}}
 @media(prefers-reduced-motion:reduce){#mbChatPanel .mb-suggestion-chip{transition:none}#mbChatPanel .mb-suggestion-chip:active:not(:disabled),#mbChatPanel .mb-suggestion-chip.is-pressed{transform:none}}
 .mb-composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;min-width:0}
 .mb-composer textarea{flex:1;min-width:0;min-height:44px;font:inherit;font-size:14.5px;resize:none;overflow-y:hidden;max-height:120px;border:1px solid var(--mb-line2);border-radius:18px;padding:10px 14px;background:var(--mb-bg);color:var(--mb-ink)}
 .mb-composer textarea:focus{outline:2px solid var(--mb-accent);outline-offset:0;border-color:transparent}
+.mb-composer textarea::placeholder{font-style:italic;color:var(--mb-ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-send{width:44px;height:44px;min-height:44px;border-radius:50%;flex:none;background:var(--mb-bubble);color:#fff;border:1px solid var(--mb-bubble);display:flex;align-items:center;justify-content:center}
 .mb-send:hover{background:var(--mb-bubble-hover)}
 .mb-send.mb-stop{background:var(--mb-danger);border-color:var(--mb-danger)}
@@ -5856,8 +5941,8 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-intermediate{font-size:13px;line-height:1.5;color:var(--mb-ink3);padding:2px 8px 2px 32px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .mb-copy-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
 .mb-copy-status{font-size:12px;color:var(--mb-ink2)}
-#mbChatPanel .mb-copy-markdown{min-height:36px;padding:5px 12px;border:1px solid var(--mb-line2);border-radius:999px;background:var(--mb-surface);color:var(--mb-ink2);font-size:12.5px;font-weight:600}
-#mbChatPanel .mb-copy-markdown:hover{background:var(--mb-surface2);color:var(--mb-ink)}
+#mbChatPanel .mb-copy-markdown{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mb-ink2);font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#mbChatPanel .mb-copy-markdown:hover{background:transparent;color:var(--mb-ink)}
 .mb-chat-gate{width:100%}
 @media(prefers-reduced-motion:reduce){.mb-side-drop>summary::before{transition:none}}
 .mb-cite-wrap{position:relative;display:inline-flex;vertical-align:middle;margin:0 1px}
@@ -7739,7 +7824,7 @@ body.mb-chat-modal-open{overflow:hidden}
     input.rows = 1;
     /* Khong dat maxlength: dan dai phai giu nguyen trong o, vuot
      * gioi han that thi dem ky tu bao ro va chan gui (khong cat). */
-    input.placeholder = 'Hỏi từ, ngữ pháp, kanji, bài học…';
+    input.placeholder = presetSuggestions(Date.now())[0];
     input.setAttribute('aria-label', 'Câu hỏi');
     input.setAttribute('aria-describedby', 'mbChatComposerCount');
     var send = el('button', 'mb-send mb-send-btn');
