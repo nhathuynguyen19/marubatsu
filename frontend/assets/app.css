@@ -3498,3 +3498,59 @@ footer :where(a[href], button, input, select, textarea, summary, [tabindex]):foc
   min-height: 0;
 }
 /* ORIENTATION-END */
+/* FORCED-COLORS-START */
+/* Windows High Contrast (ra 16/12/2026): trinh duyet ep mau nen/chu
+   ve mau he thong va xoa box-shadow. O giay ke dong focus chi co
+   box-shadow + nen nhat (outline: none) nen focus vo hinh; cham
+   trang thai + doan thanh tien do chi co nen mau nen trang tren
+   trang; nut cham da chon/aria-pressed/aria-selected chi doi nen
+   mau; switch chatbot num trang + bong do nen mat num. Dung mau he
+   thong Highlight/HighlightText/CanvasText/ButtonText, giu mau ma
+   hoa du lieu bang forced-color-adjust: none. */
+@media (forced-colors: active) {
+  .paper-lines input:focus {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px;
+  }
+  .status-dot,
+  .bar-due,
+  .bar-waiting,
+  .bar-half,
+  .bar-known {
+    forced-color-adjust: none;
+  }
+  .status-dot {
+    border: 1px solid CanvasText;
+  }
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  .grade-btn.grade-selected,
+  .grade-btn.grade-half.grade-selected,
+  .grade-btn.grade-known.grade-selected,
+  .grade-btn.grade-again.grade-selected {
+    background-color: Highlight !important;
+    color: HighlightText !important;
+    border-color: Highlight !important;
+    /* <button> bi ep nen ButtonFace ke ca Highlight, outline moi
+       la dau hieu chon chac chan tren nut. */
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .mb-switch input {
+    border: 1px solid ButtonText !important;
+  }
+  .mb-switch input::after {
+    background: ButtonText !important;
+  }
+  .mb-switch input:checked {
+    background: Highlight !important;
+  }
+  .mb-switch input:checked::after {
+    background: HighlightText !important;
+  }
+}
+/* FORCED-COLORS-END */
