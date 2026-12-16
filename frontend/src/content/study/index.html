@@ -1025,7 +1025,7 @@
           <div id="cardCornerActions">
             <span id="statusDot" class="status-dot status-dot--none" role="img" aria-label="Chưa chấm" title="Chưa chấm"></span>
             <span id="sessionReviewTag" class="hidden"></span>
-            <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false" title="Nghe" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe</span></button>
+            <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc" aria-pressed="false" title="Nghe cách đọc" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe cách đọc</span></button>
             <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
           </div>
           <div class="word-form-row">
@@ -3509,9 +3509,9 @@
     if (lb) {
       lb.classList.toggle("is-playing", !!playing);
       lb.setAttribute("aria-pressed", playing ? "true" : "false");
-      lb.title = playing ? "Đang phát…" : "Nghe";
+      lb.title = playing ? "Đang phát…" : "Nghe cách đọc";
     }
-    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe";
+    if (ll) ll.textContent = playing ? "Đang phát…" : "Nghe cách đọc";
   }
   function stopSpeaking() {
     try { if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio.removeAttribute("src"); _ttsAudio.load(); } } catch (e) {}

@@ -51,7 +51,7 @@ def test_row_edit_button_name_follows_state():
     seg = ADD.split("function startEdit(row){")[1].split("spans.forEach")[0]
     assert "aria-label" in seg and "Lưu" in seg
     seg = ADD.split("function finishEdit(row){")[1].split("editingRow = null;")[0]
-    assert "aria-label" in seg and "Chỉnh sửa từ này" in seg
+    assert "aria-label" in seg and "Sửa từ này" in seg
 
 
 def test_bookshelf_and_chatbot_session_current_state():
