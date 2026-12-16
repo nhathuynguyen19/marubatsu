@@ -428,6 +428,7 @@
         pill: true, label: msg,
         onDismiss: function () {
           clearTimeout(t._timer);
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(t);
           t.classList.add('hidden');
         }
       });
@@ -435,7 +436,14 @@
       t.classList.remove('hidden');
     }
     clearTimeout(t._timer);
-    t._timer = setTimeout(function () { t.classList.add('hidden'); }, 4000);
+    /* Tam dung dem nguoc khi hover/focus vao toast (WCAG 2.2.1). */
+    if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+      window.MarubatsuNotify.autoHide(t, 4000, function () {
+        t.classList.add('hidden');
+      });
+    } else {
+      t._timer = setTimeout(function () { t.classList.add('hidden'); }, 4000);
+    }
   }
   function showPendingToast() {
     try {

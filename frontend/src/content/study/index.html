@@ -3859,6 +3859,7 @@
         pill: true, label: text,
         onDismiss: function () {
           if (copyToastTimer) clearTimeout(copyToastTimer);
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(t);
           t.classList.remove("show");
           t.classList.add("hidden");
         }
@@ -3866,7 +3867,13 @@
     }
     t.classList.add("show");
     if (copyToastTimer) clearTimeout(copyToastTimer);
-    copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+    if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+      window.MarubatsuNotify.autoHide(t, 1600, function () {
+        t.classList.remove("show");
+      });
+    } else {
+      copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+    }
   }
   function copyTextFallback(text) {
     var ta = document.createElement("textarea");
@@ -6350,8 +6357,15 @@
       loadNoticePriority = prio;
       loadNoticeKind = kind;
       if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
+      if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(n.box);
       if (loadNoticeKind === "background") {
-        loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
+        if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+          window.MarubatsuNotify.autoHide(n.box, 4000, function () {
+            hideLoadNotice();
+          });
+        } else {
+          loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
+        }
       }
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
@@ -6371,6 +6385,9 @@
   function hideLoadNotice() {
     loadNoticePriority = 0; loadNoticeKind = "";
     if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
+    if (window.MarubatsuNotify && loadNoticeEls) {
+      window.MarubatsuNotify.cancelAutoHide(loadNoticeEls.box);
+    }
     if (!loadNoticeEls) return;
     loadNoticeEls.box.classList.add("hidden");
     loadNoticeEls.box.style.display = "none";

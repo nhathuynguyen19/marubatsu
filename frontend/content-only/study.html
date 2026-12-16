@@ -1158,7 +1158,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.7a40a5bf05f6.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.a4aed237b856.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -2423,7 +2423,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.acd8dcabe7c6.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.ad296776fbb5.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -3914,6 +3914,7 @@
         pill: true, label: text,
         onDismiss: function () {
           if (copyToastTimer) clearTimeout(copyToastTimer);
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(t);
           t.classList.remove("show");
           t.classList.add("hidden");
         }
@@ -3921,7 +3922,13 @@
     }
     t.classList.add("show");
     if (copyToastTimer) clearTimeout(copyToastTimer);
-    copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+    if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+      window.MarubatsuNotify.autoHide(t, 1600, function () {
+        t.classList.remove("show");
+      });
+    } else {
+      copyToastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+    }
   }
   function copyTextFallback(text) {
     var ta = document.createElement("textarea");
@@ -6405,8 +6412,15 @@
       loadNoticePriority = prio;
       loadNoticeKind = kind;
       if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
+      if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(n.box);
       if (loadNoticeKind === "background") {
-        loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
+        if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+          window.MarubatsuNotify.autoHide(n.box, 4000, function () {
+            hideLoadNotice();
+          });
+        } else {
+          loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
+        }
       }
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
@@ -6426,6 +6440,9 @@
   function hideLoadNotice() {
     loadNoticePriority = 0; loadNoticeKind = "";
     if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
+    if (window.MarubatsuNotify && loadNoticeEls) {
+      window.MarubatsuNotify.cancelAutoHide(loadNoticeEls.box);
+    }
     if (!loadNoticeEls) return;
     loadNoticeEls.box.classList.add("hidden");
     loadNoticeEls.box.style.display = "none";
@@ -7693,7 +7710,7 @@
 </script>
 <script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
 <script src="assets/beginner-guide.d06f8ec9ec38.js" defer></script>
-<script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
-<script src="assets/sync-modal.acd8dcabe7c6.js" defer></script>
+<script src="assets/kanji-modal.a4aed237b856.js" defer></script>
+<script src="assets/sync-modal.ad296776fbb5.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 </div>

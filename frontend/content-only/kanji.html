@@ -87,7 +87,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.7a40a5bf05f6.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.a4aed237b856.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -123,7 +123,7 @@
   </div>
 </div>
 <script src="assets/search.6e4edc983b38.js" defer></script>
-<script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
+<script src="assets/kanji-modal.a4aed237b856.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 <script>
 (function(){
@@ -637,7 +637,7 @@
   searchInput.addEventListener('input', function () { currentPage = 1; render(); });
   if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
-   * (partials/kanji-modal.html + assets/kanji-modal.7a40a5bf05f6.js). Trang Kanji
+   * (partials/kanji-modal.html + assets/kanji-modal.a4aed237b856.js). Trang Kanji
    * chi truyen du lieu san + ngu canh khoa/bai, khong siblings. ---- */
   function openModal(k, rowEl) {
     var meta = (k.course ? k.course : '') + (k.lessonName ? (k.course ? ' · ' : '') + k.lessonName : '');

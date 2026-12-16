@@ -303,7 +303,7 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.7a40a5bf05f6.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.a4aed237b856.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
@@ -1015,6 +1015,7 @@
         pill: true, label: 'đã sao chép',
         onDismiss: function () {
           clearTimeout(copyToastTimer);
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(toast);
           toast.classList.add('hidden');
         }
       });
@@ -1022,7 +1023,13 @@
       toast.classList.remove('hidden');
     }
     clearTimeout(copyToastTimer);
-    copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
+    if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+      window.MarubatsuNotify.autoHide(toast, 1400, function () {
+        toast.classList.add('hidden');
+      });
+    } else {
+      copyToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 1400);
+    }
   }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('.copy-btn') : null;
@@ -2236,6 +2243,6 @@
 })();
 </script>
 
-<script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
+<script src="assets/kanji-modal.a4aed237b856.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 </div>
