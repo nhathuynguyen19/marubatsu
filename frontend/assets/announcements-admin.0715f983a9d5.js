@@ -276,23 +276,23 @@
       var actions = '';
       if (canEdit(it)) {
         actions += '<button class="mgr-btn" type="button" data-ann-action="edit" data-id="' +
-          esc(it.id) + '">Sửa</button>';
+          esc(it.id) + '" aria-label="Sửa: thông báo ' + esc(it.title || '') + '">Sửa</button>';
       }
       actions += '<button class="mgr-btn" type="button" data-ann-action="preview" data-id="' +
-        esc(it.id) + '">Xem trước</button>';
+        esc(it.id) + '" aria-label="Xem trước: thông báo ' + esc(it.title || '') + '">Xem trước</button>';
       if (isAdmin && it.status === 'draft') {
         actions += '<button class="mgr-btn mgr-btn-primary" type="button" data-ann-action="publish" data-id="' +
-          esc(it.id) + '">Duyệt đăng</button>' +
+          esc(it.id) + '" aria-label="Duyệt đăng: thông báo ' + esc(it.title || '') + '">Duyệt đăng</button>' +
           '<button class="mgr-btn mgr-btn-danger" type="button" data-ann-action="discard" data-id="' +
-          esc(it.id) + '">Bỏ nháp</button>';
+          esc(it.id) + '" aria-label="Bỏ nháp: thông báo ' + esc(it.title || '') + '">Bỏ nháp</button>';
       }
       if (isAdmin && it.status === 'published') {
         actions += '<button class="mgr-btn mgr-btn-danger" type="button" data-ann-action="hide" data-id="' +
-          esc(it.id) + '">Ẩn</button>';
+          esc(it.id) + '" aria-label="Ẩn: thông báo ' + esc(it.title || '') + '">Ẩn</button>';
       }
       if (isAdmin && it.status === 'hidden') {
         actions += '<button class="mgr-btn mgr-btn-primary" type="button" data-ann-action="restore" data-id="' +
-          esc(it.id) + '">Khôi phục</button>';
+          esc(it.id) + '" aria-label="Khôi phục: thông báo ' + esc(it.title || '') + '">Khôi phục</button>';
       }
       return '<article class="mgr-item">' +
         '<p style="margin:0 0 6px"><span class="ann-chip ' + esc(it.category) + '">' +
