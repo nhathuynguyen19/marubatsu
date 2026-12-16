@@ -58,6 +58,7 @@ from app.services.catalog import CatalogService, DefaultCatalogService
 from app.services.catalog_cache import CatalogCache
 from app.services.errors import (
     AccountLockedError,
+    ConflictError,
     AuthenticationError,
     EmailTakenError,
     UsernameCooldownError,
@@ -156,6 +157,7 @@ logger = logging.getLogger("app.auth")
 _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     NotFoundError: (404, ErrorCode.NOT_FOUND),
     ForbiddenError: (403, ErrorCode.FORBIDDEN),
+    ConflictError: (409, ErrorCode.CONFLICT),
     ValidationError: (422, ErrorCode.VALIDATION_ERROR),
     EmailTakenError: (422, ErrorCode.EMAIL_TAKEN),
     UsernameTakenError: (409, ErrorCode.USERNAME_TAKEN),
@@ -189,10 +191,12 @@ async def service_error_handler(request, exc: ServiceError):
     if reason in CLIENT_REASON_CODES:
         code = ErrorCode(reason)
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    content = {"code": code, "message": str(exc)}
+    due_at = getattr(exc, "due_at", None)
+    if due_at is not None:
+        content["due_at"] = due_at.isoformat()
     return JSONResponse(
-        status_code=status,
-        content={"code": code, "message": str(exc)},
-        headers=headers,
+        status_code=status, content=content, headers=headers,
     )
 
 

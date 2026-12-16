@@ -33,6 +33,20 @@ def sanitize_summary(summary: dict | None) -> dict:
     return out
 
 
+def add_audit_in_tx(session: AsyncSession, *, actor_id, action: str,
+                    target_type: str, target_id=None,
+                    summary: dict | None = None,
+                    ip: str | None = None) -> None:
+    """Audit cung transaction mutation: caller commit/rollback chung."""
+    session.add(AdminAuditLog(
+        actor_id=actor_id, action=action[:80],
+        target_type=target_type[:50],
+        target_id=str(target_id)[:255] if target_id is not None else None,
+        summary=sanitize_summary(summary),
+        ip=(ip or "")[:64] or None,
+    ))
+
+
 async def record_audit(session: AsyncSession, *, actor_id, action: str,
                        target_type: str, target_id=None,
                        summary: dict | None = None, ip: str | None = None) -> None:

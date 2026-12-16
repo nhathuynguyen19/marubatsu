@@ -20,6 +20,8 @@ from app.models import User
 from app.schemas import (
     GradeCustomWordIn,
     GradeHistoryOut,
+    GradeRollbackIn,
+    GradeRollbackOut,
     GradeWordIn,
     LearningProgressOut,
     SaveStateIn,
@@ -71,6 +73,22 @@ async def grade_custom_word(
         client_event_id=body.client_event_id,
         source=body.source,
     )
+
+
+@router.post("/grade-rollback", response_model=GradeRollbackOut)
+async def rollback_grade(
+    body: GradeRollbackIn,
+    user: User = Depends(get_current_user),
+    service: GradingService = Depends(get_grading_service),
+):
+    """Huy lan cham moi nhat; progress null = ve chua cham."""
+    row = await service.rollback_grade(
+        user_id=user.id, word_id=body.word_id,
+        custom_word_id=body.custom_word_id,
+        expected_client_event_id=body.expected_client_event_id,
+        rollback_event_id=body.rollback_event_id,
+    )
+    return {"progress": row}
 
 
 @router.get(

@@ -31,6 +31,9 @@ class ErrorCode(StrEnum):
     WORD_NOT_FOUND = "word_not_found"
     WORD_DUPLICATE_KHO = "word_duplicate_kho"
     WORD_NOT_OWNER = "word_not_owner"
+    CONFLICT = "conflict"
+    GRADE_BEFORE_DUE = "grade_before_due"
+    GRADE_ROLLBACK_CONFLICT = "grade_rollback_conflict"
 
 
 ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -57,6 +60,9 @@ ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.WORD_NOT_FOUND: "Không tìm thấy từ.",
     ErrorCode.WORD_DUPLICATE_KHO: "Từ đã có trong Kho.",
     ErrorCode.WORD_NOT_OWNER: "Không phải chủ sở hữu từ này.",
+    ErrorCode.CONFLICT: "Dữ liệu đã thay đổi — tải lại rồi thử lại.",
+    ErrorCode.GRADE_BEFORE_DUE: "Chưa đến hạn ôn — chưa chấm lại được.",
+    ErrorCode.GRADE_ROLLBACK_CONFLICT: "Từ này đã được chấm ở máy khác — đã tải trạng thái mới nhất.",
 }
 
 # Reason nghiep vu duoc nang thanh code cho client (words service).
@@ -69,5 +75,8 @@ CLIENT_REASON_CODES: frozenset[str] = frozenset(
         ErrorCode.WORD_NOT_FOUND,
         ErrorCode.WORD_DUPLICATE_KHO,
         ErrorCode.WORD_NOT_OWNER,
+        ErrorCode.CONFLICT,
+        ErrorCode.GRADE_BEFORE_DUE,
+        ErrorCode.GRADE_ROLLBACK_CONFLICT,
     }
 )
