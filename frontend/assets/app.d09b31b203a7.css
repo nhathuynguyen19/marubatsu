@@ -3459,3 +3459,30 @@ a[href^="mailto:"] {
   overflow-wrap: anywhere;
 }
 /* RESIZE-TEXT-END */
+
+/* FOCUS-NOT-OBSCURED-START */
+/* WCAG 2.4.11 (ra 16/12/2026): phan tu da nam trong viewport nhung
+   duoi header sticky/tabbar/bong bong chatbot thi trinh duyet khong
+   cuon them khi Tab toi, focus bi che toan bo (link ghi cong footer
+   mobile duoi tabbar). scroll-margin khi focus-visible buoc trinh
+   duyet cuon du khoang trong: header 64 -> 80; bong bong tablet/
+   desktop bottom 24 + cao 48 -> 88; mobile bong bong tren tabbar
+   toi ~130 tu mep duoi -> 144 + safe-area. Chi main/footer, khong
+   dung header/sidebar/tabbar; dialog cuon noi bo rieng nen reset. */
+main :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible,
+footer :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-top: 80px;
+  scroll-margin-bottom: 88px;
+}
+@media (max-width: 767px) {
+  main :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible,
+  footer :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+    scroll-margin-bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+}
+[role="dialog"] :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible,
+[role="alertdialog"] :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-top: 0;
+  scroll-margin-bottom: 0;
+}
+/* FOCUS-NOT-OBSCURED-END */
