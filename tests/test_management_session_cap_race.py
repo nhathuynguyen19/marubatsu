@@ -21,6 +21,7 @@ from __future__ import annotations
 import uuid
 from types import SimpleNamespace
 
+from app.models import User
 from app.services.manager_security import ManagerSecurityService
 from tests.world import run
 
@@ -28,17 +29,22 @@ from tests.world import run
 def _user():
     return SimpleNamespace(
         id=uuid.uuid4(), role="manager", username="qa-gia",
-        is_deleted=False)
+        is_deleted=False, is_activated=True)
 
 
 class FakeSession:
-    def __init__(self, *, stale_id=None):
+    def __init__(self, *, stale_id=None, user=None):
         self.stale_id = stale_id
+        self.user = user
         self.locked = False
         self.lock_keys = []
         self.added = []
         self.updates = []
         self.info = {}
+
+    async def get(self, model, _key, **_kw):
+        # Khóa dòng user trước khi mở phiên (race thu hồi quyền).
+        return self.user if model is User else None
 
     async def scalars(self, _stmt):
         # Chưa khóa theo user: bản chụp cũ chưa thấy phiên người
@@ -66,7 +72,7 @@ class FakeSession:
 def test_parallel_open_loser_evicts_oldest_over_cap():
     user = _user()
     stale_id = uuid.uuid4()
-    session = FakeSession(stale_id=stale_id)
+    session = FakeSession(stale_id=stale_id, user=user)
     service = ManagerSecurityService(session)
 
     raw, row = run(service._open_session(user, via_trusted=True))
@@ -82,7 +88,7 @@ def test_parallel_open_loser_evicts_oldest_over_cap():
 
 def test_open_session_under_cap_no_eviction():
     user = _user()
-    session = FakeSession(stale_id=None)
+    session = FakeSession(stale_id=None, user=user)
     service = ManagerSecurityService(session)
 
     raw, row = run(service._open_session(user, via_trusted=False))

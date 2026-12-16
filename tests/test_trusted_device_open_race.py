@@ -26,6 +26,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.models import User
 from app.services.errors import StepUpRequiredError
 from app.services.manager_security import ManagerSecurityService
 from tests.world import run
@@ -41,7 +42,7 @@ def _digest(raw: str) -> str:
 def _user():
     return SimpleNamespace(
         id=uuid.uuid4(), role="manager", username="qa-gia",
-        is_deleted=False)
+        is_deleted=False, is_activated=True)
 
 
 def _device(user, **over):
@@ -59,7 +60,9 @@ class FakeSession:
     """scalar: đọc thường = bản chụp cũ; FOR UPDATE = sau thắng."""
 
     def __init__(self, *, current_stale=None, current_locked=None,
-                 previous_stale=None, previous_locked=None):
+                 previous_stale=None, previous_locked=None,
+                 user=None):
+        self.user = user
         self.current_stale = current_stale
         self.current_locked = current_locked
         self.previous_stale = previous_stale
@@ -69,6 +72,10 @@ class FakeSession:
         self.commits = 0
         self.executes = 0
         self.info = {}
+
+    async def get(self, model, _key, **_kw):
+        # Khóa dòng user trước device (race thu hồi quyền).
+        return self.user if model is User else None
 
     async def scalar(self, stmt):
         locked = getattr(stmt, "_for_update_arg", None) is not None
@@ -118,7 +125,7 @@ def test_trusted_open_race_loser_retries_not_second_session():
         previous_valid_until=NOW + timedelta(seconds=30))
     session = FakeSession(
         current_stale=stale, current_locked=None,
-        previous_stale=winner, previous_locked=winner)
+        previous_stale=winner, previous_locked=winner, user=user)
     svc = ManagerSecurityService(session)
     with pytest.raises(StepUpRequiredError):
         run(svc.open_via_trusted(user, RAW))
@@ -146,7 +153,7 @@ def test_trusted_reuse_race_loser_no_double_revoke():
         revoked_at=NOW, revoke_reason="trusted_token_reuse")
     session = FakeSession(
         current_stale=None, current_locked=None,
-        previous_stale=stale, previous_locked=winner)
+        previous_stale=stale, previous_locked=winner, user=user)
     svc = ManagerSecurityService(session)
     with pytest.raises(StepUpRequiredError):
         run(svc.open_via_trusted(user, RAW))
@@ -162,7 +169,7 @@ def test_trusted_open_normal_still_rotates_and_opens():
     user = _user()
     device = _device(user)
     session = FakeSession(
-        current_stale=device, current_locked=device)
+        current_stale=device, current_locked=device, user=user)
     svc = ManagerSecurityService(session)
     result = run(svc.open_via_trusted(user, RAW))
     assert result["session_token"]

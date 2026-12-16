@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.models import User
 from app.services.errors import ValidationError
 from app.services.manager_security import (
     ManagerSecurityService, encrypt_secret, totp_code)
@@ -33,7 +34,7 @@ SECRET = b"x" * 20
 def _user():
     return SimpleNamespace(
         id=uuid.uuid4(), role="manager", username="qa-gia",
-        is_deleted=False)
+        is_deleted=False, is_activated=True)
 
 
 def _cred(user, **over):
@@ -49,7 +50,8 @@ def _cred(user, **over):
 class FakeSession:
     """Đọc thường = bản chụp cũ; đọc có khóa = sau người thắng."""
 
-    def __init__(self, stale, locked, recovery_row=None):
+    def __init__(self, stale, locked, recovery_row=None, user=None):
+        self.user = user
         self.stale = stale
         self.locked = locked
         self.recovery_row = recovery_row
@@ -58,7 +60,10 @@ class FakeSession:
         self.commits = 0
         self.info = {}
 
-    async def get(self, _model, _key, **kw):
+    async def get(self, model, _key, **kw):
+        if model is User:
+            # Khóa dòng user trước khi mở phiên (race thu hồi).
+            return self.user
         if kw.get("with_for_update"):
             self.locked_reads += 1
             return self.locked
@@ -154,7 +159,7 @@ def test_step_up_normal_still_works():
     step = int(time.time()) // 30
     code = totp_code(SECRET, step)
     locked = _cred(user)
-    session = FakeSession(stale=locked, locked=locked)
+    session = FakeSession(stale=locked, locked=locked, user=user)
     svc = ManagerSecurityService(session)
     out = run(svc.step_up(user, code))
     assert out["session_token"]

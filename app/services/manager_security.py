@@ -470,8 +470,37 @@ class ManagerSecurityService:
         await self._register_failure(user, cred)
         raise ValidationError("Mã 2FA không đúng.")
 
+    async def _lock_user_row(self, user_id: UUID) -> User:
+        """Khóa dòng user + nạp trạng thái người thắng đã commit.
+
+        Mọi đường thu hồi (thu hồi/hạ vai, khóa/xóa tài khoản,
+        đăng xuất mọi máy, đổi/đặt lại mật khẩu) khóa dòng user
+        rồi mới revoke_management_access cập nhật theo user.
+        Mở phiên không khóa dòng này thì phiên/máy tin cậy vừa
+        chèn chưa commit không bị lượt thu hồi song song nhìn
+        thấy, sống sót qua thu hồi và hồi sinh khi cấp lại
+        Manager (role_snapshot/role_at_grant khớp lại).
+        """
+        row = await self.session.get(
+            User, user_id,
+            with_for_update=True, populate_existing=True)
+        if (
+            row is None or row.is_deleted
+            or row.is_activated is False
+            or row.role not in ("manager", "admin")
+        ):
+            raise StepUpRequiredError()
+        return row
+
     async def _open_session(self, user: User, *,
                             via_trusted: bool) -> tuple[str, ManagementSession]:
+        # Race thu hồi quyền: khóa dòng user + kiểm lại vai trên
+        # trạng thái người thắng trước khi chèn phiên; lượt thu
+        # hồi sau phải chờ phiên commit rồi thu hồi cả phiên
+        # vừa mở như đường tuần tự. Step-up giữ khóa credential
+        # trước khóa user, máy tin cậy khóa user trước device —
+        # không đường ngược với thu hồi vai (user -> device).
+        fresh = await self._lock_user_row(user.id)
         # Race trần phiên: step-up được tuần tự hóa bởi khóa
         # credential nhưng mở qua hai máy tin cậy khác nhau (mỗi
         # lượt chỉ khóa dòng device của mình) hoặc step-up chạy
@@ -487,7 +516,7 @@ class ManagerSecurityService:
         now = _now()
         row = ManagementSession(
             user_id=user.id, token_hash=_token_hash(raw),
-            role_snapshot=user.role,
+            role_snapshot=fresh.role,
             last_step_up_at=None if via_trusted else now,
             via_trusted_device=via_trusted,
             created_at=now, last_activity_at=now,
@@ -566,6 +595,10 @@ class ManagerSecurityService:
         if not trusted_raw:
             raise StepUpRequiredError()
         digest = _token_hash(trusted_raw)
+        # Race thu hồi quyền: khóa dòng user trước device (thứ
+        # tự khớp thu hồi vai user -> device, tránh deadlock) +
+        # kiểm lại vai người thắng trước khi xoay token/mở phiên.
+        fresh = await self._lock_user_row(user.id)
         # Race mở phiên máy tin cậy: khóa dòng + nạp trạng thái
         # người thắng đã commit trước khi kiểm/xoay token dùng-
         # một-lần. Hai lượt song song cùng token: lượt thua chờ
@@ -619,8 +652,7 @@ class ManagerSecurityService:
             raise StepUpRequiredError()
         if (
             device.user_id != user.id or device.revoked_at is not None
-            or device.role_at_grant != user.role
-            or user.role not in ("manager", "admin")
+            or device.role_at_grant != fresh.role
         ):
             raise StepUpRequiredError()
         # Xoay token mỗi lần dùng hợp lệ.
@@ -829,6 +861,14 @@ class ManagerSecurityService:
         ))
         cred = await self._credential(
             target_id, create=True, for_update=True)
+        # Race mở phiên máy tin cậy: đường đó khóa dòng user
+        # trước khi chèn phiên, reset không khóa dòng này thì
+        # phiên vừa chèn chưa commit sống sót qua lượt thu hồi
+        # dưới. Khóa sau credential (thứ tự credential -> user
+        # như step-up), không đường ngược.
+        await self.session.get(
+            User, target_id,
+            with_for_update=True, populate_existing=True)
         cred.secret_ciphertext = None
         cred.pending_ciphertext = None
         cred.pending_expires_at = None
