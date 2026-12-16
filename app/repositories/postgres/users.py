@@ -301,6 +301,25 @@ class PostgresCustomWordRepository(
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def list_by_pair(
+        self,
+        written_form: str,
+        reading: str,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[CustomWord]:
+        stmt = (
+            select(CustomWord)
+            .where(CustomWord.written_form == written_form)
+            .where(CustomWord.reading == reading)
+            .where(*self._visibility_filters())
+            .order_by(*self._pk_order())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
 
 class PostgresRefreshTokenRepository(
     PostgresEntityRepository[RefreshToken], RefreshTokenRepository
@@ -549,6 +568,24 @@ class PostgresUserStudyStateRepository(
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def count_word_refs(
+        self, word_id: UUID
+    ) -> tuple[int, int]:
+        current = await self._session.scalar(
+            select(func.count())
+            .select_from(UserStudyState)
+            .where(UserStudyState.current_word_id == word_id)
+        )
+        checkpoint = await self._session.scalar(
+            select(func.count())
+            .select_from(UserStudyState)
+            .where(
+                UserStudyState.checkpoint["id"].astext
+                == str(word_id)
+            )
+        )
+        return int(current or 0), int(checkpoint or 0)
 
     async def upsert(self, state: UserStudyState) -> UserStudyState:
         """Có rồi thì cập nhật toàn bộ trường, chưa có thì thêm."""

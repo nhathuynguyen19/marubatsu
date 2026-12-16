@@ -17,7 +17,13 @@ from pydantic import BeforeValidator
 
 from app.heavy_queue import heavy_api_slot
 from app.http_etag import if_none_match_matches
-from app.rate_limit import CATALOG_DELTA_LIMIT, CATALOG_FULL_LIMIT, limiter
+from app.rate_limit import (
+    CATALOG_DELTA_LIMIT,
+    CATALOG_FULL_LIMIT,
+    KHO_WRITE_LIMIT,
+    _sync_user_key,
+    limiter,
+)
 from app.schemas import (
     CatalogDeltaOut,
     FoundationListOut,
@@ -426,7 +432,9 @@ async def save_grammar_tab(
 @router.post(
     "/kho/grammar", response_model=GrammarPointOut, status_code=201
 )
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def create_grammar_point(
+    request: Request,
     body: GrammarPointIn,
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),
@@ -434,6 +442,8 @@ async def create_grammar_point(
 ):
     """Admin tạo điểm ngữ pháp — course_id đồng bộ từ lesson_id."""
     row = await catalog.create_grammar_point(**body.model_dump())
+    if getattr(row, "_kho_noop", False):
+        return row
     await catalog.sync_cache_after_write()
     await record_audit(session, actor_id=claims.user_id, action='grammar.create', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None)})
     return row
@@ -443,7 +453,9 @@ async def create_grammar_point(
     "/kho/grammar/{grammar_point_id}",
     response_model=GrammarPointOut,
 )
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def update_grammar_point(
+    request: Request,
     grammar_point_id: Annotated[str, Path(max_length=38)],
     body: GrammarPointPatch,
     claims: AccessClaims = Depends(require_admin),
@@ -454,6 +466,8 @@ async def update_grammar_point(
     row = await catalog.update_grammar_point(
         grammar_point_id, **body.model_dump(exclude_unset=True)
     )
+    if getattr(row, "_kho_noop", False):
+        return row
     await catalog.sync_cache_after_write()
     await record_audit(session, actor_id=claims.user_id, action='grammar.update', target_type='grammar_point', target_id=row.id, summary={'title': getattr(row,'title',None), 'fields': sorted(body.model_dump(exclude_unset=True).keys())})
     return row
@@ -463,7 +477,9 @@ async def update_grammar_point(
     "/kho/grammar/{grammar_point_id}",
     response_model=GrammarPointOut,
 )
+@limiter.limit(KHO_WRITE_LIMIT, key_func=_sync_user_key)
 async def delete_grammar_point(
+    request: Request,
     grammar_point_id: Annotated[str, Path(max_length=38)],
     claims: AccessClaims = Depends(require_admin),
     catalog: CatalogService = Depends(get_catalog_service),

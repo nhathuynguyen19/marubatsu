@@ -848,18 +848,29 @@ class DefaultWordService(ServiceBase):
                 ),
                 reason="word_duplicate_kho",
             )
-        word.written_form = written_form
-        word.reading = reading
-        word.meaning = meaning
-        now = datetime.now(timezone.utc)
-        if word.edited_at is not None and now <= word.edited_at:
-            from datetime import timedelta
+        # Audit đợt 7: sửa cùng bộ ba là no-op về edited_at/delta
+        # churn; vẫn chạy convert-matching Đ18 (đường sửa chữa
+        # custom trùng cặp mới xuất hiện), router chỉ bỏ qua tái
+        # kiểm cache khi convert cũng không tạo occurrence nào.
+        unchanged = (
+            word.written_form == written_form
+            and word.reading == reading
+            and word.meaning == meaning
+        )
+        if not unchanged:
+            word.written_form = written_form
+            word.reading = reading
+            word.meaning = meaning
+            now = datetime.now(timezone.utc)
+            if word.edited_at is not None and now <= word.edited_at:
+                from datetime import timedelta
 
-            now = word.edited_at + timedelta(milliseconds=1)
-        word.edited_at = now
-        await self._words.update(word)
+                now = word.edited_at + timedelta(milliseconds=1)
+            word.edited_at = now
+            await self._words.update(word)
         # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành link ngay.
-        await self._convert_matching(word)
+        converted = await self._convert_matching(word)
+        word._kho_noop = unchanged and not converted
         return word
 
     # -- Xóa mềm / khôi phục / xóa hẳn từ gốc --------------------------
@@ -874,6 +885,7 @@ class DefaultWordService(ServiceBase):
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
         # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
+        word._kho_noop = False
         word.edited_at = datetime.now(timezone.utc)
         await self._words.delete(word)  # Đ22: xóa mềm, KHÔNG bầu cử.
         return word
@@ -891,20 +903,26 @@ class DefaultWordService(ServiceBase):
         # written_form thì chặn + chọn bản, không tạo hai bản hiện
         # trùng mặt chữ (trừ nhóm đa reading cũ đã hiện sẵn cả hai:
         # lúc đó word đang hiện, restore là no-op giữ nguyên).
-        if word.is_deleted:
-            others = [
-                r
-                for r in await self._words.list_by_written_form(
-                    word.written_form, offset=0, limit=500
-                )
-                if r.id != word.id
-            ]
-            if others:
-                raise ValidationError(
-                    "Mặt chữ này đã có từ Kho đang hiện — hãy gộp/"
-                    "xóa bản hiện trước khi khôi phục bản cũ.",
-                    reason="word_restore_conflict",
-                )
+        if not word.is_deleted:
+            # Audit đợt 7: restore từ đang hiện là no-op thật như
+            # comment ma trận quan hệ — không bump edited_at, không
+            # tính lại bài gốc, không quét convert-matching.
+            word._kho_noop = True
+            return word
+        word._kho_noop = False
+        others = [
+            r
+            for r in await self._words.list_by_written_form(
+                word.written_form, offset=0, limit=500
+            )
+            if r.id != word.id
+        ]
+        if others:
+            raise ValidationError(
+                "Mặt chữ này đã có từ Kho đang hiện — hãy gộp/"
+                "xóa bản hiện trước khi khôi phục bản cũ.",
+                reason="word_restore_conflict",
+            )
         word.edited_at = datetime.now(timezone.utc)
         await self._words.restore(word)  # Trở lại đúng như cũ (Đ22).
         # Khôi phục mới tính lại bài gốc theo occurrence sớm nhất
@@ -940,8 +958,10 @@ class DefaultWordService(ServiceBase):
                 include_inactive=True,
             )
         )
-        states = await self._all_pages(
-            lambda o, l: self._study_states.list(offset=o, limit=l)
+        # Audit đợt 7: đếm state trỏ tới từ bằng query thay quét
+        # toàn bộ study_states của mọi user mỗi lần xem/xóa hẳn.
+        state_refs, checkpoint_refs = (
+            await self._study_states.count_word_refs(word.id)
         )
         progress = await self._all_pages(
             lambda o, l: self._progress.list_by_word(
@@ -966,20 +986,12 @@ class DefaultWordService(ServiceBase):
                 word.id, offset=o, limit=l
             )
         )
-        wid = str(word.id)
         return HardDeleteWordImpact(
             word_id=word.id,
             written_form=word.written_form,
             custom_links=len(custom),
-            study_states=sum(
-                1 for st in states if st.current_word_id == word.id
-            ),
-            checkpoint_states=sum(
-                1
-                for st in states
-                if isinstance(st.checkpoint, dict)
-                and str(st.checkpoint.get("id")) == wid
-            ),
+            study_states=state_refs,
+            checkpoint_states=checkpoint_refs,
             word_kanji=len(kanji),
             word_characters=len(characters),
             occurrences=len(occurrences),
@@ -1295,24 +1307,26 @@ class DefaultWordService(ServiceBase):
     async def _convert_matching(
         self, kho_word: Word
     ) -> list[CustomWordResult]:
-        """Quét mọi từ tự tạo trùng cặp với từ Kho rồi chuyển thành link.
+        """Chuyển mọi từ tự tạo trùng cặp với từ Kho thành link.
         Thu thập đủ danh sách trước rồi mới đổi (tránh lệch phân trang
-        khi xóa dòng giữa chừng)."""
+        khi xóa dòng giữa chừng). Audit đợt 7: query theo cặp thay
+        quét toàn bộ custom_words của mọi user mỗi lần sửa/khôi
+        phục/convert từ Kho."""
         matches: list[CustomWord] = []
         offset = 0
         while True:
-            page = await self._custom_words.list(
-                offset=offset, limit=500
+            page = await self._custom_words.list_by_pair(
+                kho_word.written_form,
+                kho_word.reading,
+                offset=offset,
+                limit=500,
             )
             if not page:
                 break
-            for row in page:
-                if (
-                    row.written_form == kho_word.written_form
-                    and row.reading == kho_word.reading
-                ):
-                    matches.append(row)
+            matches.extend(page)
             offset += len(page)
+            if len(page) < 500:
+                break
         results: list[CustomWordResult] = []
         for custom in matches:
             occ = await self._convert_custom_to_link(
