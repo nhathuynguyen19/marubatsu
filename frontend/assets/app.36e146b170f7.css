@@ -3570,6 +3570,19 @@ footer :where(a[href], button, input, select, textarea, summary, [tabindex]):foc
   margin-top: 2.475em;
 }
 /* VISUAL-PRESENTATION-END */
+/* COLOR-SCHEME-START */
+/* Theme toi qua class html.dark (ra 16/12/2026): khai bao
+   color-scheme de dieu khien goc trinh duyet (thanh cuon, dropdown
+   select, checkbox/radio/range goc, autofill) theo dung theme,
+   khong giu che do sang tren nen toi #0F0F0F. */
+:root {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+/* COLOR-SCHEME-END */
+
 /* FOCUS-APPEARANCE-START */
 /* WCAG 2.4.13 (ra 16/12/2026): chi bao focus phai co dien tich
    it nhat chu vi 2px, tuong phan thay doi >= 3:1. Probe Tab that:
