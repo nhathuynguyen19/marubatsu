@@ -80,5 +80,7 @@ def test_modal_and_tour_headings_have_default_text():
 def test_logo_links_have_accessible_name():
     with _client() as client:
         html = client.get("/").text
-    # Logo sidebar + logo header mobile deu ve trang chu, co aria-label.
-    assert html.count('<a href="/" aria-label="Về trang chủ"') >= 2
+    # Logo sidebar + logo header mobile deu ve trang chu, co aria-label
+    # (sidebar chua chu nhin thay theo WCAG 2.5.3, header mobile chi icon).
+    assert '<a href="/" aria-label="Marubatsu まるばつ — về trang chủ"' in html
+    assert '<a href="/" aria-label="Về trang chủ"' in html
