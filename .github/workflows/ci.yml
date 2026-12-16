@@ -77,6 +77,7 @@ jobs:
           tests/test_totp_enroll_start_race.py
           tests/test_totp_reset_race.py
           tests/test_custom_word_transition_race.py
+          tests/test_kho_word_transition_race.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py

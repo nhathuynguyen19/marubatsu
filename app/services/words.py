@@ -971,7 +971,10 @@ class DefaultWordService(ServiceBase):
     ) -> Word:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xóa được từ gốc")
-        word = await self._words.get_by_id(word_id)
+        # Race chuyển trạng thái: khóa dòng trước khi kiểm/ghi —
+        # bấm đúp xóa mềm lượt thua thấy dòng đã xóa mềm của
+        # người thắng và nhận NotFound như đường tuần tự.
+        word = await self._words.get_by_id(word_id, for_update=True)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
         # Đóng dấu edited_at để delta đồng bộ bắt được lần xóa (§1.1).
@@ -997,7 +1000,11 @@ class DefaultWordService(ServiceBase):
     ) -> Word:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới khôi phục được từ gốc")
-        word = await self._words.get_by_id(word_id, include_deleted=True)
+        # Khóa dòng: khôi phục chạy đua xóa hẳn lượt thua thấy
+        # dòng không còn tồn tại, nhận NotFound thay vì ghi lên
+        # dòng người thắng đã xóa thành 500.
+        word = await self._words.get_by_id(
+            word_id, include_deleted=True, for_update=True)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
         # Ma trận quan hệ: khôi phục khi đã có bản HIỆN cùng
@@ -1203,7 +1210,11 @@ class DefaultWordService(ServiceBase):
     ) -> HardDeleteWordImpact:
         if not is_admin:
             raise ForbiddenError("chỉ admin mới xóa hẳn từ khỏi Kho")
-        word = await self._words.get_by_id(word_id, include_deleted=True)
+        # Khóa dòng trước khi tính impact + xóa: hai lượt xóa hẳn
+        # song song lượt thua nhận NotFound như đường tuần tự,
+        # không tính impact/audit hai lần.
+        word = await self._words.get_by_id(
+            word_id, include_deleted=True, for_update=True)
         if word is None:
             raise NotFoundError(f"không có từ Kho {word_id}")
         impact = await self._hard_delete_impact(word)
