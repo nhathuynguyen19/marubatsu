@@ -87,3 +87,7 @@ class GradeRollbackConflictError(ConflictError):
 
     def __init__(self, message="Từ này đã được chấm ở máy khác."):
         super().__init__(message, reason="grade_rollback_conflict")
+
+
+class RateLimitedError(ServiceError):
+    """Vượt ngưỡng chống lạm dụng — HTTP 429."""

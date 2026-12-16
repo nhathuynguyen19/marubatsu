@@ -86,6 +86,7 @@ from .errors import (
     EmailTakenError,
     ForbiddenError,
     NotFoundError,
+    RateLimitedError,
     ServiceError,
     UsernameCooldownError,
     UsernameTakenError,
@@ -126,6 +127,16 @@ LOGIN_LOCK_MINUTES = 15
 # (anh yêu cầu 10/12) — chống spam mail, áp dụng cho mọi email kể cả
 # email chưa có tài khoản để không lộ email nào tồn tại (§7.7).
 PASSWORD_RESET_RESEND_SECONDS = 120
+# Audit API spam đợt 2 (15/12/2026): cooldown mail theo email dùng
+# chung 2 phút cho resend-verification + mail nhắc trùng email khi
+# đăng ký — giới hạn theo IP bị né bằng đổi IP, mail bomb nạn nhân.
+EMAIL_MAIL_COOLDOWN_SECONDS = 120
+# Trần xoay refresh theo một dòng (máy) trong 15 phút: dùng thật
+# ~1 lần/giờ/tab, grace đa tab vài lần; spam token hợp lệ ghi DB +
+# audit mỗi lần xoay nên phải có trần theo dòng, không theo IP
+# (NAT lớp học nhiều người cùng IP không khóa oan nhau).
+REFRESH_ROTATIONS_PER_WINDOW = 30
+REFRESH_ROTATION_WINDOW_MINUTES = 15
 # §7.3/§7.7: token ngẫu nhiên ít nhất 32 byte.
 TOKEN_BYTES = 32
 
@@ -640,6 +651,7 @@ class SmtpMailer:
 class _AttemptEntry:
     count: int = 0
     locked_until: datetime | None = None
+    last_at: datetime | None = None
 
 
 class LoginAttemptTracker:
@@ -659,8 +671,20 @@ class LoginAttemptTracker:
         self._lock = timedelta(minutes=lock_minutes)
         self._entries: dict[str, _AttemptEntry] = {}
 
-    def is_locked(self, email: str, now: datetime) -> bool:
+    def _expire(self, email: str, now: datetime) -> _AttemptEntry | None:
+        """Hết khóa thì reset bộ đếm (audit đợt 2: trước đây count
+        giữ nguyên >=5 nên sai 1 lần sau khi hết khóa là khóa lại
+        ngay, khóa vĩnh viễn tới khi đăng nhập đúng)."""
         entry = self._entries.get(email)
+        if entry is None:
+            return None
+        if entry.locked_until is not None and now >= entry.locked_until:
+            del self._entries[email]
+            return None
+        return entry
+
+    def is_locked(self, email: str, now: datetime) -> bool:
+        entry = self._expire(email, now)
         return (
             entry is not None
             and entry.locked_until is not None
@@ -668,8 +692,25 @@ class LoginAttemptTracker:
         )
 
     def record_failure(self, email: str, now: datetime) -> None:
-        entry = self._entries.setdefault(email, _AttemptEntry())
+        # Dọn bộ nhớ: định danh rác (spam enumeration) không phình
+        # dict vô hạn — mục cũ hơn cửa sổ khóa và không đang khóa
+        # thì bỏ khi dict lớn.
+        if len(self._entries) > 1000:
+            stale = [
+                key
+                for key, e in self._entries.items()
+                if e.last_at is not None
+                and now - e.last_at > self._lock
+                and not (e.locked_until and now < e.locked_until)
+            ]
+            for key in stale:
+                del self._entries[key]
+        entry = self._expire(email, now)
+        if entry is None:
+            entry = _AttemptEntry()
+            self._entries[email] = entry
         entry.count += 1
+        entry.last_at = now
         if entry.count >= self._max_failures:
             entry.locked_until = now + self._lock
 
@@ -705,6 +746,14 @@ class PasswordResetCooldown:
         return last is not None and now - last < self._cooldown
 
     def record(self, email: str, now: datetime) -> None:
+        if len(self._last) > 1000:
+            expired = [
+                key
+                for key, last in self._last.items()
+                if now - last >= self._cooldown
+            ]
+            for key in expired:
+                del self._last[key]
         self._last[email] = now
 
     def seconds_left(self, email: str, now: datetime) -> int:
@@ -864,6 +913,7 @@ class AuthService(Protocol):
         user_id: UUID,
         current_password: str,
         new_password: str,
+        now: datetime | None = None,
     ) -> None:
         """Đổi mật khẩu (đã đăng nhập) — xong thu hồi toàn bộ refresh
         token."""
@@ -984,6 +1034,8 @@ class DefaultAuthService(ServiceBase):
         refresh_token_expire_days: int = REFRESH_TOKEN_EXPIRE_DAYS,
         attempts: LoginAttemptTracker | None = None,
         reset_cooldown: PasswordResetCooldown | None = None,
+        resend_cooldown: PasswordResetCooldown | None = None,
+        notice_cooldown: PasswordResetCooldown | None = None,
     ) -> None:
         if not secret_key or len(secret_key) < 32:
             raise ValueError(
@@ -1013,6 +1065,16 @@ class DefaultAuthService(ServiceBase):
         self._refresh_token_expire_days = refresh_token_expire_days
         self._attempts = attempts or LoginAttemptTracker()
         self._reset_cooldown = reset_cooldown or PasswordResetCooldown()
+        # Audit đợt 2: cooldown mail theo email riêng từng loại để
+        # resend/notice không chặn lẫn forgot-password.
+        self._resend_cooldown = resend_cooldown or PasswordResetCooldown(
+            cooldown_seconds=EMAIL_MAIL_COOLDOWN_SECONDS
+        )
+        self._notice_cooldown = notice_cooldown or PasswordResetCooldown(
+            cooldown_seconds=EMAIL_MAIL_COOLDOWN_SECONDS
+        )
+        # Mốc xoay refresh theo dòng: row_id -> [thời điểm].
+        self._refresh_rotations: dict[UUID, list[datetime]] = {}
 
     # -- Đăng ký ------------------------------------------------------------
 
@@ -1101,7 +1163,12 @@ class DefaultAuthService(ServiceBase):
             # KHÔNG merge vào dev trước nhánh legal-consent-delete
             # — sau khi nhánh đó merge thì rebase và kiểm tra lại
             # thứ tự trong code thật.
-            await self._mailer.send_account_exists_notice(email=email)
+            # Audit đợt 2: mail nhắc cũng cooldown 2 phút/email —
+            # đổi IP spam đăng ký trùng không mail bomb chủ email;
+            # lỗi trùng vẫn trả như cũ (quyết định 10/12).
+            if not self._notice_cooldown.is_cooling_down(email, ts):
+                self._notice_cooldown.record(email, ts)
+                await self._mailer.send_account_exists_notice(email=email)
             raise EmailTakenError("Email đã được sử dụng.")
         username = await self._resolve_username(username, email)
         user = User(
@@ -1191,8 +1258,17 @@ class DefaultAuthService(ServiceBase):
         """Gửi lại link xác minh (email chưa tồn tại / đã xác minh thì
         im lặng, không tiết lộ)."""
         ts = _now(now)
+        normalized = _normalize_email(email)
+        # Audit đợt 2: cooldown 2 phút/email như forgot-password,
+        # kiểm trước khi tra user + ghi cho mọi email để không lộ
+        # tồn tại; giới hạn IP 3/15 phút bị né bằng đổi IP.
+        if self._resend_cooldown.is_cooling_down(normalized, ts):
+            raise ValidationError(
+                "Vui lòng đợi 2 phút trước khi gửi lại link."
+            )
+        self._resend_cooldown.record(normalized, ts)
         user = await self._users.get_by_email(
-            _normalize_email(email), include_inactive=True
+            normalized, include_inactive=True
         )
         if user is None or user.email_verified_at is not None:
             return None
@@ -1415,6 +1491,34 @@ class DefaultAuthService(ServiceBase):
             raise AccountLockedError(
                 "Tài khoản đã bị khóa — liên hệ quản trị viên."
             )
+        # Audit đợt 2: trần xoay theo dòng trong cửa sổ 15 phút —
+        # token hợp lệ bị spam xoay ghi DB/audit liên tục; dùng
+        # thật đa tab vẫn xa trần. Quá trần không xoay, token hiện
+        # hành giữ nguyên để hết cửa sổ dùng tiếp.
+        window_start = ts - timedelta(
+            minutes=REFRESH_ROTATION_WINDOW_MINUTES
+        )
+        rotations = [
+            at
+            for at in self._refresh_rotations.get(row.id, [])
+            if at > window_start
+        ]
+        if len(rotations) >= REFRESH_ROTATIONS_PER_WINDOW:
+            self._refresh_rotations[row.id] = rotations
+            raise RateLimitedError(
+                "Phiên đăng nhập làm mới quá nhiều lần — "
+                "thử lại sau ít phút."
+            )
+        rotations.append(ts)
+        self._refresh_rotations[row.id] = rotations
+        if len(self._refresh_rotations) > 1000:
+            stale = [
+                key
+                for key, ats in self._refresh_rotations.items()
+                if not ats or ats[-1] <= window_start
+            ]
+            for key in stale:
+                del self._refresh_rotations[key]
         # Xoay: ghi đè hash + hạn của dòng máy đó (mã cũ giữ lại
         # 5 phút grace period, xem _rotate_refresh); đọc role mới
         # từ DB để đổi role có hiệu lực chậm nhất ở lần refresh
@@ -1562,14 +1666,28 @@ class DefaultAuthService(ServiceBase):
         user_id: UUID,
         current_password: str,
         new_password: str,
+        now: datetime | None = None,
     ) -> None:
+        ts = _now(now)
+        # Audit đợt 2: brute mật khẩu hiện tại khóa theo user
+        # (5 sai/15 phút như đăng nhập) — access token bị lộ
+        # không dò được mật khẩu qua đường đổi mật khẩu, đổi IP
+        # không né được.
+        attempt_key = f"change-password:{user_id}"
+        if self._attempts.is_locked(attempt_key, ts):
+            raise AccountLockedError(
+                "Đổi mật khẩu bị khóa tạm thời sau nhiều lần sai — "
+                "thử lại sau 15 phút."
+            )
         user = await self._users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("Không tìm thấy tài khoản.")
         if not await _check_password_async(
             current_password, user.password_hash
         ):
+            self._attempts.record_failure(attempt_key, ts)
             raise AuthenticationError("Mật khẩu hiện tại không đúng.")
+        self._attempts.record_success(attempt_key)
         _validate_password(new_password)
         user.password_hash = await _hash_password_async(new_password)
         await self._users.update(user)
