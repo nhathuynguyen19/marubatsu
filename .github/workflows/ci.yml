@@ -79,6 +79,7 @@ jobs:
           tests/test_custom_word_transition_race.py
           tests/test_kho_word_transition_race.py
           tests/test_catalog_delete_race.py
+          tests/test_avatar_upload_delete_race.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py

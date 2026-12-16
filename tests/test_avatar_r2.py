@@ -117,6 +117,7 @@ def test_avatar_upload_change_delete_sequence():
     from app.routers import auth as auth_router
 
     src = inspect.getsource(auth_router.upload_avatar)
+    src += inspect.getsource(auth_router._upload_avatar_locked)
     assert "avatar_url=url" in src
     assert "version = int(match.group(1)) + 1" in src
     methods = set()

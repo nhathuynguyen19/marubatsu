@@ -14,6 +14,8 @@ quản trị user — Marubatsu (Phần 3 §7).
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
@@ -75,6 +77,45 @@ from .deps import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+_avatar_guards: dict[UUID, asyncio.Lock] = {}
+
+
+@asynccontextmanager
+async def _avatar_guard(user_id: UUID):
+    """Tuần tự hóa upload/xóa avatar (và xóa tài khoản dọn avatar)
+    theo user trong tiến trình.
+
+    Không có khóa này, hai upload song song cùng tính version từ
+    avatar_url bản chụp cũ -> cùng key R2 ghi đè nhau; xóa chạy
+    đua upload liệt kê prefix thấy object mới vừa put rồi xóa
+    luôn trong khi DB sắp trỏ sang object đó (hoặc ngược lại DB
+    bị ghi None đè lên upload vừa xong, object thành mồ côi).
+    User khác nhau không chặn nhau; dọn khóa khi hết người chờ.
+    """
+    lock = _avatar_guards.get(user_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _avatar_guards[user_id] = lock
+    await lock.acquire()
+    try:
+        yield
+    finally:
+        lock.release()
+        waiters = getattr(lock, "_waiters", None)
+        if not lock.locked() and not waiters:
+            if _avatar_guards.get(user_id) is lock:
+                del _avatar_guards[user_id]
+
+
+async def _fresh_avatar_url(user_id: UUID) -> str | None:
+    """avatar_url hiện tại trong DB (bản chụp get_current_user có
+    thể cũ khi lượt song song vừa commit trong lúc chờ khóa)."""
+    from app.db import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as session:
+        row = await session.get(User, user_id)
+        return row.avatar_url if row is not None else None
 
 
 def _token_out(result: LoginResult) -> TokenOut:
@@ -333,10 +374,16 @@ async def upload_avatar(
                 "message": "Kho avatar chưa cấu hình.",
             },
         )
+    async with _avatar_guard(user.id):
+        return await _upload_avatar_locked(user, data, ext, content_type)
+
+
+async def _upload_avatar_locked(user, data, ext, content_type):
     try:
         import re
 
-        match = re.search(r"/(\d+)\.(?:webp|png|jpg)$", user.avatar_url or "")
+        current_url = await _fresh_avatar_url(user.id)
+        match = re.search(r"/(\d+)\.(?:webp|png|jpg)$", current_url or "")
         version = int(match.group(1)) + 1 if match else 1
         key = avatar_key(user.id, version).rsplit(".", 1)[0] + f".{ext}"
         base = (settings.r2_public_url or settings.r2_public_base_url or "").strip()
@@ -407,7 +454,19 @@ async def delete_avatar(
     """
     if not user.avatar_url:
         # Audit đợt 4: chưa có avatar thì no-op idempotent,
-        # không gọi R2 liệt kê/xóa mỗi lần spam/retry.
+        # không gọi R2/DB mỗi lần spam/retry. Upload song song
+        # chưa commit thì lượt xóa này xếp trước upload đó.
+        return {"avatar_url": None}
+    async with _avatar_guard(user.id):
+        return await _delete_avatar_locked(user)
+
+
+async def _delete_avatar_locked(user):
+    current_url = await _fresh_avatar_url(user.id)
+    if not current_url:
+        # Audit đợt 4: chưa có avatar thì no-op idempotent,
+        # không gọi R2 liệt kê/xóa mỗi lần spam/retry. Đọc tươi
+        # trong khóa: lượt xóa song song thứ hai thấy None ở đây.
         return {"avatar_url": None}
     from sqlalchemy import update
 
@@ -416,7 +475,7 @@ async def delete_avatar(
 
     try:
         await delete_user_avatar_objects(
-            settings, user.id, avatar_url=user.avatar_url
+            settings, user.id, avatar_url=current_url
         )
     except Exception as exc:
         import logging
@@ -523,11 +582,12 @@ async def delete_own_account(
                 "Kho avatar đang bận, thử lại sau."
             ) from exc
 
-    await auth.delete_own_account(
-        user_id=user.id,
-        password=body.password,
-        avatar_cleanup=_avatar_cleanup,
-    )
+    async with _avatar_guard(user.id):
+        await auth.delete_own_account(
+            user_id=user.id,
+            password=body.password,
+            avatar_cleanup=_avatar_cleanup,
+        )
     return Response(status_code=204)
 
 
