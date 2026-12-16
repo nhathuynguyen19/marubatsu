@@ -315,8 +315,8 @@
         <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Kéo 2 tay ↔ chỉnh rộng cột</span>
         <div class="relative flex-1 pl-[48px] md:pl-[88px] pr-3 md:pr-8">
           <div id="colTrack">
-            <button id="colGrip" type="button" aria-label="Kéo để chỉnh độ rộng cột từ và cách đọc">↔</button>
-            <button id="colGrip2" type="button" aria-label="Kéo để chỉnh độ rộng cột cách đọc và nghĩa">↔</button>
+            <button id="colGrip" type="button" role="slider" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="70" aria-valuenow="50" aria-label="Chỉnh độ rộng cột từ và cách đọc, dùng phím mũi tên">↔</button>
+            <button id="colGrip2" type="button" role="slider" aria-orientation="horizontal" aria-valuemin="15" aria-valuemax="52" aria-valuenow="33" aria-label="Chỉnh độ rộng cột cách đọc và nghĩa, dùng phím mũi tên">↔</button>
           </div>
         </div>
       </div>
@@ -2305,12 +2305,26 @@
   }
   function getWf(){ return parseFloat((paperMain.style.getPropertyValue('--wf') || '').replace('%', '')) || 0; }
   function getRf(){ return parseFloat((paperMain.style.getPropertyValue('--rf') || '').replace('%', '')) || 0; }
-  function setWf(pct){ paperMain.style.setProperty('--wf', pct + '%'); clampRf(); }
+  function setWf(pct){ paperMain.style.setProperty('--wf', pct + '%'); clampRf(); syncGripAria(); }
   function rfLimits(){
     var wf = getWf();
     return { min: 15, max: Math.max(15, 85 - wf) };
   }
-  function setRf(pct){ paperMain.style.setProperty('--rf', pct + '%'); }
+  function setRf(pct){ paperMain.style.setProperty('--rf', pct + '%'); syncGripAria(); }
+  /* WCAG 2.1.1 + 4.1.2: tay nam la slider, gia tri aria luon khop
+     do rong cot that du doi bang keo/bam track/ban phim/resize. */
+  function syncGripAria(){
+    if (!colGrip || !colGrip2) return;
+    var wl = wfLimits(), rl = rfLimits();
+    colGrip.setAttribute('aria-valuemin', String(wl.min));
+    colGrip.setAttribute('aria-valuemax', String(wl.max));
+    colGrip.setAttribute('aria-valuenow', String(Math.round(getWf())));
+    colGrip.setAttribute('aria-valuetext', Math.round(getWf()) + '%');
+    colGrip2.setAttribute('aria-valuemin', String(rl.min));
+    colGrip2.setAttribute('aria-valuemax', String(Math.round(rl.max)));
+    colGrip2.setAttribute('aria-valuenow', String(Math.round(getRf())));
+    colGrip2.setAttribute('aria-valuetext', Math.round(getRf()) + '%');
+  }
   function clampRf(){
     if (window.innerWidth < 768) return;
     var lim = rfLimits();
@@ -2345,6 +2359,25 @@
     });
     grip.addEventListener('pointerup', function(){ draggingCol = null; });
     grip.addEventListener('pointercancel', function(){ draggingCol = null; });
+    /* Ban phim nhu slider chuan: mui ten +-1 (Shift +-5),
+       PageUp/PageDown +-10, Home/End ve bien. */
+    grip.addEventListener('keydown', function(e){
+      var lim = which === 'wf' ? wfLimits() : rfLimits();
+      var cur = which === 'wf' ? getWf() : getRf();
+      var step = e.shiftKey ? 5 : 1;
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = cur + step;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = cur - step;
+      else if (e.key === 'PageUp') next = cur + 10;
+      else if (e.key === 'PageDown') next = cur - 10;
+      else if (e.key === 'Home') next = lim.min;
+      else if (e.key === 'End') next = lim.max;
+      if (next === null) return;
+      e.preventDefault();
+      next = Math.max(lim.min, Math.min(lim.max, next));
+      if (which === 'wf') setWf(next.toFixed(1));
+      else setRf(next.toFixed(1));
+    });
   }
   bindGrip(colGrip, 'wf');
   bindGrip(colGrip2, 'rf');
@@ -2361,6 +2394,7 @@
     var lim = wfLimits();
     if (cur && (cur < lim.min || cur > lim.max)) setWf(Math.max(lim.min, Math.min(lim.max, cur)));
     clampRf();
+    syncGripAria();
   });
 
   // ---- Tai khoa + bai qua MarubatsuCache (1 lan loadCatalog) ----
