@@ -68,7 +68,7 @@ def test_migration_v41_chain_and_groups():
     spec = importlib.util.spec_from_file_location("v41", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.down_revision == "b40c1d2e3f4a"
+    assert mod.down_revision == "e43a0b1c2d3e"  # V43 nut cham truoc V41 (deploy rieng)
     # V42 chuông thêm 2 bảng vào groups; V41 là bản lịch sử.
     v41_tables = {t for _d, ts in mod.GROUPS.values() for t in ts}
     now_tables = {t for _d, ts in AUDIT_RETENTION_GROUPS.values()
