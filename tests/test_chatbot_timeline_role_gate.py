@@ -147,7 +147,7 @@ def test_thinking_header_yellow_text_no_yellow_background():
     # thinking, khong phai div nen vang; noi dung thinking ben
     # trong khong nhuom vang; final khong dong khung; khong hang
     # cham o dau timeline.
-    assert ".mb-thinking-drop>summary{color:#B45309" in SRC
+    assert ".mb-thinking-drop>summary{color:#A16207" in SRC
     assert ".dark .mb-thinking-drop>summary{color:#FDE68A" in SRC
     thinking = SRC.split(".mb-thinking-drop>summary{")[1].split(
         ".mb-intermediate{")[0]
@@ -155,7 +155,7 @@ def test_thinking_header_yellow_text_no_yellow_background():
     assert "#FEF3C7" not in thinking and "#453A12" not in thinking
     reasoning = SRC.split(".mb-reasoning-text{")[1].split("}")[0]
     assert "font-style:italic" in reasoning
-    assert "#B45309" not in reasoning and "background" not in reasoning
+    assert "#A16207" not in reasoning and "background" not in reasoning
     # Final (.mb-answer) khong khung: khong border/background.
     answer = SRC.split(".mb-answer{")[1].split("}")[0]
     assert "border" not in answer and "background" not in answer

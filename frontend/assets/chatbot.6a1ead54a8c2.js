@@ -5856,8 +5856,8 @@ body.mb-chat-modal-open{overflow:hidden}
  * header thinking (khong div nen vang) de phan biet tool call,
  * noi dung thinking ben trong khong nhuom vang; intermediate
  * nho/bac/nhat ngoai final, final khong dong khung. */
-.mb-thinking-drop>summary{color:#B45309}
-.mb-thinking-drop>summary::before{color:#B45309}
+.mb-thinking-drop>summary{color:#A16207}
+.mb-thinking-drop>summary::before{color:#A16207}
 .mb-thinking-drop>summary:hover{color:#92400E}
 .dark .mb-thinking-drop>summary{color:#FDE68A}
 .dark .mb-thinking-drop>summary::before{color:#FDE68A}
