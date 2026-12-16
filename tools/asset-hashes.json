@@ -3,7 +3,7 @@
   "announcements-admin.js": "announcements-admin.30d8040516ea.js",
   "announcements.js": "announcements.23d0d7a02f4b.js",
   "app.css": "app.8466d177bd06.css",
-  "auth.js": "auth.e85e88048693.js",
+  "auth.js": "auth.a255f71ab754.js",
   "beginner-guide.js": "beginner-guide.e4c34062f015.js",
   "chatbot.js": "chatbot.c7bd16732b85.js",
   "fonts.css": "fonts.b2eb9a0a6687.css",
@@ -209,6 +209,6 @@
   "speak.js": "speak.e8d84129ee9a.js",
   "study-fonts.css": "study-fonts.e9c581d3422a.css",
   "sw-register.js": "sw-register.c6beeb6b7182.js",
-  "sync-modal.js": "sync-modal.f9f4144e8595.js",
+  "sync-modal.js": "sync-modal.60ee4fcb9a1e.js",
   "tab-shell.js": "tab-shell.595d4daa1f7c.js"
 }

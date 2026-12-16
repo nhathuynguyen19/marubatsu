@@ -2309,7 +2309,16 @@
       var cachedCustom = readCustomWordsCache();
       var hasLocalUser = Object.keys(gradeCache).length > 0 || !!studyState
         || cachedCustom !== null;
-      var coldUserPull = !pre && !prefetchedFullFailed && !hasLocalUser;
+      /* GradeCache rong nhung state/custom con + owner dung tai
+       * khoan + chua heal: keo full mot lan, khong coi state/custom
+       * la du progress (bug so lieu gan 0, 16/12). Marker heal chan
+       * tai full lap khi server that su chua co progress. */
+      var identity = cacheIdentity();
+      var healEmptyProgress = !Object.keys(gradeCache).length &&
+        identity && gradeCacheOwner() === identity &&
+        !lsGet("marubatsu-progress-heal-v1:" + identity.slice(5));
+      var coldUserPull = !pre && !prefetchedFullFailed &&
+        (!hasLocalUser || healEmptyProgress);
       if (!pre && !coldUserPull) {
         customWordsCache = cachedCustom || [];
         var localTarget = studyState ? normalizeStateRow(studyState) : null;
@@ -2348,6 +2357,12 @@
          * cold loader tiêu thụ (đặt lại null) khi chạy. */
         lastFullCatalog = full;
         mergeServerProgress(full.progress);
+        if (identity && identity.indexOf("user:") === 0) {
+          lsSet("marubatsu-progress-heal-v1:" + identity.slice(5),
+            "empty:" + ((full.progress || []).length));
+          lsSet("marubatsu-progress-pull-at-v1:" + identity.slice(5),
+            new Date().toISOString());
+        }
         /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
            chặng gộp sau). */
@@ -2387,7 +2402,7 @@
   }
   /* =====================================================================
   /* Modal dong bo buoc 6 dung chung toan trang: logic nam o
-   * assets/sync-modal.f9f4144e8595.js (window.MarubatsuSyncModal), auth.js nap tren
+   * assets/sync-modal.60ee4fcb9a1e.js (window.MarubatsuSyncModal), auth.js nap tren
    * moi trang, trang Hoc nap san defer. Study chi goi check() truoc
    * pushBeforeRestore (render-first: the cache hien truoc, modal noi
    * tren the, khong push truoc khi chon) va nap lai cache sau khi chon.
@@ -7511,6 +7526,6 @@
 <script src="assets/fsrs-grade.b5a7153c3f8c.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
 <script src="assets/kanji-modal.7a40a5bf05f6.js" defer></script>
-<script src="assets/sync-modal.f9f4144e8595.js" defer></script>
-<script src="assets/auth.e85e88048693.js" defer></script>
+<script src="assets/sync-modal.60ee4fcb9a1e.js" defer></script>
+<script src="assets/auth.a255f71ab754.js" defer></script>
 </div>

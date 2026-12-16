@@ -2254,7 +2254,16 @@
       var cachedCustom = readCustomWordsCache();
       var hasLocalUser = Object.keys(gradeCache).length > 0 || !!studyState
         || cachedCustom !== null;
-      var coldUserPull = !pre && !prefetchedFullFailed && !hasLocalUser;
+      /* GradeCache rong nhung state/custom con + owner dung tai
+       * khoan + chua heal: keo full mot lan, khong coi state/custom
+       * la du progress (bug so lieu gan 0, 16/12). Marker heal chan
+       * tai full lap khi server that su chua co progress. */
+      var identity = cacheIdentity();
+      var healEmptyProgress = !Object.keys(gradeCache).length &&
+        identity && gradeCacheOwner() === identity &&
+        !lsGet("marubatsu-progress-heal-v1:" + identity.slice(5));
+      var coldUserPull = !pre && !prefetchedFullFailed &&
+        (!hasLocalUser || healEmptyProgress);
       if (!pre && !coldUserPull) {
         customWordsCache = cachedCustom || [];
         var localTarget = studyState ? normalizeStateRow(studyState) : null;
@@ -2293,6 +2302,12 @@
          * cold loader tiêu thụ (đặt lại null) khi chạy. */
         lastFullCatalog = full;
         mergeServerProgress(full.progress);
+        if (identity && identity.indexOf("user:") === 0) {
+          lsSet("marubatsu-progress-heal-v1:" + identity.slice(5),
+            "empty:" + ((full.progress || []).length));
+          lsSet("marubatsu-progress-pull-at-v1:" + identity.slice(5),
+            new Date().toISOString());
+        }
         /* (học từ này 15:29) giữ danh sách từ tự tạo để deep link type=custom
            tra được từ đó (không nạp vào deck ở đây — nạp toàn bộ vào deck là
            chặng gộp sau). */

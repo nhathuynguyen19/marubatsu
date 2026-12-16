@@ -222,10 +222,15 @@ def test_logout_shared_clears_account_cache_trusted_keeps():
     assert "marubatsu-trusted-device-v1:" in auth
     i = auth.index("function clearAccountOwnedCaches()")
     body = auth[i:auth.index("function clearTokens()", i)]
-    assert "if (!trusted)" in body
-    assert "localStorage.removeItem('marubatsu-grade-cache-v1')" in body
-    assert "localStorage.removeItem('marubatsu-study-state-v1')" in body
-    assert "localStorage.removeItem('marubatsu-grade-cache-owner-v1')" in body
+    assert "if (!trusted) clearProgressCaches(uid)" in body
+    # Helper xoa ca custom/sidebar/pull watermark/heal marker (16/12):
+    # sot cac cache nay lam progress server khong duoc keo lai.
+    for key in ("marubatsu-grade-cache-v1", "marubatsu-study-state-v1",
+                "marubatsu-grade-cache-owner-v1",
+                "marubatsu-custom-cache-v1", "marubatsu-sidebar-stats",
+                "marubatsu-progress-pull-at-v1:",
+                "marubatsu-progress-heal-v1:"):
+        assert key in auth
 
 
 def test_sync_modal_a11y_labelledby_focus_live_alert():
