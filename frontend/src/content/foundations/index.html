@@ -153,7 +153,7 @@
           rows.push(parseRow(lines[i].trim())); i++;
         }
         var html = '<div class="md-table-wrap"><table><thead><tr>' +
-          header.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') +
+          header.map(function (c) { return '<th scope="col">' + inline(c) + '</th>'; }).join('') +
           '</tr></thead><tbody>';
         rows.forEach(function (r) {
           while (r.length < header.length) r.push('');
