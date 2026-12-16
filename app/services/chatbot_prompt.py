@@ -31,10 +31,40 @@ from app.chatbot_prompt import (
 from app.models.admin_audit import AdminAuditLog
 from app.models.chatbot_prompt import ChatbotPromptVersion
 from app.services.common import has_format_chars
-from app.services.errors import NotFoundError, ValidationError
+from app.services.errors import (
+    NotFoundError,
+    RateLimitedError,
+    ValidationError,
+)
 
 _CACHE_TTL_SECONDS = 30.0
 _cache: dict = {"expires": 0.0, "value": None}
+
+# Audit API spam đợt 3: trần theo Admin (bộ nhớ tiến trình, reset
+# khi redeploy như tracker đợt 2) — nháp/kích hoạt dùng thật hiếm,
+# spam thì ngập bảng phiên bản + audit + lật active liên tục.
+DRAFT_PER_HOUR = 20
+ACTIVATE_PER_HOUR = 30
+_rate: dict[tuple, list[float]] = {}
+
+
+def _rate_limit(kind: str, actor_id, per_hour: int) -> None:
+    now = time.monotonic()
+    key = (kind, str(actor_id))
+    hits = [t for t in _rate.get(key, []) if now - t < 3600]
+    if len(hits) >= per_hour:
+        _rate[key] = hits
+        raise RateLimitedError(
+            "Thao tác system prompt quá nhanh — thử lại sau."
+        )
+    hits.append(now)
+    _rate[key] = hits
+    for stale in [
+        k for k, v in _rate.items()
+        if not v or now - v[-1] >= 3600
+    ]:
+        if stale != key:
+            del _rate[stale]
 
 
 def _nfc_strip(value: str | None) -> str:
@@ -187,6 +217,18 @@ async def create_draft(
             "vô hình/bidi.",
             reason="prompt_format_chars",
         )
+    # Đợt 3: nháp trùng hệt nội dung đang draft/active là retry/
+    # spam — trả bản cũ, không tạo dòng/audit mới, không tính lượt.
+    sha = prompt_sha256(value)
+    existing = await session.scalar(
+        select(ChatbotPromptVersion).where(
+            ChatbotPromptVersion.content_sha256 == sha,
+            ChatbotPromptVersion.status.in_(("draft", "active")),
+        )
+    )
+    if existing is not None:
+        return existing
+    _rate_limit("prompt_draft", actor_id, DRAFT_PER_HOUR)
     # Khóa tư vấn theo transaction để version_no tăng đơn điệu kể cả
     # hai admin lưu cùng lúc; unique index vẫn là chốt cuối.
     await session.execute(
@@ -218,6 +260,11 @@ async def _activate_row(
     session: AsyncSession, row: ChatbotPromptVersion, *,
     actor_id, action: str, ip: str | None,
 ) -> ChatbotPromptVersion:
+    # Đợt 3: kích hoạt lại bản đang active là no-op idempotent —
+    # không flip, không audit, không tính lượt.
+    if row.status == "active":
+        return row
+    _rate_limit("prompt_activate", actor_id, ACTIVATE_PER_HOUR)
     await session.execute(
         text("SELECT pg_advisory_xact_lock(20261214)")
     )
