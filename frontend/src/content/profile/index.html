@@ -21,6 +21,7 @@
                 <button type="button" id="avatarUploadBtn" class="h-8 px-3 rounded-lg bg-[#2F4B7C] text-white text-xs font-semibold">Tải/đổi ảnh</button>
                 <button type="button" id="avatarDeleteBtn" class="h-8 px-3 rounded-lg border text-xs font-semibold text-red-600">Xóa ảnh</button>
               </div>
+              <p id="avatarStatus" aria-live="polite" class="sr-only"></p>
             </div>
             <div class="min-w-0">
               <p id="profileName" class="text-lg font-bold truncate">—</p>
@@ -172,6 +173,20 @@
     </div>
   </div>
 </div>
+<!-- Modal xac nhan xoa anh dai dien (WCAG 3.3.4: du lieu nguoi dung,
+     xoa khong hoan tac duoc nen phai xac nhan; mau alertdialog nhu
+     add-words/admin, focus vao Huy). -->
+<div id="avatarDeleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div id="avatarDeleteBackdrop" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#EDEDED] dark:border-[#262626] shadow-lg p-5 md:p-6 space-y-4" role="alertdialog" aria-modal="true" aria-labelledby="avatarDeleteTitle" aria-describedby="avatarDeleteDesc">
+    <h2 id="avatarDeleteTitle" class="font-bold text-lg">Xóa ảnh đại diện?</h2>
+    <p id="avatarDeleteDesc" class="text-sm text-[#374151] dark:text-[#D1D5DB]">Ảnh hiện tại sẽ bị xóa khỏi tài khoản và không khôi phục được. Bạn có thể tải ảnh khác lên sau.</p>
+    <div class="flex gap-2.5 justify-end">
+      <button type="button" id="avatarDeleteCancelBtn" class="h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-[#2A2A2A] font-semibold">Hủy</button>
+      <button type="button" id="avatarDeleteConfirmBtn" class="h-11 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700">Xóa ảnh</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 {% block scripts %}<script>
 (function () {
@@ -256,11 +271,46 @@
   var upBtn = document.getElementById('avatarUploadBtn');
   if (upBtn) upBtn.addEventListener('click', function (e) { e.stopPropagation(); input.click(); });
   var delBtn = document.getElementById('avatarDeleteBtn');
+  var avatarModal = document.getElementById('avatarDeleteModal');
+  var avatarStatus = document.getElementById('avatarStatus');
+  function closeAvatarDeleteModal() {
+    if (avatarModal) avatarModal.classList.add('hidden');
+    document.removeEventListener('keydown', avatarModalKeydown, true);
+    if (delBtn) delBtn.focus();
+  }
+  function avatarModalKeydown(e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeAvatarDeleteModal(); }
+    if (e.key === 'Tab' && avatarModal) {
+      var btns = avatarModal.querySelectorAll('button');
+      var first = btns[0], last = btns[btns.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }
+  function openAvatarDeleteModal() {
+    if (!avatarModal) return;
+    avatarModal.classList.remove('hidden');
+    document.addEventListener('keydown', avatarModalKeydown, true);
+    var cancelBtn = document.getElementById('avatarDeleteCancelBtn');
+    if (cancelBtn) cancelBtn.focus();
+  }
   if (delBtn) delBtn.addEventListener('click', function (e) {
     e.stopPropagation();
+    openAvatarDeleteModal();
+  });
+  var avatarCancelBtn = document.getElementById('avatarDeleteCancelBtn');
+  if (avatarCancelBtn) avatarCancelBtn.addEventListener('click', closeAvatarDeleteModal);
+  var avatarBackdrop = document.getElementById('avatarDeleteBackdrop');
+  if (avatarBackdrop) avatarBackdrop.addEventListener('click', closeAvatarDeleteModal);
+  var avatarConfirmBtn = document.getElementById('avatarDeleteConfirmBtn');
+  if (avatarConfirmBtn) avatarConfirmBtn.addEventListener('click', function () {
+    closeAvatarDeleteModal();
     if (window.MarubatsuAuth && window.MarubatsuAuth.api) {
       window.MarubatsuAuth.api('/auth/me/avatar', { method: 'DELETE' })
-        .then(function () { big.textContent = '?'; syncMeAvatar(null); })
+        .then(function () {
+          big.textContent = '?'; syncMeAvatar(null);
+          if (avatarStatus) avatarStatus.textContent = 'Đã xóa ảnh đại diện.';
+        })
         .catch(function () { showError('Chưa xóa được ảnh, thử lại nhé.'); });
     }
   });
