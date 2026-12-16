@@ -93,6 +93,10 @@ SYNC_FULL_LIMIT = "10/minute"
 # vòng qua bằng mốc cũ; delta thật chỉ gọi khi version đổi.
 CATALOG_DELTA_LIMIT = "10/minute"
 SYNC_DELTA_LIMIT = "10/minute"
+# Audit API spam đợt 6: cache/reload tải lại toàn bộ RAM cache từ
+# DB + audit mỗi lần — trần 5/phút theo Admin (key _sync_user_key),
+# dùng thật chỉ sau seed/migration/sửa SQL tay.
+CACHE_RELOAD_LIMIT = "5/minute"
 
 
 def _client_ip(request: Request) -> str:
