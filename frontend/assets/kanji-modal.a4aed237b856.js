@@ -136,6 +136,7 @@
         pill: true, label: "đã sao chép",
         onDismiss: function () {
           clearTimeout(copyToastTimer);
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(toast);
           toast.classList.add("hidden");
         }
       });
@@ -143,7 +144,13 @@
       toast.classList.remove("hidden");
     }
     clearTimeout(copyToastTimer);
-    copyToastTimer = setTimeout(function () { toast.classList.add("hidden"); }, 1400);
+    if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+      window.MarubatsuNotify.autoHide(toast, 1400, function () {
+        toast.classList.add("hidden");
+      });
+    } else {
+      copyToastTimer = setTimeout(function () { toast.classList.add("hidden"); }, 1400);
+    }
   }
   function copyKanjiField(btn) {
     var target = el(btn.dataset.kanjiCopyTarget);

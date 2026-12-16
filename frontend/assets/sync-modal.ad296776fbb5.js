@@ -779,6 +779,7 @@
         onDismiss: function () {
           if (toastTimer) clearTimeout(toastTimer);
           toastTimer = null;
+          if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(m.toast);
           m.toast.classList.add("hidden");
         }
       });
@@ -787,9 +788,18 @@
     }
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = null;
+    if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(m.toast);
     if (!opts.sticky) {
-      toastTimer = setTimeout(function () { m.toast.classList.add("hidden"); },
-        opts.error ? 12000 : 5000);
+      /* Toast loi kem Thu lai: tam dung dem nguoc khi hover/focus vao
+       * thong bao de nguoi dung ban phim kip toi nut (WCAG 2.2.1). */
+      if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+        window.MarubatsuNotify.autoHide(m.toast,
+          opts.error ? 12000 : 5000,
+          function () { m.toast.classList.add("hidden"); });
+      } else {
+        toastTimer = setTimeout(function () { m.toast.classList.add("hidden"); },
+          opts.error ? 12000 : 5000);
+      }
     }
   }
   function modalBusyError(busyText, errorText) {

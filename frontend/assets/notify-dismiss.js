@@ -95,6 +95,7 @@
 
   function dismiss(el) {
     if (!el) return;
+    cancelAutoHide(el);
     el._notifyDismissing = true;
     el.setAttribute('data-notify-dismissed-text', textOf(el));
     el.classList.add('hidden');
@@ -178,6 +179,78 @@
     return el;
   }
 
+  /* Tu an sau ms nhung TAM DUNG dem nguoc khi nguoi dung re chuot
+   * hoac Tab focus vao thong bao (WCAG 2.2.1/2.2.2): toast loi kem
+   * nut Thu lai khong bien mat giua luc nguoi dung dang doc/tim nut.
+   * Roi chuot/focus thi dem tiep phan con lai, khong dem lai tu dau.
+   * Goi autoHide lai tren cung el thi thay the hen cu. */
+  function cancelAutoHide(el) {
+    if (!el || !el._notifyAutoHide) return;
+    if (el._notifyAutoHide.timer) clearTimeout(el._notifyAutoHide.timer);
+    el._notifyAutoHide = null;
+  }
+
+  function autoHide(el, ms, hideFn) {
+    if (!el || !(ms > 0) || typeof hideFn !== 'function') return null;
+    cancelAutoHide(el);
+    var state = {
+      remaining: ms, startedAt: 0, timer: null,
+      hover: false, focus: false, hideFn: hideFn
+    };
+    el._notifyAutoHide = state;
+    function arm() {
+      if (el._notifyAutoHide !== state || state.hover || state.focus) return;
+      state.startedAt = Date.now();
+      state.timer = setTimeout(function () {
+        if (el._notifyAutoHide !== state) return;
+        el._notifyAutoHide = null;
+        state.hideFn();
+      }, state.remaining);
+    }
+    function pause() {
+      if (!state.timer) return;
+      clearTimeout(state.timer);
+      state.timer = null;
+      state.remaining = Math.max(0,
+        state.remaining - (Date.now() - state.startedAt));
+    }
+    if (!el._notifyAutoHideBound) {
+      el._notifyAutoHideBound = true;
+      el.addEventListener('mouseenter', function () {
+        var s = el._notifyAutoHide;
+        if (s) { s.hover = true; pauseCurrent(el); }
+      });
+      el.addEventListener('mouseleave', function () {
+        var s = el._notifyAutoHide;
+        if (s) { s.hover = false; resumeCurrent(el); }
+      });
+      el.addEventListener('focusin', function () {
+        var s = el._notifyAutoHide;
+        if (s) { s.focus = true; pauseCurrent(el); }
+      });
+      el.addEventListener('focusout', function (e) {
+        if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+        var s = el._notifyAutoHide;
+        if (s) { s.focus = false; resumeCurrent(el); }
+      });
+    }
+    function pauseCurrent(node) {
+      var s = node._notifyAutoHide;
+      if (s && s._pause) s._pause();
+    }
+    function resumeCurrent(node) {
+      var s = node._notifyAutoHide;
+      if (s && s._arm) s._arm();
+    }
+    state._pause = pause;
+    state._arm = arm;
+    /* Focus da o san trong thong bao (vd bam Thu lai roi hien lai)
+     * thi chua dem cho toi khi focus roi di. */
+    if (el.contains(document.activeElement)) state.focus = true;
+    arm();
+    return state;
+  }
+
   function kindFor(el) {
     if (el.classList.contains('mb-notify-pill') ||
         el.id === 'marubatsuToast' || el.id === 'syncToast' ||
@@ -252,6 +325,8 @@
     scan: scan,
     dismiss: dismiss,
     show: show,
+    autoHide: autoHide,
+    cancelAutoHide: cancelAutoHide,
     createClose: createClose
   };
 

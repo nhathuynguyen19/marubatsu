@@ -60,6 +60,9 @@
           /* Chi an pill; khong huy chuan bi offline hay reload da hen
            * sau dong bo. */
           if (pillHideTimer) { clearTimeout(pillHideTimer); pillHideTimer = null; }
+          if (window.MarubatsuNotify && pill) {
+            window.MarubatsuNotify.cancelAutoHide(pill);
+          }
           if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
           pill = null;
         }
@@ -67,14 +70,20 @@
     }
     pill.style.opacity = '1';
     if (pillHideTimer) { clearTimeout(pillHideTimer); pillHideTimer = null; }
+    if (window.MarubatsuNotify) window.MarubatsuNotify.cancelAutoHide(pill);
     if (autoHideMs) {
-      pillHideTimer = setTimeout(function () {
+      var hidePill = function () {
         if (pill) pill.style.opacity = '0';
         setTimeout(function () {
           if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
           pill = null;
         }, 300);
-      }, autoHideMs);
+      };
+      if (window.MarubatsuNotify && window.MarubatsuNotify.autoHide) {
+        window.MarubatsuNotify.autoHide(pill, autoHideMs, hidePill);
+      } else {
+        pillHideTimer = setTimeout(hidePill, autoHideMs);
+      }
     }
   }
   function pillPreparing() {
