@@ -74,6 +74,10 @@ DELETE_ACCOUNT_LIMIT = "3/15minutes"
 # 32 byte nên chủ yếu chặn spam DB/bcrypt; dùng thật hiếm, NAT
 # lớp học vẫn đủ 10 lần/15 phút).
 RESET_PASSWORD_LIMIT = "10/15minutes"
+# Audit API spam đợt 4: avatar mỗi lần PUT tới 2MB lên R2 + liệt
+# kê/xóa object cũ — trần 10/giờ theo user (key _sync_user_key,
+# đổi IP không né, NAT lớp học không khóa oan user khác).
+AVATAR_LIMIT = "10/hour"
 
 # Giới hạn riêng cho endpoint nặng — 10 lần / phút (Giám đốc Backend
 # duyệt 11/12, việc (3) chống phá trang). Mỗi lần tải full ~1,2MB +
@@ -160,10 +164,10 @@ def rate_limit_exceeded_handler(
             pass
     if retry_after <= 60:
         wait_text = "1 phút"
-    elif retry_after < 900:
-        wait_text = f"{retry_after // 60} phút"
-    else:
+    elif retry_after == 900:
         wait_text = "15 phút"
+    else:
+        wait_text = f"{retry_after // 60} phút"
     return JSONResponse(
         status_code=429,
         content={
