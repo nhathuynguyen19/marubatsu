@@ -4546,33 +4546,52 @@
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     /* Chu tich 09:23: nut Copy chi icon, khong chu; trang thai
-     * da copy bang icon check + tooltip, aria-live an thi giac. */
-    var COPY_ICON = '<svg class="mb-copy-icon" aria-hidden="true"'
-      + ' focusable="false" width="16" height="16" viewBox="0 0 24 24"'
-      + ' fill="none" stroke="currentColor" stroke-width="2"'
-      + ' stroke-linecap="round" stroke-linejoin="round">'
-      + '<rect x="9" y="9" width="12" height="12" rx="2"/>'
-      + '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-    var CHECK_ICON = '<svg class="mb-copy-icon mb-copy-check"'
-      + ' aria-hidden="true" focusable="false" width="16" height="16"'
-      + ' viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-      + ' stroke-width="2.5" stroke-linecap="round"'
-      + ' stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+     * da copy bang icon check + tooltip, aria-live an thi giac.
+     * Icon dung DOM (khong innerHTML, giu invariant an toan). */
+    function copyIcon(check) {
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class',
+        'mb-copy-icon' + (check ? ' mb-copy-check' : ''));
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', check ? '2.5' : '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      function shape(tag, attrs) {
+        var n = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach(function (k) {
+          n.setAttribute(k, attrs[k]);
+        });
+        svg.appendChild(n);
+      }
+      if (check) {
+        shape('path', {d: 'M20 6 9 17l-5-5'});
+      } else {
+        shape('rect', {x: '9', y: '9', width: '12', height: '12', rx: '2'});
+        shape('path', {d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'});
+      }
+      return svg;
+    }
     var btn = el('button', 'mb-copy-markdown');
     btn.type = 'button';
-    btn.innerHTML = COPY_ICON;
+    btn.appendChild(copyIcon(false));
     btn.title = 'Copy Markdown';
     btn.setAttribute('aria-label', 'Copy Markdown câu trả lời cuối');
     btn.addEventListener('click', function () {
       var done = function (ok) {
-        btn.innerHTML = ok ? CHECK_ICON : COPY_ICON;
+        btn.replaceChildren(copyIcon(ok));
         btn.title = ok ? 'Đã copy' : 'Copy Markdown';
         btn.setAttribute('aria-label', ok
           ? 'Đã copy Markdown câu trả lời cuối'
           : 'Copy Markdown câu trả lời cuối');
         status.textContent = ok ? 'Đã copy' : 'Chưa copy được';
         window.setTimeout(function () {
-          btn.innerHTML = COPY_ICON;
+          btn.replaceChildren(copyIcon(false));
           btn.title = 'Copy Markdown';
           btn.setAttribute('aria-label',
             'Copy Markdown câu trả lời cuối');
