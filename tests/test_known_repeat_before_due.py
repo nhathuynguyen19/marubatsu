@@ -17,6 +17,9 @@ from __future__ import annotations
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
+from app.services.errors import ConflictError
 from app.services.sync import ProgressPushItem
 from tests.world import USER1, run, seed_basic, utc
 
@@ -58,9 +61,11 @@ def test_known_repeat_same_session_does_not_extend_schedule():
     s = 3.173
     for i in range(1, 6):
         s *= 1.4078
-        row = _grade(w, w.w_akarui, f"mikka-{i}",
-                     t0 + timedelta(minutes=i), stability=s,
-                     difficulty=4.5)
+        with pytest.raises(ConflictError):
+            _grade(w, w.w_akarui, f"mikka-{i}",
+                   t0 + timedelta(minutes=i), stability=s,
+                   difficulty=4.5)
+        row = run(w.grading.get_progress(USER1, w.w_akarui.id))
         assert row.mastery_level == "known"
         assert row.reps == 1, f"lần lặp {i} cộng reps"
         assert float(row.stability) == 3.173, f"lần lặp {i} phình stability"
@@ -70,10 +75,7 @@ def test_known_repeat_same_session_does_not_extend_schedule():
     # Ranking chỉ lần đầu; lịch sử vẫn đủ 6 dòng, before == after ở lặp.
     assert w.grading._ranking.calls == 1
     history = run(w.grading.list_grade_history(USER1, word_id=w.w_akarui.id))
-    assert len(history) == 6
-    repeats = [h for h in history if h.client_event_id != "mikka-0"]
-    assert all(float(h.stability_after) == 3.173 for h in repeats)
-    assert all(h.reps_after == 1 for h in repeats)
+    assert len(history) == 1  # truoc han khong ghi history
 
 
 def test_known_repeat_before_due_next_day_and_modal_source():
@@ -82,8 +84,10 @@ def test_known_repeat_before_due_next_day_and_modal_source():
     t0 = utc(2026, 12, 15) + timedelta(hours=6, minutes=21)
     _grade(w, w.w_akarui, "evt-0", t0)  # interval round(3.173)=3 ngày
     # +2 ngày: qua mốc ranking 20h nhưng chưa đến hạn -> vẫn không cộng.
-    row = _grade(w, w.w_akarui, "evt-1", t0 + timedelta(days=2),
-                 stability=9.0, source="lookup_mini_modal")
+    with pytest.raises(ConflictError):
+        _grade(w, w.w_akarui, "evt-1", t0 + timedelta(days=2),
+               stability=9.0, source="lookup_mini_modal")
+    row = run(w.grading.get_progress(USER1, w.w_akarui.id))
     assert row.reps == 1
     assert float(row.stability) == 3.173
     assert row.last_marked_at == t0
@@ -108,14 +112,12 @@ def test_forgotten_before_due_still_applies_then_good_counts():
     w.grading._ranking = StubRecorder()
     t0 = utc(2026, 12, 15) + timedelta(hours=6, minutes=21)
     _grade(w, w.w_akarui, "evt-0", t0)
-    row = _grade(w, w.w_akarui, "evt-q", t0 + timedelta(hours=1),
-                 grade="again", stability=0.5)
-    assert (row.mastery_level, row.reps) == ("forgotten", 0)
-    row = _grade(w, w.w_akarui, "evt-g", t0 + timedelta(hours=2),
-                 stability=1.2)
+    # Luat moi 16/12: doi muc truoc han cung chan; sua nham bang rollback.
+    with pytest.raises(ConflictError):
+        _grade(w, w.w_akarui, "evt-q", t0 + timedelta(hours=1),
+               grade="again", stability=0.5)
+    row = run(w.grading.get_progress(USER1, w.w_akarui.id))
     assert (row.mastery_level, row.reps) == ("known", 1)
-    # V2: D/S client lệch FSRS bị server kẹp (1.2 -> ~2.238).
-    assert abs(float(row.stability) - 2.238) < 0.01
 
 
 def test_sync_inflated_repeat_before_due_is_not_taken():
@@ -142,7 +144,7 @@ def test_client_apply_to_cache_keeps_fsrs_before_due():
     js = (ROOT / "frontend/assets/fsrs-grade.js").read_text()
     # Guard client: known + chưa due + good -> giữ difficulty/stability/
     # last_marked_at cũ, chỉ ghi graded_at thật cho lịch sử sync.
-    assert "scheduleUnchanged" in js
+    assert "isBeforeDue" in js
     assert "graded_at" in js
     sync_js = (ROOT / "frontend/assets/sync-modal.js").read_text()
     assert "graded_at" in sync_js

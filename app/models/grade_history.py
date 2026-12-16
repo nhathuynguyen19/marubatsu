@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Boolean,
     Integer,
     Numeric,
     String,
@@ -131,6 +132,27 @@ class GradeHistory(Base):
     # mốc server ghi nhận, phân biệt sự kiện đến muộn.
     graded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
+    )
+    # Rollback lan moi nhat (16/12/2026): anchor = due_at khi cham
+    # den han (last_marked_at hieu luc), snapshot before de khoi
+    # phuc chinh xac; void append-only, khong xoa vat ly.
+    anchor_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_marked_before: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ever_known_before: Mapped[bool | None] = mapped_column(
+        Boolean, nullable=True
+    )
+    ranking_points: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    rolled_back_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    rollback_event_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False,

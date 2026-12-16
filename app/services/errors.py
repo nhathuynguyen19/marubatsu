@@ -61,3 +61,29 @@ class AuthenticationError(ServiceError):
 class AccountLockedError(ServiceError):
     """Tài khoản bị khóa (admin khóa) hoặc đăng nhập bị khóa tạm thời
     sau 5 lần sai liên tiếp (Đ14)."""
+
+
+class ConflictError(ServiceError):
+    """Xung đột nền dữ liệu/optimistic locking — HTTP 409."""
+
+
+
+
+
+
+class GradeBeforeDueError(ConflictError):
+    """Cham truoc han FSRS: 409 grade_before_due kem due_at."""
+
+    def __init__(self, due_at):
+        super().__init__(
+            "Chưa đến hạn ôn — chưa chấm lại được.",
+            reason="grade_before_due",
+        )
+        self.due_at = due_at
+
+
+class GradeRollbackConflictError(ConflictError):
+    """Rollback lech lan cham moi nhat (may khac da cham/rollback)."""
+
+    def __init__(self, message="Từ này đã được chấm ở máy khác."):
+        super().__init__(message, reason="grade_rollback_conflict")

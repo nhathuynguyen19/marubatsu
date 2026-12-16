@@ -682,7 +682,8 @@ class PostgresGradeHistoryRepository(
     ) -> list[GradeHistory]:
         stmt = (
             select(GradeHistory)
-            .where(GradeHistory.user_id == user_id)
+            .where(GradeHistory.user_id == user_id,
+                   GradeHistory.rolled_back_at.is_(None))
             .order_by(
                 GradeHistory.graded_at.desc(),
                 GradeHistory.created_at.desc(),
@@ -705,6 +706,40 @@ class PostgresGradeHistoryRepository(
             )
         )
         return result.rowcount or 0
+
+    async def latest_for_target(
+        self, user_id, *, word_id=None, custom_word_id=None,
+        for_update=False, include_void=False,
+    ):
+        stmt = (
+            select(GradeHistory)
+            .where(GradeHistory.user_id == user_id)
+            .order_by(GradeHistory.graded_at.desc(),
+                      GradeHistory.created_at.desc())
+            .limit(1)
+        )
+        if not include_void:
+            stmt = stmt.where(GradeHistory.rolled_back_at.is_(None))
+        if word_id is not None:
+            stmt = stmt.where(GradeHistory.word_id == word_id)
+        if custom_word_id is not None:
+            stmt = stmt.where(
+                GradeHistory.custom_word_id == custom_word_id)
+        if for_update:
+            stmt = stmt.with_for_update()
+        return (await self._session.execute(stmt)).scalars().first()
+
+    async def get_by_event(self, user_id, client_event_id):
+        stmt = select(GradeHistory).where(
+            GradeHistory.user_id == user_id,
+            GradeHistory.client_event_id == client_event_id)
+        return (await self._session.execute(stmt)).scalars().first()
+
+    async def get_by_rollback_event(self, user_id, rollback_event_id):
+        stmt = select(GradeHistory).where(
+            GradeHistory.user_id == user_id,
+            GradeHistory.rollback_event_id == rollback_event_id)
+        return (await self._session.execute(stmt)).scalars().first()
 
 
 __all__ = [

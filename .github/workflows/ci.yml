@@ -103,6 +103,7 @@ jobs:
           tests/test_sync_full_cache_version.py
           tests/test_lookup_mini_modal_curve_regression.py tests/test_lookup_mini_modal_compact_regression.py
           tests/test_known_repeat_before_due_fsrs_regression.py
+          tests/test_grade_before_due_rollback.py
           tests/test_study_reload_graded_return.py
           tests/test_study_request_dedupe_362_regression.py
           tests/test_due_fsrs_unified_regression.py tests/test_due_retrievability_unified.py tests/test_yobimasu_due_chart_filter_regression.py
