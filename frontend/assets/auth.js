@@ -176,6 +176,21 @@
     return fallback;
   }
 
+  /* Xoa cache progress cua tai khoan cu kem custom/sidebar/pull
+   * watermark/heal marker: sot custom/state/watermark lam restore
+   * tuong da co du lieu local, progress server khong duoc keo lai
+   * va so lieu hien gan 0 (bug 16/12). */
+  function clearProgressCaches(uid) {
+    localStorage.removeItem('marubatsu-grade-cache-v1');
+    localStorage.removeItem('marubatsu-study-state-v1');
+    localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+    localStorage.removeItem('marubatsu-custom-cache-v1');
+    localStorage.removeItem('marubatsu-sidebar-stats');
+    if (uid) {
+      localStorage.removeItem('marubatsu-progress-pull-at-v1:' + uid);
+      localStorage.removeItem('marubatsu-progress-heal-v1:' + uid);
+    }
+  }
   function applyTokens(data) {
     accessToken = data.access_token || null;
     accessExpiresAt = data.access_expires_at
@@ -204,9 +219,7 @@
       try {
         var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
         if (owner && owner.indexOf('user:') === 0 && owner !== 'user:' + newUid) {
-          localStorage.removeItem('marubatsu-grade-cache-v1');
-          localStorage.removeItem('marubatsu-study-state-v1');
-          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+          clearProgressCaches(owner.slice(5));
         }
       } catch (e) {}
     }
@@ -236,11 +249,7 @@
           var tv = JSON.parse(localStorage.getItem('marubatsu-trusted-device-v1:' + uid) || 'null');
           trusted = !!(tv && tv.trusted === true);
         } catch (e2) {}
-        if (!trusted) {
-          localStorage.removeItem('marubatsu-grade-cache-v1');
-          localStorage.removeItem('marubatsu-study-state-v1');
-          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
-        }
+        if (!trusted) clearProgressCaches(uid);
       }
     } catch (e) {}
   }

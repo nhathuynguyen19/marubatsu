@@ -947,6 +947,8 @@ class SyncPushSlimOut(BaseModel):
     versions: CatalogVersionsOut | None = None
     # Watermark moi cho lan pull sau; client chi luu sau khi ap xong.
     server_now: datetime | None = None
+    # Tong progress server: client heal cache local thieu muc cu.
+    progress_total: int | None = None
 
 
 class PublicCatalogOut(BaseModel):
