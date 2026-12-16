@@ -59,7 +59,8 @@ def test_every_img_has_alt_and_informative_alt_nonempty():
 def test_logo_in_labelled_link_alt_empty():
     for rel in ["partials/header.html", "partials/sidebar.html"]:
         text = (SRC / rel).read_text(encoding="utf-8")
-        assert 'aria-label="Về trang chủ"' in text
+        # Link logo co aria-label (sidebar chua chu nhin thay, WCAG 2.5.3).
+        assert re.search(r'<a href="/" aria-label="[^"]*[Vv]ề trang chủ"', text), rel
         assert '<img src="assets/img/icon-marubatsu-64.png" alt=""' in text, (
             f"{rel}: logo trong link da co aria-label phai alt rong")
 
