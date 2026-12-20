@@ -1,10 +1,9 @@
 """A114 regression: guest announcements reads + DB unavailable.
 
-Guest access is by design (guest bell computes unread locally from
-total_published/published_ids; see exact-sequence bell tests). The
-defect was DB failure surfacing as 500 internal_error. Contract now:
-503 {code: service_error, message} with no detail, for both public
-GETs; authenticated-shaped payload path unchanged when DB works.
+President decision 20/12/2026: guests blocked from announcements
+endpoints (guest bell removed), rejected before DB. Authenticated
+DB failure: 503 {code: service_error, message}, no detail.
+Authenticated working-DB payload unchanged.
 """
 
 from __future__ import annotations
@@ -68,23 +67,34 @@ def working_client():
     app.dependency_overrides.clear()
 
 
-def test_guest_unread_count_db_unavailable_503_not_500(failing_client):
-    r = failing_client.get("/announcements/unread-count")
-    assert r.status_code == 503, r.text
-    body = r.json()
-    assert body["code"] == "service_error"
-    assert "message" in body and "detail" not in body
+def test_guest_rejected_before_db(failing_client):
+    # FailingSvc would 503 if reached; 401 proves guest gate is first.
+    for path in ["/announcements/unread-count", "/announcements"]:
+        r = failing_client.get(path)
+        assert r.status_code == 401, (path, r.text)
+        body = r.json()
+        assert body["code"] == "authentication_error"
+        assert "detail" not in body
 
 
-def test_guest_list_db_unavailable_503_not_500(failing_client):
-    r = failing_client.get("/announcements")
-    assert r.status_code == 503, r.text
-    assert r.json()["code"] == "service_error"
-
-
-def test_guest_unread_count_working_db_unchanged(working_client):
+def test_authenticated_unread_count_unchanged(working_client):
+    from app.main import app
+    from app.routers.deps import get_optional_user_id
+    import uuid
+    app.dependency_overrides[get_optional_user_id] = lambda: uuid.uuid4()
     r = working_client.get("/announcements/unread-count")
     assert r.status_code == 200, r.text
+    assert r.json()["unread_count"] == 1
     assert r.json()["total_published"] == 2
-    assert r.json()["published_ids"] == ["a", "b"]
     assert r.headers.get("etag") == '"stage0-etag"'
+
+
+def test_authenticated_db_unavailable_503(failing_client):
+    from app.main import app
+    from app.routers.deps import get_optional_user_id
+    import uuid
+    app.dependency_overrides[get_optional_user_id] = lambda: uuid.uuid4()
+    r = failing_client.get("/announcements/unread-count")
+    assert r.status_code == 503, r.text
+    assert r.json()["code"] == "service_error"
+    assert "detail" not in r.json()

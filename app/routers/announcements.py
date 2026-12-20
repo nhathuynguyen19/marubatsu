@@ -18,6 +18,7 @@ from app.routers.deps import (
     get_current_user, get_optional_user_id, require_permission,
 )
 from app.services.announcements import AnnouncementService
+from app.services.errors import AuthenticationError
 
 router = APIRouter(tags=["announcements"])
 
@@ -63,16 +64,21 @@ def _ip(request: Request) -> str | None:
 def _db_unavailable() -> JSONResponse:
     """DB unavailable on a public read: 503 envelope, not 500.
 
-    Guest access to list/unread-count is by design (guest bell
-    computes unread locally from total_published/published_ids);
-    the A114 defect was DB failure surfacing as internal_error.
-    Frontend catch keeps the last badge, so 503 degrades cleanly.
+    President decision 20/12/2026 (A114): guests are blocked from
+    announcements endpoints (guest bell removed); authenticated
+    DB failure degrades to 503, frontend keeps the last badge.
     """
     return JSONResponse(
         status_code=503,
         content={"code": "service_error",
                  "message": "Đã xảy ra lỗi — thử lại sau."},
     )
+
+
+def _require_user_id(user_id):
+    if user_id is None:
+        raise AuthenticationError("Chưa đăng nhập.")
+    return user_id
 
 
 def _etag_response(request: Request, payload: dict):
@@ -93,6 +99,7 @@ async def list_announcements(
         cursor: str | None = Query(None, max_length=200),
         user_id=Depends(get_optional_user_id),
         svc: AnnouncementService = Depends(_svc)):
+    _require_user_id(user_id)
     try:
         payload = await svc.list_public(
             user_id=user_id, limit=limit, cursor=cursor)
@@ -107,6 +114,7 @@ async def unread_count(
         request: Request,
         user_id=Depends(get_optional_user_id),
         svc: AnnouncementService = Depends(_svc)):
+    _require_user_id(user_id)
     try:
         payload = await svc.unread(user_id=user_id)
         payload["etag"] = await svc.etag(user_id=user_id)
