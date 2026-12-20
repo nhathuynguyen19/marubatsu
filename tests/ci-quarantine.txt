@@ -1,0 +1,4 @@
+# CI quarantine: tests not run by .github/workflows/ci.yml.
+# Format: path | reason | owner | expiry YYYY-MM-DD | task
+# Expired entries fail tools/ci-check-test-coverage.py. Max 30 days.
+tests/test_integration_postgres.py | needs pgserver + real Postgres, not in requirements.txt CI install | Deploy Department Head - Hikari | 2027-01-19 | A113
