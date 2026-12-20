@@ -1,0 +1,35 @@
+# A117 G0: dependency direction guardrail for the current app layout.
+# Target clean-architecture structure: see plan approved 20/12/2026.
+# This contract pins today's direction so G1 directory moves cannot
+# silently introduce reverse imports. Tighten per phase; do not loosen
+# without President approval.
+[importlinter]
+root_package = app
+include_external_packages = False
+
+[importlinter:contract:layers]
+name = Controllers above services above repositories above models
+type = layers
+layers =
+    app.routers
+    app.services
+    app.repositories
+    app.models
+
+[importlinter:contract:models-pure]
+name = Models import no other app layer
+type = forbidden
+source_modules =
+    app.models
+forbidden_modules =
+    app.routers
+    app.services
+    app.repositories
+
+[importlinter:contract:services-no-routers]
+name = Services never import routers
+type = forbidden
+source_modules =
+    app.services
+forbidden_modules =
+    app.routers
