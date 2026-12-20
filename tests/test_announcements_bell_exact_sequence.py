@@ -320,9 +320,14 @@ def test_exact_sequence_manager_draft_admin_publish_reads(h):
     assert draft["status"] == "draft"
     assert "email" not in json.dumps(draft)
     aid = draft["id"]
+    # A114 President decision: guest blocked before DB.
     r = h.req("GET", "/announcements")
-    assert r.status_code == 200 and r.json()["items"] == []
+    assert r.status_code == 401, r.text
     r = h.req("GET", "/announcements/unread-count")
+    assert r.status_code == 401, r.text
+    r = h.req("GET", "/announcements", actor="learner")
+    assert r.status_code == 200 and r.json()["items"] == []
+    r = h.req("GET", "/announcements/unread-count", actor="learner")
     assert r.json()["total_published"] == 0
     # Manager gửi chờ duyệt + preview; publish/hide/restore/discard 403.
     r = h.req("POST", f"/admin/announcements/{aid}/submit",
@@ -345,11 +350,12 @@ def test_exact_sequence_manager_draft_admin_publish_reads(h):
               actor="admin", body={})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "published"
-    r = h.req("GET", "/announcements")
+    r = h.req("GET", "/announcements", actor="learner")
     assert [i["id"] for i in r.json()["items"]] == [aid]
     etag = r.headers.get("etag")
     assert etag
-    r2 = h.req("GET", "/announcements", headers={"If-None-Match": etag})
+    r2 = h.req("GET", "/announcements", actor="learner",
+               headers={"If-None-Match": etag})
     assert r2.status_code == 304, r2.text
     r = h.req("GET", "/announcements/unread-count", actor="learner")
     assert r.json()["unread_count"] == 1
@@ -375,7 +381,7 @@ def test_exact_sequence_manager_draft_admin_publish_reads(h):
     r = h.req("POST", f"/admin/announcements/{aid}/hide", actor="admin",
               body={"reason": "tạm ẩn"})
     assert r.status_code == 200, r.text
-    r = h.req("GET", "/announcements")
+    r = h.req("GET", "/announcements", actor="learner")
     assert [i["id"] for i in r.json()["items"]] == [aid2]
     r = h.req("POST", f"/announcements/{aid}/read", actor="learner",
               body={})
