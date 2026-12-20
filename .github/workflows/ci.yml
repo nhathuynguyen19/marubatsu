@@ -31,6 +31,7 @@ jobs:
       - name: Pytest wiring/sync/ranking
         run: >-
           python -m pytest -q
+          tests/test_ci_coverage_accounting.py tests/test_catalog_cache_contract_stage0.py tests/test_qa_exact_sequence_harness.py tests/test_stage0_api_cache_contracts.py tests/test_a114_guest_unread_count_db_unavailable.py
           tests/test_deps_service_wiring.py
           tests/test_network_500_404.py
           tests/test_push_delta_slim.py tests/test_sync_pull_two_devices.py tests/test_progress_zero_cache_heal_regression.py

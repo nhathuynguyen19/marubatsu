@@ -6,6 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse, Response
 
@@ -17,6 +18,7 @@ from app.routers.deps import (
     get_current_user, get_optional_user_id, require_permission,
 )
 from app.services.announcements import AnnouncementService
+from app.services.errors import AuthenticationError
 
 router = APIRouter(tags=["announcements"])
 
@@ -59,6 +61,26 @@ def _ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+def _db_unavailable() -> JSONResponse:
+    """DB unavailable on a public read: 503 envelope, not 500.
+
+    President decision 20/12/2026 (A114): guests are blocked from
+    announcements endpoints (guest bell removed); authenticated
+    DB failure degrades to 503, frontend keeps the last badge.
+    """
+    return JSONResponse(
+        status_code=503,
+        content={"code": "service_error",
+                 "message": "Đã xảy ra lỗi — thử lại sau."},
+    )
+
+
+def _require_user_id(user_id):
+    if user_id is None:
+        raise AuthenticationError("Chưa đăng nhập.")
+    return user_id
+
+
 def _etag_response(request: Request, payload: dict):
     etag = payload.pop("etag", None)
     headers = {"Cache-Control": "private, max-age=0, must-revalidate"}
@@ -77,8 +99,12 @@ async def list_announcements(
         cursor: str | None = Query(None, max_length=200),
         user_id=Depends(get_optional_user_id),
         svc: AnnouncementService = Depends(_svc)):
-    payload = await svc.list_public(
-        user_id=user_id, limit=limit, cursor=cursor)
+    _require_user_id(user_id)
+    try:
+        payload = await svc.list_public(
+            user_id=user_id, limit=limit, cursor=cursor)
+    except (SQLAlchemyError, OSError):
+        return _db_unavailable()
     return _etag_response(request, payload)
 
 
@@ -88,8 +114,12 @@ async def unread_count(
         request: Request,
         user_id=Depends(get_optional_user_id),
         svc: AnnouncementService = Depends(_svc)):
-    payload = await svc.unread(user_id=user_id)
-    payload["etag"] = await svc.etag(user_id=user_id)
+    _require_user_id(user_id)
+    try:
+        payload = await svc.unread(user_id=user_id)
+        payload["etag"] = await svc.etag(user_id=user_id)
+    except (SQLAlchemyError, OSError):
+        return _db_unavailable()
     return _etag_response(request, payload)
 
 
