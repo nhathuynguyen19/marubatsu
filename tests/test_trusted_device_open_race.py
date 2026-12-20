@@ -31,7 +31,15 @@ from app.services.errors import StepUpRequiredError
 from app.services.manager_security import ManagerSecurityService
 from tests.world import run
 
-NOW = datetime.now(timezone.utc)
+
+def _now():
+    # Fresh clock per test: module-level NOW goes stale during full
+    # discovery collection, expiring the 30s transition window before
+    # the test runs and turning the race loser into the reuse path
+    # (A116). Production code reads the real clock at call time.
+    return datetime.now(timezone.utc)
+
+
 RAW = "trusted-token-gia"
 
 
@@ -122,7 +130,7 @@ def test_trusted_open_race_loser_retries_not_second_session():
     winner = _device(
         user, id=stale.id, token_hash=_digest("token-moi-nguoi-thang"),
         previous_token_hash=_digest(RAW),
-        previous_valid_until=NOW + timedelta(seconds=30))
+        previous_valid_until=_now() + timedelta(seconds=30))
     session = FakeSession(
         current_stale=stale, current_locked=None,
         previous_stale=winner, previous_locked=winner, user=user)
@@ -145,12 +153,12 @@ def test_trusted_reuse_race_loser_no_double_revoke():
     stale = _device(
         user, token_hash=_digest("token-moi"),
         previous_token_hash=_digest(RAW),
-        previous_valid_until=NOW - timedelta(seconds=60))
+        previous_valid_until=_now() - timedelta(seconds=60))
     winner = _device(
         user, id=stale.id, token_hash=_digest("token-moi"),
         previous_token_hash=_digest(RAW),
-        previous_valid_until=NOW - timedelta(seconds=60),
-        revoked_at=NOW, revoke_reason="trusted_token_reuse")
+        previous_valid_until=_now() - timedelta(seconds=60),
+        revoked_at=_now(), revoke_reason="trusted_token_reuse")
     session = FakeSession(
         current_stale=None, current_locked=None,
         previous_stale=stale, previous_locked=winner, user=user)
