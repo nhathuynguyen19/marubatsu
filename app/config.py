@@ -3,7 +3,7 @@
 File .env thật KHÔNG commit (xem .gitignore); mẫu ở .env.example.
 """
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,16 @@ class Settings(BaseSettings):
             return "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v
     secret_key: str = "change-me"
+
+    @model_validator(mode="after")
+    def _require_strong_secret_in_production(self):
+        """Production phải đặt SECRET_KEY >= 32 ký tự, chặn ngay lúc
+        khởi động thay vì để mỗi request xác thực trả 500 (A115)."""
+        if self.app_env == "production" and len(self.secret_key) < 32:
+            raise ValueError(
+                "SECRET_KEY phải dài ít nhất 32 ký tự ở production."
+            )
+        return self
     # V41 Manager: khóa mã hóa TOTP secret, tách khỏi DB/bản sao
     # lưu. Production bắt buộc đặt TOTP_ENCRYPTION_KEY riêng;
     # dev/test suy ra từ secret_key để chạy local.

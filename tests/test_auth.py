@@ -24,7 +24,7 @@ from app.services.errors import (
     NotFoundError,
     ValidationError,
 )
-from tests.world import TEST_SECRET_KEY, World, run, seed_basic, utc
+from tests.world import TEST_SECRET_KEY, USER1, World, run, seed_basic, utc
 
 PASSWORD = "MatKhau123!"
 
@@ -458,20 +458,31 @@ def test_register_existing_email_rejected_even_if_soft_deleted_or_inactive():
 
 
 def test_short_secret_key_rejected():
-    from app.services.auth import DefaultAuthService
+    # A115: khoi tao khong chan (token gia phai 401, khong phai 500);
+    # secret ngan bi chan luc cap token.
+    from datetime import timedelta
+
+    from app.services.auth import DefaultAuthService, create_access_token
 
     w = World()
+    svc = DefaultAuthService(
+        w.session,
+        users=w.users,
+        custom_words=w.custom_words,
+        progress=w.progress,
+        study_states=w.study_states,
+        refresh_tokens=w.refresh_tokens,
+        consents=w.consents,
+        mailer=w.mailer,
+        secret_key="ngan-qua",
+    )
+    assert svc is not None
     with pytest.raises(ValueError):
-        DefaultAuthService(
-            w.session,
-            users=w.users,
-            custom_words=w.custom_words,
-            progress=w.progress,
-            study_states=w.study_states,
-            refresh_tokens=w.refresh_tokens,
-            consents=w.consents,
-            mailer=w.mailer,
+        create_access_token(
+            user_id=USER1,
+            role="user",
             secret_key="ngan-qua",
+            expires_at=utc(2027, 1, 1) + timedelta(minutes=60),
         )
 
 

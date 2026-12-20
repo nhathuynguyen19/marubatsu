@@ -470,7 +470,8 @@ async def get_current_claims(
 ) -> AccessClaims:
     """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError
     kèm reason expired_token/invalid_token, log ở
-    service_error_handler)."""
+    service_error_handler). Token giả là 401 kể cả khi cấu hình
+    secret ngắn, không phải 500 (A115)."""
     claims = auth.decode_access_token(token=token)
     _set_audit_actor(claims.user_id, claims.roles)
     return claims
