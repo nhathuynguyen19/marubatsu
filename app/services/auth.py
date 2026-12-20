@@ -867,6 +867,30 @@ class AccessClaims:
     expires_at: datetime
 
 
+def decode_access_token_claims(*, token: str, secret_key: str) -> AccessClaims:
+    """Giải mã + kiểm tra access JWT không cần dựng AuthService.
+
+    Đường xác thực mỗi request chỉ cần chữ ký/hạn/claims; dựng cả
+    DefaultAuthService (kèm kiểm tra độ dài secret_key) khiến token
+    giả nhận 500 thay vì 401 khi cấu hình secret ngắn (A115). Secret
+    yếu ở production bị chặn lúc khởi động trong app.config.
+    """
+    claims = _decode_jwt(token, secret_key)
+    try:
+        user_id = UUID(str(claims["sub"]))
+        roles = list(claims["roles"])
+        issued_at = datetime.fromtimestamp(claims["iat"], tz=timezone.utc)
+        expires_at = datetime.fromtimestamp(claims["exp"], tz=timezone.utc)
+    except (KeyError, ValueError, AttributeError, TypeError):
+        raise AuthenticationError("Access token không hợp lệ.") from None
+    return AccessClaims(
+        user_id=user_id,
+        roles=roles,
+        issued_at=issued_at,
+        expires_at=expires_at,
+    )
+
+
 # -- Protocol ---------------------------------------------------------------
 
 
@@ -2421,25 +2445,8 @@ class DefaultAuthService(ServiceBase):
     # -- Giải mã access JWT ----------------------------------------------------
 
     def decode_access_token(self, *, token: str) -> AccessClaims:
-        claims = _decode_jwt(token, self._secret_key)
-        try:
-            user_id = UUID(str(claims["sub"]))
-            roles = list(claims["roles"])
-            issued_at = datetime.fromtimestamp(
-                claims["iat"], tz=timezone.utc
-            )
-            expires_at = datetime.fromtimestamp(
-                claims["exp"], tz=timezone.utc
-            )
-        except (KeyError, ValueError, AttributeError, TypeError):
-            raise AuthenticationError(
-                "Access token không hợp lệ."
-            ) from None
-        return AccessClaims(
-            user_id=user_id,
-            roles=roles,
-            issued_at=issued_at,
-            expires_at=expires_at,
+        return decode_access_token_claims(
+            token=token, secret_key=self._secret_key
         )
 
 
@@ -2463,4 +2470,5 @@ __all__ = [
     "RegisterResult",
     "SentMail",
     "create_access_token",
+    "decode_access_token_claims",
 ]

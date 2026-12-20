@@ -53,6 +53,7 @@ from app.services.auth import (
     LoginAttemptTracker,
     PasswordResetCooldown,
     SmtpMailer,
+    decode_access_token_claims,
 )
 from app.services.catalog import CatalogService, DefaultCatalogService
 from app.services.catalog_cache import CatalogCache
@@ -466,12 +467,15 @@ async def _require_token(
 
 async def get_current_claims(
     token: str = Depends(_require_token),
-    auth: AuthService = Depends(get_auth_service),
 ) -> AccessClaims:
     """Giải mã access JWT — sai/hết hạn thì 401 (AuthenticationError
     kèm reason expired_token/invalid_token, log ở
-    service_error_handler)."""
-    claims = auth.decode_access_token(token=token)
+    service_error_handler). Không dựng AuthService/DB session chỉ để
+    kiểm tra chữ ký: token giả phải là 401 kể cả khi cấu hình secret
+    ngắn, không phải 500 (A115)."""
+    claims = decode_access_token_claims(
+        token=token, secret_key=settings.secret_key
+    )
     _set_audit_actor(claims.user_id, claims.roles)
     return claims
 
