@@ -1,3 +1,4 @@
 # Dependency chi dung luc build HTML tinh (tools/build-pages.py),
 # khong chay o runtime production. Cai kem requirements.txt khi build/CI.
 Jinja2==3.1.6
+import-linter==2.18
