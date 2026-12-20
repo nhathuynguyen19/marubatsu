@@ -422,6 +422,19 @@ def _integrity_constraint_name(exc: IntegrityError) -> str | None:
     return None
 
 
+def _require_strong_secret(secret_key: str) -> None:
+    """Cap token moi bat buoc secret >= 32 ky tu (A115).
+
+    Kiem tra luc cap, khong luc giai ma: token gia phai tra 401 ke ca
+    khi cau hinh secret ngan, khong duoc thanh 500.
+    """
+    if not secret_key or len(secret_key) < 32:
+        raise ValueError(
+            "secret_key phai dai it nhat 32 ky tu "
+            "(doc tu bien moi truong, khong commit)."
+        )
+
+
 def create_access_token(
     *,
     user_id: UUID,
@@ -436,6 +449,7 @@ def create_access_token(
     hai token cấp trong cùng 1 giây mà không có jti sẽ giống hệt nhau
     (HS256 là hàm xác định) — test refresh đã bắt được lỗi này.
     """
+    _require_strong_secret(secret_key)
     now = _now(issued_at)
     payload = {
         "sub": str(user_id),
@@ -472,6 +486,7 @@ def create_email_verification_token(
     Có jti để hai link gửi trong cùng 1 giây không trùng nhau. Không
     lưu DB: hết hạn thì gửi lại link mới (resend_verification).
     """
+    _require_strong_secret(secret_key)
     now = _now(issued_at)
     payload = {
         "sub": str(user_id),
@@ -1119,11 +1134,10 @@ class DefaultAuthService(ServiceBase):
         resend_cooldown: PasswordResetCooldown | None = None,
         notice_cooldown: PasswordResetCooldown | None = None,
     ) -> None:
-        if not secret_key or len(secret_key) < 32:
-            raise ValueError(
-                "secret_key phải dài ít nhất 32 ký tự "
-                "(đọc từ biến môi trường, không commit)."
-            )
+        # Khong chan khoi tao khi secret ngan (A115): giai ma token
+        # gia phai tra 401, khong phai 500. Secret ngan bi chan luc
+        # cap token (_require_strong_secret) va luc khoi dong
+        # production (Settings validator).
         if access_token_expire_minutes <= 0:
             raise ValueError(
                 "access_token_expire_minutes phải lớn hơn 0 "
