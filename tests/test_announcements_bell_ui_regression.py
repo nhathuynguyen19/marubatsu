@@ -39,6 +39,8 @@ def test_bell_in_header_order_and_landing_cta_rightmost():
     assert LANDING.index('id="announcementBell"') < LANDING.index('id="authArea"') \
         < LANDING.index("Học thử")
     for src in (HEADER, LANDING):
+        # A114: bell starts hidden; JS reveals it only after auth resolves.
+        assert 'id="announcementBell" type="button" class="mb-bell-btn" hidden' in src
         assert 'aria-haspopup="dialog"' in src
         assert 'aria-controls="announcementPanel"' in src
         assert 'aria-expanded="false"' in src
@@ -86,20 +88,35 @@ def test_panel_dialog_a11y_sizes_states():
     assert "Quay lại" in BELL
 
 
-def test_guest_localstorage_merge_logout_and_version_red():
+def test_guest_no_bell_no_announcement_calls_authenticated_unchanged():
+    # A114 exact sequence: guest resolves -> bell stays hidden and every
+    # announcement entry point returns before any API call; authenticated
+    # resolves -> bell is revealed, panel/count/list paths remain.
+    assert "bell.hidden = true" in BELL
+    assert "bell.hidden = !user" in BELL
+    assert ".mb-bell-btn[hidden]{display:none}" in BELL.replace(" ", "")
+    for guard in (
+        "function refreshCount() {\n    if (!user) return Promise.resolve();",
+        "function loadList(append) {\n    if (!user) return Promise.resolve();",
+        "function openPanel() {\n    if (!user) return;",
+        "if (!user || unread === 0) return;",
+        "function refreshForUser()",
+    ):
+        assert guard in BELL, guard
+    assert "resolveUser().then(refreshForUser)" in BELL
+    # Legacy guest read IDs still merge once after login, then key clears.
     assert "marubatsu-announcements-read-v1" in BELL
-    assert "200" in BELL  # tran id khach
+    assert "200" in BELL
     assert "/announcements/unread-count" in BELL
     assert "/announcements?limit=" in BELL
-    # Gop union khi dang nhap roi xoa khoa khach; cache gan user.
-    assert "gộp" in BELL.lower() or "merge" in BELL.lower()
     assert "marubatsu-announcements-cache-v1:" in BELL
     assert "visibilitychange" in BELL
-    # Version moi: so __marubatsuVersion//__version, huy hieu toi thieu 1.
     assert "__marubatsuVersion" in BELL and "/__version" in BELL
     assert "marubatsu-announcements-version-seen-v1" in BELL
     assert "Math.max(" in BELL
-
+    # No guest-facing announcement copy/path remains.
+    assert "khách: nhớ trên máy này" not in BELL
+    assert "Bạn đang là khách" not in BELL
 
 def test_escape_body_and_internal_cta_only():
     # Body text thuan: gan textContent, khong innerHTML noi dung.

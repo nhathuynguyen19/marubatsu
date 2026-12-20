@@ -122,7 +122,7 @@ var SHELL_CRITICAL = [
     'assets/notify-dismiss.ac4d74b4c0e4.js',
     'assets/japanese-lang.6539d4a15f83.js',
     'assets/layout.430a176c35ba.js',
-    'assets/announcements.a13ebe1d8856.js',
+    'assets/announcements.eca25b9c1439.js',
     'assets/auth.a255f71ab754.js',
     'assets/sync-modal.ad296776fbb5.js',
     'assets/search.6e4edc983b38.js',
