@@ -3,10 +3,10 @@
  * hieu do so chua doc toi da 9+, mobile bottom sheet 88dvh,
  * tablet/desktop panel phai 420px. Mo danh sach KHONG danh dau;
  * mo chi tiet danh dau muc do; Danh dau tat ca xoa huy hieu.
- * Khach: id da doc luu localStorage (tran 200), khong gui id khach
- * len server. Dang nhap: is_read/unread_count tu server, lan dau
- * gop union id khach roi xoa khoa khach; cache gan user, dang xuat/
- * doi tai khoan xoa cache tai khoan cu (khong lo reads cho khach).
+ * Khach: khong chuong, khong goi API thong bao. Dang nhap:
+ * is_read/unread_count tu server, lan dau gop union id khach cu
+ * roi xoa khoa khach; cache gan user, dang xuat/doi tai khoan
+ * xoa cache tai khoan cu va an chuong ngay.
  * Version moi chua mo panel: huy hieu toi thieu 1, khong popup.
  * Hop dong API packet Backend muc 5. Noi dung text thuan: chi gan
  * textContent, CTA chi path noi bo bat dau / khong //. */
@@ -26,7 +26,7 @@
 
   var bell = null, badge = null, panel = null, backdrop = null;
   var panelBody = null, markAllBtn = null, closeBtn = null, liveEl = null;
-  var user = null, items = [], nextCursor = null, recentIds = [];
+  var user = null, items = [], nextCursor = null;
   var unread = 0, versionUnseen = false, currentVersion = null;
   var panelOpen = false, view = 'list', detailId = null;
   var listLoaded = false, lastCountAt = 0, prevOverflow = '';
@@ -45,14 +45,6 @@
       if (guestRead.length) localStorage.setItem(GUEST_KEY, JSON.stringify(guestRead));
       else localStorage.removeItem(GUEST_KEY);
     } catch (e) {}
-  }
-  function isGuestRead(id) { return guestRead.indexOf(String(id)) >= 0; }
-  function addGuestRead(ids) {
-    ids.forEach(function (id) {
-      id = String(id);
-      if (!isGuestRead(id)) guestRead.push(id);
-    });
-    saveGuestRead();
   }
 
   function api(path, opts) {
@@ -86,10 +78,7 @@
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
-  function itemRead(it) {
-    if (user) return it.is_read === true;
-    return isGuestRead(it.id);
-  }
+  function itemRead(it) { return !!user && it.is_read === true; }
 
   function injectStyle() {
     if (document.getElementById('announcementStyle')) return;
@@ -102,7 +91,7 @@
       '.mb-bell-btn:focus-visible,.mb-ann-close:focus-visible,.mb-ann-markall:focus-visible,.mb-ann-item:focus-visible,.mb-ann-back:focus-visible,.mb-ann-more:focus-visible,.mb-ann-retry:focus-visible,.mb-ann-cta:focus-visible{outline:3px solid #7FA3D8;outline-offset:2px}',
       '.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}',
       '.dark .mb-bell-badge{border-color:#0F0F0F}',
-      '.mb-bell-badge[hidden]{display:none}',
+      '.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}',
       '.mb-ann-backdrop{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.48);opacity:0;pointer-events:none;transition:opacity .2s ease}',
       '.mb-ann-backdrop.open{opacity:1;pointer-events:auto}',
       '.mb-ann-panel{position:fixed;z-index:91;left:0;right:0;bottom:0;height:min(88dvh,760px);display:flex;flex-direction:column;background:#fff;color:#1A1A1A;border-radius:24px 24px 0 0;box-shadow:0 18px 50px rgba(15,23,42,.22);transform:translateY(105%);transition:transform .24s ease;overflow:hidden;box-sizing:border-box}',
@@ -301,10 +290,9 @@
     announcedOnce = true;
   }
 
-  function versionKey() {
-    return VERSION_KEY + ':' + (user ? String(user.id) : 'guest');
-  }
+  function versionKey() { return VERSION_KEY + ':' + String(user.id); }
   function checkVersion() {
+    if (!user) return;
     function apply(v) {
       if (!v) return;
       currentVersion = String(v);
@@ -375,32 +363,12 @@
 
   function parseUnread(data) {
     data = data || {};
-    if (user) {
-      var n = data.unread_count != null ? data.unread_count
-        : (data.unread != null ? data.unread : data.count);
-      if (typeof n === 'number') unread = Math.max(0, n);
-      return;
-    }
-    var total = data.total_published != null ? data.total_published
-      : (data.total != null ? data.total : null);
-    var ids = data.recent_ids || data.published_ids || data.ids || [];
-    recentIds = (Array.isArray(ids) ? ids : []).map(function (x) {
-      return String(x && typeof x === 'object' ? x.id : x);
-    });
-    if (typeof data.unread_count === 'number' && total == null) {
-      unread = Math.max(0, data.unread_count);
-      return;
-    }
-    if (typeof total === 'number') {
-      var recentUnread = recentIds.filter(function (id) {
-        return !isGuestRead(id);
-      }).length;
-      unread = Math.max(recentUnread, total - guestRead.length, 0);
-      if (total <= recentIds.length) unread = recentUnread;
-    }
+    var n = data.unread_count != null ? data.unread_count
+      : (data.unread != null ? data.unread : data.count);
+    if (typeof n === 'number') unread = Math.max(0, n);
   }
-
   function refreshCount() {
+    if (!user) return Promise.resolve();
     lastCountAt = Date.now();
     return mergeGuestReads()
       .then(function () { return api('/announcements/unread-count'); })
@@ -436,7 +404,7 @@
     }
     summary.appendChild(el('span', null,
       (unread > 0 ? unread + ' thông báo chưa đọc' : 'Bạn đã xem hết thông báo') +
-      ' · ' + (user ? 'đồng bộ theo tài khoản' : 'khách: nhớ trên máy này')));
+      ' · đồng bộ theo tài khoản'));
     panelBody.appendChild(summary);
     if (!items.length) {
       var state = el('div', 'mb-ann-state');
@@ -503,6 +471,7 @@
   }
 
   function loadList(append) {
+    if (!user) return Promise.resolve();
     var path = '/announcements?limit=' + PAGE_LIMIT +
       (append && nextCursor ? '&cursor=' + encodeURIComponent(nextCursor) : '');
     return api(path).then(function (data) {
@@ -510,19 +479,9 @@
       var list = data.items || data.announcements || (Array.isArray(data) ? data : []);
       items = append ? items.concat(list) : list;
       nextCursor = data.next_cursor || data.nextCursor || data.cursor || null;
-      if (user && typeof data.unread_count === 'number') {
+      if (typeof data.unread_count === 'number') {
         unread = Math.max(0, data.unread_count);
         saveUserCache();
-      }
-      if (!user) {
-        recentIds = items.map(function (it) { return String(it.id); });
-        if (!append) {
-          unread = items.filter(function (it) { return !itemRead(it); }).length +
-            Math.max(0, unread - items.length);
-          if (!nextCursor) {
-            unread = items.filter(function (it) { return !itemRead(it); }).length;
-          }
-        }
       }
       listLoaded = true;
       updateBadge(false);
@@ -548,27 +507,23 @@
       it.is_read = true;
       unread = Math.max(0, unread - 1);
       updateBadge(true);
-      if (!user) {
-        addGuestRead([it.id]);
-      } else {
-        saveUserCache();
-        api('/announcements/' + encodeURIComponent(it.id) + '/read',
-          { method: 'POST', body: {} })
-          .then(function (data) {
-            if (data && typeof data.unread_count === 'number') {
-              unread = Math.max(0, data.unread_count);
-              saveUserCache(); updateBadge(false);
-            }
-          })
-          .catch(function () {
-            it.is_read = false;
-            unread += 1;
-            saveUserCache(); updateBadge(true);
-            if (panelOpen && view === 'detail' && detailId === String(it.id)) {
-              showPanelAlert('Chưa đánh dấu đã xem được vì kết nối gián đoạn. Thông báo này vẫn tính là chưa đọc; mở lại sau để thử lại.');
-            }
-          });
-      }
+      saveUserCache();
+      api('/announcements/' + encodeURIComponent(it.id) + '/read',
+        { method: 'POST', body: {} })
+        .then(function (data) {
+          if (data && typeof data.unread_count === 'number') {
+            unread = Math.max(0, data.unread_count);
+            saveUserCache(); updateBadge(false);
+          }
+        })
+        .catch(function () {
+          it.is_read = false;
+          unread += 1;
+          saveUserCache(); updateBadge(true);
+          if (panelOpen && view === 'detail' && detailId === String(it.id)) {
+            showPanelAlert('Chưa đánh dấu đã xem được vì kết nối gián đoạn. Thông báo này vẫn tính là chưa đọc; mở lại sau để thử lại.');
+          }
+        });
     }
     panelBody.textContent = '';
     panelBody.scrollTop = 0;
@@ -592,27 +547,20 @@
     }
     var foot = el('div', 'mb-ann-foot',
       '✓ Đã đánh dấu đã xem' + (wasUnread ? ' khi mở chi tiết' : '') + '. ' +
-      (user
-        ? 'Trạng thái này đồng bộ theo tài khoản.'
-        : 'Bạn đang là khách nên trạng thái chỉ nhớ trên máy này; đăng nhập sẽ đồng bộ theo tài khoản.'));
+      'Trạng thái này đồng bộ theo tài khoản.');
     article.appendChild(foot);
     panelBody.appendChild(article);
     back.focus();
   }
 
   function markAll() {
-    if (unread === 0) return;
+    if (!user || unread === 0) return;
     var prevUnread = unread;
     var prevRead = items.map(function (it) { return it.is_read; });
     unread = 0;
     items.forEach(function (it) { it.is_read = true; });
     updateBadge(true);
     if (panelOpen && view === 'list') renderList();
-    if (!user) {
-      addGuestRead(items.map(function (it) { return it.id; }).concat(recentIds));
-      if (liveEl) liveEl.textContent = 'Đã đánh dấu tất cả thông báo là đã xem.';
-      return;
-    }
     saveUserCache();
     api('/announcements/read-all', { method: 'POST', body: {} })
       .then(function (data) {
@@ -635,6 +583,7 @@
   }
 
   function openPanel() {
+    if (!user) return;
     if (!panel) buildPanel();
     panelOpen = true;
     markVersionSeen();
@@ -669,34 +618,48 @@
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(function () { if (!panelOpen) panel.hidden = true; },
       reduced ? 0 : 240);
-    if (bell) bell.focus();
+    if (bell && user) bell.focus();
+  }
+
+  function syncBellVisibility() {
+    if (!bell) return;
+    bell.hidden = !user;
+    if (!user) {
+      unread = 0; versionUnseen = false;
+      if (panelOpen) closePanel();
+      updateBadge(false);
+    }
+  }
+
+  function refreshForUser() {
+    syncBellVisibility();
+    if (!user) return Promise.resolve();
+    if (!panel) buildPanel();
+    checkVersion();
+    return refreshCount();
   }
 
   function init() {
     bell = document.getElementById('announcementBell');
     if (!bell) return;
     badge = document.getElementById('announcementBellBadge');
+    bell.hidden = true;
     injectStyle();
-    buildPanel();
     bell.addEventListener('click', openPanel);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' &&
           Date.now() - lastCountAt > 30000) {
-        resolveUser().then(refreshCount);
+        resolveUser().then(refreshForUser);
       }
     });
     window.addEventListener('storage', function (e) {
       if (e.key === 'marubatsu-refresh-token' || e.key === GUEST_KEY) {
         guestRead = loadGuestRead();
-        resolveUser().then(refreshCount);
+        resolveUser().then(refreshForUser);
       }
     });
-    resolveUser().then(function () {
-      checkVersion();
-      refreshCount();
-    });
+    resolveUser().then(refreshForUser);
   }
-
   function resolveUser() {
     if (window.MarubatsuAuth && window.MarubatsuAuth.currentUser) {
       return window.MarubatsuAuth.currentUser()
@@ -712,7 +675,7 @@
   window.MarubatsuAnnouncements = {
     open: openPanel,
     close: closePanel,
-    refresh: function () { return resolveUser().then(refreshCount); },
+    refresh: function () { return resolveUser().then(refreshForUser); },
     _state: function () {
       return { unread: unread, versionUnseen: versionUnseen, user: user };
     }
