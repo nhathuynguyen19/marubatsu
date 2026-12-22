@@ -115,20 +115,21 @@ var SHELL_CRITICAL = [
     '/',
     '/study',
     '/lookup',
-    'assets/app.3fffef06fe4b.css',
+    'assets/app.28acc11e36f1.css',
     'assets/fonts.b2eb9a0a6687.css',
-    'assets/tab-shell.595d4daa1f7c.js',
+    'assets/tab-shell.305ca325da8a.js',
     'assets/offline-data.548d54ca52f5.js',
-    'assets/notify-dismiss.5853a5ff0da7.js',
-    'assets/layout.19add543faab.js',
-    'assets/announcements.23d0d7a02f4b.js',
-    'assets/auth.339b79121acf.js',
-    'assets/sync-modal.41550de9a49e.js',
+    'assets/notify-dismiss.ac4d74b4c0e4.js',
+    'assets/japanese-lang.6539d4a15f83.js',
+    'assets/layout.430a176c35ba.js',
+    'assets/announcements.eca25b9c1439.js',
+    'assets/auth.a255f71ab754.js',
+    'assets/sync-modal.ad296776fbb5.js',
     'assets/search.6e4edc983b38.js',
-    'assets/speak.e8d84129ee9a.js',
-    'assets/sw-register.c6beeb6b7182.js',
-    'assets/pull-refresh.c03d26a81813.js',
-    'assets/chatbot.f70f081c7e02.js',
+    'assets/speak.2f11e3b563e1.js',
+    'assets/sw-register.8cf8814f135a.js',
+    'assets/pull-refresh.d5f78b673a35.js',
+    'assets/chatbot.16622e96ccad.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
@@ -646,6 +647,7 @@ self.addEventListener('fetch', function (event) {
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
+      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,
