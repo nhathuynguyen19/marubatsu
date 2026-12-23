@@ -75,6 +75,12 @@ html.dark .hm .guest-stage h1 .hl,.hm .guest-stage h1 .hl{color:#FBBF24}
 .hm .guest-stage .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
 html.dark .hm .guest-stage .btn-primary,.hm .guest-stage .btn-primary{background:#B45309;box-shadow:0 8px 20px rgba(180,83,9,.35)}
 .hm .guest-stage .sub-link{color:#DCE4F0;text-decoration:underline}
+/* A124: guide entry link must stay readable on light card and navy guest hero */
+.hm .bg-open-link{background:none;border:0;padding:0;margin-top:6px;min-height:44px;display:inline-flex;align-items:center;font:inherit;font-weight:700;color:var(--brand);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;position:relative}
+.hm .guest-stage .bg-open-link{color:#fff;text-decoration-color:#FBBF24}
+.hm .bg-open-link:hover{text-decoration-thickness:3px}
+.hm .bg-open-link:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:8px}
+.hm .guest-stage .bg-open-link:focus-visible{outline-color:#FBBF24}
 .hm .guest-stage a:focus-visible{outline-color:#FBBF24}
 .hm .demo{padding:18px;display:flex;flex-direction:column;justify-content:center}
 .hm .demo[hidden],.hm .side .stat[hidden]{display:none}
