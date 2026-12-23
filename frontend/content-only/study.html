@@ -6968,19 +6968,19 @@
       body: "Bấm vào đây để đổi khóa Marugoto (A1, A2…). Kệ sách bên dưới sẽ hiện các bài của khóa đang chọn." },
     { sel: "#bookGrid",
       title: "Chọn một hoặc nhiều bài",
-      body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều bài” rồi chạm các bài." },
+      body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
-      body: "Chọn một hay nhiều bài là hàng đợi cập nhật ngay. Thanh này luôn hiện số bài, tổng số từ và số từ còn trong hàng đợi; bấm “Học các bài đã chọn” để cuộn nhanh tới thẻ học, “Bỏ chọn hết” làm hàng đợi trống." },
+      body: "Chọn một hay nhiều bài là danh sách học cập nhật ngay. Thanh này hiện số bài và số từ đã chọn; bấm “Học các bài đã chọn” (điện thoại: “Học →”) để cuộn nhanh tới thẻ học, “Bỏ chọn hết” (điện thoại: ✕) để bỏ hết lựa chọn." },
     { sel: function () { setTopCardPanel("settings"); var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
-      title: "Hàng đợi",
-      body: "Trong mục Cài đặt của thẻ trên. Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: các từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn: tuần tự theo trạng thái. Đổi Hàng đợi áp dụng ngay cho một hay nhiều bài." },
+      title: "Thứ tự học",
+      body: "Trong mục Cài đặt của thẻ trên, nút đang hiện “Ngẫu nhiên”. Ngẫu nhiên (mặc định) và Tuần tự cùng một tập: từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn lọc theo trạng thái. Đổi là áp dụng ngay." },
     { sel: function () { setTopCardPanel("settings"); return $("minimalToggle"); },
       title: "Minimal",
       body: "Cũng trong Cài đặt thẻ trên. Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
-    { sel: "#todayStats",
+    { sel: function () { setTopCardPanel("info"); var k = $("statKnown"); return k ? k.closest(".grid") : $("todayStats"); },
       title: "Tiến độ của bạn",
-      body: "Mở Thông tin ở thẻ trên để xem chi tiết từ này và tiến độ. Số lớn là toàn bộ gồm từ tự tạo: Đã thuộc/Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật; thanh dưới tách bài đã chọn và toàn bộ, thêm nhóm Chưa thuộc/Quên chưa tới hạn — cập nhật ngay mỗi lần bạn chấm." },
+      body: "Mục Thông tin ở thẻ trên hiện chi tiết từ này và tiến độ toàn bộ (gồm từ tự tạo): Đã thuộc và Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật, Tổng số từ. Thanh dưới tách bài đã chọn và toàn bộ — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
       body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi." },
@@ -6988,7 +6988,7 @@
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Chưa thuộc, 50/50 hoặc Đã thuộc. Đã thuộc tự chuyển sau 900ms; Chưa thuộc/Quên xem đáp án 4 giây rồi xếp cuối hàng đợi buổi này, 50/50 xem 3 giây rồi gặp lại sớm. Bấm Từ tiếp theo để qua ngay." },
+      body: "Chấm Thuộc 50-50 (điện thoại rút gọn “50-50”), Đã thuộc hoặc Chưa thuộc; từ đã từng thuộc chỉ còn Quên/Đã thuộc. Đã thuộc hiện nghĩa ngắn rồi tự qua từ tiếp; Chưa thuộc/Quên và 50-50 lật thẻ xem đáp án rồi gặp lại trong buổi. Bấm “Từ tiếp theo” (điện thoại: “Tiếp ›”) để qua ngay." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
@@ -7017,18 +7017,29 @@
     if (!el) return;
     var r = el.getBoundingClientRect(), pad = step.pad || 6;
     var spot = $("studyTourSpot"), card = $("studyTourCard"), arrow = $("studyTourArrow");
-    tourSetPx(spot, "top", r.top - pad);
-    tourSetPx(spot, "left", r.left - pad);
-    tourSetPx(spot, "width", r.width + pad * 2);
-    tourSetPx(spot, "height", r.height + pad * 2);
     var cw = card.offsetWidth, ch = card.offsetHeight;
     var vw = window.innerWidth, vh = window.innerHeight, gap = step.gap || 16;
+    /* A124/A125: muc tieu cao (ke sach, vung viet) khong du cho ca
+       khoanh + card trong viewport -> kep khoanh vao phan tren cua
+       muc tieu, card nam duoi khoanh, khong bao gio che vung khoanh. */
+    var spotTop0 = r.top - pad, spotBottom0 = r.bottom + pad;
+    var maxSpotH = Math.max(96, vh - ch - gap - 16);
+    if (spotBottom0 - spotTop0 > maxSpotH) spotBottom0 = spotTop0 + maxSpotH;
+    /* Khoanh vua chieu cao nhung dinh qua thap: kep day khoanh de
+       card duoi khoanh vua viewport (khong kep top de card de len). */
+    var maxSpotBottom = vh - 8 - gap - ch;
+    if (spotBottom0 > maxSpotBottom && spotTop0 - gap - ch < 8 &&
+        maxSpotBottom - spotTop0 >= 96) spotBottom0 = maxSpotBottom;
+    tourSetPx(spot, "top", spotTop0);
+    tourSetPx(spot, "left", r.left - pad);
+    tourSetPx(spot, "width", r.width + pad * 2);
+    tourSetPx(spot, "height", spotBottom0 - spotTop0);
     /* Chon phia du cho; khong phia nao du thi phia rong hon, va kep
        top de modal khong chong len vung khoanh (spot da cong pad).
        keepSide (scroll/resize): giu phia cua buoc, chi lat khi phia
        cu het cho han (>48px) va phia kia du — thanh dia chi dien
        thoai an/hien doi vh lien tuc khong lam modal nhay tren/duoi. */
-    var spotTop = r.top - pad, spotBottom = r.bottom + pad;
+    var spotTop = spotTop0, spotBottom = spotBottom0;
     var below = spotBottom + gap + ch <= vh - 8 ||
       (r.top - gap - ch < 8 && vh - spotBottom >= spotTop);
     if (keepSide && tourBelow !== null && below !== tourBelow) {
@@ -7071,7 +7082,14 @@
        khoanh/modal truot (glide) mot lan toi vi tri cuoi. */
     tourSuppressScrollUntil = Date.now() + 500;
     if (el && el.scrollIntoView) {
-      try { el.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { el.scrollIntoView(); }
+      var er = el.getBoundingClientRect();
+      if (er.height > window.innerHeight * 0.55) {
+        /* Muc tieu cao: dua dinh muc tieu len gan dau man hinh de
+           khoanh (da kep) + card cung vua viewport, card khong che. */
+        window.scrollTo(0, Math.max(0, window.scrollY + er.top - 12));
+      } else {
+        try { el.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { el.scrollIntoView(); }
+      }
     }
     var overlay = $("studyTourOverlay");
     if (tourPlaced) overlay.classList.add("tour-glide");
@@ -7090,6 +7108,7 @@
     tourPlaced = false; tourBelow = null;
     if (tourPosTimer) { clearTimeout(tourPosTimer); tourPosTimer = null; }
     tourSetPreviewBar(false);
+    setTopCardPanel("none"); // buoc 4-6 mo Cài đặt/Thông tin: dong lai khi xong
     $("studyTourOverlay").classList.remove("open");
     $("studyTourOverlay").classList.remove("tour-glide");
     document.body.classList.remove("study-tour-open");
