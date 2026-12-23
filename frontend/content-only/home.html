@@ -138,11 +138,15 @@ html.dark .hm .demo-grades button[aria-pressed="true"]{background:#E2E8F0;color:
 .hm .demo-note{margin-top:9px}
 }
 /* counts nhu hero-stats /gioi-thieu */
-.hm .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.hm .counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
 
-@media(min-width:768px){.hm .counts{grid-template-columns:repeat(6,1fr)}}
-.hm .count{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 10px;box-shadow:var(--shadow);text-align:center}
-.hm .count .n{min-height:32px;font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;letter-spacing:-.02em}
+/* A126 QA: 768px sidebar leaves ~500px; 6 tiles forced min-content
+   wider than the row (8px page overflow with real counts). 3 tiles
+   per row on tablet, 6 only when the content column is wide. */
+@media(min-width:768px){.hm .counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1280px){.hm .counts{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.hm .count{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 10px;box-shadow:var(--shadow);text-align:center}
+.hm .count .n{min-height:32px;font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .hm .count .l{font-size:12.5px;color:var(--muted);margin-top:2px}
 .hm section.block{padding:48px 0 0}
 .hm .block-head{text-align:center;max-width:680px;margin:0 auto}
