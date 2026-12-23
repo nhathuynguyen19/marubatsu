@@ -38,7 +38,7 @@ async def sync_word_links(session: AsyncSession, word: Word) -> None:
     await session.execute(
         delete(WordKanji).where(WordKanji.word_id == word.id))
     await session.flush()
-    now = datetime.now(timezone.utc)
+    now = word.edited_at or datetime.now(timezone.utc)
     seen_kanji: set[uuid.UUID] = set()
     for position, char in enumerate(word.written_form or ""):
         ctype = _char_type(char)
