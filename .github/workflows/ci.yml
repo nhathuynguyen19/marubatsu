@@ -211,7 +211,7 @@ jobs:
           tests/test_progress_stats_order_regression.py
           tests/test_study_card_klee_one_regression.py
           tests/test_klee_fout_next_preload_regression.py
-          tests/test_review_schedule_explainer_b_regression.py tests/test_top_card_accordion_font_aa_regression.py tests/test_a010_queue_heading_regression.py tests/test_a124_study_tour_no_cover_regression.py tests/test_a127_ui_state_persistence_regression.py
+          tests/test_review_schedule_explainer_b_regression.py tests/test_top_card_accordion_font_aa_regression.py tests/test_a010_queue_heading_regression.py tests/test_a124_study_tour_no_cover_regression.py tests/test_a127_ui_state_persistence_regression.py tests/test_a126_qa_findings_regression.py
           tests/test_listen_copy_shapes_a_regression.py
           tests/test_card_corner_actions_flex_regression.py tests/test_write_clean_status_dot_regression.py tests/test_card_flip_hint_dismiss_regression.py
           tests/test_book_grid_5_7_regression.py
