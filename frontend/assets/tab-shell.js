@@ -116,6 +116,12 @@
   var pendingView = null; /* view dang fetch, chua gan vao #content */
   var goSeq = 0;
   var scrollY = {};
+  /* A127: nho URL day du (kem tham so trang thai ?q=&course=...) cua
+   * tung view; quay lai tab thi khoi phuc dung URL do thay vi duong
+   * dan tran lam mat trang thai tren thanh dia chi. */
+  var urlByView = {};
+  urlByView[current] = current + window.location.search +
+    window.location.hash;
   var cache = {};        /* path -> DocumentFragment node da tach */
   var prebuilt = {};     /* path -> fragment dung san luc ranh, CHUA chay script */
   var prefetching = {};
@@ -177,7 +183,9 @@
   function syncUrlTitle(path, push) {
     setTitle(path);
     if (push && normalize(window.location.pathname) !== path) {
-      try { history.pushState({ view: path }, '', path); } catch (e) {}
+      try {
+        history.pushState({ view: path }, '', urlByView[path] || path);
+      } catch (e) {}
     }
   }
 
@@ -385,6 +393,8 @@
     }
     var seq = ++goSeq;
     pendingView = null;
+    urlByView[shownView] = normalize(window.location.pathname) +
+      window.location.search + window.location.hash;
     syncUrlTitle(path, push);
     scrollY[shownView] = window.scrollY || 0;
 
@@ -512,6 +522,39 @@
     var path = normalize(window.location.pathname);
     if (VIEWS.indexOf(path) !== -1 && path !== shownView) go(path, false);
   });
+
+  /* A127: cuon trang tung view luu sessionStorage de reload/quay lai
+   * van dung vi tri (trong phien shell da co scrollY bo nho). Khong
+   * khoi phuc khi co hash neo. */
+  var SCROLL_KEY = 'marubatsu-ui-scroll-v1:';
+  var scrollSaveTimer = null;
+  function saveScroll() {
+    try {
+      sessionStorage.setItem(SCROLL_KEY + shownView,
+        String(window.scrollY || 0));
+    } catch (e) {}
+  }
+  window.addEventListener('scroll', function () {
+    if (scrollSaveTimer) return;
+    scrollSaveTimer = setTimeout(function () {
+      scrollSaveTimer = null; saveScroll();
+    }, 250);
+  }, { passive: true });
+  window.addEventListener('pagehide', saveScroll);
+  if (!window.location.hash) {
+    try {
+      var savedScroll = parseInt(
+        sessionStorage.getItem(SCROLL_KEY + current), 10);
+      if (savedScroll > 0) {
+        scrollY[current] = savedScroll;
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            if (shownView === current) window.scrollTo(0, savedScroll);
+          }, 350);
+        });
+      }
+    } catch (e) {}
+  }
 
   syncNav(current);
   setTitle(current);

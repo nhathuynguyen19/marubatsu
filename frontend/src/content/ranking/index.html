@@ -209,7 +209,22 @@
   }
   var RELOAD_COOLDOWN_MS = 10000, cooldownTimer = null;
   var q = new URLSearchParams(location.search);
-  if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
+  /* A127: khoi phuc tab ky da luu truoc lan ve dau; URL thang ban
+   * luu — ?tab= moi, ?period= cu (deep link da phat hanh) van nhan. */
+  var uiState = (typeof MarubatsuUiState !== 'undefined')
+    ? MarubatsuUiState.load('ranking') : {};
+  var restoredTab = [q.get('tab'), q.get('period'), uiState.tab]
+    .filter(function (v) {
+      return ['week','month','lifetime'].indexOf(v) >= 0;
+    })[0];
+  if (restoredTab) PERIOD = restoredTab;
+  function persistRankingState() {
+    if (typeof MarubatsuUiState === 'undefined') return;
+    MarubatsuUiState.save('ranking', { tab: PERIOD });
+    /* Xoa ?period= cu de URL khong con hai tham so mau thuan. */
+    MarubatsuUiState.syncUrl({ tab: PERIOD, period: null },
+      { tab: 'week' });
+  }
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -419,8 +434,9 @@
   var readyPromise = document.readyState === 'loading'
     ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
     : Promise.resolve();
-  function applyPeriod(period) {
+  function applyPeriod(period, persist) {
     PERIOD = period;
+    if (persist) persistRankingState();
     var data = CACHE && CACHE[period];
     if (!data) {
       syncRankingTabs();
@@ -548,13 +564,13 @@
     next.focus();
     /* Kich hoat ngay khi di chuyen (APG automatic activation):
        chi dung CACHE client, tuyet doi khong tai lai. */
-    if (next.dataset.period !== PERIOD) applyPeriod(next.dataset.period);
+    if (next.dataset.period !== PERIOD) applyPeriod(next.dataset.period, true);
     else syncRankingTabs();
   }
   tabEls.forEach(function (b) {
     b.addEventListener('click', function () {
       /* Chuyen ky: chi dung CACHE client, tuyet doi khong tai lai. */
-      if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period);
+      if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period, true);
     });
     b.addEventListener('keydown', onRankingTabKeydown);
   });

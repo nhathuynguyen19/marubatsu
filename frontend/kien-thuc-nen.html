@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -283,7 +284,7 @@
   </div>
 <script src="assets/search.6e4edc983b38.js"></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 <script>
 (function () {
   'use strict';
@@ -321,11 +322,42 @@
   var modal = document.getElementById('foundationModal');
   var modalOpener = null;
   var detailCache = {};
-  /* Deep link trich dan chatbot: /foundations?q=<topic>&id=<id> */
+  /* A127: khoi phuc trang thai UI da luu (tim/nhom) truoc khi tai/ve
+   * du lieu; tham so URL thang ban luu (deep link trich dan chatbot
+   * /foundations?q=<topic>&id=<id> van mo modal nhu cu, id khong bi
+   * ghi de len trang thai da luu). */
+  var uiState = (typeof MarubatsuUiState !== 'undefined')
+    ? MarubatsuUiState.load('foundations') : {};
   var deepParams = new URLSearchParams(window.location.search);
+  function restoredFoundationsValue(key, fallback) {
+    var fromUrl = deepParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    var fromSaved = uiState[key];
+    return (fromSaved !== undefined && fromSaved !== null &&
+      fromSaved !== '') ? String(fromSaved) : fallback;
+  }
   var deepFoundationId = deepParams.get('id') || '';
   var deepFoundationDone = false;
-  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
+  currentGroup = restoredFoundationsValue('group', 'all');
+  if (searchInput) searchInput.value = restoredFoundationsValue('q', '');
+  /* Nhan + lua chon trong menu tinh phan anh nhom khoi phuc ngay, du
+   * menu dung lai theo du lieu that sau khi tai (rebuildGroupMenu ha
+   * ve 'all' neu nhom khong con ton tai). */
+  groupLabel.textContent = currentGroup === 'all'
+    ? 'Tất cả' : (GROUP_LABEL[currentGroup] || currentGroup);
+  groupMenu.querySelectorAll('.group-opt').forEach(function (opt) {
+    var selected = opt.dataset.group === currentGroup;
+    opt.setAttribute('aria-selected', String(selected));
+    opt.classList.toggle('font-medium', selected);
+  });
+  function persistFoundationsState() {
+    if (typeof MarubatsuUiState === 'undefined') return;
+    var state = {
+      q: searchInput ? searchInput.value : '', group: currentGroup
+    };
+    MarubatsuUiState.save('foundations', state);
+    MarubatsuUiState.syncUrl(state, { group: 'all' });
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -671,9 +703,13 @@
     groupLabel.textContent = opt.textContent.trim();
     decorateGroupDropdown();
     closeGroupDropdown(groupBtn, groupMenu, true);
+    persistFoundationsState();
     render();
   });
-  searchInput.addEventListener('input', render);
+  searchInput.addEventListener('input', function () {
+    persistFoundationsState();
+    render();
+  });
 
   function useSample() {
     items = SAMPLE.map(normalizeItem);

@@ -283,6 +283,11 @@
     lastKanaCell = cell;
     currentKana = cell.dataset.kana;
     currentRomaji = KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji;
+    /* A127: luu chu da chon (chi trang thai giao dien cong khai). */
+    if (typeof MarubatsuUiState !== 'undefined') {
+      MarubatsuUiState.save('kana', { q: currentKana });
+      MarubatsuUiState.syncUrl({ q: currentKana });
+    }
     openKanaModal(cell);
   }
 
@@ -313,6 +318,28 @@
     'ラ':'ra','リ':'ri','ル':'ru','レ':'re','ロ':'ro',
     'ワ':'wa','ヲ':'wo','ン':'n'
   };
+  /* A127: khoi phuc chu da chon lan truoc (tham so URL ?q=<chu>
+   * thang ban luu). Chi to sang o da chon: khong tu mo modal/phat am
+   * thanh khi tai trang. Trang khong co tab/mode tim/loc — hai bang
+   * Hiragana/Katakana luon hien cung luc. */
+  (function restoreKanaSelection() {
+    var uiState = (typeof MarubatsuUiState !== 'undefined')
+      ? MarubatsuUiState.load('kana') : {};
+    var fromUrl = new URLSearchParams(window.location.search).get('q');
+    var savedKana = (fromUrl !== null && fromUrl !== '')
+      ? fromUrl : uiState.q;
+    if (!savedKana) return;
+    var cell = null;
+    document.querySelectorAll('.kana-cell').forEach(function (el) {
+      if (el.dataset.kana === savedKana) cell = el;
+    });
+    if (!cell) return;
+    cell.classList.add('kana-selected');
+    cell.setAttribute('aria-pressed', 'true');
+    lastKanaCell = cell;
+    currentKana = cell.dataset.kana;
+    currentRomaji = KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji;
+  })();
   // ---- Modal chi tiết chữ: animation thứ tự nét + nghe ----
   var kanaModal = document.getElementById('kanaModal');
   var modalRomaji = document.getElementById('modalRomaji');

@@ -76,16 +76,49 @@
   var prevPageButton = document.getElementById('kanjiPrevPage');
   var nextPageButton = document.getElementById('kanjiNextPage');
   var lastPageButton = document.getElementById('kanjiLastPage');
-  var currentCourse = 'all';
-  var currentLesson = 'all';
-  var currentStroke = 'all';
-  var currentPage = 1;
+  /* A127: khoi phuc trang thai UI da luu (tim/khoa/bai/so net/trang);
+   * tham so URL thang ban luu (deep link q mo modal nhu cu). */
+  var uiState = (window.MarubatsuUiState)
+    ? window.MarubatsuUiState.load('kanji') : {};
+  var urlParams = new URLSearchParams(window.location.search);
+  function restored(key, fallback) {
+    var fromUrl = urlParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    var fromSaved = uiState[key];
+    return (fromSaved !== undefined && fromSaved !== null &&
+      fromSaved !== '') ? String(fromSaved) : fallback;
+  }
+  var currentCourse = restored('course', 'all');
+  var currentLesson = restored('lesson', 'all');
+  var currentStroke = restored('stroke', 'all');
+  var currentPage = Math.max(1, parseInt(restored('page', '1'), 10) || 1);
   /* Chu tich chot 13/12: Kanji co dinh 20 muc/trang, thanh phan trang duoi danh sach. */
   var perPage = 20;
   var KANJI_DATA = [];
   /* Deep link trich dan chatbot: /kanji?q=<chu> dien san + mo modal. */
-  var deepKanjiQ = new URLSearchParams(window.location.search).get('q') || '';
-  if (deepKanjiQ && searchInput) searchInput.value = deepKanjiQ;
+  var deepKanjiQ = urlParams.get('q') || '';
+  if (searchInput) {
+    searchInput.value = deepKanjiQ || restored('q', '');
+  }
+  function persistKanjiState() {
+    if (!window.MarubatsuUiState) return;
+    var state = {
+      q: searchInput ? searchInput.value : '',
+      course: currentCourse, lesson: currentLesson,
+      stroke: currentStroke, page: currentPage
+    };
+    window.MarubatsuUiState.save('kanji', state);
+    window.MarubatsuUiState.syncUrl(state,
+      { course: 'all', lesson: 'all', stroke: 'all', page: 1 });
+  }
+  function syncKanjiLabels() {
+    document.getElementById('courseLabel').textContent =
+      currentCourse === 'all' ? 'Khóa' : currentCourse;
+    document.getElementById('lessonLabel').textContent =
+      currentLesson === 'all' ? 'Bài' : 'L' + currentLesson;
+    document.getElementById('strokeLabel').textContent =
+      currentStroke === 'all' ? 'Số nét' : currentStroke + ' nét';
+  }
   var dataLoaded = false;
   var dataLoading = false;
 
@@ -153,13 +186,18 @@
     KANJI_DATA = items.map(mapKanjiOut).filter(function (k) { return k.kanji; });
     dataLoaded = true;
     if (resetFilters) {
-      currentCourse = 'all';
-      currentLesson = 'all';
-      currentStroke = 'all';
-      currentPage = 1;
-      document.getElementById('courseLabel').textContent = 'Khóa';
-      document.getElementById('lessonLabel').textContent = 'Bài';
-      document.getElementById('strokeLabel').textContent = 'Số nét';
+      /* A127: lan nap dau giu trang thai da khoi phuc; chi ha ve mac
+       * dinh khi gia tri luu khong con ton tai trong du lieu moi. */
+      var hasCourse = KANJI_DATA.some(function (k) {
+        return k.course === currentCourse; });
+      var hasLesson = KANJI_DATA.some(function (k) {
+        return String(k.lesson) === currentLesson; });
+      var hasStroke = KANJI_DATA.some(function (k) {
+        return String(k.strokes) === currentStroke; });
+      if (currentCourse !== 'all' && !hasCourse) currentCourse = 'all';
+      if (currentLesson !== 'all' && !hasLesson) currentLesson = 'all';
+      if (currentStroke !== 'all' && !hasStroke) currentStroke = 'all';
+      syncKanjiLabels();
     }
     buildCourseMenu();
     buildLessonMenu();
@@ -321,6 +359,7 @@
   }
   function goToPage(page, totalPages) {
     currentPage = Math.min(Math.max(1, page), totalPages);
+    persistKanjiState();
     render();
     var section = list.closest('section');
     if (section) section.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
@@ -363,7 +402,8 @@
   function render() {
     var rows = dataLoaded ? filtered() : [];
     var totalPages = Math.max(1, Math.ceil(rows.length / perPage));
-    if (currentPage > totalPages) currentPage = totalPages;
+    /* A127: chua co du lieu thi khong kep trang da khoi phuc ve 1. */
+    if (dataLoaded && currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
     var start = (currentPage - 1) * perPage;
     var pageRows = rows.slice(start, start + perPage);
@@ -489,6 +529,7 @@
       if (!t) return;
       onPick(t);
       currentPage = 1;
+      persistKanjiState();
       decorateAllKanjiDropdowns();
       closeKanjiDropdown(btn, menu, true);
       render();
@@ -566,7 +607,8 @@
     });
   });
   decorateAllKanjiDropdowns();
-  searchInput.addEventListener('input', function () { currentPage = 1; render(); });
+  syncKanjiLabels();
+  searchInput.addEventListener('input', function () { currentPage = 1; persistKanjiState(); render(); });
   if (retryButton) retryButton.addEventListener('click', function () { loadKanji(true); });
   /* ---- Modal chi tiet: dung chung mot ban voi the hoc
    * (partials/kanji-modal.html + assets/kanji-modal.js). Trang Kanji

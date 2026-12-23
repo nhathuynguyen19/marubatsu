@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -378,7 +379,7 @@
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
 <script src="assets/chatbot.16622e96ccad.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 <script>
 (function(){
   /* Xep hang retention-first (Chu tich chot 13/12): Tuan chinh,
@@ -426,7 +427,22 @@
   }
   var RELOAD_COOLDOWN_MS = 10000, cooldownTimer = null;
   var q = new URLSearchParams(location.search);
-  if (['week','month','lifetime'].indexOf(q.get('period')) >= 0) PERIOD = q.get('period');
+  /* A127: khoi phuc tab ky da luu truoc lan ve dau; URL thang ban
+   * luu — ?tab= moi, ?period= cu (deep link da phat hanh) van nhan. */
+  var uiState = (typeof MarubatsuUiState !== 'undefined')
+    ? MarubatsuUiState.load('ranking') : {};
+  var restoredTab = [q.get('tab'), q.get('period'), uiState.tab]
+    .filter(function (v) {
+      return ['week','month','lifetime'].indexOf(v) >= 0;
+    })[0];
+  if (restoredTab) PERIOD = restoredTab;
+  function persistRankingState() {
+    if (typeof MarubatsuUiState === 'undefined') return;
+    MarubatsuUiState.save('ranking', { tab: PERIOD });
+    /* Xoa ?period= cu de URL khong con hai tham so mau thuan. */
+    MarubatsuUiState.syncUrl({ tab: PERIOD, period: null },
+      { tab: 'week' });
+  }
 
   var AVATAR_COLORS = [
     'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -636,8 +652,9 @@
   var readyPromise = document.readyState === 'loading'
     ? new Promise(function (res) { document.addEventListener('DOMContentLoaded', res); })
     : Promise.resolve();
-  function applyPeriod(period) {
+  function applyPeriod(period, persist) {
     PERIOD = period;
+    if (persist) persistRankingState();
     var data = CACHE && CACHE[period];
     if (!data) {
       syncRankingTabs();
@@ -765,13 +782,13 @@
     next.focus();
     /* Kich hoat ngay khi di chuyen (APG automatic activation):
        chi dung CACHE client, tuyet doi khong tai lai. */
-    if (next.dataset.period !== PERIOD) applyPeriod(next.dataset.period);
+    if (next.dataset.period !== PERIOD) applyPeriod(next.dataset.period, true);
     else syncRankingTabs();
   }
   tabEls.forEach(function (b) {
     b.addEventListener('click', function () {
       /* Chuyen ky: chi dung CACHE client, tuyet doi khong tai lai. */
-      if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period);
+      if (b.dataset.period !== PERIOD) applyPeriod(b.dataset.period, true);
     });
     b.addEventListener('keydown', onRankingTabKeydown);
   });
