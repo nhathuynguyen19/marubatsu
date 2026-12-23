@@ -119,7 +119,9 @@ var SHELL_CRITICAL = [
     'assets/tab-shell.6fa4d611917b.js',
     'assets/offline-data.a5c6c7457020.js',
     'assets/layout.c4eea6972401.js',
-    'assets/auth.341ba91d6833.js',
+    'assets/auth.9c779cec804c.js',
+    'assets/notify-dismiss.js',
+    'assets/announcements.0d00629f6db4.js',
     'assets/sync-modal.54b49a6faf50.js',
     'assets/search.6e4edc983b38.js',
     'assets/speak.e8d84129ee9a.js',
@@ -642,9 +644,13 @@ self.addEventListener('fetch', function (event) {
   // duyet di thang mang. Chi ap dung GET; POST von da di thang mang.
   if (url.pathname.indexOf('/auth/') === 0) return;
   // Du lieu theo tai khoan / kho quan tri: bypass, khong cache SW.
+  // /announcements: is_read/unread theo tai khoan, khong precache
+  // noi dung thong bao (chi asset JS chuong o SHELL_CRITICAL).
   if (url.pathname.indexOf('/custom-words') === 0 ||
+      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
+      url.pathname.indexOf('/manager/') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,

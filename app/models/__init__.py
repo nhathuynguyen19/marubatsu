@@ -24,11 +24,21 @@ from .content import (
     WrittenCharacter,
 )
 from .abuse import AbuseAlert
+from .announcement import Announcement, AnnouncementRead
 from .chatbot_prompt import ChatbotPromptVersion
 from .admin_audit import AdminAuditLog
 from .db_audit import DbAuditLog
 from .feedback import Feedback
 from .grade_history import GradeHistory
+from .manager import (
+    ContentDraft,
+    ContentDraftItem,
+    ManagementSession,
+    ManagerNotification,
+    TotpRecoveryCode,
+    TrustedDevice,
+    UserTotpCredential,
+)
 from .ranking import RankingEvent, RankingLeagueMember
 from .links import (
     FoundationGrammarPoint,
@@ -47,10 +57,19 @@ from .users import (
 
 __all__ = [
     "AbuseAlert",
+    "Announcement",
+    "AnnouncementRead",
     "AdminAuditLog",
     "DbAuditLog",
     "Base",
     "ChatbotPromptVersion",
+    "ContentDraft",
+    "ContentDraftItem",
+    "ManagementSession",
+    "ManagerNotification",
+    "TotpRecoveryCode",
+    "TrustedDevice",
+    "UserTotpCredential",
     "Course",
     "CustomWord",
     "Feedback",

@@ -343,12 +343,23 @@ def atomic(fn):
 
     @functools.wraps(fn)
     async def wrapper(self: ServiceBase, *args, **kwargs):
+        # Manager duyệt từng mục: service đích chạy trong savepoint
+        # của caller, chỉ flush; caller commit cả mục+audit nguyên tử.
+        defer = bool(
+            getattr(self._session, "info", {}).get(
+                "manager_defer_commit"
+            )
+        )
         try:
             result = await fn(self, *args, **kwargs)
-            await self._commit()
+            if defer:
+                await self._session.flush()
+            else:
+                await self._commit()
             return result
         except Exception:
-            await self._rollback()
+            if not defer:
+                await self._rollback()
             raise
 
     return wrapper

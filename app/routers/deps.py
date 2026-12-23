@@ -59,6 +59,8 @@ from app.services.catalog_cache import CatalogCache
 from app.services.errors import (
     AccountLockedError,
     ConflictError,
+    RateLimitedError,
+    StepUpRequiredError,
     AuthenticationError,
     EmailTakenError,
     UsernameCooldownError,
@@ -161,6 +163,9 @@ _ERROR_MAP: dict[type[ServiceError], tuple[int, str]] = {
     NotFoundError: (404, ErrorCode.NOT_FOUND),
     ForbiddenError: (403, ErrorCode.FORBIDDEN),
     ConflictError: (409, ErrorCode.CONFLICT),
+    StepUpRequiredError: (403, ErrorCode.STEP_UP_REQUIRED),
+    ConflictError: (409, ErrorCode.CONFLICT),
+    RateLimitedError: (429, ErrorCode.SERVICE_ERROR),
     ValidationError: (422, ErrorCode.VALIDATION_ERROR),
     EmailTakenError: (422, ErrorCode.EMAIL_TAKEN),
     UsernameTakenError: (409, ErrorCode.USERNAME_TAKEN),
@@ -517,6 +522,8 @@ async def get_current_user_fresh(
     """User đọc tươi từ DB: thu hồi/hạ role hiệu lực ngay cả khi
     JWT/cache còn role cũ (trích tối thiểu cho chatbot timeline
     phân quyền, release 16/12/2026)."""
+    """User đọc tươi từ DB cho cổng quản lý: thu hồi/hạ role hiệu
+    lực ngay cả khi JWT/cache còn role cũ (Manager 15/12/2026)."""
     user = await session.get(User, claims.user_id, populate_existing=True)
     if user is None or user.is_deleted:
         raise AuthenticationError(
@@ -530,16 +537,53 @@ async def get_current_user_fresh(
     return user
 
 
+def require_permission(permission: str, *, sensitive: bool = False):
+    """Dependency factory: role DB hiện tại + permission nhỏ +
+    phiên quản lý 2FA; sensitive cần step-up thật <=10 phút."""
+    from app.permissions import has_permission
+    from app.services.manager_security import (
+        MANAGEMENT_COOKIE,
+        ManagerSecurityService,
+    )
+
+    async def _gate(
+        request: Request,
+        user: User = Depends(get_current_user_fresh),
+        session: AsyncSession = Depends(get_session),
+    ) -> User:
+        if not has_permission(user.role, permission):
+            raise ForbiddenError(
+                "Tài khoản không có quyền quản lý này."
+            )
+        await ManagerSecurityService(session).current_session(
+            user, request.cookies.get(MANAGEMENT_COOKIE),
+            sensitive=sensitive,
+        )
+        return user
+
+    return _gate
+
+
 async def require_admin(
     claims: AccessClaims = Depends(get_current_claims),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_fresh),
+    request: Request = None,
+    session: AsyncSession = Depends(get_session),
 ) -> AccessClaims:
-    """Chặn non-admin — kiểm tồn tại/khóa qua get_current_user
-    (cache TTL 30 giây, invalidate khi khóa/xóa) rồi role từ
-    claims JWT (đổi role có hiệu lực chậm nhất ở lần refresh sau,
-    Đ15). Admin bị khóa/xóa sau khi token cấp không qua được."""
-    if "admin" not in claims.roles:
+    """Cổng Admin: role đọc từ DB (không tin JWT) + phiên quản lý
+    2FA step-up. Manager/user bị 403; Admin chưa step-up nhận
+    step_up_required và không nhận dữ liệu quản trị."""
+    if user.role != "admin":
         raise ForbiddenError("Chỉ admin mới được làm việc này.")
+    from app.services.manager_security import (
+        MANAGEMENT_COOKIE,
+        ManagerSecurityService,
+    )
+
+    raw = request.cookies.get(MANAGEMENT_COOKIE) if request else None
+    if session is None or not raw:
+        raise StepUpRequiredError()
+    await ManagerSecurityService(session).current_session(user, raw)
     return claims
 
 

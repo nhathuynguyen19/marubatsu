@@ -33,11 +33,15 @@ from app.request_timing import RequestTimingMiddleware
 from app.security_headers import SecurityHeadersMiddleware
 from app.routers import (
     admin,
+    announcements,
     auth,
     catalog,
     chatbot_prompt,
     feedback,
     foundations,
+    manager,
+    manager_alias,
+    manager_role_alias,
     ranking,
     study,
     sync,
@@ -172,6 +176,7 @@ app.add_exception_handler(
 
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(announcements.router)
 app.include_router(chatbot_prompt.router)
 app.include_router(catalog.router)
 app.include_router(words.router)
@@ -180,6 +185,9 @@ app.include_router(sync.router)
 app.include_router(feedback.router)
 app.include_router(ranking.router)
 app.include_router(foundations.router)
+app.include_router(manager.router)
+app.include_router(manager_alias.router)
+app.include_router(manager_role_alias.router)
 from app.seo import create_seo_router
 
 app.include_router(create_seo_router())

@@ -39,12 +39,21 @@ AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
         "ranking_events",
         "ranking_league_members",
         "abuse_alerts",
+        # V41 Manager: phiên/máy tin cậy/TOTP là dữ liệu bảo mật
+        # ngắn hạn, audit của chúng không giữ lâu hơn phiên.
+        "user_totp_credentials",
+        "totp_recovery_codes",
+        "management_sessions",
+        "trusted_devices",
     )),
     "account_feedback_365d": (365, (
         "users",
         "user_consents",
         "custom_words",
         "feedbacks",
+        "manager_notifications",
+        # V42: trạng thái đã đọc theo tài khoản.
+        "announcement_reads",
     )),
     "content_730d": (730, (
         "courses",
@@ -65,6 +74,11 @@ AUDIT_RETENTION_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
         "word_characters",
         "foundation_grammar_points",
         "chatbot_prompt_versions",
+        # V41: nháp nội dung theo nhóm Kho/nội dung 2 năm.
+        "content_drafts",
+        "content_draft_items",
+        # V42: thông báo sản phẩm theo nhóm Kho/nội dung.
+        "announcements",
     )),
 }
 

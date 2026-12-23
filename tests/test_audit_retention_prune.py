@@ -49,7 +49,7 @@ def test_groups_cover_every_audited_table_exactly_once():
         "admin_audit_log", "db_audit_log"}
     seen = [t for _d, ts in AUDIT_RETENTION_GROUPS.values()
             for t in ts]
-    assert len(seen) == len(set(seen)) == 29
+    assert len(seen) == len(set(seen)) == 38  # +2 bảng chuông V42
     assert retention_days_for("learning_progress") == 90
     assert retention_days_for("refresh_tokens") == 90
     assert retention_days_for("users") == 365
@@ -60,10 +60,10 @@ def test_groups_cover_every_audited_table_exactly_once():
 
 
 def test_migration_groups_match_python_groups():
-    # V40 thay hàm prune grouped để phân loại grade_history;
-    # V38 là bản lịch sử trước khi bảng lịch sử chấm tồn tại.
-    mod = _load_migration("b40c1d2e3f4a_v40_grade_history.py")
-    assert mod.down_revision == "a39b0c1d2e3f"
+    # V42 thay hàm prune grouped để phân loại 2 bảng chuông;
+    # V41 là bản lịch sử trước khi bảng chuông tồn tại.
+    mod = _load_migration("d42e3f4a5b6c_v42_announcements.py")
+    assert mod.down_revision == "c41d2e3f4a5b"
     assert mod.GROUPS == AUDIT_RETENTION_GROUPS
     assert mod.ADMIN_AUDIT_RETENTION_DAYS == ADMIN_AUDIT_RETENTION_DAYS
 
