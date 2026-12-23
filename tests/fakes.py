@@ -89,6 +89,24 @@ class FakeSession:
                 self._store.tables = snapshot
             raise
 
+    async def scalar(self, statement):
+        # A126 word_links: select WrittenCharacter/Kanji by character.
+        if self._store is None:
+            return None
+        params = statement.compile().params
+        character = next(
+            (v for k, v in params.items()
+             if k.startswith("character")), None)
+        for model, rows in self._store.tables.items():
+            if model.__name__ not in ("WrittenCharacter", "Kanji"):
+                continue
+            if model.__tablename__ not in str(statement):
+                continue
+            for row in rows.values():
+                if getattr(row, "character", None) == character:
+                    return row
+        return None
+
     async def execute(self, statement):
         from sqlalchemy.sql.dml import Delete
 
@@ -101,6 +119,10 @@ class FakeSession:
             (v for k, v in params.items() if k.startswith("user_id")),
             None,
         )
+        word_id = next(
+            (v for k, v in params.items() if k.startswith("word_id")),
+            None,
+        )
         table_name = statement.table.name
         removed = 0
         for model, rows in list(self._store.tables.items()):
@@ -108,7 +130,10 @@ class FakeSession:
                 continue
             for pk in [
                 pk for pk, row in rows.items()
-                if getattr(row, "user_id", None) == user_id
+                if (user_id is not None
+                        and getattr(row, "user_id", None) == user_id)
+                or (word_id is not None
+                        and getattr(row, "word_id", None) == word_id)
             ]:
                 del rows[pk]
                 removed += 1
