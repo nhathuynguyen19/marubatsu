@@ -44,7 +44,8 @@ from app.services.errors import NotFoundError, ValidationError
 from app.services.common import has_format_chars
 
 VOCAB_FIELDS = ("lesson_id", "written_form", "reading", "meaning",
-                "occurrence_lesson_ids")
+                "dictionary_form", "dictionary_reading",
+                "part_of_speech", "aliases", "occurrence_lesson_ids")
 GRAMMAR_FIELDS = (
     "lesson_id", "course_id", "title", "pattern", "usage",
     "examples", "url", "canonical_point_id", "meaning_vi",
@@ -194,6 +195,10 @@ class ManagerContentService:
             "id": str(word.id), "lesson_id": str(word.lesson_id),
             "written_form": word.written_form,
             "reading": word.reading, "meaning": word.meaning,
+            "dictionary_form": word.dictionary_form,
+            "dictionary_reading": word.dictionary_reading,
+            "part_of_speech": word.part_of_speech,
+            "aliases": word.aliases,
             "is_deleted": word.is_deleted,
             "occurrence_lesson_ids": sorted(str(x) for x in occurrences),
             "progress_learners": int(progress or 0),
@@ -391,8 +396,16 @@ class ManagerContentService:
             ),
             reading=payload.get("reading", current["reading"]),
             meaning=payload.get("meaning", current["meaning"]),
+            dictionary_form=payload.get(
+                "dictionary_form", current.get("dictionary_form")),
+            dictionary_reading=payload.get(
+                "dictionary_reading", current.get("dictionary_reading")),
+            part_of_speech=payload.get(
+                "part_of_speech", current.get("part_of_speech")),
+            aliases=payload.get("aliases", current.get("aliases")),
             is_admin=True,
         )
+        await self._sync_word_characters(row)
         if "occurrence_lesson_ids" in payload or "lesson_id" in payload:
             await self._replace_occurrences(row, payload)
         return str(row.id)
@@ -410,6 +423,10 @@ class ManagerContentService:
         from app.services.words import _validate_meaning, _validate_word_pair
         _validate_word_pair(written, reading)
         _validate_meaning(meaning)
+        from app.services.word_links import PARTS_OF_SPEECH
+        pos = payload.get("part_of_speech") or None
+        if pos is not None and pos not in PARTS_OF_SPEECH:
+            raise ValidationError("Loại từ không hợp lệ.")
         lesson_ids = payload.get("occurrence_lesson_ids") or [
             payload.get("lesson_id")
         ]
@@ -433,6 +450,11 @@ class ManagerContentService:
         word = Word(
             id=uuid.uuid4(), lesson_id=lesson_ids[0],
             written_form=written, reading=reading, meaning=meaning,
+            dictionary_form=(payload.get("dictionary_form") or None),
+            dictionary_reading=(
+                payload.get("dictionary_reading") or None),
+            part_of_speech=pos,
+            aliases=(payload.get("aliases") or None),
             is_deleted=False, is_activated=True, is_public=True,
             edited_at=now,
         )
@@ -474,33 +496,8 @@ class ManagerContentService:
         await self.session.flush()
 
     async def _sync_word_characters(self, word: Word) -> None:
-        await self.session.execute(
-            delete(WordCharacter).where(WordCharacter.word_id == word.id)
-        )
-        await self.session.execute(
-            delete(WordKanji).where(WordKanji.word_id == word.id)
-        )
-        for position, char in enumerate(word.written_form):
-            written = await self.session.scalar(
-                select(WrittenCharacter).where(
-                    WrittenCharacter.character == char
-                )
-            )
-            if written is not None:
-                self.session.add(WordCharacter(
-                    word_id=word.id, character_id=written.id,
-                    position_in_word=position,
-                ))
-            kanji = await self.session.scalar(
-                select(Kanji).where(
-                    Kanji.character == char,
-                    Kanji.is_deleted.is_(False),
-                )
-            )
-            if kanji is not None:
-                self.session.add(WordKanji(
-                    word_id=word.id, kanji_id=kanji.id
-                ))
+        from app.services.word_links import sync_word_links
+        await sync_word_links(self.session, word)
 
     async def _apply_grammar(self, operation, target_id, payload) -> str:
         fields = dict(payload)

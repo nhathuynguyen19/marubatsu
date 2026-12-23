@@ -273,6 +273,10 @@ class WordService(Protocol):
         written_form: str,
         reading: str,
         meaning: str | None = None,
+        dictionary_form: str | None = None,
+        dictionary_reading: str | None = None,
+        part_of_speech: str | None = None,
+        aliases: str | None = None,
         is_admin: bool = False,
     ) -> Word:
         """Admin sửa trực tiếp dữ liệu Kho (Đ15). Từ tự tạo nào trùng
@@ -859,6 +863,10 @@ class DefaultWordService(ServiceBase):
         written_form: str,
         reading: str,
         meaning: str | None = None,
+        dictionary_form: str | None = None,
+        dictionary_reading: str | None = None,
+        part_of_speech: str | None = None,
+        aliases: str | None = None,
         is_admin: bool = False,
     ) -> Word:
         return await self._integrity_race_safe(
@@ -867,6 +875,10 @@ class DefaultWordService(ServiceBase):
                 written_form=written_form,
                 reading=reading,
                 meaning=meaning,
+                dictionary_form=dictionary_form,
+                dictionary_reading=dictionary_reading,
+                part_of_speech=part_of_speech,
+                aliases=aliases,
                 is_admin=is_admin,
             )
         )
@@ -878,6 +890,10 @@ class DefaultWordService(ServiceBase):
         written_form: str,
         reading: str,
         meaning: str | None = None,
+        dictionary_form: str | None = None,
+        dictionary_reading: str | None = None,
+        part_of_speech: str | None = None,
+        aliases: str | None = None,
         is_admin: bool = False,
     ) -> Word:
         if not is_admin:
@@ -890,6 +906,10 @@ class DefaultWordService(ServiceBase):
         ) or None
         _validate_word_pair(written_form, reading)
         _validate_meaning(meaning)
+        from .word_links import PARTS_OF_SPEECH
+        if part_of_speech is not None and \
+                part_of_speech not in PARTS_OF_SPEECH:
+            raise ValidationError("Loại từ không hợp lệ.")
         word = await self._words.get_by_id(word_id)
         if word is None:
             raise NotFoundError(
@@ -921,10 +941,24 @@ class DefaultWordService(ServiceBase):
         # churn; vẫn chạy convert-matching Đ18 (đường sửa chữa
         # custom trùng cặp mới xuất hiện), router chỉ bỏ qua tái
         # kiểm cache khi convert cũng không tạo occurrence nào.
+        new_meta = {
+            "dictionary_form": (
+                dictionary_form if dictionary_form is not None
+                else word.dictionary_form),
+            "dictionary_reading": (
+                dictionary_reading if dictionary_reading is not None
+                else word.dictionary_reading),
+            "part_of_speech": (
+                part_of_speech if part_of_speech is not None
+                else word.part_of_speech),
+            "aliases": (
+                aliases if aliases is not None else word.aliases),
+        }
         unchanged = (
             word.written_form == written_form
             and word.reading == reading
             and word.meaning == meaning
+            and all(getattr(word, k) == v for k, v in new_meta.items())
         )
         # Snapshot để thua race unique (uq_words_written_reading)
         # khôi phục object trước khi _integrity_race_safe chạy lại:
@@ -936,12 +970,18 @@ class DefaultWordService(ServiceBase):
             word.reading,
             word.meaning,
             word.edited_at,
+            word.dictionary_form,
+            word.dictionary_reading,
+            word.part_of_speech,
+            word.aliases,
         )
         try:
             if not unchanged:
                 word.written_form = written_form
                 word.reading = reading
                 word.meaning = meaning
+                for _k, _v in new_meta.items():
+                    setattr(word, _k, _v)
                 now = datetime.now(timezone.utc)
                 if word.edited_at is not None and now <= word.edited_at:
                     from datetime import timedelta
@@ -951,6 +991,8 @@ class DefaultWordService(ServiceBase):
                 await self._words.update(word)
             # Đ18: cặp mới có thể trùng từ tự tạo đã có → thành
             # link ngay.
+            from .word_links import sync_word_links
+            await sync_word_links(self._session, word)
             converted = await self._convert_matching(word)
         except IntegrityError:
             (
@@ -958,6 +1000,10 @@ class DefaultWordService(ServiceBase):
                 word.reading,
                 word.meaning,
                 word.edited_at,
+                word.dictionary_form,
+                word.dictionary_reading,
+                word.part_of_speech,
+                word.aliases,
             ) = snapshot
             raise
         word._kho_noop = unchanged and not converted
