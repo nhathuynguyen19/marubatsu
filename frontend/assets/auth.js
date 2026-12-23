@@ -207,6 +207,10 @@
           localStorage.removeItem('marubatsu-grade-cache-v1');
           localStorage.removeItem('marubatsu-study-state-v1');
           localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+          localStorage.removeItem('marubatsu-custom-cache-v1');
+          localStorage.removeItem('marubatsu-sidebar-stats');
+          localStorage.removeItem('marubatsu-progress-pull-at-v1:' + newUid);
+          localStorage.removeItem('marubatsu-progress-heal-v1:' + newUid);
         }
       } catch (e) {}
     }

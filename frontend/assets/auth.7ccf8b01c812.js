@@ -68,6 +68,7 @@
   var refreshPromise = null;
   var meCache = null;
   var mePromise = null;
+  var authStateVersion = 0;
 
   function apiBase() {
     // Dev: frontend chay rieng o :3000 (serve.py), API o :8000.
@@ -175,21 +176,6 @@
     return fallback;
   }
 
-  /* Xoa cache progress cua tai khoan cu kem custom/sidebar/pull
-   * watermark/heal marker: sot custom/state/watermark lam restore
-   * tuong da co du lieu local, progress server khong duoc keo lai
-   * va so lieu hien gan 0 (bug 16/12). */
-  function clearProgressCaches(uid) {
-    localStorage.removeItem('marubatsu-grade-cache-v1');
-    localStorage.removeItem('marubatsu-study-state-v1');
-    localStorage.removeItem('marubatsu-grade-cache-owner-v1');
-    localStorage.removeItem('marubatsu-custom-cache-v1');
-    localStorage.removeItem('marubatsu-sidebar-stats');
-    if (uid) {
-      localStorage.removeItem('marubatsu-progress-pull-at-v1:' + uid);
-      localStorage.removeItem('marubatsu-progress-heal-v1:' + uid);
-    }
-  }
   function applyTokens(data) {
     accessToken = data.access_token || null;
     accessExpiresAt = data.access_expires_at
@@ -218,7 +204,13 @@
       try {
         var owner = localStorage.getItem('marubatsu-grade-cache-owner-v1');
         if (owner && owner.indexOf('user:') === 0 && owner !== 'user:' + newUid) {
-          clearProgressCaches(owner.slice(5));
+          localStorage.removeItem('marubatsu-grade-cache-v1');
+          localStorage.removeItem('marubatsu-study-state-v1');
+          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+          localStorage.removeItem('marubatsu-custom-cache-v1');
+          localStorage.removeItem('marubatsu-sidebar-stats');
+          localStorage.removeItem('marubatsu-progress-pull-at-v1:' + newUid);
+          localStorage.removeItem('marubatsu-progress-heal-v1:' + newUid);
         }
       } catch (e) {}
     }
@@ -248,11 +240,16 @@
           var tv = JSON.parse(localStorage.getItem('marubatsu-trusted-device-v1:' + uid) || 'null');
           trusted = !!(tv && tv.trusted === true);
         } catch (e2) {}
-        if (!trusted) clearProgressCaches(uid);
+        if (!trusted) {
+          localStorage.removeItem('marubatsu-grade-cache-v1');
+          localStorage.removeItem('marubatsu-study-state-v1');
+          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+        }
       }
     } catch (e) {}
   }
   function clearTokens() {
+    authStateVersion += 1;
     clearAccountOwnedCaches();
     accessToken = null;
     accessExpiresAt = 0;
@@ -556,6 +553,7 @@
   function currentUser() {
     var top = topAuth();
     if (top) return top.currentUser();
+    var version = authStateVersion;
     if (meCache) return Promise.resolve(meCache);
     if (mePromise) return mePromise;
     var cached = readMeCache();
@@ -573,6 +571,7 @@
           if (!token) return null;
           return api('/auth/me', { auth: true, cache: 'no-store' });
         }).then(function (u) {
+          if (version !== authStateVersion) return;
           if (u && u.id) {
             var changed = JSON.stringify(u) !== JSON.stringify(meCache);
             meCache = u;
@@ -586,11 +585,15 @@
     mePromise = getAccessToken().then(function (token) {
       if (!token) return null;
       return api('/auth/me', { auth: true, cache: 'no-store' }).then(function (u) {
+        if (version !== authStateVersion) return null;
         meCache = u;
         writeMeCache(u);
         return u;
       }).catch(function () { return null; });
-    }).then(function (u) { mePromise = null; return u; });
+    }).then(function (u) {
+      mePromise = null;
+      return version === authStateVersion ? u : currentUser();
+    });
     return mePromise;
   }
 
@@ -879,6 +882,40 @@
     if (typeof updateAuthArea === 'function') updateAuthArea();
     return merged;
   }
+  /* Dang xuat/dang nhap o tab khac cap nhat ngay tab nay. Refresh token
+   * xoay vong (gia tri cu -> gia tri moi) khong phai dang nhap/xuat nen
+   * khong ve lai vung auth; chi xu ly khi token xuat hien/bien mat,
+   * cache user doi, hoac access token dung chung bi xoa. */
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY_ACCESS_SHARED) {
+      authStateVersion += 1;
+      if (!e.newValue) {
+        accessToken = null;
+        accessExpiresAt = 0;
+        try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+      } else {
+        var shared = readSharedAccess();
+        if (shared) {
+          accessToken = shared.token;
+          accessExpiresAt = shared.expiresAt;
+        }
+      }
+      return;
+    }
+    var refreshAppeared = e.key === KEY_REFRESH && !e.oldValue && !!e.newValue;
+    var refreshRemoved = e.key === KEY_REFRESH && !!e.oldValue && !e.newValue;
+    if (e.key !== KEY_ME && !refreshAppeared && !refreshRemoved && e.key !== null) return;
+    authStateVersion += 1;
+    meCache = null;
+    mePromise = null;
+    meRevalidated = false;
+    if (refreshRemoved || e.key === null) {
+      accessToken = null;
+      accessExpiresAt = 0;
+      try { sessionStorage.removeItem(KEY_ACCESS); } catch (err) {}
+    }
+    if (typeof updateAuthArea === 'function') updateAuthArea();
+  });
   function updateAuthArea() {
     var area = document.getElementById('authArea');
     var adminLink = document.getElementById('adminNavLink');
@@ -906,7 +943,7 @@
           var menu = document.getElementById('avatarMenu');
           if (menu) menu.classList.add('hidden');
           var btn = document.getElementById('avatarBtn');
-          if (btn) btn.setAttribute('aria-expanded', 'false');
+          if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
           if (typeof window.MarubatsuOpenFeedback === 'function') window.MarubatsuOpenFeedback();
         });
       }
@@ -915,7 +952,6 @@
         syncStatus.classList.remove('hidden');
       }
       var logoutBusy = false;
-      var feedbackMenuBtn = document.getElementById('feedbackMenuBtn');
       var logoutStatus = document.getElementById('logoutStatus');
       var logoutOriginalHtml = logoutBtn ? logoutBtn.innerHTML : '';
       function setLogoutBusy(busy, error) {
@@ -973,10 +1009,21 @@
         });
       }
       if (!btn || !menu) return;
-      function closeMenu() {
+      function closeMenu(returnFocus) {
         if (logoutBusy) return;
         menu.classList.add('hidden');
         btn.setAttribute('aria-expanded', 'false');
+        if (returnFocus) btn.focus();
+      }
+      function avatarMenuItems() {
+        return Array.prototype.slice.call(menu.querySelectorAll(
+          '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'));
+      }
+      function focusAvatarMenuItem(index) {
+        var items = avatarMenuItems();
+        if (!items.length) return;
+        var i = ((index % items.length) + items.length) % items.length;
+        items[i].focus();
       }
       /* Click trong iframe cua tab-shell khong noi len document goc
          (iframe chi chuyen tiep click tren link tab) nen phai gan
@@ -1009,7 +1056,44 @@
       });
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
+        if (menu.classList.contains('hidden')) openMenu(); else closeMenu(false);
+      });
+      /* Ban phim theo mau menu: mui ten xuong/len mo menu va vao muc
+       * dau/cuoi; trong menu mui ten/Home/End di chuyen, Escape dong va
+       * tra focus ve avatar, Tab dong de focus di tiep ra ngoai. */
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        openMenu();
+        focusAvatarMenuItem(e.key === 'ArrowDown' ? 0 : -1);
+      });
+      menu.addEventListener('keydown', function (e) {
+        var items = avatarMenuItems();
+        var idx = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeMenu(true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusAvatarMenuItem(idx + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusAvatarMenuItem(idx - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          focusAvatarMenuItem(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          focusAvatarMenuItem(-1);
+        } else if (e.key === 'Tab') {
+          closeMenu(false);
+        }
+      });
+      menu.addEventListener('focusout', function (e) {
+        if (e.relatedTarget &&
+            (menu.contains(e.relatedTarget) || btn.contains(e.relatedTarget))) return;
+        closeMenu(false);
       });
       /* Capture phase: chay TRUOC stopPropagation() cua cac nut tren trang
          (vd nut loc cua Tra cuu) nen bam ra ngoai luon dong duoc menu. */
@@ -1019,7 +1103,7 @@
         closeMenu();
       }, true);
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu();
+        if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu(true);
       });
       if (syncBtn) {
         syncBtn.addEventListener('click', function () {
@@ -1034,7 +1118,8 @@
             if (!document.getElementById('syncSpinStyle')) {
               var st = document.createElement('style');
               st.id = 'syncSpinStyle';
-              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
+              st.textContent = '@keyframes marubatsu-sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
+                '@media (prefers-reduced-motion: reduce){#syncIcon{animation:none!important;transition:none!important}}';
               document.head.appendChild(st);
             }
           }
@@ -1083,7 +1168,9 @@
         });
       }
     }
+    var version = authStateVersion;
     return currentUser().then(function (user) {
+      if (version !== authStateVersion) return updateAuthArea();
       toggleAdminLink(user);
       /* Gop y: da dang nhap dung muc trong dropdown profile; khach
          dung nut o footer (Chu tich chot 12/12). Chi mot loi vao
@@ -1103,27 +1190,21 @@
          de vao nhu truoc). Nut Sync goi MarubatsuStudySync.pushNow
          cua trang Hoc (POST /sync/push), hien trang thai that. */
       area.innerHTML = '<div class="relative">' +
-        '<button type="button" id="avatarBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu tài khoản" title="' +
+        '<button type="button" id="avatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="avatarMenu" aria-label="Mở menu tài khoản" title="' +
         esc(user.name || (user.username ? '@' + user.username : '')) +
         '" class="flex items-center justify-center w-9 h-9 rounded-full bg-brand text-white font-semibold text-base shrink-0 overflow-hidden">' +
         (user.avatar_url
           ? '<img alt="Ảnh đại diện" width="64" height="64" class="w-full h-full object-cover" src="' + esc(user.avatar_url) + '" onerror="this.parentNode.textContent=\'' + esc(initialOf(user)) + '\'">'
           : esc(initialOf(user))) + '</button>' +
-<<<<<<<< HEAD:frontend/assets/auth.341ba91d6833.js
-        '<div id="avatarMenu" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
-        '<a href="/profile" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
-        '<button type="button" id="syncBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
-========
         '<div id="avatarMenu" role="menu" aria-label="Menu tài khoản" class="hidden absolute right-0 top-11 w-56 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 shadow-lg z-50 py-1">' +
         '<a href="/profile" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.profile + 'Hồ sơ</a>' +
         ((user.role === 'manager' || user.role === 'admin')
           ? '<a href="/admin" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.profile + (user.role === 'manager' ? 'Quản lý nội dung' : 'Quản trị') + '</a>'
           : '') +
         '<button type="button" id="syncBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50" style="min-height:44px">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
->>>>>>>> c9e0de84 (Merge pull request #877 from nhathuynguyen19/feat/manager-admin-ui):frontend/assets/auth.9c779cec804c.js
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="feedbackMenuBtn" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
-        '<button type="button" id="logoutBtn" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
+        '<button type="button" id="feedbackMenuBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
+        '<button type="button" id="logoutBtn" role="menuitem" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait" style="min-height:44px">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
         '<p id="logoutStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400" aria-live="polite"></p>' +
         '</div></div>';
       wireAvatarMenu();
