@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -1368,7 +1369,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -3633,7 +3634,12 @@
   /* ---------- âm thanh cọ giấy (port từ trang cũ; tiếng viết thật, lặp 1s) ---------- */
   var _audioCtx = null, _noiseBuf = null, _noiseSrc = null, _noiseGain = null, _noiseFilter = null;
   var soundVol = 1.5;
+  /* A127: am viet giu trong trinh duyet (truoc day reset Bat moi lan tai). */
   var soundOn = true;
+  try {
+    var _savedSound = window.localStorage.getItem("marubatsu-study-sound-v1");
+    if (_savedSound !== null) soundOn = _savedSound === "1";
+  } catch (e) {}
   var _lastMoveT = 0, _lastMoveX = 0, _lastMoveY = 0, _brushSpeed = 0;
   function ensureAudioCtx() {
     try {
@@ -7623,6 +7629,7 @@
     }
     if (st) st.addEventListener("click", function () {
       soundOn = !soundOn;
+      try { window.localStorage.setItem("marubatsu-study-sound-v1", soundOn ? "1" : "0"); } catch (e) {}
       if (!soundOn) paperOff();
       syncSoundUI();
     });
@@ -7951,6 +7958,6 @@
 <script src="assets/kanji-modal.a4aed237b856.js" defer></script>
 <script src="assets/sync-modal.ad296776fbb5.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 </body>
 </html>

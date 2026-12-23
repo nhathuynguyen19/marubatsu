@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -442,7 +443,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- ============ MODAL CHI TIẾT CHỮ ============ -->
 <div id="kanaModal" role="dialog" aria-modal="true" aria-labelledby="modalRomaji" aria-describedby="modalStrokeCount" class="fixed inset-0 z-[60] hidden items-center justify-center p-5">
   <div id="kanaModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -499,6 +500,11 @@
     lastKanaCell = cell;
     currentKana = cell.dataset.kana;
     currentRomaji = KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji;
+    /* A127: luu chu da chon (chi trang thai giao dien cong khai). */
+    if (typeof MarubatsuUiState !== 'undefined') {
+      MarubatsuUiState.save('kana', { q: currentKana });
+      MarubatsuUiState.syncUrl({ q: currentKana });
+    }
     openKanaModal(cell);
   }
 
@@ -529,6 +535,28 @@
     'ラ':'ra','リ':'ri','ル':'ru','レ':'re','ロ':'ro',
     'ワ':'wa','ヲ':'wo','ン':'n'
   };
+  /* A127: khoi phuc chu da chon lan truoc (tham so URL ?q=<chu>
+   * thang ban luu). Chi to sang o da chon: khong tu mo modal/phat am
+   * thanh khi tai trang. Trang khong co tab/mode tim/loc — hai bang
+   * Hiragana/Katakana luon hien cung luc. */
+  (function restoreKanaSelection() {
+    var uiState = (typeof MarubatsuUiState !== 'undefined')
+      ? MarubatsuUiState.load('kana') : {};
+    var fromUrl = new URLSearchParams(window.location.search).get('q');
+    var savedKana = (fromUrl !== null && fromUrl !== '')
+      ? fromUrl : uiState.q;
+    if (!savedKana) return;
+    var cell = null;
+    document.querySelectorAll('.kana-cell').forEach(function (el) {
+      if (el.dataset.kana === savedKana) cell = el;
+    });
+    if (!cell) return;
+    cell.classList.add('kana-selected');
+    cell.setAttribute('aria-pressed', 'true');
+    lastKanaCell = cell;
+    currentKana = cell.dataset.kana;
+    currentRomaji = KANA_ROMAJI[cell.dataset.kana] || cell.dataset.romaji;
+  })();
   // ---- Modal chi tiết chữ: animation thứ tự nét + nghe ----
   var kanaModal = document.getElementById('kanaModal');
   var modalRomaji = document.getElementById('modalRomaji');
@@ -628,6 +656,6 @@
 })();
 </script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 </body>
 </html>

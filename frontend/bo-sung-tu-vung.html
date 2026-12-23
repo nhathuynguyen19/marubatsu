@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -443,7 +444,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- Modal xác nhận xóa từ -->
 <div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
@@ -603,6 +604,69 @@
   /* Phan trang danh sach (Chu tich 11/12, nhu Tra cuu): mac dinh 10 tu/trang. */
   var perPage = 10;
   var currentPage = 1;
+
+  /* A127: khoi phuc trang thai UI truoc lan render dau — tim kiem
+   * (listSearch), khoa, bai, so tu/trang, trang tu URL (uu tien) roi
+   * ban luu trinh duyet; ban nhap o nhap them tu (inWord/inReading/
+   * inMeaning) chi luu trong trinh duyet, khong dua len URL. Khoa/bai
+   * chi kiem chung duoc khi danh sach khoa/bai tai xong
+   * (syncRestoredCourseLesson) — gia tri khong con ton tai thi ha ve
+   * mac dinh (chua chon). */
+  var savedUiState = (typeof MarubatsuUiState !== 'undefined' && MarubatsuUiState)
+    ? MarubatsuUiState.load('add-words') : {};
+  var uiUrlParams = new URLSearchParams(window.location.search);
+  function restoredUiValue(key, fallback) {
+    var fromUrl = uiUrlParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    var fromSaved = savedUiState[key];
+    return (fromSaved !== undefined && fromSaved !== null && fromSaved !== '')
+      ? String(fromSaved) : fallback;
+  }
+  currentCourseId = restoredUiValue('course', '');
+  currentLessonId = currentCourseId ? restoredUiValue('lesson', '') : '';
+  perPage = parseInt(restoredUiValue('per', '10'), 10);
+  if ([10, 20, 50].indexOf(perPage) === -1) perPage = 10;
+  currentPage = Math.max(1,
+    parseInt(restoredUiValue('page', '1'), 10) || 1);
+  if (listSearch) listSearch.value = restoredUiValue('q', '');
+  inWord.value = typeof savedUiState.inWord === 'string'
+    ? savedUiState.inWord : '';
+  inReading.value = typeof savedUiState.inReading === 'string'
+    ? savedUiState.inReading : '';
+  inMeaning.value = typeof savedUiState.inMeaning === 'string'
+    ? savedUiState.inMeaning : '';
+  /* Nhan dropdown tam phan anh gia tri da khoi phuc (ten khoa/bai that
+   * thay vao khi menu dung xong); o nhap van khoa/mo theo lua chon o
+   * updateAddInputs() trong init(). */
+  courseLabel.textContent = currentCourseId
+    ? 'Khóa · ' + currentCourseId : 'Chọn khóa';
+  lessonLabel.textContent = currentLessonId ? currentLessonId : 'Chọn bài';
+  lessonBtn.disabled = !currentCourseId;
+  perPageLabel.textContent = perPage + ' từ/trang';
+  /* Moi thay doi trang thai danh sach deu di qua applyFilters() (tim
+   * kiem, khoa, bai, so tu/trang, chuyen trang, kep trang, ha gia tri
+   * khong con ton tai ve mac dinh) nen luu + dong bo URL tai mot diem
+   * trong applyFilters(); ban nhap luu rieng khi go o nhap va khi code
+   * tu dien/xoa o nhap (luu thanh cong thi xoa ban nhap). Ban nhap
+   * khong bao gio len URL. */
+  function persistAddWordsState() {
+    if (typeof MarubatsuUiState === 'undefined' || !MarubatsuUiState) return;
+    var state = {
+      q: listSearch ? listSearch.value : '',
+      course: currentCourseId, lesson: currentLessonId,
+      per: perPage, page: currentPage,
+      inWord: inWord.value, inReading: inReading.value,
+      inMeaning: inMeaning.value
+    };
+    MarubatsuUiState.save('add-words', state);
+    MarubatsuUiState.syncUrl({
+      q: state.q, course: state.course, lesson: state.lesson,
+      per: state.per, page: state.page
+    }, { per: 10, page: 1 });
+  }
+  [inWord, inReading, inMeaning].forEach(function (input) {
+    input.addEventListener('input', persistAddWordsState);
+  });
 
   /* Ba modal quyet dinh cua Ghi chep la aria-modal: mo thi dua focus vao
      lua chon an toan, Tab/Shift+Tab chi vong trong modal, khoa cuon nen;
@@ -786,6 +850,53 @@
       lessonMenu.appendChild(b);
     });
   }
+  /* A127: sau khi menu khoa/bai dung xong, kiem chung khoa/bai da
+   * khoi phuc voi cac lua chon hien co va cap nhat nhan dropdown bang
+   * ten that. Khoa khong con ton tai thi ha ca khoa lan bai ve chua
+   * chon; validateLesson=true chi khi da biet chac danh sach bai cua
+   * khoa dang chon (tai du qua cache, hoac bai cua dung khoa do vua
+   * tai xong o duong truc tiep) — bai khong ton tai/khong thuoc khoa
+   * thi ha ve chua chon. Dong thoi dung menu bai cua khoa da khoi
+   * phuc de chon tiep duoc ngay, va khoa/mo o nhap theo lua chon sau
+   * kiem chung (khong cuop focus). Gia tri ha xuong duoc luu + dong bo
+   * URL o applyFilters() ngay sau cac diem goi ham nay. */
+  function syncRestoredCourseLesson(validateLesson) {
+    if (currentCourseId && Object.keys(coursesById).length &&
+        !coursesById[currentCourseId]) {
+      currentCourseId = '';
+      currentLessonId = '';
+    }
+    courseLabel.textContent = !currentCourseId
+      ? 'Chọn khóa'
+      : 'Khóa · ' + (coursesById[currentCourseId]
+          ? coursesById[currentCourseId].code : currentCourseId);
+    lessonBtn.disabled = !currentCourseId;
+    if (!currentCourseId) {
+      currentLessonId = '';
+      lessonLabel.textContent = 'Chọn bài';
+      buildLessonMenu([]);
+    } else {
+      var courseLessons = Object.keys(lessonsById)
+        .map(function (k) { return lessonsById[k]; })
+        .filter(function (l) {
+          return l && String(l.course_id) === String(currentCourseId);
+        });
+      if (courseLessons.length) buildLessonMenu(courseLessons);
+      if (validateLesson && currentLessonId) {
+        var lesson = lessonsById[currentLessonId];
+        if (!lesson ||
+            String(lesson.course_id) !== String(currentCourseId)) {
+          currentLessonId = '';
+        }
+      }
+      lessonLabel.textContent = !currentLessonId
+        ? 'Chọn bài'
+        : (lessonsById[currentLessonId]
+            ? lessonShortLabel(lessonsById[currentLessonId])
+            : currentLessonId);
+    }
+    updateAddInputs(true);
+  }
   function selectCourse(id) {
     currentCourseId = id || '';
     currentLessonId = '';
@@ -822,7 +933,7 @@
      tren dong da luu va o search thi khong khoa (sua/tim khong can chon
      khoa/bai). saveWord() van giu buoc kiem tra phong khi o nhap mo ma
      lua chon bi xoa. ---- */
-  function updateAddInputs() {
+  function updateAddInputs(skipFocus) {
     var locked = !currentCourseId || !currentLessonId;
     /* Doi lua chon khoa/bai thi danh sach loi luu cu co the da het dung —
        xoa di, user nhan Enter lai se kiem tra lai tu dau. */
@@ -845,7 +956,8 @@
       }
     } else {
       if (statusEl.textContent.indexOf('Chọn khóa và bài') === 0) setStatus('');
-      inWord.focus();
+      /* A127: khoi phuc lua chon luc tai trang thi khong cuop focus. */
+      if (!skipFocus) inWord.focus();
     }
   }
   wireDropdown(courseBtn, courseMenu, function (t) { selectCourse(t.dataset.course); });
@@ -975,6 +1087,7 @@
     inWord.value = e.word || '';
     inReading.value = e.reading || '';
     inMeaning.value = e.meaning || '';
+    persistAddWordsState(); /* A127: ban nhap vua dien lai */
     setStatus('Đã đưa từ lên lại phần viết — chỉnh xong nhấn Enter để lưu lại.');
     inWord.focus();
     inWord.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'center' });
@@ -992,6 +1105,7 @@
         inReading.value.trim() === (e.reading || '') &&
         inMeaning.value.trim() === (e.meaning || '')) {
       inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+      persistAddWordsState(); /* A127: xoa ban nhap cung tu vua xoa */
     }
     setStatus('Đã xóa từ không lưu được khỏi danh sách.');
     (inWord.disabled ? listSearch : inWord).focus();
@@ -1441,7 +1555,9 @@
        hien tai; trang vuot tong so trang (vd xoa tu o trang cuoi) thi kep
        ve trang cuoi. */
     var totalPages = Math.max(1, Math.ceil(shown / perPage));
-    if (currentPage > totalPages) currentPage = totalPages;
+    /* A127: chua co dong nao (danh sach chua tai xong) thi khong kep
+     * trang, tranh xoa mat trang da khoi phuc truoc khi danh sach ve. */
+    if (total > 0 && currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
     var start = (currentPage - 1) * perPage;
     var pageRows = matched.slice(start, start + perPage);
@@ -1458,6 +1574,7 @@
     listNoMatch.classList.toggle('hidden', !(filtering && total > 0 && shown === 0));
     if (savedCount > 0) listEmpty.classList.add('hidden');
     renderPagination(totalPages, total);
+    persistAddWordsState();
   }
   if (listSearch) {
     listSearch.addEventListener('input', function () { currentPage = 1; applyFilters(); });
@@ -2283,6 +2400,7 @@
       currentPage = 1;
       applyFilters();
       inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+      persistAddWordsState(); /* A127: luu thanh cong thi xoa ban nhap da luu */
       inWord.focus();
       setStatus('Đã lưu từ trên thiết bị này: ' + word + '. Đăng nhập để đồng bộ lên tài khoản.');
       return;
@@ -2308,6 +2426,7 @@
     applyFilters();
     updateSavingGuard();
     inWord.value = ''; inReading.value = ''; inMeaning.value = '';
+    persistAddWordsState(); /* A127: luu thanh cong thi xoa ban nhap da luu */
     inWord.focus();
     setStatus('Đã lưu trên máy: ' + word + ' — đang đồng bộ lên máy chủ…');
     flushQueue();
@@ -2441,6 +2560,7 @@
       var lessons = Array.isArray(groups.lessons) ? groups.lessons : [];
       buildCourseMenu(courses);
       lessons.forEach(function (l) { lessonsById[l.id] = l; });
+      syncRestoredCourseLesson(true); /* A127: kiem chung + nhan khoa/bai da khoi phuc */
       applyFilters();
     }).catch(function () {
       loadCoursesDirect();
@@ -2451,12 +2571,15 @@
   function loadCoursesDirect() {
     A.api('/catalog/courses', {}).then(function (courses) {
       buildCourseMenu(Array.isArray(courses) ? courses : []);
+      syncRestoredCourseLesson(false); /* A127: kiem chung khoa truoc, bai khi bai tai xong */
       /* Tai bai cua TAT CA khoa (viec 15): de loc danh sach theo khoa duoc
          chinh xac (LessonOut co course_id) — chi 66 bai, goi song song,
          khong chan giao dien. */
       (Array.isArray(courses) ? courses : []).forEach(function (c) {
         A.api('/catalog/courses/' + c.id + '/lessons?limit=100', {}).then(function (lessons) {
           (Array.isArray(lessons) ? lessons : []).forEach(function (l) { lessonsById[l.id] = l; });
+          /* A127: bai cua dung khoa dang chon vua tai du thi kiem chung bai da khoi phuc */
+          syncRestoredCourseLesson(String(c.id) === String(currentCourseId));
           applyFilters();
         }).catch(function () { /* loc khoa chi kem chinh xac neu chua tai du — khong bao loi */ });
       });
@@ -2483,8 +2606,10 @@
     } else {
       enterGuestMode();
     }
-    /* O nhap them tu khoa san (chua chon du khoa + bai) + hien goi y. */
-    updateAddInputs();
+    /* O nhap them tu khoa san (chua chon du khoa + bai) + hien goi y.
+     * A127: da khoi phuc du khoa + bai thi mo o nhap (kem ban nhap) ma
+     * khong cuop focus luc tai trang. */
+    updateAddInputs(true);
   }
   /* Khach chua dang nhap: dung ngay tren thiet bi — hien tu da luu local
      (them/sua/xoa local), kem dong nhac dang nhap de dong bo. */
@@ -2562,6 +2687,6 @@
 </script>
 <script src="assets/search.6e4edc983b38.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 </body>
 </html>

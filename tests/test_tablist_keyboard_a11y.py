@@ -25,7 +25,7 @@ def test_ranking_tablist_arrow_home_end_automatic_activation():
     for key in ("ArrowRight", "ArrowLeft", "Home", "End"):
         assert f"e.key === '{key}'" in RANKING
     assert "next.focus();" in RANKING
-    assert "applyPeriod(next.dataset.period);" in RANKING
+    assert "applyPeriod(next.dataset.period, true);" in RANKING  # A127 persist tab
     # Generated ranking cung chua ban sua (rebuild dung thu tu).
     gen = ROOT / "frontend/xep-hang.html"
     assert "onRankingTabKeydown" in gen.read_text(encoding="utf-8")

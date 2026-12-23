@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -658,7 +659,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- Modal xac nhan xoa mem trong trang (thay window.confirm: hop thoai
      native bi trinh duyet tu dong huy trong mot so moi truong, bam Xoa
      khong hien gi va khong xoa duoc — loi QA live 12/12) -->
@@ -830,7 +831,7 @@
 <script src="assets/announcements-admin.0715f983a9d5.js" defer></script>
 <script src="assets/manager-admin.522f388e7a1f.js" defer></script>
 <script src="assets/search.6e4edc983b38.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var A = window.MarubatsuAuth;
@@ -859,6 +860,205 @@ document.addEventListener('DOMContentLoaded', function () {
   function hideBox(id) {
     var box = $(id);
     if (box) box.classList.add('hidden');
+  }
+
+  /* ---- A127: luu trang thai UI Admin vao trinh duyet + URL: tab dang
+     mo va tung tab (tim kiem, bo loc, khoa/bai, so muc/trang, trang;
+     gop y: loai + context_id; nhat ky: offset). CHI trang thai danh
+     sach/dieu huong: KHONG mat khau, KHONG nhap form tao/sua (ke ca
+     prompt chatbot), KHONG du lieu tai khoan. localStorage
+     (MarubatsuUiState 'admin') giu tat ca cac tab; URL chi chua tab +
+     tham so cua tab dang mo, tien to rieng tung tab (v-, a-, g-, f-, auoff)
+     de khong dung nhau. Tham so URL (deep link) thang ban luu. ---- */
+  var ADMIN_UI_TABS = ['vocab', 'accounts', 'grammar', 'foundations',
+    'chatbot-prompt', 'feedback', 'audit'];
+  function adminUiPick(v, allowed, dflt) {
+    return allowed.indexOf(v) >= 0 ? v : dflt;
+  }
+  function adminUiPage(v) {
+    var n = parseInt(v, 10);
+    return (isFinite(n) && n > 0) ? n : 1;
+  }
+  function adminUiPerPage(v, dflt) {
+    if (v === 'all') return 'all';
+    var n = parseInt(v, 10);
+    return [10, 20, 50].indexOf(n) >= 0 ? n : dflt;
+  }
+  function adminUiStr(v) { return typeof v === 'string' ? v : ''; }
+  var adminUiSaved = (typeof MarubatsuUiState !== 'undefined' &&
+    MarubatsuUiState) ? MarubatsuUiState.load('admin') : {};
+  function adminUiSection(name) {
+    var sec = adminUiSaved[name];
+    return (sec && typeof sec === 'object' && !Array.isArray(sec)) ? sec : {};
+  }
+  var adminUiUrl = null;
+  try { adminUiUrl = new URLSearchParams(window.location.search); } catch (e) {}
+  function adminUiMerge(urlKey, savedVal) {
+    var u = adminUiUrl ? adminUiUrl.get(urlKey) : null;
+    return u === null ? savedVal : u;
+  }
+  var adminUi = {
+    tab: adminUiPick(adminUiMerge('tab', adminUiSaved.tab), ADMIN_UI_TABS, 'vocab'),
+    vocab: {
+      q: adminUiStr(adminUiMerge('vq', adminUiSection('vocab').q)),
+      status: adminUiPick(adminUiMerge('vstatus', adminUiSection('vocab').status),
+        ['all', 'active', 'deleted'], 'all'),
+      course: adminUiStr(adminUiMerge('vcourse', adminUiSection('vocab').course)) || null,
+      lesson: adminUiStr(adminUiMerge('vlesson', adminUiSection('vocab').lesson)) || null,
+      perPage: adminUiPerPage(adminUiMerge('vper', adminUiSection('vocab').perPage), 20),
+      page: adminUiPage(adminUiMerge('vpage', adminUiSection('vocab').page))
+    },
+    accounts: {
+      q: adminUiStr(adminUiMerge('aq', adminUiSection('accounts').q)),
+      role: adminUiPick(adminUiMerge('arole', adminUiSection('accounts').role),
+        ['all', 'user', 'manager', 'admin'], 'all'),
+      activated: adminUiPick(adminUiMerge('aact', adminUiSection('accounts').activated),
+        ['all', 'open', 'locked'], 'all'),
+      perPage: adminUiPerPage(adminUiMerge('aper', adminUiSection('accounts').perPage), 20),
+      page: adminUiPage(adminUiMerge('apage', adminUiSection('accounts').page))
+    },
+    grammar: {
+      q: adminUiStr(adminUiMerge('gq', adminUiSection('grammar').q)),
+      course: adminUiStr(adminUiMerge('gcourse', adminUiSection('grammar').course)) || null,
+      lesson: adminUiStr(adminUiMerge('glesson', adminUiSection('grammar').lesson)) || null,
+      perPage: adminUiPerPage(adminUiMerge('gper', adminUiSection('grammar').perPage), 10),
+      page: adminUiPage(adminUiMerge('gpage', adminUiSection('grammar').page))
+    },
+    feedback: {
+      contextType: adminUiPick(adminUiMerge('ftype', adminUiSection('feedback').contextType),
+        ['', 'study_word', 'grammar_point', 'lookup_word', 'kanji', 'kana',
+         'ranking_entry', 'profile_section', 'page'], ''),
+      contextId: adminUiStr(adminUiMerge('fid', adminUiSection('feedback').contextId))
+    },
+    audit: {
+      offset: Math.max(0,
+        parseInt(adminUiMerge('auoff', adminUiSection('audit').offset), 10) || 0)
+    }
+  };
+  var adminUiActiveTab = adminUi.tab;
+  /* Khoa/bai/trang khoi phuc qua API bat dong bo: trong luc cho,
+     persistAdminUi() giu gia tri da luu thay vi ghi de null/trang 1
+     tam thoi. Co duoc xoa khi khoi phuc xong/khong tim thay, hoac khi
+     nguoi dung tu doi truong do. */
+  var adminUiPending = {
+    vocabCourse: !!adminUi.vocab.course,
+    vocabLesson: !!adminUi.vocab.lesson,
+    vocabPage: adminUi.vocab.page > 1,
+    grammarCourse: !!adminUi.grammar.course,
+    grammarLesson: !!adminUi.grammar.lesson,
+    grammarPage: adminUi.grammar.page > 1,
+    accountsPage: adminUi.accounts.page > 1
+  };
+  function adminUiPerPageStored(pp) { return pp === Infinity ? 'all' : pp; }
+  function adminUiPerPageNumber(pp) { return pp === 'all' ? Infinity : pp; }
+  function persistAdminUi() {
+    var state = {
+      tab: adminUiActiveTab,
+      vocab: {
+        q: $('wordSearchInput') ? $('wordSearchInput').value : '',
+        status: $('wordStatusFilter') ? $('wordStatusFilter').value : 'all',
+        course: adminUiPending.vocabCourse ? adminUi.vocab.course
+          : (selCourseV ? selCourseV.id : null),
+        lesson: adminUiPending.vocabLesson ? adminUi.vocab.lesson
+          : (selLessonV ? selLessonV.id : null),
+        perPage: adminUiPerPageStored(vocabPerPage),
+        page: adminUiPending.vocabPage ? adminUi.vocab.page : vocabPage
+      },
+      accounts: {
+        q: $('searchInput') ? $('searchInput').value : '',
+        role: $('roleFilter') ? $('roleFilter').value : 'all',
+        activated: $('activatedFilter') ? $('activatedFilter').value : 'all',
+        perPage: adminUiPerPageStored(usersPerPage),
+        page: adminUiPending.accountsPage ? adminUi.accounts.page : usersPage
+      },
+      grammar: {
+        q: $('grammarSearchInput') ? $('grammarSearchInput').value : '',
+        course: adminUiPending.grammarCourse ? adminUi.grammar.course
+          : (selCourseG ? selCourseG.id : null),
+        lesson: adminUiPending.grammarLesson ? adminUi.grammar.lesson
+          : (selLessonG ? selLessonG.id : null),
+        perPage: adminUiPerPageStored(grammarPerPage),
+        page: adminUiPending.grammarPage ? adminUi.grammar.page : grammarPage
+      },
+      feedback: {
+        contextType: $('feedbackContextTypeFilter')
+          ? $('feedbackContextTypeFilter').value : '',
+        contextId: $('feedbackContextIdFilter')
+          ? $('feedbackContextIdFilter').value : ''
+      },
+      audit: { offset: auditOffset }
+    };
+    adminUi = state;
+    if (typeof MarubatsuUiState === 'undefined' || !MarubatsuUiState) return;
+    MarubatsuUiState.save('admin', state);
+    var t = state.tab, v = state.vocab, a = state.accounts,
+        g = state.grammar, f = state.feedback;
+    /* URL chi mang tham so tab dang mo; tab khac xoa khoi URL (van giu
+       trong localStorage). Gia tri mac dinh/rong bi syncUrl xoa. */
+    MarubatsuUiState.syncUrl({
+      tab: t,
+      vq: t === 'vocab' ? v.q : null,
+      vstatus: t === 'vocab' ? v.status : null,
+      vcourse: t === 'vocab' ? v.course : null,
+      vlesson: t === 'vocab' ? v.lesson : null,
+      vper: t === 'vocab' ? v.perPage : null,
+      vpage: t === 'vocab' ? v.page : null,
+      aq: null, /* tim tai khoan co the chua email/ten: chi localStorage, khong URL */
+      arole: t === 'accounts' ? a.role : null,
+      aact: t === 'accounts' ? a.activated : null,
+      aper: t === 'accounts' ? a.perPage : null,
+      apage: t === 'accounts' ? a.page : null,
+      gq: t === 'grammar' ? g.q : null,
+      gcourse: t === 'grammar' ? g.course : null,
+      glesson: t === 'grammar' ? g.lesson : null,
+      gper: t === 'grammar' ? g.perPage : null,
+      gpage: t === 'grammar' ? g.page : null,
+      ftype: t === 'feedback' ? f.contextType : null,
+      fid: t === 'feedback' ? f.contextId : null,
+      auoff: t === 'audit' ? state.audit.offset : null
+    }, { tab: 'vocab', vstatus: 'all', vper: 20, vpage: 1, arole: 'all',
+         aact: 'all', aper: 20, apage: 1, gper: 10, gpage: 1, auoff: 0 });
+  }
+  function applyAdminPerPageLabel(labelId, menuId, optClass, unit, perPage) {
+    var label = $(labelId);
+    if (label) label.textContent = perPage === 'all'
+      ? ('Tất cả ' + unit) : (perPage + ' ' + unit + '/trang');
+    var menu = $(menuId);
+    if (menu) menu.querySelectorAll('.' + optClass).forEach(function (o) {
+      o.classList.toggle('font-medium', String(perPage) === o.dataset.perpage);
+    });
+  }
+  /* Khoi phuc phan dong bo (o tim kiem, bo loc, nhan so muc/trang,
+     offset nhat ky, tab). Khoa/bai/trang danh sach khoi phuc trong
+     cac ham tai du lieu tuong ung. Goi truoc gate xac thuc. */
+  function applyAdminUiRestore() {
+    if ($('wordSearchInput')) $('wordSearchInput').value = adminUi.vocab.q;
+    if ($('wordStatusFilter')) $('wordStatusFilter').value = adminUi.vocab.status;
+    if ($('searchInput')) $('searchInput').value = adminUi.accounts.q;
+    if ($('roleFilter')) $('roleFilter').value = adminUi.accounts.role;
+    if ($('activatedFilter')) $('activatedFilter').value = adminUi.accounts.activated;
+    if ($('grammarSearchInput')) $('grammarSearchInput').value = adminUi.grammar.q;
+    if ($('feedbackContextTypeFilter')) {
+      $('feedbackContextTypeFilter').value = adminUi.feedback.contextType;
+    }
+    if ($('feedbackContextIdFilter')) {
+      $('feedbackContextIdFilter').value = adminUi.feedback.contextId;
+    }
+    vocabPerPage = adminUiPerPageNumber(adminUi.vocab.perPage);
+    usersPerPage = adminUiPerPageNumber(adminUi.accounts.perPage);
+    grammarPerPage = adminUiPerPageNumber(adminUi.grammar.perPage);
+    applyAdminPerPageLabel('vocabPerPageLabel', 'vocabPerPageMenu',
+      'vocab-perpage-opt', 'từ', adminUi.vocab.perPage);
+    applyAdminPerPageLabel('usersPerPageLabel', 'usersPerPageMenu',
+      'users-perpage-opt', 'người', adminUi.accounts.perPage);
+    applyAdminPerPageLabel('grammarPerPageLabel', 'grammarPerPageMenu',
+      'grammar-perpage-opt', 'điểm', adminUi.grammar.perPage);
+    auditOffset = adminUi.audit.offset;
+    /* Bai da luu ma khong co khoa thi khong khoi phuc duoc: bo qua de
+       persist ghi lai trang thai sach thay vi giu id mo coi. */
+    if (!adminUi.vocab.course) adminUiPending.vocabLesson = false;
+    if (!adminUi.grammar.course) adminUiPending.grammarLesson = false;
+    showTab(adminUi.tab);
   }
 
 
@@ -1052,6 +1252,7 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ---- Tab ---- */
   var TABS = ['vocab', 'accounts', 'grammar', 'foundations', 'chatbot-prompt', 'feedback', 'audit'];
   function showTab(name) {
+    adminUiActiveTab = name;
     TABS.forEach(function (t) {
       var sec = $('tab-' + t);
       if (sec) sec.classList.toggle('hidden', t !== name);
@@ -1073,6 +1274,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var adminTabEls = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
   function activateAdminTab(btn, focusTab) {
     showTab(btn.dataset.tab);
+    persistAdminUi();
     if (focusTab) btn.focus();
     if (btn.dataset.tab === 'feedback') loadFeedback();
     if (btn.dataset.tab === 'audit') loadAudit();
@@ -1291,6 +1493,14 @@ document.addEventListener('DOMContentLoaded', function () {
       auditLoaded = true;
       var items = (data && data.items) || [];
       auditTotal = (data && data.total) || 0;
+      /* Offset khoi phuc da vuot tong so dong (nhat ky bi don): lui ve
+         trang cuoi thay vi hien trang trong. */
+      if (!items.length && auditOffset > 0 && auditTotal > 0) {
+        auditOffset = Math.max(0, auditTotal - AUDIT_LIMIT);
+        persistAdminUi();
+        loadAudit(true);
+        return;
+      }
       if (count) count.textContent = auditTotal + ' dòng nhật ký' + (auditTotal ? ' · hiển thị ' + (auditOffset + 1) + '–' + (auditOffset + items.length) : '');
       $('auditPrevBtn').disabled = auditOffset <= 0;
       $('auditNextBtn').disabled = auditOffset + items.length >= auditTotal;
@@ -1317,8 +1527,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   $('auditReloadBtn').addEventListener('click', function () { loadAudit(true); });
-  $('auditPrevBtn').addEventListener('click', function () { auditOffset = Math.max(0, auditOffset - AUDIT_LIMIT); loadAudit(true); });
-  $('auditNextBtn').addEventListener('click', function () { auditOffset += AUDIT_LIMIT; loadAudit(true); });
+  $('auditPrevBtn').addEventListener('click', function () { auditOffset = Math.max(0, auditOffset - AUDIT_LIMIT); persistAdminUi(); loadAudit(true); });
+  $('auditNextBtn').addEventListener('click', function () { auditOffset += AUDIT_LIMIT; persistAdminUi(); loadAudit(true); });
 
   /* ---- Tab Gop y: GET /admin/feedback, danh dau da xu ly
    * PATCH /admin/feedback/{id} {is_resolved:true}. Truong phong thu:
@@ -1383,11 +1593,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   ['feedbackContextTypeFilter', 'feedbackContextIdFilter'].forEach(function (fid) {
     var fel = $(fid);
-    if (fel) fel.addEventListener('change', function () { loadFeedback(true); });
+    if (fel) fel.addEventListener('change', function () { persistAdminUi(); loadFeedback(true); });
   });
+  var fbIdInput = $('feedbackContextIdFilter');
+  if (fbIdInput) fbIdInput.addEventListener('input', persistAdminUi);
   var fbReload = $('feedbackReloadBtn');
   if (fbReload) fbReload.addEventListener('click', function () { loadFeedback(true); });
-  showTab('vocab');
+  showTab(adminUi.tab);
 
   /* ---- Dropdown (mo/dong/chon) — dung chung cho 4 dropdown khoa/bai ---- */
   document.querySelectorAll('.dropdown-btn').forEach(function (btn) {
@@ -1444,9 +1656,31 @@ document.addEventListener('DOMContentLoaded', function () {
           $('courseLabelV').textContent = c.code;
           closeDropdown('courseMenuV');
           setLessonBtnV(false, 'Đang tải bài…');
+          adminUiPending.vocabCourse = false;
+          adminUiPending.vocabLesson = false;
+          adminUiPending.vocabPage = false;
+          vocabPage = 1;
           loadVocabLessons(c.id);
+          persistAdminUi();
         });
       });
+      /* Khoi phuc khoa da luu (nhan + tai bai + bai/trang da luu). */
+      if (adminUiPending.vocabCourse) {
+        var rc = vocabCourses.find(function (x) { return x.id === adminUi.vocab.course; });
+        adminUiPending.vocabCourse = false;
+        if (rc) {
+          selCourseV = rc;
+          $('courseLabelV').textContent = rc.code;
+          setLessonBtnV(false, 'Đang tải bài…');
+          loadVocabLessons(rc.id,
+            adminUiPending.vocabLesson ? adminUi.vocab.lesson : null,
+            adminUi.vocab.page);
+        } else {
+          adminUiPending.vocabLesson = false;
+          adminUiPending.vocabPage = false;
+          persistAdminUi();
+        }
+      }
     }).catch(function (err) {
       showBox('vocabErrorBox', (err && err.message) || 'Không tải được danh sách khóa học.');
     });
@@ -1460,7 +1694,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (/^L\d+(\s+\S+.*)?$/.test(name)) return name;
     return 'L' + (l.lesson_number != null ? l.lesson_number : '') + (name ? ' ' + name : '');
   }
-  function loadVocabLessons(courseId) {
+  function loadVocabLessons(courseId, restoreLessonId, restorePage) {
     vocabLessons = [];
     vocabWords = [];
     selLessonV = null;
@@ -1478,9 +1712,30 @@ document.addEventListener('DOMContentLoaded', function () {
           selLessonV = l;
           $('lessonLabelV').textContent = lessonShortLabel(l);
           closeDropdown('lessonMenuV');
+          adminUiPending.vocabLesson = false;
+          adminUiPending.vocabPage = false;
+          vocabPage = 1;
           loadVocabWords(l.id);
+          persistAdminUi();
         });
       });
+      /* Khoi phuc bai da luu trong khoa vua tai. */
+      if (restoreLessonId) {
+        var rl = vocabLessons.find(function (x) { return x.id === restoreLessonId; });
+        adminUiPending.vocabLesson = false;
+        if (rl) {
+          selLessonV = rl;
+          $('lessonLabelV').textContent = lessonShortLabel(rl);
+          loadVocabWords(rl.id, restorePage);
+        } else {
+          adminUiPending.vocabPage = false;
+          persistAdminUi();
+        }
+      } else if (!(($('wordSearchInput').value || '').trim())) {
+        /* Khong bai, khong tim kiem toan Kho: trang da luu khong con
+           y nghia, bo co cho de persist ghi trang hien tai. */
+        adminUiPending.vocabPage = false;
+      }
     }).catch(function (err) {
       setLessonBtnV(false, 'Chọn bài');
       showBox('vocabErrorBox', (err && err.message) || 'Không tải được danh sách bài.');
@@ -1498,10 +1753,10 @@ document.addEventListener('DOMContentLoaded', function () {
       return catalogFullCache;
     });
   }
-  function loadVocabWords(lessonId) {
+  function loadVocabWords(lessonId, restorePage) {
     hideBox('vocabErrorBox');
     $('wordCountText').textContent = 'Đang tải từ vựng…';
-    vocabPage = 1;
+    vocabPage = restorePage ? adminUiPage(restorePage) : 1;
     /* Tai all 1 lan qua /catalog/full roi loc theo bai trong bo nho:
        tu chinh cua bai (lesson_id) + tu lien ket qua occurrences. */
     return loadCatalogFull().then(function (full) {
@@ -1518,6 +1773,8 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       vocabWords = words;
       renderWords();
+      adminUiPending.vocabPage = false;
+      persistAdminUi();
     }).catch(function (err) {
       vocabWords = [];
       renderWords();
@@ -1712,11 +1969,13 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="px-4 py-3 whitespace-nowrap"><div class="flex gap-2">' + editBtn + delBtn + '</div></td></tr>';
     }).join('');
     renderPager($('vocabPagination'), vocabPage, totalPages, function (p) {
-      vocabPage = p; renderWords();
+      vocabPage = p; adminUiPending.vocabPage = false; renderWords(); persistAdminUi();
     });
   }
   $('wordSearchInput').addEventListener('input', function () {
     vocabPage = 1;
+    adminUiPending.vocabPage = false;
+    persistAdminUi();
     /* Tim toan Kho can catalogFullCache: chua nap (chua chon bai lan nao)
        thi nap 1 lan roi render lai. */
     if (($('wordSearchInput').value || '').trim() && !catalogFullCache) {
@@ -1729,9 +1988,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     renderWords();
   });
-  $('wordStatusFilter').addEventListener('change', function () { vocabPage = 1; renderWords(); });
+  $('wordStatusFilter').addEventListener('change', function () { vocabPage = 1; adminUiPending.vocabPage = false; renderWords(); persistAdminUi(); });
   wirePerPage('vocabPerPageBtn', 'vocabPerPageLabel', 'vocabPerPageMenu', 'vocab-perpage-opt', 'từ', function (pp) {
-    vocabPerPage = pp; vocabPage = 1; renderWords();
+    vocabPerPage = pp; vocabPage = 1; adminUiPending.vocabPage = false; renderWords(); persistAdminUi();
   });
   $('wordsBody').addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
@@ -1887,27 +2146,29 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="px-4 py-3 whitespace-nowrap">' + delBtn + '</td></tr>';
     }).join('');
     renderPager($('usersPagination'), usersPage, totalPages, function (p) {
-      usersPage = p; renderRows();
+      usersPage = p; adminUiPending.accountsPage = false; renderRows(); persistAdminUi();
     });
   }
-  function loadUsers() {
+  function loadUsers(restorePage) {
     $('errorBox').classList.add('hidden');
-    usersPage = 1;
+    usersPage = restorePage ? adminUiPage(restorePage) : 1;
     /* Tai all mac dinh (bo gioi han 100): nap het tai khoan theo lo. */
     return loadAll(function (off, lim) { return A.adminListUsers(off, lim); }).then(function (list) {
       users = Array.isArray(list) ? list : [];
       renderRows();
+      adminUiPending.accountsPage = false;
+      persistAdminUi();
     }).catch(function (err) {
       showError((err && err.message) || 'Không tải được danh sách người dùng.');
     });
   }
-  $('searchInput').addEventListener('input', function () { usersPage = 1; renderRows(); });
-  $('roleFilter').addEventListener('change', function () { usersPage = 1; renderRows(); });
-  $('activatedFilter').addEventListener('change', function () { usersPage = 1; renderRows(); });
+  $('searchInput').addEventListener('input', function () { usersPage = 1; adminUiPending.accountsPage = false; renderRows(); persistAdminUi(); });
+  $('roleFilter').addEventListener('change', function () { usersPage = 1; adminUiPending.accountsPage = false; renderRows(); persistAdminUi(); });
+  $('activatedFilter').addEventListener('change', function () { usersPage = 1; adminUiPending.accountsPage = false; renderRows(); persistAdminUi(); });
   wirePerPage('usersPerPageBtn', 'usersPerPageLabel', 'usersPerPageMenu', 'users-perpage-opt', 'người', function (pp) {
-    usersPerPage = pp; usersPage = 1; renderRows();
+    usersPerPage = pp; usersPage = 1; adminUiPending.accountsPage = false; renderRows(); persistAdminUi();
   });
-  $('refreshBtn').addEventListener('click', loadUsers);
+  $('refreshBtn').addEventListener('click', function () { loadUsers(); });
   /* WCAG 3.2.2 On Input: renderRows() dung lai tbody lam focus roi ve
    * BODY; tra focus ve dung control cua tai khoan vua thao tac. */
   function refocusUserControl(id, action) {
@@ -2066,14 +2327,36 @@ document.addEventListener('DOMContentLoaded', function () {
           $('courseLabelG').textContent = c.code;
           closeDropdown('courseMenuG');
           setLessonBtnG(false, 'Đang tải bài…');
+          adminUiPending.grammarCourse = false;
+          adminUiPending.grammarLesson = false;
+          adminUiPending.grammarPage = false;
+          grammarPage = 1;
           loadGrammarLessons(c.id);
+          persistAdminUi();
         });
       });
+      /* Khoi phuc khoa da luu (nhan + tai bai + bai/trang da luu). */
+      if (adminUiPending.grammarCourse) {
+        var rcg = grammarCourses.find(function (x) { return x.id === adminUi.grammar.course; });
+        adminUiPending.grammarCourse = false;
+        if (rcg) {
+          selCourseG = rcg;
+          $('courseLabelG').textContent = rcg.code;
+          setLessonBtnG(false, 'Đang tải bài…');
+          loadGrammarLessons(rcg.id,
+            adminUiPending.grammarLesson ? adminUi.grammar.lesson : null,
+            adminUi.grammar.page);
+        } else {
+          adminUiPending.grammarLesson = false;
+          adminUiPending.grammarPage = false;
+          persistAdminUi();
+        }
+      }
     }).catch(function (err) {
       showBox('grammarErrorBox', (err && err.message) || 'Không tải được danh sách khóa học.');
     });
   }
-  function loadGrammarLessons(courseId) {
+  function loadGrammarLessons(courseId, restoreLessonId, restorePage) {
     grammarLessons = [];
     grammarPoints = [];
     selLessonG = null;
@@ -2091,21 +2374,42 @@ document.addEventListener('DOMContentLoaded', function () {
           selLessonG = l;
           $('lessonLabelG').textContent = lessonShortLabel(l);
           closeDropdown('lessonMenuG');
+          adminUiPending.grammarLesson = false;
+          adminUiPending.grammarPage = false;
+          grammarPage = 1;
           loadGrammar(l.id);
+          persistAdminUi();
         });
       });
+      /* Khoi phuc bai da luu trong khoa vua tai. */
+      if (restoreLessonId) {
+        var rlg = grammarLessons.find(function (x) { return x.id === restoreLessonId; });
+        adminUiPending.grammarLesson = false;
+        if (rlg) {
+          selLessonG = rlg;
+          $('lessonLabelG').textContent = lessonShortLabel(rlg);
+          loadGrammar(rlg.id, restorePage);
+        } else {
+          adminUiPending.grammarPage = false;
+          persistAdminUi();
+        }
+      } else {
+        adminUiPending.grammarPage = false;
+      }
     }).catch(function (err) {
       setLessonBtnG(false, 'Chọn bài');
       showBox('grammarErrorBox', (err && err.message) || 'Không tải được danh sách bài.');
     });
   }
-  function loadGrammar(lessonId) {
+  function loadGrammar(lessonId, restorePage) {
     hideBox('grammarErrorBox');
     $('grammarCountText').textContent = 'Đang tải điểm ngữ pháp…';
-    grammarPage = 1;
+    grammarPage = restorePage ? adminUiPage(restorePage) : 1;
     return A.adminListGrammar(lessonId, 500).then(function (list) {
       grammarPoints = Array.isArray(list) ? list : [];
       renderGrammar();
+      adminUiPending.grammarPage = false;
+      persistAdminUi();
     }).catch(function (err) {
       grammarPoints = [];
       renderGrammar();
@@ -2162,12 +2466,12 @@ document.addEventListener('DOMContentLoaded', function () {
         '</div></div></div>';
     }).join('');
     renderPager($('grammarPagination'), grammarPage, totalPages, function (p) {
-      grammarPage = p; renderGrammar();
+      grammarPage = p; adminUiPending.grammarPage = false; renderGrammar(); persistAdminUi();
     });
   }
-  $('grammarSearchInput').addEventListener('input', function () { grammarPage = 1; renderGrammar(); });
+  $('grammarSearchInput').addEventListener('input', function () { grammarPage = 1; adminUiPending.grammarPage = false; renderGrammar(); persistAdminUi(); });
   wirePerPage('grammarPerPageBtn', 'grammarPerPageLabel', 'grammarPerPageMenu', 'grammar-perpage-opt', 'điểm', function (pp) {
-    grammarPerPage = pp; grammarPage = 1; renderGrammar();
+    grammarPerPage = pp; grammarPage = 1; adminUiPending.grammarPage = false; renderGrammar(); persistAdminUi();
   });
   /* Sua/Xoa ngu phap (PATCH/DELETE /catalog/kho/grammar — API da co san tren VM,
      nhom 2; DELETE la xoa mem, khoi phuc qua PATCH is_deleted=false). */
@@ -2466,6 +2770,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  /* A127: khoi phuc tab/bo loc/nhan da luu truoc khi gate mo Admin. */
+  applyAdminUiRestore();
+
   /* ---- Gate: Admin (khu cu) + Manager (UI rieng manager-admin.js).
    * Ca hai qua 2FA step-up khi Backend da bat /admin/session. ---- */
   A.requireAuth().then(function (user) {
@@ -2484,15 +2791,38 @@ document.addEventListener('DOMContentLoaded', function () {
       $('loadingBox').style.display = 'none';
       if (!allowed || role !== 'admin') return;
       $('adminBox').classList.remove('hidden');
-    loadUsers();
+    loadUsers(adminUi.accounts.page);
     loadVocabCourses();
     loadGrammarCourses();
     loadFoundations();
+    /* Tab khoi phuc la tab tai luoi (feedback/audit/prompt): tai ngay
+       nhu khi nguoi dung bam tab. */
+    if (adminUiActiveTab === 'feedback') loadFeedback();
+    if (adminUiActiveTab === 'audit') loadAudit();
+    if (adminUiActiveTab === 'chatbot-prompt') loadPromptAdmin();
+    /* Tim kiem tu vung da luu ma chua chon bai: nap catalog toan Kho
+       va khoi phuc trang ket qua tim nhu khi go tay. */
+    if (adminUi.vocab.q && !(adminUi.vocab.course && adminUi.vocab.lesson)) {
+      $('wordCountText').textContent = 'Đang tải dữ liệu Kho…';
+      loadCatalogFull().then(function () {
+        vocabPage = adminUi.vocab.page;
+        adminUiPending.vocabPage = false;
+        renderWords();
+        persistAdminUi();
+      }).catch(function (err) {
+        adminUiPending.vocabPage = false;
+        renderWords();
+        showBox('vocabErrorBox', (err && err.message) || 'Không tải được dữ liệu Kho.');
+      });
+    }
+    /* Dong bo URL voi trang thai khoi phuc (co pending giu khoa/bai/
+       trang dang tai API khong bi ghi de). */
+    persistAdminUi();
     /* Cache-first chuyen tab: iframe Quan tri giu song trong tab-shell
      * nen quay lai hien ngay du lieu da tai, dong thoi lam moi o nen
      * (tai khoan + kien thuc nen) de khong hien so lieu cu. */
     document.addEventListener('marubatsu:view-shown', function () {
-      loadUsers();
+      loadUsers(usersPage);
       loadFoundations();
     });
     });

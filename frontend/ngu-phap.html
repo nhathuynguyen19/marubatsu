@@ -28,6 +28,7 @@
 </script>
 <style>html.auth-gate{background:#F8F9FA}html.auth-gate.dark{background:#0F0F0F}html.auth-gate body{visibility:hidden}</style>
 <style>.mb-bell-btn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #E5E7EB;border-radius:999px;background:#fff;color:#374151;cursor:pointer;padding:0}.dark .mb-bell-btn{border-color:#2A2A2A;background:#1C1C1E;color:#D1D5DB}.mb-bell-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #F8F9FA;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}.dark .mb-bell-badge{border-color:#0F0F0F}.mb-bell-badge[hidden],.mb-bell-btn[hidden]{display:none}</style>
+<script src="assets/ui-state.fe424c145c27.js"></script>
 <script src="assets/notify-dismiss.ac4d74b4c0e4.js" defer></script>
 <script src="assets/japanese-lang.6539d4a15f83.js" defer></script>
 <script src="assets/layout.430a176c35ba.js" defer></script>
@@ -278,7 +279,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
   <div id="grammarModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="grammarModalTitle">
     <div id="grammarModalBackdrop" class="absolute inset-0 bg-black/50"></div>
     <div class="relative w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 md:p-6 shadow-xl">
@@ -336,14 +337,46 @@
   var hydrateTimer = null;
   var totalPoints = 0;
   var courseCounts = {};
-  var currentCourse = 'all';
-  var currentLesson = 'all';
-  var currentQuery = '';
-  /* Deep link trich dan chatbot: /grammar?q=<title>&id=<id> */
+  /* A127: khoi phuc trang thai UI da luu (tim/khoa/bai/so the da hien)
+   * truoc khi tai/ve du lieu; tham so URL thang ban luu (deep link
+   * trich dan chatbot /grammar?q=<title>&id=<id> van mo modal nhu cu,
+   * id khong bi ghi de len trang thai da luu). */
+  var uiState = (typeof MarubatsuUiState !== 'undefined')
+    ? MarubatsuUiState.load('grammar') : {};
   var deepParams = new URLSearchParams(window.location.search);
+  function restoredGrammarValue(key, fallback) {
+    var fromUrl = deepParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    var fromSaved = uiState[key];
+    return (fromSaved !== undefined && fromSaved !== null &&
+      fromSaved !== '') ? String(fromSaved) : fallback;
+  }
+  var currentCourse = restoredGrammarValue('course', 'all');
+  var currentLesson = currentCourse === 'all'
+    ? 'all' : restoredGrammarValue('lesson', 'all');
+  var currentQuery = '';
   var deepGrammarId = deepParams.get('id') || '';
   var deepGrammarDone = false;
-  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
+  visibleCount = Math.min(10000, Math.max(GRAMMAR_PAGE_SIZE,
+    parseInt(restoredGrammarValue('shown', String(GRAMMAR_PAGE_SIZE)), 10)
+      || GRAMMAR_PAGE_SIZE));
+  if (searchInput) searchInput.value = restoredGrammarValue('q', '');
+  /* Nhan dropdown phan anh gia tri khoi phuc ngay, du menu chi dung
+   * sau khi du lieu tai xong (ten bai dien lai trong buildLessonMenu). */
+  courseLabel.textContent = currentCourse === 'all'
+    ? 'Khóa' : 'Khóa · ' + currentCourse;
+  lessonLabel.textContent = currentLesson === 'all' ? 'Bài' : 'Bài · …';
+  lessonBtn.disabled = currentCourse === 'all';
+  function persistGrammarState() {
+    if (typeof MarubatsuUiState === 'undefined') return;
+    var state = {
+      q: searchInput ? searchInput.value : '',
+      course: currentCourse, lesson: currentLesson, shown: visibleCount
+    };
+    MarubatsuUiState.save('grammar', state);
+    MarubatsuUiState.syncUrl(state,
+      { course: 'all', lesson: 'all', shown: GRAMMAR_PAGE_SIZE });
+  }
 
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -513,8 +546,15 @@
     hydratedCount = 0;
     grammarDataReady = rawPoints.length === 0;
     grammarLoading.classList.add('hidden');
+    /* A127: khoa khoi phuc khong con trong du lieu moi thi ha ve mac
+     * dinh (khong ghi de ban luu cho toi khi nguoi dung doi). */
+    if (currentCourse !== 'all' && !courses.some(function (c) {
+      return c.code === currentCourse;
+    })) { currentCourse = 'all'; currentLesson = 'all'; }
+    courseLabel.textContent = currentCourse === 'all'
+      ? 'Khóa' : 'Khóa · ' + currentCourse;
     buildCourseMenu();
-    buildLessonMenu();
+    buildLessonMenu(true);
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     while (!grammarDataReady) {
       hydrateBatch(10);
@@ -742,7 +782,7 @@
     decorateGrammarDropdown(courseBtn, courseMenu, 'Chọn khóa', 'course', currentCourse);
   }
 
-  function buildLessonMenu(){
+  function buildLessonMenu(keepLesson){
     var lessons = currentCourse === 'all' ? [] : (lessonsByCourse[currentCourse] || []);
     var withPoints = lessons.filter(function (l) {
       return rawPoints.some(function (p) { return p.lessonId === l.id; });
@@ -762,8 +802,13 @@
       b.textContent = l.name;
       lessonMenu.appendChild(b);
     });
-    currentLesson = 'all';
-    lessonLabel.textContent = 'Bài';
+    /* A127: lan dung dau (du lieu vua tai) giu bai da khoi phuc neu
+     * bai do con trong khoa; doi khoa thi reset nhu cu. */
+    var kept = keepLesson && withPoints.filter(function (l) {
+      return String(l.id) === String(currentLesson);
+    })[0];
+    if (!kept) currentLesson = 'all';
+    lessonLabel.textContent = kept ? 'Bài · ' + kept.name : 'Bài';
     lessonBtn.disabled = currentCourse === 'all';
     decorateGrammarDropdown(lessonBtn, lessonMenu, 'Chọn bài', 'lesson', currentLesson);
   }
@@ -888,6 +933,7 @@
     decorateAllGrammarDropdowns();
     closeGrammarDropdown(courseBtn, courseMenu, true);
     visibleCount = GRAMMAR_PAGE_SIZE;
+    persistGrammarState();
     renderCards();
   });
   lessonMenu.addEventListener('click', function(e){
@@ -898,10 +944,12 @@
     decorateAllGrammarDropdowns();
     closeGrammarDropdown(lessonBtn, lessonMenu, true);
     visibleCount = GRAMMAR_PAGE_SIZE;
+    persistGrammarState();
     renderCards();
   });
   if (loadMoreBtn) loadMoreBtn.addEventListener('click', function(){
     visibleCount += GRAMMAR_PAGE_SIZE;
+    persistGrammarState();
     renderCards();
   });
   document.getElementById('grammarRetry').addEventListener('click', function(){ loadGrammar(); });
@@ -916,6 +964,7 @@
       currentQuery = normalizeText(searchInput.value || '').trim();
       expandedIds = {};
       visibleCount = GRAMMAR_PAGE_SIZE;
+      persistGrammarState();
       renderCards();
     });
   }
@@ -1029,6 +1078,6 @@
 })();
 </script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
-<script src="assets/tab-shell.305ca325da8a.js" defer></script>
+<script src="assets/tab-shell.f65164814d0d.js" defer></script>
 </body>
 </html>

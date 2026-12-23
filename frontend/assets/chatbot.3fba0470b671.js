@@ -8449,7 +8449,20 @@ body.mb-chat-modal-open{overflow:hidden}
       });
     });
     disableBtn.addEventListener('click', disableChat);
+    /* A127: nhap chua gui giu trong trinh duyet (chi local, khong URL);
+     * gui xong thi xoa ban nhap. */
+    try {
+      var _draft = window.localStorage.getItem('marubatsu-chatbot-draft-v1');
+      if (_draft && !input.value) input.value = _draft;
+    } catch (e) {}
     input.addEventListener('input', function () {
+      try {
+        if (input.value) {
+          window.localStorage.setItem('marubatsu-chatbot-draft-v1', input.value);
+        } else {
+          window.localStorage.removeItem('marubatsu-chatbot-draft-v1');
+        }
+      } catch (e) {}
       autoGrowInput(); updateComposerCount();
     });
     input.addEventListener('keydown', function (e) {
@@ -8476,6 +8489,7 @@ body.mb-chat-modal-open{overflow:hidden}
         return;
       }
       input.value = '';
+      try { window.localStorage.removeItem('marubatsu-chatbot-draft-v1'); } catch (e) {}
       autoGrowInput();
       updateComposerCount();
       ask(q);

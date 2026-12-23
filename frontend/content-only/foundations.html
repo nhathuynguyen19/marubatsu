@@ -106,11 +106,42 @@
   var modal = document.getElementById('foundationModal');
   var modalOpener = null;
   var detailCache = {};
-  /* Deep link trich dan chatbot: /foundations?q=<topic>&id=<id> */
+  /* A127: khoi phuc trang thai UI da luu (tim/nhom) truoc khi tai/ve
+   * du lieu; tham so URL thang ban luu (deep link trich dan chatbot
+   * /foundations?q=<topic>&id=<id> van mo modal nhu cu, id khong bi
+   * ghi de len trang thai da luu). */
+  var uiState = (typeof MarubatsuUiState !== 'undefined')
+    ? MarubatsuUiState.load('foundations') : {};
   var deepParams = new URLSearchParams(window.location.search);
+  function restoredFoundationsValue(key, fallback) {
+    var fromUrl = deepParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    var fromSaved = uiState[key];
+    return (fromSaved !== undefined && fromSaved !== null &&
+      fromSaved !== '') ? String(fromSaved) : fallback;
+  }
   var deepFoundationId = deepParams.get('id') || '';
   var deepFoundationDone = false;
-  if (deepParams.get('q') && searchInput) searchInput.value = deepParams.get('q');
+  currentGroup = restoredFoundationsValue('group', 'all');
+  if (searchInput) searchInput.value = restoredFoundationsValue('q', '');
+  /* Nhan + lua chon trong menu tinh phan anh nhom khoi phuc ngay, du
+   * menu dung lai theo du lieu that sau khi tai (rebuildGroupMenu ha
+   * ve 'all' neu nhom khong con ton tai). */
+  groupLabel.textContent = currentGroup === 'all'
+    ? 'Tất cả' : (GROUP_LABEL[currentGroup] || currentGroup);
+  groupMenu.querySelectorAll('.group-opt').forEach(function (opt) {
+    var selected = opt.dataset.group === currentGroup;
+    opt.setAttribute('aria-selected', String(selected));
+    opt.classList.toggle('font-medium', selected);
+  });
+  function persistFoundationsState() {
+    if (typeof MarubatsuUiState === 'undefined') return;
+    var state = {
+      q: searchInput ? searchInput.value : '', group: currentGroup
+    };
+    MarubatsuUiState.save('foundations', state);
+    MarubatsuUiState.syncUrl(state, { group: 'all' });
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -456,9 +487,13 @@
     groupLabel.textContent = opt.textContent.trim();
     decorateGroupDropdown();
     closeGroupDropdown(groupBtn, groupMenu, true);
+    persistFoundationsState();
     render();
   });
-  searchInput.addEventListener('input', render);
+  searchInput.addEventListener('input', function () {
+    persistFoundationsState();
+    render();
+  });
 
   function useSample() {
     items = SAMPLE.map(normalizeItem);

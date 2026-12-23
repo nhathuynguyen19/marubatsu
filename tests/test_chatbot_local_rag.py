@@ -620,10 +620,11 @@ def test_static_safety_invariants():
     # Key khong gui toi Marubatsu: khong endpoint chat phia server,
     # khong dua key vao localStorage/sessionStorage/sync.
     assert "/chat/ask" not in src
-    # Ba cho ghi localStorage: co bat/tat + lich su goi y chi tren
-    # may ca nhan + cache system prompt active theo ETag (khong key,
-    # khong gui key may chu Marubatsu).
-    assert src.count("localStorage.setItem") == 3
+    # Bon cho ghi localStorage: co bat/tat + lich su goi y chi tren
+    # may ca nhan + cache system prompt active theo ETag + ban nhap
+    # chua gui A127 (khong key, khong gui key may chu Marubatsu).
+    assert src.count("localStorage.setItem") == 4
+    assert "marubatsu-chatbot-draft-v1" in src
     assert "ENABLED_KEY, '1'" in src
     assert "localStorage.setItem(LOCAL_HISTORY_KEY" in src
     assert "localStorage.setItem(PROMPT_CACHE_KEY" in src
@@ -663,7 +664,7 @@ def test_target_pages_accept_deep_link_params():
     grammar = (content / "grammar/index.html").read_text(encoding="utf-8")
     kanji = (content / "kanji/index.html").read_text(encoding="utf-8")
     foundations = (content / "foundations/index.html").read_text(encoding="utf-8")
-    assert "deepParams.get('q')" in lookup and "deepWordId" in lookup
+    assert "restoredUiValue('q'" in lookup and "deepWordId" in lookup  # A127: q deep link via restoredUiValue
     assert "deepGrammarId" in grammar and "openGrammarModal(deepPoint" in grammar
     assert "deepKanjiQ" in kanji and "openModal(deepK)" in kanji
     assert "deepFoundationId" in foundations and "openModal(deepItem" in foundations

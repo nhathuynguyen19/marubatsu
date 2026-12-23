@@ -282,7 +282,9 @@
   var deepParams = new URLSearchParams(window.location.search);
   var deepWordId = deepParams.get('word') || '';
   var deepWordDone = false;
-  if (deepParams.get('q')) pageSearch.value = deepParams.get('q');
+  /* A127: trang thai UI (q/filter/course/lesson/per/page) khoi phuc o
+   * khoi khai bao trang thai ben duoi, truoc lan render dau; tham so
+   * URL thang ban luu trinh duyet. */
 
   // ---- Lookup: du lieu that, tai 1 lan roi loc trong bo nho ----
   // Chua dang nhap: GET /catalog/full (khong can token).
@@ -377,11 +379,54 @@
   }
   var loadingEl = document.getElementById('lookupLoading');
   var errorEl = document.getElementById('lookupError');
-  var currentFilter = 'all';
-  var perPage = 10;
-  var currentPage = 1;
-  var currentCourse = 'all';
-  var currentLesson = 'all';
+  /* A127: khoi phuc tim kiem/loc/khoa/bai/so tu moi trang/trang tu
+   * URL (uu tien) roi ban luu trinh duyet, truoc lan render dau.
+   * Deep link trich dan (?q=...&word=<id>): q tren URL thang ban luu;
+   * khi co word ma URL khong ghi ro filter/course/lesson thi bo qua
+   * ban luu cua cac truong do (mac dinh 'all') de bo loc cu khong an
+   * mat dong tu duoc trich dan; trang chua dong tu do thang trang da
+   * luu trong applyFilter(). Khoa/bai chi kiem chung duoc khi du lieu
+   * tai xong (processData/buildLessonMenu) — gia tri khong con ton tai
+   * thi ha ve mac dinh. */
+  var savedUiState = (typeof MarubatsuUiState !== 'undefined' && MarubatsuUiState)
+    ? MarubatsuUiState.load('lookup') : {};
+  function restoredUiValue(key, fallback, ignoreSaved) {
+    var fromUrl = deepParams.get(key);
+    if (fromUrl !== null && fromUrl !== '') return fromUrl;
+    if (ignoreSaved) return fallback;
+    var fromSaved = savedUiState[key];
+    return (fromSaved !== undefined && fromSaved !== null && fromSaved !== '')
+      ? String(fromSaved) : fallback;
+  }
+  var currentFilter = restoredUiValue('filter', 'all', !!deepWordId);
+  if (['all', 'known', 'half', 'unknown'].indexOf(currentFilter) === -1) {
+    currentFilter = 'all';
+  }
+  var perPage = parseInt(restoredUiValue('per', '10'), 10);
+  if ([10, 20, 50].indexOf(perPage) === -1) perPage = 10;
+  var currentPage = Math.max(1,
+    parseInt(restoredUiValue('page', '1'), 10) || 1);
+  var currentCourse = restoredUiValue('course', 'all', !!deepWordId);
+  var currentLesson = currentCourse === 'all'
+    ? 'all' : restoredUiValue('lesson', 'all', !!deepWordId);
+  pageSearch.value = restoredUiValue('q', '', !!deepWordId);
+  /* Moi thay doi trang thai deu di qua applyFilter() (tim kiem, loc,
+   * khoa, bai, so tu/trang, chuyen trang, kep trang, nhay toi dong
+   * deep link, ha gia tri khong con ton tai ve mac dinh) nen luu +
+   * dong bo URL tai mot diem trong applyFilter(). Tham so khac tren
+   * URL (vd word deep link) duoc helper giu nguyen. */
+  function persistLookupState() {
+    if (typeof MarubatsuUiState === 'undefined' || !MarubatsuUiState) return;
+    var state = {
+      q: pageSearch.value, filter: currentFilter,
+      course: currentCourse, lesson: currentLesson,
+      per: perPage, page: currentPage
+    };
+    MarubatsuUiState.save('lookup', state);
+    MarubatsuUiState.syncUrl(state, {
+      filter: 'all', course: 'all', lesson: 'all', per: 10, page: 1
+    });
+  }
   var dataLoaded = false;   // true sau khi trang hien tai da dung xong lan dau
   var dataComplete = false; // true khi nap ngam xong toan bo tu vao RAM
   var pendingRaw = null;    // tu tho chua nap vao RAM (nap ngam theo lo)
@@ -503,7 +548,9 @@
   function applyFilter(){
     var rows = filteredWords();
     var totalPages = Math.max(1, Math.ceil(rows.length / perPage));
-    if (currentPage > totalPages) currentPage = totalPages;
+    /* A127: chi kep trang khi du lieu da nap du — kep luc danh sach
+     * con trong/dang nap ngam se xoa mat trang da khoi phuc. */
+    if (dataComplete && currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
     var q = currentQueryText();
     if (deepWordId && !deepWordDone) {
@@ -548,6 +595,7 @@
       subtitle.textContent = 'Tìm từ trong ' + allWords.length + ' từ · Danh sách';
     }
     renderPagination(totalPages);
+    persistLookupState();
   }
   pageSearch.addEventListener('input', function(){ currentPage = 1; applyFilter(); });
   if (topSearch) topSearch.addEventListener('input', function(){ pageSearch.value = topSearch.value; currentPage = 1; applyFilter(); });
@@ -567,6 +615,19 @@
   var perPageMenu = document.getElementById('perPageMenu');
   var perPageLabel = document.getElementById('perPageLabel');
   var paginationNav = document.getElementById('pagination');
+  /* A127: nhan dropdown phan anh gia tri da khoi phuc ngay tu dau;
+   * ten bai chua biet (du lieu chua tai) thi tam hien id, build menu
+   * xong syncLookupLabels() thay bang ten bai that. */
+  function syncLookupLabels() {
+    filterLabel.textContent = FILTER_TEXT[currentFilter] || 'Lọc';
+    courseLabel.textContent = currentCourse === 'all'
+      ? 'Khóa' : 'Khóa · ' + currentCourse;
+    var lesson = lessonsById[currentLesson];
+    lessonLabel.textContent = currentLesson === 'all'
+      ? 'Bài' : 'Bài · ' + (lesson ? lesson.name : currentLesson);
+    perPageLabel.textContent = perPage + ' từ/trang';
+  }
+  syncLookupLabels();
   var lookupDropdownPairs = [
     [filterBtn, filterMenu], [courseBtn, courseMenu],
     [lessonBtn, lessonMenu], [perPageBtn, perPageMenu]
@@ -724,6 +785,7 @@
         b.textContent = c.code;
         courseMenu.appendChild(b);
       });
+    syncLookupLabels();
     decorateAllLookupDropdowns();
   }
   function selectCourse(code){
@@ -767,11 +829,18 @@
       b.textContent = l.name;
       lessonMenu.appendChild(b);
     });
-    if (!preserve || !lessonsById[currentLesson]) {
+    /* A127: preserve khi khoi phuc/nap du lieu — chi ha bai da luu ve
+     * 'all' khi da biet chac bai khong con trong cac lua chon (du lieu
+     * nap du ma bai khong co trong menu bai co tu cua khoa dang chon);
+     * luc du lieu chua tai thi giu nguyen de khong xoa mat trang thai. */
+    if (!preserve || (dataComplete && currentLesson !== 'all' &&
+        !lessons.some(function(l){
+          return String(l.id) === String(currentLesson);
+        }))) {
       currentLesson = 'all';
-      lessonLabel.textContent = 'Bài';
     }
     lessonBtn.disabled = currentCourse === 'all';
+    syncLookupLabels();
     decorateAllLookupDropdowns();
   }
   lessonMenu.addEventListener('click', function(e){
@@ -1738,6 +1807,28 @@
   function processData(data){
     (data.courses || []).forEach(function(c){ coursesById[c.id] = c; });
     (data.lessons || []).forEach(function(l){ lessonsById[l.id] = l; });
+    /* A127: kiem chung khoa/bai da khoi phuc voi du lieu vua tai (truoc
+     * khi nap/render trang dau): khoa khong con ton tai thi ha ca khoa
+     * lan bai ve mac dinh; bai khong ton tai hoac khong thuoc khoa dang
+     * chon thi ha bai ve mac dinh. Gia tri ha xuong duoc luu + dong bo
+     * URL o applyFilter() ngay sau do. */
+    var restoredCourse = (data.courses || []).filter(function(c){
+      return c.code === currentCourse;
+    })[0];
+    if (currentCourse !== 'all' && !restoredCourse) {
+      currentCourse = 'all';
+      currentLesson = 'all';
+    }
+    if (currentLesson !== 'all') {
+      var restoredLesson = (data.lessons || []).filter(function(l){
+        return String(l.id) === String(currentLesson);
+      })[0];
+      if (!restoredLesson || !restoredCourse ||
+          String(restoredLesson.course_id) !== String(restoredCourse.id)) {
+        currentLesson = 'all';
+      }
+    }
+    syncLookupLabels();
     var progressByWord = {};
     var progressByCustom = {};
     (data.progress || []).forEach(function(pr){
@@ -2146,7 +2237,7 @@
   });
 
   buildCourseMenu();
-  buildLessonMenu();
+  buildLessonMenu(true); /* A127: giu bai da khoi phuc toi khi du lieu tai xong de kiem chung */
   applyFilter();
   showLoading();
   document.getElementById('lookupRetry').addEventListener('click', loadData);

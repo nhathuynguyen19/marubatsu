@@ -58,7 +58,7 @@ def test_kanji_pagination_controls_and_slice():
 
 def test_kanji_search_filter_and_page_size_reset_to_first_page():
     src = KANJI_FILES[0].read_text(encoding="utf-8")
-    assert "searchInput.addEventListener('input', function () { currentPage = 1; render(); })" in src
+    assert "searchInput.addEventListener('input', function () { currentPage = 1; persistKanjiState(); render(); })" in src  # A127 persist
     assert "onPick(t);\n      currentPage = 1;" in src
     assert "perPageSelect" not in src
     # Lọc toàn bộ tập trước, phân trang sau.

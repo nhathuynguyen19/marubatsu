@@ -301,6 +301,9 @@ def test_script_defer_bootstrap_head(client):
     import re
 
     sync_ok = re.compile(r'src="assets/(?:search|speak)(?:\.[0-9a-f]+)?\.js"')
+    # A127: ui-state.js nho, nap dong bo o head de inline trang doc
+    # trang thai da luu ngay luc khoi tao (defer chay sau inline).
+    ui_state_ok = re.compile(r'src="assets/ui-state(?:\.[0-9a-f]+)?\.js"')
     for route in ("/", "/study", "/lookup", "/admin", "/login"):
         r = client.get(route)
         assert r.status_code == 200, route
@@ -308,6 +311,8 @@ def test_script_defer_bootstrap_head(client):
         assert "auth-gate" in r.text, route
         for tag in re.findall(r'<script[^>]*src="[^"]*"[^>]*>', r.text):
             if route == "/lookup" and sync_ok.search(tag):
+                continue
+            if ui_state_ok.search(tag):
                 continue
             assert "defer" in tag, (route, tag)
 
