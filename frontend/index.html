@@ -802,7 +802,10 @@
      sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
   /* touch-action:none: cham tren overlay khong cuon trang sau lung,
      tranh khoanh/modal phai duoi theo scroll gay nhap nhay dien thoai. */
-  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; touch-action: none; }
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: none; }
+  body.study-tour-open #mbChatBubble { display: none !important; }
+  body.study-tour-open #loadNotice { bottom: auto !important; top: 12px; pointer-events: none; }
+  body.study-tour-open #loadNotice button { pointer-events: auto; }
   #studyTourOverlay.open { display: block; }
   /* Transition CHI khi chuyen buoc (tour-glide). Khi scroll/resize,
      dinh vi lai tuc thi khong transition: truoc day transition .3s +
@@ -811,7 +814,7 @@
      dien thoai (do duoc lech toi 215px, modal chong vung khoanh). */
   #studyTourSpot { position: fixed; border-radius: 14px; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65); }
-  #studyTourCard { position: fixed; width: min(330px, calc(100vw - 24px));
+  #studyTourCard { position: fixed; pointer-events: auto; touch-action: auto; width: min(330px, calc(100vw - 24px));
     background: #FFFFFF; color: #111827; border-radius: 16px; padding: 16px;
     box-shadow: 0 18px 48px rgba(0,0,0,.35); }
   #studyTourOverlay.tour-glide #studyTourSpot {
@@ -7133,7 +7136,7 @@
      tai (scroll/resize thanh dia chi khong lat tren/duoi qua lai),
      tourPlaced de buoc dau dat thang khong truot tu goc man hinh,
      tourSuppressScrollUntil bo qua scroll event cua chinh tourShowStep. */
-  var tourBelow = null, tourPlaced = false, tourPosTimer = null, tourSuppressScrollUntil = 0;
+  var tourBelow = null, tourPlaced = false, tourPosTimer = null, tourSuppressScrollUntil = 0, tourReturnFocus = null;
   function tourSeenLocal() {
     var id = cacheIdentity();
     if (!id) return null; // co token chua biet chu: chua ket luan
@@ -7159,9 +7162,9 @@
     { sel: function () { var l = $("courseLabel"); return l ? l.closest(".dropdown") : $("bookshelfCard"); },
       title: "Chọn khóa học",
       body: "Bấm vào đây để đổi khóa Marugoto (A1, A2…). Kệ sách bên dưới sẽ hiện các bài của khóa đang chọn." },
-    { sel: "#bookGrid",
+    { sel: "#bookGrid", exactSpot: true,
       title: "Chọn một hoặc nhiều bài",
-      body: "Bấm một quyển sách để học bài đó. Muốn học trộn nhiều bài: giữ Ctrl (⌘ trên Mac) rồi bấm thêm, Shift để chọn một dãy; trên điện thoại bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài." },
+      body: "Chạm một quyển sách để học bài đó. Muốn học trộn nhiều bài: bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài. Trên máy tính, giữ Ctrl (⌘ trên Mac) để chọn thêm, Shift để chọn một dãy." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
       body: "Chọn một hay nhiều bài là danh sách học cập nhật ngay. Thanh này hiện số bài và số từ đã chọn; bấm “Học các bài đã chọn” (điện thoại: “Học →”) để cuộn nhanh tới thẻ học, “Bỏ chọn hết” (điện thoại: ✕) để bỏ hết lựa chọn." },
@@ -7217,11 +7220,11 @@
        muc tieu, card nam duoi khoanh, khong bao gio che vung khoanh. */
     var spotTop0 = r.top - pad, spotBottom0 = r.bottom + pad;
     var maxSpotH = Math.max(96, vh - ch - gap - 16);
-    if (spotBottom0 - spotTop0 > maxSpotH) spotBottom0 = spotTop0 + maxSpotH;
+    if (!step.exactSpot && spotBottom0 - spotTop0 > maxSpotH) spotBottom0 = spotTop0 + maxSpotH;
     /* Khoanh vua chieu cao nhung dinh qua thap: kep day khoanh de
        card duoi khoanh vua viewport (khong kep top de card de len). */
     var maxSpotBottom = vh - 8 - gap - ch;
-    if (spotBottom0 > maxSpotBottom && spotTop0 - gap - ch < 8 &&
+    if (!step.exactSpot && spotBottom0 > maxSpotBottom && spotTop0 - gap - ch < 8 &&
         maxSpotBottom - spotTop0 >= 96) spotBottom0 = maxSpotBottom;
     tourSetPx(spot, "top", spotTop0);
     tourSetPx(spot, "left", r.left - pad);
@@ -7241,7 +7244,8 @@
       if (curFits) below = tourBelow;
     }
     tourBelow = below;
-    var top = below ? spotBottom + gap : spotTop - gap - ch;
+    if (step.exactSpot) below = true; // khung dung rect ke sach, card neo day
+    var top = step.exactSpot ? vh - ch - 8 : (below ? spotBottom + gap : spotTop - gap - ch);
     top = Math.min(Math.max(8, top), Math.max(8, vh - ch - 8));
     if (below && top < spotBottom + 12 && spotBottom + 12 + ch <= vh - 8) top = spotBottom + 12;
     if (!below && top + ch > spotTop - 12 && spotTop - 12 - ch >= 8) top = spotTop - 12 - ch;
@@ -7309,6 +7313,10 @@
   }
   function tourStart() {
     if (tourOpen) return;
+    if (minimalMode) setMinimalMode(false); // Minimal an ke sach: tat de khoanh dung muc tieu
+    var ae = document.activeElement;
+    tourReturnFocus = (ae && ae !== document.body &&
+      !$("studyTourOverlay").contains(ae)) ? ae : $("studyTourReplay");
     tourOpen = true; tourPlaced = false; tourBelow = null;
     document.body.classList.add("study-tour-open");
     $("studyTourOverlay").classList.add("open");
