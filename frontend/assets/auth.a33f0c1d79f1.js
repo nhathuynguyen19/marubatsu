@@ -226,6 +226,17 @@
   /* Cache tien do thuoc tai khoan: dang xuat/doi tai khoan thi xoa de
    * tai khoan sau/khach khong thay tien do nguoi truoc tren may chung.
    * Cache guest (chua chon dong bo o modal) giu nguyen. */
+  function clearProgressCaches(uid) {
+    localStorage.removeItem('marubatsu-grade-cache-v1');
+    localStorage.removeItem('marubatsu-study-state-v1');
+    localStorage.removeItem('marubatsu-grade-cache-owner-v1');
+    localStorage.removeItem('marubatsu-custom-cache-v1');
+    localStorage.removeItem('marubatsu-sidebar-stats');
+    if (uid) {
+      localStorage.removeItem('marubatsu-progress-pull-at-v1:' + uid);
+      localStorage.removeItem('marubatsu-progress-heal-v1:' + uid);
+    }
+  }
   function clearAccountOwnedCaches() {
     try { sessionStorage.removeItem('marubatsu-ranking-snapshot-v1'); } catch (e) {}
     try {
@@ -240,11 +251,7 @@
           var tv = JSON.parse(localStorage.getItem('marubatsu-trusted-device-v1:' + uid) || 'null');
           trusted = !!(tv && tv.trusted === true);
         } catch (e2) {}
-        if (!trusted) {
-          localStorage.removeItem('marubatsu-grade-cache-v1');
-          localStorage.removeItem('marubatsu-study-state-v1');
-          localStorage.removeItem('marubatsu-grade-cache-owner-v1');
-        }
+        if (!trusted) clearProgressCaches(uid);
       }
     } catch (e) {}
   }
@@ -1203,7 +1210,7 @@
           : '') +
         '<button type="button" id="syncBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50" style="min-height:44px">' + MENU_ICONS.sync + 'Đồng bộ</button>' +
         '<p id="syncStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400"></p>' +
-        '<button type="button" id="feedbackMenuBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5" style="min-height:44px">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
+        '<button type="button" id="feedbackMenuBtn" role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-left hover:bg-gray-100 dark:hover:bg-white/5">' + MENU_ICONS.feedback + '<span>Góp ý<span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Báo lỗi hoặc đề xuất</span></span></button>' +
         '<button type="button" id="logoutBtn" role="menuitem" aria-describedby="logoutStatus" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border-t border-gray-100 dark:border-white/5 disabled:opacity-70 disabled:cursor-wait" style="min-height:44px">' + MENU_ICONS.logout + '<span>Đăng xuất</span></button>' +
         '<p id="logoutStatus" class="hidden px-4 py-2 text-xs text-gray-500 dark:text-gray-400" aria-live="polite"></p>' +
         '</div></div>';
