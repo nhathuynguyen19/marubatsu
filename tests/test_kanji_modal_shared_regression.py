@@ -33,7 +33,7 @@ def test_modal_content_and_z_index():
                   "kanjiModalContext", "kanjiModalSiblings",
                   "kanjiStrokeBox", "kanjiModalClose"):
         assert f'id="{field}"' in PARTIAL
-    assert 'style="z-index:80"' in PARTIAL
+    assert 'style="z-index:80;touch-action:none;overscroll-behavior:contain"' in PARTIAL
     assert 'role="dialog"' in PARTIAL and 'aria-modal="true"' in PARTIAL
 
 
