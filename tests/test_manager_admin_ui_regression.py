@@ -114,6 +114,6 @@ def test_composer_lesson_id_vocab_grammar():
 
 
 def test_generated_admin_carries_ui():
-    for path in ("frontend/quan-tri.html", "frontend/content-only/admin.html"):
+    for path in ("frontend/src/content/admin/index.html", "frontend/content-only/admin.html"):
         gen = (ROOT / path).read_text(encoding="utf-8")
         assert "managerAdminRoot" in gen and "manager-admin" in gen, path
