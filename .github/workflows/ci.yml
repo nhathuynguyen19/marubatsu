@@ -143,3 +143,4 @@ jobs:
           tests/test_sync_custom_nfc.py tests/test_sync_timestamp_clamp.py tests/test_word_by_pair_nfc.py
           tests/test_word_meaning_format_chars.py tests/test_word_meaning_nfc.py tests/test_word_meaning_whitespace.py
           tests/test_word_pair_format_chars.py
+          tests/test_a010_queue_heading_regression.py
