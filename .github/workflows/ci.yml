@@ -60,12 +60,6 @@ jobs:
           tests/test_password_one_error_regression.py
           tests/test_multi_select_toggle_bar_regression.py
           tests/test_palette1_progress_bars_regression.py tests/test_den_han_fsrs_thong_nhat.py
-         
-         
-         
-         
-         
-         
           tests/test_kanji_modal_shared_regression.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_manager_admin_ui_regression.py tests/test_announcements_bell_ui_regression.py tests/test_announcements_bell_exact_sequence.py
           tests/test_kanji_modal_shared_regression.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_manager_admin_ui_regression.py tests/test_announcements_bell_ui_regression.py
           tests/test_grammar_front_regression.py tests/test_foundations_front_regression.py tests/test_foundations_sample_retry.py tests/test_kanji_foundations_cache_first.py tests/test_grammar_load_more_regression.py tests/test_kanji_pagination_regression.py
