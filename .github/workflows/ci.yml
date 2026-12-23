@@ -107,16 +107,6 @@ jobs:
           tests/test_audit_api_spam_admin_manager.py
           tests/test_audit_api_spam_foundations_kho.py
           tests/test_sync_full_cache_version.py
-<<<<<<< HEAD
-=======
-          tests/test_sync_banner_2step_regression.py
-          tests/test_sync_modal_trusted_device.py
-          tests/test_sync_modal_close_background_regression.py
-          tests/test_sync_modal_keyboard_a11y.py tests/test_sync_modal_aria_refs_regression.py tests/test_tablist_keyboard_a11y.py tests/test_focus_visibility_inputs_regression.py
-          tests/test_touch_target_minimum_regression.py tests/test_contrast_minimum_regression.py tests/test_a124_guide_link_contrast_regression.py tests/test_japanese_lang_regression.py tests/test_reduced_motion_frontend_regression.py tests/test_reflow_320_regression.py tests/test_text_spacing_regression.py tests/test_bypass_blocks_regression.py tests/test_alt_text_nontext_wcag111_regression.py tests/test_input_purpose_autocomplete_regression.py tests/test_label_in_name_regression.py tests/test_link_purpose_wcag244_regression.py tests/test_info_relationships_wcag131_regression.py tests/test_use_of_color_wcag141_regression.py tests/test_labels_instructions_wcag332_regression.py tests/test_non_text_contrast_wcag1411_regression.py tests/test_keyboard_operable_wcag211_regression.py tests/test_no_keyboard_trap_wcag212_regression.py tests/test_name_role_value_wcag412_regression.py tests/test_focus_order_wcag243_regression.py tests/test_resize_text_wcag144_regression.py tests/test_timing_adjustable_wcag221_regression.py tests/test_pointer_cancellation_wcag252_regression.py
-          tests/test_error_prevention_wcag334_regression.py tests/test_on_input_wcag322_regression.py tests/test_focus_not_obscured_wcag2411_regression.py tests/test_consistent_identification_wcag324_regression.py tests/test_dragging_movements_wcag257_regression.py tests/test_orientation_wcag134_regression.py tests/test_headings_labels_wcag246_regression.py tests/test_meaningful_sequence_wcag132_regression.py tests/test_consistent_navigation_wcag323_regression.py tests/test_sensory_characteristics_wcag133_regression.py tests/test_character_key_shortcuts_wcag214_regression.py tests/test_accessible_authentication_wcag338_regression.py tests/test_pointer_gestures_wcag251_regression.py tests/test_language_of_page_wcag311_regression.py tests/test_three_flashes_wcag231_regression.py tests/test_page_titled_wcag242_regression.py tests/test_forced_colors_regression.py tests/test_audio_control_wcag142_regression.py tests/test_media_alternatives_wcag12_regression.py tests/test_images_of_text_wcag145_regression.py tests/test_multiple_ways_wcag245_regression.py tests/test_visual_presentation_wcag148_regression.py tests/test_focus_appearance_wcag2413_regression.py tests/test_color_scheme_theme_regression.py tests/test_print_stylesheet_regression.py tests/test_location_wcag248_regression.py tests/test_link_purpose_only_wcag249_regression.py tests/test_section_headings_wcag2410_regression.py
-          tests/test_lookup_dropdown_pagination_a11y.py
->>>>>>> bbd173e1 (test(ci): account A124 contrast regression)
           tests/test_lookup_mini_modal_curve_regression.py tests/test_lookup_mini_modal_compact_regression.py
           tests/test_known_repeat_before_due_fsrs_regression.py
           tests/test_grade_before_due_rollback.py
@@ -130,6 +120,8 @@ jobs:
           tests/test_progress_stats_order_regression.py
           tests/test_study_card_klee_one_regression.py
           tests/test_klee_fout_next_preload_regression.py
+          tests/test_a010_queue_heading_regression.py
+          tests/test_a124_guide_link_contrast_regression.py
           tests/test_a124_study_tour_no_cover_regression.py
           tests/test_review_schedule_explainer_b_regression.py tests/test_admin_word_background_regression.py tests/test_top_card_accordion_font_aa_regression.py tests/test_write_clean_status_dot_regression.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_card_flip_hint_dismiss_regression.py
       - name: Pytest release 624-636
@@ -154,4 +146,3 @@ jobs:
           tests/test_sync_custom_nfc.py tests/test_sync_timestamp_clamp.py tests/test_word_by_pair_nfc.py
           tests/test_word_meaning_format_chars.py tests/test_word_meaning_nfc.py tests/test_word_meaning_whitespace.py
           tests/test_word_pair_format_chars.py
-          tests/test_a010_queue_heading_regression.py
