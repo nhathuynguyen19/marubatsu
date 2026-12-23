@@ -663,7 +663,7 @@ def test_target_pages_accept_deep_link_params():
     grammar = (content / "grammar/index.html").read_text(encoding="utf-8")
     kanji = (content / "kanji/index.html").read_text(encoding="utf-8")
     foundations = (content / "foundations/index.html").read_text(encoding="utf-8")
-    assert "deepParams.get('q')" in lookup and "deepWordId" in lookup
+    assert "restoredUiValue('q'" in lookup and "deepWordId" in lookup  # A127: q deep link via restoredUiValue
     assert "deepGrammarId" in grammar and "openGrammarModal(deepPoint" in grammar
     assert "deepKanjiQ" in kanji and "openModal(deepK)" in kanji
     assert "deepFoundationId" in foundations and "openModal(deepItem" in foundations

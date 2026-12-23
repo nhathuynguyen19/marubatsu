@@ -81,7 +81,7 @@ def test_frontend_loads_once_and_tabs_use_client_cache():
     assert "period=\" + period" not in SRC
     # Chuyển kỳ chỉ applyPeriod từ CACHE, không load/fetch.
     tab_block = SRC.rsplit("tabEls.forEach", 1)[1].split("});")[0]
-    assert "applyPeriod(b.dataset.period)" in tab_block
+    assert "applyPeriod(b.dataset.period, true)" in tab_block  # A127 persist tab
     assert "loadAll" not in tab_block and "fetch" not in tab_block
     assert "var CACHE = null" in SRC
     assert "CACHE = data" in SRC
