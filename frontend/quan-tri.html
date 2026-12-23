@@ -659,7 +659,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- Modal xac nhan xoa mem trong trang (thay window.confirm: hop thoai
      native bi trinh duyet tu dong huy trong mot so moi truong, bam Xoa
      khong hien gi va khong xoa duoc — loi QA live 12/12) -->
@@ -1003,7 +1003,7 @@ document.addEventListener('DOMContentLoaded', function () {
       vlesson: t === 'vocab' ? v.lesson : null,
       vper: t === 'vocab' ? v.perPage : null,
       vpage: t === 'vocab' ? v.page : null,
-      aq: t === 'accounts' ? a.q : null,
+      aq: null, /* tim tai khoan co the chua email/ten: chi localStorage, khong URL */
       arole: t === 'accounts' ? a.role : null,
       aact: t === 'accounts' ? a.activated : null,
       aper: t === 'accounts' ? a.perPage : null,

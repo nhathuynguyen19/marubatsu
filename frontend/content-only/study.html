@@ -3418,7 +3418,12 @@
   /* ---------- âm thanh cọ giấy (port từ trang cũ; tiếng viết thật, lặp 1s) ---------- */
   var _audioCtx = null, _noiseBuf = null, _noiseSrc = null, _noiseGain = null, _noiseFilter = null;
   var soundVol = 1.5;
+  /* A127: am viet giu trong trinh duyet (truoc day reset Bat moi lan tai). */
   var soundOn = true;
+  try {
+    var _savedSound = window.localStorage.getItem("marubatsu-study-sound-v1");
+    if (_savedSound !== null) soundOn = _savedSound === "1";
+  } catch (e) {}
   var _lastMoveT = 0, _lastMoveX = 0, _lastMoveY = 0, _brushSpeed = 0;
   function ensureAudioCtx() {
     try {
@@ -7408,6 +7413,7 @@
     }
     if (st) st.addEventListener("click", function () {
       soundOn = !soundOn;
+      try { window.localStorage.setItem("marubatsu-study-sound-v1", soundOn ? "1" : "0"); } catch (e) {}
       if (!soundOn) paperOff();
       syncSoundUI();
     });

@@ -1369,7 +1369,7 @@
 <script src="assets/sw-register.8cf8814f135a.js" defer></script>
 <script src="assets/pull-refresh.d5f78b673a35.js" defer></script>
 <script src="assets/offline-data.548d54ca52f5.js" defer></script>
-<script src="assets/chatbot.16622e96ccad.js" defer></script>
+<script src="assets/chatbot.3fba0470b671.js" defer></script>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -3634,7 +3634,12 @@
   /* ---------- âm thanh cọ giấy (port từ trang cũ; tiếng viết thật, lặp 1s) ---------- */
   var _audioCtx = null, _noiseBuf = null, _noiseSrc = null, _noiseGain = null, _noiseFilter = null;
   var soundVol = 1.5;
+  /* A127: am viet giu trong trinh duyet (truoc day reset Bat moi lan tai). */
   var soundOn = true;
+  try {
+    var _savedSound = window.localStorage.getItem("marubatsu-study-sound-v1");
+    if (_savedSound !== null) soundOn = _savedSound === "1";
+  } catch (e) {}
   var _lastMoveT = 0, _lastMoveX = 0, _lastMoveY = 0, _brushSpeed = 0;
   function ensureAudioCtx() {
     try {
@@ -7624,6 +7629,7 @@
     }
     if (st) st.addEventListener("click", function () {
       soundOn = !soundOn;
+      try { window.localStorage.setItem("marubatsu-study-sound-v1", soundOn ? "1" : "0"); } catch (e) {}
       if (!soundOn) paperOff();
       syncSoundUI();
     });

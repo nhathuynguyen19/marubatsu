@@ -787,7 +787,7 @@ document.addEventListener('DOMContentLoaded', function () {
       vlesson: t === 'vocab' ? v.lesson : null,
       vper: t === 'vocab' ? v.perPage : null,
       vpage: t === 'vocab' ? v.page : null,
-      aq: t === 'accounts' ? a.q : null,
+      aq: null, /* tim tai khoan co the chua email/ten: chi localStorage, khong URL */
       arole: t === 'accounts' ? a.role : null,
       aact: t === 'accounts' ? a.activated : null,
       aper: t === 'accounts' ? a.perPage : null,
