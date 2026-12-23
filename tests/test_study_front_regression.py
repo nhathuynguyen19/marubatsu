@@ -566,6 +566,8 @@ def test_queue_dropdown_label_value_only_aria_title_keep_hang_doi():
         assert 'deckBtn.setAttribute("aria-label", "Hàng đợi: " + deckFilterLabel(deckFilter));' in s, f
         assert 'deckBtn.title = "Hàng đợi: " + deckFilterLabel(deckFilter);' in s, f
         assert 'title: "Hàng đợi",' in s, f
+        assert "Bài · Hàng đợi · Minimal" not in s, f
+        assert "Bài · Minimal" in s, f
     gen_sw = (ROOT / "tools/gen-sw.py").read_text(encoding="utf-8")
     assert "CACHE = 'marubatsu-__BUILD__'" in gen_sw
 
