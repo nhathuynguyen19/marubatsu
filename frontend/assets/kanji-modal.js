@@ -34,6 +34,9 @@
   var current = null;        // {char, context, siblings, returnFocusTo}
   var currentItem = null;
   var bound = false;
+  var previousOverflow = null;
+  var previousHtmlOverflow = null;
+  var backdropPress = null; // A124: vuot tren backdrop khong dong modal
 
   function normalizeReading(v) {
     if (!v) return "";
@@ -259,7 +262,30 @@
     var closeBtn = el("kanjiModalClose"), backdrop = el("kanjiModalBackdrop"),
         strokeToggle = el("kanjiStrokeToggle");
     if (closeBtn) closeBtn.addEventListener("click", close);
-    if (backdrop) backdrop.addEventListener("click", close);
+    if (backdrop) {
+      backdrop.style.touchAction = "none";
+      backdrop.addEventListener("touchmove", function (e) {
+        if (current) e.preventDefault();
+      }, { passive: false });
+      backdrop.addEventListener("pointerdown", function (e) {
+        backdropPress = { x: e.clientX || 0, y: e.clientY || 0 };
+      });
+      backdrop.addEventListener("click", function (e) {
+        if (backdropPress) {
+          var dx = (e.clientX || 0) - backdropPress.x;
+          var dy = (e.clientY || 0) - backdropPress.y;
+          backdropPress = null;
+          if (dx * dx + dy * dy > 100) return;
+        }
+        close();
+      });
+    }
+    var modalEl = el("kanjiModal");
+    if (modalEl) {
+      modalEl.addEventListener("wheel", function (e) {
+        if (current && e.target === backdrop) e.preventDefault();
+      }, { passive: false });
+    }
     if (strokeToggle) strokeToggle.addEventListener("click", function () {
       if (!currentItem) return;
       setStrokeExpanded(!strokeExpanded);
@@ -281,6 +307,12 @@
       siblings: Array.isArray(opts.siblings) ? opts.siblings.slice() : [],
       returnFocusTo: opts.returnFocusTo || document.activeElement || null
     };
+    if (previousOverflow === null) {
+      previousOverflow = document.body.style.overflow;
+      previousHtmlOverflow = document.documentElement.style.overflow;
+    }
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     var item = normalize(opts.data) || get(ch);
     modal.classList.remove("hidden");
     modal.classList.add("flex");
@@ -307,6 +339,15 @@
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
+    if (previousOverflow !== null) {
+      document.body.style.overflow = previousOverflow;
+      previousOverflow = null;
+    }
+    if (previousHtmlOverflow !== null) {
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      previousHtmlOverflow = null;
+    }
+    backdropPress = null;
     var back = current && current.returnFocusTo;
     current = null;
     currentItem = null;
