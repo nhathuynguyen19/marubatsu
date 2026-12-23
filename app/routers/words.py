@@ -213,6 +213,10 @@ async def update_kho_word(
         written_form=body.written_form,
         reading=body.reading,
         meaning=body.meaning,
+        dictionary_form=body.dictionary_form,
+        dictionary_reading=body.dictionary_reading,
+        part_of_speech=body.part_of_speech,
+        aliases=body.aliases,
         is_admin=True,
     )
     if getattr(word, "_kho_noop", False):
