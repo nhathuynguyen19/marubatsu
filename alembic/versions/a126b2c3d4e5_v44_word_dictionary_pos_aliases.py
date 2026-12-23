@@ -1,13 +1,14 @@
 """V44 A126 additive word dictionary/POS/aliases (no data change).
 
-Merges the three main heads (trial cherry-pick; dev used d42e3f4a5b6c) so the graph returns to a single head.
+Trial cherry-pick onto main: single main/live head is e43a0b1c2d3e
+(dev revision merged three dev heads incl. parked d42e3f4a5b6c).
 Downgrade drops only the new index/check/columns.
 """
 import sqlalchemy as sa
 from alembic import op
 
 revision = "a126b2c3d4e5"
-down_revision = ("c35d5e6f7a8b", "c35d6e7f8a9b", "e43a0b1c2d3e")
+down_revision = "e43a0b1c2d3e"
 branch_labels = None
 depends_on = None
 
