@@ -78,6 +78,10 @@ class WordOut(_Out):
     written_form: str
     reading: str
     meaning: str | None = None
+    dictionary_form: str | None = None
+    dictionary_reading: str | None = None
+    part_of_speech: str | None = None
+    aliases: str | None = None
     # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — chỉ Lookup
     # dùng 2 trường này (nối vào chuỗi/dấu vân ở lookup/index.html:627),
     # không hiển thị, không ai tìm theo timestamp; bỏ khỏi payload thì
@@ -604,6 +608,10 @@ class UpdateKhoWordIn(BaseModel):
     written_form: str = Field(max_length=50)
     reading: str = Field(max_length=50)
     meaning: str | None = Field(default=None, max_length=200)
+    dictionary_form: str | None = Field(default=None, max_length=50)
+    dictionary_reading: str | None = Field(default=None, max_length=50)
+    part_of_speech: str | None = Field(default=None, max_length=20)
+    aliases: str | None = Field(default=None, max_length=500)
 
 
 # -- Study --------------------------------------------------------------

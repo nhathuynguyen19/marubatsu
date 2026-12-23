@@ -132,6 +132,15 @@ class Word(Base):
         UniqueConstraint(
             "written_form", "reading", name="uq_words_written_reading"
         ),
+        CheckConstraint(
+            "part_of_speech IS NULL OR part_of_speech IN ("
+            "'noun','verb-1','verb-2','verb-3','i-adj','na-adj',"
+            "'adverb','pronoun','counter','name','expression',"
+            "'interjection','suffix','prefix','particle',"
+            "'conjunction','other')",
+            name="ck_words_part_of_speech",
+        ),
+        Index("ix_words_part_of_speech", "part_of_speech"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -143,6 +152,17 @@ class Word(Base):
     written_form: Mapped[str] = mapped_column(String(50), nullable=False)
     reading: Mapped[str] = mapped_column(String(50), nullable=False)
     meaning: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # A126: canonical root metadata, additive/nullable until repair.
+    dictionary_form: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
+    dictionary_reading: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
+    part_of_speech: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )
+    aliases: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
