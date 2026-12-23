@@ -24,11 +24,10 @@
  *   release doi, cache-first thuan khong fetch nen; HTML chi tai lai
  *   khi manifest SHA doi, net kana chi pull khi version
  *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
- *   Warm deferred bo qua muc kana da co trong cache lau dai (0 GET).
  * - content-only/*.html: cache-first THUAN tu long cache, khong fetch nen
  *   (chua doi thi khong lay lai; ban moi do checkManifest khi reload tai
  *   dung file SHA doi). Chi fetch khi long cache + CACHE deu chua co.
- * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, cap nhat nen.
+ * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
  * - Chu y: Service Worker chi dang ky duoc tren secure context (localhost / HTTPS).
@@ -115,21 +114,20 @@ var SHELL_CRITICAL = [
     '/',
     '/study',
     '/lookup',
-    'assets/app.28acc11e36f1.css',
+    'assets/app.632e735e70cb.css',
     'assets/fonts.b2eb9a0a6687.css',
-    'assets/tab-shell.305ca325da8a.js',
-    'assets/offline-data.548d54ca52f5.js',
-    'assets/notify-dismiss.ac4d74b4c0e4.js',
-    'assets/japanese-lang.6539d4a15f83.js',
-    'assets/layout.430a176c35ba.js',
-    'assets/announcements.eca25b9c1439.js',
-    'assets/auth.a255f71ab754.js',
-    'assets/sync-modal.ad296776fbb5.js',
+    'assets/tab-shell.6fa4d611917b.js',
+    'assets/offline-data.a5c6c7457020.js',
+    'assets/layout.c4eea6972401.js',
+    'assets/auth.9c779cec804c.js',
+    'assets/notify-dismiss.js',
+    'assets/announcements.0d00629f6db4.js',
+    'assets/sync-modal.54b49a6faf50.js',
     'assets/search.6e4edc983b38.js',
-    'assets/speak.2f11e3b563e1.js',
-    'assets/sw-register.8cf8814f135a.js',
-    'assets/pull-refresh.d5f78b673a35.js',
-    'assets/chatbot.16622e96ccad.js',
+    'assets/speak.e8d84129ee9a.js',
+    'assets/sw-register.0d51f7fe544b.js',
+    'assets/pull-refresh.d80be9ffa44c.js',
+    'assets/chatbot.01b83d35c031.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
@@ -163,8 +161,8 @@ var SHELL_DEFERRED = [
     'content-only/ranking.html',
     'content-only/add-words.html',
     'content-only/kana.html',
-    'content-only/chatbot.html',
     'content-only/admin.html',
+    'content-only/chatbot.html',
     'content-only/profile.html',
     'assets/img/icon-marubatsu-192.png',
     'assets/img/icon-marubatsu-512.png',
@@ -173,8 +171,6 @@ var SHELL_DEFERRED = [
     'assets/img/chatbot-mascot-idle-front.png',
     'assets/img/chatbot-mascot-working.gif',
     'assets/img/chatbot-mascot-working-front.png',
-    'assets/data/kana-strokes.json',
-    'assets/data/offline-a1-1.json',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.100.ebd0b58e4285.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.101.7f678d488342.woff2',
     'assets/fonts/-F62fjtqLzI2JPCgQBnw7HFow2oe2EcP5pp0erwTqsSWs9Jezazjcb4.102.cc20c986d54a.woff2',
@@ -319,7 +315,9 @@ var SHELL_DEFERRED = [
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.96.3001276e19c3.woff2',
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.97.a459f1e2ad8e.woff2',
     'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.98.1f51404a1209.woff2',
-    'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2'
+    'assets/fonts/wXK1E2wCr44tulPdnn-xbIpJ9RgT9-nKMo9P2xCx5m9m2kVb449GP2pukmm_jQafeeM.99.e53867f9c9d2.woff2',
+    'assets/data/kana-strokes.json',
+    'assets/data/offline-a1-1.json'
 ];
 
 self.addEventListener('install', function (event) {
@@ -346,8 +344,9 @@ self.addEventListener('install', function (event) {
       }).catch(function () {}));
       return Promise.all(copies).then(function () { return lc; });
     }).then(function (lc) {
+      var fetchedFreshHtml = {};
       return caches.open(CACHE).then(function (c) {
-        // Tung muc rieng le (allSettled): thieu/hong 1 file critical khong
+        // Tung muc rieng le (allSettled): thieu/hong 1 file shell khong
         // lam hong ca install nhu addAll atomic — trang van co vo offline.
         // HTML da co trong long cache thi bo qua (0 GET), chua co thi tai
         // vao CACHE roi chep sang long cache.
@@ -358,6 +357,7 @@ self.addEventListener('install', function (event) {
           return lc.match(path).then(function (hit) {
             if (hit) return null;
             return c.add(u).then(function () {
+              fetchedFreshHtml[path] = true;
               return c.match(u).then(function (fresh) {
                 return fresh ? lc.put(path, fresh) : null;
               });
@@ -381,12 +381,12 @@ self.addEventListener('install', function (event) {
               var oldFiles = stored && stored.files ? stored.files : {};
               Object.keys(manifest.files).forEach(function (f) {
                 var path = htmlPathForRel(f);
-                var criticalFresh = path && SHELL_CRITICAL.some(
-                  function (u) {
-                    return (u.charAt(0) === '/' ? u : '/' + u) === path;
-                  });
+                /* Chi HTML tai tuoi that luc install moi ghi SHA moi;
+                 * HTML bo qua vi da co long cache giu SHA cu de
+                 * checkManifest tai dung file doi o reload sau. */
+                var shellFresh = path && fetchedFreshHtml[path];
                 if ((!path && f !== 'assets/data/kana-strokes.json') ||
-                    criticalFresh) {
+                    shellFresh) {
                   files[f] = manifest.files[f];
                 } else if (oldFiles[f]) {
                   files[f] = oldFiles[f];
@@ -400,6 +400,17 @@ self.addEventListener('install', function (event) {
           });
         });
       });
+    }).then(function () {
+      // Chep san Bang chu cai vao cache lau dai (khong GET them: lay tu
+      // ban precache vua tai) de cac release sau khong tai lai khi chua doi.
+      return Promise.all([caches.open(CACHE), caches.open(LONG_CACHE)])
+        .then(function (pair) {
+          return Promise.all(KANA_LONG_PATHS.map(function (path) {
+            return pair[0].match(path).then(function (hit) {
+              return hit ? pair[1].put(path, hit) : null;
+            });
+          }));
+        });
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -407,6 +418,7 @@ self.addEventListener('install', function (event) {
 // Warm SHELL_DEFERRED sau activate: theo lo concurrency 5, bo qua muc da
 // co trong cache (vd font da tai runtime), loi tung muc thi bo qua de lan
 // mo sau warm tiep. Khong chan controller: claim truoc, warm sau.
+// Muc Bang chu cai warm xong chep sang cache lau dai rieng.
 function warmDeferred() {
   return caches.open(CACHE).then(function (c) {
     var queue = SHELL_CRITICAL.concat(SHELL_DEFERRED);
@@ -415,32 +427,24 @@ function warmDeferred() {
       if (!u) return Promise.resolve();
       var path = u.charAt(0) === '/' ? u : '/' + u;
       var isKanaLong = KANA_LONG_PATHS.indexOf(path) !== -1;
-      var isHtml = isHtmlLongPath(path) && !isKanaLong;
-      var longName = isKanaLong ? LONG_CACHE : HTML_LONG_CACHE;
-      var check = (isKanaLong || isHtml)
-        ? caches.open(longName).then(function (lc) { return lc.match(path); })
-        : c.match(u);
+      var check = isKanaLong
+        ? caches.open(LONG_CACHE).then(function (lc) { return lc.match(path); })
+        : (isHtmlLongPath(path)
+          ? caches.open(HTML_LONG_CACHE).then(function (lc) {
+              return lc.match(path).then(function (hit) {
+                return hit || c.match(u);
+              });
+            })
+          : c.match(u));
       return check.then(function (hit) {
         if (hit) return null;
-        /* Da co trong CACHE release (precache/runtime) thi chep sang long
-         * cache, khong GET lai. */
-        var copyFromShell = (isKanaLong || isHtml)
-          ? c.match(u).then(function (shellHit) {
-              if (!shellHit) return false;
-              return caches.open(longName).then(function (lc) {
-                return lc.put(path, shellHit);
-              }).then(function () { return true; });
-            })
-          : Promise.resolve(false);
-        return copyFromShell.then(function (copied) {
-          if (copied) return null;
-          return c.add(u).then(function () {
-            if (!isKanaLong && !isHtml) return null;
-            return c.match(u).then(function (fresh) {
-              if (!fresh) return null;
-              return caches.open(longName).then(function (lc) {
-                return lc.put(path, fresh);
-              });
+        return c.add(u).then(function () {
+          if (!isKanaLong && !isHtmlLongPath(path)) return null;
+          return c.match(u).then(function (fresh) {
+            if (!fresh) return null;
+            var target = isKanaLong ? LONG_CACHE : HTML_LONG_CACHE;
+            return caches.open(target).then(function (lc) {
+              return lc.put(path, fresh);
             });
           });
         });
@@ -647,7 +651,6 @@ self.addEventListener('fetch', function (event) {
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
-      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,
@@ -704,6 +707,8 @@ self.addEventListener('fetch', function (event) {
       });
     };
     if (req.mode === 'navigate') {
+      // HTML chi tai lai khi manifest SHA doi (checkManifest cap nhat
+      // cache lau dai); chua doi thi tra cache, 0 GET HTML.
       event.respondWith(checkManifest().then(serveKanaLong).catch(serveKanaLong));
     } else {
       event.respondWith(serveKanaLong());
@@ -745,6 +750,30 @@ self.addEventListener('fetch', function (event) {
           return caches.match(req).then(function (hit) {
             return hit || caches.match('/');
           });
+        });
+      })
+    );
+    return;
+  }
+
+  // content-only con lai (profile): cache-first THUAN, khong fetch nen.
+  // Prefetch tab-shell (ranking/lookup) va go() khi bam tab deu qua day:
+  // da co trong precache thi tra ngay, TUYET DOI khong fetch nen lay lai
+  // ban chua doi. Ban moi: checkManifest khi dieu huong tai file doi +
+  // bump CACHE moi release cai SW moi. Chi fetch khi cache chua co
+  // (lan dau SW chua precache xong / file moi), roi luu vao cache.
+  if (url.origin === self.location.origin &&
+      url.pathname.indexOf('/content-only/') === 0 &&
+      url.pathname.slice(-5) === '.html') {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res && res.status === 200) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
+          return res;
         });
       })
     );

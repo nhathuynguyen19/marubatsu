@@ -86,8 +86,6 @@
     animation: row-spin .7s linear infinite;
   }
   @keyframes row-spin { to { transform: rotate(360deg); } }
-  /* Giam chuyen dong: giu vong tinh de van thay dang cho, khong quay. */
-  @media (prefers-reduced-motion: reduce) { .row-spinner::before { animation: none; } }
   .row-error {
     color: #DC2626; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; cursor: pointer;
   }
@@ -107,7 +105,7 @@
 <main class="flex-1 w-full max-w-[1100px] mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 pb-6">
       <!-- Partial: tieu de + phu de cua trang (mau chuan). Tham so: PAGE_TITLE, PAGE_SUBTITLE, PAGE_SUBTITLE_ID_ATTR tuy chon (id cho phu de de JS cap nhat). -->
 <div class="pt-1">
-  <h1 class="text-[26px] md:text-[28px] leading-tight font-bold">Ghi chép từ vựng</h1>
+  <h1 class="font-fraunces text-[26px] md:text-[28px] leading-tight font-semibold">Ghi chép từ vựng</h1>
   <p  class="text-sm md:text-[15px] text-[#6B7280] dark:text-[#9CA3AF] mt-1">Viết thẳng lên dòng · Mỗi dòng một từ · Enter là lưu</p>
 </div>
 
@@ -156,7 +154,7 @@
       <!-- Search + lọc danh sách đã lưu (việc 15): tìm chuỗi con trong cache
            (module search chung), lọc theo khóa/bài đã chọn ở trên -->
       <div class="flex flex-wrap items-center gap-2 mt-4">
-        <input id="listSearch" type="text" aria-label="Tìm trong từ đã lưu" placeholder="Tìm trong từ đã lưu (kanji, kana, romaji, nghĩa)…" autocomplete="off" class="flex-1 min-w-[220px] h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
+        <input id="listSearch" type="text" placeholder="Tìm trong từ đã lưu (kanji, kana, romaji, nghĩa)…" autocomplete="off" class="flex-1 min-w-[220px] h-11 px-4 rounded-xl bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 text-sm focus:outline-none focus:border-[#2F4B7C] dark:focus:border-[#5B7DB8]">
         <span id="filterCount" class="hidden text-xs text-gray-500 dark:text-gray-400 shrink-0"></span>
       </div>
 
@@ -182,9 +180,9 @@
           <div class="paper-lines pl-[48px] md:pl-[88px] pr-3 md:pr-8 pb-2">
             <!-- Dòng nhập (khóa khi chưa chọn đủ khóa + bài — việc 15) -->
             <div class="cols grid grid-cols-2 md:grid-cols-3 gap-x-4 items-center h-16">
-              <input id="inWord" type="text" aria-label="Từ mới" placeholder="Viết từ mới vào đây..." autocomplete="off" disabled class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
-              <input id="inReading" type="text" aria-label="Cách đọc" placeholder="cách đọc" autocomplete="off" disabled class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
-              <input id="inMeaning" type="text" aria-label="Nghĩa" placeholder="nghĩa" autocomplete="off" disabled class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inWord" type="text" placeholder="Viết từ mới vào đây..." autocomplete="off" disabled class="font-jp text-lg md:text-xl font-medium bg-transparent border-0 p-0 w-full min-w-0 placeholder:font-normal">
+              <input id="inReading" type="text" placeholder="cách đọc" autocomplete="off" disabled class="font-jp text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
+              <input id="inMeaning" type="text" placeholder="nghĩa" autocomplete="off" disabled class="col-span-2 md:col-span-1 text-[15px] bg-transparent border-0 p-0 w-full min-w-0">
             </div>
             <!-- Từ đã lưu (tai tu API GET /custom-words) -->
             <div id="savedList"></div>
@@ -230,7 +228,7 @@
       </div>
     </main>
 <!-- Modal xác nhận xoá từ -->
-<div id="deleteModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteWordLabel" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="deleteModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="deleteModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
     <h2 id="deleteModalTitle" class="text-lg font-bold pr-8">Xoá từ này?</h2>
@@ -243,11 +241,11 @@
   </div>
 </div>
 <!-- Modal trung tu tu tao (D16): hien ca nghia cu lan nghia moi, mac dinh lay moi -->
-<div id="dupModal" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle" aria-describedby="dupModalDesc" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="dupModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="dupModalBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[420px] p-5">
-    <h2 id="dupModalTitle" class="text-lg font-bold pr-8">Từ này đã có rồi</h2>
-    <p id="dupModalDesc" class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Bạn đã tạo từ này trước đây. Chọn giữ từ cũ hay lấy từ mới?</p>
+    <h2 class="text-lg font-bold pr-8">Từ này đã có rồi</h2>
+    <p class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Bạn đã tạo từ này trước đây. Chọn giữ từ cũ hay lấy từ mới?</p>
     <div class="mt-4 space-y-3 text-[15px]">
       <div class="rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 px-4 py-3">
         <p class="text-xs text-gray-400 font-medium">TỪ CŨ (đã lưu)</p>
@@ -270,10 +268,10 @@
      tra ve, chon Sua (dua tu len lai phan viet de chinh tiep) hoac Xoa
      (xoa tu khoi danh sach). Bam nen/Esc thi dong popup, dong tu van o
      danh sach voi bieu tuong error, bam bieu tuong de mo lai popup. -->
-<div id="saveErrorModal" role="alertdialog" aria-modal="true" aria-labelledby="saveErrorTitle" aria-describedby="saveErrorWord saveErrorCause" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+<div id="saveErrorModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
   <div id="saveErrorBackdrop" class="absolute inset-0 bg-black/50"></div>
   <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[420px] p-5">
-    <h2 id="saveErrorTitle" class="text-lg font-bold pr-8">Không lưu được từ</h2>
+    <h2 class="text-lg font-bold pr-8">Không lưu được từ</h2>
     <p id="saveErrorWord" class="font-jp text-[15px] font-semibold mt-2"></p>
     <p id="saveErrorCause" class="text-[15px] text-red-600 dark:text-red-400 mt-1"></p>
     <p class="text-[15px] text-gray-500 dark:text-gray-400 mt-2">Chọn <strong>Sửa</strong> để đưa từ lên lại phần viết phía trên và chỉnh tiếp, hoặc <strong>Xóa</strong> để xóa từ này khỏi danh sách.</p>
@@ -388,68 +386,6 @@
   /* Phan trang danh sach (Chu tich 11/12, nhu Tra cuu): mac dinh 10 tu/trang. */
   var perPage = 10;
   var currentPage = 1;
-
-  /* Ba modal quyet dinh cua Ghi chep la aria-modal: mo thi dua focus vao
-     lua chon an toan, Tab/Shift+Tab chi vong trong modal, khoa cuon nen;
-     dong bang huy/Escape/nen thi tra focus ve nut/dong da mo. Hanh dong
-     xoa dong thi caller tat restoreFocus de focus khong roi vao DOM da go. */
-  var addWordsModalReturnFocus = {};
-  var addWordsModalScrollLockCount = 0;
-  var addWordsModalPreviousOverflow = '';
-  function openAddWordsModal(modal, initialFocusId) {
-    if (!modal) return;
-    if (modal.classList.contains('hidden')) {
-      addWordsModalReturnFocus[modal.id] = document.activeElement;
-      if (addWordsModalScrollLockCount === 0) {
-        addWordsModalPreviousOverflow = document.body.style.overflow || '';
-        document.body.style.overflow = 'hidden';
-      }
-      addWordsModalScrollLockCount++;
-    }
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    var initialFocus = initialFocusId
-      ? document.getElementById(initialFocusId)
-      : modal.querySelector('button:not([disabled])');
-    if (initialFocus) initialFocus.focus();
-  }
-  function closeAddWordsModal(modal, restoreFocus) {
-    if (!modal || modal.classList.contains('hidden')) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    addWordsModalScrollLockCount = Math.max(0, addWordsModalScrollLockCount - 1);
-    if (addWordsModalScrollLockCount === 0) {
-      document.body.style.overflow = addWordsModalPreviousOverflow;
-    }
-    var back = addWordsModalReturnFocus[modal.id];
-    delete addWordsModalReturnFocus[modal.id];
-    if (restoreFocus !== false && back && back.focus && document.contains(back)) {
-      back.focus();
-    }
-  }
-  function trapAddWordsModalTab(e) {
-    var modal = ['saveErrorModal', 'deleteModal', 'dupModal']
-      .map(function (id) { return document.getElementById(id); })
-      .filter(function (el) { return el && !el.classList.contains('hidden'); })[0];
-    if (!modal) return;
-    var focusable = Array.prototype.slice.call(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-    if (!focusable.length) { e.preventDefault(); return; }
-    var first = focusable[0];
-    var last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    } else if (!modal.contains(document.activeElement)) {
-      e.preventDefault();
-      (e.shiftKey ? last : first).focus();
-    }
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Tab') trapAddWordsModalTab(e);
-  });
 
   function setStatus(msg, isError) {
     statusEl.textContent = msg || '';
@@ -689,7 +625,6 @@
     var spin = document.createElement('div'); /* div, khong phai span: giu thu tu span [chu, doc, nghia] nhu dong thuong */
     spin.className = 'row-spinner';
     spin.title = 'Đang lưu…';
-    spin.setAttribute('role', 'status');
     spin.setAttribute('aria-label', 'Đang lưu từ này');
     row.appendChild(spin);
     var w = document.createElement('span');
@@ -744,10 +679,12 @@
     document.getElementById('saveErrorWord').textContent =
       e.word + (e.reading ? ' · ' + e.reading : '') + (e.meaning ? ' · ' + e.meaning : '');
     document.getElementById('saveErrorCause').textContent = e.cause;
-    openAddWordsModal(saveErrorModal, 'saveErrorEdit');
+    saveErrorModal.classList.remove('hidden');
+    saveErrorModal.classList.add('flex');
   }
-  function closeSaveErrorModal(restoreFocus) {
-    closeAddWordsModal(saveErrorModal, restoreFocus);
+  function closeSaveErrorModal() {
+    saveErrorModal.classList.add('hidden');
+    saveErrorModal.classList.remove('flex');
     saveErrorRow = null;
   }
   document.getElementById('saveErrorEdit').addEventListener('click', function () {
@@ -756,7 +693,7 @@
     saveErrorRow.remove();
     updateCount();
     applyFilters();
-    closeSaveErrorModal(false);
+    closeSaveErrorModal();
     inWord.value = e.word || '';
     inReading.value = e.reading || '';
     inMeaning.value = e.meaning || '';
@@ -770,7 +707,7 @@
     saveErrorRow.remove();
     updateCount();
     applyFilters();
-    closeSaveErrorModal(false);
+    closeSaveErrorModal();
     /* O nhap van chua dung tu vua xoa thi xoa luon cho sach; user da go
        tu khac thi giu nguyen, khong xoa mat. */
     if (inWord.value.trim() === (e.word || '') &&
@@ -779,11 +716,8 @@
       inWord.value = ''; inReading.value = ''; inMeaning.value = '';
     }
     setStatus('Đã xóa từ không lưu được khỏi danh sách.');
-    (inWord.disabled ? listSearch : inWord).focus();
   });
-  document.getElementById('saveErrorBackdrop').addEventListener('click', function () {
-    closeSaveErrorModal();
-  });
+  document.getElementById('saveErrorBackdrop').addEventListener('click', closeSaveErrorModal);
   /* Hop dong loi custom-words (Code Business - Hana, 11/12): loi nghiep vu
      tra code + message o cap cao nhat — FE hien NGUYEN message backend.
      Validation 422 tra code validation_error + errors [{type, loc, msg}]
@@ -1472,10 +1406,9 @@
     btn.classList.add('active');
     btn.innerHTML = CHECK_SVG;
     btn.title = 'Lưu';
-    spans.forEach(function(sp, idx){
+    spans.forEach(function(sp){
       var inp = document.createElement('input');
       inp.type = 'text';
-      inp.setAttribute('aria-label', ['Từ', 'Cách đọc', 'Nghĩa'][idx] || 'Sửa từ');
       inp.value = sp.textContent;
       inp.className = sp.className.replace(' truncate', '') + ' w-full min-w-0 bg-transparent border-0 p-0';
       inp.addEventListener('keydown', function(e){
@@ -1616,16 +1549,14 @@
       ? 'Chỉ gỡ link của bạn tới từ Kho — từ Kho và tiến độ học giữ nguyên.'
       : '';
     note.classList.toggle('hidden', !isLink);
-    deleteModal.setAttribute(
-      'aria-describedby',
-      isLink ? 'deleteWordLabel deleteModalNote' : 'deleteWordLabel'
-    );
     document.getElementById('deleteConfirm').textContent =
       isLink ? 'Có, xóa link' : 'Có, xoá';
-    openAddWordsModal(deleteModal, 'deleteCancel');
+    deleteModal.classList.remove('hidden');
+    deleteModal.classList.add('flex');
   }
-  function closeDeleteModal(restoreFocus){
-    closeAddWordsModal(deleteModal, restoreFocus);
+  function closeDeleteModal(){
+    deleteModal.classList.add('hidden');
+    deleteModal.classList.remove('flex');
     deleteRow = null;
   }
   document.getElementById('deleteConfirm').addEventListener('click', function(){
@@ -1633,7 +1564,7 @@
     var row = deleteRow;
     var customId = row.dataset.customId;
     var isLink = row.classList.contains('linked-row');
-    closeDeleteModal(false);
+    closeDeleteModal();
     if (isLink && !customId) {
       /* Du phong dong link cu khong customId (ban truoc 14/12): chi go
          tren may, khong goi API. Dong link moi luon co customId. */
@@ -1644,7 +1575,6 @@
       applyFilters();
       setStatus('Đã xóa link tới từ Kho' + (linkLabel ? ' ' + linkLabel : '') +
         ' — từ Kho và tiến độ học giữ nguyên.');
-      (inWord.disabled ? listSearch : inWord).focus();
       return;
     }
     /* Xoa lac quan (Chu tich 11/12): xac nhan xong la thao tu khoi danh
@@ -1669,7 +1599,6 @@
       ? 'Đã xóa link tới từ Kho' + (wordLabel ? ' ' + wordLabel : '') +
         ' — từ Kho và tiến độ học giữ nguyên.'
       : 'Đã xoá từ' + (wordLabel ? ' ' + wordLabel : '') + '.');
-    (inWord.disabled ? listSearch : inWord).focus();
     if (cacheEntry && cacheEntry._queued) {
       persistQueue(); updateSavingGuard();
       return; /* chua dong bo: xoa khoi hang cho la xong, khong goi backend */
@@ -1705,12 +1634,8 @@
         ' Từ đã được khôi phục vào danh sách.', true);
     });
   });
-  document.getElementById('deleteCancel').addEventListener('click', function () {
-    closeDeleteModal();
-  });
-  document.getElementById('deleteModalBackdrop').addEventListener('click', function () {
-    closeDeleteModal();
-  });
+  document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
+  document.getElementById('deleteModalBackdrop').addEventListener('click', closeDeleteModal);
 
   // ---- Hop chon trung tu tu tao (D16) ----
   var dupModal = document.getElementById('dupModal');
@@ -1720,10 +1645,12 @@
     document.getElementById('dupOldMeaning').textContent = old.meaning || '(chưa có nghĩa)';
     document.getElementById('dupNewWord').textContent = (dup.new_written_form || '') + ' · ' + (dup.new_reading || '');
     document.getElementById('dupNewMeaning').textContent = dup.new_meaning || '(chưa có nghĩa)';
-    openAddWordsModal(dupModal, 'dupKeep');
+    dupModal.classList.remove('hidden');
+    dupModal.classList.add('flex');
   }
   function closeDupModal() {
-    closeAddWordsModal(dupModal);
+    dupModal.classList.add('hidden');
+    dupModal.classList.remove('flex');
     pendingDup = null;
   }
   document.getElementById('dupKeep').addEventListener('click', function () {

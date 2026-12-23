@@ -43,9 +43,7 @@ shell_critical = [
     '/', '/study', '/lookup',
     'assets/app.css', 'assets/fonts.css', 'assets/tab-shell.js',
     'assets/offline-data.js', 'assets/layout.js', 'assets/auth.js',
-    'assets/offline-data.js', 'assets/notify-dismiss.js', 'assets/layout.js',
-    'assets/announcements.js',
-    'assets/auth.js',
+    'assets/notify-dismiss.js', 'assets/announcements.js',
     'assets/sync-modal.js', 'assets/search.js', 'assets/speak.js',
     'assets/sw-register.js', 'assets/pull-refresh.js',
     'assets/chatbot.js',
@@ -537,7 +535,6 @@ self.addEventListener('fetch', function (event) {
       url.pathname.indexOf('/feedback') === 0 ||
       url.pathname.indexOf('/admin/') === 0 ||
       url.pathname.indexOf('/manager/') === 0 ||
-      url.pathname.indexOf('/announcements') === 0 ||
       url.pathname.indexOf('/study/') === 0 ||
       url.pathname.indexOf('/ranking/data') === 0) return;
   // URL chua token (xac minh email / dat lai mat khau): KHONG cache,
