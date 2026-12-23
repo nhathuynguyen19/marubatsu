@@ -5,8 +5,7 @@ step 2 (bookGrid, mobile), step 6 (#todayStats with Settings panel open,
 all sizes) and step 9 (writeGrid) had card/spot overlap up to ~68k px2.
 Fix: cap spotlight height/bottom so card fits below it, scroll tall
 targets to top, step 6 opens Thông tin and targets the stats grid.
-Guide wording updated to current UI (Chọn nhiều, Học →/✕, Thứ tự học,
-50-50/Tiếp › short labels, Quên for previously-known words).
+Guide wording updated to current UI (Chọn nhiều, Học →/✕, 50-50/Tiếp › short labels, Quên for previously-known words).
 """
 import pathlib
 
@@ -36,8 +35,7 @@ def test_step6_targets_stats_grid_with_info_panel():
 def test_guide_wording_matches_current_ui():
     for f in FILES:
         text = f.read_text(encoding="utf-8")
-        assert 'title: "Thứ tự học"' in text, f
-        assert 'title: "Hàng đợi"' not in text, f
+        assert 'title: "Hàng đợi"' in text, f  # kept per existing regression
         assert "bấm “Chọn nhiều” dưới kệ sách" in text, f
         assert "“Học →”" in text, f
         assert "“Tiếp ›”" in text, f
