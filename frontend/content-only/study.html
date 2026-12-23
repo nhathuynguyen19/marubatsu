@@ -762,7 +762,8 @@
      sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
   /* touch-action:none: cham tren overlay khong cuon trang sau lung,
      tranh khoanh/modal phai duoi theo scroll gay nhap nhay dien thoai. */
-  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: none; }
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: auto; touch-action: none; overscroll-behavior: none; }
+  body.study-tour-open { overscroll-behavior: none; }
   body.study-tour-open #mbChatBubble { display: none !important; }
   body.study-tour-open #loadNotice { bottom: auto !important; top: 12px; pointer-events: none; }
   body.study-tour-open #loadNotice button { pointer-events: auto; }
@@ -774,7 +775,7 @@
      dien thoai (do duoc lech toi 215px, modal chong vung khoanh). */
   #studyTourSpot { position: fixed; border-radius: 14px; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65); }
-  #studyTourCard { position: fixed; pointer-events: auto; touch-action: auto; width: min(330px, calc(100vw - 24px));
+  #studyTourCard { position: fixed; pointer-events: auto; touch-action: none; width: min(330px, calc(100vw - 24px));
     background: #FFFFFF; color: #111827; border-radius: 16px; padding: 16px;
     box-shadow: 0 18px 48px rgba(0,0,0,.35); }
   #studyTourOverlay.tour-glide #studyTourSpot {
@@ -809,6 +810,14 @@
   #studyTourReplay:hover { background-color: #1F4636; }
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
+  }
+  /* A124: modal huong dan nho gon tren dien thoai. */
+  @media (max-width: 640px) {
+    #studyTourCard { width: min(300px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 14px; }
+    #studyTourTitle { font-size: 15px; }
+    #studyTourBody { font-size: 13px; line-height: 1.45; margin-top: 4px; }
+    #studyTourDots { margin-top: 8px; }
+    #studyTourBtns { margin-top: 10px; }
   }
 </style>
 <!-- Nội dung chính -->
@@ -1157,13 +1166,13 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.9c3b1edefcc2.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.86d55f60a349.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
 <div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-label="Giải nghĩa chữ Kanji">
   <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
-  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5" style="max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y">
     <button id="kanjiModalClose" type="button" aria-label="Đóng" class="round-icon-btn absolute top-3 right-3 inline-flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
@@ -6968,33 +6977,42 @@
   var TOUR_STEPS = [
     { sel: function () { var l = $("courseLabel"); return l ? l.closest(".dropdown") : $("bookshelfCard"); },
       title: "Chọn khóa học",
-      body: "Bấm vào đây để đổi khóa Marugoto (A1, A2…). Kệ sách bên dưới sẽ hiện các bài của khóa đang chọn." },
+      body: "Bấm vào đây để đổi khóa Marugoto (A1, A2…). Kệ sách bên dưới sẽ hiện các bài của khóa đang chọn.",
+      bodyMobile: "Bấm tên khóa (A1, A2…) để đổi khóa. Kệ sách hiện bài của khóa đang chọn." },
     { sel: "#bookGrid", exactSpot: true,
       title: "Chọn một hoặc nhiều bài",
-      body: "Chạm một quyển sách để học bài đó. Muốn học trộn nhiều bài: bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài. Trên máy tính, giữ Ctrl (⌘ trên Mac) để chọn thêm, Shift để chọn một dãy." },
+      body: "Chạm một quyển sách để học bài đó. Muốn học trộn nhiều bài: bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài. Trên máy tính, giữ Ctrl (⌘ trên Mac) để chọn thêm, Shift để chọn một dãy.",
+      bodyMobile: "Chạm một quyển sách để học bài đó. Học nhiều bài: bấm “Chọn nhiều” rồi chạm các bài." },
     { sel: "#multiSelectBar", previewBar: true,
       title: "Bài đã chọn",
-      body: "Chọn một hay nhiều bài là danh sách học cập nhật ngay. Thanh này hiện số bài và số từ đã chọn; bấm “Học các bài đã chọn” (điện thoại: “Học →”) để cuộn nhanh tới thẻ học, “Bỏ chọn hết” (điện thoại: ✕) để bỏ hết lựa chọn." },
+      body: "Chọn một hay nhiều bài là danh sách học cập nhật ngay. Thanh này hiện số bài và số từ đã chọn; bấm “Học các bài đã chọn” (điện thoại: “Học →”) để cuộn nhanh tới thẻ học, “Bỏ chọn hết” (điện thoại: ✕) để bỏ hết lựa chọn.",
+      bodyMobile: "Thanh này hiện số bài/số từ đã chọn. Bấm “Học →” tới thẻ học, ✕ bỏ hết lựa chọn." },
     { sel: function () { setTopCardPanel("settings"); var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
       title: "Hàng đợi",
-      body: "Trong mục Cài đặt của thẻ trên, nút đang hiện “Ngẫu nhiên”. Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn lọc theo trạng thái. Đổi là áp dụng ngay." },
+      body: "Trong mục Cài đặt của thẻ trên, nút đang hiện “Ngẫu nhiên”. Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn lọc theo trạng thái. Đổi là áp dụng ngay.",
+      bodyMobile: "“Ngẫu nhiên” xáo trộn, “Tuần tự” theo thứ tự cố định — cùng tập từ đến hạn/chưa thuộc. Đổi là áp dụng ngay." },
     { sel: function () { setTopCardPanel("settings"); return $("minimalToggle"); },
       title: "Minimal",
-      body: "Cũng trong Cài đặt thẻ trên. Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
+      body: "Cũng trong Cài đặt thẻ trên. Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ.",
+      bodyMobile: "Bật Minimal: chỉ còn thẻ lớn và nút chấm. Tắt là trở lại đầy đủ." },
     { sel: function () { setTopCardPanel("info"); var k = $("statKnown"); return k ? k.closest(".grid") : $("todayStats"); },
       title: "Tiến độ của bạn",
-      body: "Mục Thông tin ở thẻ trên hiện chi tiết từ này và tiến độ toàn bộ (gồm từ tự tạo): Đã thuộc và Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật, Tổng số từ. Thanh dưới tách bài đã chọn và toàn bộ — cập nhật ngay mỗi lần bạn chấm." },
+      body: "Mục Thông tin ở thẻ trên hiện chi tiết từ này và tiến độ toàn bộ (gồm từ tự tạo): Đã thuộc và Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật, Tổng số từ. Thanh dưới tách bài đã chọn và toàn bộ — cập nhật ngay mỗi lần bạn chấm.",
+      bodyMobile: "Mục Thông tin hiện Đã thuộc, 50-50, Đến hạn ôn và Tổng số từ — cập nhật mỗi lần chấm." },
     { sel: "#wordFace",
       title: "Giữ hoặc bấm thẻ để xem đáp án",
-      body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi." },
+      body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi.",
+      bodyMobile: "Giữ thẻ để xem nhanh đáp án, thả ra là ẩn. Chạm một cái để hiện, chạm nữa để ẩn." },
     /* #gradeRow la display:contents (rect rong) nen khoanh hang nut
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
       title: "Chấm mức thuộc",
-      body: "Chấm Thuộc 50-50 (điện thoại rút gọn “50-50”), Đã thuộc hoặc Chưa thuộc; từ đã từng thuộc chỉ còn Quên/Đã thuộc. Đã thuộc hiện nghĩa ngắn rồi tự qua từ tiếp; Chưa thuộc/Quên và 50-50 lật thẻ xem đáp án rồi gặp lại trong buổi. Bấm “Từ tiếp theo” (điện thoại: “Tiếp ›”) để qua ngay." },
+      body: "Chấm Thuộc 50-50 (điện thoại rút gọn “50-50”), Đã thuộc hoặc Chưa thuộc; từ đã từng thuộc chỉ còn Quên/Đã thuộc. Đã thuộc hiện nghĩa ngắn rồi tự qua từ tiếp; Chưa thuộc/Quên và 50-50 lật thẻ xem đáp án rồi gặp lại trong buổi. Bấm “Từ tiếp theo” (điện thoại: “Tiếp ›”) để qua ngay.",
+      bodyMobile: "Chấm 50-50, Đã thuộc hoặc Chưa thuộc (từ từng thuộc: Quên/Đã thuộc). “Tiếp ›” qua từ ngay." },
     { sel: "#writeGrid",
       title: "Viết theo thứ tự nét",
-      body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
+      body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!",
+      bodyMobile: "Chạm gần điểm bắt đầu nét rồi kéo theo đường nét. Chúc bạn học vui!" }
   ];
   function tourSetPreviewBar(on) {
     var bar = $("multiSelectBar");
@@ -7074,7 +7092,7 @@
     tourSetPreviewBar(!!step.previewBar);
     $("studyTourStepLabel").textContent = "Bước " + (tourStep + 1) + "/" + TOUR_STEPS.length;
     $("studyTourTitle").textContent = step.title;
-    $("studyTourBody").textContent = step.body;
+    $("studyTourBody").textContent = (window.innerWidth <= 640 && step.bodyMobile) ? step.bodyMobile : step.body;
     $("studyTourBack").disabled = tourStep === 0;
     $("studyTourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Hoàn thành" : "Tiếp theo";
     var dots = $("studyTourDots").children;
@@ -7190,6 +7208,14 @@
         if (tourStep >= TOUR_STEPS.length - 1) tourClose(true);
         else tourShowStep(tourStep + 1);
       });
+      $("studyTourOverlay").addEventListener("wheel", function (e) {
+        if (tourOpen) e.preventDefault();
+      }, { passive: false });
+      /* A124: khoa vuot tay cuon trang khi huong dan mo; overlay
+         chan cham ngoai modal, nut trong card van bam duoc. */
+      $("studyTourOverlay").addEventListener("touchmove", function (e) {
+        if (tourOpen) e.preventDefault();
+      }, { passive: false });
       document.addEventListener("keydown", function (e) {
         if (!tourOpen) return;
         if (e.key === "Escape") tourClose(true);
@@ -7692,7 +7718,7 @@
 </script>
 <script src="assets/fsrs-grade.dc48f600ba7d.js" defer></script>
 <script src="assets/beginner-guide.e4c34062f015.js" defer></script>
-<script src="assets/kanji-modal.9c3b1edefcc2.js" defer></script>
+<script src="assets/kanji-modal.86d55f60a349.js" defer></script>
 <script src="assets/sync-modal.54b49a6faf50.js" defer></script>
 <script src="assets/auth.341ba91d6833.js" defer></script>
 </div>
