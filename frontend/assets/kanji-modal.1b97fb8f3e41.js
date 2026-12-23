@@ -357,7 +357,16 @@
     document.querySelectorAll(".kanji-copy-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { copyKanjiField(btn); });
     });
-    if (backdrop) backdrop.addEventListener("click", close);
+    if (backdrop) {
+      var downX = null, downY = null;
+      backdrop.addEventListener("pointerdown", function (e) { downX = e.clientX; downY = e.clientY; });
+      backdrop.addEventListener("click", function (e) {
+        var moved = downX === null ? 0 : Math.hypot(e.clientX - downX, e.clientY - downY);
+        downX = downY = null;
+        if (moved <= 10) close();
+      });
+      backdrop.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+    }
     if (strokeToggle) strokeToggle.addEventListener("click", function () {
       if (!currentItem) return;
       setStrokeExpanded(!strokeExpanded);

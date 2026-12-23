@@ -763,7 +763,8 @@
      sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
   /* touch-action:none: cham tren overlay khong cuon trang sau lung,
      tranh khoanh/modal phai duoi theo scroll gay nhap nhay dien thoai. */
-  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: none; }
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 95; display: none; pointer-events: none; touch-action: none; }
+  body.study-tour-open { overflow: hidden !important; overscroll-behavior: none; }
   body.study-tour-open #mbChatBubble { display: none !important; }
   body.study-tour-open #loadNotice { bottom: auto !important; top: 12px; pointer-events: none; }
   body.study-tour-open #loadNotice button { pointer-events: auto; }
@@ -811,6 +812,11 @@
   #studyTourReplay:hover { background-color: #1F4636; }
   @media (max-width: 480px) {
     #studyTourReplay { padding: 6px 10px; font-size: 12px; }
+    #studyTourCard { width: min(300px, calc(100vw - 20px)); padding: 12px; border-radius: 14px; }
+    #studyTourTitle { font-size: 15px; }
+    #studyTourBody { font-size: 13px; line-height: 1.45; margin-top: 4px; }
+    #studyTourDots { margin-top: 8px; }
+    #studyTourBtns { margin-top: 10px; }
   }
 </style>{% endblock %}
 {% block content %}<!-- Nội dung chính -->
@@ -6912,33 +6918,33 @@
   }
   var TOUR_STEPS = [
     { sel: function () { var l = $("courseLabel"); return l ? l.closest(".dropdown") : $("bookshelfCard"); },
-      title: "Chọn khóa học",
+      title: "Chọn khóa học", mobileBody: "Chạm nút tên khóa để đổi khóa. Kệ sách hiện bài của khóa đang chọn.",
       body: "Bấm nút chọn khóa học (tên khóa Marugoto A1, A2…) để đổi khóa. Kệ sách sẽ hiện các bài của khóa đang chọn." },
     { sel: "#bookGrid", exactSpot: true,
-      title: "Chọn một hoặc nhiều bài",
+      title: "Chọn một hoặc nhiều bài", mobileBody: "Chạm một quyển sách để học. Học nhiều bài: bấm “Chọn nhiều” rồi chạm các bài.",
       body: "Chạm một quyển sách để học bài đó. Muốn học trộn nhiều bài: bấm “Chọn nhiều” dưới kệ sách rồi chạm các bài. Trên máy tính, giữ Ctrl (⌘ trên Mac) để chọn thêm, Shift để chọn một dãy." },
     { sel: "#multiSelectBar", previewBar: true,
-      title: "Bài đã chọn",
+      title: "Bài đã chọn", mobileBody: "Chọn bài là danh sách học cập nhật ngay. Bấm “Học →” để tới thẻ học, ✕ để bỏ chọn hết.",
       body: "Chọn một hay nhiều bài là danh sách học cập nhật ngay. Thanh này hiện số bài và số từ đã chọn; bấm “Học các bài đã chọn” (điện thoại: “Học →”) để cuộn nhanh tới thẻ học, “Bỏ chọn hết” (điện thoại: ✕) để bỏ hết lựa chọn." },
     { sel: function () { setTopCardPanel("settings"); var l = $("deckFilterLabel"); return l ? l.closest(".dropdown") : $("studyToolbarRow1"); },
-      title: "Hàng đợi",
+      title: "Hàng đợi", mobileBody: "“Ngẫu nhiên” là mặc định. Đổi Tuần tự/Chưa học/Chưa thuộc/Đến hạn là áp dụng ngay.",
       body: "Trong mục Cài đặt của thẻ trên, nút đang hiện “Ngẫu nhiên”. Ngẫu nhiên (mặc định ban đầu) và Tuần tự cùng một tập: từ đến hạn hoặc chưa từng thuộc, loại từ đã thuộc chưa đến hạn — Ngẫu nhiên xáo trộn, Tuần tự theo thứ tự cố định. Chưa học, Chưa thuộc và Đến hạn lọc theo trạng thái. Đổi là áp dụng ngay." },
     { sel: function () { setTopCardPanel("settings"); return $("minimalToggle"); },
-      title: "Minimal",
+      title: "Minimal", mobileBody: "Bật Minimal để chỉ còn thẻ lớn và nút chấm. Tắt để hiện lại đầy đủ.",
       body: "Cũng trong Cài đặt thẻ trên. Bật Minimal để chỉ còn thẻ lớn và hàng nút chấm, ẩn kệ sách và vùng viết. Tắt đi là trở lại đầy đủ." },
     { sel: function () { setTopCardPanel("info"); var k = $("statKnown"); return k ? k.closest(".grid") : $("todayStats"); },
-      title: "Tiến độ của bạn",
+      title: "Tiến độ của bạn", mobileBody: "Xem Đã thuộc, 50-50, Đến hạn ôn và Tổng số từ. Số liệu cập nhật khi bạn chấm.",
       body: "Mục Thông tin ở thẻ trên hiện chi tiết từ này và tiến độ toàn bộ (gồm từ tự tạo): Đã thuộc và Thuộc 50-50 chưa tới hạn, Đến hạn ôn theo lịch FSRS thật, Tổng số từ. Thanh dưới tách bài đã chọn và toàn bộ — cập nhật ngay mỗi lần bạn chấm." },
     { sel: "#wordFace",
-      title: "Giữ hoặc bấm thẻ để xem đáp án",
+      title: "Giữ hoặc bấm thẻ để xem đáp án", mobileBody: "Giữ thẻ để xem nhanh đáp án, thả ra để ẩn. Chạm một lần để hiện, chạm nữa để ẩn.",
       body: "Mặt trước chỉ có cách viết. Giữ tay/chuột trên thẻ để xem nhanh cách đọc, romaji và nghĩa, thả ra là ẩn. Bấm một cái để hiện đáp án, bấm nữa để ẩn đi." },
     /* #gradeRow la display:contents (rect rong) nen khoanh hang nut
        that #studyButtonRow; pad/gap lon hon de modal khong sat/che nut. */
     { sel: "#studyButtonRow", pad: 10, gap: 28,
-      title: "Chấm mức thuộc",
+      title: "Chấm mức thuộc", mobileBody: "Chấm 50-50, Đã thuộc hoặc Chưa thuộc. Bấm “Tiếp ›” để qua từ ngay.",
       body: "Chấm Thuộc 50-50 (điện thoại rút gọn “50-50”), Đã thuộc hoặc Chưa thuộc; từ đã từng thuộc chỉ còn Quên/Đã thuộc. Đã thuộc hiện nghĩa ngắn rồi tự qua từ tiếp; Chưa thuộc/Quên và 50-50 lật thẻ xem đáp án rồi gặp lại trong buổi. Bấm “Từ tiếp theo” (điện thoại: “Tiếp ›”) để qua ngay." },
     { sel: "#writeGrid",
-      title: "Viết theo thứ tự nét",
+      title: "Viết theo thứ tự nét", mobileBody: "Chạm gần điểm bắt đầu rồi kéo theo nét. Chúc bạn học vui!",
       body: "Chạm gần điểm bắt đầu của nét rồi kéo theo đường nét. Viết đúng thứ tự giúp nhớ mặt chữ lâu hơn. Chúc bạn học vui!" }
   ];
   function tourSetPreviewBar(on) {
@@ -7019,10 +7025,10 @@
     tourSetPreviewBar(!!step.previewBar);
     $("studyTourStepLabel").textContent = "Bước " + (tourStep + 1) + "/" + TOUR_STEPS.length;
     $("studyTourTitle").textContent = step.title;
-    $("studyTourBody").textContent = step.body;
+    $("studyTourBody").textContent = (window.innerWidth <= 640 && step.mobileBody) ? step.mobileBody : step.body;
     $("studyTourBack").disabled = tourStep === 0;
     $("studyTourLive").textContent = "Bước " + (tourStep + 1) + "/" +
-      TOUR_STEPS.length + ": " + step.title + ". " + step.body;
+      TOUR_STEPS.length + ": " + step.title + ". " + $("studyTourBody").textContent;
     /* Quay ve buoc 1 lam nut Quay lai disabled: giu focus trong dialog. */
     if (tourStep === 0 && document.activeElement === $("studyTourBack")) {
       var nx0 = $("studyTourNext"); if (nx0) nx0.focus();
@@ -7118,6 +7124,21 @@
       .map(function (id) { return $(id); })
       .filter(function (b) { return b && !b.disabled; });
   }
+  function tourEventAllowed(e) {
+    var card = $("studyTourCard");
+    if (card && e.target && card.contains(e.target)) return true;
+    var step = TOUR_STEPS[tourStep];
+    var el = step ? tourTarget(step.sel) : null;
+    return !!(el && e.target && el.contains(e.target));
+  }
+  function tourBlockOutside(e) {
+    if (!tourOpen || tourEventAllowed(e)) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  }
+  function tourBlockSwipe(e) {
+    if (!tourOpen) return;
+    e.preventDefault(); e.stopPropagation();
+  }
   function tourInit() {
     var dots = $("studyTourDots");
     if (dots && !dots.children.length) {
@@ -7152,6 +7173,11 @@
       $("studyTourOverlay").addEventListener("wheel", function (e) {
         if (tourOpen) e.preventDefault();
       }, { passive: false });
+      ["pointerdown", "click"].forEach(function (type) {
+        document.addEventListener(type, tourBlockOutside, true);
+      });
+      document.addEventListener("touchmove", tourBlockSwipe, { passive: false, capture: true });
+      document.addEventListener("wheel", tourBlockSwipe, { passive: false, capture: true });
       document.addEventListener("keydown", function (e) {
         if (!tourOpen) return;
         if (e.key === "Tab") {
