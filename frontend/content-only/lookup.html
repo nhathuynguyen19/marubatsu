@@ -304,13 +304,13 @@
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
-     assets/kanji-modal.a4aed237b856.js (window.MarubatsuKanjiModal). Khong dung
+     assets/kanji-modal.2c0432b6bfb0.js (window.MarubatsuKanjiModal). Khong dung
      ban modal rieng o tung trang. z-index inline 80: tren
      the/header/bottomnav, duoi feedback (90)/tour (95); class
      Tailwind z-[80] khong chac co trong app.css da build. -->
 <div id="kanjiModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:80" role="dialog" aria-modal="true" aria-labelledby="kanjiModalChar" aria-describedby="kanjiModalMeaning kanjiModalMeta">
   <div id="kanjiModalBackdrop" class="absolute inset-0 bg-black/50"></div>
-  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5">
+  <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-gray-200 dark:border-white/10 shadow-xl w-full max-w-[360px] p-5" style="max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y">
     <button id="kanjiModalClose" type="button" aria-label="Đóng" style="width:44px;height:44px" class="round-icon-btn absolute top-2 right-2 inline-flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
@@ -2335,6 +2335,6 @@
 })();
 </script>
 
-<script src="assets/kanji-modal.a4aed237b856.js" defer></script>
+<script src="assets/kanji-modal.2c0432b6bfb0.js" defer></script>
 <script src="assets/auth.a255f71ab754.js" defer></script>
 </div>

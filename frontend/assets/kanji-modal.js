@@ -35,6 +35,8 @@
   var currentItem = null;
   var bound = false;
   var previousOverflow = null;
+  var previousHtmlOverflow = null;
+  var backdropPress = null; // A124: vuot tren backdrop khong dong modal
 
   function normalizeReading(v) {
     if (!v) return "";
@@ -357,7 +359,33 @@
     document.querySelectorAll(".kanji-copy-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { copyKanjiField(btn); });
     });
-    if (backdrop) backdrop.addEventListener("click", close);
+    if (backdrop) {
+      backdrop.style.touchAction = "none";
+      backdrop.addEventListener("touchmove", function (e) {
+        if (current) e.preventDefault(); // khoa vuot cuon trang sau modal
+      }, { passive: false });
+      backdrop.addEventListener("pointerdown", function (e) {
+        backdropPress = { x: e.clientX || 0, y: e.clientY || 0 };
+      });
+      backdrop.addEventListener("click", function (e) {
+        /* Vuot tay tren backdrop roi tha: click sau vuot khong duoc
+           dong modal (loi mat modal sau khi luot). Chi bam that
+           (di chuyen <=10px) moi dong. */
+        if (backdropPress) {
+          var dx = (e.clientX || 0) - backdropPress.x;
+          var dy = (e.clientY || 0) - backdropPress.y;
+          backdropPress = null;
+          if (dx * dx + dy * dy > 100) return;
+        }
+        close();
+      });
+    }
+    var modalEl = el("kanjiModal");
+    if (modalEl) {
+      modalEl.addEventListener("wheel", function (e) {
+        if (current && e.target === backdrop) e.preventDefault();
+      }, { passive: false });
+    }
     if (strokeToggle) strokeToggle.addEventListener("click", function () {
       if (!currentItem) return;
       setStrokeExpanded(!strokeExpanded);
@@ -385,8 +413,12 @@
         document.activeElement || null,
       focusSiblingAfterOpen: !!opts.focusSiblingAfterOpen
     };
-    if (!wasOpen) previousOverflow = document.body.style.overflow;
+    if (!wasOpen) {
+      previousOverflow = document.body.style.overflow;
+      previousHtmlOverflow = document.documentElement.style.overflow;
+    }
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     var item = normalize(opts.data) || get(ch);
     modal.classList.remove("hidden");
     modal.classList.add("flex");
@@ -428,6 +460,11 @@
       document.body.style.overflow = previousOverflow;
       previousOverflow = null;
     }
+    if (previousHtmlOverflow !== null) {
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      previousHtmlOverflow = null;
+    }
+    backdropPress = null;
     setStrokeExpanded(false);
     if (back && back.focus && document.contains(back)) back.focus();
   }
