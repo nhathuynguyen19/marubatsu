@@ -723,7 +723,28 @@
      Nghe roi Copy ngoai cung phai, trong luong tren vung chu nen khong
      phu/chong glyph, khong chen dong chu chinh, vung bam rieng ro. */
   #cardCornerActions { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 2px; height: 44px; background: transparent; border: none; box-shadow: none; }
-  #listenBtn { margin-left: auto; }
+  #formsBtn { margin-left: auto; height: 44px; padding: 0 10px; border: none; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #formsBtn .forms-face { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid #D1D5DB; background: #F9FAFB; color: #374151; font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  #formsBtn:hover .forms-face { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
+  #formsBtn:focus-visible { outline: 2px solid #2F4B7C; outline-offset: 1px; border-radius: 999px; }
+  #formsBtn:disabled { cursor: default; } #formsBtn:disabled .forms-face { opacity: .45; }
+  .dark #formsBtn .forms-face { border-color: #3A3A3A; background: #262626; color: #D1D5DB; }
+  .dark #formsBtn:hover .forms-face { background: #172554; color: #93C5FD; border-color: #1D4ED8; }
+  #formsModal { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(17,24,39,.55); touch-action: none; }
+  #formsModal.open { display: flex; }
+  #formsModalCard { width: min(420px, 100%); max-height: min(82dvh, 640px); overflow: auto; overscroll-behavior: contain; border-radius: 16px; background: #FFFFFF; color: #111827; padding: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  .dark #formsModalCard { background: #1C1C1E; color: #F9FAFB; }
+  #formsModalHead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #formsModalTitle { font-size: 17px; font-weight: 700; margin: 0; }
+  #formsModalWord { font-size: 15px; color: #6B7280; } .dark #formsModalWord { color: #9CA3AF; }
+  #formsModalClose { margin-left: auto; width: 40px; height: 40px; border: none; border-radius: 999px; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+  #formsTable { width: 100%; border-collapse: collapse; font-size: 15px; }
+  #formsTable th, #formsTable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #EDEDED; }
+  .dark #formsTable th, .dark #formsTable td { border-bottom-color: #2C2C2E; }
+  #formsTable th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6B7280; }
+  .dark #formsTable th { color: #9CA3AF; }
+  #formsTable td:first-child { font-weight: 600; white-space: nowrap; width: 38%; }
+  #formsTable td:last-child { font-size: 17px; }
   .status-dot { flex: none; width: 14px; height: 14px; margin-left: 7px;
     border-radius: 999px; }
   .status-dot--none { background-color: #6B7280; }
@@ -1206,6 +1227,7 @@
           <div id="cardCornerActions">
             <span id="statusDot" class="status-dot status-dot--none" role="img" aria-label="Chưa chấm" title="Chưa chấm"></span>
             <span id="sessionReviewTag" class="hidden"></span>
+            <button type="button" id="formsBtn" aria-label="Xem dạng" aria-haspopup="dialog" title="Xem dạng" disabled><span class="forms-face">Xem dạng</span></button>
             <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc" aria-pressed="false" title="Nghe cách đọc" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe cách đọc</span></button>
             <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
           </div>
@@ -1298,6 +1320,21 @@
           <button type="button" id="studyEmptyAction" class="hidden rounded-lg border border-[#D1D5DB] dark:border-[#3A3A3A] px-3 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F1F3F5] dark:hover:bg-[#262626]">Chọn bài trên kệ</button>
         </div>
       </section>
+
+      <!-- A128: modal Xem dang - bang 2 cot: ten the/dang | tu da chia, khong nghia -->
+      <div id="formsModal" role="dialog" aria-modal="true" aria-labelledby="formsModalTitle" aria-hidden="true">
+        <div id="formsModalCard">
+          <div id="formsModalHead">
+            <h3 id="formsModalTitle">Các dạng</h3>
+            <span id="formsModalWord" class="font-jp"></span>
+            <button type="button" id="formsModalClose" aria-label="Đóng">×</button>
+          </div>
+          <table id="formsTable">
+            <thead><tr><th scope="col">Thể / dạng</th><th scope="col">Từ</th></tr></thead>
+            <tbody id="formsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
 
       <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
       <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle" aria-describedby="studyTourStepLabel studyTourBody">
@@ -4115,6 +4152,126 @@
   function revealedReadingForm(w) {
     return exactReadingForm(w) || frontWrittenForm(w);
   }
+
+  /* A128 Xem dang: bang 2 cot ten the/dang | tu da chia, khong nghia.
+     Chia tu dictionary_form + dictionary_reading + part_of_speech
+     (du lieu Backend da co san tren the); tu khong chia duoc thi
+     nut Xem dang tat. */
+  function formsRowsFor(w) {
+    if (!w) return [];
+    var dict = String(w.dictionary_form || w.written_form || "").trim();
+    var read = String(w.dictionary_reading || exactReadingForm(w) || "").trim();
+    var pos = String(w.part_of_speech || "");
+    if (!dict || !read) return [];
+    function rows(pairs, stemWritten, kanaStem) {
+      return pairs.map(function (pr) {
+        var kana = pr[1];
+        var suffix = kanaStem && kana.indexOf(kanaStem) === 0 ? kana.slice(kanaStem.length) : kana;
+        return [pr[0], stemWritten ? stemWritten + suffix : kana];
+      });
+    }
+    var stemW = dict.replace(/[ぁ-んァ-ヶー]+$/, "");
+    if (pos === "verb-2" && /る$/.test(read)) {
+      var st = read.slice(0, -1), sw = dict.slice(0, -1);
+      return rows([["Thể từ điển", read], ["Thể ます", st + "ます"], ["Thể ない", st + "ない"],
+        ["Thể te", st + "て"], ["Thể ta", st + "た"], ["Thể ba (điều kiện)", st + "れば"],
+        ["Thể ý chí", st + "よう"], ["Thể khả năng", st + "られる"], ["Thể bị động", st + "られる"],
+        ["Thể sai khiến", st + "させる"], ["Thể mệnh lệnh", st + "ろ"]], sw, st);
+    }
+    if (pos === "verb-3") {
+      if (read === "くる" || dict === "来る") {
+        return [["Thể từ điển", "来る"], ["Thể ます", "来ます"], ["Thể ない", "来ない"],
+          ["Thể te", "来て"], ["Thể ta", "来た"], ["Thể ba (điều kiện)", "来れば"],
+          ["Thể ý chí", "来よう"], ["Thể khả năng", "来られる"], ["Thể bị động", "来られる"],
+          ["Thể sai khiến", "来させる"], ["Thể mệnh lệnh", "来い"]];
+      }
+      if (/する$/.test(read)) {
+        var st3 = read.slice(0, -2), sw3 = dict.replace(/する$/, "");
+        return rows([["Thể từ điển", read], ["Thể ます", st3 + "します"], ["Thể ない", st3 + "しない"],
+          ["Thể te", st3 + "して"], ["Thể ta", st3 + "した"], ["Thể ba (điều kiện)", st3 + "すれば"],
+          ["Thể ý chí", st3 + "しよう"], ["Thể khả năng", st3 + "できる"], ["Thể bị động", st3 + "される"],
+          ["Thể sai khiến", st3 + "させる"], ["Thể mệnh lệnh", st3 + "しろ"]], sw3, st3);
+      }
+      return [];
+    }
+    if (pos === "verb-1") {
+      var GODAN = {"う": ["わ", "い", "え", "お", "って", "った"], "く": ["か", "き", "け", "こ", "いて", "いた"],
+        "ぐ": ["が", "ぎ", "げ", "ご", "いで", "いだ"], "す": ["さ", "し", "せ", "そ", "して", "した"],
+        "つ": ["た", "ち", "て", "と", "って", "った"], "ぬ": ["な", "に", "ね", "の", "んで", "んだ"],
+        "ぶ": ["ば", "び", "べ", "ぼ", "んで", "んだ"], "む": ["ま", "み", "め", "も", "んで", "んだ"],
+        "る": ["ら", "り", "れ", "ろ", "って", "った"]};
+      var last = read.slice(-1), g = GODAN[last];
+      if (!g) return [];
+      var st1 = read.slice(0, -1), sw1 = dict.slice(0, -1);
+      var te = st1 + g[4], ta = st1 + g[5];
+      if (read === "いく") { te = "いって"; ta = "いった"; }
+      var nai = read === "ある" ? "ない" : st1 + g[0] + "ない";
+      return rows([["Thể từ điển", read], ["Thể ます", st1 + g[1] + "ます"], ["Thể ない", nai],
+        ["Thể te", te], ["Thể ta", ta], ["Thể ba (điều kiện)", st1 + g[2] + "ば"],
+        ["Thể ý chí", st1 + g[3] + "う"], ["Thể khả năng", st1 + g[2] + "る"],
+        ["Thể bị động", st1 + g[0] + "れる"], ["Thể sai khiến", st1 + g[0] + "せる"],
+        ["Thể mệnh lệnh", st1 + g[2]]], sw1, st1);
+    }
+    if (pos === "i-adj" && /い$/.test(read)) {
+      var sti = read === "いい" ? "よ" : read.slice(0, -1);
+      var swi = read === "いい" ? "" : dict.slice(0, -1);
+      var base = [["Thể từ điển", dict]];
+      return base.concat(rows([["Phủ định", sti + "くない"], ["Quá khứ", sti + "かった"],
+        ["Phủ định quá khứ", sti + "くなかった"], ["Thể te", sti + "くて"],
+        ["Điều kiện (ba)", sti + "ければ"], ["Dạng trạng từ", sti + "く"]], swi, sti));
+    }
+    if (pos === "na-adj") {
+      var stn = read.replace(/な$/, ""), swn = dict.replace(/な$/, "");
+      return rows([["Thể từ điển", stn + "だ"], ["Lịch sự", stn + "です"], ["Phủ định", stn + "じゃない"],
+        ["Quá khứ", stn + "だった"], ["Phủ định quá khứ", stn + "じゃなかった"],
+        ["Thể te", stn + "で"], ["Điều kiện (nara)", stn + "なら"], ["Dạng trạng từ", stn + "に"]], swn, stn);
+    }
+    return [];
+  }
+  function syncFormsBtn() {
+    var b = $("formsBtn"); if (!b) return;
+    b.disabled = !formsRowsFor(curWord()).length;
+  }
+  function closeFormsModal() {
+    var m = $("formsModal"); if (!m) return;
+    m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
+    var b = $("formsBtn"); if (b) b.focus();
+  }
+  function openFormsModal() {
+    var w = curWord(), list = formsRowsFor(w);
+    var m = $("formsModal"), body = $("formsTableBody");
+    if (!m || !body || !list.length) return;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    list.forEach(function (pr) {
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td"); td1.textContent = pr[0];
+      var td2 = document.createElement("td"); td2.className = "font-jp"; td2.textContent = pr[1];
+      tr.appendChild(td1); tr.appendChild(td2); body.appendChild(tr);
+    });
+    var wordEl = $("formsModalWord");
+    if (wordEl) wordEl.textContent = w ? String(w.dictionary_form || w.written_form || "") : "";
+    m.classList.add("open"); m.setAttribute("aria-hidden", "false");
+    var c = $("formsModalClose"); if (c) c.focus();
+  }
+  if (!window.__formsModalBound) {
+    window.__formsModalBound = true;
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest("#formsBtn")) {
+        e.preventDefault(); e.stopPropagation(); openFormsModal(); return;
+      }
+      if (t && t.closest && t.closest("#formsModalClose")) {
+        e.preventDefault(); e.stopPropagation(); closeFormsModal(); return;
+      }
+      if (t && t.id === "formsModal") closeFormsModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        var m = $("formsModal");
+        if (m && m.classList.contains("open")) closeFormsModal();
+      }
+    });
+  }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
      luon hien khi co tu, khong an sau cu chi. */
@@ -4409,6 +4566,7 @@
     }
     var listenBtn0 = $("listenBtn");
     if (listenBtn0) listenBtn0.disabled = false; // ke ca dang phat: bam de dung
+    syncFormsBtn();
     setWordFormText(reading, false);
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
@@ -5055,7 +5213,7 @@
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
-      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; }
+      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; } var fb0 = $("formsBtn"); if (fb0) { fb0.disabled = true; }
       updateWordCounter();
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
