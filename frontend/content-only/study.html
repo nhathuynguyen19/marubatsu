@@ -6464,6 +6464,8 @@
   var loadNoticeEls = null;
   var loadNoticePriority = 0; // 1 thong bao nen, 2 loi/Thu lai: nen khong ghi de loi
   var loadNoticeKind = ""; // slow | retry | background
+  var loadNoticeCode = ""; // ma loi gan notice (vd stale-catalog) de log/xoa dung luc
+  var staleRetryAfterControllerChange = false; // chi thu lai 1 lan moi dot stale
   var loadNoticeTimer = null;
   /* Render that da len the/panel rong xac dinh. Fetch 200 nhung chain
    * con cho modal dong bo/push/catalog nen thi the van la bang chung
@@ -6509,7 +6511,7 @@
     loadNoticeEls = { box: box, text: text, btn: btn };
     return loadNoticeEls;
   }
-  function showLoadNotice(text, retry) {
+  function showLoadNotice(text, retry, code) {
     try {
       var n = buildLoadNotice();
       var prio = retry ? 2 : 1;
@@ -6526,10 +6528,13 @@
       if (n.box.style.display === "flex" && loadNoticePriority > prio && !replaceStaleLoadNotice) return;
       loadNoticePriority = prio;
       loadNoticeKind = kind;
+      loadNoticeCode = code || "";
+      if (loadNoticeCode === "stale-catalog") staleRetryAfterControllerChange = false;
       if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
       if (loadNoticeKind === "background") {
         loadNoticeTimer = setTimeout(function () { hideLoadNotice(); }, 4000);
       }
+      n.box.dataset.errorCode = loadNoticeCode;
       n.text.textContent = text;
       n.btn.style.display = retry ? "" : "none";
       n.box.classList.remove("hidden");
@@ -6537,11 +6542,36 @@
     } catch (e) { setStatus(text); }
   }
   function hideLoadNotice() {
-    loadNoticePriority = 0; loadNoticeKind = "";
+    loadNoticePriority = 0; loadNoticeKind = ""; loadNoticeCode = "";
+    if (loadNoticeEls) loadNoticeEls.box.dataset.errorCode = "";
     if (loadNoticeTimer) { clearTimeout(loadNoticeTimer); loadNoticeTimer = null; }
     if (!loadNoticeEls) return;
     loadNoticeEls.box.classList.add("hidden");
     loadNoticeEls.box.style.display = "none";
+  }
+  /* Delta/catalog ve thanh cong thi notice stale het dung: xoa ngay,
+   * khong cho auto-hide. */
+  function clearStaleCatalogNotice() {
+    if (loadNoticeCode === "stale-catalog") hideLoadNotice();
+  }
+  /* SW moi kich hoat sau khi notice stale da hien (lan dau cai SW
+   * khong reload trang): thu tai lai catalog dung 1 lan; ban update
+   * da co controller thi sw-register tu reload nhu cu. */
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (loadNoticeCode !== "stale-catalog" || staleRetryAfterControllerChange) return;
+      staleRetryAfterControllerChange = true;
+      var tries = 0;
+      var wait = setInterval(function () {
+        tries++;
+        if (loadNoticeCode !== "stale-catalog") { clearInterval(wait); return; }
+        if (!loadChainInFlight) {
+          clearInterval(wait);
+          hideLoadNotice();
+          loadCourses();
+        } else if (tries > 40) clearInterval(wait);
+      }, 500);
+    });
   }
   function markFirstRenderDone(forceHideNotice) {
     if (!studyRenderVisible()) return false;
@@ -6812,6 +6842,7 @@
         return isLoggedIn().then(function (loggedIn) {
           return window.MarubatsuCache.loadCatalog({ authed: loggedIn, coldLoader: studyColdLoader, renderFirst: true });
         }).then(function (res) {
+          clearStaleCatalogNotice();
           lastFullCatalog = null;
           var groups = res && res.groups;
           var changed = !!(res && res.changed);
@@ -6838,9 +6869,10 @@
           renderTodayStats();
           return null;
         }).catch(function (err) {
-          console.warn("[write] MarubatsuCache lỗi, dùng đường tải cũ:", err);
+          console.warn("[write] stale-catalog: MarubatsuCache lỗi, dùng dữ liệu đã lưu:", err);
           if (!firstRenderDone) return loadCoursesLegacy(target);
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false, "stale-catalog");
+          if (curCourse) renderCourseMenu();
           renderTodayStats();
           return null;
         });
@@ -6866,7 +6898,9 @@
           showLoadNotice("Không tải được dữ liệu học. Kiểm tra mạng rồi bấm Thử lại.", true);
         } else {
           markFirstRenderDone();
-          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false);
+          console.warn("[write] stale-catalog: chuỗi tải nền lỗi, dùng dữ liệu đã lưu");
+          showLoadNotice("Chưa cập nhật được dữ liệu mới, đang dùng dữ liệu đã lưu.", false, "stale-catalog");
+          if (curCourse) renderCourseMenu();
         }
         return false;
       })
@@ -7359,6 +7393,7 @@
      * KHONG dung lai deck/the dang hoc; catalog moi ap tu lan chon
      * bai/tai trang tiep theo (hoac apply nen khong render lai the). */
     window.addEventListener("marubatsu:catalog-updated", function () {
+      clearStaleCatalogNotice();
       renderTodayStats(); renderMultiSelectBar(); updateWordCounter();
       /* Delta nen da merge cache: dung lai wordsByLesson/tong/selected
        * tu catalog moi (15/12: Admin xoa tu, so bai chon/tong phai
@@ -7380,18 +7415,28 @@
           var alive = catalogWordIdSet();
           var cur = curWord();
           var before = words.length;
+          /* Cache cu (truoc A126) co the giu the hien tai la tu trung
+           * da xoa cung: bo khoi deck ke ca the dang hien, tien toi tu
+           * song ke tiep (hoac lui ve tu cuoi), render + luu trang
+           * thai da sua de reload khong quay ve ID khong ton tai. */
           words = words.filter(function (w) {
-            return !w || w.custom_word_id || alive[w.id] ||
-              (cur && String(w.id) === String(cur.id));
+            return !w || w.custom_word_id || alive[w.id];
           });
-          if (words.length !== before) {
-            var idx = cur ? words.indexOf(cur) : -1;
+          var curDeleted = !!(cur && !cur.custom_word_id && !alive[cur.id]);
+          if (words.length !== before || curDeleted) {
+            var idx = cur && !curDeleted ? words.indexOf(cur) : -1;
             if (idx >= 0) curIdx = idx;
             else if (curIdx >= words.length) curIdx = Math.max(0, words.length - 1);
+            if (curDeleted) {
+              renderWord();
+              if (curWord()) saveStudyState(); else saveQueueState();
+            }
           }
           refreshCountSnapshots();
           renderBookshelf();
+          renderCourseMenu();
         }
+        if (courses.length) renderCourseMenu();
         renderTodayStats(); renderMultiSelectBar(); updateWordCounter();
         return gs[2];
       }).then(function (fresh) {
