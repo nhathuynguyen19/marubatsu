@@ -2019,16 +2019,16 @@
      o modal, van nam trong chi muc tim kiem. */
   function exactReadingForm(w){
     if (!w) return '';
-    var reading = w.reading ? String(w.reading).trim() : '';
+    var rawReading = w.reading ? String(w.reading).trim() : '';
     var dictForm = w.dictionary_form ? String(w.dictionary_form).trim() : '';
     var dictReading = w.dictionary_reading ? String(w.dictionary_reading).trim() : '';
     var written = w.written_form ? String(w.written_form).trim() : '';
     var pos = w.part_of_speech ? String(w.part_of_speech) : '';
     if (dictReading && dictForm && dictForm === written &&
-        (reading.indexOf('/') !== -1 || pos.indexOf('verb') === 0 ||
+        (rawReading.indexOf('/') !== -1 || pos.indexOf('verb') === 0 ||
          pos === 'i-adj' || pos === 'na-adj')) return dictReading;
-    if (reading.indexOf('/') !== -1) return reading.split('/')[0].trim();
-    return reading;
+    if (rawReading.indexOf('/') !== -1) return rawReading.split('/')[0].trim();
+    return rawReading;
   }
   function otherFormsText(w){
     if (!w) return '';
