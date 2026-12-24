@@ -82,6 +82,7 @@ class WordOut(_Out):
     dictionary_reading: str | None = None
     part_of_speech: str | None = None
     aliases: str | None = None
+    variant_meanings: str | None = None
     # Slim A (giải pháp 1): bỏ `created_at` + `edited_at` — chỉ Lookup
     # dùng 2 trường này (nối vào chuỗi/dấu vân ở lookup/index.html:627),
     # không hiển thị, không ai tìm theo timestamp; bỏ khỏi payload thì
