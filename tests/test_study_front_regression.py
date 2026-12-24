@@ -577,7 +577,7 @@ def test_load_notice_hidden_after_successful_render_fetch200():
     render van retry, chain xong ma khong render van bao loi."""
     for f, s in _texts():
         assert "function studyRenderVisible()" in s, f
-        show = s[s.index("function showLoadNotice(text, retry) {"):]
+        show = s[s.index("function showLoadNotice(text, retry, code) {"):]
         show = show[:show.index("function hideLoadNotice()")]
         assert '(kind === "retry" || kind === "slow") && studyRenderVisible()' in show, f
         assert "replaceStaleLoadNotice" in show, f
