@@ -423,19 +423,9 @@
      min-height do tu noi dung that truoc khi xoa (cung frame, khong
      ve ra man hinh) nen giu/bam/cham khong xe dich. */
   #answerPanel.answer-hidden #answerRomaji,
-  #answerPanel.answer-hidden #answerMeaning,
-  #answerPanel.answer-hidden #answerForms { color: #C4C9D1; }
+  #answerPanel.answer-hidden #answerMeaning { color: #C4C9D1; }
   .dark #answerPanel.answer-hidden #answerRomaji,
-  .dark #answerPanel.answer-hidden #answerMeaning,
-  .dark #answerPanel.answer-hidden #answerForms { color: #4B5563; }
-  /* A128: cac the/dang khac xem rieng duoi romaji, khong tron vao
-     cach doc chinh o hang tren. */
-  .answer-forms-row { display: flex; flex-direction: column; align-items: center;
-    gap: 2px; min-width: 0; width: 100%; text-align: center; }
-  .answer-forms-row.hidden { display: none; }
-  #answerForms { font-size: 14px; font-weight: 600; color: #4B5563;
-    overflow-wrap: anywhere; }
-  .dark #answerForms { color: #9CA3AF; }
+  .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
   .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
   .dark .answer-meaning-col { border-top-color: #2A2A2A; }
   .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
@@ -1063,10 +1053,6 @@
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
-            </div>
-            <div class="answer-forms-row hidden" id="answerFormsRow">
-              <span class="answer-label">Các thể / dạng khác</span>
-              <span id="answerForms" class="min-w-0"></span>
             </div>
             <div class="answer-meaning-col">
               <p class="answer-label">Nghĩa</p>
@@ -3855,28 +3841,6 @@
     if (rawReading.indexOf("/") !== -1) return rawReading.split("/")[0].trim();
     return rawReading;
   }
-  function otherFormsText(w) {
-    if (!w) return "";
-    var exact = exactReadingForm(w);
-    var written = w.written_form ? String(w.written_form).trim() : "";
-    var seen = {}, out = [];
-    function add(seg) {
-      seg = String(seg || "").trim();
-      if (!seg || seg === exact || seg === written || seen[seg]) return;
-      seen[seg] = 1; out.push(seg);
-    }
-    String(w.reading || "").split("/").forEach(add);
-    String(w.aliases || "").split("/").forEach(add);
-    try {
-      JSON.parse(w.variant_meanings || "[]").forEach(function (v) {
-        if (v && v.meaning) add((v.form || v.reading || "") + ": " + v.meaning);
-      });
-    } catch (e) {}
-    if (w.dictionary_form && w.dictionary_form !== written) {
-      add(w.dictionary_form + (w.dictionary_reading ? "（" + w.dictionary_reading + "）" : ""));
-    }
-    return out.join(" · ");
-  }
   function revealedReadingForm(w) {
     return exactReadingForm(w) || frontWrittenForm(w);
   }
@@ -4178,10 +4142,6 @@
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
     if (meanEl) meanEl.textContent = meaning;
-    var formsEl = $("answerForms"), formsRow = $("answerFormsRow");
-    var formsText = otherFormsText(w);
-    if (formsRow) formsRow.classList.toggle("hidden", !formsText);
-    if (formsEl) formsEl.textContent = shown && formsText ? formsText : "…";
     var formH = formRow ? formRow.offsetHeight : 0;
     var romaH = romaRow ? romaRow.offsetHeight : 0;
     var meanH = meanRow ? meanRow.offsetHeight : 0;
@@ -4192,7 +4152,6 @@
          cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
-      if (formsEl) formsEl.textContent = "…";
       setWordFormText(frontWrittenForm(w), true);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
