@@ -692,6 +692,7 @@
   .dark .forms-dialog { background:#1C1C1E; color:#F9FAFB; }
   .forms-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
   .forms-dialog h2 { font-size:18px; font-weight:700; margin:0; }
+  .forms-pos { margin:-6px 0 12px; font-size:14px; color:#4B5563; } .dark .forms-pos { color:#D1D5DB; } .forms-pos strong { color:#111827; } .dark .forms-pos strong { color:#F9FAFB; }
   #formsModalClose { width:40px; height:40px; border:none; border-radius:999px; background:transparent; color:inherit; font-size:24px; cursor:pointer; }
   .forms-table { width:100%; border-collapse:collapse; }
   .forms-table th,.forms-table td { padding:10px 8px; text-align:left; border-bottom:1px solid #E5E7EB; vertical-align:top; }
@@ -1154,6 +1155,7 @@
       <div id="formsModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="formsModalTitle">
         <section class="forms-dialog">
           <div class="forms-dialog-head"><h2 id="formsModalTitle">Xem dạng</h2><button type="button" id="formsModalClose" aria-label="Đóng">×</button></div>
+          <p id="formsModalPos" class="forms-pos">Loại từ: <strong id="formsModalPosValue">Chưa xác định</strong></p>
           <table class="forms-table"><thead><tr><th scope="col">Dạng</th><th scope="col">Từ</th></tr></thead><tbody id="formsModalBody"></tbody></table>
           <p id="formsModalEmpty" class="forms-empty hidden">Chưa có dạng khác.</p>
         </section>
@@ -7446,6 +7448,16 @@
     /* A128 Xem dạng: modal hai cột Dạng | Từ, không hiện nghĩa.
        Dữ liệu từ variant_meanings (form/reading) + aliases; nghĩa
        trong variant_meanings cố ý không đọc/hiện. */
+    function posLabel(w) {
+      var labels = {
+        "noun": "Danh từ", "verb-1": "Động từ nhóm 1", "verb-2": "Động từ nhóm 2",
+        "verb-3": "Động từ nhóm 3", "i-adj": "Tính từ đuôi い", "na-adj": "Tính từ đuôi な",
+        "adverb": "Phó từ", "pronoun": "Đại từ", "counter": "Lượng từ", "name": "Tên riêng",
+        "expression": "Cụm diễn đạt", "interjection": "Thán từ", "suffix": "Hậu tố",
+        "prefix": "Tiền tố", "particle": "Trợ từ", "conjunction": "Liên từ", "other": "Loại khác"
+      };
+      return labels[w && w.part_of_speech] || "Chưa xác định";
+    }
     function formLabel(form, reading, w) {
       var f = String(form || reading || "");
       var r = String(reading || form || "");
@@ -7499,6 +7511,7 @@
       var w = curWord(); if (!w) return;
       var modal = $("formsModal"), body = $("formsModalBody"), empty = $("formsModalEmpty");
       if (!modal || !body) return;
+      var posValue = $("formsModalPosValue"); if (posValue) posValue.textContent = posLabel(w);
       var rows = wordFormRows(w);
       body.textContent = "";
       rows.forEach(function (row) {
