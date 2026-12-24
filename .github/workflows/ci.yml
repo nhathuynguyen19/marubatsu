@@ -126,7 +126,7 @@ jobs:
           tests/test_a124_guide_link_contrast_regression.py
           tests/test_a124_study_tour_no_cover_regression.py
           tests/test_a126_qa_findings_regression.py
-          tests/test_a125_guide_operable_regression.py tests/test_a124_guide_lock_regression.py
+          tests/test_a125_guide_operable_regression.py tests/test_a124_guide_lock_regression.py tests/test_a124_tour_z110_force_reload_regression.py
           tests/test_review_schedule_explainer_b_regression.py tests/test_admin_word_background_regression.py tests/test_top_card_accordion_font_aa_regression.py tests/test_write_clean_status_dot_regression.py tests/test_beginner_guide_b.py tests/test_beginner_first_card_skip_regression.py tests/test_card_flip_hint_dismiss_regression.py
       - name: Pytest release 624-636
         run: >-
