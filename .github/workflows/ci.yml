@@ -40,6 +40,7 @@ jobs:
           tests/test_ranking_hide.py
           tests/test_sync_push.py tests/test_grade_history_keep_all.py
           tests/test_a126_word_schema_links.py
+          tests/test_a128_card_exact_reading_regression.py
           tests/test_known_repeat_before_due.py
           tests/test_fsrs_spam_repeat_before_due.py
           tests/test_fsrs_spam_alternating_before_due.py
