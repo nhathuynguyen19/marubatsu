@@ -92,6 +92,8 @@ def test_card_tts_copy_romaji_use_exact_reading_src_and_generated():
         assert cluster < text.index('id="viewFormsBtn"', cluster) < text.index('id="listenBtn"', cluster)
         assert ">Xem dạng</span>" in text
         assert '<th scope="col">Dạng</th><th scope="col">Từ</th>' in text
+        assert 'id="formsModalPosValue"' in text and "Loại từ:" in text
+        assert "posLabel(w)" in text
         assert 'id="formsModal"' in text and 'role="dialog"' in text
         # Old merged-reading display paths are gone.
         assert 'var form = w && w.reading ? String(w.reading).trim() : "";' not in text
@@ -125,3 +127,26 @@ def test_variant_meanings_preserved_separate_from_standard_meaning():
     chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
     assert "w.variant_meanings" in chatbot
     assert "không phải nghĩa chuẩn" in chatbot
+
+
+def test_xem_dang_modal_pos_label_logic():
+    node = shutil.which("node")
+    assert node
+    m = re.search(r"    function posLabel\(w\) \{.*?\n    \}", STUDY_SRC, re.S)
+    assert m
+    js = m.group(0) + """
+const cases = [
+  [{part_of_speech:"verb-1"}, "Động từ nhóm 1"],
+  [{part_of_speech:"verb-2"}, "Động từ nhóm 2"],
+  [{part_of_speech:"verb-3"}, "Động từ nhóm 3"],
+  [{part_of_speech:"i-adj"}, "Tính từ đuôi い"],
+  [{part_of_speech:"na-adj"}, "Tính từ đuôi な"],
+  [{part_of_speech:"noun"}, "Danh từ"],
+  [{part_of_speech:null}, "Chưa xác định"],
+  [{}, "Chưa xác định"],
+];
+for (const [w,want] of cases) if (posLabel(w)!==want) { console.error(w,posLabel(w),want); process.exit(1); }
+console.log('ok');
+"""
+    out = subprocess.run([node, "-e", js], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
