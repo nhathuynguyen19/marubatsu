@@ -68,7 +68,7 @@ def test_click_kanji_does_not_flip_card():
     # bi handler lat the nuot.
     assert 'e.target.closest(".kanji-char-btn")) e.stopPropagation()' in STUDY
     assert "openKanjiFromCard(btn.dataset.kanji, btn)" in STUDY
-    assert '".copy-btn, #listenBtn, .kanji-char-btn"' in STUDY
+    assert '".copy-btn, #listenBtn, #viewFormsBtn, .kanji-char-btn"' in STUDY
     # Giu/bam ngoai chu van lat: handler cu chi bo qua BUTTON.
     assert "bindCardFlipGesture" in STUDY
     # Vung cham >= 44px + gach cham ho phach ve bang ::after
