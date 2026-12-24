@@ -123,7 +123,10 @@ def test_variant_meanings_preserved_separate_from_standard_meaning():
     assert "JSON.parse(w.variant_meanings" in STUDY_SRC
     assert "add(formLabel(v.form, v.reading, w), v.form, v.reading)" in STUDY_SRC
     assert "v.meaning" not in STUDY_SRC
-    assert "JSON.parse(w.variant_meanings" not in LOOKUP_SRC
+    # Lookup Xem dang modal (24/12/2026) reads form/reading only too.
+    assert "JSON.parse(w.variant_meanings" in LOOKUP_SRC
+    assert "add(formLabel(v.form, v.reading, w), v.form, v.reading)" in LOOKUP_SRC
+    assert "v.meaning" not in LOOKUP_SRC
     chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
     assert "w.variant_meanings" in chatbot
     assert "không phải nghĩa chuẩn" in chatbot
@@ -203,3 +206,34 @@ def test_close_forms_modal_outer_scope_for_render_word():
         assert "\n    function closeFormsModal(" not in text
         assert text.index("  function closeFormsModal(") < text.index("  function renderWord()")
         assert text.count("closeFormsModal(false)") >= 2
+
+
+def test_lookup_xem_dang_button_cluster_outermost_right_status_swapped():
+    """President 24/12/2026: Lookup rows get a Xem dang button; the
+    button cluster moves to the outermost right and the status div
+    swaps position (before the cluster) so clusters align vertically
+    across rows regardless of status text length."""
+    for text in (LOOKUP_SRC, LOOKUP_GEN):
+        # Xem dang pill immediately left of Listen (speak) in the cluster.
+        assert 'class="row-act row-forms" data-act="forms"' in text
+        assert ">Xem dạng</button>" in text
+        assert text.index('data-act="forms"') < text.index('data-act="speak"')
+        assert text.index('data-act="speak"') < text.index('data-act="detail"')
+        assert text.index('data-act="detail"') < text.index('data-act="study"')
+        # Status order-2, actions order-3 outermost right (justify-end
+        # on the mobile second line too); old md swap is gone.
+        assert 'class="word-status order-2 shrink-0' in text
+        assert 'class="word-actions order-3 basis-full md:basis-auto shrink-0 flex items-center justify-end' in text
+        assert "word-status order-2 md:order-3" not in text
+        assert "order-3 md:order-2 basis-full" not in text
+        # Modal: POS + exactly two columns Dang | Tu, no meaning.
+        assert 'id="formsModal"' in text and 'role="dialog"' in text
+        assert '<th scope="col">Dạng</th><th scope="col">Từ</th>' in text
+        assert 'id="formsModalPosValue"' in text and "Loại từ:" in text
+        assert "posLabel(w)" in text and "wordFormRows(w)" in text
+        assert "openFormsModal(row, btn)" in text
+        # Row data carries the fields the modal needs.
+        assert "li._formsWord = w;" in text
+        for field in ("dictionary_form", "dictionary_reading",
+                      "part_of_speech", "variant_meanings", "aliases"):
+            assert field + ": w." + field in text
