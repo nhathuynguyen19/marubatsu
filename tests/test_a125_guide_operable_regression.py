@@ -19,8 +19,8 @@ FILES = [
 def test_overlay_click_through_card_operable():
     for f in FILES:
         text = f.read_text(encoding="utf-8")
-        assert "#studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: auto; touch-action: none;" in text, f  # A124 reopened: block outside, buttons tappable
-        assert "#studyTourCard { position: fixed; pointer-events: auto;" in text, f
+        assert "#studyTourOverlay { position: fixed; inset: 0; z-index: 110; display: none; pointer-events: auto; touch-action: none;" in text, f  # A124 reopened: block outside, buttons tappable
+        assert "#studyTourCard { position: fixed; z-index: 1; pointer-events: auto;" in text, f
         assert "body.study-tour-open #mbChatBubble { display: none !important; }" in text, f
         assert "body.study-tour-open #loadNotice { bottom: auto !important; top: 12px; pointer-events: none; }" in text, f
 

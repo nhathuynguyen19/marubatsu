@@ -332,24 +332,21 @@
   /* Mot fetch content duy nhat cho hover/prefetch + click go(): truoc
      day hover va click cung fetch study.html/home.html hai lan song
      song, mang cham thi timeout go() chuyen trang day du va trinh
-     duyet huy (cancelled) ca hai body dang tai (#529/#547). Doc
-     Cache API truoc (HTML Lookup/Ranking cache-first thuan, version
-     doi do checkManifest khi dieu huong cap nhat), chi cache miss
-     moi fetch, va chia se promise dang chay. */
+     duyet huy (cancelled) ca hai body dang tai (#529/#547).
+     A124: KHONG doc Cache API truc tiep nua — doc thang long cache
+     bo qua SW checkManifest lam tab cu giu content truoc deploy
+     (nut huong dan chet). Fetch qua SW: SW kiem manifest roi tra
+     long cache da cap nhat; khong SW thi no-store lay ban tuoi.
+     Van chia se promise dang chay. */
   var contentInflight = {};
   function fetchContentHtml(path) {
     if (contentInflight[path]) return contentInflight[path];
     var url = '/content-only/' + SLUGS[path] + '.html';
-    var fromCache = ('caches' in window)
-      ? caches.match(url).catch(function () { return null; })
-      : Promise.resolve(null);
-    var promise = fromCache.then(function (hit) {
-      if (hit && hit.ok) return hit.text();
-      return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+    var promise = fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         return r.text();
       });
-    });
     contentInflight[path] = promise;
     var clear = function () {
       if (contentInflight[path] === promise) delete contentInflight[path];
@@ -378,7 +375,7 @@
     } else setTimeout(run, 1500);
   }
 
-  function go(path, push) {
+  function goInternal(path, push) {
     if (VIEWS.indexOf(path) === -1) return;
     if (path === shownView) {
       /* Dang fetch view khac ma bam lai view hien tai: huy dieu huong
@@ -444,6 +441,33 @@
       pendingView = null;
       hideLoading();
       window.location.assign(path);
+    });
+  }
+
+  /* A124: truoc khi chuyen tab, kiem manifest (throttle 15s o
+     sw-register). Version doi thi sw-register ep tai lai 1 lan,
+     khong gan DOM/content cu cua phien truoc deploy. Kiem loi/
+     mat mang thi di tiep nhu cu (offline van dung long cache). */
+  function go(path, push) {
+    if (VIEWS.indexOf(path) === -1 || path === shownView ||
+        !window.MarubatsuManifestRecheck) {
+      goInternal(path, push);
+      return;
+    }
+    var seq = ++goSeq;
+    pendingView = path;
+    showLoading();
+    window.MarubatsuManifestRecheck(false).then(function (changed) {
+      if (changed) return; /* dang tai lai ban moi */
+      if (seq !== goSeq) return;
+      pendingView = null;
+      hideLoading();
+      goInternal(path, push);
+    }).catch(function () {
+      if (seq !== goSeq) return;
+      pendingView = null;
+      hideLoading();
+      goInternal(path, push);
     });
   }
 

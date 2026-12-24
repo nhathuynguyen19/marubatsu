@@ -772,7 +772,7 @@
      sang/toi, khong phu thuoc class dark:* co the thieu trong app.css. */
   /* touch-action:none: cham tren overlay khong cuon trang sau lung,
      tranh khoanh/modal phai duoi theo scroll gay nhap nhay dien thoai. */
-  #studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: auto; touch-action: none; overscroll-behavior: none; }
+  #studyTourOverlay { position: fixed; inset: 0; z-index: 110; display: none; pointer-events: auto; touch-action: none; overscroll-behavior: none; }
   body.study-tour-open { overscroll-behavior: none; }
   body.study-tour-open #mbChatBubble { display: none !important; }
   body.study-tour-open #loadNotice { bottom: auto !important; top: 12px; pointer-events: none; }
@@ -783,9 +783,9 @@
      listener scroll moi frame lam khoanh/modal duoi theo muc tieu dang
      cuon muot, restart transition lien tuc -> nhap nhay/giat tren
      dien thoai (do duoc lech toi 215px, modal chong vung khoanh). */
-  #studyTourSpot { position: fixed; border-radius: 14px; pointer-events: none;
+  #studyTourSpot { position: fixed; z-index: 0; border-radius: 14px; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,.58), 0 0 0 3px #22C55E, 0 0 24px rgba(34,197,94,.65); }
-  #studyTourCard { position: fixed; pointer-events: auto; touch-action: none; width: min(330px, calc(100vw - 24px));
+  #studyTourCard { position: fixed; z-index: 1; pointer-events: auto; touch-action: none; width: min(330px, calc(100vw - 24px));
     background: #FFFFFF; color: #111827; border-radius: 16px; padding: 16px;
     box-shadow: 0 18px 48px rgba(0,0,0,.35); }
   #studyTourOverlay.tour-glide #studyTourSpot {
@@ -7283,20 +7283,34 @@
     var skip = $("studyTourSkip"), back = $("studyTourBack"), next = $("studyTourNext");
     if (skip && !skip.dataset.bound) {
       skip.dataset.bound = back.dataset.bound = next.dataset.bound = "1";
-      skip.addEventListener("click", function () { tourClose(true); });
-      back.addEventListener("click", function () { if (tourStep > 0) tourShowStep(tourStep - 1); });
-      next.addEventListener("click", function () {
+      /* A124: touchend fallback — Android co the huy click khi card
+         glide/resize duoi ngon tay; touchend kich hoat ngay, click
+         tong hop sau do bi bo qua trong 700ms de khong nhay 2 buoc. */
+      var bindTourButton = function (btn, action) {
+        var lastTouchAt = 0;
+        btn.addEventListener("touchend", function (e) {
+          if (!tourOpen || btn.disabled) return;
+          e.preventDefault();
+          lastTouchAt = Date.now();
+          action();
+        }, { passive: false });
+        btn.addEventListener("click", function () {
+          if (Date.now() - lastTouchAt < 700) return;
+          action();
+        });
+      };
+      bindTourButton(skip, function () { tourClose(true); });
+      bindTourButton(back, function () { if (tourStep > 0) tourShowStep(tourStep - 1); });
+      bindTourButton(next, function () {
         if (tourStep >= TOUR_STEPS.length - 1) tourClose(true);
         else tourShowStep(tourStep + 1);
       });
       $("studyTourOverlay").addEventListener("wheel", function (e) {
         if (tourOpen) e.preventDefault();
       }, { passive: false });
-      /* A124: khoa vuot tay cuon trang khi huong dan mo; overlay
-         chan cham ngoai modal, nut trong card van bam duoc. */
-      $("studyTourOverlay").addEventListener("touchmove", function (e) {
-        if (tourOpen) e.preventDefault();
-      }, { passive: false });
+      /* A124: touch-action:none tren overlay/card da khoa vuot tay
+         cuon trang; KHONG preventDefault touchmove nua — tren Android
+         no co the huy tap thanh click chet o nut huong dan. */
       document.addEventListener("keydown", function (e) {
         if (!tourOpen) return;
         if (e.key === "Tab") {
