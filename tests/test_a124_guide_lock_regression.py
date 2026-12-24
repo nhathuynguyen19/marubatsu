@@ -4,7 +4,7 @@ President 24/12: guide buttons must be tappable, nothing outside the
 guide may be tapped, no hand swipe/scroll during guide, mobile copy
 short without Ctrl/Shift, smaller mobile modal; kanji modal must not
 error/disappear after a swipe. Overlay captures taps (pointer-events
-auto + touch-action none + touchmove preventDefault), card buttons stay
+auto + touch-action none, touchend fallback), card buttons stay
 operable; chat bubble hidden during tour (blue >< overlap). Kanji
 backdrop swipe-click is suppressed and page scroll is locked on
 html+body while the modal is open.
@@ -22,9 +22,12 @@ STUDY_FILES = [
 def test_guide_overlay_blocks_outside_and_swipe():
     for f in STUDY_FILES:
         text = f.read_text(encoding="utf-8")
-        assert "#studyTourOverlay { position: fixed; inset: 0; z-index: 80; display: none; pointer-events: auto; touch-action: none;" in text, f
-        assert "#studyTourCard { position: fixed; pointer-events: auto; touch-action: none;" in text, f
-        assert '$("studyTourOverlay").addEventListener("touchmove"' in text, f
+        assert "#studyTourOverlay { position: fixed; inset: 0; z-index: 110; display: none; pointer-events: auto; touch-action: none;" in text, f
+        assert "#studyTourCard { position: fixed; z-index: 1; pointer-events: auto; touch-action: none;" in text, f
+        # A124 z110 plan: touch-action:none locks swipe; no touchmove
+        # preventDefault (Android tap cancellation), touchend fallback.
+        assert '$("studyTourOverlay").addEventListener("touchmove"' not in text, f
+        assert 'btn.addEventListener("touchend"' in text, f
         assert "body.study-tour-open #mbChatBubble { display: none !important; }" in text, f
 
 

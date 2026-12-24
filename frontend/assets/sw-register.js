@@ -152,14 +152,13 @@
   }
   window.addEventListener('load', askWarm);
   window.addEventListener('online', askWarm);
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    pillReady();
-    if (reloaded || !hadController) return;
-    /* Khong reload cat ngang sync dang chay (Chu tich bao 11:06
-     * 15/12: deploy reload lam sync chua xong ma nguoi dung khong
-     * biet). Hoan toi khi sync xong, bao ro bang pill aria-live;
-     * marker resume trong sync-modal la lop du phong neu reload van
-     * xay ra vi duong khac. */
+  /* Khong reload cat ngang sync dang chay (Chu tich bao 11:06
+   * 15/12: deploy reload lam sync chua xong ma nguoi dung khong
+   * biet). Hoan toi khi sync xong, bao ro bang pill aria-live;
+   * marker resume trong sync-modal la lop du phong neu reload van
+   * xay ra vi duong khac. */
+  function reloadWhenSyncDone() {
+    if (reloaded) return;
     var syncing = false;
     try {
       syncing = !!(window.MarubatsuSyncModal && window.MarubatsuSyncModal.isSyncing
@@ -178,6 +177,66 @@
         if (!reloaded) { reloaded = true; window.location.reload(); }
       }
     }, 500);
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    pillReady();
+    if (!hadController) return;
+    reloadWhenSyncDone();
+  });
+
+  /* A124: tab mo tu truoc deploy giu DOM/content-only cu (nut huong
+   * dan chet du live da sua) vi khong co su kien nao kiem lai ban.
+   * Kiem /__manifest khi tai trang, quay lai tab (visibility/focus/
+   * pageshow) va truoc khi chuyen tab (tab-shell goi
+   * MarubatsuManifestRecheck). SHA version doi thi ep tai lai dung
+   * 1 lan cho version do (marker sessionStorage chong vong lap neu
+   * reload van tra ban cu); sync dang chay thi doi sync xong. */
+  var MANIFEST_KEY = 'marubatsu-manifest';
+  var RELOADED_KEY = 'marubatsu-manifest-reloaded-version';
+  var manifestInflight = null;
+  var lastManifestCheckAt = 0;
+  function checkManifestVersion(force) {
+    if (window !== window.top) return Promise.resolve(false);
+    var now = Date.now();
+    if (!force && now - lastManifestCheckAt < 15000) {
+      return Promise.resolve(false);
+    }
+    if (manifestInflight) return manifestInflight;
+    lastManifestCheckAt = now;
+    manifestInflight = fetch('/__manifest', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (manifest) {
+        if (!manifest || !manifest.files || !manifest.version) return false;
+        var stored = null;
+        try { stored = JSON.parse(localStorage.getItem(MANIFEST_KEY) || 'null'); } catch (e) {}
+        if (!stored || !stored.version) {
+          try { localStorage.setItem(MANIFEST_KEY, JSON.stringify(manifest)); } catch (e) {}
+          return false;
+        }
+        if (stored.version === manifest.version) return false;
+        try { localStorage.setItem(MANIFEST_KEY, JSON.stringify(manifest)); } catch (e) {}
+        var already = null;
+        try { already = sessionStorage.getItem(RELOADED_KEY); } catch (e) {}
+        if (already === manifest.version) return false;
+        try { sessionStorage.setItem(RELOADED_KEY, manifest.version); } catch (e) {}
+        reloadWhenSyncDone();
+        return true;
+      })
+      .catch(function () { return false; })
+      .then(function (changed) {
+        manifestInflight = null;
+        return changed;
+      });
+    return manifestInflight;
+  }
+  window.MarubatsuManifestRecheck = checkManifestVersion;
+  window.addEventListener('load', function () { checkManifestVersion(false); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkManifestVersion(false);
+  });
+  window.addEventListener('focus', function () { checkManifestVersion(false); });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) checkManifestVersion(true);
   });
 })();
 

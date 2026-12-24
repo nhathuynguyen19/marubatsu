@@ -100,7 +100,8 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   CACHE release. Reload/dieu huong kiem /__manifest dung mot lan (dedupe
  *   inflight toi khi xong that, khong race timeout), chi GET file HTML SHA
  *   doi/thieu that, roi tra ban long cache (0 GET HTML khi chua doi).
- *   Chuyen tab trong phien (content-only) doc long cache, khong kiem lai.
+ *   Chuyen tab trong phien (content-only) cung kiem manifest truoc
+ *   khi tra long cache (A124: tab cu khong giu content truoc deploy).
  *   File doi tai/put loi KHONG danh dau da dong bo trong manifest da luu,
  *   lan kiem sau retry dung file do. Dieu huong la (404/redirect cu): mang
  *   truoc sau khi kiem manifest, khong cache ban 404.
@@ -113,9 +114,9 @@ sw = """/* Marubatsu — Service Worker (che do offline).
  *   khi manifest SHA doi, net kana chi pull khi version
  *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
  *   Warm deferred bo qua muc kana da co trong cache lau dai (0 GET).
- * - content-only/*.html: cache-first THUAN tu long cache, khong fetch nen
- *   (chua doi thi khong lay lai; ban moi do checkManifest khi reload tai
- *   dung file SHA doi). Chi fetch khi long cache + CACHE deu chua co.
+ * - content-only/*.html: kiem manifest truoc (dedupe inflight), roi
+ *   cache-first tu long cache da cap nhat, khong fetch nen. Chi fetch
+ *   HTML khi SHA doi/thieu hoac long cache + CACHE deu chua co.
  * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
@@ -595,17 +596,22 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // HTML route sach + content-only: long cache cache-first thuan.
-  // Reload/dieu huong kiem /__manifest dung mot lan truoc khi tra trang
-  // (chi GET file SHA doi/thieu trong checkManifest, chua doi thi 0 GET
-  // HTML); chuyen tab trong phien fetch content-only doc thang long
-  // cache, khong kiem version lai, khong fetch nen.
+  // HTML route sach + content-only: long cache cache-first.
+  // Reload/dieu huong va fetch content-only khi chuyen tab deu kiem
+  // /__manifest truoc khi tra (dedupe inflight; chi GET file SHA
+  // doi/thieu trong checkManifest, chua doi thi 0 GET HTML).
+  // A124: truoc day content-only doc thang long cache khong kiem,
+  // tab mo tu truoc deploy giu content cu (nut huong dan chet).
   if (url.origin === self.location.origin &&
       isHtmlLongPath(url.pathname)) {
     var htmlPath = url.pathname;
     if (req.mode === 'navigate') {
       event.respondWith(checkManifest().then(function () {
         return serveHtmlLong(htmlPath, true);
+      }));
+    } else if (url.pathname.indexOf('/content-only/') === 0) {
+      event.respondWith(checkManifest().then(function () {
+        return serveHtmlLong(htmlPath, false);
       }));
     } else {
       event.respondWith(serveHtmlLong(htmlPath, false));
