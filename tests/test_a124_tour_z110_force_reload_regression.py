@@ -73,7 +73,7 @@ def test_manifest_recheck_forced_reload_once_per_version():
     assert "e.persisted" in src
     # Reload never cuts a running sync.
     assert "function reloadWhenSyncDone()" in src
-    assert "Bản mới sẽ tải lại sau đồng bộ" in src
+    assert "Đã có bản mới — sẽ tải lại sau khi đồng bộ xong" in src
 
 
 def test_tab_shell_gate_and_no_direct_cache_api():
