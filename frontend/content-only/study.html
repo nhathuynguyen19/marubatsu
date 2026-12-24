@@ -422,9 +422,19 @@
      min-height do tu noi dung that truoc khi xoa (cung frame, khong
      ve ra man hinh) nen giu/bam/cham khong xe dich. */
   #answerPanel.answer-hidden #answerRomaji,
-  #answerPanel.answer-hidden #answerMeaning { color: #C4C9D1; }
+  #answerPanel.answer-hidden #answerMeaning,
+  #answerPanel.answer-hidden #answerForms { color: #C4C9D1; }
   .dark #answerPanel.answer-hidden #answerRomaji,
-  .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
+  .dark #answerPanel.answer-hidden #answerMeaning,
+  .dark #answerPanel.answer-hidden #answerForms { color: #4B5563; }
+  /* A128: cac the/dang khac xem rieng duoi romaji, khong tron vao
+     cach doc chinh o hang tren. */
+  .answer-forms-row { display: flex; flex-direction: column; align-items: center;
+    gap: 2px; min-width: 0; width: 100%; text-align: center; }
+  .answer-forms-row.hidden { display: none; }
+  #answerForms { font-size: 14px; font-weight: 600; color: #4B5563;
+    overflow-wrap: anywhere; }
+  .dark #answerForms { color: #9CA3AF; }
   .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
   .dark .answer-meaning-col { border-top-color: #2A2A2A; }
   .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
@@ -1072,6 +1082,10 @@
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
+            </div>
+            <div class="answer-forms-row hidden" id="answerFormsRow">
+              <span class="answer-label">Các thể / dạng khác</span>
+              <span id="answerForms" class="min-w-0"></span>
             </div>
             <div class="answer-meaning-col">
               <p class="answer-label">Nghĩa</p>
@@ -3573,7 +3587,7 @@
   }
   function speakTextForWord(w) {
     if (!w) return "";
-    var t = japaneseOnlyText(w.reading || "");
+    var t = japaneseOnlyText(exactReadingForm(w));
     if (!t) t = japaneseOnlyText(writeForm(w.written_form));
     return t;
   }
@@ -3874,9 +3888,47 @@
     var form = w && w.written_form ? String(w.written_form).trim() : "";
     return form || "…";
   }
+  /* A128: cach doc hien khi lat/giu phai dung cua dang chu o mat
+     the (todoku -> todoku, taberu -> taberu). A126 gop cac the
+     vao reading dang .../... (tabemasu/taberu/...) hoac chi con
+     the masu (todokimasu) — cac the xem rieng o hang "Cac the /
+     dang khac", khong tron vao cach doc chinh. Du lieu sau sua
+     (reading = cach doc dung) van dung nguyen; ham nay la luoi
+     an toan cho cache/du lieu cu chua sua. */
+  function exactReadingForm(w) {
+    if (!w) return "";
+    var reading = w.reading ? String(w.reading).trim() : "";
+    var dictForm = w.dictionary_form ? String(w.dictionary_form).trim() : "";
+    var dictReading = w.dictionary_reading ? String(w.dictionary_reading).trim() : "";
+    var written = w.written_form ? String(w.written_form).trim() : "";
+    var pos = w.part_of_speech ? String(w.part_of_speech) : "";
+    if (dictReading && dictForm && dictForm === written &&
+        (reading.indexOf("/") !== -1 || pos.indexOf("verb") === 0 ||
+         pos === "i-adj" || pos === "na-adj")) {
+      return dictReading;
+    }
+    if (reading.indexOf("/") !== -1) return reading.split("/")[0].trim();
+    return reading;
+  }
+  function otherFormsText(w) {
+    if (!w) return "";
+    var exact = exactReadingForm(w);
+    var written = w.written_form ? String(w.written_form).trim() : "";
+    var seen = {}, out = [];
+    function add(seg) {
+      seg = String(seg || "").trim();
+      if (!seg || seg === exact || seg === written || seen[seg]) return;
+      seen[seg] = 1; out.push(seg);
+    }
+    String(w.reading || "").split("/").forEach(add);
+    String(w.aliases || "").split("/").forEach(add);
+    if (w.dictionary_form && w.dictionary_form !== written) {
+      add(w.dictionary_form + (w.dictionary_reading ? "（" + w.dictionary_reading + "）" : ""));
+    }
+    return out.join(" · ");
+  }
   function revealedReadingForm(w) {
-    var form = w && w.reading ? String(w.reading).trim() : "";
-    return form || frontWrittenForm(w);
+    return exactReadingForm(w) || frontWrittenForm(w);
   }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
@@ -3967,8 +4019,8 @@
   function copyFieldText(field, label) {
     var w = curWord(); if (!w) return;
     var text = field === "written" ? (w.written_form || "")
-      : field === "reading" ? (w.reading || w.written_form || "")
-      : field === "romaji" ? kanaToRomaji(w.reading || "")
+      : field === "reading" ? (exactReadingForm(w) || w.written_form || "")
+      : field === "romaji" ? kanaToRomaji(exactReadingForm(w))
       : (w.meaning || "");
     if (!text) { showCopyToast("Không có " + label + " để sao chép"); return; }
     var done = function (ok) {
@@ -4092,7 +4144,7 @@
     var context = "";
     if (w) {
       context = "Trong từ " + frontWrittenForm(w) +
-        (w.reading ? " " + w.reading : "") +
+        (exactReadingForm(w) ? " " + exactReadingForm(w) : "") +
         (w.meaning ? " · " + w.meaning : "");
     }
     KM.open(ch, {
@@ -4141,8 +4193,8 @@
       face.setAttribute("aria-pressed", formShown ? "true" : "false");
     }
     var reading = revealedReadingForm(w);
-    var roma = kanaToRomaji(w.reading || "");
-    var romaText = (roma && roma !== w.reading) ? roma : "…";
+    var roma = kanaToRomaji(exactReadingForm(w));
+    var romaText = (roma && roma !== exactReadingForm(w)) ? roma : "…";
     var meaning = w.meaning || "—";
     var romaEl = $("answerRomaji"), romaRow = $("answerRomajiRow"),
         meanEl = $("answerMeaning"), meanRow = $("answerMeaningRow");
@@ -4176,6 +4228,10 @@
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
     if (meanEl) meanEl.textContent = meaning;
+    var formsEl = $("answerForms"), formsRow = $("answerFormsRow");
+    var formsText = otherFormsText(w);
+    if (formsRow) formsRow.classList.toggle("hidden", !formsText);
+    if (formsEl) formsEl.textContent = shown && formsText ? formsText : "…";
     var formH = formRow ? formRow.offsetHeight : 0;
     var romaH = romaRow ? romaRow.offsetHeight : 0;
     var meanH = meanRow ? meanRow.offsetHeight : 0;
@@ -4186,6 +4242,7 @@
          cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
+      if (formsEl) formsEl.textContent = "…";
       setWordFormText(frontWrittenForm(w), true);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
@@ -5863,7 +5920,11 @@
       if (!kho) return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
         written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
       return { id: kho.id, lesson_id: kho.lesson_id || cw.lesson_id,
-        written_form: kho.written_form, reading: kho.reading, meaning: kho.meaning || "" };
+        written_form: kho.written_form, reading: kho.reading, meaning: kho.meaning || "",
+        dictionary_form: kho.dictionary_form || null,
+        dictionary_reading: kho.dictionary_reading || null,
+        part_of_speech: kho.part_of_speech || null,
+        aliases: kho.aliases || null };
     }
     return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
       written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };
