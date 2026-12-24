@@ -6101,7 +6101,13 @@ body.mb-chat-modal-open{overflow:hidden}
     }
     if (cites && cites.length) body.appendChild(buildCiteMarkers(cites));
     els.msgs.appendChild(wrap);
-    scrollMsgsBottom();
+    /* A129: bong moi trong luc dang stream (thinking/tool/tom tat)
+     * chi bam theo cuoi co dieu kien — nguoi dung da luot len doc
+     * thi khong keo xuong va khong xoa co userScrolledUp; force
+     * chi khi khong stream (gui cau hoi, khoi phuc lich su, final
+     * qua scrollMsgsBottom rieng). */
+    if (state.processing) followStreamBottom();
+    else scrollMsgsBottom();
     return body;
   }
 
@@ -7302,7 +7308,12 @@ body.mb-chat-modal-open{overflow:hidden}
       els.panel.style.top = Math.round(vv.offsetTop || 0) + 'px';
       els.panel.style.height = Math.round(vv.height) + 'px';
       els.panel.style.bottom = 'auto';
-      if (!wasOpen) scrollMsgsBottom();
+      /* A129: mo ban phim giua stream khong force keo xuong khi
+       * nguoi dung dang luot len doc; chi follow co dieu kien. */
+      if (!wasOpen) {
+        if (state.processing) followStreamBottom();
+        else scrollMsgsBottom();
+      }
     } else {
       els.panel.classList.remove('mb-kb-open');
       els.panel.style.top = '';

@@ -78,6 +78,19 @@ def test_final_paths_still_force_scroll_and_clear_flag():
     assert SRC.count("scrollMsgsBottom()") >= 8
 
 
+def test_a129_addmsg_and_keyboard_do_not_force_during_stream():
+    # A129 24/12/2026: live (main) thieu followStreamBottom nen
+    # vong tool keo xuong; tren dev con hai duong force giua
+    # stream — bong moi (addMsg: thinking/tool/tom tat) va mo
+    # ban phim mobile — deu phai follow co dieu kien khi dang
+    # processing, khong xoa co userScrolledUp.
+    add_msg = _fn("addMsg")
+    assert "if (state.processing) followStreamBottom();" in add_msg
+    assert "else scrollMsgsBottom();" in add_msg
+    kb = _fn("syncMobileKeyboardViewport")
+    assert "if (state.processing) followStreamBottom();" in kb
+
+
 def test_long_thinking_has_no_nested_vertical_scroll():
     reasoning = SRC.split(".mb-reasoning-text{")[1].split("}")[0]
     assert "max-height" not in reasoning
