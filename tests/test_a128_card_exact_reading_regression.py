@@ -4,9 +4,11 @@ President 24/12/2026: todoku flipped to todokimasu, taberu flipped
 to taberu/tabemasu... A126 merged variant readings into one root
 (reading = .../... or only the masu form). The card main reading,
 romaji, Listen/TTS and Copy must use the exact reading of the
-written form on the face; verb forms live in the separate
-"Các thể / dạng khác" row (study) / modal line (lookup), never
-mixed into the main reading. Search keeps every variant.
+written form on the face. President 24/12/2026 (later, superseding hide-only): study card
+has a "Xem dạng" button immediately left of Listen; it opens a
+modal with exactly two columns Dạng | Từ and no meaning. Inline
+forms row (study) and forms line (lookup modal) stay hidden. Data
+(aliases, variant_meanings) is kept untouched.
 """
 import json
 import pathlib
@@ -63,20 +65,12 @@ def _extract(text, name):
 def test_exact_reading_logic_todoku_taberu_and_samples():
     node = shutil.which("node")
     assert node, "node required to execute the card reading logic"
-    js = _extract(STUDY_SRC, "exactReadingForm") + "\n" + \
-        _extract(STUDY_SRC, "otherFormsText") + """
+    js = _extract(STUDY_SRC, "exactReadingForm") + """
 const cases = %s;
 for (const [w, want] of cases) {
   const got = exactReadingForm(w);
   if (got !== want) { console.error(w.written_form, got, want); process.exit(1); }
 }
-const taberu = cases[1][0];
-const forms = otherFormsText(taberu);
-if (!forms.includes('たべます') || forms.split(' · ').includes('たべる')) {
-  console.error('forms row wrong:', forms); process.exit(1);
-}
-const ie = otherFormsText(cases[4][0]);
-if (!ie.includes('うち')) { console.error('ie forms lost:', ie); process.exit(1); }
 console.log('ok');
 """ % json.dumps(CASES, ensure_ascii=False)
     out = subprocess.run([node, "-e", js], capture_output=True, text=True)
@@ -89,10 +83,16 @@ def test_card_tts_copy_romaji_use_exact_reading_src_and_generated():
         assert "japaneseOnlyText(exactReadingForm(w))" in text  # Listen/TTS
         assert 'exactReadingForm(w) || w.written_form' in text  # Copy reading
         assert "kanaToRomaji(exactReadingForm(w))" in text  # romaji
-        assert 'id="answerFormsRow"' in text
-        assert "Các thể / dạng khác" in text
-        # Forms scrubbed from DOM while the answer is hidden.
-        assert 'formsEl.textContent = "…";' in text
+        # Inline forms stay hidden; forms only in Xem dạng modal.
+        assert 'id="answerFormsRow"' not in text
+        assert "answerForms" not in text
+        assert "otherFormsText" not in text
+        assert "Các thể / dạng khác" not in text
+        cluster = text.index('id="cardCornerActions"')
+        assert cluster < text.index('id="viewFormsBtn"', cluster) < text.index('id="listenBtn"', cluster)
+        assert ">Xem dạng</span>" in text
+        assert '<th scope="col">Dạng</th><th scope="col">Từ</th>' in text
+        assert 'id="formsModal"' in text and 'role="dialog"' in text
         # Old merged-reading display paths are gone.
         assert 'var form = w && w.reading ? String(w.reading).trim() : "";' not in text
         assert "kanaToRomaji(w.reading" not in text
@@ -102,8 +102,9 @@ def test_lookup_kana_exact_forms_separate_search_keeps_variants():
     for text in (LOOKUP_SRC, LOOKUP_GEN):
         assert "function exactReadingForm(w)" in text
         assert "kana: exactReadingForm(w)" in text
-        assert 'id="wordModalForms"' in text
-        assert "Các thể / dạng khác: " in text
+        assert 'id="wordModalForms"' not in text
+        assert "otherFormsText" not in text
+        assert "Các thể / dạng khác" not in text
     # Search index still matches every merged variant / alias.
     assert "(w.reading || '') + ' ' + (w.aliases || '')" in LOOKUP_SRC
 
@@ -116,8 +117,11 @@ def test_variant_meanings_preserved_separate_from_standard_meaning():
     assert "variant_meanings: str | None = None" in schema
     migration = (ROOT / "alembic/versions/a128b2c3d4e5_v45_word_variant_meanings.py").read_text(encoding="utf-8")
     assert "variant_meanings" in migration and "def downgrade" in migration
-    for text in (STUDY_SRC, LOOKUP_SRC):
-        assert "JSON.parse(w.variant_meanings" in text
+    # Modal reads form/reading only, never variant meaning text.
+    assert "JSON.parse(w.variant_meanings" in STUDY_SRC
+    assert "add(v.form, v.reading)" in STUDY_SRC
+    assert "v.meaning" not in STUDY_SRC
+    assert "JSON.parse(w.variant_meanings" not in LOOKUP_SRC
     chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
     assert "w.variant_meanings" in chatbot
     assert "không phải nghĩa chuẩn" in chatbot

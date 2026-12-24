@@ -306,7 +306,7 @@ def test_listen_bubble_beside_always_visible_copy():
         assert "setListenPlaying(true);" in s, f
         assert s.count("setListenPlaying(false);") >= 2, f
         # bam Copy/Nghe khong kich cu chi hien/an dap an cua the
-        assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
+        assert 'e.target.closest(".copy-btn, #listenBtn, #viewFormsBtn")' in s, f
         # Minimal an vung viet nhung khong an cum bong bong trong the
         assert "body.study-minimal #cardCornerActions" not in s, f
 
@@ -488,7 +488,7 @@ def test_listen_reveals_answer_then_returns_to_manual():
         assert 'if (e.key === "Escape")' in s, f
         assert "meaningShown = false; cardPeeking = false; listenReveal = false;" in s, f
         # Copy/Nghe chan cu chi lat ngay pointerdown (capture).
-        assert 'e.target.closest(".copy-btn, #listenBtn")' in s, f
+        assert 'e.target.closest(".copy-btn, #listenBtn, #viewFormsBtn")' in s, f
 
     # pointerleave/cancel con tro khac khong tat peek dang giu (pen/touch)
     for f, s in _texts():

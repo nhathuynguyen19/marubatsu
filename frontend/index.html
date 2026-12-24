@@ -452,19 +452,9 @@
      min-height do tu noi dung that truoc khi xoa (cung frame, khong
      ve ra man hinh) nen giu/bam/cham khong xe dich. */
   #answerPanel.answer-hidden #answerRomaji,
-  #answerPanel.answer-hidden #answerMeaning,
-  #answerPanel.answer-hidden #answerForms { color: #C4C9D1; }
+  #answerPanel.answer-hidden #answerMeaning { color: #C4C9D1; }
   .dark #answerPanel.answer-hidden #answerRomaji,
-  .dark #answerPanel.answer-hidden #answerMeaning,
-  .dark #answerPanel.answer-hidden #answerForms { color: #4B5563; }
-  /* A128: cac the/dang khac xem rieng duoi romaji, khong tron vao
-     cach doc chinh o hang tren. */
-  .answer-forms-row { display: flex; flex-direction: column; align-items: center;
-    gap: 2px; min-width: 0; width: 100%; text-align: center; }
-  .answer-forms-row.hidden { display: none; }
-  #answerForms { font-size: 14px; font-weight: 600; color: #4B5563;
-    overflow-wrap: anywhere; }
-  .dark #answerForms { color: #9CA3AF; }
+  .dark #answerPanel.answer-hidden #answerMeaning { color: #4B5563; }
   .answer-meaning-col { border-top: 1px solid #E5E7EB; padding-top: 8px; }
   .dark .answer-meaning-col { border-top-color: #2A2A2A; }
   .answer-label { font-size: 11px; font-weight: 700; letter-spacing: .06em;
@@ -721,7 +711,26 @@
      Nghe roi Copy ngoai cung phai, trong luong tren vung chu nen khong
      phu/chong glyph, khong chen dong chu chinh, vung bam rieng ro. */
   #cardCornerActions { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 2px; height: 44px; background: transparent; border: none; box-shadow: none; }
-  #listenBtn { margin-left: auto; }
+  #viewFormsBtn { margin-left: auto; height: 44px; padding: 0 6px; border: none; background: transparent; cursor: pointer; }
+  #viewFormsBtn .forms-pill { display:inline-flex; align-items:center; height:28px; padding:0 10px; border-radius:999px; border:1px solid #D1D5DB; background:#F9FAFB; color:#374151; font-size:13px; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.10); white-space:nowrap; }
+  #viewFormsBtn:hover .forms-pill { background:#EFF6FF; color:#1D4ED8; border-color:#93C5FD; }
+  #viewFormsBtn:focus-visible { outline:2px solid #2F4B7C; outline-offset:1px; border-radius:999px; }
+  #viewFormsBtn:disabled { cursor:default; } #viewFormsBtn:disabled .forms-pill { opacity:.45; }
+  .dark #viewFormsBtn .forms-pill { border-color:#3A3A3A; background:#262626; color:#D1D5DB; }
+  .dark #viewFormsBtn:hover .forms-pill { background:#172554; color:#93C5FD; border-color:#1D4ED8; }
+  #formsModal { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.45); }
+  #formsModal.hidden { display:none; }
+  .forms-dialog { width:min(520px,100%); max-height:min(80vh,640px); overflow:auto; border-radius:16px; background:#FFFFFF; color:#111827; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .dark .forms-dialog { background:#1C1C1E; color:#F9FAFB; }
+  .forms-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .forms-dialog h2 { font-size:18px; font-weight:700; margin:0; }
+  #formsModalClose { width:40px; height:40px; border:none; border-radius:999px; background:transparent; color:inherit; font-size:24px; cursor:pointer; }
+  .forms-table { width:100%; border-collapse:collapse; }
+  .forms-table th,.forms-table td { padding:10px 8px; text-align:left; border-bottom:1px solid #E5E7EB; vertical-align:top; }
+  .dark .forms-table th,.dark .forms-table td { border-color:#333; }
+  .forms-table th { font-size:13px; color:#6B7280; } .dark .forms-table th { color:#9CA3AF; }
+  .forms-word { font-family:inherit; font-weight:600; overflow-wrap:anywhere; }
+  .forms-empty { color:#6B7280; margin:8px 0; }
   .status-dot { flex: none; width: 14px; height: 14px; margin-left: 7px;
     border-radius: 999px; }
   .status-dot--none { background-color: #6B7280; }
@@ -1214,6 +1223,7 @@
           <div id="cardCornerActions">
             <span id="statusDot" class="status-dot status-dot--none" role="img" aria-label="Chưa chấm" title="Chưa chấm"></span>
             <span id="sessionReviewTag" class="hidden"></span>
+            <button type="button" id="viewFormsBtn" aria-haspopup="dialog" aria-controls="formsModal" title="Xem dạng" disabled><span class="forms-pill">Xem dạng</span></button>
             <button type="button" id="listenBtn" class="card-bubble-btn" aria-label="Nghe cách đọc của từ này" aria-pressed="false" title="Nghe" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="listen-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="listen-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span id="listenLabel" class="sr-only-label" role="status">Nghe</span></button>
             <button type="button" id="copyWordBtn" class="copy-btn card-bubble-btn" data-copy-field="written" aria-label="Sao chép cách viết" title="Sao chép cách viết" disabled><span class="bubble-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
           </div>
@@ -1230,10 +1240,6 @@
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
-            </div>
-            <div class="answer-forms-row hidden" id="answerFormsRow">
-              <span class="answer-label">Các thể / dạng khác</span>
-              <span id="answerForms" class="min-w-0"></span>
             </div>
             <div class="answer-meaning-col">
               <div class="answer-meaning-row" id="answerMeaningRow">
@@ -1309,6 +1315,14 @@
         </div>
       </section>
 
+
+      <div id="formsModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="formsModalTitle">
+        <section class="forms-dialog">
+          <div class="forms-dialog-head"><h2 id="formsModalTitle">Xem dạng</h2><button type="button" id="formsModalClose" aria-label="Đóng">×</button></div>
+          <table class="forms-table"><thead><tr><th scope="col">Dạng</th><th scope="col">Từ</th></tr></thead><tbody id="formsModalBody"></tbody></table>
+          <p id="formsModalEmpty" class="forms-empty hidden">Chưa có dạng khác.</p>
+        </section>
+      </div>
       <!-- Huong dan lan dau 9 buoc: khoanh sang phan tu that + modal troi -->
       <div id="studyTourOverlay" role="dialog" aria-modal="true" aria-labelledby="studyTourTitle">
         <div id="studyTourSpot"></div>
@@ -4167,28 +4181,6 @@
     if (rawReading.indexOf("/") !== -1) return rawReading.split("/")[0].trim();
     return rawReading;
   }
-  function otherFormsText(w) {
-    if (!w) return "";
-    var exact = exactReadingForm(w);
-    var written = w.written_form ? String(w.written_form).trim() : "";
-    var seen = {}, out = [];
-    function add(seg) {
-      seg = String(seg || "").trim();
-      if (!seg || seg === exact || seg === written || seen[seg]) return;
-      seen[seg] = 1; out.push(seg);
-    }
-    String(w.reading || "").split("/").forEach(add);
-    String(w.aliases || "").split("/").forEach(add);
-    try {
-      JSON.parse(w.variant_meanings || "[]").forEach(function (v) {
-        if (v && v.meaning) add((v.form || v.reading || "") + ": " + v.meaning);
-      });
-    } catch (e) {}
-    if (w.dictionary_form && w.dictionary_form !== written) {
-      add(w.dictionary_form + (w.dictionary_reading ? "（" + w.dictionary_reading + "）" : ""));
-    }
-    return out.join(" · ");
-  }
   function revealedReadingForm(w) {
     return exactReadingForm(w) || frontWrittenForm(w);
   }
@@ -4280,7 +4272,7 @@
     face._copyBound = true;
     /* Chan cu chi lat the ngay tu pointerdown tren nut sao chep. */
     face.addEventListener("pointerdown", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn")) e.stopPropagation();
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, #viewFormsBtn")) e.stopPropagation();
     }, true);
     face.addEventListener("click", function (e) {
       var btn = e.target && e.target.closest ? e.target.closest(".copy-btn") : null;
@@ -4469,10 +4461,6 @@
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
     if (meanEl) meanEl.textContent = meaning;
-    var formsEl = $("answerForms"), formsRow = $("answerFormsRow");
-    var formsText = otherFormsText(w);
-    if (formsRow) formsRow.classList.toggle("hidden", !formsText);
-    if (formsEl) formsEl.textContent = shown && formsText ? formsText : "…";
     var formH = formRow ? formRow.offsetHeight : 0;
     var romaH = romaRow ? romaRow.offsetHeight : 0;
     var meanH = meanRow ? meanRow.offsetHeight : 0;
@@ -4483,7 +4471,6 @@
          cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
-      if (formsEl) formsEl.textContent = "…";
       setWordFormText(frontWrittenForm(w), true);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
@@ -4578,7 +4565,7 @@
         }
         return;
       }
-      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, .kanji-char-btn")) return;
+      if (e.target && e.target.closest && e.target.closest(".copy-btn, #listenBtn, #viewFormsBtn, .kanji-char-btn")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         loadUserInteracted = true;
@@ -5107,7 +5094,7 @@
       var ap0 = $("answerPanel"); if (ap0) { ap0.classList.add("answer-hidden"); ap0.setAttribute("aria-hidden", "true"); }
       var ar0 = $("answerRomaji"); if (ar0) ar0.textContent = "";
       var am0 = $("answerMeaning"); if (am0) am0.textContent = "";
-      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; }
+      var cb0 = $("copyWordBtn"); if (cb0) { cb0.disabled = true; } var lb0 = $("listenBtn"); if (lb0) { lb0.disabled = true; } var fb0 = $("viewFormsBtn"); if (fb0) { fb0.disabled = true; } closeFormsModal(false);
       updateWordCounter();
       var pv0 = $("prevWord"), nx0 = $("nextWord");
       if (pv0) pv0.disabled = true;
@@ -5144,6 +5131,7 @@
     var srcCourse = srcLesson ? (courseOfLesson(srcLesson.id) || curCourse) : curCourse;
     if (badge && srcLesson) badge.textContent = (srcCourse ? srcCourse.code + " · " : "") + lessonDisplayName(srcLesson);
     updateWordCounter();
+    var fb1 = $("viewFormsBtn"); if (fb1) fb1.disabled = false; closeFormsModal(false);
     var wf = $("wordForm");
     setWordFormText(frontWrittenForm(w), true);
     /* Nhan loai tu duoi mat chu: chi tu tu tao; tu lien ket an han,
@@ -7686,7 +7674,84 @@
     setWriteMode("guide"); // trạng thái ban đầu: nút đang chọn phải hiện đúng (không để class tĩnh quyết).
     var rw = $("resetWrite");
     if (rw) rw.addEventListener("click", function () { resetWriting(); });
+
+    /* A128 Xem dạng: modal hai cột Dạng | Từ, không hiện nghĩa.
+       Dữ liệu từ variant_meanings (form/reading) + aliases; nghĩa
+       trong variant_meanings cố ý không đọc/hiện. */
+    function formLabel(form, reading, w) {
+      var f = String(form || reading || "");
+      var r = String(reading || form || "");
+      if (w && f === w.dictionary_form) return "Dạng từ điển";
+      if (/ましょう$/.test(r)) return "Thể rủ rê";
+      if (/ました$/.test(r)) return "Thể lịch sự quá khứ";
+      if (/ませんでした$/.test(r)) return "Thể lịch sự phủ định quá khứ";
+      if (/ません$/.test(r)) return "Thể lịch sự phủ định";
+      if (/ます$/.test(r)) return "Thể lịch sự";
+      if (/たい$/.test(r)) return "Thể muốn";
+      if (/られない$|られない$/.test(r)) return "Thể khả năng phủ định";
+      if (/られる$|れる$/.test(r) && w && /verb/.test(w.part_of_speech || "")) return "Thể khả năng";
+      if (/ない$/.test(r)) return "Thể phủ định";
+      if (/なかった$/.test(r)) return "Thể phủ định quá khứ";
+      if (/て$|で$/.test(r)) return "Thể て";
+      if (/た$|だ$/.test(r)) return "Thể quá khứ";
+      if (/よう$|おう$/.test(r)) return "Thể ý chí";
+      if (/\(な\)$|（な）$|な$/.test(f) && w && w.part_of_speech === "na-adj") return "Dạng bổ nghĩa";
+      return "Dạng khác";
+    }
+    function wordFormRows(w) {
+      var rows = [], seen = {};
+      function add(form, reading) {
+        form = String(form || "").trim(); reading = String(reading || "").trim();
+        if (!form && !reading) return;
+        var word = form || reading;
+        if (reading && reading !== form) word += "（" + reading + "）";
+        if (seen[word]) return;
+        seen[word] = true;
+        rows.push({ label: formLabel(form, reading, w), word: word });
+      }
+      if (w) {
+        add(w.dictionary_form || w.written_form, w.dictionary_reading || exactReadingForm(w));
+        try {
+          var variants = w.variant_meanings ? JSON.parse(w.variant_meanings) : [];
+          if (Array.isArray(variants)) variants.forEach(function (v) { if (v) add(v.form, v.reading); });
+        } catch (e) {}
+        String(w.aliases || "").split("/").forEach(function (a) { add(a.trim(), ""); });
+      }
+      return rows;
+    }
+    var formsReturnFocus = null;
+    function closeFormsModal(restoreFocus) {
+      var modal = $("formsModal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      modal.classList.add("hidden");
+      if (restoreFocus !== false && formsReturnFocus) formsReturnFocus.focus();
+      formsReturnFocus = null;
+    }
+    function openFormsModal() {
+      var w = curWord(); if (!w) return;
+      var modal = $("formsModal"), body = $("formsModalBody"), empty = $("formsModalEmpty");
+      if (!modal || !body) return;
+      var rows = wordFormRows(w);
+      body.textContent = "";
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        var tdLabel = document.createElement("td"); tdLabel.textContent = row.label;
+        var tdWord = document.createElement("td"); tdWord.className = "forms-word"; tdWord.textContent = row.word;
+        tr.appendChild(tdLabel); tr.appendChild(tdWord); body.appendChild(tr);
+      });
+      if (empty) empty.classList.toggle("hidden", rows.length > 0);
+      formsReturnFocus = document.activeElement;
+      modal.classList.remove("hidden");
+      var closeBtn = $("formsModalClose"); if (closeBtn) closeBtn.focus();
+    }
     /* Nút Nghe */
+    var fb = $("viewFormsBtn");
+    if (fb) fb.addEventListener("click", function (e) { e.stopPropagation(); openFormsModal(); });
+    var fmc = $("formsModalClose");
+    if (fmc) fmc.addEventListener("click", function () { closeFormsModal(true); });
+    var fm = $("formsModal");
+    if (fm) fm.addEventListener("click", function (e) { if (e.target === fm) closeFormsModal(true); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeFormsModal(true); });
     var lb = $("listenBtn");
     if (lb) lb.addEventListener("click", function () { speakWord(); });
     /* Âm thanh cọ */
