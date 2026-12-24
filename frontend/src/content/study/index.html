@@ -7463,40 +7463,142 @@
       var r = String(reading || form || "");
       if (w && f === w.dictionary_form) return "Dạng từ điển";
       if (/ましょう$/.test(r)) return "Thể rủ rê";
-      if (/ました$/.test(r)) return "Thể lịch sự quá khứ";
       if (/ませんでした$/.test(r)) return "Thể lịch sự phủ định quá khứ";
+      if (/ました$/.test(r)) return "Thể lịch sự quá khứ";
       if (/ません$/.test(r)) return "Thể lịch sự phủ định";
       if (/ます$/.test(r)) return "Thể lịch sự";
       if (/たい$/.test(r)) return "Thể muốn";
       if (/られない$|られない$/.test(r)) return "Thể khả năng phủ định";
       if (/られる$|れる$/.test(r) && w && /verb/.test(w.part_of_speech || "")) return "Thể khả năng";
-      if (/ない$/.test(r)) return "Thể phủ định";
       if (/なかった$/.test(r)) return "Thể phủ định quá khứ";
+      if (/ない$/.test(r)) return "Thể phủ định";
       if (/て$|で$/.test(r)) return "Thể て";
       if (/た$|だ$/.test(r)) return "Thể quá khứ";
       if (/よう$|おう$/.test(r)) return "Thể ý chí";
       if (/\(な\)$|（な）$|な$/.test(f) && w && w.part_of_speech === "na-adj") return "Dạng bổ nghĩa";
       return "Dạng khác";
     }
+    /* Bộ dạng chuẩn theo loại từ: sinh xác định từ dạng từ điển +
+       cách đọc chuẩn, mỗi nhãn một dòng, luôn hiện kanji（kana）nhất
+       quán. variant_meanings/aliases chỉ bổ sung dạng ngoài bộ chuẩn
+       sau khi khử trùng theo form/cách đọc đã chuẩn hoá — alias kana
+       thuần (とどきます) không lặp lại dòng 届きます（とどきます）. */
+    function standardFormRows(w) {
+      var form = String((w && (w.dictionary_form || w.written_form)) || "").trim();
+      var reading = String((w && (w.dictionary_reading || exactReadingForm(w))) || "").trim();
+      var pos = String((w && w.part_of_speech) || "");
+      if (!form && !reading) return null;
+      if (!reading) reading = form;
+      if (!form) form = reading;
+      /* Tách gốc kanji/kana theo hậu tố okurigana chung: 届く/とどく
+         -> gốc 届/とど; 食べる/たべる -> gốc 食/た. */
+      var suf = 0;
+      while (suf < form.length && suf < reading.length &&
+             form.charAt(form.length - 1 - suf) === reading.charAt(reading.length - 1 - suf)) suf++;
+      var kanjiStem = form.slice(0, form.length - suf);
+      var kanaStem = reading.slice(0, reading.length - suf);
+      function row(label, kana) {
+        var kanji = kanjiStem ? kanjiStem + kana.slice(kanaStem.length) : kana;
+        return { label: label, form: kanji, reading: kana };
+      }
+      var rows = null;
+      if (pos === "verb-1" || pos === "verb-2" || pos === "verb-3") {
+        var stem, masu, nai, te, ta, ba, vol, pot, pass, caus, imp;
+        if (pos === "verb-3") {
+          var suru = /する$/.test(reading), kuru = reading === "くる" || /来る$/.test(form);
+          if (!suru && !kuru) return null;
+          var b = suru ? reading.slice(0, -2) : reading.slice(0, -2);
+          var kb = suru ? "し" : "き", nb = suru ? "し" : "こ";
+          stem = b; masu = b + kb + "ます"; nai = b + nb + "ない";
+          te = b + kb + "て"; ta = b + kb + "た"; ba = b + kb + "れば";
+          vol = b + kb + "よう"; pot = suru ? b + "できる" : b + "こられる";
+          pass = b + (suru ? "される" : "こられる"); caus = b + (suru ? "させる" : "こさせる");
+          imp = b + (suru ? "しろ" : "こい");
+          if (kuru) { kanaStem = "く"; kanjiStem = form.slice(0, -1); }
+        } else if (pos === "verb-2") {
+          if (!/る$/.test(reading)) return null;
+          stem = reading.slice(0, -1);
+          masu = stem + "ます"; nai = stem + "ない"; te = stem + "て"; ta = stem + "た";
+          ba = stem + "れば"; vol = stem + "よう"; pot = stem + "られる";
+          pass = stem + "られる"; caus = stem + "させる"; imp = stem + "ろ";
+        } else {
+          var last = reading.charAt(reading.length - 1);
+          var iRow = {"う":"い","く":"き","ぐ":"ぎ","す":"し","つ":"ち","ぬ":"に","ぶ":"び","む":"み","る":"り"}[last];
+          var aRow = {"う":"わ","く":"か","ぐ":"が","す":"さ","つ":"た","ぬ":"な","ぶ":"ば","む":"ま","る":"ら"}[last];
+          var eRow = {"う":"え","く":"け","ぐ":"げ","す":"せ","つ":"て","ぬ":"ね","ぶ":"べ","む":"め","る":"れ"}[last];
+          var oRow = {"う":"お","く":"こ","ぐ":"ご","す":"そ","つ":"と","ぬ":"の","ぶ":"ぼ","む":"も","る":"ろ"}[last];
+          if (!iRow) return null;
+          stem = reading.slice(0, -1);
+          masu = stem + iRow + "ます"; nai = stem + aRow + "ない";
+          if (reading === "いく" || reading === "ゆく") { te = stem + "って"; ta = stem + "った"; }
+          else if (last === "う" || last === "つ" || last === "る") { te = stem + "って"; ta = stem + "った"; }
+          else if (last === "ぬ" || last === "ぶ" || last === "む") { te = stem + "んで"; ta = stem + "んだ"; }
+          else if (last === "く") { te = stem + "いて"; ta = stem + "いた"; }
+          else if (last === "ぐ") { te = stem + "いで"; ta = stem + "いだ"; }
+          else if (last === "す") { te = stem + "して"; ta = stem + "した"; }
+          ba = stem + eRow + "ば"; vol = stem + oRow + "う";
+          pot = stem + eRow + "る"; pass = stem + aRow + "れる";
+          caus = stem + aRow + "せる"; imp = stem + eRow;
+          if (reading === "ある") { nai = "ない"; }
+        }
+        rows = [
+          row("Dạng từ điển", reading), row("Thể lịch sự", masu),
+          row("Thể phủ định", nai), row("Thể て", te), row("Thể quá khứ", ta),
+          row("Thể điều kiện ば", ba), row("Thể ý chí", vol),
+          row("Thể khả năng", pot), row("Thể bị động", pass),
+          row("Thể sai khiến", caus), row("Thể mệnh lệnh", imp)
+        ];
+        if (pos === "verb-2") rows = rows.filter(function (r) { return r.label !== "Thể bị động"; });
+      } else if (pos === "i-adj") {
+        if (!/い$/.test(reading)) return null;
+        var adjStem = reading === "いい" ? "よ" : reading.slice(0, -1);
+        if (reading === "いい") { kanaStem = ""; kanjiStem = ""; }
+        rows = [
+          row("Dạng từ điển", reading), row("Thể lịch sự", reading + "です"),
+          row("Thể phủ định", adjStem + "くない"), row("Thể quá khứ", adjStem + "かった"),
+          row("Thể phủ định quá khứ", adjStem + "くなかった"),
+          row("Thể て", adjStem + "くて"), row("Dạng bổ nghĩa", adjStem + "く")
+        ];
+      } else if (pos === "na-adj") {
+        var naBase = reading.replace(/な$/, "");
+        rows = [
+          row("Dạng từ điển", naBase + "だ"), row("Thể lịch sự", naBase + "です"),
+          row("Thể phủ định", naBase + "じゃない"), row("Thể quá khứ", naBase + "だった"),
+          row("Dạng bổ nghĩa", naBase + "な"), row("Thể て", naBase + "で")
+        ];
+      }
+      return rows;
+    }
     function wordFormRows(w) {
-      var rows = [], seen = {};
-      function add(form, reading) {
-        form = String(form || "").trim(); reading = String(reading || "").trim();
+      var rows = [], seenForm = {}, seenReading = {}, seenLabel = {};
+      function norm(v) { return String(v || "").trim().replace(/[（(].*?[）)]/g, "").trim(); }
+      function add(label, form, reading) {
+        form = norm(form); reading = norm(reading);
         if (!form && !reading) return;
+        if (form && seenForm[form]) return;
+        if (reading && seenReading[reading]) return;
+        if (!reading && seenReading[form]) return;
+        if (label && seenLabel[label]) return;
         var word = form || reading;
         if (reading && reading !== form) word += "（" + reading + "）";
-        if (seen[word]) return;
-        seen[word] = true;
-        rows.push({ label: formLabel(form, reading, w), word: word });
+        if (form) seenForm[form] = true;
+        if (reading) seenReading[reading] = true;
+        if (label) seenLabel[label] = true;
+        rows.push({ label: label, word: word });
       }
-      if (w) {
-        add(w.dictionary_form || w.written_form, w.dictionary_reading || exactReadingForm(w));
-        try {
-          var variants = w.variant_meanings ? JSON.parse(w.variant_meanings) : [];
-          if (Array.isArray(variants)) variants.forEach(function (v) { if (v) add(v.form, v.reading); });
-        } catch (e) {}
-        String(w.aliases || "").split("/").forEach(function (a) { add(a.trim(), ""); });
-      }
+      if (!w) return rows;
+      var standard = standardFormRows(w);
+      if (standard) standard.forEach(function (r) { add(r.label, r.form, r.reading); });
+      else add("Dạng từ điển", w.dictionary_form || w.written_form, w.dictionary_reading || exactReadingForm(w));
+      try {
+        var variants = w.variant_meanings ? JSON.parse(w.variant_meanings) : [];
+        if (Array.isArray(variants)) variants.forEach(function (v) {
+          if (v) add(formLabel(v.form, v.reading, w), v.form, v.reading);
+        });
+      } catch (e) {}
+      String(w.aliases || "").split("/").forEach(function (a) {
+        a = a.trim(); if (a) add(formLabel(a, a, w), a, "");
+      });
       return rows;
     }
     var formsReturnFocus = null;

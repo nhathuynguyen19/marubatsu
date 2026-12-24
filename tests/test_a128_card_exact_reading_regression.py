@@ -121,7 +121,7 @@ def test_variant_meanings_preserved_separate_from_standard_meaning():
     assert "variant_meanings" in migration and "def downgrade" in migration
     # Modal reads form/reading only, never variant meaning text.
     assert "JSON.parse(w.variant_meanings" in STUDY_SRC
-    assert "add(v.form, v.reading)" in STUDY_SRC
+    assert "add(formLabel(v.form, v.reading, w), v.form, v.reading)" in STUDY_SRC
     assert "v.meaning" not in STUDY_SRC
     assert "JSON.parse(w.variant_meanings" not in LOOKUP_SRC
     chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
@@ -150,3 +150,41 @@ console.log('ok');
 """
     out = subprocess.run([node, "-e", js], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def test_xem_dang_rows_deduped_standard_conjugation():
+    """President 24/12/2026: duplicate form rows in Xem dạng modal.
+
+    Alias kana (とどきます) must not repeat the variant row
+    届きます（とどきます）; labels unique; standard conjugation set
+    by POS with consistent kanji（kana）.
+    """
+    node = shutil.which("node")
+    assert node
+    start = STUDY_SRC.index("    function posLabel")
+    end = STUDY_SRC.index("    var formsReturnFocus")
+    js = "function exactReadingForm(w){return w.dictionary_reading||''}\n" + STUDY_SRC[start:end] + """
+const cases = [
+  {dictionary_form:'届く',dictionary_reading:'とどく',part_of_speech:'verb-1',
+   aliases:'とどきます/届きます',
+   variant_meanings:JSON.stringify([{form:'届きます',reading:'とどきます'},{form:'とどきます',reading:'とどきます'}])},
+  {dictionary_form:'食べる',dictionary_reading:'たべる',part_of_speech:'verb-2',aliases:'たべます',
+   variant_meanings:JSON.stringify([{form:'食べましょう',reading:'たべましょう'}])},
+  {dictionary_form:'来る',dictionary_reading:'くる',part_of_speech:'verb-3'},
+  {dictionary_form:'高い',dictionary_reading:'たかい',part_of_speech:'i-adj'},
+  {dictionary_form:'静か',dictionary_reading:'しずか',part_of_speech:'na-adj',aliases:'しずかな/静かな'},
+  {dictionary_form:'本',dictionary_reading:'ほん',part_of_speech:'noun',aliases:'ほん/本'},
+];
+for (const c of cases) {
+  const r = wordFormRows(c);
+  const labels = r.map(x=>x.label), words = r.map(x=>x.word);
+  if (new Set(labels).size !== labels.length) { console.error('dup label', c.dictionary_form, r); process.exit(1); }
+  if (new Set(words).size !== words.length) { console.error('dup word', c.dictionary_form, r); process.exit(1); }
+}
+const todoku = wordFormRows(cases[0]).map(x=>x.word);
+if (!todoku.includes('届きます（とどきます）') || todoku.includes('とどきます')) { console.error(todoku); process.exit(1); }
+if (todoku.length !== 11) { console.error('standard set size', todoku); process.exit(1); }
+console.log('ok');
+"""
+    out = subprocess.run([node, "-e", js], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr + out.stdout
