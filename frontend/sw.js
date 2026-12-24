@@ -130,7 +130,7 @@ var SHELL_CRITICAL = [
     'assets/speak.2f11e3b563e1.js',
     'assets/sw-register.1c3071c0a325.js',
     'assets/pull-refresh.d5f78b673a35.js',
-    'assets/chatbot.3e6378005f30.js',
+    'assets/chatbot.aa79ad83fe3b.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
