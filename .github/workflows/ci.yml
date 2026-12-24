@@ -59,6 +59,7 @@ jobs:
           tests/test_sync_push_state_race.py tests/test_foundation_slug_race.py
           tests/test_grammar_extras_race.py tests/test_kho_word_update_race.py tests/test_a126_word_schema_links.py
           tests/test_a128_card_exact_reading_regression.py
+          tests/test_cache_course_hardening_regression.py
           tests/test_announcement_deploy_ref_race.py
           tests/test_manager_content_apply_race.py
           tests/test_restore_convert_occurrence_race.py
