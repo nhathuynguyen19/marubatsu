@@ -1,0 +1,123 @@
+"""A128: flip/hold shows the exact reading of the face form.
+
+President 24/12/2026: todoku flipped to todokimasu, taberu flipped
+to taberu/tabemasu... A126 merged variant readings into one root
+(reading = .../... or only the masu form). The card main reading,
+romaji, Listen/TTS and Copy must use the exact reading of the
+written form on the face; verb forms live in the separate
+"Các thể / dạng khác" row (study) / modal line (lookup), never
+mixed into the main reading. Search keeps every variant.
+"""
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+STUDY_SRC = (ROOT / "frontend/src/content/study/index.html").read_text(encoding="utf-8")
+STUDY_GEN = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
+LOOKUP_SRC = (ROOT / "frontend/src/content/lookup/index.html").read_text(encoding="utf-8")
+LOOKUP_GEN = (ROOT / "frontend/tra-cuu.html").read_text(encoding="utf-8")
+
+CASES = [
+    # President live examples (production data after A126).
+    ({"written_form": "届く", "reading": "とどきます",
+      "dictionary_form": "届く", "dictionary_reading": "とどく",
+      "part_of_speech": "verb-1", "aliases": "とどきます/届きます"},
+     "とどく"),
+    ({"written_form": "食べる",
+      "reading": "たべます/たべましょう/たべました/たべる/たべたい/たべない/たべません/たべられない",
+      "dictionary_form": "食べる", "dictionary_reading": "たべる",
+      "part_of_speech": "verb-2",
+      "aliases": "食べます/たべます/食べたい/たべる"},
+     "たべる"),
+    # Sampled merged verbs / adjectives.
+    ({"written_form": "分かる", "reading": "わかりました/わかりません/わかる/わかります/わからない",
+      "dictionary_form": "分かる", "dictionary_reading": "わかる",
+      "part_of_speech": "verb-1", "aliases": ""}, "わかる"),
+    ({"written_form": "綺麗", "reading": "きれい/きれい(な)/きれいな",
+      "dictionary_form": "綺麗", "dictionary_reading": "きれい",
+      "part_of_speech": "na-adj", "aliases": ""}, "きれい"),
+    # Homograph root: main reading is the dictionary reading; the
+    # other genuine readings move to the forms row, not deleted.
+    ({"written_form": "家", "reading": "いえ/うち/か",
+      "dictionary_form": "家", "dictionary_reading": "いえ",
+      "part_of_speech": "noun", "aliases": "うち/いえ/～か/～家"}, "いえ"),
+    # Already-exact data (post-repair) stays untouched.
+    ({"written_form": "届く", "reading": "とどく",
+      "dictionary_form": "届く", "dictionary_reading": "とどく",
+      "part_of_speech": "verb-1", "aliases": "とどきます/届きます"}, "とどく"),
+    # Custom word without dictionary fields: first segment only.
+    ({"written_form": "猫", "reading": "ねこ/ねこちゃん"}, "ねこ"),
+    ({"written_form": "猫", "reading": "ねこ"}, "ねこ"),
+]
+
+
+def _extract(text, name):
+    m = re.search(r"function %s\(w\) \{.*?\n  \}" % name, text, re.S)
+    assert m, name
+    return m.group(0)
+
+
+def test_exact_reading_logic_todoku_taberu_and_samples():
+    node = shutil.which("node")
+    assert node, "node required to execute the card reading logic"
+    js = _extract(STUDY_SRC, "exactReadingForm") + "\n" + \
+        _extract(STUDY_SRC, "otherFormsText") + """
+const cases = %s;
+for (const [w, want] of cases) {
+  const got = exactReadingForm(w);
+  if (got !== want) { console.error(w.written_form, got, want); process.exit(1); }
+}
+const taberu = cases[1][0];
+const forms = otherFormsText(taberu);
+if (!forms.includes('たべます') || forms.split(' · ').includes('たべる')) {
+  console.error('forms row wrong:', forms); process.exit(1);
+}
+const ie = otherFormsText(cases[4][0]);
+if (!ie.includes('うち')) { console.error('ie forms lost:', ie); process.exit(1); }
+console.log('ok');
+""" % json.dumps(CASES, ensure_ascii=False)
+    out = subprocess.run([node, "-e", js], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+
+
+def test_card_tts_copy_romaji_use_exact_reading_src_and_generated():
+    for text in (STUDY_SRC, STUDY_GEN):
+        assert "function exactReadingForm(w)" in text
+        assert "japaneseOnlyText(exactReadingForm(w))" in text  # Listen/TTS
+        assert 'exactReadingForm(w) || w.written_form' in text  # Copy reading
+        assert "kanaToRomaji(exactReadingForm(w))" in text  # romaji
+        assert 'id="answerFormsRow"' in text
+        assert "Các thể / dạng khác" in text
+        # Forms scrubbed from DOM while the answer is hidden.
+        assert 'formsEl.textContent = "…";' in text
+        # Old merged-reading display paths are gone.
+        assert 'var form = w && w.reading ? String(w.reading).trim() : "";' not in text
+        assert "kanaToRomaji(w.reading" not in text
+
+
+def test_lookup_kana_exact_forms_separate_search_keeps_variants():
+    for text in (LOOKUP_SRC, LOOKUP_GEN):
+        assert "function exactReadingForm(w)" in text
+        assert "kana: exactReadingForm(w)" in text
+        assert 'id="wordModalForms"' in text
+        assert "Các thể / dạng khác: " in text
+    # Search index still matches every merged variant / alias.
+    assert "(w.reading || '') + ' ' + (w.aliases || '')" in LOOKUP_SRC
+
+
+def test_variant_meanings_preserved_separate_from_standard_meaning():
+    # Main meaning = standard-form Marugoto meaning only; removed
+    # non-standard segments preserved in variant_meanings (forms
+    # detail), listed in audit, reversible migration v45.
+    schema = (ROOT / "app/schemas.py").read_text(encoding="utf-8")
+    assert "variant_meanings: str | None = None" in schema
+    migration = (ROOT / "alembic/versions/a128b2c3d4e5_v45_word_variant_meanings.py").read_text(encoding="utf-8")
+    assert "variant_meanings" in migration and "def downgrade" in migration
+    for text in (STUDY_SRC, LOOKUP_SRC):
+        assert "JSON.parse(w.variant_meanings" in text
+    chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
+    assert "w.variant_meanings" in chatbot
+    assert "không phải nghĩa chuẩn" in chatbot
