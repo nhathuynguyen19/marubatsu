@@ -162,7 +162,7 @@ def test_xem_dang_rows_deduped_standard_conjugation():
     node = shutil.which("node")
     assert node
     start = STUDY_SRC.index("    function posLabel")
-    end = STUDY_SRC.index("    var formsReturnFocus")
+    end = STUDY_SRC.index("    function openFormsModal")
     js = "function exactReadingForm(w){return w.dictionary_reading||''}\n" + STUDY_SRC[start:end] + """
 const cases = [
   {dictionary_form:'届く',dictionary_reading:'とどく',part_of_speech:'verb-1',
@@ -188,3 +188,18 @@ console.log('ok');
 """
     out = subprocess.run([node, "-e", js], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr + out.stdout
+
+
+def test_close_forms_modal_outer_scope_for_render_word():
+    """Hotfix 24/12/2026: renderWord() (outer scope) calls
+    closeFormsModal on every card render. It was defined inside the
+    UI-bind block, so every renderWord threw ReferenceError: card
+    stuck on the previous word, load chain fell into the stale-data
+    notice. Definition must be outer-scope (2-space), exactly once,
+    before renderWord, in src and generated pages."""
+    for text in (STUDY_SRC, STUDY_GEN):
+        assert text.count("function closeFormsModal(") == 1
+        assert "\n  function closeFormsModal(" in text
+        assert "\n    function closeFormsModal(" not in text
+        assert text.index("  function closeFormsModal(") < text.index("  function renderWord()")
+        assert text.count("closeFormsModal(false)") >= 2
