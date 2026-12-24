@@ -480,6 +480,11 @@
     display: flex; align-items: center; justify-content: center;
     gap: 8px; min-width: 0; width: 100%; text-align: center; }
   #answerRomaji { font-size: 16px; font-weight: 600; color: #374151; }
+  #answerFormsRow { text-align: center; }
+  #answerForms { font-size: 13px; color: #6B7280; overflow-wrap: anywhere; }
+  .dark #answerForms { color: #9CA3AF; }
+  #answerPanel.answer-hidden #answerForms { color: #C4C9D1; }
+  .dark #answerPanel.answer-hidden #answerForms { color: #4B5563; }
   .dark #answerRomaji { color: #D1D5DB; }
   /* Nghia khong khung (dinh chinh 11/12): chu xanh diu tren nen the,
      khong nen/vien/padding hop — mau toi gian sang/toi. */
@@ -1222,6 +1227,9 @@
           <div id="answerPanel" class="answer-hidden" aria-hidden="true">
             <div class="answer-romaji-row" id="answerRomajiRow">
               <span id="answerRomaji" class="min-w-0">…</span>
+            </div>
+            <div class="answer-forms-row" id="answerFormsRow">
+              <span id="answerForms" class="min-w-0"></span>
             </div>
             <div class="answer-meaning-col">
               <p class="answer-label">Nghĩa</p>
@@ -3789,7 +3797,7 @@
   }
   function speakTextForWord(w) {
     if (!w) return "";
-    var t = japaneseOnlyText(w.reading || "");
+    var t = japaneseOnlyText(exactReadingForm(w));
     if (!t) t = japaneseOnlyText(writeForm(w.written_form));
     return t;
   }
@@ -4090,9 +4098,33 @@
     var form = w && w.written_form ? String(w.written_form).trim() : "";
     return form || "…";
   }
+  /* A128: lat/giu chi hien cach doc dung cua mat chu tren the.
+     reading gop nhieu the (A126) chi la du lieu cac the, khong phai
+     cach doc mat truoc: mat chu = the tu dien thi cach doc dung la
+     dictionary_reading (todoku->todoku, taberu->taberu); cac the
+     con lai hien rieng o hang "Cac the khac". */
+  function exactReadingForm(w) {
+    if (!w) return "";
+    var written = String(w.written_form || "").trim();
+    var dictForm = String(w.dictionary_form || "").trim();
+    var dictReading = String(w.dictionary_reading || "").trim();
+    if (dictReading && written && written === dictForm) return dictReading;
+    var segs = String(w.reading || "").split("/").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (written && segs.indexOf(written) >= 0) return written;
+    return segs[0] || dictReading || "";
+  }
+  function otherReadingForms(w) {
+    if (!w) return [];
+    var exact = exactReadingForm(w);
+    var seen = {}, out = [];
+    String(w.reading || "").split("/").forEach(function (x) {
+      x = x.trim();
+      if (x && x !== exact && !seen[x]) { seen[x] = 1; out.push(x); }
+    });
+    return out;
+  }
   function revealedReadingForm(w) {
-    var form = w && w.reading ? String(w.reading).trim() : "";
-    return form || frontWrittenForm(w);
+    return exactReadingForm(w) || frontWrittenForm(w);
   }
   /* Hint thuong truc ngay tren the (Chu tich 11/12: live chua thay
      huong dan lan dau vi da an sau lan dung dau / localStorage cu) —
@@ -4183,8 +4215,8 @@
   function copyFieldText(field, label) {
     var w = curWord(); if (!w) return;
     var text = field === "written" ? (w.written_form || "")
-      : field === "reading" ? (w.reading || w.written_form || "")
-      : field === "romaji" ? kanaToRomaji(w.reading || "")
+      : field === "reading" ? (exactReadingForm(w) || w.written_form || "")
+      : field === "romaji" ? kanaToRomaji(exactReadingForm(w))
       : (w.meaning || "");
     if (!text) { showCopyToast("Không có " + label + " để sao chép"); return; }
     var done = function (ok) {
@@ -4357,11 +4389,13 @@
       face.setAttribute("aria-pressed", formShown ? "true" : "false");
     }
     var reading = revealedReadingForm(w);
-    var roma = kanaToRomaji(w.reading || "");
-    var romaText = (roma && roma !== w.reading) ? roma : "…";
+    var roma = kanaToRomaji(exactReadingForm(w));
+    var romaText = (roma && roma !== exactReadingForm(w)) ? roma : "…";
     var meaning = w.meaning || "—";
     var romaEl = $("answerRomaji"), romaRow = $("answerRomajiRow"),
-        meanEl = $("answerMeaning"), meanRow = $("answerMeaningRow");
+        meanEl = $("answerMeaning"), meanRow = $("answerMeaningRow"),
+        formsEl = $("answerForms"), formsRow = $("answerFormsRow");
+    var otherForms = otherReadingForms(w);
     var formRow = wf && wf.closest ? wf.closest(".word-form-row") : null;
     var copyBtn = $("copyWordBtn");
     /* Do chieu cao that (cach doc o hang chinh + romaji + nghia) trong
@@ -4372,6 +4406,7 @@
     if (formRow) formRow.style.minHeight = "";
     if (romaRow) romaRow.style.minHeight = "";
     if (meanRow) meanRow.style.minHeight = "";
+    if (formsRow) formsRow.style.minHeight = "";
     panel.classList.remove("hidden");
     panel.classList.toggle("answer-hidden", !shown);
     panel.setAttribute("aria-hidden", shown ? "false" : "true");
@@ -4391,10 +4426,13 @@
     setWordFormText(reading, false);
     if (romaEl) romaEl.textContent = romaText;
     if (romaRow) romaRow.style.display = "";
+    if (formsEl) formsEl.textContent = otherForms.length ? "Các thể khác: " + otherForms.join(" · ") : "";
+    if (formsRow) formsRow.style.display = otherForms.length ? "" : "none";
     if (meanEl) meanEl.textContent = meaning;
     var formH = formRow ? formRow.offsetHeight : 0;
     var romaH = romaRow ? romaRow.offsetHeight : 0;
     var meanH = meanRow ? meanRow.offsetHeight : 0;
+    var formsH = formsRow ? formsRow.offsetHeight : 0;
     if (!shown) {
       /* Manual an: romaji/nghia khong con trong DOM (visual/
          accessibility deu khong lo), chi … mo giu cho. #wordForm
@@ -4402,6 +4440,7 @@
          cach viet de hang khong nhay khi het am ve manual an. */
       if (romaEl) romaEl.textContent = "…";
       if (meanEl) meanEl.textContent = "…";
+      if (formsEl) formsEl.textContent = otherForms.length ? "…" : "";
       setWordFormText(frontWrittenForm(w), true);
       var writtenH = formRow ? formRow.offsetHeight : 0;
       if (writtenH > formH) formH = writtenH;
@@ -4410,6 +4449,7 @@
     if (formRow && formH) formRow.style.minHeight = formH + "px";
     if (romaRow && romaH) romaRow.style.minHeight = romaH + "px";
     if (meanRow && meanH) meanRow.style.minHeight = meanH + "px";
+    if (formsRow && formsH) formsRow.style.minHeight = formsH + "px";
     /* Copy/Nghe giu nguyen hien o ca hai trang thai; chi doi truong
        copy theo mat truoc/dap an o tren. */
     showCardFlipHint();

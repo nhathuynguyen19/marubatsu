@@ -172,6 +172,7 @@
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalKana" class="font-jp text-[15px] mt-1 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalKana" aria-label="Sao chép cách đọc" title="Sao chép cách đọc"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalRomaji" class="text-sm text-gray-500 dark:text-gray-400 mt-0.5 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalRomaji" aria-label="Sao chép romaji" title="Sao chép romaji"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
 <div class="flex items-start gap-1.5 pr-8"><p id="wordModalMeaning" class="text-[15px] mt-2 flex-1 min-w-0"></p><button type="button" class="copy-btn shrink-0" style="width:22px;height:22px" data-copy-size="22" class="inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2F4B7C] dark:hover:text-[#8AA6D6] hover:bg-gray-100 dark:hover:bg-white/10" data-copy-target="wordModalMeaning" aria-label="Sao chép nghĩa" title="Sao chép nghĩa"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+    <p id="wordModalForms" class="font-jp text-[13px] text-gray-500 dark:text-gray-400 mt-2"></p>
     <p id="wordModalMeta" class="text-[13px] text-gray-400 dark:text-gray-500 mt-3"></p>
     <p id="wordModalOccur" class="text-[13px] text-gray-400 dark:text-gray-500 mt-1"></p>
     <p id="copyToast" data-notify-dismissible role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[13px] font-medium shadow-lg pointer-events-none">Đã sao chép</p>
@@ -470,6 +471,7 @@
     li.dataset.custom = w.custom ? '1' : '';
     var romaji = w.romaji || '';
     li.dataset.romaji = romaji;
+    li.dataset.forms = (w.forms || []).join(' · ');
     // Giu cac truong goc de to sang phan trung khi tim kiem (Chu tich giao 11/12)
     li._fields = { word: w.word || '', kana: w.kana || '', romaji: romaji, meaning: w.meaning || '' };
     // Chuoi tim kiem dung chung (kanji + kana + romaji + nghia, khop chuoi con)
@@ -946,7 +948,8 @@
       wordId: row.dataset.wordId || '',
       courseId: row.dataset.courseId || '',
       custom: row.dataset.custom === '1',
-      status: STATUS_LABEL[row.dataset.status] || ''
+      status: STATUS_LABEL[row.dataset.status] || '',
+      forms: row.dataset.forms || ''
     };
   }
   function studyWord(row){
@@ -1057,6 +1060,7 @@
     document.getElementById('wordModalKana').textContent = d.kana || '';
     document.getElementById('wordModalRomaji').textContent = d.romaji || '';
     document.getElementById('wordModalMeaning').textContent = d.meaning;
+    document.getElementById('wordModalForms').textContent = d.forms ? 'Các thể khác: ' + d.forms : '';
     document.getElementById('wordModalMeta').textContent =
       (d.course ? d.course : '—') + ' · ' + (d.lesson ? d.lesson : '—') + ' · ' + d.status;
     var occ = occurrencesText(d.wordId, d.lessonId);
@@ -1722,6 +1726,26 @@
     loadingEl.classList.add('hidden');
     errorEl.classList.remove('hidden');
   }
+  /* A128: kana hien dung cach doc mat chu; cac the khac tach rieng. */
+  function exactReadingForm(w){
+    if (!w) return '';
+    var written = String(w.written_form || '').trim();
+    var dictForm = String(w.dictionary_form || '').trim();
+    var dictReading = String(w.dictionary_reading || '').trim();
+    if (dictReading && written && written === dictForm) return dictReading;
+    var segs = String(w.reading || '').split('/').map(function(x){ return x.trim(); }).filter(Boolean);
+    if (written && segs.indexOf(written) >= 0) return written;
+    return segs[0] || dictReading || '';
+  }
+  function otherReadingForms(w){
+    if (!w) return [];
+    var exact = exactReadingForm(w), seen = {}, out = [];
+    String(w.reading || '').split('/').forEach(function(x){
+      x = x.trim();
+      if (x && x !== exact && !seen[x]) { seen[x] = 1; out.push(x); }
+    });
+    return out;
+  }
   function toRow(w, custom, progressByWord, progressByCustom, serverByWord, serverByCustom){
     var lesson = lessonsById[w.lesson_id] || {};
     var course = coursesById[lesson.course_id] || {};
@@ -1731,7 +1755,8 @@
     return {
       id: w.id,
       word: w.written_form,
-      kana: w.reading || '',
+      kana: exactReadingForm(w),
+      forms: otherReadingForms(w),
       meaning: w.meaning || '',
       status: st,
       mastery: pr ? pr.mastery : '',
@@ -1749,9 +1774,9 @@
       lessonId: w.lesson_id,
       lessonName: lesson.name || '',
       custom: !!custom,
-      romaji: kanaToRomaji(w.reading || ''),
+      romaji: kanaToRomaji(exactReadingForm(w)),
       search: window.MarubatsuSearch.searchText({
-        word: w.written_form, kana: w.reading || '', meaning: w.meaning || ''
+        word: w.written_form, kana: (w.reading || '') + ' ' + exactReadingForm(w), meaning: w.meaning || ''
       })
     };
   }
