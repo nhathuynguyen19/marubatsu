@@ -5057,6 +5057,17 @@
     }
     empty.classList.remove("hidden");
   }
+  /* Xem dang modal close: outer scope — renderWord() calls it on every
+   * card render; defining it inside the UI-bind block made every
+   * renderWord throw ReferenceError (card stuck, stale-data notice). */
+  var formsReturnFocus = null;
+  function closeFormsModal(restoreFocus) {
+    var modal = $("formsModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    modal.classList.add("hidden");
+    if (restoreFocus !== false && formsReturnFocus) formsReturnFocus.focus();
+    formsReturnFocus = null;
+  }
   function renderWord() {
     cancelGradeAdvance(); // đổi từ/bài bằng tay: hủy lượt tự chuyển đang chờ
     /* Đổi từ thì về mặt trước chỉ cách viết ở mọi chế độ kể cả
@@ -7871,14 +7882,6 @@
         a = a.trim(); if (a) add(formLabel(a, a, w), a, "");
       });
       return rows;
-    }
-    var formsReturnFocus = null;
-    function closeFormsModal(restoreFocus) {
-      var modal = $("formsModal");
-      if (!modal || modal.classList.contains("hidden")) return;
-      modal.classList.add("hidden");
-      if (restoreFocus !== false && formsReturnFocus) formsReturnFocus.focus();
-      formsReturnFocus = null;
     }
     function openFormsModal() {
       var w = curWord(); if (!w) return;
