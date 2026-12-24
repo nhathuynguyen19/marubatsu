@@ -10,6 +10,26 @@
   .dark .row-act { border-color: rgba(255,255,255,.1); background: #1C1C1E; color: #8AA6D6; }
   .dark .row-act:hover { background: rgba(255,255,255,.1); }
   .row-act svg { width: 16px; height: 16px; }
+  /* Nut Xem dang moi dong Tra cuu (Chu tich 24/12/2026): pill chu,
+     dung ngay truoc nut Nghe nhu the hoc; cum nut nam ngoai cung ben
+     phai, div trang thai doi cho sang truoc cum nut de cac cum nut
+     thang hang doc bat ke do dai chu trang thai. */
+  .row-forms { width: auto; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  #formsModal { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.45); touch-action:none; }
+  #formsModal.hidden { display:none; }
+  .forms-dialog { width:min(520px,100%); max-height:min(80dvh,640px); overflow:auto; overscroll-behavior:contain; border-radius:16px; background:#FFFFFF; color:#111827; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .dark .forms-dialog { background:#1C1C1E; color:#F9FAFB; }
+  .forms-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .forms-dialog h2 { font-size:18px; font-weight:700; margin:0; }
+  .forms-pos { margin:-6px 0 12px; font-size:14px; color:#4B5563; } .dark .forms-pos { color:#D1D5DB; } .forms-pos strong { color:#111827; } .dark .forms-pos strong { color:#F9FAFB; }
+  #formsModalClose { width:44px; height:44px; border:none; border-radius:999px; background:transparent; color:inherit; font-size:24px; cursor:pointer; }
+  #formsModalClose:focus-visible { outline:2px solid #2F4B7C; outline-offset:2px; }
+  .forms-table { width:100%; border-collapse:collapse; }
+  .forms-table th,.forms-table td { padding:10px 8px; text-align:left; border-bottom:1px solid #E5E7EB; vertical-align:top; }
+  .dark .forms-table th,.dark .forms-table td { border-color:#333; }
+  .forms-table th { font-size:13px; color:#6B7280; } .dark .forms-table th { color:#9CA3AF; }
+  .forms-word { font-family:inherit; font-weight:600; overflow-wrap:anywhere; }
+  .forms-empty { color:#6B7280; margin:8px 0; }
   /* Nút phân trang */
   .page-btn { min-width: 36px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; color: #1A1A1A; font-size: 14px; font-weight: 500; }
   .page-btn:hover { border-color: #2F4B7C; color: #2F4B7C; }
@@ -295,6 +315,17 @@
     </details>
   </div>
 </div>
+<!-- Modal Xem dang tu dong Tra cuu (Chu tich 24/12/2026): hai cot
+     Dang | Tu + loai tu, khong hien nghia; cung bo dang chuan/khu
+     trung nhu modal Xem dang o the hoc. -->
+<div id="formsModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="formsModalTitle">
+  <div class="forms-dialog">
+    <div class="forms-dialog-head"><h2 id="formsModalTitle">Xem dạng</h2><button type="button" id="formsModalClose" aria-label="Đóng">×</button></div>
+    <p id="formsModalPos" class="forms-pos">Loại từ: <strong id="formsModalPosValue">Chưa xác định</strong></p>
+    <table class="forms-table"><thead><tr><th scope="col">Dạng</th><th scope="col">Từ</th></tr></thead><tbody id="formsModalBody"></tbody></table>
+    <p id="formsModalEmpty" class="forms-empty hidden">Chưa có dạng khác.</p>
+  </div>
+</div>
 <!-- Modal Kanji dung chung mot ban (Chu tich 10:37 13/12/2026):
      partial nay chen vao ca trang Hoc (bam chu kanji trong tu) va
      trang Kanji (bam chu trong danh sach); logic o
@@ -487,17 +518,21 @@
     li._fields = { word: w.word || '', kana: w.kana || '', romaji: romaji, meaning: w.meaning || '' };
     // Chuoi tim kiem dung chung (kanji + kana + romaji + nghia, khop chuoi con)
     li.dataset.search = w.search || '';
+    li._formsWord = w;
     li.innerHTML =
       '<div class="min-w-0 flex-1 order-1">' +
         '<p class="font-jp text-[19px] md:text-xl leading-snug font-medium"></p>' +
         '<p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5"></p>' +
       '</div>' +
-      '<div class="order-3 md:order-2 basis-full md:basis-auto shrink-0 flex items-center gap-1.5 pt-0.5">' +
+      '<span class="word-status order-2 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>' +
+      '<div class="word-actions order-3 basis-full md:basis-auto shrink-0 flex items-center justify-end gap-1.5 pt-0.5">' +
+        '<button type="button" class="row-act row-forms" data-act="forms" title="Xem dạng" aria-label="Xem dạng" aria-haspopup="dialog" aria-controls="formsModal">Xem dạng</button>' +
         '<button type="button" class="row-act" data-act="speak" title="Nghe" aria-label="Nghe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
         '<button type="button" class="row-act" data-act="detail" title="Xem chi tiết" aria-label="Xem chi tiết"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>' +
         '<button type="button" class="row-act" data-act="study" title="Học từ này" aria-label="Học từ này"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 7.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></button>' +
-      '</div>' +
-      '<span class="word-status order-2 md:order-3 shrink-0 flex items-center gap-1.5 text-sm font-medium pt-1 ' + STATUS_CLASS[w.status] + '">' + STATUS_ICON[w.status] + STATUS_LABEL[w.status] + '</span>';
+      '</div>';
+    li.querySelector('[data-act="forms"]').setAttribute('aria-label', 'Xem dạng từ ' + w.word);
+    li.querySelector('[data-act="forms"]').title = 'Xem dạng từ ' + w.word;
     li.querySelectorAll('p')[0].textContent = w.word;
     li.querySelectorAll('p')[1].textContent = w.kana + (romaji ? ' · ' + romaji : '') + (w.meaning ? ' · ' + w.meaning : '');
     return li;
@@ -823,7 +858,7 @@
     if (window.MarubatsuSpeak) window.MarubatsuSpeak.speak(text);
   }
 
-  // ---- 3 nút mỗi dòng: nghe / xem chi tiết / học ----
+  // ---- 4 nút mỗi dòng: xem dạng / nghe / xem chi tiết / học ----
   function rowParts(row){
     var ps = row.querySelectorAll('p');
     var line = ps[1] ? ps[1].textContent : '';
@@ -871,7 +906,8 @@
     if (!row) return;
     var act = btn.dataset.act;
     // Đọc cách đọc kana (không đưa mặt chữ kanji cho máy tự đoán, như trang Học)
-    if (act === 'speak') { var d = rowParts(row); speak(d.kana || d.word); }
+    if (act === 'forms') openFormsModal(row, btn);
+    else if (act === 'speak') { var d = rowParts(row); speak(d.kana || d.word); }
     else if (act === 'detail') openWordModal(row, btn);
     else if (act === 'study') openMiniModal(row, btn);
   });
@@ -954,6 +990,213 @@
     var row = wordModalRow, opener = wordModalOpener;
     closeWordModal();
     openMiniModal(row, opener);
+  });
+
+  // ---- Modal Xem dang tu dong Tra cuu (Chu tich 24/12/2026) ----
+  // Cung bo dang chuan theo loai tu + khu trung nhu the hoc; chi doc
+  // form/reading trong variant_meanings, khong bao gio hien nghia.
+  function posLabel(w) {
+    var labels = {
+      "noun": "Danh từ", "verb-1": "Động từ nhóm 1", "verb-2": "Động từ nhóm 2",
+      "verb-3": "Động từ nhóm 3", "i-adj": "Tính từ đuôi い", "na-adj": "Tính từ đuôi な",
+      "adverb": "Phó từ", "pronoun": "Đại từ", "counter": "Lượng từ", "name": "Tên riêng",
+      "expression": "Cụm diễn đạt", "interjection": "Thán từ", "suffix": "Hậu tố",
+      "prefix": "Tiền tố", "particle": "Trợ từ", "conjunction": "Liên từ", "other": "Loại khác"
+    };
+    return labels[w && w.part_of_speech] || "Chưa xác định";
+  }
+  function formLabel(form, reading, w) {
+    var f = String(form || reading || "");
+    var r = String(reading || form || "");
+    if (w && f === w.dictionary_form) return "Dạng từ điển";
+    if (/ましょう$/.test(r)) return "Thể rủ rê";
+    if (/ませんでした$/.test(r)) return "Thể lịch sự phủ định quá khứ";
+    if (/ました$/.test(r)) return "Thể lịch sự quá khứ";
+    if (/ません$/.test(r)) return "Thể lịch sự phủ định";
+    if (/ます$/.test(r)) return "Thể lịch sự";
+    if (/たい$/.test(r)) return "Thể muốn";
+    if (/られない$|られない$/.test(r)) return "Thể khả năng phủ định";
+    if (/られる$|れる$/.test(r) && w && /verb/.test(w.part_of_speech || "")) return "Thể khả năng";
+    if (/なかった$/.test(r)) return "Thể phủ định quá khứ";
+    if (/ない$/.test(r)) return "Thể phủ định";
+    if (/て$|で$/.test(r)) return "Thể て";
+    if (/た$|だ$/.test(r)) return "Thể quá khứ";
+    if (/よう$|おう$/.test(r)) return "Thể ý chí";
+    if (/\(な\)$|（な）$|な$/.test(f) && w && w.part_of_speech === "na-adj") return "Dạng bổ nghĩa";
+    return "Dạng khác";
+  }
+  /* Bộ dạng chuẩn theo loại từ: sinh xác định từ dạng từ điển +
+     cách đọc chuẩn, mỗi nhãn một dòng, luôn hiện kanji（kana）nhất
+     quán. variant_meanings/aliases chỉ bổ sung dạng ngoài bộ chuẩn
+     sau khi khử trùng theo form/cách đọc đã chuẩn hoá — alias kana
+     thuần (とどきます) không lặp lại dòng 届きます（とどきます）. */
+  function standardFormRows(w) {
+    var form = String((w && (w.dictionary_form || w.written_form)) || "").trim();
+    var reading = String((w && (w.dictionary_reading || exactReadingForm(w))) || "").trim();
+    var pos = String((w && w.part_of_speech) || "");
+    if (!form && !reading) return null;
+    if (!reading) reading = form;
+    if (!form) form = reading;
+    /* Tách gốc kanji/kana theo hậu tố okurigana chung: 届く/とどく
+       -> gốc 届/とど; 食べる/たべる -> gốc 食/た. */
+    var suf = 0;
+    while (suf < form.length && suf < reading.length &&
+           form.charAt(form.length - 1 - suf) === reading.charAt(reading.length - 1 - suf)) suf++;
+    var kanjiStem = form.slice(0, form.length - suf);
+    var kanaStem = reading.slice(0, reading.length - suf);
+    function row(label, kana) {
+      var kanji = kanjiStem ? kanjiStem + kana.slice(kanaStem.length) : kana;
+      return { label: label, form: kanji, reading: kana };
+    }
+    var rows = null;
+    if (pos === "verb-1" || pos === "verb-2" || pos === "verb-3") {
+      var stem, masu, nai, te, ta, ba, vol, pot, pass, caus, imp;
+      if (pos === "verb-3") {
+        var suru = /する$/.test(reading), kuru = reading === "くる" || /来る$/.test(form);
+        if (!suru && !kuru) return null;
+        var b = suru ? reading.slice(0, -2) : reading.slice(0, -2);
+        var kb = suru ? "し" : "き", nb = suru ? "し" : "こ";
+        stem = b; masu = b + kb + "ます"; nai = b + nb + "ない";
+        te = b + kb + "て"; ta = b + kb + "た"; ba = b + kb + "れば";
+        vol = b + kb + "よう"; pot = suru ? b + "できる" : b + "こられる";
+        pass = b + (suru ? "される" : "こられる"); caus = b + (suru ? "させる" : "こさせる");
+        imp = b + (suru ? "しろ" : "こい");
+        if (kuru) { kanaStem = "く"; kanjiStem = form.slice(0, -1); }
+      } else if (pos === "verb-2") {
+        if (!/る$/.test(reading)) return null;
+        stem = reading.slice(0, -1);
+        masu = stem + "ます"; nai = stem + "ない"; te = stem + "て"; ta = stem + "た";
+        ba = stem + "れば"; vol = stem + "よう"; pot = stem + "られる";
+        pass = stem + "られる"; caus = stem + "させる"; imp = stem + "ろ";
+      } else {
+        var last = reading.charAt(reading.length - 1);
+        var iRow = {"う":"い","く":"き","ぐ":"ぎ","す":"し","つ":"ち","ぬ":"に","ぶ":"び","む":"み","る":"り"}[last];
+        var aRow = {"う":"わ","く":"か","ぐ":"が","す":"さ","つ":"た","ぬ":"な","ぶ":"ば","む":"ま","る":"ら"}[last];
+        var eRow = {"う":"え","く":"け","ぐ":"げ","す":"せ","つ":"て","ぬ":"ね","ぶ":"べ","む":"め","る":"れ"}[last];
+        var oRow = {"う":"お","く":"こ","ぐ":"ご","す":"そ","つ":"と","ぬ":"の","ぶ":"ぼ","む":"も","る":"ろ"}[last];
+        if (!iRow) return null;
+        stem = reading.slice(0, -1);
+        masu = stem + iRow + "ます"; nai = stem + aRow + "ない";
+        if (reading === "いく" || reading === "ゆく") { te = stem + "って"; ta = stem + "った"; }
+        else if (last === "う" || last === "つ" || last === "る") { te = stem + "って"; ta = stem + "った"; }
+        else if (last === "ぬ" || last === "ぶ" || last === "む") { te = stem + "んで"; ta = stem + "んだ"; }
+        else if (last === "く") { te = stem + "いて"; ta = stem + "いた"; }
+        else if (last === "ぐ") { te = stem + "いで"; ta = stem + "いだ"; }
+        else if (last === "す") { te = stem + "して"; ta = stem + "した"; }
+        ba = stem + eRow + "ば"; vol = stem + oRow + "う";
+        pot = stem + eRow + "る"; pass = stem + aRow + "れる";
+        caus = stem + aRow + "せる"; imp = stem + eRow;
+        if (reading === "ある") { nai = "ない"; }
+      }
+      rows = [
+        row("Dạng từ điển", reading), row("Thể lịch sự", masu),
+        row("Thể phủ định", nai), row("Thể て", te), row("Thể quá khứ", ta),
+        row("Thể điều kiện ば", ba), row("Thể ý chí", vol),
+        row("Thể khả năng", pot), row("Thể bị động", pass),
+        row("Thể sai khiến", caus), row("Thể mệnh lệnh", imp)
+      ];
+      if (pos === "verb-2") rows = rows.filter(function (r) { return r.label !== "Thể bị động"; });
+    } else if (pos === "i-adj") {
+      if (!/い$/.test(reading)) return null;
+      var adjStem = reading === "いい" ? "よ" : reading.slice(0, -1);
+      if (reading === "いい") { kanaStem = ""; kanjiStem = ""; }
+      rows = [
+        row("Dạng từ điển", reading), row("Thể lịch sự", reading + "です"),
+        row("Thể phủ định", adjStem + "くない"), row("Thể quá khứ", adjStem + "かった"),
+        row("Thể phủ định quá khứ", adjStem + "くなかった"),
+        row("Thể て", adjStem + "くて"), row("Dạng bổ nghĩa", adjStem + "く")
+      ];
+    } else if (pos === "na-adj") {
+      var naBase = reading.replace(/な$/, "");
+      rows = [
+        row("Dạng từ điển", naBase + "だ"), row("Thể lịch sự", naBase + "です"),
+        row("Thể phủ định", naBase + "じゃない"), row("Thể quá khứ", naBase + "だった"),
+        row("Dạng bổ nghĩa", naBase + "な"), row("Thể て", naBase + "で")
+      ];
+    }
+    return rows;
+  }
+  function wordFormRows(w) {
+    var rows = [], seenForm = {}, seenReading = {}, seenLabel = {};
+    function norm(v) { return String(v || "").trim().replace(/[（(].*?[）)]/g, "").trim(); }
+    function add(label, form, reading) {
+      form = norm(form); reading = norm(reading);
+      if (!form && !reading) return;
+      if (form && seenForm[form]) return;
+      if (reading && seenReading[reading]) return;
+      if (!reading && seenReading[form]) return;
+      if (label && seenLabel[label]) return;
+      var word = form || reading;
+      if (reading && reading !== form) word += "（" + reading + "）";
+      if (form) seenForm[form] = true;
+      if (reading) seenReading[reading] = true;
+      if (label) seenLabel[label] = true;
+      rows.push({ label: label, word: word });
+    }
+    if (!w) return rows;
+    var standard = standardFormRows(w);
+    if (standard) standard.forEach(function (r) { add(r.label, r.form, r.reading); });
+    else add("Dạng từ điển", w.dictionary_form || w.written_form, w.dictionary_reading || exactReadingForm(w));
+    try {
+      var variants = w.variant_meanings ? JSON.parse(w.variant_meanings) : [];
+      if (Array.isArray(variants)) variants.forEach(function (v) {
+        if (v) add(formLabel(v.form, v.reading, w), v.form, v.reading);
+      });
+    } catch (e) {}
+    String(w.aliases || "").split("/").forEach(function (a) {
+      a = a.trim(); if (a) add(formLabel(a, a, w), a, "");
+    });
+    return rows;
+  }
+  var formsModalOpener = null;
+  function openFormsModal(row, opener){
+    var w = row && row._formsWord;
+    var modal = document.getElementById('formsModal');
+    var body = document.getElementById('formsModalBody');
+    var empty = document.getElementById('formsModalEmpty');
+    if (!w || !modal || !body) return;
+    var posValue = document.getElementById('formsModalPosValue');
+    if (posValue) posValue.textContent = posLabel(w);
+    var rows = wordFormRows(w);
+    body.textContent = '';
+    rows.forEach(function(r){
+      var tr = document.createElement('tr');
+      var tdLabel = document.createElement('td'); tdLabel.textContent = r.label;
+      var tdWord = document.createElement('td'); tdWord.className = 'forms-word'; tdWord.textContent = r.word;
+      tr.appendChild(tdLabel); tr.appendChild(tdWord); body.appendChild(tr);
+    });
+    if (empty) empty.classList.toggle('hidden', rows.length > 0);
+    formsModalOpener = opener || null;
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    var closeBtn = document.getElementById('formsModalClose');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeFormsModal(){
+    var modal = document.getElementById('formsModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (formsModalOpener && document.contains(formsModalOpener)) formsModalOpener.focus();
+    formsModalOpener = null;
+  }
+  document.getElementById('formsModalClose').addEventListener('click', closeFormsModal);
+  document.getElementById('formsModal').addEventListener('click', function(e){
+    if (e.target === this) closeFormsModal();
+  });
+  document.addEventListener('keydown', function(e){
+    var modal = document.getElementById('formsModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') { e.stopPropagation(); closeFormsModal(); }
+    else if (e.key === 'Tab') {
+      var focusable = Array.prototype.slice.call(
+        modal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+      if (!focusable.length) { e.preventDefault(); return; }
+      var first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
   // ---- Modal học mini tại chỗ (A + đường cong quên, 10:30 15/12/2026) ----
@@ -1600,6 +1843,13 @@
       lessonId: w.lesson_id,
       lessonName: lesson.name || '',
       custom: !!custom,
+      written_form: w.written_form || '',
+      reading: w.reading || '',
+      dictionary_form: w.dictionary_form || '',
+      dictionary_reading: w.dictionary_reading || '',
+      part_of_speech: w.part_of_speech || '',
+      variant_meanings: w.variant_meanings || '',
+      aliases: w.aliases || '',
       romaji: kanaToRomaji(exactReadingForm(w)),
       search: window.MarubatsuSearch.searchText({
         word: w.written_form,
