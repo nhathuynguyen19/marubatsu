@@ -55,7 +55,7 @@ def test_data_driven_clickable_chars_front_only():
 def test_click_kanji_does_not_flip_card():
     assert 'e.target.closest(".kanji-char-btn")) e.stopPropagation()' in STUDY
     assert "openKanjiFromCard(btn.dataset.kanji, btn)" in STUDY
-    assert '".copy-btn, #listenBtn, .kanji-char-btn"' in STUDY
+    assert '".copy-btn, #listenBtn, #viewFormsBtn, .kanji-char-btn"' in STUDY
     assert "bindCardFlipGesture" in STUDY
     assert "bindKanjiButtons();" in STUDY and "loadKanjiDataset();" in STUDY
     # Vung cham >= 44px + gach cham ::after 3px (khong text-decoration).
