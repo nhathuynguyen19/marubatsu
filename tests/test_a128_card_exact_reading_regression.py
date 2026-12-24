@@ -106,3 +106,18 @@ def test_lookup_kana_exact_forms_separate_search_keeps_variants():
         assert "Các thể / dạng khác: " in text
     # Search index still matches every merged variant / alias.
     assert "(w.reading || '') + ' ' + (w.aliases || '')" in LOOKUP_SRC
+
+
+def test_variant_meanings_preserved_separate_from_standard_meaning():
+    # Main meaning = standard-form Marugoto meaning only; removed
+    # non-standard segments preserved in variant_meanings (forms
+    # detail), listed in audit, reversible migration v45.
+    schema = (ROOT / "app/schemas.py").read_text(encoding="utf-8")
+    assert "variant_meanings: str | None = None" in schema
+    migration = (ROOT / "alembic/versions/a128b2c3d4e5_v45_word_variant_meanings.py").read_text(encoding="utf-8")
+    assert "variant_meanings" in migration and "def downgrade" in migration
+    for text in (STUDY_SRC, LOOKUP_SRC):
+        assert "JSON.parse(w.variant_meanings" in text
+    chatbot = (ROOT / "frontend/assets/chatbot.js").read_text(encoding="utf-8")
+    assert "w.variant_meanings" in chatbot
+    assert "không phải nghĩa chuẩn" in chatbot

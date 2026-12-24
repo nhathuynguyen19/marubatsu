@@ -4179,6 +4179,11 @@
     }
     String(w.reading || "").split("/").forEach(add);
     String(w.aliases || "").split("/").forEach(add);
+    try {
+      JSON.parse(w.variant_meanings || "[]").forEach(function (v) {
+        if (v && v.meaning) add((v.form || v.reading || "") + ": " + v.meaning);
+      });
+    } catch (e) {}
     if (w.dictionary_form && w.dictionary_form !== written) {
       add(w.dictionary_form + (w.dictionary_reading ? "（" + w.dictionary_reading + "）" : ""));
     }
@@ -6162,7 +6167,8 @@
         dictionary_form: kho.dictionary_form || null,
         dictionary_reading: kho.dictionary_reading || null,
         part_of_speech: kho.part_of_speech || null,
-        aliases: kho.aliases || null };
+        aliases: kho.aliases || null,
+        variant_meanings: kho.variant_meanings || null };
     }
     return { id: cw.id, custom_word_id: cw.id, lesson_id: cw.lesson_id,
       written_form: cw.written_form, reading: cw.reading, meaning: cw.meaning || "" };

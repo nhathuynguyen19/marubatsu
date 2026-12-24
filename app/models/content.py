@@ -163,6 +163,12 @@ class Word(Base):
         String(20), nullable=True
     )
     aliases: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # A128: non-standard meaning segments preserved as JSON array
+    # text [{form, reading, meaning, kind}]; main meaning holds only
+    # the standard-form Marugoto meaning. NULL until repair runs.
+    variant_meanings: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

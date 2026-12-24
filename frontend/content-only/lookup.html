@@ -1589,6 +1589,11 @@
     }
     String(w.reading || '').split('/').forEach(add);
     String(w.aliases || '').split('/').forEach(add);
+    try {
+      JSON.parse(w.variant_meanings || '[]').forEach(function (v) {
+        if (v && v.meaning) add((v.form || v.reading || '') + ': ' + v.meaning);
+      });
+    } catch (e) {}
     return out.join(' · ');
   }
   function toRow(w, custom, progressByWord, progressByCustom, serverByWord, serverByCustom){
@@ -1623,7 +1628,7 @@
       search: window.MarubatsuSearch.searchText({
         word: w.written_form,
         kana: (w.reading || '') + ' ' + (w.aliases || ''),
-        meaning: w.meaning || ''
+        meaning: (w.meaning || '') + ' ' + (w.variant_meanings || '')
       })
     };
   }
