@@ -4049,6 +4049,15 @@
       });
   }
 
+  /* Bug cuon stream (Chu tich 19:03 16/12): nguoi dung luot len
+   * doc giua luc model dang thinking/tra loi thi chunk stream
+   * khong duoc tu keo xuong; chi khi tra loi xong (final/dung/
+   * loi) moi force cuon xuong. Co nay chi doi theo su kien scroll
+   * that cua nguoi dung (va force scroll), khong do khoang cach
+   * sau khi noi dung dai ra — chunk dai tu no lam xa cuoi du
+   * nguoi dung van dang dung o cuoi de xem stream. */
+  var userScrolledUp = false;
+  var lastChatScrollTop = 0;
   var state = { index: null, meta: null, settings: null, building: false, abort: null,
     vecIndex: null, sessions: [], currentSessionId: null, personalCache: null,
     contextLimit: 0, processing: false, newAnswer: false, askRun: null,
@@ -4539,7 +4548,7 @@
       run.thinkingNote.textContent = '';
       run.thinkingNote.hidden = true;
     }
-    scrollMsgsBottom();
+    followStreamBottom();
   }
   /* A11y side drop: summary native ban phim Enter/Space,
    * aria-expanded dong bo toggle cho trinh doc man hinh. */
@@ -4565,7 +4574,7 @@
     body.appendChild(el('p', 'mb-note', bodyText));
     drop.appendChild(body);
     run.details.appendChild(drop);
-    scrollMsgsBottom();
+    followStreamBottom();
     return drop;
   }
   /* Dong bang content trung gian cua vong vua ket thuc bang tool
@@ -4581,7 +4590,7 @@
     run.details.appendChild(part);
     if (run.thinking) run.thinking.textContent = '';
     hideAnswerBubble(run);
-    scrollMsgsBottom();
+    followStreamBottom();
   }
   /* Vong model moi: thinking drop rieng theo thu tu su kien,
    * khong gom reasoning cac vong vao mot drop tren cung. */
@@ -4608,7 +4617,7 @@
     run.details.appendChild(drop);
     run.thinkingDrop = drop; run.summary = summary;
     run.thinkingNote = note; run.reasoningEl = reasoningEl;
-    scrollMsgsBottom();
+    followStreamBottom();
   }
   /* Copy Markdown chi final (khong thinking/intermediate/tool/goi
    * y), clipboard + fallback textarea, trang thai aria-live. */
@@ -4911,7 +4920,7 @@
       revealAnswerBubble(run);
       var cites = hits.length ? citations(hits, run.question, display) : [];
       renderAnswerWithCites(run.thinking, display, cites);
-      scrollMsgsBottom();
+      followStreamBottom();
     };
     if (window.requestAnimationFrame) requestAnimationFrame(draw);
     else setTimeout(draw, 50);
@@ -5928,7 +5937,7 @@ body.mb-chat-modal-open{overflow:hidden}
 .mb-side-drop>summary:focus-visible{outline:2px solid var(--mb-accent);outline-offset:1px;border-radius:6px}
 .mb-side-drop-body{padding:2px 2px 8px 20px;min-width:0;box-sizing:border-box}
 .mb-side-drop-body .mb-note{margin:2px 0}
-.mb-reasoning-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--mb-ink2);font-style:italic;max-height:320px;overflow:auto;min-width:0}
+.mb-reasoning-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--mb-ink2);font-style:italic;min-width:0}
 /* Timeline 09:12 16/12 + dinh chinh 09:23: mau vang la CHU
  * header thinking (khong div nen vang) de phan biet tool call,
  * noi dung thinking ben trong khong nhuom vang; intermediate
@@ -6034,14 +6043,29 @@ body.mb-chat-modal-open{overflow:hidden}
     return wrap;
   }
 
-  /* Tra loi xong (va moi lan them/doi noi dung tin nhan) tu keo
-   * danh sach ve cuoi; rAF de do sau khi DOM da ve xong. */
-  function scrollMsgsBottom() {
+  /* Force keo danh sach ve cuoi: chi khi tra loi xong (final/
+   * dung/loi), nguoi dung gui cau hoi, mo panel, doi phien/lich
+   * su. Chunk stream giua chung dung followStreamBottom. rAF de
+   * do sau khi DOM da ve xong. */
+  function scrollMsgsBottom(stream) {
     var box = els.scroll || els.msgs;
     if (!box) return;
-    var go = function () { box.scrollTop = box.scrollHeight; };
+    if (!stream) userScrolledUp = false;
+    var go = function () {
+      /* rAF cua chunk stream truoc co the chay sau khi nguoi dung
+       * vua luot len: kiem lai co luc thuc thi, khong keo nguoc. */
+      if (stream && userScrolledUp) return;
+      box.scrollTop = box.scrollHeight;
+    };
     go();
     if (window.requestAnimationFrame) requestAnimationFrame(go);
+  }
+  /* Stream giua chung (reasoning/tool/intermediate/partial): chi
+   * bam theo cuoi khi nguoi dung con o gan cuoi; da luot len doc
+   * thi giu nguyen vi tri, final xong scrollMsgsBottom moi keo. */
+  function followStreamBottom() {
+    if (userScrolledUp) return;
+    scrollMsgsBottom(true);
   }
   function autoGrowInput() {
     if (!els.input) return;
@@ -8051,6 +8075,43 @@ body.mb-chat-modal-open{overflow:hidden}
       toolLimit: toolLimitIn, ragTopK: ragTopKIn, summaryThreshold: summaryIn,
       contextLimit: contextLimitIn, temperature: temperatureIn,
       maxTokens: maxTokensIn };
+    els.scroll.addEventListener('scroll', function () {
+      var box = els.scroll;
+      var dist = box.scrollHeight - box.scrollTop - box.clientHeight;
+      /* Luot len (scrollTop giam) la y dinh doc phia tren, ke ca
+       * khi con gan cuoi vi thinking dai dang nam duoi khung nhin:
+       * bat co ngay. Chi tat khi nguoi dung tu cuon ve sat day
+       * (dist <= 2) hoac force scroll luc tra loi xong. */
+      if (box.scrollTop < lastChatScrollTop - 2 && dist > 0) {
+        userScrolledUp = true;
+      } else if (dist <= 2 && box.scrollTop > lastChatScrollTop) {
+        userScrolledUp = false;
+      }
+      lastChatScrollTop = box.scrollTop;
+    }, { passive: true });
+    /* Cu chi luot len that (wheel/cham/phim) bat co ngay ke ca khi
+     * vi tri sau luot van sat day vi thinking dai nam duoi khung
+     * nhin — luc do su kien scroll khong phan biet duoc voi clamp
+     * khi noi dung co lai. Ve sat day bang cuon xuong/force final
+     * thi co tat o listener scroll tren. */
+    els.scroll.addEventListener('wheel', function (e) {
+      if (e.deltaY < 0) userScrolledUp = true;
+    }, { passive: true });
+    var touchStartY = null;
+    els.scroll.addEventListener('touchstart', function (e) {
+      touchStartY = e.touches && e.touches[0]
+        ? e.touches[0].clientY : null;
+    }, { passive: true });
+    els.scroll.addEventListener('touchmove', function (e) {
+      if (touchStartY == null || !e.touches || !e.touches[0]) return;
+      if (e.touches[0].clientY - touchStartY > 10) {
+        userScrolledUp = true;
+      }
+    }, { passive: true });
+    els.scroll.addEventListener('keydown', function (e) {
+      if (e.key === 'PageUp' || e.key === 'ArrowUp' ||
+          e.key === 'Home') userScrolledUp = true;
+    });
     placePanel();
     wireSheetDrag();
     syncMinimal(); syncOrbState();
