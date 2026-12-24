@@ -189,9 +189,10 @@
         id: 'word:' + w.id, type: 'word',
         title: w.written_form,
         exact: [w.written_form, w.reading, kanaToRomaji(w.reading), w.meaning],
-        text: [w.written_form, w.reading, kanaToRomaji(w.reading), w.meaning || '', labels.join(' ')].join(' '),
+        text: [w.written_form, w.reading, kanaToRomaji(w.reading), w.meaning || '', w.aliases || '', w.variant_meanings || '', labels.join(' ')].join(' '),
         body: w.written_form + ' (' + w.reading + ')' +
           (w.meaning ? ' — ' + w.meaning : '') +
+          (w.variant_meanings ? '. Dạng khác (không phải nghĩa chuẩn): ' + w.variant_meanings : '') +
           (labels.length ? '. Bài gốc: ' + labels[0] + '.' : '.'),
         short: w.written_form + ' (' + w.reading + ')' + (w.meaning ? ' — ' + w.meaning : ''),
         reading: w.reading || '', meaningVi: w.meaning || '',
