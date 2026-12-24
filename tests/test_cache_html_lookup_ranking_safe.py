@@ -22,8 +22,10 @@ def test_sw_content_only_cache_first_no_background_fetch():
         block_start = src.index("HTML route sach + content-only: long cache")
         block = src[block_start:src.index("// API: tra cache truoc", block_start)]
         assert "isHtmlLongPath(url.pathname)" in block
-        # Chuyen tab trong phien: doc long cache, khong kiem manifest lai.
-        assert "event.respondWith(serveHtmlLong(htmlPath, false));" in block
+        # A124: chuyen tab fetch content-only cung kiem manifest truoc
+        # khi tra long cache (tab cu khong giu content truoc deploy).
+        assert "url.pathname.indexOf('/content-only/') === 0" in block
+        assert block.count("checkManifest().then(function ()") >= 2
         # Reload/dieu huong: kiem manifest dung mot lan truoc khi tra trang.
         assert "checkManifest().then(function ()" in block
         assert "serveHtmlLong(htmlPath, true)" in block
@@ -43,10 +45,13 @@ def test_tab_shell_shared_inflight_cache_first_no_timeout_fallback():
     assert "var contentInflight = {};" in src
     assert "function fetchContentHtml(path)" in src
     assert "if (contentInflight[path]) return contentInflight[path];" in src
-    # Cache API truoc, hit thi khong fetch.
+    # A124: khong doc Cache API truc tiep (bo qua SW checkManifest);
+    # fetch qua SW/no-store, SW kiem manifest roi tra long cache.
     fn = src[src.index("function fetchContentHtml"):src.index("function prefetchView")]
-    assert fn.index("caches.match(url)") < fn.index("fetch(url")
-    assert "if (hit && hit.ok) return hit.text();" in fn
+    assert "caches.match(url)" not in fn
+    assert "cache: 'no-store'" in fn
+    # Truoc chuyen tab: gate kiem manifest, version doi thi tai lai.
+    assert "window.MarubatsuManifestRecheck(false)" in src
     # Prefetch va go() dung chung mot duong, khong fetch truc tiep.
     assert "fetchContentHtml(path).then(function (html)" in src
     assert src.count("fetch('/content-only/'") == 0

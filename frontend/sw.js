@@ -12,7 +12,8 @@
  *   CACHE release. Reload/dieu huong kiem /__manifest dung mot lan (dedupe
  *   inflight toi khi xong that, khong race timeout), chi GET file HTML SHA
  *   doi/thieu that, roi tra ban long cache (0 GET HTML khi chua doi).
- *   Chuyen tab trong phien (content-only) doc long cache, khong kiem lai.
+ *   Chuyen tab trong phien (content-only) cung kiem manifest truoc
+ *   khi tra long cache (A124: tab cu khong giu content truoc deploy).
  *   File doi tai/put loi KHONG danh dau da dong bo trong manifest da luu,
  *   lan kiem sau retry dung file do. Dieu huong la (404/redirect cu): mang
  *   truoc sau khi kiem manifest, khong cache ban 404.
@@ -24,10 +25,11 @@
  *   release doi, cache-first thuan khong fetch nen; HTML chi tai lai
  *   khi manifest SHA doi, net kana chi pull khi version
  *   written_characters doi (trang fetch kem ?v=<version>, SW bypass).
- * - content-only/*.html: cache-first THUAN tu long cache, khong fetch nen
- *   (chua doi thi khong lay lai; ban moi do checkManifest khi reload tai
- *   dung file SHA doi). Chi fetch khi long cache + CACHE deu chua co.
- * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, dong thoi cap nhat nen.
+ *   Warm deferred bo qua muc kana da co trong cache lau dai (0 GET).
+ * - content-only/*.html: kiem manifest truoc (dedupe inflight), roi
+ *   cache-first tu long cache da cap nhat, khong fetch nen. Chi fetch
+ *   HTML khi SHA doi/thieu hoac long cache + CACHE deu chua co.
+ * - Tai san cung origin khac (CSS/JS/font/anh/JSON): tra cache truoc, cap nhat nen.
  * - API (khac origin, chi GET): tra cache truoc neu co, dong thoi cap nhat nen.
  *   Chi cache response 200. Du lieu API doi hiem (tu Kho) nen cach nay vua nhanh vua offline duoc.
  * - Chu y: Service Worker chi dang ky duoc tren secure context (localhost / HTTPS).
@@ -116,16 +118,16 @@ var SHELL_CRITICAL = [
     '/lookup',
     'assets/app.632e735e70cb.css',
     'assets/fonts.b2eb9a0a6687.css',
-    'assets/tab-shell.6fa4d611917b.js',
+    'assets/tab-shell.23d89831e907.js',
     'assets/offline-data.a5c6c7457020.js',
     'assets/layout.c4eea6972401.js',
     'assets/auth.341ba91d6833.js',
     'assets/sync-modal.54b49a6faf50.js',
     'assets/search.6e4edc983b38.js',
     'assets/speak.e8d84129ee9a.js',
-    'assets/sw-register.0d51f7fe544b.js',
+    'assets/sw-register.93a276ba44a5.js',
     'assets/pull-refresh.d80be9ffa44c.js',
-    'assets/chatbot.01b83d35c031.js',
+    'assets/chatbot.89c6e74b373b.js',
     'assets/img/icon-marubatsu-64.png',
     'assets/img/icon-marubatsu-128.png',
     'assets/img/apple-touch-icon.png',
@@ -710,17 +712,22 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // HTML route sach + content-only: long cache cache-first thuan.
-  // Reload/dieu huong kiem /__manifest dung mot lan truoc khi tra trang
-  // (chi GET file SHA doi/thieu trong checkManifest, chua doi thi 0 GET
-  // HTML); chuyen tab trong phien fetch content-only doc thang long
-  // cache, khong kiem version lai, khong fetch nen.
+  // HTML route sach + content-only: long cache cache-first.
+  // Reload/dieu huong va fetch content-only khi chuyen tab deu kiem
+  // /__manifest truoc khi tra (dedupe inflight; chi GET file SHA
+  // doi/thieu trong checkManifest, chua doi thi 0 GET HTML).
+  // A124: truoc day content-only doc thang long cache khong kiem,
+  // tab mo tu truoc deploy giu content cu (nut huong dan chet).
   if (url.origin === self.location.origin &&
       isHtmlLongPath(url.pathname)) {
     var htmlPath = url.pathname;
     if (req.mode === 'navigate') {
       event.respondWith(checkManifest().then(function () {
         return serveHtmlLong(htmlPath, true);
+      }));
+    } else if (url.pathname.indexOf('/content-only/') === 0) {
+      event.respondWith(checkManifest().then(function () {
+        return serveHtmlLong(htmlPath, false);
       }));
     } else {
       event.respondWith(serveHtmlLong(htmlPath, false));
